@@ -4,7 +4,8 @@ This module implements an opt-in, fully device-resident execution engine for
 the dry alternating neutral two-material G2 box (8192 represented members,
 10 nm / 20 nm initial radii, density 1400 kg/m^3, 293 K, 101325 Pa, weights
 1/2/4, 32/64 passes), supporting both single-box and concurrent multi-box
-batched execution sharing the same eight kernels.
+batched execution. The optimized path applies independent slices of a
+Fisher-Yates shuffle in parallel and composes them in the original order.
 
 Named numerical contract (``G2-resident-lattice-v1``):
 - Single-particle Fuchs transport properties ``(r, D, |g|, v, log r)`` are
@@ -24,7 +25,7 @@ Named numerical contract (``G2-resident-lattice-v1``):
   checks all execute on device without per-pass host transfers, allocations,
   callbacks, or waits.
 - Batched launches assign each independent box its own row of device buffers
-  and a separate thread for sequential reductions and Fisher-Yates shuffle.
+  and a separate thread for sequential reductions and shuffle draws.
   All boxes share one read-only transport lattice.
 - This is a distinct private opt-in numerical path and carries no inherited
   G2/G3/G6b qualification.
@@ -127,7 +128,10 @@ _PASS_F64_LEN: int = 5
 # Context reserve aligned with studies/sd-g6/time_paths.py (514 MiB).
 _CUDA_CONTEXT_RESERVE_BYTES: int = 514 * 2**20
 _MAX_VRAM_CAP_BYTES: int = 4 * 2**30
-_KERNELS_PER_PASS: int = 8
+_PREFLIGHT_KERNELS_PER_SEGMENT: int = 2
+_KERNELS_PER_PASS: int = 9
+# Layout fixed by the four-bit chunk indices in the permutation kernels.
+_N_SHUFFLE_CHUNKS: int = 16
 
 
 def _device():
@@ -276,7 +280,12 @@ def _scan_chunks_pass(  # noqa: C901
             wp.atomic_max(pass_i32, p_base + wp.int32(5), pass_num)
             return
         if w_val > zero:
-            if ta < 0 or tb < 0 or s_val < 1 or s_val != ta + wp.int32(8) * tb:
+            if (
+                ta < 0
+                or tb < 0
+                or s_val < 1
+                or wp.int64(s_val) != wp.int64(ta) + wp.int64(8) * wp.int64(tb)
+            ):
                 wp.atomic_max(
                     pass_i32,
                     p_base + wp.int32(4),
@@ -397,6 +406,7 @@ def _compact_and_group_chunks(  # noqa: C901
     w: wp.array2d(dtype=wp.float64),
     vol_idx: wp.array2d(dtype=wp.int32),
     transport: wp.array2d(dtype=wp.float64),
+    chunk_counts: wp.array2d(dtype=wp.int32),
     chunk_offsets: wp.array2d(dtype=wp.int32),
     active_slots: wp.array2d(dtype=wp.int32),
     chunk_group_sizes: wp.array3d(dtype=wp.int32),
@@ -409,18 +419,22 @@ def _compact_and_group_chunks(  # noqa: C901
     p_base = box_idx * wp.int32(6)
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
+    if pass_i32[p_base + wp.int32(0)] < wp.int32(2):
+        return
 
-    zero = wp.float64(0.0)
     cg_base = c * wp.int32(16)
     for g_idx in range(16):
         chunk_group_sizes[box_idx, c, g_idx] = wp.int32(0)
-        cg_row = cg_base + g_idx
-        for col in range(5):
-            chunk_group_max[box_idx, cg_row, col] = zero
 
+    c_cnt = chunk_counts[box_idx, c]
+    if c_cnt == wp.int32(0):
+        return
+
+    zero = wp.float64(0.0)
     start = c * chunk_len
     end = start + chunk_len
     out_pos = chunk_offsets[box_idx, c]
+    out_end = out_pos + c_cnt
     min_lr = pass_f64[box_idx, 3]
     span = pass_f64[box_idx, 4]
 
@@ -438,24 +452,32 @@ def _compact_and_group_chunks(  # noqa: C901
                     grp = wp.int32(0)
                 if grp > 15:
                     grp = wp.int32(15)
-            chunk_group_sizes[box_idx, c, grp] = chunk_group_sizes[
-                box_idx, c, grp
-            ] + wp.int32(1)
+            prev_sz = chunk_group_sizes[box_idx, c, grp]
+            chunk_group_sizes[box_idx, c, grp] = prev_sz + wp.int32(1)
             cg_row = cg_base + grp
             r_v = transport[s_val, 0]
             d_v = transport[s_val, 1]
             g_v = transport[s_val, 2]
             v_v = transport[s_val, 3]
-            if r_v > chunk_group_max[box_idx, cg_row, 0]:
+            if prev_sz == wp.int32(0):
                 chunk_group_max[box_idx, cg_row, 0] = r_v
-            if d_v > chunk_group_max[box_idx, cg_row, 1]:
                 chunk_group_max[box_idx, cg_row, 1] = d_v
-            if g_v > chunk_group_max[box_idx, cg_row, 2]:
                 chunk_group_max[box_idx, cg_row, 2] = g_v
-            if v_v > chunk_group_max[box_idx, cg_row, 3]:
                 chunk_group_max[box_idx, cg_row, 3] = v_v
-            if w_val > chunk_group_max[box_idx, cg_row, 4]:
                 chunk_group_max[box_idx, cg_row, 4] = w_val
+            else:
+                if r_v > chunk_group_max[box_idx, cg_row, 0]:
+                    chunk_group_max[box_idx, cg_row, 0] = r_v
+                if d_v > chunk_group_max[box_idx, cg_row, 1]:
+                    chunk_group_max[box_idx, cg_row, 1] = d_v
+                if g_v > chunk_group_max[box_idx, cg_row, 2]:
+                    chunk_group_max[box_idx, cg_row, 2] = g_v
+                if v_v > chunk_group_max[box_idx, cg_row, 3]:
+                    chunk_group_max[box_idx, cg_row, 3] = v_v
+                if w_val > chunk_group_max[box_idx, cg_row, 4]:
+                    chunk_group_max[box_idx, cg_row, 4] = w_val
+            if out_pos == out_end:
+                break
 
 
 @no_type_check
@@ -470,8 +492,12 @@ def _reduce_groups_pass(
 ):
     """Reduce chunk 16-bin sizes and transport maxima per box and group."""
     box_idx, g = wp.tid()
+    if g >= 16:
+        return
     p_base = box_idx * wp.int32(6)
     if pass_i32[p_base + wp.int32(4)] != 0:
+        return
+    if pass_i32[p_base + wp.int32(0)] < wp.int32(2):
         return
 
     zero = wp.float64(0.0)
@@ -486,16 +512,11 @@ def _reduce_groups_pass(
         if c_sz > 0:
             sz = sz + c_sz
             cg_row = c * wp.int32(16) + g
-            if chunk_group_max[box_idx, cg_row, 0] > mr:
-                mr = chunk_group_max[box_idx, cg_row, 0]
-            if chunk_group_max[box_idx, cg_row, 1] > md:
-                md = chunk_group_max[box_idx, cg_row, 1]
-            if chunk_group_max[box_idx, cg_row, 2] > mg:
-                mg = chunk_group_max[box_idx, cg_row, 2]
-            if chunk_group_max[box_idx, cg_row, 3] > mv:
-                mv = chunk_group_max[box_idx, cg_row, 3]
-            if chunk_group_max[box_idx, cg_row, 4] > mw:
-                mw = chunk_group_max[box_idx, cg_row, 4]
+            mr = wp.max(mr, chunk_group_max[box_idx, cg_row, 0])
+            md = wp.max(md, chunk_group_max[box_idx, cg_row, 1])
+            mg = wp.max(mg, chunk_group_max[box_idx, cg_row, 2])
+            mv = wp.max(mv, chunk_group_max[box_idx, cg_row, 3])
+            mw = wp.max(mw, chunk_group_max[box_idx, cg_row, 4])
     group_sizes[box_idx, g] = sz
     group_max[box_idx, g, 0] = mr
     group_max[box_idx, g, 1] = md
@@ -507,6 +528,8 @@ def _reduce_groups_pass(
 @no_type_check
 @wp.kernel(enable_backward=False)
 def _admit_and_shuffle_pass(  # noqa: C901
+    optimized: wp.bool,
+    swap_j: wp.array2d(dtype=wp.int32),
     volume: wp.float64,
     h: wp.float64,
     circle: wp.float64,
@@ -533,6 +556,10 @@ def _admit_and_shuffle_pass(  # noqa: C901
     eps = wp.float64(2.220446049250313e-16)
     pass_num = wp.int32(totals_i64[box_idx, 0]) + wp.int32(1)
     n_active = pass_i32[p_base + wp.int32(0)]
+    if n_active < wp.int32(2):
+        pass_i32[p_base + wp.int32(4)] = wp.int32(ERR_DEPLETED)
+        pass_i32[p_base + wp.int32(5)] = pass_num
+        return
     n_pairs = pass_i32[p_base + wp.int32(1)]
     factor = pass_f64[box_idx, 0]
 
@@ -542,14 +569,19 @@ def _admit_and_shuffle_pass(  # noqa: C901
     for g1 in range(16):
         sz1 = group_sizes[box_idx, g1]
         if sz1 > 0:
+            r1 = group_max[box_idx, g1, 0]
+            d1 = group_max[box_idx, g1, 1]
+            g1_len = group_max[box_idx, g1, 2]
+            v1 = group_max[box_idx, g1, 3]
+            w1 = group_max[box_idx, g1, 4]
             for g2 in range(g1, 16):
                 sz2 = group_sizes[box_idx, g2]
                 if sz2 > 0 and (g1 != g2 or sz1 >= 2):
                     upper = _fuchs_pair_kernel(
-                        group_max[box_idx, g1, 0],
-                        group_max[box_idx, g1, 1],
-                        group_max[box_idx, g1, 2],
-                        group_max[box_idx, g1, 3],
+                        r1,
+                        d1,
+                        g1_len,
+                        v1,
                         group_max[box_idx, g2, 0],
                         group_max[box_idx, g2, 1],
                         group_max[box_idx, g2, 2],
@@ -571,9 +603,7 @@ def _admit_and_shuffle_pass(  # noqa: C901
                         return
                     if upper > max_kernel:
                         max_kernel = upper
-                    c_max = wp.max(
-                        group_max[box_idx, g1, 4], group_max[box_idx, g2, 4]
-                    )
+                    c_max = wp.max(w1, group_max[box_idx, g2, 4])
                     rate = factor * upper * c_max / volume
                     if not (wp.isfinite(rate) and rate > zero):
                         pass_i32[p_base + wp.int32(4)] = wp.int32(
@@ -595,48 +625,125 @@ def _admit_and_shuffle_pass(  # noqa: C901
         pass_i32[p_base + wp.int32(5)] = pass_num
         return
 
-    # Exact NumPy 2.3.4 PCG64 Fisher-Yates permutation with 32-bit cache.
+    # Only the random draws depend on the preceding rejection decisions.
+    # The optimized path replays the swaps separately on the same stream.
     cursor = rng_state[box_idx, 0]
     has_u32 = wp.int32(rng_state[box_idx, 1])
     u32_cache = wp.uint32(rng_state[box_idx, 2])
+    if optimized:
+        i_u32 = wp.uint32(n_active - wp.int32(1))
+        mask = i_u32
+        mask = mask | (mask >> wp.uint32(1))
+        mask = mask | (mask >> wp.uint32(2))
+        mask = mask | (mask >> wp.uint32(4))
+        mask = mask | (mask >> wp.uint32(8))
+        mask = mask | (mask >> wp.uint32(16))
+        mask_half = mask >> wp.uint32(1)
+        j_u32 = wp.uint32(0)
 
-    i = n_active - wp.int32(1)
-    mask = wp.uint32(i)
-    mask = mask | (mask >> wp.uint32(1))
-    mask = mask | (mask >> wp.uint32(2))
-    mask = mask | (mask >> wp.uint32(4))
-    mask = mask | (mask >> wp.uint32(8))
-    mask = mask | (mask >> wp.uint32(16))
+        # Use the cached high half before reading any new words.
+        if has_u32 != wp.int32(0):
+            has_u32 = wp.int32(0)
+            j_u32 = u32_cache & mask
+            if j_u32 <= i_u32:
+                swap_j[box_idx, wp.int32(i_u32)] = wp.int32(j_u32)
+                i_u32 = i_u32 - wp.uint32(1)
+                if i_u32 >= wp.uint32(1) and i_u32 <= mask_half:
+                    mask = mask_half
+                    mask_half = mask >> wp.uint32(1)
 
-    while i >= wp.int32(1):
-        i_u32 = wp.uint32(i)
-        if i_u32 <= (mask >> wp.uint32(1)):
-            mask = mask >> wp.uint32(1)
+        while i_u32 >= wp.uint32(1):
+            # Batch 4 uint64 loads (8 draws) while i_u32 stays strictly above
+            # mask_half. Eight acceptances cannot change the mask.
+            safe_floor = mask_half + wp.uint32(9)
+            mask64 = wp.uint64(mask)
+            while i_u32 >= safe_floor and cursor + wp.int64(4) <= pool_size:
+                # Warp unrolls this fixed four-word loop. Accepted entries
+                # still decrement i in the original NumPy draw order.
+                for offset in range(4):
+                    bits = raw_pool[box_idx, cursor + wp.int64(offset)]
+                    u32_cache = wp.uint32(bits >> wp.uint64(32))
+                    j_u32 = wp.uint32(bits & mask64)
+                    if j_u32 <= i_u32:
+                        swap_j[box_idx, wp.int32(i_u32)] = wp.int32(j_u32)
+                        i_u32 = i_u32 - wp.uint32(1)
+                    j_u32 = u32_cache & mask
+                    if j_u32 <= i_u32:
+                        swap_j[box_idx, wp.int32(i_u32)] = wp.int32(j_u32)
+                        i_u32 = i_u32 - wp.uint32(1)
+                cursor = cursor + wp.int64(4)
 
-        j_u32 = i_u32 + wp.uint32(1)
-        while j_u32 > i_u32:
-            if has_u32 != wp.int32(0):
-                val_u32 = u32_cache
-                has_u32 = wp.int32(0)
-            else:
-                if cursor >= pool_size:
-                    pass_i32[p_base + wp.int32(4)] = wp.int32(
-                        ERR_RNG_POOL_EXHAUSTED
-                    )
-                    pass_i32[p_base + wp.int32(5)] = pass_num
-                    return
-                word = raw_pool[box_idx, cursor]
-                cursor = cursor + wp.int64(1)
-                val_u32 = wp.uint32(word & wp.uint64(0xFFFFFFFF))
-                u32_cache = wp.uint32(word >> wp.uint64(32))
-                has_u32 = wp.int32(1)
-            j_u32 = val_u32 & mask
+            # Draw one word near a mask boundary or the pool tail.
+            if cursor >= pool_size:
+                pass_i32[p_base + wp.int32(4)] = wp.int32(
+                    ERR_RNG_POOL_EXHAUSTED
+                )
+                pass_i32[p_base + wp.int32(5)] = pass_num
+                return
+            word = raw_pool[box_idx, cursor]
+            cursor = cursor + wp.int64(1)
+            lo = wp.uint32(word & wp.uint64(0xFFFFFFFF))
+            hi = wp.uint32(word >> wp.uint64(32))
+            u32_cache = hi
 
-        j_idx = wp.int32(j_u32)
-        tmp = active_slots[box_idx, i]
-        active_slots[box_idx, i] = active_slots[box_idx, j_idx]
-        active_slots[box_idx, j_idx] = tmp
-        i = i - wp.int32(1)
+            j_u32 = lo & mask
+            if j_u32 <= i_u32:
+                swap_j[box_idx, wp.int32(i_u32)] = wp.int32(j_u32)
+                i_u32 = i_u32 - wp.uint32(1)
+                if i_u32 == wp.uint32(0):
+                    has_u32 = wp.int32(1)
+                else:
+                    if i_u32 <= mask_half:
+                        mask = mask_half
+                        mask_half = mask >> wp.uint32(1)
+
+            if i_u32 >= wp.uint32(1):
+                j_u32 = hi & mask
+                if j_u32 <= i_u32:
+                    swap_j[box_idx, wp.int32(i_u32)] = wp.int32(j_u32)
+                    i_u32 = i_u32 - wp.uint32(1)
+                    if i_u32 >= wp.uint32(1) and i_u32 <= mask_half:
+                        mask = mask_half
+                        mask_half = mask >> wp.uint32(1)
+
+    else:
+        i = n_active - wp.int32(1)
+        mask = wp.uint32(i)
+        mask = mask | (mask >> wp.uint32(1))
+        mask = mask | (mask >> wp.uint32(2))
+        mask = mask | (mask >> wp.uint32(4))
+        mask = mask | (mask >> wp.uint32(8))
+        mask = mask | (mask >> wp.uint32(16))
+
+        while i >= wp.int32(1):
+            i_u32 = wp.uint32(i)
+            if i_u32 <= (mask >> wp.uint32(1)):
+                mask = mask >> wp.uint32(1)
+
+            j_u32 = i_u32 + wp.uint32(1)
+            while j_u32 > i_u32:
+                if has_u32 != wp.int32(0):
+                    val_u32 = u32_cache
+                    has_u32 = wp.int32(0)
+                else:
+                    if cursor >= pool_size:
+                        pass_i32[p_base + wp.int32(4)] = wp.int32(
+                            ERR_RNG_POOL_EXHAUSTED
+                        )
+                        pass_i32[p_base + wp.int32(5)] = pass_num
+                        return
+                    word = raw_pool[box_idx, cursor]
+                    cursor = cursor + wp.int64(1)
+                    val_u32 = wp.uint32(word & wp.uint64(0xFFFFFFFF))
+                    u32_cache = wp.uint32(word >> wp.uint64(32))
+                    has_u32 = wp.int32(1)
+                j_u32 = val_u32 & mask
+
+            j_idx = wp.int32(j_u32)
+            tmp = active_slots[box_idx, i]
+            active_slots[box_idx, i] = active_slots[box_idx, j_idx]
+            active_slots[box_idx, j_idx] = tmp
+            i = i - wp.int32(1)
 
     ticket_base = cursor
     next_cursor = ticket_base + wp.int64(n_pairs)
@@ -652,6 +759,101 @@ def _admit_and_shuffle_pass(  # noqa: C901
 
     pass_f64[box_idx, 1] = bound
     pass_f64[box_idx, 2] = max_kernel
+
+
+@no_type_check
+@wp.kernel(enable_backward=False)
+def _init_perm_chunks(
+    active_slots: wp.array2d(dtype=wp.int32),
+    perm_chunks: wp.array3d(dtype=wp.int32),
+    pass_i32: wp.array(dtype=wp.int32),
+):
+    """Initialize chunk 0 from active slots and active chunk identities."""
+    box_idx, k = wp.tid()
+    p_base = box_idx * wp.int32(6)
+    if pass_i32[p_base + wp.int32(4)] != 0:
+        return
+    n_active = pass_i32[p_base + wp.int32(0)]
+    if k >= n_active:
+        return
+
+    perm_chunks[box_idx, 0, k] = active_slots[box_idx, k]
+    n_swaps = n_active - wp.int32(1)
+    for c in range(1, 16):
+        start_off = (c * n_swaps) >> wp.int32(4)
+        end_off = ((c + wp.int32(1)) * n_swaps) >> wp.int32(4)
+        if start_off < end_off:
+            hi_c = n_swaps - start_off
+            if k <= hi_c:
+                perm_chunks[box_idx, c, k] = k
+
+
+@no_type_check
+@wp.kernel(enable_backward=False)
+def _apply_swap_chunks(
+    swap_j: wp.array2d(dtype=wp.int32),
+    perm_chunks: wp.array3d(dtype=wp.int32),
+    pass_i32: wp.array(dtype=wp.int32),
+):
+    """Apply one disjoint Fisher-Yates swap slice per box and chunk."""
+    flat_chunk, lane = wp.tid()
+    if lane != wp.int32(0):
+        return
+    box_idx = flat_chunk >> wp.int32(4)
+    c = flat_chunk & wp.int32(15)
+    p_base = box_idx * wp.int32(6)
+    if pass_i32[p_base + wp.int32(4)] != 0:
+        return
+
+    n_active = pass_i32[p_base + wp.int32(0)]
+    n_swaps = n_active - wp.int32(1)
+    start_off = (c * n_swaps) >> wp.int32(4)
+    end_off = ((c + wp.int32(1)) * n_swaps) >> wp.int32(4)
+    hi = n_swaps - start_off
+    lo = n_active - end_off
+
+    i = hi
+    while i >= lo:
+        j = swap_j[box_idx, i]
+        if j != i:
+            tmp = perm_chunks[box_idx, c, i]
+            perm_chunks[box_idx, c, i] = perm_chunks[box_idx, c, j]
+            perm_chunks[box_idx, c, j] = tmp
+        i = i - wp.int32(1)
+
+
+@no_type_check
+@wp.kernel(enable_backward=False)
+def _compose_perm_chunks(
+    active_slots: wp.array2d(dtype=wp.int32),
+    perm_chunks: wp.array3d(dtype=wp.int32),
+    pass_i32: wp.array(dtype=wp.int32),
+):
+    """Trace each destination back through the chunks in reverse order.
+
+    Chunk zero carries the original slot IDs. The other chunks are local
+    permutations of positions. Positions above each chunk's largest swap
+    index are unchanged and never read from its scratch space.
+    """
+    box_idx, k = wp.tid()
+    p_base = box_idx * wp.int32(6)
+    if pass_i32[p_base + wp.int32(4)] != 0:
+        return
+    n_active = pass_i32[p_base + wp.int32(0)]
+    if k >= n_active:
+        return
+
+    n_swaps = n_active - wp.int32(1)
+    v = k
+    for step in range(1, 16):
+        c = wp.int32(16) - step
+        start_off = (c * n_swaps) >> wp.int32(4)
+        end_off = ((c + wp.int32(1)) * n_swaps) >> wp.int32(4)
+        if start_off < end_off:
+            hi_c = n_swaps - start_off
+            if v <= hi_c:
+                v = perm_chunks[box_idx, c, v]
+    active_slots[box_idx, k] = perm_chunks[box_idx, 0, v]
 
 
 @no_type_check
@@ -806,12 +1008,16 @@ def _validate_chunks_conservation(  # noqa: C901
     vol_idx: wp.array2d(dtype=wp.int32),
     tag_a: wp.array2d(dtype=wp.int32),
     tag_b: wp.array2d(dtype=wp.int32),
+    transport: wp.array2d(dtype=wp.float64),
+    chunk_counts: wp.array2d(dtype=wp.int32),
+    chunk_min_lr: wp.array2d(dtype=wp.float64),
+    chunk_max_lr: wp.array2d(dtype=wp.float64),
     chunk_val_i64: wp.array3d(dtype=wp.int64),
     chunk_val_f64: wp.array3d(dtype=wp.float64),
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
 ):
-    """Validate slot invariants per box and accumulate chunk Neumaier totals."""
+    """Validate slots, sum Neumaier totals, and record next chunk scan."""
     box_idx, c = wp.tid()
     p_base = box_idx * wp.int32(6)
     # Other lanes of this box may atomically raise its error flag.
@@ -823,6 +1029,10 @@ def _validate_chunks_conservation(  # noqa: C901
     zero = wp.float64(0.0)
     pass_num = wp.int32(totals_i64[box_idx, 0]) + wp.int32(1)
     lattice_rtol = wp.float64(2e-12)
+
+    cnt = wp.int32(0)
+    min_lr = zero
+    max_lr = zero
 
     members = wp.int64(0)
     mon_a = wp.int64(0)
@@ -861,7 +1071,12 @@ def _validate_chunks_conservation(  # noqa: C901
             return
 
         if w_val > zero:
-            if ta < 0 or tb < 0 or s_val < 1 or s_val != ta + wp.int32(8) * tb:
+            if (
+                ta < 0
+                or tb < 0
+                or s_val < 1
+                or wp.int64(s_val) != wp.int64(ta) + wp.int64(8) * wp.int64(tb)
+            ):
                 wp.atomic_max(
                     pass_i32,
                     p_base + wp.int32(4),
@@ -898,6 +1113,17 @@ def _validate_chunks_conservation(  # noqa: C901
                 )
                 wp.atomic_max(pass_i32, p_base + wp.int32(5), pass_num)
                 return
+
+            lr = transport[s_val, 4]
+            if cnt == wp.int32(0):
+                min_lr = lr
+                max_lr = lr
+            else:
+                if lr < min_lr:
+                    min_lr = lr
+                if lr > max_lr:
+                    max_lr = lr
+            cnt = cnt + wp.int32(1)
 
             w_i64 = wp.int64(w_val)
             members = members + w_i64
@@ -937,6 +1163,9 @@ def _validate_chunks_conservation(  # noqa: C901
                 wp.atomic_max(pass_i32, p_base + wp.int32(5), pass_num)
                 return
 
+    chunk_counts[box_idx, c] = cnt
+    chunk_min_lr[box_idx, c] = min_lr
+    chunk_max_lr[box_idx, c] = max_lr
     chunk_val_i64[box_idx, c, 0] = members
     chunk_val_i64[box_idx, c, 1] = mon_a
     chunk_val_i64[box_idx, c, 2] = mon_b
@@ -952,13 +1181,18 @@ def _finalize_pass_conservation(  # noqa: C901
     init_species_0: wp.float64,
     init_species_1: wp.float64,
     init_volume: wp.float64,
+    chunk_counts: wp.array2d(dtype=wp.int32),
+    chunk_offsets: wp.array2d(dtype=wp.int32),
+    chunk_min_lr: wp.array2d(dtype=wp.float64),
+    chunk_max_lr: wp.array2d(dtype=wp.float64),
     chunk_val_i64: wp.array3d(dtype=wp.int64),
     chunk_val_f64: wp.array3d(dtype=wp.float64),
     totals_i64: wp.array2d(dtype=wp.int64),
     totals_f64: wp.array2d(dtype=wp.float64),
     pass_i32: wp.array(dtype=wp.int32),
+    pass_f64: wp.array2d(dtype=wp.float64),
 ):
-    """Reduce chunk totals per box and enforce debit and conservation bounds."""
+    """Reduce conservation totals and carry chunk prefix metadata forward."""
     box_idx, lane = wp.tid()
     if lane != wp.int32(0):
         return
@@ -978,6 +1212,11 @@ def _finalize_pass_conservation(  # noqa: C901
     c1 = zero
     sv = zero
     cv = zero
+
+    total_active = wp.int32(0)
+    min_lr = zero
+    max_lr = zero
+    have_any = wp.int32(0)
 
     for c in range(n_chunks):
         members = members + chunk_val_i64[box_idx, c, 0]
@@ -1007,6 +1246,22 @@ def _finalize_pass_conservation(  # noqa: C901
         else:
             cv = cv + ((val_v - tv) + sv)
         sv = tv
+
+        chunk_offsets[box_idx, c] = total_active
+        cnt = chunk_counts[box_idx, c]
+        if cnt > 0:
+            c_min = chunk_min_lr[box_idx, c]
+            c_max = chunk_max_lr[box_idx, c]
+            if have_any == 0:
+                min_lr = c_min
+                max_lr = c_max
+                have_any = wp.int32(1)
+            else:
+                if c_min < min_lr:
+                    min_lr = c_min
+                if c_max > max_lr:
+                    max_lr = c_max
+            total_active = total_active + cnt
 
     species_0 = s0 + c0
     species_1 = s1 + c1
@@ -1055,6 +1310,27 @@ def _finalize_pass_conservation(  # noqa: C901
     totals_f64[box_idx, 1] = species_1
     totals_f64[box_idx, 2] = vol_sum
 
+    # Carry validated post-pass scan/prefix metadata to the next pass in the
+    # segment; defer ERR_DEPLETED until a subsequent pass actually executes.
+    pass_i32[p_base + wp.int32(0)] = total_active
+    pass_i32[p_base + wp.int32(2)] = wp.int32(0)
+    pass_i32[p_base + wp.int32(3)] = wp.int32(0)
+    if total_active >= wp.int32(2):
+        n_pairs = total_active // wp.int32(2)
+        n_act_64 = wp.int64(total_active)
+        factor_i64 = (n_act_64 * (n_act_64 - wp.int64(1))) // (
+            wp.int64(2) * wp.int64(n_pairs)
+        )
+        pass_i32[p_base + wp.int32(1)] = n_pairs
+        pass_f64[box_idx, 0] = wp.float64(factor_i64)
+        pass_f64[box_idx, 3] = min_lr
+        pass_f64[box_idx, 4] = max_lr - min_lr
+    else:
+        pass_i32[p_base + wp.int32(1)] = wp.int32(0)
+        pass_f64[box_idx, 0] = zero
+        pass_f64[box_idx, 3] = zero
+        pass_f64[box_idx, 4] = zero
+
 
 def _estimate_device_bytes(
     n_slots: int,
@@ -1068,6 +1344,7 @@ def _estimate_device_bytes(
     # Per-box live + backup: counts (f64), masses (2*f64), tags/vol_idx (3*i32).
     state_bytes = batch_size * 2 * n_slots * (8 + 16 + 12)
     active_bytes = batch_size * n_slots * 4
+    shuffle_bytes = batch_size * (n_slots * 4 + _N_SHUFFLE_CHUNKS * n_slots * 4)
     group_bytes = batch_size * (16 * 4 + 16 * 5 * 8)
     chunk_bytes = batch_size * (
         _N_CHUNKS * (2 * 4 + 2 * 8)
@@ -1085,6 +1362,7 @@ def _estimate_device_bytes(
     return (
         state_bytes
         + active_bytes
+        + shuffle_bytes
         + group_bytes
         + chunk_bytes
         + transport_bytes
@@ -1120,8 +1398,10 @@ class _ResidentBatchDeviceState:
         h: float,
         max_volume_index: int,
         ceiling: float = _ADMISSION_CEILING,
+        optimized: bool,
     ) -> None:
         """Allocate and upload all batched device-resident state once."""
+        self._optimized = optimized
         self.device = _device()
         if counts.ndim != 2 or counts.shape[0] <= 0:
             raise ValueError("counts must have shape (batch_size, n_slots)")
@@ -1182,6 +1462,14 @@ class _ResidentBatchDeviceState:
         # Batched scratch arrays allocated once.
         self.active_slots: Any = wp.zeros(
             (self.batch_size, self.n_slots), dtype=wp.int32, device=self.device
+        )
+        self.swap_j: Any = wp.empty(
+            (self.batch_size, self.n_slots), dtype=wp.int32, device=self.device
+        )
+        self.perm_chunks: Any = wp.empty(
+            (self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots),
+            dtype=wp.int32,
+            device=self.device,
         )
         self.group_sizes: Any = wp.zeros(
             (self.batch_size, 16), dtype=wp.int32, device=self.device
@@ -1336,6 +1624,7 @@ class _ResidentBatchDeviceState:
             self._batch_w,
             self._batch_vol_idx,
             self.transport,
+            self.chunk_counts,
             self.chunk_offsets,
             self.active_slots,
             self.chunk_group_sizes,
@@ -1352,6 +1641,8 @@ class _ResidentBatchDeviceState:
             self.pass_i32,
         ]
         self._admit_shuffle_inputs = [
+            self._optimized,
+            self.swap_j,
             _VOLUME,
             self.h,
             pi,
@@ -1365,6 +1656,16 @@ class _ResidentBatchDeviceState:
             self._batch_totals_i64,
             self.pass_i32,
             self.pass_f64,
+        ]
+        self._perm_inputs = [
+            self.active_slots,
+            self.perm_chunks,
+            self.pass_i32,
+        ]
+        self._apply_swap_inputs = [
+            self.swap_j,
+            self.perm_chunks,
+            self.pass_i32,
         ]
         self._collide_inputs = [
             self.max_volume_index,
@@ -1396,6 +1697,10 @@ class _ResidentBatchDeviceState:
             self._batch_vol_idx,
             self._batch_tag_a,
             self._batch_tag_b,
+            self.transport,
+            self.chunk_counts,
+            self.chunk_min_lr,
+            self.chunk_max_lr,
             self.chunk_val_i64,
             self.chunk_val_f64,
             self._batch_totals_i64,
@@ -1406,21 +1711,36 @@ class _ResidentBatchDeviceState:
             _INIT_SPECIES_0,
             _INIT_SPECIES_1,
             _INIT_VOLUME,
+            self.chunk_counts,
+            self.chunk_offsets,
+            self.chunk_min_lr,
+            self.chunk_max_lr,
             self.chunk_val_i64,
             self.chunk_val_f64,
             self._batch_totals_i64,
             self._batch_totals_f64,
             self.pass_i32,
+            self.pass_f64,
         ]
 
         self._dim_chunks = (self.batch_size, _N_CHUNKS)
         self._dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
-        self._dim_groups = (self.batch_size, 16)
+        self._dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
+        self._dim_slots = (self.batch_size, self.n_slots)
+        self._dim_shuffle_chunks = (
+            self.batch_size * _N_SHUFFLE_CHUNKS,
+            _BOX_BLOCK_STRIDE,
+        )
         self._dim_pairs = (self.batch_size, self.max_pairs)
+        self._preflight_ready: bool = False
 
         # Compile before the first segment, even with an empty Warp cache.
         wp.load_module(sys.modules[__name__], device=self.device)
         self.save_backup()
+
+    def reset_segment_preflight(self) -> None:
+        """Require full chunk scan/prefix preflight on the next pass."""
+        self._preflight_ready = False
 
     def save_backup(self) -> None:
         """Snapshot committed live device buffers into device backup buffers."""
@@ -1449,19 +1769,20 @@ class _ResidentBatchDeviceState:
         wp.synchronize_device(self.device)
 
     def enqueue_pass(self) -> None:
-        """Queue one full batched resident pass with fixed launch count."""
-        wp.launch(
-            _scan_chunks_pass,
-            dim=self._dim_chunks,
-            inputs=self._scan_inputs,
-            device=self.device,
-        )
-        wp.launch(
-            _prefix_chunks_pass,
-            dim=self._dim_box_serial,
-            inputs=self._prefix_inputs,
-            device=self.device,
-        )
+        """Queue one resident pass, reusing carried exit scan in-segment."""
+        if not self._preflight_ready:
+            wp.launch(
+                _scan_chunks_pass,
+                dim=self._dim_chunks,
+                inputs=self._scan_inputs,
+                device=self.device,
+            )
+            wp.launch(
+                _prefix_chunks_pass,
+                dim=self._dim_box_serial,
+                inputs=self._prefix_inputs,
+                device=self.device,
+            )
         wp.launch(
             _compact_and_group_chunks,
             dim=self._dim_chunks,
@@ -1480,6 +1801,25 @@ class _ResidentBatchDeviceState:
             inputs=self._admit_shuffle_inputs,
             device=self.device,
         )
+        if self._optimized:
+            wp.launch(
+                _init_perm_chunks,
+                dim=self._dim_slots,
+                inputs=self._perm_inputs,
+                device=self.device,
+            )
+            wp.launch(
+                _apply_swap_chunks,
+                dim=self._dim_shuffle_chunks,
+                inputs=self._apply_swap_inputs,
+                device=self.device,
+            )
+            wp.launch(
+                _compose_perm_chunks,
+                dim=self._dim_slots,
+                inputs=self._perm_inputs,
+                device=self.device,
+            )
         wp.launch(
             _resident_collide,
             dim=self._dim_pairs,
@@ -1498,6 +1838,7 @@ class _ResidentBatchDeviceState:
             inputs=self._finalize_inputs,
             device=self.device,
         )
+        self._preflight_ready = self._optimized
 
     def sync_and_read_batch_status(
         self,
@@ -1527,13 +1868,13 @@ class _ResidentBatchDeviceState:
     def read_snapshot_arrays(
         self,
     ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-        """Download ordered counts and masses for all boxes in one transfer."""
+        """Borrow staging views until the next snapshot. Copy each row."""
         wp.copy(self._host_w, self._batch_w)
         wp.copy(self._host_mass, self._batch_mass)
         wp.synchronize_device(self.device)
         return (
-            self._host_w.numpy().copy(),
-            self._host_mass.numpy().copy(),
+            self._host_w.numpy(),
+            self._host_mass.numpy(),
         )
 
 
@@ -1553,6 +1894,7 @@ class _ResidentDeviceState(_ResidentBatchDeviceState):
         h: float,
         max_volume_index: int,
         ceiling: float = _ADMISSION_CEILING,
+        optimized: bool,
     ) -> None:
         """Allocate and upload a single-box resident state (batch_size=1)."""
         super().__init__(
@@ -1566,6 +1908,7 @@ class _ResidentDeviceState(_ResidentBatchDeviceState):
             h=h,
             max_volume_index=max_volume_index,
             ceiling=ceiling,
+            optimized=optimized,
         )
         # Preserve single-box 1D/2D zero-copy views for existing callers/tests.
         # The kernel input lists retain the original batched arrays.
