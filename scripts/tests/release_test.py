@@ -2,12 +2,13 @@
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
 import yaml
-from scripts import release
+from scripts import release, warp_cache
 
 SHA = "b" * 40
 
@@ -647,3 +648,55 @@ def test_backend_upload_permissions():
         "skip-existing": True,
     }
     assert "backend-stage" in upload["needs"]
+
+
+def test_warp_cache_build_identity(tmp_path):
+    """Only matching native builds can share kernels across Python versions."""
+    from importlib.metadata import Distribution
+
+    info = tmp_path / "warp_lang.dist-info"
+    info.mkdir()
+    wheel = info / "WHEEL"
+    wheel.write_text("Tag: py3-none-manylinux_2_28_x86_64\n")
+    record = info / "RECORD"
+    binaries = tmp_path / "warp/bin"
+    binaries.mkdir(parents=True)
+    (binaries / "warp.so").touch()
+    (binaries / "warp-clang.so").touch()
+    package = Distribution.at(info)
+    runtime = "warp/bin/warp.so,sha256=runtime,123\n"
+    compiler = "warp/bin/warp-clang.so,sha256=compiler,456\n"
+    record.write_text(runtime + compiler)
+    identity = warp_cache.build_id(package)
+    record.write_text(compiler + runtime + "warp/__pycache__/test.pyc,,\n")
+    assert warp_cache.build_id(package) == identity
+    record.write_text(runtime + compiler.replace("compiler", "changed"))
+    assert warp_cache.build_id(package) != identity
+    record.write_text(runtime)
+    assert warp_cache.build_id(package) == sys.implementation.cache_tag
+    record.write_text(runtime + compiler)
+    wheel.write_text("Tag: cp313-cp313-manylinux_2_28_x86_64\n")
+    assert warp_cache.build_id(package) == sys.implementation.cache_tag
+
+
+def test_warp_cache_prefers_compatible_suite():
+    """Keep the target and build in every cross-interpreter restore prefix."""
+    jobs = yaml.safe_load(
+        (release.ROOT / ".github/workflows/pypi.yml").read_text()
+    )["jobs"]
+    steps = jobs["source-tests"]["steps"]
+    cache = next(
+        s["with"] for s in steps if s.get("uses") == "actions/cache@v5"
+    )
+    target = "warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-"
+    suite = target + "${{ matrix.suite }}-"
+    exact = suite + "${{ matrix.python-version }}-"
+    assert cache["key"].startswith(exact + "${{ hashFiles(")
+    prefixes = cache["restore-keys"].splitlines()
+    assert prefixes[:2] == [exact, suite]
+    assert target in prefixes
+    for prefix in prefixes:
+        if not prefix.startswith(target):
+            assert prefix.startswith(
+                "warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-"
+            )
