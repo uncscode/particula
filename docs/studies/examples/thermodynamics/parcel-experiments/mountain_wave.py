@@ -10,12 +10,19 @@
 #
 # ## Follow a streamline and count time above saturation
 #
-# Start 1 km above the linearized lower boundary at the wave's trough. A
-# height-triggered event marks each crossing of water saturation. Stop after
-# one terrain wavelength of eastward travel. The parcel conserves vapor and
-# cools along a dry adiabatic path with water-vapor loading. This calculation
-# estimates potential saturation exposure before accounting for condensation,
-# latent heat or depletion of the vapor.
+# Start at the wave trough 1 km above the mean ridge plane, with air at
+# 284 K, 90 kPa and 97% relative humidity. For the propagating wave the
+# trough shifts horizontally with height. Choosing the starting position
+# from the phase at 1 km puts both parcels at the bottom of their lift.
+#
+# Locate each crossing of 100% relative humidity during integration.
+# Use the humidity midway between successive events to decide which
+# intervals to count. The 121 samples for plotting need not fall exactly
+# on the crossings. Stop after one wavelength of eastward travel.
+#
+# The parcel conserves vapor and cools along a dry adiabatic path with
+# water-vapor loading. This estimates potential saturation exposure before
+# accounting for condensation, latent heat or depletion of the vapor.
 
 # %%
 import matplotlib.pyplot as plt
@@ -97,8 +104,10 @@ def cross_ridge(wave):
 #
 # At the chosen wind and stability, 12 km and 3 km fall on opposite sides
 # of the propagation cutoff. Normalize the horizontal distance by the ridge
-# wavelength to line up the wind cycles. Use elapsed time for humidity and
-# temperature so that the length of the saturated interval remains visible.
+# wavelength to line up the wind cycles. Only the wide ridge carries the
+# parcel above the dotted 100% line in the humidity panel. Read the two
+# crossings on the time axis in minutes. The script reports the duration
+# between them in seconds.
 
 
 # %%
@@ -150,8 +159,14 @@ if __name__ == "__main__":
     run_example()
 
 # %% [markdown]
-# The wide ridge cools the air by 1.18 K and gives about 625 s above
-# saturation. The narrow ridge at this release height cools the air by just
-# 0.18 K and stays below saturation, as does the flat control. A wave that decays rapidly in the vertical can still lift air
+# Only the wide ridge lifts the parcel high enough to reach saturation.
+# The parcel rises 120 m and cools by 1.18 K. Subtract the entry time
+# (287.7 s) from the exit time (912.3 s) to recover about 625 s above
+# saturation, just over half of the 1200 s crossing. The narrow ridge
+# lifts the parcel only 18.7 m. Even at its highest point the relative
+# humidity reaches just 98%, so the shorter transit alone cannot explain
+# the absence of exposure.
+#
+# A wave that decays rapidly in the vertical can still lift air
 # near the surface. Repeat the narrow-ridge run with a lower initial parcel
 # to test how strongly the saturation interval depends on the release height.

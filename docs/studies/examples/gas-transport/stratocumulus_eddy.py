@@ -36,6 +36,11 @@ REVISION = "37967bce978ae4543066afb35dc1684aae10711c"
 # %% [markdown]
 # ## Time the ascent independently
 #
+# The marker starts 250 m east of the domain edge and 500 m above the
+# floor. Both methods put its first crossing of 750 m at 280.5223 s.
+# This times one point in the rising air. The patch has a range of
+# starting heights, so some tracer can arrive before its center marker.
+#
 # At a fixed streamfunction, the phase factor
 # $b=\cos(2\pi x/L)\sin(\pi z/H)$ stays constant. Substituting this
 # into the published vertical velocity leaves a function of height alone.
@@ -302,6 +307,7 @@ def plot_results(report):
 
 
 # %% [markdown]
+# Install `particula[plot,gpu]` for Matplotlib and Warp, even on CPU.
 # Run the script with Python for CPU or add `--cuda` for the published GPU
 # run. The trajectory and its reference quadrature run on the host. The
 # selected device evaluates the grid wind and advances the tracer field.
@@ -338,5 +344,10 @@ if __name__ == "__main__":
 # The freely advected patch deforms as the wind varies across its diameter.
 # Any additional broadening from the grid affects predicted exposure to
 # localized vapor or aerosol, even when the domain mass balance closes.
-# To explore settling, change the tracer to resolved particles and compare
-# their displacement with this zero-slip marker.
+#
+# To isolate settling, use the [particle settling example](cloud_particle_settling.py).
+# It releases particles and air markers together in the descending branch,
+# 1125 m east of the domain edge and 150 m above the floor. Compare each
+# size with the markers from that release with mixing switched off.
+# Comparing against the rising marker here would also change the wind
+# the particles encounter and the distance to the floor.

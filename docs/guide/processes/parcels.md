@@ -348,6 +348,42 @@ measure for advection. Retain physical volume when converting native aerosol
 concentrations to extensive cell inventories. The example uses zero
 unresolved mixing. [Stratocumulus transport example](../../studies/examples/gas-transport/stratocumulus_eddy.py)
 
+### Check a uniform tracer before releasing a patch
+
+Try a constant 1 µg of tracer per kg of dry air. The denser air near the
+floor should carry more tracer per cell on this equal-volume grid.
+This standalone CPU check uses Warp from `particula[gpu]`. It tests the
+total inventory and the mixing ratio in every cell after one minute.
+
+```python
+import numpy as np
+from particula.coupling import FlowFactory, FlowGrid
+from particula.coupling.flow_replay import GridReplay
+from particula.coupling.grid_inventory import InventoryLayout
+from particula.coupling.grid_run import GridRun
+
+flow = FlowFactory().get_strategy("stratocumulus_eddy")
+grid = FlowGrid(
+    (32, 1, 32),
+    ((0, 1500), (0, 1), (0, 1500)),
+    ("periodic", "periodic", "closed", "closed", "closed", "closed"),
+)
+forcing = GridReplay.record(grid, flow, [0, 60], provenance="uniform tracer")
+dry_kg = forcing.frames[0].dry_air_mass
+initial_kg = 1e-9 * dry_kg
+run = GridRun(forcing, InventoryLayout(("tracer",)), initial_kg[:, None])
+run.advance()
+final_kg = run.snapshot()["state"][:, 0]
+np.testing.assert_allclose(final_kg.sum(), initial_kg.sum(), rtol=1e-12, atol=0)
+np.testing.assert_allclose(final_kg / dry_kg, 1e-9, rtol=1e-12, atol=0)
+```
+
+If the total holds but the ratio varies with height, check whether you
+assigned equal kilograms to every cell. For a localized release, replace
+`1e-9` with a mixing ratio at each cell center. Keep the total mass check
+and [compare the patch width with air markers](../../studies/examples/gas-transport/stratocumulus_eddy.py)
+in place of the uniformity check.
+
 ## Replay a frontal ascent from the KIT archive
 
 The warm-conveyor-belt example uses trajectory 1 of ensemble member ID000.

@@ -48,9 +48,17 @@ t(z_1)-t(z_0)=\frac{L}{2\pi A}
 \frac{\rho_d(z)\,dz}{\sqrt{\sin^2(\pi z/H)-b^2}} .
 $$
 
-The example evaluates this integral from 500 to 750 m and compares it to
-the first passage found by refining the computed trajectory endpoint. A path
-that reaches a turning point must be split into monotonic branches.
+Check the direction of travel before using the integral. For the
+[marker released at 250 m east and 500 m up](../../studies/examples/gas-transport/stratocumulus_eddy.py),
+$b=\sqrt{3}/4$ and $\sin(2\pi x_0/L)>0$. The marker rises and the
+integral gives 280.5223 s to reach 750 m. A release at $x_0=1250$ m
+at the same height gives the same $b$ but reverses the sign of $w$.
+That marker descends first. Using the positive square root from the
+start would predict an ascent on the wrong side of the eddy.
+
+Split the path at each turning point, where $\sin(\pi z/H)=|b|$.
+On a descending segment use the negative vertical speed with decreasing
+height so that elapsed time stays positive.
 
 ## Dry-air exchange through a shared face
 
