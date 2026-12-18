@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Water collected by drizzle in one hour</title>
+  <desc id="desc">For drizzle starting inside and above a cloud, CARMA gives 35 and 35 milligrams per square metre on the coarse grid and 16 and 34 after refinement. Bars share a common scale and zero.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#203b40">
+    <path d="M17 56C3 52 8 32 20 32C21 14 50 12 53 31C72 27 78 52 61 56Z" stroke="#537477" stroke-width="2" fill="#d3e4df"/>
+    <path d="M22 62l-3 8m18-8-3 8m18-8-3 8" stroke="#135963" stroke-width="3" stroke-linecap="round"/>
+    <text x="85" y="35" font-size="18" font-weight="bold">Water collected</text>
+    <text x="85" y="58" font-size="15">in one hour (mg/m²)</text>
+    <text x="17" y="97" font-size="15" font-weight="bold">100 m grid · 600 s step</text>
+    <text x="17" y="199" font-size="15" font-weight="bold">6.25 m grid · 7.5 s step</text>
+    <g font-size="15" text-anchor="end">
+      <text x="74" y="124">Inside</text><text x="74" y="152">Above</text>
+      <text x="74" y="226">Inside</text><text x="74" y="254">Above</text>
+    </g>
+    <path d="M83 106v53m0 49v53" stroke="#203b40" stroke-width="1.5"/>
+    <path d="M84 110h158.7v17H84ZM84 212h72.4v17H84Z" fill="#a35034"/>
+    <path d="M84 138h155.6v17H84ZM84 240h152.9v17H84Z" fill="#135963"/>
+    <g font-size="15" font-weight="bold">
+      <text x="248" y="124">35.3</text><text x="245" y="152">34.6</text>
+      <text x="162" y="226">16.1</text><text x="242" y="254">34.0</text>
+    </g>
+    <text x="17" y="285" font-size="13">CARMA · 100 m cloud layer</text>
+  </g>
+  <g transform="translate(263 271)">$dots</g>
+</svg>
