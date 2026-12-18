@@ -19,7 +19,7 @@ used on both paths. No public runnable or resident checkpoint is implied.
 _Backend = Literal['numpy', 'cuda:0']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L31-L31)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._DENSITY
 
@@ -29,7 +29,7 @@ _Backend = Literal['numpy', 'cuda:0']
 _DENSITY = 1400.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L35-L35)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._INVENTORY
 
@@ -39,7 +39,7 @@ _DENSITY = 1400.0
 _INVENTORY = np.array([4096 * _MASS, 4096 * 8 * _MASS])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L37-L37)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._LAW
 
@@ -49,7 +49,7 @@ _INVENTORY = np.array([4096 * _MASS, 4096 * 8 * _MASS])
 _LAW = 'G2-v1/293K/101325Pa/PCG64/permutation-random/numpy-2.3.4'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L38-L38)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._MASS
 
@@ -59,7 +59,7 @@ _LAW = 'G2-v1/293K/101325Pa/PCG64/permutation-random/numpy-2.3.4'
 _MASS = 4 * pi / 3 * _DENSITY * 1e-08 ** 3
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L36-L36)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._SUPPLIED
 
@@ -69,7 +69,7 @@ _MASS = 4 * pi / 3 * _DENSITY * 1e-08 ** 3
 _SUPPLIED = 'supplied-v1/293K/101325Pa/adjacent-pairs/numpy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L39-L39)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Sampler
 
@@ -79,7 +79,7 @@ _SUPPLIED = 'supplied-v1/293K/101325Pa/adjacent-pairs/numpy'
 _Sampler = Literal['pcg64', 'supplied']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L32-L32)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Schedule
 
@@ -89,7 +89,7 @@ _Sampler = Literal['pcg64', 'supplied']
 _Schedule = tuple[sd._Indices, sd._Values]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L33-L33)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._VOLUME
 
@@ -99,7 +99,7 @@ _Schedule = tuple[sd._Indices, sd._Values]
 _VOLUME = 8192 / 10000000000000.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L34-L34)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection
 
@@ -113,7 +113,7 @@ Bases: `particula.particles.particle_data.ParticleData`
 
 Detached output, including when a pass made no collections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L62-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L63-L68)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.charge
 
@@ -448,7 +448,7 @@ def copy() -> _Inspection
 
 Keep the inspection marker when copying the arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L65-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L66-L68)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.__init__
 
@@ -555,7 +555,7 @@ class _Pass
 
 Detached next checkpoint and per-pass diagnostics in matching order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L124-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L147-L156)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.bound
 
@@ -565,7 +565,7 @@ Detached next checkpoint and per-pass diagnostics in matching order.
 bound: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L156-L156)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.data
 
@@ -575,7 +575,7 @@ bound: float
 data: sd._Values
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L155-L155)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.pairs
 
@@ -585,7 +585,7 @@ data: sd._Values
 pairs: sd._Indices
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L152-L152)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.tickets
 
@@ -595,7 +595,7 @@ pairs: sd._Indices
 tickets: sd._Values
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L153-L153)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.window
 
@@ -605,7 +605,7 @@ tickets: sd._Values
 window: _Window
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L151-L151)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass.__init__
 
@@ -616,6 +616,74 @@ def __init__(window: _Window, pairs: sd._Indices, tickets: sd._Values, data: sd.
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L0-L0)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals
+
+*class*
+
+```python
+class _Totals(NamedTuple)
+```
+
+Bases: `NamedTuple`
+
+Validated member count, species masses (kg) and material volume (m³).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L71-L88)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals.members
+
+*attribute* · *instance attribute*
+
+```python
+members: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L74-L74)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals.species
+
+*attribute* · *instance attribute*
+
+```python
+species: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L75-L75)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals.volume
+
+*attribute* · *instance attribute*
+
+```python
+volume: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L76-L76)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals.freeze
+
+*method* · *classmethod*
+
+```python
+def freeze(inventory: sd._Inventory) -> _Totals
+```
+
+Detach both lanes without retaining a mutable NumPy array.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L78-L82)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Totals.inventory
+
+*method*
+
+```python
+def inventory() -> sd._Inventory
+```
+
+Recover the prior pass totals. Preflight requires neutral slots.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L84-L88)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window
 
@@ -630,7 +698,7 @@ In-memory checkpoint. Only the private constructors create these.
 Clock and stream identity are part of the saved state. The digest
 catches accidental edits. This is not a reader for untrusted data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L70-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L91-L144)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.backend
 
@@ -640,7 +708,7 @@ catches accidental edits. This is not a reader for untrusted data.
 backend: _Backend
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L81-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L102-L102)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.box_id
 
@@ -650,7 +718,7 @@ backend: _Backend
 box_id: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L99-L99)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.checksum
 
@@ -660,7 +728,7 @@ box_id: int
 checksum: bytes = field(default=b'', repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L109-L109)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.completed
 
@@ -670,7 +738,7 @@ checksum: bytes = field(default=b'', repr=False)
 completed: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L104-L104)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.counts
 
@@ -680,7 +748,7 @@ completed: int
 counts: bytes = field(repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L106-L106)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.identity
 
@@ -690,7 +758,7 @@ counts: bytes = field(repr=False)
 identity: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L82-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L103-L103)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.masses
 
@@ -700,7 +768,7 @@ identity: str
 masses: bytes = field(repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L107-L107)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.passes
 
@@ -710,7 +778,7 @@ masses: bytes = field(repr=False)
 passes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L80-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L101-L101)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.stream
 
@@ -720,7 +788,17 @@ passes: int
 stream: bytes = field(repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L105-L105)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.totals
+
+*attribute* · *instance attribute*
+
+```python
+totals: _Totals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L108-L108)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.weight
 
@@ -730,7 +808,7 @@ stream: bytes = field(repr=False)
 weight: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L100-L100)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.time
 
@@ -742,14 +820,14 @@ time: float
 
 Return cumulative simulated seconds since initialization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L90-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L112-L114)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.__init__
 
 *method*
 
 ```python
-def __init__(box_id: int, weight: int, passes: int, backend: _Backend, identity: str, completed: int, stream: bytes, counts: bytes, masses: bytes, checksum: bytes = b'') -> None
+def __init__(box_id: int, weight: int, passes: int, backend: _Backend, identity: str, completed: int, stream: bytes, counts: bytes, masses: bytes, totals: _Totals, checksum: bytes = b'') -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L0-L0)
@@ -762,7 +840,7 @@ def __init__(box_id: int, weight: int, passes: int, backend: _Backend, identity:
 def _digest() -> bytes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L94-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L116-L130)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Window.snapshot
 
@@ -774,7 +852,7 @@ def snapshot() -> ParticleData
 
 Detach arrays in SI units without advancing time or the stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L109-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L132-L144)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._advance
 
@@ -790,7 +868,7 @@ The input checkpoints retain all stream, clock and particle data.
 To resume, supply the returned windows in any order. An empty batch
 is a no-op. Retry from the inputs only with a healthy device context.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L397-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L427-L443)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._check_resume
 
@@ -802,7 +880,7 @@ def _check_resume(window: _Window, sampler: _Sampler) -> None
 
 Reject a changed law, runtime, checkpoint or clock before any draw.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L295-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L320-L333)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._identity
 
@@ -814,19 +892,19 @@ def _identity(sampler: _Sampler, backend: _Backend) -> str
 
 Identify a local stream contract, including its numerical runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L41-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L42-L60)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._initial_box
 
 *function*
 
 ```python
-def _initial_box(particle: ParticleData) -> tuple[ParticleData, int]
+def _initial_box(particle: ParticleData) -> tuple[ParticleData, int, _Totals]
 ```
 
 Validate and detach the exact initial inventory and its weight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L166-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L189-L235)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._numpy_pass
 
@@ -838,7 +916,7 @@ def _numpy_pass(state: ParticleData, pairs: sd._Indices, tickets: sd._Values, pr
 
 Apply exactly the measured vector expression on staged arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L273-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L298-L317)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._runtime
 
@@ -848,7 +926,7 @@ Apply exactly the measured vector expression on staged arrays.
 def _runtime(backend: _Backend) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L152-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L175-L186)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._save
 
@@ -858,7 +936,7 @@ def _runtime(backend: _Backend) -> None
 def _save(window: _Window, state: ParticleData, rng: np.random.Generator | None) -> _Window
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L136-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L159-L172)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._start
 
@@ -891,7 +969,7 @@ Copy a new G2 box and initialize its ID-specific stream.
 - `ImportError` — CUDA requested without the Warp dependency.
 - `RuntimeError` — Warp failed to initialize the requested device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L213-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L238-L295)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._step
 
@@ -903,7 +981,7 @@ def _step(window: _Window, schedule: _Schedule | None = None) -> _Pass
 
 Operate only on detached state and a private copy of the PCG64 stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L331-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L356-L424)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._supplied_draw
 
@@ -915,4 +993,4 @@ def _supplied_draw(active: sd._Indices, schedule: _Schedule) -> _Schedule
 
 Detach a full permutation of active slots and one ticket per pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L311-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_window.py#L336-L353)
