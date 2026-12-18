@@ -88,11 +88,11 @@ def test_runtime_and_no_op(monkeypatch):
 
 def test_checkpoint_is_detached_and_cannot_reset(monkeypatch):
     """A single CPU pass consumes only the copy and its private stream."""
-    x = _box()
-    expected = _start(_box())
     # Exercise checkpoint logic on the local runtime without claiming
     # parity of the permutation stream across NumPy versions.
     monkeypatch.setattr(window, "_runtime", lambda backend: None)
+    x = _box()
+    expected = _start(_box())
 
     def change_source(backend):
         x.masses[0, [0, 1]] = x.masses[0, [1, 0]]
