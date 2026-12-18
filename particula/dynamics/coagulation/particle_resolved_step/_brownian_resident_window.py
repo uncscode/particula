@@ -4,7 +4,14 @@ This module provides a separate, opt-in Warp CUDA (``cuda:0``) resident
 execution path for the original dry G2 alternating two-material box
 (8192 represented members, 10 nm / 20 nm radii, density 1400 kg/m^3,
 weights 1/2/4, 32/64 passes, 293 K, 101325 Pa), supporting both single-box
-windows and concurrent multi-box batches sharing the same eight GPU kernels.
+windows and concurrent multi-box batches sharing the same GPU kernels.
+
+The default optimized mode carries the validated final scan of one pass
+into the next within a segment and composes 16 parallel swap sequences.
+Reference mode rescans every pass and performs serial swaps. Both
+modes scan all slots at each segment boundary, including retries. Optimized
+segments use two initial launches and nine more per pass. Reference mode
+uses eight launches per pass.
 
 Design and scientific boundary:
 - Initial box validation, bounded raw PCG64 pool generation, and 1D integer
@@ -18,7 +25,7 @@ Design and scientific boundary:
   stay entirely on device with no per-pass D2H, H2D, allocations, host
   callbacks, or synchronization waits.
 - Batched execution processes independent boxes of identical initial weight
-  and time step concurrently in the same fixed launch count per pass,
+  and time step with launch counts independent of the batch size,
   preserving per-ID PCG64 streams, matching order, tags, debits, conservation,
   and fail-closed whole-segment rollback.
 - Explicit host transfers occur only at initial upload, compact end-of-segment
@@ -37,7 +44,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -56,11 +63,32 @@ _ADMISSION_CEILING = 0.25
 _MAX_HOST_POOL_BYTES = 512 * 2**20
 _MAX_HOST_INPUT_BYTES = 512 * 2**20
 
+AlgorithmMode = Literal["reference", "optimized"]
+_ALGORITHM_MODES: tuple[AlgorithmMode, AlgorithmMode] = (
+    "reference",
+    "optimized",
+)
+_DEFAULT_ALGORITHM_MODE: AlgorithmMode = "optimized"
 
-def _resident_identity(max_volume_index: int) -> str:
+
+def _validate_algorithm_mode(algorithm_mode: Any) -> AlgorithmMode:
+    """Validate an explicit resident algorithm mode without GPU allocation."""
+    if (
+        type(algorithm_mode) is not str
+        or algorithm_mode not in _ALGORITHM_MODES
+    ):
+        raise ValueError("algorithm_mode must be 'reference' or 'optimized'")
+    return "optimized" if algorithm_mode == "optimized" else "reference"
+
+
+def _resident_identity(
+    max_volume_index: int,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
+) -> str:
     """Return a distinct stream and numerical contract identifier."""
+    mode = _validate_algorithm_mode(algorithm_mode)
     return (
-        f"{_RESIDENT_LAW}/smax-{max_volume_index}"
+        f"{_RESIDENT_LAW}/smax-{max_volume_index}/mode-{mode}"
         f"/{sys.implementation.name}-{sys.version.split()[0]}"
         f"/{np.__version__}/{sys.byteorder}/{np.dtype(np.intp).itemsize}"
         "/cuda:0/warp-1.11.1/RTX5060-sm120/fuse_fp=1/fast_math=0"
@@ -129,8 +157,10 @@ def _validate_scalar_controls(
     max_volume_index: int,
     pool_size: int | None,
     ceiling: float,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
 ) -> int:
     """Validate shared scalar controls without allocating GPU resources."""
+    _validate_algorithm_mode(algorithm_mode)
     for value in (time_step, temperature, pressure, ceiling):
         if type(value) not in (float, int, np.float64):
             raise TypeError("expected real scalar window controls")
@@ -161,6 +191,7 @@ def _validate_controls(
     max_volume_index: int,
     pool_size: int | None,
     ceiling: float,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
 ) -> int:
     """Validate scalar controls strictly without allocating GPU resources."""
     _validate_box_id(box_id)
@@ -171,6 +202,7 @@ def _validate_controls(
         max_volume_index=max_volume_index,
         pool_size=pool_size,
         ceiling=ceiling,
+        algorithm_mode=algorithm_mode,
     )
 
 
@@ -202,6 +234,43 @@ def _validate_batch_inputs(
     if len(set(validated_ids)) != len(validated_ids):
         raise ValueError("duplicate box ID")
     return boxes, validated_ids
+
+
+def _matches_initial_box(box: ParticleData, reference: ParticleData) -> bool:
+    """Recognize exact copies of a validated, detached dry box.
+
+    Compare raw bits to distinguish signed zeros. Only plain owned arrays
+    qualify. Any other layout or representation takes the full validator.
+    The upload reads only the detached reference, never the caller's arrays.
+    """
+    if (
+        type(box) is not ParticleData
+        or vars(box).keys() != vars(reference).keys()
+        or type(box.distribution_type) is not str
+        or box.distribution_type != "particle_resolved"
+        or box.radius_grid is not None
+    ):
+        return False
+    for name in ("population", "masses", "charge", "density", "volume"):
+        value = getattr(box, name)
+        expected = getattr(reference, name)
+        if (
+            type(value) is not np.ndarray
+            or value.dtype != np.float64
+            or value.shape != expected.shape
+            or value.strides != expected.strides
+            or not value.flags.owndata
+            or not value.flags.c_contiguous
+            or (
+                name in ("population", "masses", "charge")
+                and not value.flags.writeable
+            )
+            or not np.array_equal(
+                value.view(np.uint64), expected.view(np.uint64)
+            )
+        ):
+            return False
+    return True
 
 
 def _device_error(
@@ -283,6 +352,7 @@ class ResidentStatus:
     allocated_bytes: int
     max_volume_index: int
     identity: str
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE
 
 
 @dataclass(frozen=True, slots=True)
@@ -295,6 +365,7 @@ class ResidentWindowRun:
     status_40s: ResidentStatus
     pcg64_state_40s: dict[str, Any]
     identity: str
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE
 
 
 class ResidentBrownianWindow:
@@ -317,8 +388,10 @@ class ResidentBrownianWindow:
         seed: list[int],
         device_state: Any,
         initial_totals: baseline._Totals,
+        algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
     ) -> None:
         """Bind host shadow metadata to an initialized device state."""
+        mode = _validate_algorithm_mode(algorithm_mode)
         self._passes = passes
         self._seed = list(seed)
         self._device_state = device_state
@@ -343,6 +416,7 @@ class ResidentBrownianWindow:
                 allocated_bytes=int(device_state.allocated_bytes),
                 max_volume_index=max_volume_index,
                 identity=identity,
+                algorithm_mode=mode,
             ),
             0,
             0,
@@ -379,6 +453,11 @@ class ResidentBrownianWindow:
     def identity(self) -> str:
         """Return the distinct contract identifier for this resident path."""
         return self.status().identity
+
+    @property
+    def algorithm_mode(self) -> AlgorithmMode:
+        """Return the explicit algorithm mode for this resident window."""
+        return self.status().algorithm_mode
 
     @property
     def completed(self) -> int:
@@ -427,6 +506,7 @@ class ResidentBrownianWindow:
         # Until restore or commit completes, interrupted state is unusable.
         self._faulted = True
         try:
+            dev.reset_segment_preflight()
             for _ in range(n_passes):
                 dev.enqueue_pass()
             code, failed_pass, t_i64, t_f64, r_i64 = dev.sync_and_read_status()
@@ -486,7 +566,7 @@ class ResidentBrownianWindow:
         """Read back ordered counts and masses as detached SI ParticleData."""
         self._require_live()
         counts, masses = self._device_state.read_snapshot_arrays()
-        return _make_inspection(counts, masses)
+        return _make_inspection(counts.copy(), masses.copy())
 
     def close(self) -> None:
         """Drop the owner's device reference and prevent further advances.
@@ -527,8 +607,10 @@ class ResidentBrownianBatch:
         seeds: tuple[list[int], ...],
         device_state: Any,
         initial_totals: tuple[baseline._Totals, ...],
+        algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
     ) -> None:
         """Bind host shadow metadata to an initialized batched device state."""
+        mode = _validate_algorithm_mode(algorithm_mode)
         self._box_ids = tuple(box_ids)
         self._batch_size = len(self._box_ids)
         self._passes = passes
@@ -555,6 +637,7 @@ class ResidentBrownianBatch:
                 allocated_bytes=allocated,
                 max_volume_index=max_volume_index,
                 identity=identity,
+                algorithm_mode=mode,
             )
             for idx in range(self._batch_size)
         )
@@ -603,6 +686,11 @@ class ResidentBrownianBatch:
     def identity(self) -> str:
         """Return the distinct contract identifier for this resident path."""
         return self._committed[0][0].identity
+
+    @property
+    def algorithm_mode(self) -> AlgorithmMode:
+        """Return the explicit algorithm mode for this resident batch."""
+        return self._committed[0][0].algorithm_mode
 
     @property
     def completed(self) -> int:
@@ -659,6 +747,7 @@ class ResidentBrownianBatch:
         # Until restore or commit completes, interrupted state is unusable.
         self._faulted = True
         try:
+            dev.reset_segment_preflight()
             for _ in range(n_passes):
                 dev.enqueue_pass()
             codes, failed_passes, t_i64, t_f64, r_i64 = (
@@ -765,6 +854,7 @@ def open_resident_window(
     pressure: float = 101325.0,
     max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX,
     pool_size: int | None = None,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
     _ceiling: float = _ADMISSION_CEILING,
 ) -> ResidentBrownianWindow:
     """Validate a dry G2 box and upload it once to ``cuda:0``.
@@ -782,6 +872,9 @@ def open_resident_window(
             volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
         pool_size: Optional reduced size of the upfront raw PCG64 uint64 pool.
             Defaults to ``passes * (2 * n_slots + 256)``.
+        algorithm_mode: Use ``"optimized"`` (default) to reuse validated
+            scans within each segment, or ``"reference"`` to rescan
+            every pass with the original shuffle.
         _ceiling: Internal admission ceiling in ``(0, 0.25]`` for testing
             stricter admission rejection; cannot weaken 0.25.
 
@@ -797,6 +890,7 @@ def open_resident_window(
         max_volume_index=max_volume_index,
         pool_size=pool_size,
         ceiling=_ceiling,
+        algorithm_mode=algorithm_mode,
     )
     detached, weight, totals = baseline._initial_box(particle)
     n_slots = 8192 // weight
@@ -841,6 +935,7 @@ def open_resident_window(
         h=40.0 / passes,
         max_volume_index=max_volume_index,
         ceiling=float(_ceiling),
+        optimized=algorithm_mode == "optimized",
     )
     return ResidentBrownianWindow(
         box_id=box_id,
@@ -848,10 +943,11 @@ def open_resident_window(
         passes=passes,
         max_volume_index=max_volume_index,
         pool_size=resolved_pool_size,
-        identity=_resident_identity(max_volume_index),
+        identity=_resident_identity(max_volume_index, algorithm_mode),
         seed=seed,
         device_state=device_state,
         initial_totals=totals,
+        algorithm_mode=algorithm_mode,
     )
 
 
@@ -864,6 +960,7 @@ def run_resident_window(
     pressure: float = 101325.0,
     max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX,
     pool_size: int | None = None,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
 ) -> ResidentWindowRun:
     """Run a full 40 s resident dry G2 window with 20 s and 40 s snapshots.
 
@@ -880,6 +977,7 @@ def run_resident_window(
         pressure=pressure,
         max_volume_index=max_volume_index,
         pool_size=pool_size,
+        algorithm_mode=algorithm_mode,
     ) as window:
         status_20s = window.advance_to_midpoint()
         snapshot_20s = window.snapshot()
@@ -892,6 +990,7 @@ def run_resident_window(
             status_40s=status_40s,
             pcg64_state_40s=window.pcg64_state(),
             identity=window.identity,
+            algorithm_mode=window.algorithm_mode,
         )
 
 
@@ -904,6 +1003,7 @@ def open_resident_batch(
     pressure: float = 101325.0,
     max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX,
     pool_size: int | None = None,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
     _ceiling: float = _ADMISSION_CEILING,
 ) -> ResidentBrownianBatch:
     """Validate a batch of dry G2 boxes and upload them once to ``cuda:0``.
@@ -927,6 +1027,9 @@ def open_resident_batch(
             volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
         pool_size: Optional reduced per-box size of the upfront raw PCG64
             uint64 pool. Defaults to ``passes * (2 * n_slots + 256)``.
+        algorithm_mode: Use ``"optimized"`` (default) to reuse validated
+            scans within each segment, or ``"reference"`` to rescan
+            every pass with the original shuffle.
         _ceiling: Internal admission ceiling in ``(0, 0.25]`` for testing
             stricter admission rejection; cannot weaken 0.25.
 
@@ -942,6 +1045,7 @@ def open_resident_batch(
         max_volume_index=max_volume_index,
         pool_size=pool_size,
         ceiling=_ceiling,
+        algorithm_mode=algorithm_mode,
     )
     batch_size = len(validated_ids)
 
@@ -969,14 +1073,15 @@ def open_resident_batch(
     )
     if batch_size * input_bytes > _MAX_HOST_INPUT_BYTES:
         raise MemoryError("resident batch exceeds detached input limit")
-    detached_boxes: list[ParticleData] = [first_detached]
-    totals_list: list[baseline._Totals] = [first_totals]
+    # Every valid input of the same weight has identical initial fields.
     for box in particle_seq[1:]:
-        detached, box_weight, totals = baseline._initial_box(box)
+        if algorithm_mode == "optimized" and _matches_initial_box(
+            box, first_detached
+        ):
+            continue
+        _, box_weight, _ = baseline._initial_box(box)
         if box_weight != weight:
             raise ValueError("mixed initial weights in resident batch")
-        detached_boxes.append(detached)
-        totals_list.append(totals)
 
     _check_host_runtime()
 
@@ -1001,10 +1106,9 @@ def open_resident_batch(
         raw_pool[idx] = bg.random_raw(resolved_pool_size)
 
     counts = np.empty((batch_size, n_slots), dtype=np.float64)
+    counts[:] = first_detached.population[0]
     masses = np.empty((batch_size, n_slots, 2), dtype=np.float64)
-    for idx, detached in enumerate(detached_boxes):
-        counts[idx] = detached.population[0]
-        masses[idx] = detached.masses[0]
+    masses[:] = first_detached.masses[0]
 
     tag_a = np.zeros((batch_size, n_slots), dtype=np.int32)
     tag_b = np.zeros((batch_size, n_slots), dtype=np.int32)
@@ -1025,6 +1129,7 @@ def open_resident_batch(
         h=40.0 / passes,
         max_volume_index=max_volume_index,
         ceiling=float(_ceiling),
+        optimized=algorithm_mode == "optimized",
     )
     return ResidentBrownianBatch(
         box_ids=validated_ids,
@@ -1032,10 +1137,11 @@ def open_resident_batch(
         passes=passes,
         max_volume_index=max_volume_index,
         pool_size=resolved_pool_size,
-        identity=_resident_identity(max_volume_index),
+        identity=_resident_identity(max_volume_index, algorithm_mode),
         seeds=seeds,
         device_state=device_state,
-        initial_totals=tuple(totals_list),
+        initial_totals=(first_totals,) * batch_size,
+        algorithm_mode=algorithm_mode,
     )
 
 
@@ -1048,6 +1154,7 @@ def run_resident_batch(
     pressure: float = 101325.0,
     max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX,
     pool_size: int | None = None,
+    algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE,
 ) -> tuple[ResidentWindowRun, ...]:
     """Run a full 40 s resident batch with 20 s and 40 s snapshots per box.
 
@@ -1076,6 +1183,9 @@ def run_resident_batch(
             volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
         pool_size: Optional reduced per-box size of the upfront raw PCG64
             uint64 pool. Defaults to ``passes * (2 * n_slots + 256)``.
+        algorithm_mode: Use ``"optimized"`` (default) to reuse validated
+            scans within each segment, or ``"reference"`` to rescan
+            every pass with the original shuffle.
 
     Returns:
         Tuple of :class:`ResidentWindowRun` objects in the same order as
@@ -1089,6 +1199,7 @@ def run_resident_batch(
         pressure=pressure,
         max_volume_index=max_volume_index,
         pool_size=pool_size,
+        algorithm_mode=algorithm_mode,
     ) as batch:
         statuses_20s = batch.advance_to_midpoint()
         snapshots_20s = batch.snapshots()
@@ -1096,6 +1207,7 @@ def run_resident_batch(
         snapshots_40s = batch.snapshots()
         pcg64_states_40s = batch.pcg64_states()
         identity = batch.identity
+        mode = batch.algorithm_mode
         return tuple(
             ResidentWindowRun(
                 snapshot_20s=snapshots_20s[idx],
@@ -1104,6 +1216,7 @@ def run_resident_batch(
                 status_40s=statuses_40s[idx],
                 pcg64_state_40s=pcg64_states_40s[idx],
                 identity=identity,
+                algorithm_mode=mode,
             )
             for idx in range(batch.batch_size)
         )

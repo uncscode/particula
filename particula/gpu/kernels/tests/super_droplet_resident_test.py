@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from math import pi
 
 import numpy as np
@@ -262,7 +263,11 @@ def test_true_residency_no_per_pass_transfers_allocs_or_waits(monkeypatch):
         # One status wait and one wait for the verified rollback copy.
         assert counts["sync"] == 2
         assert counts["d2h"] == 4
-        assert counts["launch"] == 16 * gpu_res._KERNELS_PER_PASS
+        assert (
+            counts["launch"]
+            == gpu_res._PREFLIGHT_KERNELS_PER_SEGMENT
+            + 16 * gpu_res._KERNELS_PER_PASS
+        )
         assert counts["d2d"] == 8
 
         # Explicit snapshot at 20 s: 0 allocs, 1 sync, 2 D2H copies.
@@ -498,11 +503,12 @@ def test_explicit_rejections_and_full_rollback():
 @pytest.mark.parametrize(
     "fault", ["launch", "enqueue_pass", "sync_and_read_status"]
 )
-def test_resident_host_failure_rolls_back_and_retries(monkeypatch, fault):
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_resident_host_failure_rolls_back_and_retries(monkeypatch, fault, mode):
     """Interrupt a partial pass, a full pass or readback, then retry."""
     wp, gpu, _ = _require_verified_cuda()
     box = _g2_box()
-    kwargs = dict(box_id=2056, time_step=1.25)
+    kwargs = dict(box_id=2056, time_step=1.25, algorithm_mode=mode)
     clean = resident.run_resident_window(box, **kwargs)
     with resident.open_resident_window(box, **kwargs) as win:
         status = win.advance_to_midpoint()
@@ -779,6 +785,129 @@ def test_batch_rejects_oversize_before_copying_remaining_boxes(monkeypatch):
     assert calls == 0
 
 
+def test_resident_batch_identical_box_preflight_checks(monkeypatch):
+    """Accelerate identical batch preflight while retaining all rejections."""
+    box = _g2_box(weight=4)
+    original = baseline._initial_box
+    calls = 0
+
+    def counting_initial_box(particle):
+        nonlocal calls
+        calls += 1
+        return original(particle)
+
+    monkeypatch.setattr(baseline, "_initial_box", counting_initial_box)
+    monkeypatch.setattr(
+        resident,
+        "_check_host_runtime",
+        lambda: (_ for _ in ()).throw(RuntimeError("reached runtime check")),
+    )
+
+    # Identical repeated references and distinct copies validate baseline once.
+    for boxes in ([box] * 4, [_g2_box(weight=4) for _ in range(4)]):
+        calls = 0
+        with pytest.raises(RuntimeError, match="reached runtime check"):
+            resident.open_resident_batch(
+                boxes, box_ids=(3100, 3101, 3102, 3103), time_step=1.25
+            )
+        assert calls == 1
+
+    # Read-only density/volume are still accepted (only writers must be writable).
+    ro_meta = _g2_box(weight=4)
+    ro_meta.density.flags.writeable = False
+    ro_meta.volume.flags.writeable = False
+    calls = 0
+    with pytest.raises(RuntimeError, match="reached runtime check"):
+        resident.open_resident_batch(
+            (box, ro_meta), box_ids=(3100, 3101), time_step=1.25
+        )
+    assert calls == 1
+
+    # Metadata, subclass, ownership, writability, layout and value rejections.
+    bad_dist = _g2_box(weight=4)
+    bad_dist.distribution_type = None
+
+    bad_grid = _g2_box(weight=4)
+    bad_grid.radius_grid = np.linspace(1e-8, 2e-8, 2048)
+
+    snapshot = baseline._Inspection(
+        population=box.population.copy(),
+        masses=box.masses.copy(),
+        charge=box.charge.copy(),
+        density=box.density.copy(),
+        volume=box.volume.copy(),
+        distribution_type="particle_resolved",
+    )
+
+    class _CheckedBox(ParticleData):
+        def validate_representation(self) -> None:
+            raise ValueError("custom validation")
+
+    custom_sub = _CheckedBox(
+        population=box.population.copy(),
+        masses=box.masses.copy(),
+        charge=box.charge.copy(),
+        density=box.density.copy(),
+        volume=box.volume.copy(),
+        distribution_type="particle_resolved",
+    )
+
+    view_pop = _g2_box(weight=4)
+    view_pop.population = view_pop.population[:]
+
+    ro_pop = _g2_box(weight=4)
+    ro_pop.population.flags.writeable = False
+
+    ro_mass = _g2_box(weight=4)
+    ro_mass.masses.flags.writeable = False
+
+    ro_charge = _g2_box(weight=4)
+    ro_charge.charge.flags.writeable = False
+
+    fortran_mass = _g2_box(weight=4)
+    fortran_mass.masses = np.asfortranarray(fortran_mass.masses)
+
+    big_endian = _g2_box(weight=4)
+    big_endian.masses = big_endian.masses.astype(">f8")
+
+    masked_charge = _g2_box(weight=4)
+    masked_charge.charge = np.ma.array(masked_charge.charge)
+
+    neg_zero_charge = _g2_box(weight=4)
+    neg_zero_charge.charge[0, 0] = -0.0
+
+    nonzero_charge = _g2_box(weight=4)
+    nonzero_charge.charge[0, 0] = 1.0
+
+    bad_density = _g2_box(weight=4)
+    bad_density.density[0] = 1500.0
+
+    bad_volume = _g2_box(weight=4)
+    bad_volume.volume[0] *= 2.0
+
+    for bad_box, exc_type, match in (
+        (bad_dist, ValueError, "distribution_type"),
+        (bad_grid, ValueError, "radius_grid"),
+        (snapshot, ValueError, "snapshot"),
+        (custom_sub, ValueError, "custom validation"),
+        (view_pop, TypeError, "owned"),
+        (ro_pop, ValueError, "writable"),
+        (ro_mass, ValueError, "writable"),
+        (ro_charge, ValueError, "writable"),
+        (fortran_mass, TypeError, "owned"),
+        (big_endian, ValueError, "float64"),
+        (masked_charge, ValueError, "masked"),
+        (neg_zero_charge, ValueError, "positive zeros"),
+        (nonzero_charge, ValueError, "charged"),
+        (bad_density, ValueError, "unsupported initial Brownian box"),
+        (bad_volume, ValueError, "unsupported initial Brownian box"),
+    ):
+        with pytest.raises(exc_type, match=match):
+            resident.open_resident_batch(
+                (box, bad_box), box_ids=(3100, 3101), time_step=1.25
+            )
+
+
 def test_resident_batch_memory_estimates_and_vram_guard(monkeypatch):
     """Verify batched VRAM/host accounting and pre-draw VRAM rejection."""
     pytest.importorskip("warp", reason="Warp not installed")
@@ -986,7 +1115,11 @@ def test_resident_batch_true_residency_and_fixed_launches(
         assert counts["sync"] == 2
         assert counts["d2h"] == 4
         assert counts["d2d"] == 8
-        assert counts["launch"] == 16 * gpu_res._KERNELS_PER_PASS
+        assert (
+            counts["launch"]
+            == gpu_res._PREFLIGHT_KERNELS_PER_SEGMENT
+            + 16 * gpu_res._KERNELS_PER_PASS
+        )
 
         for k in counts:
             counts[k] = 0
@@ -1117,16 +1250,19 @@ def test_resident_batch_isolation_device_failures_and_retry():
 @pytest.mark.parametrize(
     "fault", ["launch", "enqueue_pass", "sync_and_read_batch_status"]
 )
-def test_resident_batch_host_failure_rolls_back_and_retries(monkeypatch, fault):
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_resident_batch_host_failure_rolls_back_and_retries(
+    monkeypatch, fault, mode
+):
     """Interrupt a batched segment mid-pass or at readback, then retry."""
     wp, gpu, _ = _require_verified_cuda()
     box = _g2_box(weight=4)
     ids = (3070, 3071, 3072)
     clean = resident.run_resident_batch(
-        (box, box, box), box_ids=ids, time_step=1.25
+        (box, box, box), box_ids=ids, time_step=1.25, algorithm_mode=mode
     )
     with resident.open_resident_batch(
-        (box, box, box), box_ids=ids, time_step=1.25
+        (box, box, box), box_ids=ids, time_step=1.25, algorithm_mode=mode
     ) as batch:
         st20 = batch.advance_to_midpoint()
         rng20 = batch.pcg64_states()
@@ -1231,3 +1367,160 @@ def test_resident_batch_owner_guards_and_faulted_state(monkeypatch, fault):
     # Closed batch refuses all operations.
     with pytest.raises(RuntimeError, match="closed"):
         batch.snapshots()
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+def test_resident_shuffle_matches_numpy_every_pass():
+    """Exercise odd lengths, mask changes and saved half-words between passes."""
+    _require_verified_cuda()
+    box_ids = (8270, 8271, 8272)
+    generators = [
+        np.random.Generator(np.random.PCG64([0x47324201, 2, 1, 64, i]))
+        for i in box_ids
+    ]
+    boxes = tuple(_g2_box(1) for _ in box_ids)
+    active = [np.arange(8192) for _ in boxes]
+    half_words = set()
+    saw_odd = False
+    with resident.open_resident_batch(
+        boxes, box_ids=box_ids, time_step=0.625
+    ) as batch:
+        dev = batch._device_state
+        pool = dev.raw_pool.numpy()
+        for _ in range(64):
+            batch.advance_passes(1)
+            order = dev.active_slots.numpy()
+            starts = dev.rng_state.numpy()[:, 3]
+            states = batch.pcg64_states()
+            snapshots = batch.snapshots()
+            for row, rng in enumerate(generators):
+                n = len(active[row])
+                saw_odd |= n % 2 == 1
+                np.testing.assert_array_equal(
+                    order[row, :n], rng.permutation(active[row])
+                )
+                start = int(starts[row])
+                words = pool[row, start : start + n // 2]
+                np.testing.assert_array_equal(
+                    (words >> 11) * 2.0**-53, rng.random(n // 2)
+                )
+                assert states[row] == rng.bit_generator.state
+                half_words.add(states[row]["has_uint32"])
+                active[row] = np.flatnonzero(snapshots[row].population)
+    assert saw_odd and half_words == {0, 1}
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+def test_segment_preflight_carried_scan_and_rollover(monkeypatch):
+    """Verify segment-boundary preflight, carried scan launches, and rollover."""
+    wp, gpu_res, _ = _require_verified_cuda()
+    box = _g2_box(weight=4)
+    clean = resident.run_resident_window(box, box_id=2060, time_step=1.25)
+
+    with resident.open_resident_window(box, box_id=2060, time_step=1.25) as win:
+        dev = win._device_state
+        counts = {
+            "alloc": 0,
+            "sync": 0,
+            "d2h": 0,
+            "h2d": 0,
+            "d2d": 0,
+            "launch": 0,
+            "loop_alloc": 0,
+            "loop_sync": 0,
+            "loop_copy": 0,
+        }
+        with monkeypatch.context() as patch:
+            _install_residency_audit(patch, wp, dev, counts)
+            st1 = win.advance_passes(1)
+        assert st1.completed == 1
+        assert counts["launch"] == (
+            gpu_res._PREFLIGHT_KERNELS_PER_SEGMENT + gpu_res._KERNELS_PER_PASS
+        )
+
+        # Corrupt slot state across the segment boundary; preflight must reject
+        # before any RNG draw and roll back cleanly.
+        before = _device_bytes(dev)
+        rng1 = win.pcg64_state()
+        bad_w = dev.w.numpy()
+        bad_w[0] = -1.0
+        dev.w.assign(bad_w)
+        with pytest.raises(ValueError, match="invalid resident slot state"):
+            win.advance_passes(2)
+        assert win.completed == 1
+        assert win.pcg64_state() == rng1
+        assert _device_bytes(dev) == before
+
+        # Multi-pass segment reuses carried exit scan after pass-0 preflight.
+        for key in counts:
+            counts[key] = 0
+        with monkeypatch.context() as patch:
+            _install_residency_audit(patch, wp, dev, counts)
+            st20 = win.advance_passes(15)
+        assert st20 == clean.status_20s
+        assert counts["launch"] == (
+            gpu_res._PREFLIGHT_KERNELS_PER_SEGMENT
+            + 15 * gpu_res._KERNELS_PER_PASS
+        )
+        _assert_snapshot(win.snapshot(), clean.snapshot_20s, clean.status_20s)
+
+        # Rollover across the 20 s boundary reproduces the exact clean 40 s run.
+        st40 = win.advance_to_end()
+        assert st40 == clean.status_40s
+        assert win.pcg64_state() == clean.pcg64_state_40s
+        _assert_snapshot(win.snapshot(), clean.snapshot_40s, clean.status_40s)
+
+
+def test_invalid_algorithm_mode_rejected_before_box_validation(monkeypatch):
+    """A misspelled mode cannot silently run the other implementation."""
+    box = _g2_box()
+    monkeypatch.setattr(
+        baseline, "_initial_box", lambda *a: pytest.fail("unexpected copy")
+    )
+    for mode in (None, True, 0, "auto", "Optimized", ["reference"]):
+        with pytest.raises(ValueError, match="algorithm_mode"):
+            resident.run_resident_window(
+                box, box_id=0, time_step=1.25, algorithm_mode=mode
+            )
+        with pytest.raises(ValueError, match="algorithm_mode"):
+            resident.run_resident_batch(
+                [box], box_ids=[0], time_step=1.25, algorithm_mode=mode
+            )
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+@pytest.mark.parametrize("weight", [1, 2, 4])
+@pytest.mark.parametrize("h", [0.625, 1.25])
+def test_resident_modes_match(weight, h):
+    """Independent full scans and cached scans must agree at both clocks."""
+    _require_verified_cuda()
+    ids = (8322, 8320, 8321)
+    boxes = tuple(_g2_box(weight) for _ in ids)
+    reference = resident.run_resident_batch(
+        boxes, box_ids=ids, time_step=h, algorithm_mode="reference"
+    )
+    fast = resident.run_resident_batch(
+        boxes, box_ids=ids, time_step=h, algorithm_mode="optimized"
+    )
+    for ref, opt in zip(reference, fast, strict=True):
+        assert ref.algorithm_mode == "reference"
+        assert opt.algorithm_mode == "optimized"
+        assert ref.identity != opt.identity
+        assert ref.pcg64_state_40s == opt.pcg64_state_40s
+        for clock in ("20s", "40s"):
+            status = getattr(opt, "status_" + clock)
+            expected = getattr(ref, "status_" + clock)
+            assert status == replace(
+                expected, identity=opt.identity, algorithm_mode="optimized"
+            )
+            _assert_snapshot(
+                getattr(opt, "snapshot_" + clock),
+                getattr(ref, "snapshot_" + clock),
+                status,
+            )
