@@ -78,9 +78,12 @@ any write. A rejected call therefore leaves particle and request storage
 unchanged. Keep every request array, including the integer prefix counts,
 separate from the writable `masses`, `population` and `charge` arrays. An
 overlapping view is rejected because writing one box could change a later
-box's request. Successful calls preserve `density`, `volume`, unselected
-slots and request arrays. The function returns a fresh `np.int32` vector
-with the number of slots activated in each box.
+box's request.
+
+On success, only the selected entries of `masses`, `population` and `charge`
+change. The function preserves `density`, `volume` and all request arrays.
+It returns a fresh `np.int32` vector with the number of slots activated in
+each box.
 
 ### Direct GPU slot activation
 
@@ -137,7 +140,7 @@ activation returns its caller-owned diagnostic sidecars in the documented
 order. On success, activated counts equal requested counts, and the other
 diagnostics describe post-activation state. Only records within each requested
 prefix are validated or read. Both preserve `density`, `volume`, unselected
-slots, and request arrays, and mutate only `masses`, `concentration`, and
+slots, and request arrays, and mutate only `masses`, `population`, and
 `charge` in particle storage. CPU preflight additionally reads `density` and
 `volume` to reject protected-field storage aliasing; direct-Warp activation
 does not observe those fields.
@@ -147,7 +150,7 @@ does not observe those fields.
 This is a low-level direct-kernel operation. Callers own CPU↔Warp transfer,
 device placement, synchronization, and all particle, request, and output
 buffers; there is no hidden transfer, CPU fallback, or storage resizing.
-Direct-Warp activation reads and writes only `masses`, `concentration`, and
+Direct-Warp activation reads and writes only `masses`, `population`, and
 `charge`; `density` and `volume` are unobserved and preserved.
 
 Before its writer launches, GPU activation validates metadata/schema/device,

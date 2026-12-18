@@ -47,9 +47,10 @@ python -m pytest -Werror -ra particula/{particles,gas,util}/tests
 The pinned checkout was collected only. The selected cases passed on main
 and after the change under Python 3.12. The revised selection also passed
 on 3.13 and 3.14, with no skips. The final command passed 970 cases on
-3.12. These checks use the host CPU. PDF transfer rejection precedes
-device setup. There is no CUDA, timing or hosted cost claim. The complete
-three-version CI suites are unchanged.
+3.12. All checks here use the host CPU. The test for unsupported
+radius PDFs verifies that transfer fails before Warp probes a device.
+There is no CUDA, timing or hosted cost claim. The complete three-version
+CI suites are unchanged.
 
 Compare `executed_lines` and `executed_branches` as sets per implementation
 file in the two Python 3.12 JSON reports. No entry was lost or gained.
@@ -116,7 +117,7 @@ Neither result is used as a regression target here.
 
 ## Decisions and exact selectors
 
-Append `::` and one line in the block to its file heading and quote the
+Append `::` and one line in a block to its file heading and quote the
 result for pytest. Keep every listed case. The rationale for each group
 covers its parameter variants. **Strengthen** identifies the additions
 or the assertion changed in place. Parameter names in brackets are literal.
@@ -125,10 +126,10 @@ or the assertion changed in place. Parameter names in brackets are literal.
 
 ### `particula/particles/tests/extensive_population_test.py`
 
-**Strengthen** ParticleData densities and inventories with unequal counts,
-compositions and holes in two boxes. Keep equal-density volumes, PDF widths,
-legacy aliases and staged updates. Known totals and buffer identities catch
-double scaling and premature writes.
+**Strengthen** ParticleData bulk properties with distinct holes and
+compositions at unequal volumes. Hand totals distinguish cross-box mixing from
+double normalization. Keep the equal-density control for PDF quadrature and
+both count representations.
 
 ```text
 test_equal_densities_across_volumes[discrete]
@@ -136,6 +137,13 @@ test_equal_densities_across_volumes[particle_resolved]
 test_equal_densities_across_volumes[continuous_pdf]
 test_sparse_boxes_keep_separate_species_inventories[discrete]
 test_sparse_boxes_keep_separate_species_inventories[particle_resolved]
+```
+
+Keep the legacy constructor and builder checks against buffer identity,
+measured densities, invalid volumes and conflicting fields. They catch copying
+and count versus density confusion at input.
+
+```text
 test_legacy_constructor_and_writable_alias
 test_measured_density_and_ambiguous_builder_inputs[2000000.0-1/m^3]
 test_measured_density_and_ambiguous_builder_inputs[2.0-1/cm^3]
@@ -153,6 +161,13 @@ test_direct_tagged_population_rejects_invalid_volume[nan-continuous_pdf]
 test_direct_tagged_population_rejects_invalid_volume[nan-particle_resolved]
 test_resolved_builder_density_and_count_conflict[True]
 test_resolved_builder_density_and_count_conflict[False]
+```
+
+Keep set_slot_concentration_density checks against explicit new counts and
+original storage. Current or replaced volumes, strided inputs, overflow and
+unwritable destinations exercise separate staging failures.
+
+```text
 test_replace_slot_density_and_volume[discrete]
 test_replace_slot_density_and_volume[particle_resolved]
 test_replace_slot_density_and_volume[continuous_pdf]
@@ -299,9 +314,8 @@ test_direct_two_bin_discrete_remains_supported
 
 ### `particula/particles/tests/particle_data_test.py`
 
-Use ParticleData constructor shapes, copy isolation, per-slot geometry,
-component sums, fractions and trapezoids. Singleton, empty and multi-species
-inputs expose axis collapse and confusion between member and bulk mass.
+Keep constructor and dimension checks for singleton and batched shapes. Wrong
+field ranks and axis lengths must reject rather than broadcast.
 
 ```text
 TestParticleDataInstantiation::test_valid_single_box
@@ -318,6 +332,13 @@ TestParticleDataValidation::test_charge_shape_wrong_n_particles
 TestParticleDataValidation::test_volume_shape_mismatch
 TestParticleDataValidation::test_density_not_1d
 TestParticleDataValidation::test_n_species_mismatch
+```
+
+Keep per-member totals, additive-volume geometry and normalized fractions
+against component sums. Empty and multi-species slots catch division by zero
+and population weighting.
+
+```text
 TestParticleDataProperties::test_raw_weight_and_population_mass_are_distinct[0.25]
 TestParticleDataProperties::test_raw_weight_and_population_mass_are_distinct[1.0]
 TestParticleDataProperties::test_raw_weight_and_population_mass_are_distinct[4.0]
@@ -330,8 +351,20 @@ TestParticleDataProperties::test_effective_density_multi_species
 TestParticleDataProperties::test_effective_density_zero_mass
 TestParticleDataProperties::test_mass_fractions_sum_to_one
 TestParticleDataProperties::test_mass_fractions_zero_mass
+```
+
+Keep copy checks against saved values and independent storage. Equal initial
+values alone miss a shared buffer.
+
+```text
 TestParticleDataCopy::test_copy_creates_independent_arrays
 TestParticleDataCopy::test_copy_preserves_values
+```
+
+Keep the nonuniform PDF calculations against interval integrals to distinguish
+a weighted product from a slot sum.
+
+```text
 test_proposed_nonuniform_radius_pdf_integral_is_not_slot_sum[0.25-18.0]
 test_proposed_nonuniform_radius_pdf_integral_is_not_slot_sum[1.0-4.5]
 test_proposed_nonuniform_radius_pdf_integral_is_not_slot_sum[4.0-1.125]
@@ -370,19 +403,37 @@ test_one_bad_box_rejects_every_read_without_mutation
 
 ### `particula/particles/tests/population_scientific_regressions_test.py`
 
-Compare lognormal functions, sizer conversions and moving bins with
-finite-interval weights, moments and signed component budgets. Sample order,
-empty bins, depleted slots and trace fractions distinguish normalization
-errors from clipping or redistribution.
+Keep lognormal PDF, PMF and sample checks against interval integrals,
+log-radius weights and mode totals. Each representation assigns number
+differently.
 
 ```text
 test_lognormal_pdf_normalizes_each_mode_on_the_sampled_radius_interval
 test_lognormal_pmf_matches_log_radius_weights_on_a_geometric_grid
 test_lognormal_sample_allocates_number_weights_independent_of_mode_order
+```
+
+Keep sizer conversions against explicit linear and base-ten bin widths.
+Irregular bins and diameter unit changes catch missing Jacobians.
+
+```text
 test_sizer_log_density_integrates_over_base_ten_bin_intervals
 test_sizer_linear_density_preserves_count_in_each_irregular_bin
 test_sizer_log_to_linear_density_obeys_diameter_unit_scaling
+```
+
+Keep the native initializer against the analytical third moment to detect mass
+errors that preserve number.
+
+```text
 test_native_lognormal_inventory_matches_analytic_third_moment
+```
+
+Keep moving-bin and resolved distribution updates against signed species
+budgets. Empty bins, depletion and a trace fraction catch clipping, accidental
+slot removal and component loss.
+
+```text
 test_radius_moving_bins_balance_signed_mass_with_an_empty_bin
 test_speciated_moving_bins_cap_only_the_depleted_species
 test_resolved_monocomponent_evaporation_removes_only_depleted_slots
@@ -391,10 +442,9 @@ test_particle_mass_fractions_reconstruct_each_species_in_each_slot
 
 ### `particula/particles/tests/resolved_initialization_test.py`
 
-Compare resolved initializers with literal counts and SI densities at three
-volumes. Different input ranks, unit systems, controlled samples and invalid
-requests catch aliasing, wrong multiplicity and RNG advancement before
-validation.
+Keep create_resolved_particle_data against count and density budgets. Unit
+factors, input ranks, empty arrays and snapshots distinguish volume errors
+from shape or ownership failures.
 
 ```text
 test_counts_and_density_inventory[count-0.25]
@@ -435,6 +485,13 @@ test_invalid_inputs_are_read_only[kwargs7]
 test_invalid_inputs_are_read_only[kwargs8]
 test_invalid_inputs_are_read_only[kwargs9]
 test_invalid_inputs_are_read_only[kwargs10]
+```
+
+Keep create_lognormal_resolved_particle_data checks against controlled samples
+and RNG state. Missing conversions, overflow and invalid arguments must fail
+before drawing. The large finite control catches excessive rejection.
+
+```text
 test_controlled_samples_have_unit_counts[0.25]
 test_controlled_samples_have_unit_counts[1.0]
 test_controlled_samples_have_unit_counts[4.0]
@@ -517,10 +574,9 @@ test_custom_pressure_sees_all_material_before_selection
 
 ### `particula/particles/tests/activity_strategies_test.py`
 
-Check ideal and kappa fractions, binary shape handling, pure limits, pressure
-and material order. BAT helper comparisons test wrapper agreement only. Keep
-ranks and zero totals because they exercise separate broadcasting and error
-paths.
+Keep ActivityNonIdealBinary and BAT checks for array ranks, component limits,
+material order and partial pressure. Shared BAT helpers detect wrapper drift
+but cannot independently validate the model.
 
 ```text
 test_activity_non_ideal_binary_array_consistency_with_bat
@@ -534,21 +590,32 @@ test_activity_non_ideal_binary_invalid_shape_wrong_last_dim
 test_activity_non_ideal_binary_zero_total_moles
 test_activity_non_ideal_binary_single_component_limit
 test_bat_partial_pressure_preserves_material_axis
+```
+
+Keep ideal mass and mole strategies against normalized fractions. Single and
+multiple species distinguish pure limits from weighting.
+
+```text
 test_molar_ideal_activity_single_species
 test_molar_ideal_activity_multiple_species
 test_mass_ideal_activity_single_species
 test_mass_ideal_activity_multiple_species
+```
+
+Keep ActivityKappaParameter checks for water activity and particle axes.
+Multi-particle inputs expose reductions across rows.
+
+```text
 test_kappa_parameter_activity_multiple_species
 test_kappa_parameter_activity_multi_particles
 ```
 
 ### `particula/particles/tests/exhaustion_test.py`
 
-**Strengthen** resolve_exhaustion with three simultaneous policies. Check
-volume scaling against counts, kg and signed charge per box plus the isolated
-source density. Keep sidecar snapshots, stale plans, resampling moments,
-diversity and bounds. They catch mutation and redistribution hidden by a bulk
-sum.
+**Strengthen** resolve_exhaustion with three policies in one call. Literal
+free prefixes and release deficits distinguish immediate activation,
+sufficient resampling and scaling fallback. Frozen controls and empty capacity
+guard the planner boundary.
 
 ```text
 test_strict_controls_defaults_and_frozen_records
@@ -559,6 +626,14 @@ test_policy_precedence_and_exact_diagnostics[controls3-4-2-0-2]
 test_policy_precedence_and_exact_diagnostics[controls4-3-1-2-1]
 test_policy_precedence_and_exact_diagnostics[controls5-4-2-1-2]
 test_exhaustion_policies_are_local_to_each_box
+```
+
+Keep sidecar validation against the exact dtype, index order, shape and
+capacity constraints. Snapshots after disabled policies or a bad later box
+catch writes before rejection. Mutating an input after success checks plan
+detachment.
+
+```text
 test_both_disabled_exhaustion_fails_without_mutating_inputs
 test_insufficient_resampling_without_scaling_fails_without_writes
 test_later_invalid_box_blocks_earlier_resolution_and_mutation
@@ -577,6 +652,13 @@ test_sidecar_value_validation[inputs7-strictly ascending]
 test_sidecar_value_validation[inputs8-unused suffix]
 test_resolver_type_and_empty_capacity_cases
 test_activation_tuple_is_independent_of_sidecar_after_resolution
+```
+
+Keep get_weighted_inventory against float64 sums of counts, species mass and
+signed charge, with division by volume only for densities. Empty, malformed
+and overflowing inputs distinguish valid zeros from invalid totals.
+
+```text
 test_weighted_inventory_matches_float64_oracle_and_is_immutable
 test_weighted_inventory_accepts_lists_and_zero_particles
 test_weighted_inventory_rejects_invalid_shapes_and_values[masses0-weights0-charge0-volume0-masses]
@@ -591,9 +673,23 @@ test_weighted_inventory_rejects_invalid_shapes_and_values[masses8-weights8-charg
 test_weighted_inventory_rejects_invalid_shapes_and_values[masses9-weights9-charge9-volume9-masses must be nonnegative]
 test_weighted_inventory_rejects_invalid_shapes_and_values[masses10-weights10-charge10-volume10-weights must be nonnegative]
 test_weighted_inventory_rejects_overflowing_reduction
+```
+
+Keep plan_resampling against deterministic indices and conserved totals.
+Multi-box, zero-release and deferred scaling cases catch changes to unselected
+slots.
+
+```text
 test_resampling_plan_is_deterministic_detached_and_conservative
 test_resampling_multibox_and_zero_release_are_fixed_capacity
 test_resampling_skips_valid_scaling_deferred_p1_rows
+```
+
+Keep planning and apply_resampling rejection checks against snapshots and
+original plan fields. Aliases, stale source values and forged replacements can
+corrupt an earlier box even when release counts are correct.
+
+```text
 test_resampling_rejects_malformed_scaling_deferred_p1_rows[scaling0]
 test_resampling_rejects_malformed_scaling_deferred_p1_rows[scaling1]
 test_resampling_rejects_aliased_writable_particle_fields[charge]
@@ -603,8 +699,22 @@ test_resampling_apply_rejects_stale_active_slots_without_mutation
 test_resampling_apply_rejects_stale_source_and_forged_replacement
 test_resampling_apply_rejects_stale_source_sidecars_without_mutation[concentration]
 test_resampling_apply_rejects_stale_source_sidecars_without_mutation[charge]
+```
+
+Keep _riemer_diversity and equal-stratum checks against known mixing states
+and independently weighted output. Bulk conservation alone cannot detect a
+redistribution among particles.
+
+```text
 test_riemer_diversity_uses_particle_mixing_not_bulk_inventory
 test_resampling_equal_strata_matches_independent_weighted_oracle
+```
+
+Keep malformed bounds, inconsistent release counts and overlapping plans
+against explicit rejection and unchanged state. These probe different
+validation stages before apply.
+
+```text
 test_resampling_rejects_non_exact_or_nonfinite_diagnostic_bounds[0]
 test_resampling_rejects_non_exact_or_nonfinite_diagnostic_bounds[0.0]
 test_resampling_rejects_non_exact_or_nonfinite_diagnostic_bounds[nan]
@@ -613,14 +723,39 @@ test_resampling_rejects_non_exact_or_nonfinite_diagnostic_bounds[-1.0]
 test_resampling_rejects_malformed_p1_record_without_mutation
 test_resampling_rejects_p1_release_count_above_requested
 test_resampling_apply_rejects_overlapping_plan_without_mutation
+```
+
+Keep apply_representative_volume_scaling against literal populations, demand,
+volumes and scale outputs. Unselected rows and factors of one require exact
+preservation.
+
+```text
 test_representative_volume_scaling_scales_only_selected_rows
 test_representative_volume_scaling_no_selected_rows_writes_diagnostic_only[demand0-flags0]
 test_representative_volume_scaling_no_selected_rows_writes_diagnostic_only[demand1-flags1]
 test_representative_volume_scaling_selected_unity_scale_is_exact_noop
+```
+
+Keep scaling rejection for a bad later volume or loss of an active weight.
+Byte snapshots of all fields catch partial commits.
+
+```text
 test_representative_volume_scaling_rejects_invalid_volume_atomically
 test_representative_volume_scaling_rejects_zeroing_active_slot_atomically
+```
+
+Keep intensive number, mass, charge and surface checks against pre-scaling
+values. Empty boxes test whether the operation invents counts.
+
+```text
 test_representative_volume_scaling_preserves_intensities_and_surface
 test_representative_volume_scaling_accepts_empty_boxes
+```
+
+Keep factor bounds, sidecar schema, alias and capacity checks against
+preflight exceptions. Separate invalid layouts can bypass different guards.
+
+```text
 test_representative_volume_scaling_rejects_factor_bounds_atomically
 test_representative_volume_scaling_rejects_sidecar_schema_atomically[provisional_source_demand-replacement0-TypeError-numpy array]
 test_representative_volume_scaling_rejects_sidecar_schema_atomically[scaling_required-replacement1-TypeError-dtype]
@@ -631,20 +766,39 @@ test_representative_volume_scaling_rejects_aliases_atomically[requested]
 test_representative_volume_scaling_rejects_aliases_atomically[volume]
 test_representative_volume_scaling_rejects_zero_capacity[masses0-particle capacity]
 test_representative_volume_scaling_rejects_zero_capacity[masses1-species capacity]
+```
+
+Keep sparse, empty and full resampling fixtures against direct sums and
+explicit release indices. Highest-slot release and over-capacity rejection
+catch off-by-one writes.
+
+```text
 test_resampling_sparse_source_fixture_and_highest_release_conserve
 test_resampling_all_inactive_zero_request_is_exact_noop
 test_resampling_full_capacity_and_over_capacity_plan_rejection
+```
+
+**Strengthen** the scaling commit against 11 particles, 7 elementary charges
+and 2 m³ in the selected box. Check each species and the isolated source
+density. Multiplying counts by volume would incorrectly apply the scale twice.
+
+```text
 test_representative_scaling_source_fixture_uses_volume_ledger
+```
+
+Keep the direct moment comparisons after resampling. Exact mass conservation
+does not imply exact surface area or mean radius.
+
+```text
 test_resampling_moment_diagnostics_remain_separate_from_inventory
 ```
 
 ### `particula/particles/tests/slot_management_test.py`
 
-**Strengthen** activate_slots by clearing and reusing a middle slot, checking
-live buffer identities and preserving request counts after rejection. Keep
-get_slot_diagnostics masks, ascending indices, schema, aliases, ignored tails
-and later-box failures. Literal layouts and snapshots protect both commit and
-preflight.
+Keep get_slot_diagnostics against literal active masks, counts and ascending
+free indices. Empty dimensions, integer overflow, contradictory slots and
+corrupted shapes must be distinguished. Freshness and package export checks
+cover separate API guarantees.
 
 ```text
 test_get_slot_diagnostics_classifies_active_and_free_slots[masses0-concentration0-charge0-1]
@@ -671,6 +825,13 @@ test_get_slot_diagnostics_returns_ordered_fixed_shape_sidecars
 test_get_slot_diagnostics_handles_full_and_zero_slot_boxes
 test_get_slot_diagnostics_is_read_only_and_returns_fresh_arrays
 test_get_slot_diagnostics_is_exported_through_particles_package
+```
+
+Keep activate_slots against literal sparse destination arrays, zero and full
+prefixes, empty capacities and type rejection. Single and multiple boxes
+distinguish prefix mapping from a global fill.
+
+```text
 test_activate_slots_zero_prefix_is_exact_no_op
 test_activate_slots_maps_sparse_multi_box_requests_to_free_slots
 test_activate_slots_fills_exact_free_capacity_and_produces_active_slots
@@ -678,9 +839,29 @@ test_activate_slots_accepts_empty_request_capacity_without_writes
 test_activate_slots_accepts_zero_particle_capacity_without_writes
 test_activate_slots_rejects_invalid_data_before_field_access[None]
 test_activate_slots_rejects_invalid_data_before_field_access[invalid_data1]
+```
+
+**Strengthen** activate_slots by clearing a middle slot and requesting another
+insertion. The surviving neighbors and unused tail expose stale free indices
+and compaction.
+
+```text
 test_activate_slots_reuses_cleared_slot_before_unused_tail
+```
+
+**Strengthen** _validate_preflight against aliased counts and an invalid later
+record. Check all live particle field identities and all nine input arrays. A
+correct exception can still conceal a mutation.
+
+```text
 test_activate_slots_rejects_counts_sharing_destination_storage
 test_activate_slots_preflight_is_atomic_for_later_box_failure
+```
+
+Keep _validate_destinations against overlapping writable and protected fields.
+Each pair can create a distinct unintended write.
+
+```text
 test_activate_slots_rejects_overlapping_mutable_destinations_atomically[masses-concentration]
 test_activate_slots_rejects_overlapping_mutable_destinations_atomically[masses-charge]
 test_activate_slots_rejects_overlapping_mutable_destinations_atomically[concentration-charge]
@@ -690,8 +871,20 @@ test_activate_slots_rejects_overlapping_protected_storage_atomically[concentrati
 test_activate_slots_rejects_overlapping_protected_storage_atomically[concentration-volume]
 test_activate_slots_rejects_overlapping_protected_storage_atomically[charge-density]
 test_activate_slots_rejects_overlapping_protected_storage_atomically[charge-volume]
+```
+
+Keep prefix-only reads against invalid unused tails. A zero prefix and a
+partially filled prefix have different iteration bounds.
+
+```text
 test_activate_slots_ignores_invalid_request_tail
 test_activate_slots_ignores_invalid_tail_for_zero_prefix
+```
+
+Keep overlap rejection for each request and destination pair, including
+partial views. Identity checks alone miss shared storage.
+
+```text
 test_activate_slots_rejects_aliases_and_preserves_destinations
 test_activate_slots_rejects_each_request_destination_alias[request_masses-masses]
 test_activate_slots_rejects_each_request_destination_alias[request_concentration-charge]
@@ -699,6 +892,12 @@ test_activate_slots_rejects_each_request_destination_alias[request_charge-concen
 test_activate_slots_rejects_partially_overlapping_request_views[request_masses-masses]
 test_activate_slots_rejects_partially_overlapping_request_views[request_concentration-concentration]
 test_activate_slots_rejects_partially_overlapping_request_views[request_charge-charge]
+```
+
+Keep _validate_requests against invalid counts, field types, shapes and ranks.
+These guard indexing before any record can be selected.
+
+```text
 test_activate_slots_rejects_invalid_requested_count_schema_atomically[requested_counts0]
 test_activate_slots_rejects_invalid_requested_count_schema_atomically[requested_counts1]
 test_activate_slots_rejects_invalid_requested_count_schema_atomically[requested_counts2]
@@ -709,6 +908,12 @@ test_activate_slots_rejects_non_array_or_wrong_rank_requests_atomically[None-req
 test_activate_slots_rejects_non_array_or_wrong_rank_requests_atomically[request_masses1-request_concentration1-request_charge1]
 test_activate_slots_rejects_non_array_or_wrong_rank_requests_atomically[request_masses2-request_concentration2-request_charge2]
 test_activate_slots_rejects_non_array_or_wrong_rank_requests_atomically[request_masses3-request_concentration3-request_charge3]
+```
+
+**Strengthen** record validation against invalid masses, weights and charges
+with full snapshots. Nonfinite totals can arise even from finite lanes.
+
+```text
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses0-request_concentration0-request_charge0]
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses1-request_concentration1-request_charge1]
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses2-request_concentration2-request_charge2]
@@ -717,6 +922,13 @@ test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses4-r
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses5-request_concentration5-request_charge5]
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses6-request_concentration6-request_charge6]
 test_activate_slots_rejects_invalid_selected_prefix_atomically[request_masses7-request_concentration7-request_charge7]
+```
+
+Keep destination schema and existing-state rejection against explicit shape,
+writability, dtype and diagnostic errors. These can fail before inspecting the
+request.
+
+```text
 test_activate_slots_rejects_destination_dtype_and_shape_mutations[masses]
 test_activate_slots_rejects_destination_dtype_and_shape_mutations[concentration]
 test_activate_slots_rejects_destination_dtype_and_shape_mutations[charge]
@@ -727,6 +939,14 @@ test_activate_slots_rejects_read_only_destination_schema[charge]
 test_activate_slots_rejects_each_non_float64_destination_atomically[masses]
 test_activate_slots_rejects_each_non_float64_destination_atomically[concentration]
 test_activate_slots_rejects_each_non_float64_destination_atomically[charge]
+```
+
+**Strengthen** free-capacity rejection with every request and particle field
+checked after failure. Both a later full box and a zero-slot box must preserve
+prefix lengths. Clearing the rejected count passed all 82 slot cases before
+this change and now fails both cases.
+
+```text
 test_activate_slots_rejects_later_box_capacity_without_partial_write
 test_activate_slots_rejects_positive_request_with_zero_particle_capacity
 ```
@@ -764,28 +984,53 @@ test_invalid_strategy_type
 
 ### `particula/particles/tests/surface_strategies_test.py`
 
-**Strengthen** the three Kelvin comparisons using the package gas constant and
-interpolated 298 K tensions. Keep phase weights, zero-weight means, scalar,
-rectangular and square shapes, tables and update order. Explicit mixtures
-catch stale state and transposed axes.
+Keep effective_surface_tension against hand-interpolated phase mixtures and
+temperature-dependent membership. Changing temperature must precede weighting.
 
 ```text
 test_phase_mixing_uses_interpolated_species_tensions[SurfaceStrategyMass-0.055]
 test_phase_mixing_uses_interpolated_species_tensions[SurfaceStrategyMolar-0.06]
 test_phase_mixing_uses_interpolated_species_tensions[SurfaceStrategyVolume-0.052]
 test_temperature_update_precedes_phase_selection
+```
+
+**Strengthen** kelvin_radius and kelvin_term against 298 K midpoint tensions,
+the gas constant and the curvature exponential. Keep mass, volume and molar
+paths to catch stale tables and strategy-specific errors.
+
+```text
 test_molar_strategy_update_surface_tension
 test_mass_surface_strategy
 test_volume_surface_strategy
 test_molar_surface_strategy_scalar_input
+```
+
+Keep phase helpers against grouped weighted means and the empty-phase
+arithmetic fallback. Multiple rows distinguish independent compositions from
+pooled weights.
+
+```text
 test_surface_strategy_phase_index
 test_surface_strategy_multi_phase_mixing
 test_weighted_average_by_phase_helper
 test_helper_shape_management
 test_weighted_average_by_phase_multi_bin
 test_weighted_average_by_phase_zero_weight_fallback
+```
+
+Keep table interpolation and update checks for scalar and species tables.
+Direct interpolation parity checks forwarding, while the earlier midpoint
+cases provide independent values.
+
+```text
 test_update_surface_tension_1d_table
 test_interp_surface_tension_helper
+```
+
+Keep the asymmetric, square and broadcast cases against row-specific mixtures.
+A silent transpose can pass shape checks on square data.
+
+```text
 test_surface_mixing_preserves_independent_particle_composition[mass]
 test_surface_mixing_preserves_independent_particle_composition[volume]
 test_surface_mixing_preserves_independent_particle_composition[molar]
@@ -802,9 +1047,8 @@ test_row_tension_broadcasts_with_single_composition[2-SurfaceStrategyVolume]
 
 ### `particula/gas/tests/environment_data_test.py`
 
-EnvironmentData must preserve per-box pressure, temperature and full-width
-saturation ratios. Use literal arrays, float64 coercion, invalid dimensions,
-inert lanes and copy independence to detect field loss and shared storage.
+Keep EnvironmentData shape, dtype and full-gas order against explicit box and
+lane arrays. The inert lane guards against filtering by partitioning flags.
 
 ```text
 test_environment_data_valid_single_box_coerces_float64
@@ -813,6 +1057,13 @@ test_full_order_ratio_with_unequal_particle_width_fixture[mask1]
 test_environment_data_n_boxes_property
 test_environment_data_valid_multi_box_preserves_expected_shapes
 test_environment_data_coerces_list_and_tuple_inputs_to_float64
+```
+
+Keep constructor rejection against rank, coercion, size, sign and finite-value
+constraints. Snapshots check input preservation and supersaturation
+distinguishes a ratio from a bounded fraction.
+
+```text
 test_environment_data_temperature_invalid_dimensionality_raises_value_error[298.15]
 test_environment_data_temperature_invalid_dimensionality_raises_value_error[None]
 test_environment_data_temperature_invalid_dimensionality_raises_value_error[temperature2]
@@ -854,6 +1105,12 @@ test_environment_data_rejection_preserves_caller_arrays[-1.0-pressure]
 test_environment_data_negative_saturation_ratio_raises_value_error[-1.0]
 test_environment_data_negative_saturation_ratio_raises_value_error[-1e-06]
 test_environment_data_supersaturation_values_above_one_are_valid
+```
+
+Keep storage, zero-species, copy and export checks against original values and
+object identities. A valid shape cannot prove independent storage.
+
+```text
 test_environment_data_valid_inputs_preserve_float64_values
 test_environment_data_constructor_copies_caller_owned_arrays
 test_environment_data_zero_species_saturation_ratio_is_allowed
@@ -900,9 +1157,9 @@ TestGasDataBuilderDtype::test_int_input_converted_to_float
 
 ### `particula/gas/tests/gas_data_test.py`
 
-GasData shapes, ordered metadata, boolean masks and copies must survive
-changes to the original. Compare each concentration times box volume with
-explicit mass. Repeated volumes and inert masks expose accidental filtering.
+Keep GasData construction against literal bridge values and native axes.
+Invalid widths, boolean conversion, empty names and dimension properties
+distinguish storage errors from metadata errors.
 
 ```text
 test_native_storage_preserves_bridge_fields[partitioning0-1-False]
@@ -941,6 +1198,13 @@ TestGasDataValidation::test_concentration_n_species_mismatch
 TestGasDataValidation::test_empty_name_raises
 TestGasDataProperties::test_n_boxes_property
 TestGasDataProperties::test_n_species_property
+```
+
+Keep GasData.copy against unchanged originals and detached names and arrays.
+Literal mass at multiple volumes and inert masks catches lane filtering even
+if a copy has the right width.
+
+```text
 TestGasDataCopy::test_full_order_and_extensive_mass[mask0-0.25]
 TestGasDataCopy::test_full_order_and_extensive_mass[mask0-1.0]
 TestGasDataCopy::test_full_order_and_extensive_mass[mask0-4.0]
@@ -1006,10 +1270,8 @@ test_import_particula_gas_factory
 
 ### `particula/gas/tests/latent_heat_strategies_test.py`
 
-Compare latent heat strategies with constants, linear water values and
-critical-temperature limits. Scalars, zero-dimensional arrays, empty arrays,
-beta zero and invalid coefficients guard type and clipping behavior
-separately.
+Keep the abstract contract and constant heat checks against fixed J/kg values.
+Scalars, zero-dimensional and empty arrays exercise different return shapes.
 
 ```text
 test_abc_cannot_instantiate
@@ -1024,6 +1286,12 @@ test_constant_latent_heat_ref_validation[0.0]
 test_constant_latent_heat_ref_validation[-1.0]
 test_constant_latent_heat_ref_validation[nan]
 test_constant_latent_heat_ref_validation[inf]
+```
+
+Keep linear heat against reference temperatures and known water values. Vary
+temperature and rank to catch a reversed slope or lost broadcast.
+
+```text
 test_linear_scalar_return
 test_linear_known_water_values
 test_linear_array_broadcast
@@ -1035,6 +1303,12 @@ test_linear_constructor_validation[2501000.0-nan-273.15]
 test_linear_constructor_validation[2501000.0-inf-273.15]
 test_linear_constructor_validation[2501000.0-2300.0-0.0]
 test_linear_constructor_validation[2501000.0-2300.0--10.0]
+```
+
+Keep power-law heat against the critical limit, negative-temperature clipping
+and beta zero. These distinguish clipping order from a coefficient error.
+
+```text
 test_power_law_scalar
 test_power_law_at_critical_temp
 test_power_law_above_critical_temp
@@ -1105,16 +1379,22 @@ test_native_environment_requires_pressure
 
 ### `particula/gas/tests/vapor_pressure_builders_test.py`
 
-**Strengthen** the built vapor pressure strategies with reference pressure,
-Buck's freezing-point intercept, ideal-gas saturation and table interpolation.
-Keep setter sign, missing coefficient and dictionary checks to localize
-construction errors.
+Keep AntoineVaporPressureBuilder against explicit coefficient values, sign and
+missing-field errors. Setter, dictionary and build checks protect different
+entry points.
 
 ```text
 test_antoine_set_positive_a
 test_antoine_set_negative_a
 test_antoine_set_parameters_with_missing_key
 test_antoine_build_without_all_coefficients
+```
+
+**Strengthen** the Clausius–Clapeyron builder with the initial pressure at the
+reference temperature. Keep sign and incomplete-input checks for all three
+required parameters.
+
+```text
 test_clausius_set_latent_heat_positive
 test_clausius_set_latent_heat_negative
 test_clausius_set_temperature_initial_positive
@@ -1124,12 +1404,26 @@ test_clausius_set_pressure_initial_negative
 test_clausius_set_parameters_complete
 test_clausius_build_success
 test_clausius_build_failure
+```
+
+**Strengthen** constant and Buck builds against the supplied pressure and the
+611.21 Pa freezing-point intercept. Keep incomplete and invalid constant
+inputs for validation.
+
+```text
 test_constant_set_vapor_pressure_positive
 test_constant_set_vapor_pressure_negative
 test_constant_set_parameters_complete
 test_constant_build_success
 test_constant_build_failure
 test_build_water_buck
+```
+
+**Strengthen** saturation and table builds against RT/18000 and an interior
+1200 Pa point. Retain missing-temperature failures because one path requires a
+scalar and the other a grid.
+
+```text
 test_saturation_set_concentration_positive
 test_saturation_build_success
 test_saturation_build_failure_missing_param
@@ -1223,16 +1517,28 @@ test_constants
 
 ### `particula/util/tests/convert_dtypes_test.py`
 
-Check type coercion and identity, dictionary indices and ordered lookup,
-header errors and reshaping against explicit arrays. Singleton, transposed and
-square data exercise different axis selection paths.
+Keep get_coerced_type against literal values, ndarray identity and invalid
+scalar casts. A correct value alone misses unnecessary copying.
 
 ```text
 test_get_coerced_type_success
 test_get_coerced_type_failure
+```
+
+Keep dictionary conversion and lookup against input ordering, missing keys and
+invalid lists. Reordered keys distinguish lookup from iteration order.
+
+```text
 test_get_dict_from_list_valid
 test_get_dict_from_list_invalid
 test_get_values_of_dict_success_and_failure
+```
+
+Keep get_shape_check against explicit columns, transposed arrays, square
+inputs and header errors. NumPy axis handling and orientation are distinct
+failure modes.
+
+```text
 test_get_shape_check_1d
 test_get_shape_check_2d_and_header
 test_get_shape_check_numpy2_compatibility
@@ -1322,10 +1628,8 @@ test_validate_inputs_is_reexported_from_util_package
 
 ### `particula/util/tests/validate_inputs_test.py`
 
-**Strengthen** validate_inputs with trailing nonfinite values that pass sign
-checks. Keep direct helpers, defaults, None, call binding, invalid targets and
-singleton or empty arrays. Positive-only builder calls cannot detect missing
-finite checks on negative or nonzero inputs.
+Keep direct helper and decorated sign checks against literal signs, zeros,
+finite values and None. Direct calls bypass argument binding and coercion.
 
 ```text
 test_validate_positive
@@ -1342,6 +1646,13 @@ test_valid_inputs
 test_valid_finite
 test_validate_finite_helper_accepts_finite_values
 test_none_skips_validation
+```
+
+Keep validate_inputs binding checks against Python signature errors, defaults
+and explicit configuration errors. Wrong exception precedence can hide a
+missing argument.
+
+```text
 test_missing_required_argument_preserves_signature_error
 test_unknown_validator_target_raises_clear_error
 test_unknown_validator_target_preserves_signature_type_error_first
@@ -1349,12 +1660,26 @@ test_default_argument_is_validated_when_not_explicitly_passed
 test_default_argument_can_pass_validation
 test_unknown_validation_raises_clear_error
 test_validation_preserves_mixed_and_keyword_call_signatures
+```
+
+Keep singleton, empty and multidimensional inputs against original object
+identity and trailing violations. Fast paths and array reductions have
+separate edge cases.
+
+```text
 test_singleton_double_validation[float]
 test_singleton_double_validation[float64]
 test_singleton_double_validation[asarray]
 test_singleton_double_validation[<lambda>]
 test_validation_reduces_all_axes_without_replacing_the_input[shape0]
 test_validation_reduces_all_axes_without_replacing_the_input[shape1]
+```
+
+**Strengthen** the finite checks after sign validation with trailing
+infinities and NaN. The wrapped function must not execute. Positive-only
+callers cannot detect a missing check on nonzero values.
+
+```text
 test_sign_checks_also_reject_nonfinite_trailing_values[negative--inf]
 test_sign_checks_also_reject_nonfinite_trailing_values[nonpositive--inf]
 test_sign_checks_also_reject_nonfinite_trailing_values[nonnegative-inf]
