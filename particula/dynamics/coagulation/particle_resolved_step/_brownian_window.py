@@ -11,8 +11,9 @@ import json
 import sys
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from math import pi
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import numpy as np
 
@@ -67,6 +68,26 @@ class _Inspection(ParticleData):
         return deepcopy(self)
 
 
+class _Totals(NamedTuple):
+    """Validated member count, species masses (kg) and material volume (m³)."""
+
+    members: int
+    species: tuple[float, float]
+    volume: float
+
+    @classmethod
+    def freeze(cls, inventory: sd._Inventory) -> "_Totals":
+        """Detach both lanes without retaining a mutable NumPy array."""
+        a, b = inventory.species
+        return cls(inventory.members, (float(a), float(b)), inventory.volume)
+
+    def inventory(self) -> sd._Inventory:
+        """Recover the prior pass totals. Preflight requires neutral slots."""
+        return sd._Inventory(
+            self.members, np.array(self.species), self.volume, Fraction()
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class _Window:
     """In-memory checkpoint. Only the private constructors create these.
@@ -84,6 +105,7 @@ class _Window:
     stream: bytes = field(repr=False)
     counts: bytes = field(repr=False)
     masses: bytes = field(repr=False)
+    totals: _Totals
     checksum: bytes = field(default=b"", repr=False)
 
     @property
@@ -99,6 +121,7 @@ class _Window:
             self.weight,
             self.passes,
             self.completed,
+            self.totals,
         )
         digest = hashlib.sha256(json.dumps(identity).encode())
         for content in (self.stream, self.counts, self.masses):
@@ -163,7 +186,9 @@ def _runtime(backend: _Backend) -> None:
         _device()
 
 
-def _initial_box(particle: ParticleData) -> tuple[ParticleData, int]:
+def _initial_box(
+    particle: ParticleData,
+) -> tuple[ParticleData, int, _Totals]:
     """Validate and detach the exact initial inventory and its weight."""
     if isinstance(particle, _Inspection):
         raise ValueError("snapshot cannot serve as an initial Brownian box")
@@ -191,7 +216,7 @@ def _initial_box(particle: ParticleData) -> tuple[ParticleData, int]:
         raise TypeError("expected independent owned fp64 arrays")
     # Runtime initialization may release the GIL. Validate and save the
     # same detached values, including the sign bit of every zero.
-    particle = particle.copy()
+    particle = ParticleData.copy(particle)
     before = sd._preflight(particle, False, None)
     if np.signbit(particle.masses).any() or np.signbit(particle.charge).any():
         raise ValueError("expected canonical positive zeros")
@@ -207,7 +232,7 @@ def _initial_box(particle: ParticleData) -> tuple[ParticleData, int]:
         or not np.all(particle.masses[0, 1::2] == [0.0, 8 * _MASS])
     ):
         raise ValueError("unsupported initial Brownian box")
-    return particle, weight
+    return particle, weight, _Totals.freeze(before)
 
 
 def _start(
@@ -256,7 +281,7 @@ def _start(
         or type(backend) is not str
     ):
         raise ValueError("unsupported Brownian schedule or forcing")
-    particle, weight = _initial_box(particle)
+    particle, weight, totals = _initial_box(particle)
     identity = _identity(sampler, backend)
     passes = int(40 / time_step)
     rng = None
@@ -265,7 +290,7 @@ def _start(
         seed = [0x47324201, 2, weight, passes, box_id]
         rng = np.random.Generator(np.random.PCG64(seed))
     initial = _Window(
-        box_id, weight, passes, backend, identity, 0, b"", b"", b""
+        box_id, weight, passes, backend, identity, 0, b"", b"", b"", totals
     )
     return _save(initial, particle, rng)
 
@@ -332,7 +357,9 @@ def _step(window: _Window, schedule: _Schedule | None = None) -> _Pass:
     """Operate only on detached state and a private copy of the PCG64 stream."""
     _check_resume(window, "pcg64" if schedule is None else "supplied")
     state = window.snapshot()
-    before = sd._preflight(state, False, None)
+    # Initialization and every completed pass validate the exact state
+    # sealed with these totals. The snapshot has fresh, independent arrays.
+    before = window.totals.inventory()
     w = state.population[0].copy()
     active = np.flatnonzero(w)
     factor = sd._factor(len(active))
@@ -390,7 +417,10 @@ def _step(window: _Window, schedule: _Schedule | None = None) -> _Pass:
         or state.population.max() > window.weight
     ):
         raise ArithmeticError("Brownian window inventory drift")
-    saved = _save(replace(window, completed=window.completed + 1), state, rng)
+    next_window = replace(
+        window, completed=window.completed + 1, totals=_Totals.freeze(after)
+    )
+    saved = _save(next_window, state, rng)
     return _Pass(saved, pairs, tickets, data, bound)
 
 
