@@ -8991,6 +8991,68 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/limonene-ice/index.md",
+      "title": "Why did the limonene chamber count fall while Particula predicted a rise?",
+      "topic": "parcels",
+      "also": [
+        "condensation",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "limonene-ice",
+        "runs": [
+          "limonene-ice-counts"
+        ],
+        "companions": [
+          "docs/studies/literature/limonene-ice/methods.md",
+          "docs/studies/literature/limonene-ice/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/wagner-cirrus/freezing.md",
+            "label": "Compare another ice chamber fit at higher humidity"
+          }
+        ]
+      },
+      "tocFigure": "limonene-ice/toc.svg",
+      "tocSource": "studies/limonene-ice/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/limonene-ice/methods.md",
+      "title": "How much of the timing can wall temperatures explain?",
+      "topic": "parcels",
+      "also": [
+        "condensation",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/limonene-ice/data.md",
+      "title": "Replay the limonene chamber comparison",
+      "topic": "parcels",
+      "also": [
+        "condensation",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/limonene-ice/counts.py",
+      "title": "Compare measured and simulated chamber counts",
+      "topic": "parcels",
+      "also": [
+        "condensation",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wuhan-ice/index.md",
       "title": "How much ice reached the lower cloud over Wuhan?",
       "topic": "transport",
