@@ -9,6 +9,7 @@ used on both paths. No public runnable or resident checkpoint is implied.
 import hashlib
 import json
 import sys
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from math import pi
 from typing import Literal
@@ -39,17 +40,31 @@ _SUPPLIED = "supplied-v1/293K/101325Pa/adjacent-pairs/numpy"
 
 def _identity(sampler: _Sampler, backend: _Backend) -> str:
     """Identify a local stream contract, including its numerical runtime."""
+    if backend not in ("numpy", "cuda:0"):
+        raise ValueError("expected explicit numpy or cuda:0")
     if type(sampler) is not str or sampler not in ("pcg64", "supplied"):
         raise ValueError("unknown Brownian sampler")
     if sampler == "supplied" and backend != "numpy":
         raise ValueError("supplied schedules require numpy")
     law = _LAW if sampler == "pcg64" else _SUPPLIED
-    device = "/warp-1.11.1/RTX5060-sm120" if backend == "cuda:0" else ""
+    device = (
+        "/warp-1.11.1/RTX5060-sm120/fuse_fp=1/fast_math=0"
+        if backend == "cuda:0"
+        else ""
+    )
     return (
         f"{law}/{sys.implementation.name}-{sys.version.split()[0]}"
         f"/{np.__version__}/{sys.byteorder}/{np.dtype(np.intp).itemsize}"
         f"/{backend}{device}"
     )
+
+
+class _Inspection(ParticleData):
+    """Detached output, including when a pass made no collections."""
+
+    def copy(self) -> "_Inspection":
+        """Keep the inspection marker when copying the arrays."""
+        return deepcopy(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +111,7 @@ class _Window:
         if self.checksum != self._digest():
             raise ValueError("inconsistent Brownian checkpoint")
         n = 8192 // self.weight
-        return ParticleData(
+        return _Inspection(
             population=np.frombuffer(self.counts).reshape(1, n).copy(),
             masses=np.frombuffer(self.masses).reshape(1, n, 2).copy(),
             charge=np.zeros((1, n)),
@@ -146,52 +161,12 @@ def _runtime(backend: _Backend) -> None:
         from particula.gpu.kernels._super_droplet_window import _device
 
         _device()
-    elif backend != "numpy":
-        raise ValueError("expected explicit numpy or cuda:0")
 
 
-def _start(
-    particle: ParticleData,
-    *,
-    box_id: int,
-    backend: _Backend,
-    sampler: _Sampler,
-    time_step: float,
-    temperature: float,
-    pressure: float,
-) -> _Window:
-    """Copy a new G2 box and initialize its ID-specific stream.
-
-    Args:
-        particle: One native resolved box of alternating 10 and 20 nm
-            radii, with weights 1, 2 or 4 and per-member masses in kg.
-        box_id: Stable unsigned 32-bit stream index, independent of order.
-        backend: Explicit NumPy or synchronous host-fed CUDA path.
-        sampler: "pcg64" for pinned matching or "supplied" for local
-            deterministic NumPy fixtures without a random stream.
-        time_step: Fixed duration in seconds, 1.25 or 0.625.
-        temperature: Air temperature, 293 K.
-        pressure: Air pressure, 101325 Pa.
-
-    Returns:
-        A detached checkpoint at time zero for this particular inventory.
-
-    Raises:
-        ValueError: Unsupported initial conditions or runtime.
-        TypeError: Invalid particle storage or scalar type.
-    """
-    if type(box_id) is not int or not 0 <= box_id < 2**32:
-        raise ValueError("invalid box ID")
-    for value in (time_step, temperature, pressure):
-        if type(value) not in (float, int, np.float64):
-            raise TypeError("expected real scalar window controls")
-    if (
-        time_step not in (1.25, 0.625)
-        or temperature != 293
-        or pressure != 101325
-        or type(backend) is not str
-    ):
-        raise ValueError("unsupported Brownian schedule or forcing")
+def _initial_box(particle: ParticleData) -> tuple[ParticleData, int]:
+    """Validate and detach the exact initial inventory and its weight."""
+    if isinstance(particle, _Inspection):
+        raise ValueError("snapshot cannot serve as an initial Brownian box")
     if (
         not isinstance(particle, ParticleData)
         or particle.volume.shape != (1,)
@@ -232,6 +207,56 @@ def _start(
         or not np.all(particle.masses[0, 1::2] == [0.0, 8 * _MASS])
     ):
         raise ValueError("unsupported initial Brownian box")
+    return particle, weight
+
+
+def _start(
+    particle: ParticleData,
+    *,
+    box_id: int,
+    backend: _Backend,
+    sampler: _Sampler,
+    time_step: float,
+    temperature: float,
+    pressure: float,
+) -> _Window:
+    """Copy a new G2 box and initialize its ID-specific stream.
+
+    Args:
+        particle: One native resolved box of alternating 10 and 20 nm
+            radii, with weights 1, 2 or 4 and per-member masses in kg.
+        box_id: Stable unsigned 32-bit stream index, independent of order.
+            IDs 0 through 255 reuse the corresponding G2 scoring streams
+            for this weight and step size. Reserve disjoint IDs for new work.
+        backend: Explicit NumPy or synchronous host-fed CUDA path.
+        sampler: "pcg64" for pinned matching or "supplied" for local
+            deterministic NumPy fixtures without a random stream.
+        time_step: Fixed duration in seconds, 1.25 or 0.625.
+        temperature: Air temperature, 293 K.
+        pressure: Air pressure, 101325 Pa.
+
+    Returns:
+        A detached checkpoint at time zero for this particular inventory.
+
+    Raises:
+        ValueError: Unsupported initial conditions or runtime.
+        TypeError: Invalid particle storage or scalar type.
+        ImportError: CUDA requested without the Warp dependency.
+        RuntimeError: Warp failed to initialize the requested device.
+    """
+    if type(box_id) is not int or not 0 <= box_id < 2**32:
+        raise ValueError("invalid box ID")
+    for value in (time_step, temperature, pressure):
+        if type(value) not in (float, int, np.float64):
+            raise TypeError("expected real scalar window controls")
+    if (
+        time_step not in (1.25, 0.625)
+        or temperature != 293
+        or pressure != 101325
+        or type(backend) is not str
+    ):
+        raise ValueError("unsupported Brownian schedule or forcing")
+    particle, weight = _initial_box(particle)
     identity = _identity(sampler, backend)
     passes = int(40 / time_step)
     rng = None
@@ -323,12 +348,14 @@ def _step(window: _Window, schedule: _Schedule | None = None) -> _Pass:
         if not all(np.all((x > 1e-60) & (x < 1e60)) for x in properties):
             raise ValueError("unsupported Brownian transport")
         kernels, counts = brown._bounds(properties, w[active], "grouped")
-        law = sd._PairLaw(
-            lambda i, j: brown._kernel(properties, i, j), kernels, counts
-        )
-        bound = sd._admit(law, factor, h, _VOLUME, 0.25)
         props = np.zeros((4, len(w)))
         props[:, active] = properties
+        # Admission uses group bounds, while selection uses original slot IDs.
+        slots = props[0], props[1], props[2], props[3]
+        law = sd._PairLaw(
+            lambda i, j: brown._kernel(slots, i, j), kernels, counts
+        )
+        bound = sd._admit(law, factor, h, _VOLUME, 0.25)
 
     rng = None
     if schedule is None:
@@ -347,10 +374,12 @@ def _step(window: _Window, schedule: _Schedule | None = None) -> _Pass:
     k, p, debit = data.T
     i, j = pairs.T
     expected = np.where(tickets < p, np.minimum(w[i], w[j]), 0)
-    if not np.all(
-        (k > 0) & (k <= kernels.max()) & (p > 2**-52) & (p <= bound)
-    ) or not np.array_equal(expected, debit):
-        raise ArithmeticError("invalid Brownian rate, acceptance or transfer")
+    if not np.all((k > 0) & (k <= kernels.max())):
+        raise ValueError("unsupported Brownian rate")
+    if not np.all((p > 2**-52) & (p <= bound)):
+        raise ValueError("unsupported probability")
+    if not np.array_equal(expected, debit):
+        raise ArithmeticError("invalid Brownian acceptance or transfer")
     after = sd._preflight(state, False, None)
     sd._check_conservation(before, after, int(debit.sum()))
     if (

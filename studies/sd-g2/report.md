@@ -27,7 +27,7 @@ The 16-pass estimates are diagnostic only.
 | 4 | 2,048 | −0.785 | −0.420 (−0.703, −0.136) | −0.195 (−0.480, +0.091) |
 
 The tightest endpoint used 70.31% of its ±1% tolerance. The largest
-reference half-width used 30.29% of the permitted quarter tolerance.
+reference half-width used 30.28% of the permitted quarter tolerance.
 Both occurred for number at 40 s. No step-size recommendation beyond
 the measured 1.25 s and 0.625 s follows. These checks cannot distinguish
 arbitrarily small kernel errors.

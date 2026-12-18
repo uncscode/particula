@@ -4,6 +4,7 @@ This is the G1 disjoint pair law measured in studies/sd-g2. All charges
 are zero. The host owns matching, transport, admission and publication.
 """
 
+import sys
 from math import pi
 from typing import no_type_check
 
@@ -73,6 +74,12 @@ def _collide(  # noqa: C901
 
 def _device():
     """Require the device and Warp version used for the private replay."""
+    options = wp.get_module_options(sys.modules[__name__])
+    if (
+        options.get("fuse_fp") is not True
+        or options.get("fast_math") is not False
+    ):
+        raise ValueError("unverified Brownian floating-point options")
     device = wp.get_device("cuda:0")
     if (
         not device.is_cuda

@@ -20,7 +20,6 @@ from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_restart import load_cpu_checkpoint
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.recording import run_until
-from particula.execution.tests.prepared_restart_capture_test import scenario
 from particula.gpu.kernels import _super_droplet_window as cuda
 from particula.gpu.kernels._super_droplet_window import _cuda_pass
 from particula.particles.particle_data import ParticleData
@@ -51,6 +50,8 @@ def payload(state):
 
 def legacy(where):
     """Resume a native CPU snapshot created before the prototype."""
+    from particula.execution.tests.prepared_restart_capture_test import scenario
+
     expected = json.loads((where / "legacy.json").read_bytes())
     _, process, dt = scenario("coagulation")
     assert repr(cpu_process_identity(process)) == expected["identity"]
@@ -66,13 +67,13 @@ def legacy(where):
     print("Legacy native process, state and stream match")
 
 
-def initial(backend, w, passes, index=0):
+def fresh_box(w):
     """Construct a fresh eligible box at the pinned concentration."""
     n = 8192 // w
     masses = np.zeros((1, n, 2))
     masses[0, ::2, 0] = MASS
     masses[0, 1::2, 1] = 8 * MASS
-    particle = ParticleData(
+    return ParticleData(
         population=np.full((1, n), float(w)),
         charge=np.zeros((1, n)),
         density=np.full(2, 1400.0),
@@ -80,8 +81,12 @@ def initial(backend, w, passes, index=0):
         volume=np.array([8192 / 1e13]),
         distribution_type="particle_resolved",
     )
+
+
+def initial(backend, w, passes, index=0):
+    """Initialize the pinned sampler from a fresh alternating box."""
     return window._start(
-        particle,
+        fresh_box(w),
         box_id=index,
         backend=backend,
         sampler="pcg64",
@@ -139,7 +144,16 @@ def transactions(backend):
     a, b = (initial(backend, 4, 64, i) for i in (0, 1))
     clean = window._advance((a, b))
     reverse = window._advance((b, a))
-    assert clean[0].window != clean[1].window
+    assert a.stream != b.stream
+    assert clean[0].window.stream != clean[1].window.stream
+    assert not np.array_equal(clean[0].pairs, clean[1].pairs)
+    assert not np.array_equal(clean[0].tickets, clean[1].tickets)
+    # Derive the second box's first draw separately from the adapter.
+    rng = np.random.Generator(np.random.PCG64([0x47324201, 2, 4, 64, 1]))
+    expected_pairs = rng.permutation(np.arange(2048)).reshape(-1, 2)
+    np.testing.assert_array_equal(clean[1].pairs, expected_pairs)
+    np.testing.assert_array_equal(clean[1].tickets, rng.random(1024))
+    assert json.loads(clean[1].window.stream) == rng.bit_generator.state
     step = window._step
     completed = []
 
@@ -167,6 +181,21 @@ def transactions(backend):
                 == digest(getattr(z, attr))
             )
     print(backend, "box reordering, rollback and retry match")
+
+
+def compilation_options():
+    """Reject a change in kernel arithmetic before resuming a stream."""
+    checkpoint = initial("cuda:0", 4, 64)
+    options = wp.get_module_options(cuda)
+    for key, changed in (("fuse_fp", False), ("fast_math", True)):
+        saved = options[key]
+        try:
+            wp.set_module_options({key: changed}, module=cuda)
+            with pytest.raises(ValueError, match="floating-point options"):
+                window._advance((checkpoint,))
+        finally:
+            wp.set_module_options({key: saved}, module=cuda)
+    print("Changed CUDA fusion and fast math rejected")
 
 
 def partial_readback():
@@ -231,7 +260,9 @@ def aggregate_blind_spots():
     # Two equal-weight monomers change places. This cannot be detected
     # from any permutation-invariant aggregate.
     state = initial("numpy", 4, 32).snapshot()
-    swapped = state.copy()
+    # Start with fresh input so the marker on snapshots cannot mask a
+    # failure to reject an initial permutation.
+    swapped = fresh_box(4)
     swapped.masses[0, [0, 1]] = swapped.masses[0, [1, 0]]
     assert payload(state) != payload(swapped)
     with pytest.raises(ValueError, match="initial Brownian"):
@@ -308,6 +339,7 @@ def main(root):
     assert [v["arm"] for v in vectors] == [
         [w, p] for w in (1, 2, 4) for p in (32, 64)
     ]
+    compilation_options()
     partial_readback()
     boundaries()
     aggregate_blind_spots()
