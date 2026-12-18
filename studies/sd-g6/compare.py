@@ -130,8 +130,8 @@ def main(output):
     write(
         output / "finite.csv",
         "weight passes paths t_s reference mean se error low high first_pairs "
-        "path_pairs_min path_pairs_max cohort_events cohort_unequal "
-        "mean_omitted",
+        "path_pairs_lower_40s path_pairs_upper_40s cohort_events_40s "
+        "cohort_unequal_40s mean_omitted_40s",
         saved(),
         12,
     )
