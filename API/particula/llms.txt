@@ -44160,11 +44160,1366 @@ Particle-resolved coagulation step sub-package.
 
 **Modules**
 
+- `particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window`
 - `particula.dynamics.coagulation.particle_resolved_step._brownian_window`
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet`
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian`
 - `particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method`
 - `particula.dynamics.coagulation.particle_resolved_step.super_droplet_method`
+
+---
+
+# particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window
+
+*module*
+
+Private opt-in GPU-resident dry Brownian window for the G2 box.
+
+This module provides a separate, opt-in Warp CUDA (``cuda:0``) resident
+execution path for the original dry G2 alternating two-material box
+(8192 represented members, 10 nm / 20 nm radii, density 1400 kg/m^3,
+weights 1/2/4, 32/64 passes, 293 K, 101325 Pa), supporting both single-box
+windows and concurrent multi-box batches sharing the same GPU kernels.
+
+The default optimized mode carries the validated final scan of one pass
+into the next within a segment and composes 16 parallel swap sequences.
+Reference mode rescans every pass and performs serial swaps. Both
+modes scan all slots at each segment boundary, including retries. Optimized
+segments use two initial launches and nine more per pass. Reference mode
+uses eight launches per pass.
+
+Design and scientific boundary:
+- Initial box validation, bounded raw PCG64 pool generation, and 1D integer
+  volume-index ``s = a + 8*b`` transport lattice construction happen once on
+  the host, followed by a single upfront upload to ``cuda:0``.
+- Across passes inside a segment (0 -> 20 s or 20 -> 40 s), ordered counts,
+  ordered masses, integer monomer tags, lattice indices, active-slot matching,
+  16-bin grouped admission (0.25 ceiling), exact NumPy 2.3.4 PCG64
+  Fisher-Yates permutation and ``(uint64 >> 11) * 2**-53`` ticket evaluation,
+  disjoint tie-split updates, and Neumaier-compensated conservation checks
+  stay entirely on device with no per-pass D2H, H2D, allocations, host
+  callbacks, or synchronization waits.
+- Batched execution processes independent boxes of identical initial weight
+  and time step with launch counts independent of the batch size,
+  preserving per-ID PCG64 streams, matching order, tags, debits, conservation,
+  and fail-closed whole-segment rollback.
+- Explicit host transfers occur only at initial upload, compact end-of-segment
+  status checks, and explicit snapshots at 20 s and 40 s.
+- Named numerical distinction (``G2-resident-lattice-v1``): single-particle
+  Fuchs transport properties are looked up by integer volume index
+  ``s = a + 8*b`` on a bounded precomputed lattice rather than re-evaluating
+  ``_get_brownian_transport`` from accumulated fp64 species masses each pass.
+  Out-of-range volume indices or off-lattice mass drift are rejected on device
+  with full rollback to the last committed segment state.
+- This path carries no inherited G2/G3/G6b qualification.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L1-L1)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.AlgorithmMode
+
+*attribute* · *module attribute*
+
+```python
+AlgorithmMode = Literal['reference', 'optimized']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L66-L66)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._ADMISSION_CEILING
+
+*attribute* · *module attribute*
+
+```python
+_ADMISSION_CEILING = 0.25
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L62-L62)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._ALGORITHM_MODES
+
+*attribute* · *module attribute*
+
+```python
+_ALGORITHM_MODES: tuple[AlgorithmMode, AlgorithmMode] = ('reference', 'optimized')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L67-L70)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._DEFAULT_ALGORITHM_MODE
+
+*attribute* · *module attribute*
+
+```python
+_DEFAULT_ALGORITHM_MODE: AlgorithmMode = 'optimized'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L71-L71)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._DEFAULT_MAX_VOLUME_INDEX
+
+*attribute* · *module attribute*
+
+```python
+_DEFAULT_MAX_VOLUME_INDEX = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L60-L60)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._MAX_ALLOWED_VOLUME_INDEX
+
+*attribute* · *module attribute*
+
+```python
+_MAX_ALLOWED_VOLUME_INDEX = 4096 + 8 * 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L61-L61)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._MAX_HOST_INPUT_BYTES
+
+*attribute* · *module attribute*
+
+```python
+_MAX_HOST_INPUT_BYTES = 512 * 2 ** 20
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L64-L64)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._MAX_HOST_POOL_BYTES
+
+*attribute* · *module attribute*
+
+```python
+_MAX_HOST_POOL_BYTES = 512 * 2 ** 20
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L63-L63)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._RESIDENT_LAW
+
+*attribute* · *module attribute*
+
+```python
+_RESIDENT_LAW = 'G2-resident-lattice-v1/293K/101325Pa/PCG64/permutation-random/numpy-2.3.4'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L57-L59)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch
+
+*class*
+
+```python
+class ResidentBrownianBatch
+```
+
+GPU-resident owner for a concurrent batch of dry G2 Brownian boxes.
+
+Use :func:`open_resident_batch` or :func:`run_resident_batch` rather than
+instantiating this class directly. All boxes share one initial weight,
+step schedule, and read-only transport lattice while retaining distinct
+uint32 box IDs, independent PCG64 streams, and isolated state rows. Any
+box or host error during a segment rolls back the entire batch with no
+partial publication. A failed restore or backup faults the owner.
+
+A device rejection lists all failed IDs in input order. The first error
+determines the exception type. For a deterministic rejection, start a
+new batch with the original inputs and IDs of the unaffected boxes.
+Retrying the unchanged batch will repeat the rejection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L582-L845)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._batch_size
+
+*attribute* · *instance attribute*
+
+```python
+_batch_size = len(self._box_ids)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L615-L615)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._box_ids
+
+*attribute* · *instance attribute*
+
+```python
+_box_ids = tuple(box_ids)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L614-L614)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._closed
+
+*attribute* · *instance attribute*
+
+```python
+_closed = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L619-L619)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._committed
+
+*attribute* · *instance attribute*
+
+```python
+_committed = (init_statuses, init_half_words)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L646-L646)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._device_state
+
+*attribute* · *instance attribute*
+
+```python
+_device_state = device_state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L618-L618)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._faulted
+
+*attribute* · *instance attribute*
+
+```python
+_faulted = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L620-L620)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._passes
+
+*attribute* · *instance attribute*
+
+```python
+_passes = passes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L616-L616)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._seeds
+
+*attribute* · *instance attribute*
+
+```python
+_seeds = tuple((list(seed) for seed in seeds))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L617-L617)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.algorithm_mode
+
+*property*
+
+```python
+algorithm_mode: AlgorithmMode
+```
+
+Return the explicit algorithm mode for this resident batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L691-L693)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.allocated_bytes
+
+*property*
+
+```python
+allocated_bytes: int
+```
+
+Return requested batch device array bytes, excluding overhead.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L706-L708)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.batch_size
+
+*property*
+
+```python
+batch_size: int
+```
+
+Return the number of independent boxes in this batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L676-L678)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.box_ids
+
+*property*
+
+```python
+box_ids: tuple[int, ...]
+```
+
+Return the ordered distinct uint32 box IDs in this batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L681-L683)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.completed
+
+*property*
+
+```python
+completed: int
+```
+
+Return the number of committed passes across the batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L696-L698)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.identity
+
+*property*
+
+```python
+identity: str
+```
+
+Return the distinct contract identifier for this resident path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L686-L688)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.time
+
+*property*
+
+```python
+time: float
+```
+
+Return committed simulated time in seconds across the batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L701-L703)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__copy__
+
+*method*
+
+```python
+def __copy__()
+```
+
+A second host clock cannot own the same mutable device arrays.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L648-L650)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__enter__
+
+*method*
+
+```python
+def __enter__() -> ResidentBrownianBatch
+```
+
+Return this open resident batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L656-L659)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__exit__
+
+*method*
+
+```python
+def __exit__(exc_type, exc, tb) -> None
+```
+
+Close the batch when leaving a context block.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L661-L663)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__init__
+
+*method*
+
+```python
+def __init__(box_ids: tuple[int, ...], weight: int, passes: int, max_volume_index: int, pool_size: int, identity: str, seeds: tuple[list[int], ...], device_state: Any, initial_totals: tuple[baseline._Totals, ...], algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> None
+```
+
+Bind host shadow metadata to an initialized batched device state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L598-L646)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__reduce_ex__
+
+*method*
+
+```python
+def __reduce_ex__(protocol)
+```
+
+Device handles are neither restart data nor copyable state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L652-L654)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._require_live
+
+*method*
+
+```python
+def _require_live() -> None
+```
+
+Reject operations on closed or faulted resident batches.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L665-L673)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_passes
+
+*method*
+
+```python
+def advance_passes(n_passes: int) -> tuple[ResidentStatus, ...]
+```
+
+Execute ``n_passes`` concurrently across all boxes with rollback.
+
+No D2H, H2D, device allocation, host callback, or wait occurs between
+passes. One compact batched status readback occurs after the final
+queued pass. Any error in any box restores the entire batch backup and
+publishes nothing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L727-L807)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_to_end
+
+*method*
+
+```python
+def advance_to_end() -> tuple[ResidentStatus, ...]
+```
+
+Advance all boxes continuously from committed time to 40 s.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L817-L823)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_to_midpoint
+
+*method*
+
+```python
+def advance_to_midpoint() -> tuple[ResidentStatus, ...]
+```
+
+Advance all boxes continuously from 0 s to the 20 s midpoint.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L809-L815)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.close
+
+*method*
+
+```python
+def close() -> None
+```
+
+Drop the owner's device reference and prevent further advances.
+
+Other references, including retained tracebacks, may extend buffer
+lifetimes beyond this call.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L837-L845)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.pcg64_states
+
+*method*
+
+```python
+def pcg64_states() -> tuple[dict[str, Any], ...]
+```
+
+Reconstruct committed NumPy PCG64 states for all boxes in order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L714-L725)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.snapshots
+
+*method*
+
+```python
+def snapshots() -> tuple[ParticleData, ...]
+```
+
+Download ordered counts and masses as detached SI ParticleData.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L825-L835)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.statuses
+
+*method*
+
+```python
+def statuses() -> tuple[ResidentStatus, ...]
+```
+
+Return the last committed per-box statuses in input order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L710-L712)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow
+
+*class*
+
+```python
+class ResidentBrownianWindow
+```
+
+GPU-resident dry G2 Brownian window on Warp ``cuda:0``.
+
+Use :func:`open_resident_window` or :func:`run_resident_window` rather than
+instantiating this class directly. A window has one owner. Serialize
+all calls, including observation and close, on the same CUDA stream.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L371-L579)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._closed
+
+*attribute* · *instance attribute*
+
+```python
+_closed = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L398-L398)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._committed
+
+*attribute* · *instance attribute*
+
+```python
+_committed = (ResidentStatus(box_id=box_id, weight=weight, passes=passes, completed=0, time=0.0, members=int(initial_totals.members), species=initial_totals.species, volume=float(initial_totals.volume), total_events=0, total_loss=0, rng_words_consumed=0, rng_pool_size=pool_size, allocated_bytes=int(device_state.allocated_bytes), max_volume_index=max_volume_index, identity=identity, algorithm_mode=mode), 0, 0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L402-L423)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._device_state
+
+*attribute* · *instance attribute*
+
+```python
+_device_state = device_state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L397-L397)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._faulted
+
+*attribute* · *instance attribute*
+
+```python
+_faulted = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L399-L399)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._passes
+
+*attribute* · *instance attribute*
+
+```python
+_passes = passes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L395-L395)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._seed
+
+*attribute* · *instance attribute*
+
+```python
+_seed = list(seed)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L396-L396)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.algorithm_mode
+
+*property*
+
+```python
+algorithm_mode: AlgorithmMode
+```
+
+Return the explicit algorithm mode for this resident window.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L458-L460)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.allocated_bytes
+
+*property*
+
+```python
+allocated_bytes: int
+```
+
+Return requested array bytes, excluding runtime overhead.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L473-L475)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.completed
+
+*property*
+
+```python
+completed: int
+```
+
+Return the number of committed passes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L463-L465)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.identity
+
+*property*
+
+```python
+identity: str
+```
+
+Return the distinct contract identifier for this resident path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L453-L455)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.time
+
+*property*
+
+```python
+time: float
+```
+
+Return committed simulated time in seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L468-L470)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.__copy__
+
+*method*
+
+```python
+def __copy__()
+```
+
+A second host clock cannot own the same mutable device arrays.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L425-L427)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.__enter__
+
+*method*
+
+```python
+def __enter__() -> ResidentBrownianWindow
+```
+
+Return this open resident window.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L433-L436)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.__exit__
+
+*method*
+
+```python
+def __exit__(exc_type, exc, tb) -> None
+```
+
+Close the window when leaving a context block.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L438-L440)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.__init__
+
+*method*
+
+```python
+def __init__(box_id: int, weight: int, passes: int, max_volume_index: int, pool_size: int, identity: str, seed: list[int], device_state: Any, initial_totals: baseline._Totals, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> None
+```
+
+Bind host shadow metadata to an initialized device state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L379-L423)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.__reduce_ex__
+
+*method*
+
+```python
+def __reduce_ex__(protocol)
+```
+
+Device handles are neither restart data nor copyable state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L429-L431)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow._require_live
+
+*method*
+
+```python
+def _require_live() -> None
+```
+
+Reject operations on closed or faulted resident windows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L442-L450)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.advance_passes
+
+*method*
+
+```python
+def advance_passes(n_passes: int) -> ResidentStatus
+```
+
+Execute ``n_passes`` continuously on device with rollback on error.
+
+No D2H, H2D, device allocation, host callback, or wait occurs between
+passes. One compact status readback occurs after the final queued pass.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L488-L547)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.advance_to_end
+
+*method*
+
+```python
+def advance_to_end() -> ResidentStatus
+```
+
+Advance continuously from the current committed time to 40 s.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L557-L563)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.advance_to_midpoint
+
+*method*
+
+```python
+def advance_to_midpoint() -> ResidentStatus
+```
+
+Advance continuously from 0 s to the 20 s midpoint.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L549-L555)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.close
+
+*method*
+
+```python
+def close() -> None
+```
+
+Drop the owner's device reference and prevent further advances.
+
+Other references, including retained tracebacks, may extend buffer
+lifetimes beyond this call.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L571-L579)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.pcg64_state
+
+*method*
+
+```python
+def pcg64_state() -> dict[str, Any]
+```
+
+Reconstruct the exact committed NumPy PCG64 bit-generator state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L481-L486)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.snapshot
+
+*method*
+
+```python
+def snapshot() -> ParticleData
+```
+
+Read back ordered counts and masses as detached SI ParticleData.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L565-L569)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow.status
+
+*method*
+
+```python
+def status() -> ResidentStatus
+```
+
+Return the last committed status without synchronizing the device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L477-L479)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus
+
+*class* · *dataclass*
+
+```python
+class ResidentStatus
+```
+
+Compact host-side status summary for a committed resident state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L336-L355)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L355-L355)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.allocated_bytes
+
+*attribute* · *instance attribute*
+
+```python
+allocated_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L352-L352)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.box_id
+
+*attribute* · *instance attribute*
+
+```python
+box_id: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L340-L340)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.completed
+
+*attribute* · *instance attribute*
+
+```python
+completed: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L343-L343)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.identity
+
+*attribute* · *instance attribute*
+
+```python
+identity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L354-L354)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.max_volume_index
+
+*attribute* · *instance attribute*
+
+```python
+max_volume_index: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L353-L353)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.members
+
+*attribute* · *instance attribute*
+
+```python
+members: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L345-L345)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.passes
+
+*attribute* · *instance attribute*
+
+```python
+passes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L342-L342)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.rng_pool_size
+
+*attribute* · *instance attribute*
+
+```python
+rng_pool_size: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L351-L351)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.rng_words_consumed
+
+*attribute* · *instance attribute*
+
+```python
+rng_words_consumed: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L350-L350)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.species
+
+*attribute* · *instance attribute*
+
+```python
+species: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L346-L346)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.time
+
+*attribute* · *instance attribute*
+
+```python
+time: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L344-L344)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.total_events
+
+*attribute* · *instance attribute*
+
+```python
+total_events: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L348-L348)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.total_loss
+
+*attribute* · *instance attribute*
+
+```python
+total_loss: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L349-L349)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.volume
+
+*attribute* · *instance attribute*
+
+```python
+volume: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L347-L347)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.weight
+
+*attribute* · *instance attribute*
+
+```python
+weight: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L341-L341)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentStatus.__init__
+
+*method*
+
+```python
+def __init__(box_id: int, weight: int, passes: int, completed: int, time: float, members: int, species: tuple[float, float], volume: float, total_events: int, total_loss: int, rng_words_consumed: int, rng_pool_size: int, allocated_bytes: int, max_volume_index: int, identity: str, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L0-L0)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun
+
+*class* · *dataclass*
+
+```python
+class ResidentWindowRun
+```
+
+Snapshots and committed statuses from a full 40 s resident run.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L358-L368)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L368-L368)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.identity
+
+*attribute* · *instance attribute*
+
+```python
+identity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L367-L367)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.pcg64_state_40s
+
+*attribute* · *instance attribute*
+
+```python
+pcg64_state_40s: dict[str, Any]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L366-L366)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.snapshot_20s
+
+*attribute* · *instance attribute*
+
+```python
+snapshot_20s: ParticleData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L362-L362)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.snapshot_40s
+
+*attribute* · *instance attribute*
+
+```python
+snapshot_40s: ParticleData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L363-L363)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.status_20s
+
+*attribute* · *instance attribute*
+
+```python
+status_20s: ResidentStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L364-L364)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.status_40s
+
+*attribute* · *instance attribute*
+
+```python
+status_40s: ResidentStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L365-L365)
+
+### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentWindowRun.__init__
+
+*method*
+
+```python
+def __init__(snapshot_20s: ParticleData, snapshot_40s: ParticleData, status_20s: ResidentStatus, status_40s: ResidentStatus, pcg64_state_40s: dict[str, Any], identity: str, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L0-L0)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._check_host_pool_budget
+
+*function*
+
+```python
+def _check_host_pool_budget(batch_size: int, pool_size: int) -> int
+```
+
+Enforce bounded host raw PCG64 pool bytes for the entire batch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L103-L115)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._check_host_runtime
+
+*function*
+
+```python
+def _check_host_runtime() -> None
+```
+
+Require the exact pinned Python/NumPy runtime before CUDA work.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L134-L142)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._device_error
+
+*function*
+
+```python
+def _device_error(status: int, failed_pass: int, *, box_id: int | None = None, batch_index: int | None = None) -> Exception
+```
+
+Build an exception for one device status, preserving its context.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L276-L302)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._make_inspection
+
+*function*
+
+```python
+def _make_inspection(counts: NDArray[np.float64], masses: NDArray[np.float64]) -> baseline._Inspection
+```
+
+Wrap detached single-box counts and masses as an inspection carrier.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L321-L333)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._matches_initial_box
+
+*function*
+
+```python
+def _matches_initial_box(box: ParticleData, reference: ParticleData) -> bool
+```
+
+Recognize exact copies of a validated, detached dry box.
+
+Compare raw bits to distinguish signed zeros. Only plain owned arrays
+qualify. Any other layout or representation takes the full validator.
+The upload reads only the detached reference, never the caller's arrays.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L239-L273)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._reconstruct_pcg64_state
+
+*function*
+
+```python
+def _reconstruct_pcg64_state(seed: list[int], words_consumed: int, has_u32: int, u32_cache: int) -> dict[str, Any]
+```
+
+Reconstruct exact committed NumPy PCG64 bit-generator state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L305-L318)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._resident_identity
+
+*function*
+
+```python
+def _resident_identity(max_volume_index: int, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> str
+```
+
+Return a distinct stream and numerical contract identifier.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L84-L95)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._resolve_pool_size
+
+*function*
+
+```python
+def _resolve_pool_size(batch_size: int, n_slots: int, passes: int, pool_size: int | None) -> int
+```
+
+Resolve and validate per-box and whole-batch host PCG64 pool bounds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L118-L131)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._validate_algorithm_mode
+
+*function*
+
+```python
+def _validate_algorithm_mode(algorithm_mode: Any) -> AlgorithmMode
+```
+
+Validate an explicit resident algorithm mode without GPU allocation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L74-L81)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._validate_batch_inputs
+
+*function*
+
+```python
+def _validate_batch_inputs(particles: Any, box_ids: Any) -> tuple[tuple[ParticleData, ...], tuple[int, ...]]
+```
+
+Validate batch sequence containers and unique uint32 box IDs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L209-L236)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._validate_box_id
+
+*function*
+
+```python
+def _validate_box_id(box_id: Any) -> int
+```
+
+Validate one unsigned 32-bit integer box ID.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L145-L149)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._validate_controls
+
+*function*
+
+```python
+def _validate_controls(box_id: int, time_step: float, temperature: float, pressure: float, max_volume_index: int, pool_size: int | None, ceiling: float, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> int
+```
+
+Validate scalar controls strictly without allocating GPU resources.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L185-L206)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window._validate_scalar_controls
+
+*function*
+
+```python
+def _validate_scalar_controls(time_step: float, temperature: float, pressure: float, max_volume_index: int, pool_size: int | None, ceiling: float, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> int
+```
+
+Validate shared scalar controls without allocating GPU resources.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L152-L182)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.default_pool_size
+
+*function*
+
+```python
+def default_pool_size(n_slots: int, passes: int) -> int
+```
+
+Return a conservative bounded raw PCG64 uint64 pool size per box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L98-L100)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.open_resident_batch
+
+*function*
+
+```python
+def open_resident_batch(particles: Sequence[ParticleData], *, box_ids: Sequence[int], time_step: float, temperature: float = 293.0, pressure: float = 101325.0, max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX, pool_size: int | None = None, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE, _ceiling: float = _ADMISSION_CEILING) -> ResidentBrownianBatch
+```
+
+Validate a batch of dry G2 boxes and upload them once to ``cuda:0``.
+
+All inputs, IDs, weights, host pool bounds, pinned runtime/device guards,
+and whole-batch VRAM budgets are validated before any PCG64 draw or device
+allocation occurs. The detached input arrays and raw random pool each
+have a 512 MiB limit. These limits exclude temporary array storage.
+
+**Parameters**
+
+- `particles` (`Sequence[ParticleData]`) — Nonempty sequence of native resolved dry G2 boxes of identical initial weight (1, 2, or 4). Input arrays are never mutated.
+- `box_ids` (`Sequence[int]`) — Sequence of distinct unsigned 32-bit PCG64 stream indices aligned with ``particles``.
+- `time_step` (`float`) — Fixed pass duration in seconds, 1.25 (32 passes) or 0.625 (64 passes).
+- `temperature` (`float`) (default: `293.0`) — Air temperature in K (must be 293.0).
+- `pressure` (`float`) (default: `101325.0`) — Air pressure in Pa (must be 101325.0).
+- `max_volume_index` (`int`) (default: `_DEFAULT_MAX_VOLUME_INDEX`) — Inclusive upper bound for the precomputed integer volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
+- `pool_size` (`int | None`) (default: `None`) — Optional reduced per-box size of the upfront raw PCG64 uint64 pool. Defaults to ``passes * (2 * n_slots + 256)``.
+- `algorithm_mode` (`AlgorithmMode`) (default: `_DEFAULT_ALGORITHM_MODE`) — Use ``"optimized"`` (default) to reuse validated scans within each segment, or ``"reference"`` to rescan every pass with the original shuffle.
+- `_ceiling` (`float`) (default: `_ADMISSION_CEILING`) — Internal admission ceiling in ``(0, 0.25]`` for testing stricter admission rejection; cannot weaken 0.25.
+
+**Returns**
+
+- `Open` (`ResidentBrownianBatch`) — class:`ResidentBrownianBatch` holding preallocated ``cuda:0``
+- (`ResidentBrownianBatch`) — buffers ready for concurrent multi-pass execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L997-L1145)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.open_resident_window
+
+*function*
+
+```python
+def open_resident_window(particle: ParticleData, *, box_id: int, time_step: float, temperature: float = 293.0, pressure: float = 101325.0, max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX, pool_size: int | None = None, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE, _ceiling: float = _ADMISSION_CEILING) -> ResidentBrownianWindow
+```
+
+Validate a dry G2 box and upload it once to ``cuda:0``.
+
+**Parameters**
+
+- `particle` (`ParticleData`) — One native resolved G2 box of alternating 10 nm and 20 nm monomers with density 1400 kg/m^3, 8192 represented members, and weight 1, 2, or 4. Input arrays are never mutated.
+- `box_id` (`int`) — Stable unsigned 32-bit PCG64 stream index.
+- `time_step` (`float`) — Fixed pass duration in seconds, 1.25 (32 passes) or 0.625 (64 passes).
+- `temperature` (`float`) (default: `293.0`) — Air temperature in K (must be 293.0).
+- `pressure` (`float`) (default: `101325.0`) — Air pressure in Pa (must be 101325.0).
+- `max_volume_index` (`int`) (default: `_DEFAULT_MAX_VOLUME_INDEX`) — Inclusive upper bound for the precomputed integer volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
+- `pool_size` (`int | None`) (default: `None`) — Optional reduced size of the upfront raw PCG64 uint64 pool. Defaults to ``passes * (2 * n_slots + 256)``.
+- `algorithm_mode` (`AlgorithmMode`) (default: `_DEFAULT_ALGORITHM_MODE`) — Use ``"optimized"`` (default) to reuse validated scans within each segment, or ``"reference"`` to rescan every pass with the original shuffle.
+- `_ceiling` (`float`) (default: `_ADMISSION_CEILING`) — Internal admission ceiling in ``(0, 0.25]`` for testing stricter admission rejection; cannot weaken 0.25.
+
+**Returns**
+
+- `Open` (`ResidentBrownianWindow`) — class:`ResidentBrownianWindow` holding preallocated ``cuda:0``
+- (`ResidentBrownianWindow`) — buffers ready for continuous multi-pass execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L848-L951)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.run_resident_batch
+
+*function*
+
+```python
+def run_resident_batch(particles: Sequence[ParticleData], *, box_ids: Sequence[int], time_step: float, temperature: float = 293.0, pressure: float = 101325.0, max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX, pool_size: int | None = None, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> tuple[ResidentWindowRun, ...]
+```
+
+Run a full 40 s resident batch with 20 s and 40 s snapshots per box.
+
+Performs one upfront upload for the whole batch, continuous concurrent
+on-device execution from 0 to 20 s, one explicit synchronized status check
+and detached snapshot download at 20 s, continuous concurrent on-device
+execution from 20 to 40 s, one explicit synchronized status check and
+detached snapshot download at 40 s, and closure of the batch.
+
+> **Note**
+>
+> Each returned :class:`ResidentStatus` records the owning batch's total
+> requested device array bytes in ``allocated_bytes``; all physical,
+> conservation, and PCG64 stream fields are per-box.
+
+**Parameters**
+
+- `particles` (`Sequence[ParticleData]`) — Nonempty sequence of native resolved dry G2 boxes of identical initial weight (1, 2, or 4). Input arrays are never mutated.
+- `box_ids` (`Sequence[int]`) — Sequence of distinct unsigned 32-bit PCG64 stream indices aligned with ``particles``.
+- `time_step` (`float`) — Fixed pass duration in seconds, 1.25 (32 passes) or 0.625 (64 passes).
+- `temperature` (`float`) (default: `293.0`) — Air temperature in K (must be 293.0).
+- `pressure` (`float`) (default: `101325.0`) — Air pressure in Pa (must be 101325.0).
+- `max_volume_index` (`int`) (default: `_DEFAULT_MAX_VOLUME_INDEX`) — Inclusive upper bound for the precomputed integer volume-index lattice ``s = a + 8*b`` (8..36864, default 4096).
+- `pool_size` (`int | None`) (default: `None`) — Optional reduced per-box size of the upfront raw PCG64 uint64 pool. Defaults to ``passes * (2 * n_slots + 256)``.
+- `algorithm_mode` (`AlgorithmMode`) (default: `_DEFAULT_ALGORITHM_MODE`) — Use ``"optimized"`` (default) to reuse validated scans within each segment, or ``"reference"`` to rescan every pass with the original shuffle.
+
+**Returns**
+
+- (`ResidentWindowRun`) — Tuple of :class:`ResidentWindowRun` objects in the same order as
+- (`...`) — ``particles`` and ``box_ids``.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L1148-L1222)
+
+## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.run_resident_window
+
+*function*
+
+```python
+def run_resident_window(particle: ParticleData, *, box_id: int, time_step: float, temperature: float = 293.0, pressure: float = 101325.0, max_volume_index: int = _DEFAULT_MAX_VOLUME_INDEX, pool_size: int | None = None, algorithm_mode: AlgorithmMode = _DEFAULT_ALGORITHM_MODE) -> ResidentWindowRun
+```
+
+Run a full 40 s resident dry G2 window with 20 s and 40 s snapshots.
+
+Performs one upfront upload, continuous on-device execution from 0 to 20 s,
+one explicit status check and snapshot at 20 s, continuous on-device
+execution from 20 to 40 s, one explicit status check and snapshot at 40 s,
+and closure of the window.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L954-L994)
 
 ---
 
@@ -161353,6 +162708,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._statistical_loss_opt`
 - `particula.gpu.kernels._statistical_pipeline`
 - `particula.gpu.kernels._statistical_size_first`
+- `particula.gpu.kernels._super_droplet_resident`
 - `particula.gpu.kernels._super_droplet_window`
 - `particula.gpu.kernels._tiled_status`
 - `particula.gpu.kernels._wall_loss_native`
@@ -167380,6 +168736,2672 @@ def tile_weights(state: exact.Cohorts, race: exact.Race, envelope: Envelope)
 Accumulate stable, within-bin proposal weights for 128-slot tiles.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_size_first.py#L118-L129)
+
+---
+
+# particula.gpu.kernels._super_droplet_resident
+
+*module*
+
+Private GPU-resident fp64 Brownian window kernels for the dry G2 box.
+
+This module implements an opt-in, fully device-resident execution engine for
+the dry alternating neutral two-material G2 box (8192 represented members,
+10 nm / 20 nm initial radii, density 1400 kg/m^3, 293 K, 101325 Pa, weights
+1/2/4, 32/64 passes), supporting both single-box and concurrent multi-box
+batched execution. The optimized path applies independent slices of a
+Fisher-Yates shuffle in parallel and composes them in the original order.
+
+Named numerical contract (``G2-resident-lattice-v1``):
+- Single-particle Fuchs transport properties ``(r, D, |g|, v, log r)`` are
+  precomputed once on a bounded integer volume-index lattice ``s = a + 8*b``
+  for ``1 <= s <= max_volume_index`` using Particula's
+  ``_get_brownian_transport`` on ``mass = s * m_A`` and
+  ``radius = cbrt(3 * (s * m_A / rho) / (4 * pi))``, rather than re-evaluating
+  ``_get_brownian_transport`` from accumulated fp64 species masses each pass.
+  Any out-of-range volume index or off-lattice mass drift is explicitly
+  rejected on device and triggers segment rollback.
+- Ordered counts, ordered two-species masses, integer monomer tags, lattice
+  indices, parallel chunked active-slot compaction, 16-bin grouped admission
+  (0.25 ceiling), exact NumPy 2.3.4 PCG64 Fisher-Yates permutation (stable
+  ascending active indices, bitmask rejection, persistent low/high 32-bit
+  cache), uniform ``(uint64 >> 11) * 2**-53`` ticket consumption, disjoint
+  tie-split updates, and parallel chunked Neumaier-compensated conservation
+  checks all execute on device without per-pass host transfers, allocations,
+  callbacks, or waits.
+- Batched launches assign each independent box its own row of device buffers
+  and a separate thread for sequential reductions and shuffle draws.
+  All boxes share one read-only transport lattice.
+- This is a distinct private opt-in numerical path and carries no inherited
+  G2/G3/G6b qualification.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1-L1)
+
+## particula.gpu.kernels._super_droplet_resident.ERROR_MESSAGES
+
+*attribute* · *module attribute*
+
+```python
+ERROR_MESSAGES: dict[int, str] = {ERR_DEPLETED: 'depleted beyond the measured domain', ERR_INVALID_SLOT_STATE: 'invalid resident slot state', ERR_LATTICE_OUT_OF_RANGE: 'volume index outside bounded lattice or off-lattice mass', ERR_ADMISSION_NONFINITE: 'unrepresentable grouped Brownian kernel bound', ERR_ADMISSION_CEILING: 'grouped admission probability exceeds ceiling', ERR_ADMISSION_UNDERFLOW: 'grouped admission bound below float64 ticket spacing 2**-53', ERR_RNG_POOL_EXHAUSTED: 'bounded raw PCG64 pool exhausted on device', ERR_RATE_BOUNDS: 'unsupported Brownian pair kernel rate', ERR_PROB_BOUNDS: 'unsupported Brownian pair probability or ticket', ERR_CONSERVATION_COUNT: 'inconsistent represented member or monomer count', ERR_CONSERVATION_PASS: 'single-pass species mass or material volume conservation violated', ERR_CONSERVATION_DRIFT: 'cumulative species mass or material volume inventory drift'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L86-L107)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_ADMISSION_CEILING
+
+*attribute* · *module attribute*
+
+```python
+ERR_ADMISSION_CEILING: int = 5
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L77-L77)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_ADMISSION_NONFINITE
+
+*attribute* · *module attribute*
+
+```python
+ERR_ADMISSION_NONFINITE: int = 4
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L76-L76)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_ADMISSION_UNDERFLOW
+
+*attribute* · *module attribute*
+
+```python
+ERR_ADMISSION_UNDERFLOW: int = 6
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L78-L78)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_CONSERVATION_COUNT
+
+*attribute* · *module attribute*
+
+```python
+ERR_CONSERVATION_COUNT: int = 10
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L82-L82)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_CONSERVATION_DRIFT
+
+*attribute* · *module attribute*
+
+```python
+ERR_CONSERVATION_DRIFT: int = 12
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L84-L84)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_CONSERVATION_PASS
+
+*attribute* · *module attribute*
+
+```python
+ERR_CONSERVATION_PASS: int = 11
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L83-L83)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_DEPLETED
+
+*attribute* · *module attribute*
+
+```python
+ERR_DEPLETED: int = 1
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L73-L73)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_INVALID_SLOT_STATE
+
+*attribute* · *module attribute*
+
+```python
+ERR_INVALID_SLOT_STATE: int = 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L74-L74)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_LATTICE_OUT_OF_RANGE
+
+*attribute* · *module attribute*
+
+```python
+ERR_LATTICE_OUT_OF_RANGE: int = 3
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L75-L75)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_PROB_BOUNDS
+
+*attribute* · *module attribute*
+
+```python
+ERR_PROB_BOUNDS: int = 9
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L81-L81)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_RATE_BOUNDS
+
+*attribute* · *module attribute*
+
+```python
+ERR_RATE_BOUNDS: int = 8
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L80-L80)
+
+## particula.gpu.kernels._super_droplet_resident.ERR_RNG_POOL_EXHAUSTED
+
+*attribute* · *module attribute*
+
+```python
+ERR_RNG_POOL_EXHAUSTED: int = 7
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L79-L79)
+
+## particula.gpu.kernels._super_droplet_resident._ADMISSION_CEILING
+
+*attribute* · *module attribute*
+
+```python
+_ADMISSION_CEILING: float = 0.25
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L70-L70)
+
+## particula.gpu.kernels._super_droplet_resident._BOX_BLOCK_STRIDE
+
+*attribute* · *module attribute*
+
+```python
+_BOX_BLOCK_STRIDE: int = 256
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L68-L68)
+
+## particula.gpu.kernels._super_droplet_resident._CUDA_CONTEXT_RESERVE_BYTES
+
+*attribute* · *module attribute*
+
+```python
+_CUDA_CONTEXT_RESERVE_BYTES: int = 514 * 2 ** 20
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L129-L129)
+
+## particula.gpu.kernels._super_droplet_resident._DENSITY
+
+*attribute* · *module attribute*
+
+```python
+_DENSITY: float = 1400.0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L51-L51)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_MEMBERS
+
+*attribute* · *module attribute*
+
+```python
+_INIT_MEMBERS: int = 8192
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L54-L54)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_MONOMERS_A
+
+*attribute* · *module attribute*
+
+```python
+_INIT_MONOMERS_A: int = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L55-L55)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_MONOMERS_B
+
+*attribute* · *module attribute*
+
+```python
+_INIT_MONOMERS_B: int = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L56-L56)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_SPECIES_0
+
+*attribute* · *module attribute*
+
+```python
+_INIT_SPECIES_0: float = _INIT_MONOMERS_A * _MASS_A
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L57-L57)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_SPECIES_1
+
+*attribute* · *module attribute*
+
+```python
+_INIT_SPECIES_1: float = _INIT_MONOMERS_B * _MASS_B
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L58-L58)
+
+## particula.gpu.kernels._super_droplet_resident._INIT_VOLUME
+
+*attribute* · *module attribute*
+
+```python
+_INIT_VOLUME: float = _INIT_SPECIES_0 + _INIT_SPECIES_1 / _DENSITY
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L59-L59)
+
+## particula.gpu.kernels._super_droplet_resident._KERNELS_PER_PASS
+
+*attribute* · *module attribute*
+
+```python
+_KERNELS_PER_PASS: int = 9
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L133-L133)
+
+## particula.gpu.kernels._super_droplet_resident._MASS_A
+
+*attribute* · *module attribute*
+
+```python
+_MASS_A: float = 4.0 * pi / 3.0 * _DENSITY * 1e-08 ** 3
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L52-L52)
+
+## particula.gpu.kernels._super_droplet_resident._MASS_B
+
+*attribute* · *module attribute*
+
+```python
+_MASS_B: float = 8.0 * _MASS_A
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L53-L53)
+
+## particula.gpu.kernels._super_droplet_resident._MAX_ALLOWED_VOLUME_INDEX
+
+*attribute* · *module attribute*
+
+```python
+_MAX_ALLOWED_VOLUME_INDEX: int = _INIT_MONOMERS_A + 8 * _INIT_MONOMERS_B
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L61-L61)
+
+## particula.gpu.kernels._super_droplet_resident._MAX_VRAM_CAP_BYTES
+
+*attribute* · *module attribute*
+
+```python
+_MAX_VRAM_CAP_BYTES: int = 4 * 2 ** 30
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L130-L130)
+
+## particula.gpu.kernels._super_droplet_resident._N_CHUNKS
+
+*attribute* · *module attribute*
+
+```python
+_N_CHUNKS: int = 128
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L64-L64)
+
+## particula.gpu.kernels._super_droplet_resident._N_SHUFFLE_CHUNKS
+
+*attribute* · *module attribute*
+
+```python
+_N_SHUFFLE_CHUNKS: int = 16
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L135-L135)
+
+## particula.gpu.kernels._super_droplet_resident._PASS_F64_LEN
+
+*attribute* · *module attribute*
+
+```python
+_PASS_F64_LEN: int = 5
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L126-L126)
+
+## particula.gpu.kernels._super_droplet_resident._PASS_I32_LEN
+
+*attribute* · *module attribute*
+
+```python
+_PASS_I32_LEN: int = 6
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L123-L123)
+
+## particula.gpu.kernels._super_droplet_resident._PI_FAILED_PASS
+
+*attribute* · *module attribute*
+
+```python
+_PI_FAILED_PASS: int = 5
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L122-L122)
+
+## particula.gpu.kernels._super_droplet_resident._PI_STATUS
+
+*attribute* · *module attribute*
+
+```python
+_PI_STATUS: int = 4
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L121-L121)
+
+## particula.gpu.kernels._super_droplet_resident._PREFLIGHT_KERNELS_PER_SEGMENT
+
+*attribute* · *module attribute*
+
+```python
+_PREFLIGHT_KERNELS_PER_SEGMENT: int = 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L132-L132)
+
+## particula.gpu.kernels._super_droplet_resident._RNG_STATE_LEN
+
+*attribute* · *module attribute*
+
+```python
+_RNG_STATE_LEN: int = 4
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L117-L117)
+
+## particula.gpu.kernels._super_droplet_resident._TOTALS_F64_LEN
+
+*attribute* · *module attribute*
+
+```python
+_TOTALS_F64_LEN: int = 3
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L114-L114)
+
+## particula.gpu.kernels._super_droplet_resident._TOTALS_I64_LEN
+
+*attribute* · *module attribute*
+
+```python
+_TOTALS_I64_LEN: int = 4
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L111-L111)
+
+## particula.gpu.kernels._super_droplet_resident._VOLUME
+
+*attribute* · *module attribute*
+
+```python
+_VOLUME: float = 8192.0 / 10000000000000.0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L50-L50)
+
+## particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState
+
+*class*
+
+```python
+class _ResidentBatchDeviceState
+```
+
+Device-resident buffers and launch lists for a batch of G2 boxes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1386-L1880)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._admit_shuffle_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1644-L1660)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._apply_swap_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1666-L1670)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_mass
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_mass: Any = wp.empty_like(self._batch_mass)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1546-L1546)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_rng_state: Any = wp.empty_like(self._batch_rng_state)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1550)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_tag_a: Any = wp.empty_like(self._batch_tag_a)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1548-L1548)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_tag_b: Any = wp.empty_like(self._batch_tag_b)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1549-L1549)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_totals_f64: Any = wp.empty_like(self._batch_totals_f64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1554-L1556)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_totals_i64: Any = wp.empty_like(self._batch_totals_i64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1551-L1553)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_vol_idx: Any = wp.empty_like(self._batch_vol_idx)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1547)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_w
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_w: Any = wp.empty_like(self._batch_w)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1545-L1545)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_mass
+
+*attribute* · *instance attribute*
+
+```python
+_batch_mass: Any = wp.array(masses, dtype=wp.float64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1444-L1446)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_batch_rng_state: Any = wp.array(init_rng, dtype=wp.int64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1524-L1526)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+_batch_tag_a: Any = wp.array(tag_a, dtype=wp.int32, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1450-L1452)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+_batch_tag_b: Any = wp.array(tag_b, dtype=wp.int32, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1453-L1455)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_totals_f64: Any = wp.array(init_tf, dtype=wp.float64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1532)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_totals_i64: Any = wp.array(init_ti, dtype=wp.int64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+_batch_vol_idx: Any = wp.array(vol_idx, dtype=wp.int32, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1447-L1449)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_w
+
+*attribute* · *instance attribute*
+
+```python
+_batch_w: Any = wp.array(counts, dtype=wp.float64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1441-L1443)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._collide_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1671-L1688)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._compact_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1623-L1635)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_box_serial
+
+*attribute* · *instance attribute*
+
+```python
+_dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1728-L1728)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_chunks
+
+*attribute* · *instance attribute*
+
+```python
+_dim_chunks = (self.batch_size, _N_CHUNKS)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1727-L1727)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_groups
+
+*attribute* · *instance attribute*
+
+```python
+_dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1729)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_pairs
+
+*attribute* · *instance attribute*
+
+```python
+_dim_pairs = (self.batch_size, self.max_pairs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1735)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_shuffle_chunks
+
+*attribute* · *instance attribute*
+
+```python
+_dim_shuffle_chunks = (self.batch_size * _N_SHUFFLE_CHUNKS, _BOX_BLOCK_STRIDE)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1731-L1734)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_slots
+
+*attribute* · *instance attribute*
+
+```python
+_dim_slots = (self.batch_size, self.n_slots)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1730-L1730)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._finalize_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1710-L1725)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_mass
+
+*attribute* · *instance attribute*
+
+```python
+_host_mass: Any = wp.empty((self.batch_size, self.n_slots, 2), dtype=wp.float64, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1592-L1594)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_pass_i32
+
+*attribute* · *instance attribute*
+
+```python
+_host_pass_i32: Any = wp.empty(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1577-L1579)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_host_rng_state: Any = wp.empty((self.batch_size, _RNG_STATE_LEN), dtype=wp.int64, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1586-L1588)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_host_totals_f64: Any = wp.empty((self.batch_size, _TOTALS_F64_LEN), dtype=wp.float64, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1583-L1585)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_host_totals_i64: Any = wp.empty((self.batch_size, _TOTALS_I64_LEN), dtype=wp.int64, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1580-L1582)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_w
+
+*attribute* · *instance attribute*
+
+```python
+_host_w: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.float64, device='cpu')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1589-L1591)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._optimized
+
+*attribute* · *instance attribute*
+
+```python
+_optimized = optimized
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1405-L1405)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._perm_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1661-L1665)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._prefix_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1613-L1622)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._preflight_ready
+
+*attribute* · *instance attribute*
+
+```python
+_preflight_ready: bool = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1736-L1736)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._reduce_groups_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1636-L1643)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._scan_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1597-L1612)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._validate_chunks_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1689-L1709)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.active_slots
+
+*attribute* · *instance attribute*
+
+```python
+active_slots: Any = wp.zeros((self.batch_size, self.n_slots), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1464-L1466)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.allocated_bytes
+
+*attribute* · *instance attribute*
+
+```python
+allocated_bytes = _estimate_device_bytes(self.n_slots, self.max_volume_index, self.pool_size, batch_size=self.batch_size)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1430-L1435)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_mass
+
+*attribute* · *instance attribute*
+
+```python
+backup_mass: Any = self._batch_backup_mass
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1568-L1568)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+backup_rng_state: Any = self._batch_backup_rng_state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1572-L1572)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+backup_tag_a: Any = self._batch_backup_tag_a
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1570-L1570)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+backup_tag_b: Any = self._batch_backup_tag_b
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1571-L1571)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+backup_totals_f64: Any = self._batch_backup_totals_f64
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1574-L1574)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+backup_totals_i64: Any = self._batch_backup_totals_i64
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1573-L1573)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+backup_vol_idx: Any = self._batch_backup_vol_idx
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1569-L1569)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_w
+
+*attribute* · *instance attribute*
+
+```python
+backup_w: Any = self._batch_backup_w
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1567-L1567)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.batch_size
+
+*attribute* · *instance attribute*
+
+```python
+batch_size = int(counts.shape[0])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1409-L1409)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.ceiling
+
+*attribute* · *instance attribute*
+
+```python
+ceiling = float(ceiling)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1429-L1429)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_counts
+
+*attribute* · *instance attribute*
+
+```python
+chunk_counts: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1481-L1483)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_group_max
+
+*attribute* · *instance attribute*
+
+```python
+chunk_group_max: Any = wp.zeros((self.batch_size, _N_CHUNKS * 16, 5), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1498-L1502)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_group_sizes
+
+*attribute* · *instance attribute*
+
+```python
+chunk_group_sizes: Any = wp.zeros((self.batch_size, _N_CHUNKS, 16), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1493-L1497)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_len
+
+*attribute* · *instance attribute*
+
+```python
+chunk_len = self.n_slots // _N_CHUNKS
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1423-L1423)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_max_lr
+
+*attribute* · *instance attribute*
+
+```python
+chunk_max_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1492)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_min_lr
+
+*attribute* · *instance attribute*
+
+```python
+chunk_min_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1489)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_offsets
+
+*attribute* · *instance attribute*
+
+```python
+chunk_offsets: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1486)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_val_f64
+
+*attribute* · *instance attribute*
+
+```python
+chunk_val_f64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1506-L1510)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_val_i64
+
+*attribute* · *instance attribute*
+
+```python
+chunk_val_i64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.int64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1503-L1505)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.device
+
+*attribute* · *instance attribute*
+
+```python
+device = _device()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1406-L1406)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.group_max
+
+*attribute* · *instance attribute*
+
+```python
+group_max: Any = wp.zeros((self.batch_size, 16, 5), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1478-L1480)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.group_sizes
+
+*attribute* · *instance attribute*
+
+```python
+group_sizes: Any = wp.zeros((self.batch_size, 16), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1475-L1477)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.h
+
+*attribute* · *instance attribute*
+
+```python
+h = float(h)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1428-L1428)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.mass
+
+*attribute* · *instance attribute*
+
+```python
+mass: Any = self._batch_mass
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1560-L1560)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.max_pairs
+
+*attribute* · *instance attribute*
+
+```python
+max_pairs = self.n_slots // 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1424-L1424)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.max_volume_index
+
+*attribute* · *instance attribute*
+
+```python
+max_volume_index = int(max_volume_index)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1425-L1425)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.n_slots
+
+*attribute* · *instance attribute*
+
+```python
+n_slots = int(counts.shape[1])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1410-L1410)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pass_f64
+
+*attribute* · *instance attribute*
+
+```python
+pass_f64: Any = wp.zeros((self.batch_size, _PASS_F64_LEN), dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1538-L1542)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pass_i32
+
+*attribute* · *instance attribute*
+
+```python
+pass_i32: Any = wp.zeros(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1533-L1537)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.perm_chunks
+
+*attribute* · *instance attribute*
+
+```python
+perm_chunks: Any = wp.empty((self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1474)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pool_size
+
+*attribute* · *instance attribute*
+
+```python
+pool_size = int(raw_pool.shape[1])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1426-L1426)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.raw_pool
+
+*attribute* · *instance attribute*
+
+```python
+raw_pool: Any = wp.array(raw_pool, dtype=wp.uint64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1459-L1461)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.rng_state
+
+*attribute* · *instance attribute*
+
+```python
+rng_state: Any = self._batch_rng_state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1564-L1564)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.swap_j
+
+*attribute* · *instance attribute*
+
+```python
+swap_j: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.int32, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1467-L1469)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.tag_a
+
+*attribute* · *instance attribute*
+
+```python
+tag_a: Any = self._batch_tag_a
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1562-L1562)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.tag_b
+
+*attribute* · *instance attribute*
+
+```python
+tag_b: Any = self._batch_tag_b
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1563-L1563)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+totals_f64: Any = self._batch_totals_f64
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1566-L1566)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+totals_i64: Any = self._batch_totals_i64
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1565-L1565)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.transport
+
+*attribute* · *instance attribute*
+
+```python
+transport: Any = wp.array(transport_host, dtype=wp.float64, device=self.device, copy=True)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1456-L1458)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+vol_idx: Any = self._batch_vol_idx
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1561-L1561)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.w
+
+*attribute* · *instance attribute*
+
+```python
+w: Any = self._batch_w
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1559-L1559)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.weight
+
+*attribute* · *instance attribute*
+
+```python
+weight = int(weight)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1427-L1427)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.__init__
+
+*method*
+
+```python
+def __init__(counts: NDArray[np.float64], masses: NDArray[np.float64], vol_idx: NDArray[np.int32], tag_a: NDArray[np.int32], tag_b: NDArray[np.int32], raw_pool: NDArray[np.uint64], weight: int, h: float, max_volume_index: int, ceiling: float = _ADMISSION_CEILING, optimized: bool) -> None
+```
+
+Allocate and upload all batched device-resident state once.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1389-L1740)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.enqueue_pass
+
+*method*
+
+```python
+def enqueue_pass() -> None
+```
+
+Queue one resident pass, reusing carried exit scan in-segment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1773-L1843)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.read_snapshot_arrays
+
+*method*
+
+```python
+def read_snapshot_arrays() -> tuple[NDArray[np.float64], NDArray[np.float64]]
+```
+
+Borrow staging views until the next snapshot. Copy each row.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1870-L1880)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.reset_segment_preflight
+
+*method*
+
+```python
+def reset_segment_preflight() -> None
+```
+
+Require full chunk scan/prefix preflight on the next pass.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1742-L1744)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.restore_backup
+
+*method*
+
+```python
+def restore_backup() -> None
+```
+
+Restore committed device state for all boxes after any error.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1758-L1771)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.save_backup
+
+*method*
+
+```python
+def save_backup() -> None
+```
+
+Snapshot committed live device buffers into device backup buffers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1746-L1756)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.sync_and_read_batch_status
+
+*method*
+
+```python
+def sync_and_read_batch_status() -> tuple[NDArray[np.int32], NDArray[np.int32], NDArray[np.int64], NDArray[np.float64], NDArray[np.int64]]
+```
+
+Synchronize once at segment end and read compact batched status.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1845-L1868)
+
+## particula.gpu.kernels._super_droplet_resident._ResidentDeviceState
+
+*class*
+
+```python
+class _ResidentDeviceState(_ResidentBatchDeviceState)
+```
+
+Bases: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Single-box view over the shared batched resident device state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1883-L1964)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.active_slots
+
+*attribute* · *instance attribute*
+
+```python
+active_slots = self.active_slots.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1918-L1918)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_mass
+
+*attribute* · *instance attribute*
+
+```python
+backup_mass = self._batch_backup_mass.reshape((self.n_slots, 2))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1929-L1929)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+backup_rng_state = self._batch_backup_rng_state.reshape((_RNG_STATE_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1935-L1937)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+backup_tag_a = self._batch_backup_tag_a.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1933-L1933)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+backup_tag_b = self._batch_backup_tag_b.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1934-L1934)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+backup_totals_f64 = self._batch_backup_totals_f64.reshape((_TOTALS_F64_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1941-L1943)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+backup_totals_i64 = self._batch_backup_totals_i64.reshape((_TOTALS_I64_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1938-L1940)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+backup_vol_idx = self._batch_backup_vol_idx.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1930-L1932)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_w
+
+*attribute* · *instance attribute*
+
+```python
+backup_w = self._batch_backup_w.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1928-L1928)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.mass
+
+*attribute* · *instance attribute*
+
+```python
+mass = self._batch_mass.reshape((self.n_slots, 2))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1921-L1921)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pass_f64
+
+*attribute* · *instance attribute*
+
+```python
+pass_f64 = self.pass_f64.reshape((_PASS_F64_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1919-L1919)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.raw_pool
+
+*attribute* · *instance attribute*
+
+```python
+raw_pool = self.raw_pool.reshape((self.pool_size))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1917-L1917)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.rng_state
+
+*attribute* · *instance attribute*
+
+```python
+rng_state = self._batch_rng_state.reshape((_RNG_STATE_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1925-L1925)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.tag_a
+
+*attribute* · *instance attribute*
+
+```python
+tag_a = self._batch_tag_a.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1923-L1923)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.tag_b
+
+*attribute* · *instance attribute*
+
+```python
+tag_b = self._batch_tag_b.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1924-L1924)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+totals_f64 = self._batch_totals_f64.reshape((_TOTALS_F64_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1927-L1927)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+totals_i64 = self._batch_totals_i64.reshape((_TOTALS_I64_LEN))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1926-L1926)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+vol_idx = self._batch_vol_idx.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1922-L1922)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.w
+
+*attribute* · *instance attribute*
+
+```python
+w = self._batch_w.reshape((self.n_slots))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1920-L1920)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._admit_shuffle_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1644-L1660)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._apply_swap_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1666-L1670)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_mass
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_mass: Any = wp.empty_like(self._batch_mass)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1546-L1546)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_rng_state: Any = wp.empty_like(self._batch_rng_state)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1550)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_tag_a: Any = wp.empty_like(self._batch_tag_a)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1548-L1548)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_tag_b: Any = wp.empty_like(self._batch_tag_b)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1549-L1549)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_totals_f64: Any = wp.empty_like(self._batch_totals_f64)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1554-L1556)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_totals_i64: Any = wp.empty_like(self._batch_totals_i64)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1551-L1553)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_vol_idx: Any = wp.empty_like(self._batch_vol_idx)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1547)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_w
+
+*attribute* · *instance attribute*
+
+```python
+_batch_backup_w: Any = wp.empty_like(self._batch_w)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1545-L1545)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_mass
+
+*attribute* · *instance attribute*
+
+```python
+_batch_mass: Any = wp.array(masses, dtype=wp.float64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1444-L1446)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_batch_rng_state: Any = wp.array(init_rng, dtype=wp.int64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1524-L1526)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_tag_a
+
+*attribute* · *instance attribute*
+
+```python
+_batch_tag_a: Any = wp.array(tag_a, dtype=wp.int32, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1450-L1452)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_tag_b
+
+*attribute* · *instance attribute*
+
+```python
+_batch_tag_b: Any = wp.array(tag_b, dtype=wp.int32, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1453-L1455)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_totals_f64: Any = wp.array(init_tf, dtype=wp.float64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1532)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_batch_totals_i64: Any = wp.array(init_ti, dtype=wp.int64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_vol_idx
+
+*attribute* · *instance attribute*
+
+```python
+_batch_vol_idx: Any = wp.array(vol_idx, dtype=wp.int32, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1447-L1449)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_w
+
+*attribute* · *instance attribute*
+
+```python
+_batch_w: Any = wp.array(counts, dtype=wp.float64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1441-L1443)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._collide_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1671-L1688)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._compact_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1623-L1635)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_box_serial
+
+*attribute* · *instance attribute*
+
+```python
+_dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1728-L1728)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_chunks
+
+*attribute* · *instance attribute*
+
+```python
+_dim_chunks = (self.batch_size, _N_CHUNKS)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1727-L1727)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_groups
+
+*attribute* · *instance attribute*
+
+```python
+_dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1729)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_pairs
+
+*attribute* · *instance attribute*
+
+```python
+_dim_pairs = (self.batch_size, self.max_pairs)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1735)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_shuffle_chunks
+
+*attribute* · *instance attribute*
+
+```python
+_dim_shuffle_chunks = (self.batch_size * _N_SHUFFLE_CHUNKS, _BOX_BLOCK_STRIDE)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1731-L1734)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_slots
+
+*attribute* · *instance attribute*
+
+```python
+_dim_slots = (self.batch_size, self.n_slots)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1730-L1730)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._finalize_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1710-L1725)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_mass
+
+*attribute* · *instance attribute*
+
+```python
+_host_mass: Any = wp.empty((self.batch_size, self.n_slots, 2), dtype=wp.float64, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1592-L1594)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_pass_i32
+
+*attribute* · *instance attribute*
+
+```python
+_host_pass_i32: Any = wp.empty(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1577-L1579)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_rng_state
+
+*attribute* · *instance attribute*
+
+```python
+_host_rng_state: Any = wp.empty((self.batch_size, _RNG_STATE_LEN), dtype=wp.int64, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1586-L1588)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_totals_f64
+
+*attribute* · *instance attribute*
+
+```python
+_host_totals_f64: Any = wp.empty((self.batch_size, _TOTALS_F64_LEN), dtype=wp.float64, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1583-L1585)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_totals_i64
+
+*attribute* · *instance attribute*
+
+```python
+_host_totals_i64: Any = wp.empty((self.batch_size, _TOTALS_I64_LEN), dtype=wp.int64, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1580-L1582)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_w
+
+*attribute* · *instance attribute*
+
+```python
+_host_w: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.float64, device='cpu')
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1589-L1591)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._optimized
+
+*attribute* · *instance attribute*
+
+```python
+_optimized = optimized
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1405-L1405)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._perm_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1661-L1665)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._prefix_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1613-L1622)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._preflight_ready
+
+*attribute* · *instance attribute*
+
+```python
+_preflight_ready: bool = False
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1736-L1736)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._reduce_groups_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1636-L1643)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._scan_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1597-L1612)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._validate_chunks_inputs
+
+*attribute* · *instance attribute*
+
+```python
+_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1689-L1709)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.allocated_bytes
+
+*attribute* · *instance attribute*
+
+```python
+allocated_bytes = _estimate_device_bytes(self.n_slots, self.max_volume_index, self.pool_size, batch_size=self.batch_size)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1430-L1435)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.batch_size
+
+*attribute* · *instance attribute*
+
+```python
+batch_size = int(counts.shape[0])
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1409-L1409)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.ceiling
+
+*attribute* · *instance attribute*
+
+```python
+ceiling = float(ceiling)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1429-L1429)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_counts
+
+*attribute* · *instance attribute*
+
+```python
+chunk_counts: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1481-L1483)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_group_max
+
+*attribute* · *instance attribute*
+
+```python
+chunk_group_max: Any = wp.zeros((self.batch_size, _N_CHUNKS * 16, 5), dtype=wp.float64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1498-L1502)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_group_sizes
+
+*attribute* · *instance attribute*
+
+```python
+chunk_group_sizes: Any = wp.zeros((self.batch_size, _N_CHUNKS, 16), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1493-L1497)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_len
+
+*attribute* · *instance attribute*
+
+```python
+chunk_len = self.n_slots // _N_CHUNKS
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1423-L1423)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_max_lr
+
+*attribute* · *instance attribute*
+
+```python
+chunk_max_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1492)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_min_lr
+
+*attribute* · *instance attribute*
+
+```python
+chunk_min_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1489)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_offsets
+
+*attribute* · *instance attribute*
+
+```python
+chunk_offsets: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1486)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_val_f64
+
+*attribute* · *instance attribute*
+
+```python
+chunk_val_f64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.float64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1506-L1510)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_val_i64
+
+*attribute* · *instance attribute*
+
+```python
+chunk_val_i64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.int64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1503-L1505)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.device
+
+*attribute* · *instance attribute*
+
+```python
+device = _device()
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1406-L1406)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.group_max
+
+*attribute* · *instance attribute*
+
+```python
+group_max: Any = wp.zeros((self.batch_size, 16, 5), dtype=wp.float64, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1478-L1480)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.group_sizes
+
+*attribute* · *instance attribute*
+
+```python
+group_sizes: Any = wp.zeros((self.batch_size, 16), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1475-L1477)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.h
+
+*attribute* · *instance attribute*
+
+```python
+h = float(h)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1428-L1428)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.max_pairs
+
+*attribute* · *instance attribute*
+
+```python
+max_pairs = self.n_slots // 2
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1424-L1424)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.max_volume_index
+
+*attribute* · *instance attribute*
+
+```python
+max_volume_index = int(max_volume_index)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1425-L1425)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.n_slots
+
+*attribute* · *instance attribute*
+
+```python
+n_slots = int(counts.shape[1])
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1410-L1410)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pass_i32
+
+*attribute* · *instance attribute*
+
+```python
+pass_i32: Any = wp.zeros(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1533-L1537)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.perm_chunks
+
+*attribute* · *instance attribute*
+
+```python
+perm_chunks: Any = wp.empty((self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1474)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pool_size
+
+*attribute* · *instance attribute*
+
+```python
+pool_size = int(raw_pool.shape[1])
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1426-L1426)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.swap_j
+
+*attribute* · *instance attribute*
+
+```python
+swap_j: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.int32, device=self.device)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1467-L1469)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.transport
+
+*attribute* · *instance attribute*
+
+```python
+transport: Any = wp.array(transport_host, dtype=wp.float64, device=self.device, copy=True)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1456-L1458)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.weight
+
+*attribute* · *instance attribute*
+
+```python
+weight = int(weight)
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1427-L1427)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.__init__
+
+*method*
+
+```python
+def __init__(counts: NDArray[np.float64], masses: NDArray[np.float64], vol_idx: NDArray[np.int32], tag_a: NDArray[np.int32], tag_b: NDArray[np.int32], raw_pool: NDArray[np.uint64], weight: int, h: float, max_volume_index: int, ceiling: float = _ADMISSION_CEILING, optimized: bool) -> None
+```
+
+Allocate and upload a single-box resident state (batch_size=1).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1886-L1943)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.sync_and_read_status
+
+*method*
+
+```python
+def sync_and_read_status() -> tuple[int, int, NDArray[np.int64], NDArray[np.float64], NDArray[np.int64]]
+```
+
+Synchronize once at segment end and read single-box status.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1945-L1964)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.enqueue_pass
+
+*method*
+
+```python
+def enqueue_pass() -> None
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Queue one resident pass, reusing carried exit scan in-segment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1773-L1843)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.read_snapshot_arrays
+
+*method*
+
+```python
+def read_snapshot_arrays() -> tuple[NDArray[np.float64], NDArray[np.float64]]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Borrow staging views until the next snapshot. Copy each row.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1870-L1880)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.reset_segment_preflight
+
+*method*
+
+```python
+def reset_segment_preflight() -> None
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Require full chunk scan/prefix preflight on the next pass.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1742-L1744)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.restore_backup
+
+*method*
+
+```python
+def restore_backup() -> None
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Restore committed device state for all boxes after any error.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1758-L1771)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.save_backup
+
+*method*
+
+```python
+def save_backup() -> None
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Snapshot committed live device buffers into device backup buffers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1746-L1756)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.sync_and_read_batch_status
+
+*method*
+
+```python
+def sync_and_read_batch_status() -> tuple[NDArray[np.int32], NDArray[np.int32], NDArray[np.int64], NDArray[np.float64], NDArray[np.int64]]
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Synchronize once at segment end and read compact batched status.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1845-L1868)
+
+## particula.gpu.kernels._super_droplet_resident._admit_and_shuffle_pass
+
+*function*
+
+```python
+def _admit_and_shuffle_pass(optimized: wp.bool, swap_j: wp.array2d(dtype=wp.int32), volume: wp.float64, h: wp.float64, circle: wp.float64, ceiling: wp.float64, pool_size: wp.int64, raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+```
+
+Evaluate 16-bin grouped admission and run exact PCG64 Fisher-Yates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L529-L762)
+
+## particula.gpu.kernels._super_droplet_resident._apply_swap_chunks
+
+*function*
+
+```python
+def _apply_swap_chunks(swap_j: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Apply one disjoint Fisher-Yates swap slice per box and chunk.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L792-L823)
+
+## particula.gpu.kernels._super_droplet_resident._build_lattice_transport
+
+*function* · *cached*
+
+```python
+def _build_lattice_transport(max_volume_index: int) -> NDArray[np.float64]
+```
+
+Precompute read-only (r, D, |g|, v, log r) for integer s = a + 8*b.
+
+**Parameters**
+
+- `max_volume_index` (`int`) — Inclusive maximum lattice volume index ``s >= 8``.
+
+**Returns**
+
+- (`NDArray[np.float64]`) — Read-only C-contiguous float64 array of shape
+- (`NDArray[np.float64]`) — ``(max_volume_index + 1, 5)``. Row 0 is zero and never queried for
+- (`NDArray[np.float64]`) — active slots. Rows ``1..max_volume_index`` hold SI radius [m],
+- (`NDArray[np.float64]`) — diffusivity [m^2/s], absolute collection length [m], thermal speed
+- (`NDArray[np.float64]`) — [m/s], and natural log of radius.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L157-L198)
+
+## particula.gpu.kernels._super_droplet_resident._check_vram_budget
+
+*function*
+
+```python
+def _check_vram_budget(device, allocated_bytes: int) -> None
+```
+
+Enforce total device allocation + reserve < min(4 GiB, half free).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1375-L1383)
+
+## particula.gpu.kernels._super_droplet_resident._compact_and_group_chunks
+
+*function*
+
+```python
+def _compact_and_group_chunks(chunk_len: wp.int32, w: wp.array2d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), active_slots: wp.array2d(dtype=wp.int32), chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+```
+
+Compact active slots per box in ascending order and build chunk bins.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L403-L481)
+
+## particula.gpu.kernels._super_droplet_resident._compose_perm_chunks
+
+*function*
+
+```python
+def _compose_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Trace each destination back through the chunks in reverse order.
+
+Chunk zero carries the original slot IDs. The other chunks are local
+permutations of positions. Positions above each chunk's largest swap
+index are unchanged and never read from its scratch space.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L826-L857)
+
+## particula.gpu.kernels._super_droplet_resident._device
+
+*function*
+
+```python
+def _device()
+```
+
+Require the verified Warp 1.11.1 / RTX 5060 / fp64-options device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L138-L154)
+
+## particula.gpu.kernels._super_droplet_resident._estimate_device_bytes
+
+*function*
+
+```python
+def _estimate_device_bytes(n_slots: int, max_volume_index: int, pool_size: int, batch_size: int = 1) -> int
+```
+
+Return requested array bytes for a batch, excluding runtime overhead.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1336-L1372)
+
+## particula.gpu.kernels._super_droplet_resident._finalize_pass_conservation
+
+*function*
+
+```python
+def _finalize_pass_conservation(n_chunks: wp.int32, init_species_0: wp.float64, init_species_1: wp.float64, init_volume: wp.float64, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), totals_f64: wp.array2d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+```
+
+Reduce conservation totals and carry chunk prefix metadata forward.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1178-L1333)
+
+## particula.gpu.kernels._super_droplet_resident._fuchs_pair_kernel
+
+*function*
+
+```python
+def _fuchs_pair_kernel(r0: wp.float64, d0: wp.float64, g0: wp.float64, v0: wp.float64, r1: wp.float64, d1: wp.float64, g1: wp.float64, v1: wp.float64, circle: wp.float64) -> wp.float64
+```
+
+Evaluate the Fuchs Brownian pair kernel [m^3/s] for one pair.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L201-L222)
+
+## particula.gpu.kernels._super_droplet_resident._init_perm_chunks
+
+*function*
+
+```python
+def _init_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Initialize chunk 0 from active slots and active chunk identities.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L765-L789)
+
+## particula.gpu.kernels._super_droplet_resident._prefix_chunks_pass
+
+*function*
+
+```python
+def _prefix_chunks_pass(n_chunks: wp.int32, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+```
+
+Compute per-box exclusive chunk offsets, active count and log-r span.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L338-L400)
+
+## particula.gpu.kernels._super_droplet_resident._reduce_groups_pass
+
+*function*
+
+```python
+def _reduce_groups_pass(n_chunks: wp.int32, chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Reduce chunk 16-bin sizes and transport maxima per box and group.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L484-L526)
+
+## particula.gpu.kernels._super_droplet_resident._resident_collide
+
+*function*
+
+```python
+def _resident_collide(s_max: wp.int32, volume: wp.float64, h: wp.float64, circle: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+```
+
+Evaluate and update one disjoint active pair per box on device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L860-L995)
+
+## particula.gpu.kernels._super_droplet_resident._scan_chunks_pass
+
+*function*
+
+```python
+def _scan_chunks_pass(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Validate one slot chunk per box and find active count and log-r span.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L225-L335)
+
+## particula.gpu.kernels._super_droplet_resident._validate_chunks_conservation
+
+*function*
+
+```python
+def _validate_chunks_conservation(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, density: wp.float64, mass_a: wp.float64, mass_b: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32))
+```
+
+Validate slots, sum Neumaier totals, and record next chunk scan.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L998-L1175)
 
 ---
 
