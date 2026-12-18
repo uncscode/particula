@@ -28,8 +28,13 @@ measure physical variance.
 ## Profile and decision
 
 Use the pinned G3 runtime. Preserve a reference checkout or Git tree.
-Reserve box IDs 256–279 for profiling and basic optimization checks,
-outside the scored IDs 0–255. Inspect inclusive wall time and attribute
+The [G2 scoring loop](../sd-g2/ensemble.py) used phase 2 IDs 0–1023
+for the individual reference and 0–255 per candidate arm. Keep all new
+IDs above both ranges. Use the seed vector
+`[0x47324201, 2, weight, passes, id]` throughout, including startup
+and warm-up. Set both weight and passes to zero for the reference.
+Reserve IDs 1024–1047 for profiling and basic optimization checks.
+Inspect inclusive wall time and attribute
 host validation, transport, matching, copies, launches, synchronization
 and diagnostics where measurable. Identify shared or device-specific
 costs before selecting a change. Avoid timing instrumented calls as
@@ -51,15 +56,19 @@ Document the decision before timing the final code.
   and Warp versions. Use one numeric thread, one worker, one box at
   a time and synchronized cuda:0. Log the measured scope of peak memory
   separately from estimates. Stop on a missing device or failed check.
-- Measure process startup and the first complete path separately per
-  implementation, including imports and initialization. Use ID 299,
-  weight 1 and 32 passes for window startup. Report cache state and
-  compile costs where observable. Keep these observations out of warm
-  medians and report the total elapsed cost including startup.
-- Use IDs 300–305 once each per method and arm, ordered by ID. In even
+- Measure startup in a fresh process per implementation, including
+  imports, initialization and the first complete path. Use ID 1099
+  for each, with weight 1 and 32 passes for the windows. Start with
+  empty process-local scalar caches and a fresh Warp kernel cache.
+  Report driver cache state and compile costs where observable.
+- In a separate process, warm each arm once with ID 1098. Immediately
+  run all measured rounds in that same process, retaining scalar
+  transport and pair caches and the compiled CUDA module throughout.
+  Exclude startup and warm-up from medians and include both in the
+  total elapsed cost.
+- Use IDs 1100–1105 once each per method and arm, ordered by ID. In even
   ID rounds run the individual reference, then weights 1, 2, 4 with
   32 then 64 passes, NumPy before CUDA. Reverse that list in odd rounds.
-  Use phase 2 and the G2 seed layout, with (0, 0) for the reference.
   Pair window backends by stream. Keep all six observations including
   outliers. Never substitute, retry for time, or add samples based on
   results.
@@ -77,8 +86,8 @@ Document the decision before timing the final code.
 - Publish raw elapsed times, median and range per path and arm. Include
   the warm sum for the six repeats. For a planning estimate at a common
   40 s **number** SE of 2 members, use
-  `ceil(n_original × (SE_original / 2)²)` independent paths per method,
-  with the G2 CUDA scatter as an explicit proxy for both window backends.
+  `ceil(n_original × (SE_original / 2)²)` independent paths per method
+  and arm. Use the G2 CUDA scatter as a proxy for both window backends.
   Multiply by the corresponding median and show startup separately.
   This projects sampling cost only. It cannot reduce step bias, match
   all endpoint errors or replace the original simultaneous intervals.

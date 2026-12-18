@@ -42,9 +42,10 @@ members with standard error (SE) 1.103.
 
 Error is candidate mean divided by reference mean minus one. The 360
 original simultaneous intervals for both fine schedules met the
-[declared limits](../sd-g2/report.md). The smaller negative number bias
-at 64 passes is a measured time-step effect. Two refinements including
-the diagnostic 16-pass arm cannot establish convergence order. At 64
+[declared limits](../sd-g2/protocol.md). For each weight, the 64-pass
+number error estimate was closer to zero than the 32-pass estimate.
+These differences are descriptive. Even with the diagnostic 16-pass
+arm, the comparison cannot establish convergence order. At 64
 passes, equalizing the candidate SE alone would require about
 (4.013 / 2.227)² ≈ 3.25 times as many weight-four as unit paths under
 independent replication with the observed scatter. That is a planning
@@ -94,8 +95,8 @@ variance (u(1−u)−1/6) times the squared endpoint mass difference.
 Adding this back recovers the fitted moment, which the script checks
 across subdivisions. The remaining fit error persists under refinement.
 
-The upper triangle counts possible cohort pairs including diagonals.
-A full matrix can cost more to construct. This test calls the native
+The native rate calculation constructs the full square kernel matrix
+before selecting the upper triangle, including diagonals. This test calls the
 instantaneous rate, checks number and dry masses and draws no collision
 events. It leaves sampler cost, daughter refits and evolved mixing open.
 
@@ -128,7 +129,8 @@ The PDF uses the same samples per metre and trapezoidal quadrature
 between the first and last nodes. Neither is renormalized. The
 [continuum table](results/continuum.csv) includes the initial projection
 and errors relative to the untruncated solution at 0, 20 and 40 s.
-Resolution counts cells per R. Upper gives the outer cell edge in R.
+Resolution counts cells per R. Upper gives the PMF outer cell edge in
+units of R. The PDF integration runs from Δr/2 to upper × R − Δr/2.
 Each step supplies a dense matrix with (resolution × upper)² entries.
 
 At 64 cells per R, outer edge 3R and 64 steps, the PMF and PDF number
@@ -156,13 +158,17 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 out="$(mktemp -d)/comparison"
 python -B -Werror studies/sd-g6/compare.py "$out"
 diff -ru studies/sd-g6/results "$out"
+ruff check --no-fix studies/sd-g6/*.py
+ruff format --check studies/sd-g6/*.py
 ```
 
 Recorded on Linux CPU with Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2
 and Particula 0.5.0 from commit f34f5d7b6c. Statistical fitting uses the
 package's default calibration and deterministic internal seeds.
 A repeat on that stack matched the three CSVs byte for byte. Other
-stacks may round differently. Treat any incomplete run as invalid.
+stacks may round differently. The statistical check reads private
+layout fields (`node_count` and `node_mass`), so changes to the package
+may break the check. Treat any incomplete run as invalid.
 
 The [timing protocol](timing.md) fixes the common target and cost
 accounting before profiling. All study commands are opt-in.
