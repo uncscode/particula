@@ -12,6 +12,11 @@ These answer different questions. Only the first comparison has evidence
 for finite Brownian mean trajectories. None establishes a speed ranking,
 physical variance, coupled growth or a choice of default method.
 
+For end-to-end costs, the [timing study](elapsed.md) compares only
+the individual and super-droplet methods on the same dry box. It
+reports time per path and the estimated repeats for a common number
+precision.
+
 ## Finite box
 
 The [G2 protocol](../sd-g2/protocol.md) fixes 4,096 neutral pure A spheres
@@ -166,9 +171,10 @@ Recorded on Linux CPU with Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2
 and Particula 0.5.0 from commit f34f5d7b6c. Statistical fitting uses the
 package's default calibration and deterministic internal seeds.
 A repeat on that stack matched the three CSVs byte for byte. Other
-stacks may round differently. The statistical check reads private
-layout fields (`node_count` and `node_mass`), so changes to the package
-may break the check. Treat any incomplete run as invalid.
+stacks may round differently. The statistical check uses the unexported
+`StatisticalCoagulationLayout` through `from_particles`, `box_arrays`
+and `packets`, including the `node_count` and `node_mass` fields.
+Package changes may break the check. Treat any incomplete run as invalid.
 
 The [timing protocol](timing.md) fixes the common target and cost
 accounting before profiling. All study commands are opt-in.

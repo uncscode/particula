@@ -1,0 +1,6 @@
+{"package": "11af9bdeabb26a95dcfeb1dae0b117e74cc3cfc8", "sources": {"time_paths.py": "962eb9e3dfaf53341dafcb24b24d2b02844cbaf1f8a2bfc30c7d795d66c53070", "cost.py": "995369809817d3466a13cecd40e8108aa3b2c4c5b7007a2e19bc877ac4f125c8", "timing.md": "cd6ef83aeb0222af1e02762e63ce26a69a3e6980baa5db8911d2aceea90ee1b1"}, "python": "3.12.12", "os": "Omarchy", "kernel": "7.3.6-17-omarchy", "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M", "driver": "NVIDIA GeForce RTX 5060, 620.85.02"}
+{"mode": "individual", "process_s": 0.16808337601833045}
+{"mode": "numpy", "process_s": 0.6011796799721196}
+{"mode": "cuda:0", "process_s": 2.1079007469816133}
+{"mode": "warm", "process_s": 29.02828618104104}
+{"total_s": 31.908915097010322}
