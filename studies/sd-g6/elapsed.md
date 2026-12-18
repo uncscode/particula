@@ -8,8 +8,15 @@ standard error of two members at 40 s would take about 385 and 1,013
 paths respectively. That puts the projected sampling costs at 47 and
 53 seconds before startup.
 
-CUDA had a higher median than NumPy at all six settings on this shared
-host. Each pass still uses the host for transport, matching, random
+The individual reference took a median of 108.7 ms per path. Its
+projected 33.9 seconds for 312 paths was below every window projection
+in this run. Equal sampling precision does not imply equal accuracy.
+In the earlier comparison the six window estimates of mean population
+at 40 s were about 11–23 members below the reference, a larger difference
+than the two-member standard error target.
+
+CUDA took longer than NumPy in all 43 paired runs on this shared host,
+including startup and warm-up. Each pass uses the host for transport, matching, random
 draws, checks and checkpoints. It sends the selected work to the GPU,
 synchronizes and reads the results back. The measurements include that
 work. They cannot isolate the effect of contention or predict the cost
@@ -45,6 +52,15 @@ per coagulation event. It groups identical compositions only to compute
 the exact unordered pair hazards. The two window methods use the same
 disjoint matching scheme.
 
+The last two rounds differed from the first four. At weight 2 and
+32 passes, CUDA took 361–420 ms on IDs 1100–1103, then 212 and 131 ms
+on IDs 1104 and 1105. NumPy took 68–71 ms, then 114 and 88 ms.
+Five of six NumPy maxima and four of six CUDA minima occurred in those
+last two rounds. The individual reference also reached its maximum on
+ID 1105. We kept all six rounds. The medians and projections depend
+on this mix of conditions. We did not log concurrent load, clocks,
+power or Python bytecode cache state, so the cause is uncertain.
+
 ### Precision and bias
 
 The [earlier finite-box comparison](../sd-g2/report.md) used 1,024
@@ -69,8 +85,9 @@ were never run.
 
 These timings give no new population-level agreement test for either
 backend. The evidence concerns one neutral box at 293 K and 101325 Pa
-with 4,096 pure A particles at 10 nm and 4,096 pure B particles at
-20 nm, density 1,400 kg/m³ and total initial concentration 10¹³ m⁻³.
+with 4,096 pure A particles of radius 10 nm and 4,096 pure B particles
+of radius 20 nm, density 1,400 kg/m³ and total initial concentration
+10¹³ m⁻³.
 The steps were 1.25 or 0.625 s, with observations at 20 and 40 s.
 Physical variance, tails, composition within the overflow bin and
 coupled growth remain outside the evidence. The separate [statistical
@@ -105,8 +122,12 @@ Each worker had a new Warp cache directory and set
 `CUDA_CACHE_DISABLE=1` for the driver JIT cache. The driver and OS were
 not restarted. Warp reported compiling and loading the window module
 in 238.41 ms on CUDA startup and 238.47 ms on the first CUDA warm-up.
-These costs are included in the respective first CUDA paths. Pooling was
-off. Both GPU processes saw 7,552,958,464 free device bytes at setup.
+These costs are included in the respective first CUDA paths. After
+Warp initialization the worker disabled the default memory pool as
+in the earlier replay. Each [CUDA pass](../../particula/gpu/kernels/_super_droplet_window.py)
+allocates six device arrays, uploads five arrays and reads three back
+inside the timer. Both GPU processes saw 7,552,958,464 free device
+bytes at setup.
 The 514 MiB reserve check includes a context allowance and must fit
 below 4 GiB and half the free device memory. Neither that estimate nor
 the free-memory snapshots measure peak VRAM.
@@ -138,6 +159,15 @@ probability bits are outside this comparison. Hashing adds work to the
 timed paths, especially the two windows. Comparing the hashes and
 writing records happen outside the path clocks.
 
+The four B mass CDF entries below 20 nm were required to be zero on
+every [G2 scoring path](../sd-g2/protocol.md). The timing worker uses
+the same observation definitions but checks shape, finiteness, activity,
+inventory and debit. It did not repeat the four zero assertions.
+A common error in the shared window reducer could therefore survive
+the comparison. The stored hashes cannot recover individual fields.
+The support and simultaneous mean tests apply only to the original
+G2 evidence.
+
 ## Reproduction
 
 The run used Particula at [37af745](https://github.com/uncscode/particula/commit/37af7450833b6779623458cf9b6fe328254ee23a)
@@ -158,14 +188,33 @@ set -euo pipefail
 python -B studies/sd-g6/cost.py studies/sd-g6/costs | cmp - studies/sd-g6/costs/summary.csv
 ```
 
-For an optional new measurement use the checkout containing this study
-with the same clean package tree, the pinned environment and an
-available GPU. The [launcher](cost.py) checks the package and G2 inputs,
-requires a new directory and keeps partial records on failure. A missing
-device, failed check, timeout or incomplete journal invalidates the
-comparison. Use a bounded foreground job. A new run has its own timings.
+For an optional new measurement use a clean checkout containing this
+study and the recorded package tree, the pinned environment and an
+available GPU. From the repository root run the [supervisor](measure.sh)
+under Bash with GNU timeout. Choose a new directory on persistent storage.
 
 ```bash
-out=$(mktemp -d)/costs
-timeout 180s python -B -Werror studies/sd-g6/cost.py --measure "$out"
+bash studies/sd-g6/measure.sh ./dry-timing-run
 ```
+
+The supervisor records the UTC start, elapsed seconds and exit status
+in `receipt.log`. It captures worker diagnostics in `diagnostics.log`
+and keeps partial journals under `records/`. It sends TERM after 176 s
+and allows two more seconds before KILL. If a worker fails and the
+launcher is still running, `records/run.jsonl` also records the mode,
+error type, worker return code when available, seconds since worker
+launch and total elapsed seconds at detection. A timeout can interrupt
+that write, so use the outer receipt to account for the whole attempt.
+Treat a missing or nonzero exit status, timeout, failed check or
+incomplete journal as a failed attempt. Retain the files and charge
+the full reservation if elapsed time is unavailable. Only use
+`summary.csv` after a successful exit.
+
+The supervisor and launcher failure records were added after measurement.
+The original run used a local time budget wrapper with a 180 s
+reservation, the same timeout and a 33 s charge rounded up including
+setup and reduction. The timing
+worker, protocol and measured records are unchanged. The [launcher](cost.py)
+accepts the original launcher hash only for the exact archived
+`run.jsonl` digest. For new measurements it checks the current source
+hashes. The checksum manifest covers the current scripts and saved data.
