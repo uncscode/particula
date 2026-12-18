@@ -10,9 +10,13 @@
 # fluxes determine how much volume crosses each cell face.
 # [Finite-volume transport and replay](../../../theory/dynamics/prescribed-transport.md).
 #
-# The download includes the native-order cell, face and concentration arrays
-# and their provenance. Run from the repository or extracted download root.
-# The independent solver is needed only to regenerate those inputs.
+# Install `particula[plot,gpu]` for Matplotlib and Warp, even on CPU.
+# Download the ZIP and extract it before running `python example.py`
+# from its top directory. Add `--cuda` to repeat the saved GPU run.
+# Keep `cavity.npz` and `cavity.json` together under
+# `docs/data/prescribed-flow-cavity/`. The script reads the arrays and
+# their provenance from that directory. You need OpenFOAM only to
+# regenerate the inputs.
 
 # %%
 from pathlib import Path
@@ -243,10 +247,15 @@ def plot_results(report):
 # reappear in condensed material. This second experiment checks the local
 # process budget. OpenFOAM supplies the comparison for passive transport.
 #
-# Change the uptake rate to move the gas-to-particle crossover without
-# changing the passive tracer map. To study transport resolution, regenerate
-# the host export at a different mesh or timestep and establish its refinement
-# envelope before examining the replay residual.
+# The gas and condensed curves almost meet. At 80 ms the gas fraction
+# is exp(−8 × 0.080) ≈ 0.527 and the condensed fraction is 0.473.
+# Equal shares would require ln(2)/8 ≈ 0.0866 s, beyond the last frame.
+# Use elapsed time since tracer release here. Including the preceding
+# 0.5 s of flow spin-up would give the gas far too long to condense.
+#
+# To study transport resolution, regenerate the host export at a different
+# mesh or timestep and establish its refinement envelope before examining
+# the replay residual.
 
 # %%
 if __name__ == "__main__":
