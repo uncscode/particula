@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.1006630189949647,
+  "package_source_sha256": "8f7d06dc49ba3f63f74ccc17897421d31e05fc32a4c6a37cc211c3ea854b2f6d",
+  "scientific_source_sha256": "ff601e1058a5f59d662ea8e1c62bef6e1d9f6d7dc62959b5184ab4505387eba2",
+  "input_sha256": {
+    "website/public/study-data/limonene-ice/figure-data.zip": "dca4c7763fe399f5614b78abec9954c57e870999a9ac50ea2494309eb0cf6921"
+  },
+  "example": "limonene-ice-counts",
+  "fingerprint": "7cd3195843b2972d5b682efd0d442e4fdde896a0a087b4ee14933ac502622783",
+  "source": "docs/studies/literature/limonene-ice/counts.py",
+  "revision": "feff9a07ba4b4da691d4f8cf8518be11818699de",
+  "package_dirty": false,
+  "executed_at": "2026-12-18T17:09:03.731357+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.36.1",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "observed mean 46.57, change -19.95 particles/cm\u00b3\nmean_1024 mean 46.54, change +6.17 particles/cm\u00b3\nhistory mean 43.18, change -20.41 particles/cm\u00b3\n"
+      }
+    ],
+    [
+      {
+        "text": "Second burst measured 45.24, Particula 36.81, wall history 36.30 particles/cm\u00b3\nDip measured 6.96, Particula 53.45, wall history 27.74 particles/cm\u00b3\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "5ee9d2d8b2bdbb3ea61b3175e72f940d5884368fe79cdd01d6c6f03ee9692185"
+  }
+}

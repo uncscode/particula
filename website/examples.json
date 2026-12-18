@@ -2436,6 +2436,19 @@
       "website/public/study-data/ragweed-ccn/figure-data.zip": "figure-data.zip"
     }
   },
+  "limonene-ice-counts": {
+    "title": "Compare measured and simulated chamber counts",
+    "source": "docs/studies/literature/limonene-ice/counts.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/limonene-ice/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/limonene-ice/figure-data.zip": "figure-data.zip"
+    }
+  },
   "wuhan-ice-descent": {
     "title": "Check the first minute of ice descent over Wuhan",
     "source": "docs/studies/literature/wuhan-ice/descent.py",
