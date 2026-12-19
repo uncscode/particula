@@ -41,22 +41,29 @@ def _check_reservoirs(values):
         raise ValueError("Expected finite, nonnegative reservoirs")
 
 
-def _check_budget(history, lane, volume):
-    """Compare both phase changes with integrated net transfer in kg."""
-    uptake, release = history[-2:, -1]
+def _check_phase(measured, rounding, uptake, release):
     net = uptake - release
     tolerance = 1e-9 * (uptake + release)
+    if (
+        not np.isfinite([measured, rounding, uptake, release]).all()
+        or abs(measured - net) > tolerance + rounding
+        or (net > tolerance and measured <= 0)
+        or (net < -tolerance and measured >= 0)
+    ):
+        raise ArithmeticError("Unresolved exchange budget")
+
+
+def _check_budget(history, lane, volume):
+    """Check both phase changes and return their rounding allowances in kg."""
+    allowances = []
     # Each accepted addition rounds the new reservoir to half an ulp.
     # Account for these roundings separately in each phase, excluding inert gas.
     for reservoirs, scale in ((history[:-4], 1.0), (history[lane], -volume)):
         measured = scale * (reservoirs[..., -1] - reservoirs[..., 0]).sum()
         rounding = 0.5 * abs(scale) * np.spacing(reservoirs[..., 1:]).sum()
-        if (
-            abs(measured - net) > tolerance + rounding
-            or (net > tolerance and measured <= 0)
-            or (net < -tolerance and measured >= 0)
-        ):
-            raise ArithmeticError("Unresolved exchange budget")
+        _check_phase(measured, rounding, *history[-2:, -1])
+        allowances.append(rounding)
+    return np.array(allowances)
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,13 @@ class Chamber:
         A custom flux has the wet_flux signature. Fail on invalid reservoirs,
         solver failure or unresolved exchange. Inputs remain caller-owned.
         """
+        solution = self._solve(condensate_kg, gas_kg_m3, duration_s, rtol, flux)
+        return self._accepted(solution)[0]
+
+    def _solve(
+        self, condensate_kg, gas_kg_m3, duration_s, rtol, flux, *, dense=False
+    ):
+        """Optionally interpolate physical reservoirs for hazard quadrature."""
         n = len(self.cores_kg)
         if np.shape(condensate_kg) != (n,) or np.shape(gas_kg_m3) != (2,):
             raise ValueError("Expected one condensate per member and two gases")
@@ -130,13 +144,19 @@ class Chamber:
             start,
             args=(flux,),
             method="RK23",
+            dense_output=dense,
             rtol=rtol,
             atol=atol,
         )
         if not solution.success:
             raise RuntimeError(solution.message)
+        return solution
+
+    def _accepted(self, solution):
+        """Audit gross transfers only on the committed accepted steps."""
+        lane = len(self.cores_kg) + self.vapor_lane
         _check_reservoirs(solution.y)
         if (np.diff(solution.y[-2:]) < 0).any():
             raise ArithmeticError("Gross transfers decreased")
-        _check_budget(solution.y, lane, self.volume_m3)
-        return solution.y[:, -1].copy()
+        rounding = _check_budget(solution.y, lane, self.volume_m3)
+        return solution.y[:, -1].copy(), rounding
