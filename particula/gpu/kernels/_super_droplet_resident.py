@@ -85,7 +85,6 @@ ERR_CONSERVATION_DRIFT: int = 12
 ERR_MISSING_STAGE: int = 13
 
 ERROR_MESSAGES: dict[int, str] = {
-    ERR_MISSING_STAGE: "missing resident stage",
     ERR_DEPLETED: "depleted beyond the measured domain",
     ERR_INVALID_SLOT_STATE: "invalid resident slot state",
     ERR_LATTICE_OUT_OF_RANGE: (
@@ -106,6 +105,7 @@ ERROR_MESSAGES: dict[int, str] = {
     ERR_CONSERVATION_DRIFT: (
         "cumulative species mass or material volume inventory drift"
     ),
+    ERR_MISSING_STAGE: "missing resident stage",
 }
 
 # Indices into device metadata arrays.
@@ -238,7 +238,7 @@ def _enter_stage(
     Warp can return normally after CUDA rejects a whole launch. Every lane
     checks the previous slot, while only lane zero writes the other slot.
     Same-stream kernel ordering makes that witness visible to the next
-    stage after all lanes finish. A gap blocks the rest of the segment.
+    stage after all lanes finish. A gap blocks the rest of the attempt.
     """
     previous = stage - wp.int32(1)
     base = p_base + wp.int32(_PI_STAGE)
@@ -1655,7 +1655,7 @@ class _ResidentBatchDeviceState:
 
         # Pre-built launch argument lists avoid per-pass host list churn.
         # The last argument is a scalar sequence number, packed by value
-        # at launch. It spans successful segments (at most 64 passes).
+        # at launch. At most 64 passes of 11 launches fit in a window.
         self._stage = 0
         self._scan_inputs = [
             self.chunk_len,
@@ -1841,9 +1841,12 @@ class _ResidentBatchDeviceState:
         wp.copy(self._batch_totals_f64, self._batch_backup_totals_f64)
         self.pass_i32.zero_()
         self.pass_f64.zero_()
+        # A failed device clear can leave old sequence numbers that match
+        # the retry. Verify the reset before allowing stage numbers to repeat.
+        wp.copy(self._host_pass_i32, self.pass_i32)
         wp.synchronize_device(self.device)
-        # The synchronized pass_i32 clear invalidates both witness slots,
-        # including any from a later pass of the abandoned attempt.
+        if self._host_pass_i32.numpy().any():
+            raise RuntimeError("failed to reset resident stage counters")
         self._stage = 0
 
     def _launch_stage(self, kernel, dim, inputs) -> None:

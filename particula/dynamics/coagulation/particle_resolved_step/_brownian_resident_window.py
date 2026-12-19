@@ -592,7 +592,9 @@ class ResidentBrownianBatch:
     A device rejection lists all failed IDs in input order. The first error
     determines the exception type. For a deterministic rejection, start a
     new batch with the original inputs and IDs of the unaffected boxes.
-    Retrying the unchanged batch will repeat the rejection.
+    Retrying the unchanged batch will repeat a deterministic rejection.
+    If a launch was missed, retry the entire batch after successful
+    rollback and correction of the launch failure.
     """
 
     def __init__(
