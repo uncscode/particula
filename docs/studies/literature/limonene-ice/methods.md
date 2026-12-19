@@ -1,6 +1,6 @@
 # How much of the timing can wall temperatures explain?
 
-The [chamber comparison](index.md) asks why large particles disappear from the detector while simulated ice keeps growing. We tested three possibilities. The inlet could have supplied fewer particles, the temperature average could have hidden a short excursion, or our model could have overestimated the humidity throughout the ramp.
+The [chamber comparison](index.md) asks why large particles disappear from the detector while simulated ice keeps growing. We checked the inlet supply, the recent wall temperatures and the assumed humidity. We then followed particles past individual cold spots on both February dates.
 
 ## The dry inlet estimate changes slowly while both optical counts fall
 
@@ -20,7 +20,7 @@ In the first interval, small counts fell 21% and large counts fell 36%. Moving p
 
 Slower growth could leave some particles too small for either channel. The interpolated inlet record leaves open a change in the supply of particles able to freeze.
 
-## Separate wall readings predict changes across two ramps
+## Separate wall readings improve predictions within each rising ramp
 
 We fitted four linear models to the large-particle count on each date. The simplest used the ice saturation ratio at detection. The second included its values five and ten seconds earlier. The third used current saturation, the mean warm wall temperature and cold sensors C3, C4 and C7. The fourth added the temperatures five and ten seconds earlier. No optical channels or phase labels entered the predictors.
 
@@ -43,7 +43,7 @@ We used the rising part of the first cold ramp at ice saturation ratios from 1.3
 
 *Mean absolute errors in particles/cm³. Including incomplete records raises the sample from 517 to 605. Each treatment changes the training and evaluation data.*
 
-For the [three displayed windows](index.md) we kept recorded sizes, including one missing size at 16:20:00. We withheld the entire interval between the bursts as well as both bursts and the dip, with a 30-second margin. We chose the tests after inspecting these windows, so the fit is exploratory. A controller cycle, a temperature gradient or another process synchronized with the wall could all make the readings informative.
+For the [three displayed windows](index.md) we retained the reading at 16:20:00. We counted the pulses with recorded sizes and left out one unsized pulse. We withheld the entire interval between the bursts as well as both bursts and the dip, with a 30-second margin. We chose the tests after inspecting these windows, so the fit is exploratory. A controller cycle, a temperature gradient or another process synchronized with the wall could all make the readings informative.
 
 ## A single thermometer changes the first slope but misses the dip
 
@@ -74,5 +74,33 @@ We lowered the local ratio of vapor pressure to ice saturation pressure by the s
 *Means in particles/cm³. The last two shifts bracket the measured dip of 6.96 while predicting fewer than one particle/cm³ in the first burst.*
 
 Doubling the integration from 512 to 1,024 steps moved every prediction in these eight cases by less than 0.03 particles/cm³. That check isolates time discretization. It leaves the assumed freezing law, flow paths and optical response uncertain. A direct humidity trace synchronized to the sample transit would test whether the exposure changed fast enough to account for the missing counts.
+
+## Resolving cold spots improves the timing but misses the size of the drops
+
+The three cold sensors in the reference calculation are among the coldest points on the wall. Applying their mean everywhere extends the time many particles spend in conditions favorable for freezing. Averaging the entire wall has the opposite problem. It smooths out the cold spots that can initiate freezing. We compared both approximations with a model that follows particles past each sensor row.
+
+We used the [SPIN chamber schematic in Garimella et al., Figure 2](https://amt.copernicus.org/articles/9/2781/2016/amt-9-2781-2016.pdf#page=3) to place the sensors. Each path runs down the 1 m growth section at a fixed position across its 30 cm width. Along that path we sampled a distribution of positions in the 8 mm gap between the plates. Heat and water vapor diffuse across the gap as the air advances. The crystals then pass through a 25 cm evaporation section. We had no measurements of the individual particle paths or the gas humidity along them.
+
+For this test we included both rising and falling ramps. We applied the same data quality rules as in the rising-ramp comparison. The detector measures optical size, so we also evaluated just the seconds classified as ice. That distinction changes the result on 23 February.
+
+| Mean absolute error in particles/cm³ | 23 Feb, all 970 | 23 Feb, 235 ice | 28 Feb, all 972 | 28 Feb, 587 ice |
+| --- | ---: | ---: | ---: | ---: |
+| Cold-spot mean throughout | 29.94 | 15.55 | 26.27 | 20.57 |
+| Area-weighted mean throughout | 12.97 | 39.05 | 21.72 | 34.81 |
+| Spatial model | 15.30 | 22.62 | 12.80 | 15.08 |
+| Fraction fitted from average conditions | 13.66 | 25.13 | 14.37 | 17.86 |
+| Fraction fitted with separate cold sensors | 10.26 | 19.05 | 8.67 | 12.49 |
+
+*All three physical runs use the same transit times, evaporation treatment and dry population on each date. The two fits multiply the cold-spot prediction by a fraction between zero and one. The fits use the opposite ramp for 23 February and train on 23 February for the 28 February comparison.*
+
+On 23 February the area average predicts just 4.8 large particles/cm³ across the complete record, compared with 14.1 measured. That low prediction works well during quiet periods. It misses many bursts. Resolving the cold spots improves on the area average during ice-labeled seconds on both dates. Compared with the cold-spot mean, it makes the ice-only error worse on 23 February and better on 28 February.
+
+The spatial model also changes too slowly. Across 456 overlapping five-second intervals on 28 February with six complete ice-labeled readings, the mean absolute change was 10.22 particles/cm³. The cold-spot mean gave 0.59, the spatial model 2.18 and the separate-sensor fit 8.70. The correlation of signed changes with measurements rose from 0.08 to 0.50 and 0.77, respectively. These intervals share observations.
+
+## Path choice alone cannot reverse the first trend
+
+We compared the same 41 positions at the beginning and end of each [highlighted drop](index.md). On 23 February the simulated changes ranged from +4.71 to +9.29 particles/cm³, compared with −19.95 measured. On 28 February they ranged from −11.86 to −1.67, compared with −40.12 measured. Any fixed mixture of the tested paths must lie between their extremes. Moving the assumed rows 4 cm upstream or downstream or reversing the warm plate across the width preserved the sign on both dates. The largest modeled decline on 28 February across all four layouts was 14.05 particles/cm³.
+
+Earlier temperatures carry information beyond the spatial calculation. For the four-second drop on 28 February, the fit using separate cold sensors predicts a decline of 17.6 particles/cm³. The fitted fraction could reflect changes in freezing, delivery to the detector or errors in the modeled exposure. The test is exploratory because we examined both dates while developing the model. It does not measure the fraction of particles that reached a cold spot.
 
 [Chamber equations, inputs and replay](data.md)

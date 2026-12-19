@@ -55,3 +55,35 @@ for label, part in (("Second burst", timing[6:11]), ("Dip", timing[11:])):
 # %% [markdown]
 # Matching the first mean hides a reversal. The separate wall readings
 # capture much of the initial decline but overestimate the later dip.
+#
+# ## Does a different path through the chamber reverse the trend?
+#
+# For each February decline, compare the measured change with the
+# range across 41 fixed paths. Positions run from the C4 side of the
+# cold plate to the C5 side. Each path samples a range of transit times.
+
+# %%
+with ZipFile(archive_path()) as tables:
+    with tables.open("lanes.csv") as f:
+        paths = pl.read_csv(f).filter(pl.col("layout") == "paths")
+    with tables.open("spatial.csv") as f:
+        scans = pl.read_csv(f)
+
+for day, start, duration in [(23, 1708705198, 5), (28, 1709138222, 4)]:
+    interval = scans.filter(
+        pl.col("sec").is_in([start, start + duration])
+    ).sort("sec")
+    assert interval.height == 2 and interval["complete"].all()
+    change = interval["observed"][1] - interval["observed"][0]
+    group = paths.filter(pl.col("day") == day)
+    predicted = group["last"] - group["first"]
+    print(
+        f"February {day} over {duration} s, measured {change:+.2f}, "
+        f"paths {predicted.min():+.2f} to {predicted.max():+.2f} particles/cm³"
+    )
+
+# %% [markdown]
+# Every simulated path rises during the first decline. All fall during
+# the second, but even the largest fall is too small. Using the same
+# path weights at both endpoints keeps the change within those limits.
+# A shifting population could follow different paths at the two times.
