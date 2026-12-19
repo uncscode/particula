@@ -291,7 +291,7 @@ def _device_error(
         )
     else:
         message = f"{detail} (code={status}, pass={failed_pass})"
-    if status == res.ERR_RNG_POOL_EXHAUSTED:
+    if status in (res.ERR_RNG_POOL_EXHAUSTED, res.ERR_MISSING_STAGE):
         return RuntimeError(message)
     if status in (
         res.ERR_CONSERVATION_COUNT,

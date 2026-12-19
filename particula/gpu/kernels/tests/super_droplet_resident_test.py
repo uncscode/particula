@@ -370,6 +370,156 @@ def _device_bytes(dev):
     }
 
 
+def _observations(owner):
+    """Capture committed state, including exact slot order and RNG cache."""
+    if isinstance(owner, resident.ResidentBrownianBatch):
+        statuses = owner.statuses()
+        streams = owner.pcg64_states()
+        snapshots = owner.snapshots()
+    else:
+        statuses = (owner.status(),)
+        streams = (owner.pcg64_state(),)
+        snapshots = (owner.snapshot(),)
+    return (
+        statuses,
+        streams,
+        tuple(
+            (box.population.tobytes(), box.masses.tobytes())
+            for box in snapshots
+        ),
+        _device_bytes(owner._device_state),
+    )
+
+
+def _omit_launch(wp, target, occurrence):
+    """Return a Warp launch wrapper that silently drops one submission."""
+    original = wp.launch
+    seen = 0
+
+    def launch(kernel, *args, **kwargs):
+        nonlocal seen
+        if kernel is target:
+            seen += 1
+            if seen == occurrence:
+                return None
+        return original(kernel, *args, **kwargs)
+
+    return launch
+
+
+_COMMON_STAGES = (
+    "_scan_chunks_pass",
+    "_prefix_chunks_pass",
+    "_compact_and_group_chunks",
+    "_reduce_groups_pass",
+    "_admit_and_shuffle_pass",
+    "_resident_collide",
+    "_validate_chunks_conservation",
+    "_finalize_pass_conservation",
+)
+_PERM_STAGES = (
+    "_init_perm_chunks",
+    "_apply_swap_chunks",
+    "_compose_perm_chunks",
+)
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+@pytest.mark.parametrize("batch", [False, True], ids=["single", "batch"])
+@pytest.mark.parametrize(
+    ("mode", "stage"),
+    [("reference", name) for name in _COMMON_STAGES]
+    + [("optimized", name) for name in _COMMON_STAGES + _PERM_STAGES],
+)
+def test_missing_stage_rolls_back_and_retries(monkeypatch, batch, mode, stage):
+    """Omit whole launches without raising, including after a failed attempt."""
+    wp, gpu, _ = _require_verified_cuda()
+
+    def open_owner():
+        if batch:
+            return resident.open_resident_batch(
+                [_g2_box(), _g2_box()],
+                box_ids=[3074, 3073],
+                time_step=1.25,
+                algorithm_mode=mode,
+            )
+        return resident.open_resident_window(
+            _g2_box(), box_id=3074, time_step=1.25, algorithm_mode=mode
+        )
+
+    with open_owner() as clean:
+        clean.advance_passes(4)
+        expected = _observations(clean)
+
+    with open_owner() as owner:
+        owner.advance_passes(1)
+        before = _observations(owner)
+        assert before[1][0]["has_uint32"] == 1
+        assert before[1][0]["uinteger"] != 0
+
+        # Leave successful work through pass 3, then skip the same stage
+        # on pass 3 of the retry. Optimized preflight runs only on entry.
+        entry_only = mode == "optimized" and stage in (
+            "_scan_chunks_pass",
+            "_prefix_chunks_pass",
+        )
+        occurrences = (1,) if entry_only else (3, 2)
+        for occurrence in occurrences:
+            omit = _omit_launch(wp, getattr(gpu, stage), occurrence)
+            with monkeypatch.context() as patch:
+                patch.setattr(wp, "launch", omit)
+                with pytest.raises(
+                    RuntimeError, match="missing resident stage"
+                ) as exc:
+                    owner.advance_passes(3)
+            messages = str(exc.value).splitlines()
+            assert len(messages) == len(before[0])
+            for message in messages:
+                assert (
+                    f"code={gpu.ERR_MISSING_STAGE}, pass={1 + occurrence}"
+                    in message
+                )
+            assert _observations(owner) == before
+
+        owner.advance_passes(3)
+        assert _observations(owner) == expected
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_resident_zero_events_still_requires_collision(monkeypatch, mode):
+    """Distinguish a real all-rejected pass from a skipped collision."""
+    wp, gpu, _ = _require_verified_cuda()
+    with resident.open_resident_window(
+        _g2_box(), box_id=3074, time_step=1.25, algorithm_mode=mode
+    ) as win:
+        # Replace only the first pass's uniform tickets with values near 1.
+        # Locate them independently using NumPy's shuffle and PCG64 state.
+        rng = np.random.Generator(np.random.PCG64([0x47324201, 2, 4, 32, 3074]))
+        rng.permutation(2048)
+        rng.random(1024)
+        pool = win._device_state.raw_pool
+        words = pool.numpy()
+        cursor = int(np.flatnonzero(words == rng.bit_generator.random_raw())[0])
+        words[cursor - 1024 : cursor] = np.iinfo(np.uint64).max
+        pool.assign(words)
+        before = _observations(win)
+        omit = _omit_launch(wp, gpu._resident_collide, 1)
+        with monkeypatch.context() as patch:
+            patch.setattr(wp, "launch", omit)
+            with pytest.raises(RuntimeError, match="missing resident stage"):
+                win.advance_passes(1)
+        assert _observations(win) == before
+        status = win.advance_passes(1)
+        assert status.completed == 1 and status.total_events == 0
+        assert status.rng_words_consumed == cursor
+        assert _observations(win)[2] == before[2]
+
+
 @pytest.mark.warp
 @pytest.mark.cuda
 @pytest.mark.slow
