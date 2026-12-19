@@ -3763,19 +3763,19 @@ def test_condensation_p2_contract_conserves_per_box_species_and_energy(
     weighted_delta = np.sum(
         mass_delta * result["concentration"][:, :, None], axis=1
     )
+    volume = result["particles"].volume[:, None]
     gas_delta = result["final_gas"] - result["initial_gas"]
-    _assert_inventory_residual_within_contract(weighted_delta, gas_delta)
+    _assert_inventory_residual_within_contract(
+        weighted_delta / volume, gas_delta
+    )
     _assert_contract_allclose(transfer, mass_delta)
-    _assert_contract_allclose(
-        result["initial_gas"] - result["final_gas"],
-        np.sum(transfer * result["concentration"][:, :, None], axis=1),
+    # Gas is a concentration (kg/m³), but energy uses the entire box mass.
+    transferred_kg = np.sum(
+        transfer * result["concentration"][:, :, None], axis=1
     )
+    _assert_contract_allclose(-gas_delta, transferred_kg / volume)
     energy = result["energy_transfer"].numpy()
-    # Counts already integrate over the represented volume.
-    expected_energy = (
-        np.sum(transfer * result["concentration"][:, :, None], axis=1)
-        * result["latent_heat"][None, :]
-    )
+    expected_energy = transferred_kg * result["latent_heat"][None, :]
     _assert_contract_allclose(energy, expected_energy)
     npt.assert_array_equal(energy[:, 1:], 0.0)
     inactive = result["concentration"] == 0.0
@@ -3908,7 +3908,7 @@ def test_condensation_p2_contract_inventory_limited_uptake_is_consistent(
         axis=1,
     )
     _assert_inventory_residual_within_contract(
-        particle_delta, final_gas - initial_gas
+        particle_delta / particles.volume[:, None], final_gas - initial_gas
     )
     _assert_contract_allclose(
         energy.numpy(),
