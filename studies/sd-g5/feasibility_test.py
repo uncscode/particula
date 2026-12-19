@@ -10,7 +10,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from coupled import Frame, simulate
-from feasibility import allowance, effects, intervals, read_pilot, required
+from feasibility import (
+    _compare_events,
+    allowance,
+    effects,
+    intervals,
+    read_pilot,
+    required,
+    summarize,
+)
 from growth import Chamber, wet_flux
 from numpy.testing import assert_allclose, assert_array_equal
 from pilot import (
@@ -254,7 +262,6 @@ def test_refusal(tmp_path, monkeypatch):
 
 def test_complete_log(tmp_path, monkeypatch, capsys):
     """Analysis requires one complete, ordered record for every input."""
-    from feasibility import summarize
 
     def unchanged(path_id, level):
         return [
@@ -285,3 +292,148 @@ def test_complete_log(tmp_path, monkeypatch, capsys):
     path.write_text("\n".join(lines))
     with pytest.raises(ValueError, match="observations"):
         read_pilot(path)
+
+
+@pytest.fixture
+def zero_log(tmp_path, monkeypatch):
+    """Mix no-event controls with 3+1 paths and a jump tied at 0.12 s."""
+
+    def synthetic(path_id, level):
+        current = Frame(0, TAGS, np.array(FILM), np.array(GAS), 0, 0)
+        frames = []
+        if path_id == IDS[0]:
+            for t, tags in [
+                (0.06, ((2, 0), (0, 1), (0, 1))),
+                (0.12, ((2, 1), (0, 1))),
+            ]:
+                film = current.film_kg
+                merged = np.array([film[0] + film[1], *film[2:]])
+                current = replace(
+                    current, time_s=t, tags=tags, film_kg=merged, pair=(0, 1)
+                )
+                frames.append(current)
+        return frames + [
+            replace(current, time_s=t, pair=None) for t in LEVELS[level][2]
+        ]
+
+    monkeypatch.setattr("pilot.run", synthetic)
+    path = tmp_path / "zero.jsonl"
+    with path.open("x") as stream:
+        main(stream)
+    return path
+
+
+def test_zero_gross_rounding(zero_log, capsys):
+    """The solver's trimer sum loses half an ulp without any exchange."""
+    records = read_pilot(zero_log)
+    gains = [row["metrics"]["gain"] for row in records["base"]]
+    assert gains[1] == -1.88079096131566e-37
+    assert gains[0] == gains[2] == 0
+    summarize(records)
+    output = capsys.readouterr().out
+    gain = next(
+        line.split() for line in output.splitlines() if line.startswith("gain ")
+    )
+    assert float(gain[3]) > 0
+    assert gain[-2:] == ["128", "128"]
+
+
+def _reject(path, rows, capsys):
+    path.write_text("\n".join(map(json.dumps, rows)))
+    with pytest.raises(ValueError):
+        summarize(read_pilot(path))
+    assert not capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "index, field, value",
+    [
+        (8, "failure", "aborted"),
+        (-1, "completed_s", None),
+        (-1, "completed_s", 0),
+        (8, "attempt_s", 0),
+        (9, "seconds", float("inf")),
+        (9, "seconds", 0),
+        (9, "seconds", 1e6),
+        (9, "path_id", float(IDS[0])),
+    ],
+)
+def test_invalid_record(zero_log, index, field, value, capsys):
+    """Reject failed attempts, inconsistent timing and wrong ID types."""
+    rows = list(map(json.loads, zero_log.read_text().splitlines()))
+    rows[index][field] = value
+    _reject(zero_log, rows, capsys)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"pair": [1, 0]},
+        {"gas_kg_m3": [42, GAS[1]]},
+        {"uptake_kg": 1e-22},
+        {"uptake_kg": 1e-22, "release_kg": 1e-22},  # decreases by next jump
+        {"time_s": -1},
+        {"tags": [[1, 1], [1, 0], [0, 1]]},
+        {"film_kg": [2e-21, 1e-21]},
+        {"film_kg": [2e-21, 3e-21, -1e-21]},
+        {"film_kg": [2e-21, float("nan"), 1e-21]},
+    ],
+)
+def test_invalid_intermediate_frame(zero_log, changes, capsys):
+    """Enforce jump and exchange invariants before the last observation."""
+    rows = list(map(json.loads, zero_log.read_text().splitlines()))
+    rows[9]["frames"][0].update(changes)
+    _reject(zero_log, rows, capsys)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["missing_event", "control", "bad_tie", "film_rounding", "zero_control"],
+)
+def test_corrupt_history(zero_log, fault, capsys):
+    """Mutate the first control or paired path, keeping the endpoint plausible."""
+    rows = list(map(json.loads, zero_log.read_text().splitlines()))
+    frames = rows[9]["frames"]
+    match fault:
+        case "missing_event":
+            frames.pop(0)
+        case "control":
+            rows[1]["frames"].insert(0, frames[0])
+        case "bad_tie":
+            tied = rows[15]["frames"]
+            tied[1], tied[2] = tied[2], tied[1]
+        case "film_rounding":
+            # Recompute the terminal metrics consistently with the altered film.
+            for frame in frames[1:]:
+                frame["film_kg"][0] = np.nextafter(frame["film_kg"][0], 0)
+            rows[9]["metrics"] = observe(Frame(**frames[-1]))
+        case "zero_control":
+            # Equal U and E would satisfy both net balances.
+            end = rows[7]["frames"][-1]
+            end["uptake_kg"] = end["release_kg"] = 1e-22
+            rows[7]["metrics"] = observe(Frame(**end))
+    _reject(zero_log, rows, capsys)
+
+
+def test_clock_classification():
+    """Identical pairs can move through a clock or onto an endpoint."""
+
+    def events(times):
+        return [{"frames": [{"pair": [0, 1], "time_s": t} for t in times]}]
+
+    changed, dt, crossings = _compare_events(
+        events([0.10, 0.12, 0.23]), events([0.12, 0.13, 0.24])
+    )
+    assert changed == 0 and dt == pytest.approx(0.02)
+    assert crossings == {0.12: 2, 0.24: 1}
+
+
+def test_interval_spread():
+    """The two-effect envelope must include both Bonferroni t endpoints."""
+    sample = np.column_stack((np.arange(32), -np.arange(32) * 1e-24))
+    lo, hi = intervals(sample, np.zeros(2))
+    # t(31, 0.9875) is about 2.356. Both effects have the same standardized spread.
+    mean = sample.mean(axis=0)
+    se = sample.std(axis=0, ddof=1) / np.sqrt(len(sample))
+    assert_allclose((mean - lo) / se, 2.356, rtol=0.001)
+    assert_allclose((hi - mean) / se, 2.356, rtol=0.001)

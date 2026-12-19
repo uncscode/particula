@@ -57,8 +57,10 @@ allowance.
 | Hazard rtol 1e-9 | 1.58e-9 | 5.62e-12 | 2.53e-33 | 6.16e-8 |
 | Observe also at 0.12 s | 1.22e-9 | 2.67e-11 | 1.16e-30 | 5.67e-7 |
 
-No event pair, endpoint count or size-bin assignment changed. C mass
-fractions within bins moved by at most 1.10e-9. Neither gross integral
+No event pair, endpoint count or size-bin assignment changed. All
+matched events retained their classification before, at or after
+each clock (0.12 and 0.24 s). C mass fractions within bins moved by
+at most 1.10e-9. Neither gross integral
 shifted by more than 1.16e-29 kg, including controls. These paired
 checks meet the development limits. They cannot exclude rare boundary
 crossings, unresolved tiny exchanges or common bias.
@@ -87,7 +89,9 @@ cannot guarantee sample sizes or runtimes.
 
 The proposed family has 896 entries at this case and clock. Each of 32
 metrics has 3 orders × 2 levels × 4 contrasts plus one shared reference
-mean and three paired reference shifts. Bonferroni planning gives 319,433
+mean and three paired reference shifts. Many entries depend on the same
+paths or even coincide in this sample. Bonferroni counts every entry
+without assuming independence and can be conservative. This gives 319,433
 reference paths for count, 165,020 for the 16 nm count CDF and 29,624
 for area. Use the largest once across metrics. Baseline alone then costs
 about 24.9 hours, or 124.8 hours with all three perturbations at equal
@@ -108,9 +112,12 @@ reference and precision budget. No candidate discrepancy was measured.
 Use the study sources in this revision with Python 3.12.12, NumPy 2.3.4
 and SciPy 1.16.2 (measured on Linux, AMD Ryzen AI 9 HX 370). The design
 was committed at `b5371a40b76` and the single pilot ran at `2e72e8ccd64`.
-The offline analysis used that original log. Use a fresh output name, keep
-the log on failure and do not pool reruns. Follow local resource
-admission rules and include setup in the outer deadline.
+The original JSON Lines journal is retained locally outside Git. Its
+SHA-256 is `77375c1f385da91922c4c3b61fe1b806625732eee6afe117e41ceff5dc1e836c`.
+A new run records different timings and therefore a different hash.
+Use a fresh output name, keep the log on failure and do not pool reruns.
+Follow local resource admission rules and include setup in the outer
+deadline.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -124,6 +131,19 @@ ruff format --check studies/sd-g5/*.py
 (cd studies/sd-g2 && sha256sum -c SHA256SUMS)
 ```
 
+The [journal reader](journal.py) checks the sequence of attempts, elapsed
+times, observation grid, jump indices and tag transitions before analysis.
+It verifies reservoirs, cumulative gross totals and terminal metrics.
+For each phase it checks the reference direction rule and a residual
+allowance of 1e-9 × (U + E) kg, plus half an ulp of the product film per
+merger on the particle side. With zero gross transfer it also requires
+unchanged gases and exactly reproduced floating-point film additions.
+Any resulting gain roundoff stays in the statistics and contributes no
+sampling requirement to the zero-exchange check.
+
+The journal omits internal solver steps, their rounding counters and
+random tickets. The reader cannot reconstruct these or prove that every
+event followed the intended rates. Omitting unknown solver rounding
+allowances can reject a borderline path. All 493 recorded frames passed.
 The summary prints individual effects, mean and spread, numerical shifts,
-path counts and timings. Expect hardware-dependent times. No GPU or
-package implementation is involved.
+path counts and timings. No GPU or package implementation is involved.
