@@ -22,19 +22,21 @@ A-EBD and A-TC must share the same orbit, frame, baseline and sensing interval. 
 
 ## Download through ESA MAAP
 
-1. Open [EarthCARE’s membership page](https://portal.maap.eo.esa.int/earthcare/join-collaborative-environment/), choose **Join a Collaborative Environment** and sign in with your ESA EO account. New users complete the [Service Authorisation Request](https://portal.maap.eo.esa.int/ini/kb/books/step-in-to-esa-maap/page/how-to-register-for-an-eo-account-and-joining-a-collaborative-environment). In **Objectives and description of the request**, briefly describe your planned work. Include the name or number of your ESA contract or Cal/Val proposal if you have one.
-2. **Wait for admission to the EarthCARE MAAP Collaborative Environment.** ESA reviews requests manually, which can take a few hours. If sign-in reports an essential claim mismatch, check membership for that same EO account before retrying.
-3. Once admitted, open **Tools → [Generate Data Access Token](https://portal.maap.eo.esa.int/ini/services/auth/token/90dToken.php)** in EarthCARE MAAP. Follow [ESA’s token exchange](https://catalog.maap.eo.esa.int/doc/examples/ESAMAAP_ecdataaccess.html) to obtain a short-lived `access_token` from your offline token.
-4. Enter only the `access_token` at the hidden prompt below. For batch jobs, set `PARTICULA_EARTHCARE_TOKEN` through your secret store and skip login. Repeat the exchange and update the credential when the access token expires. [Credential storage](../data-model/measurements.md#authenticate-once-and-download-archive-files)
+1. [Generate a 90-day MAAP offline token](https://portal.maap.eo.esa.int/ini/services/auth/token/90dToken.php). Choose **Login with ESA Account**. If linking a NASA Earthdata account fails, return to the generator and use your ESA EO account.
+2. If you need access, [join the EarthCARE Collaborative Environment](https://portal.maap.eo.esa.int/earthcare/join-collaborative-environment/) and complete the [Service Authorisation Request](https://portal.maap.eo.esa.int/ini/kb/books/step-in-to-esa-maap/page/how-to-register-for-an-eo-account-and-joining-a-collaborative-environment). Describe your intended work and include an ESA contract or Cal/Val proposal number if applicable. Wait for admission, then return to the generator with the same account.
+3. Paste only the offline token at the hidden `--offline` prompt below. Particula checks it with ESA before replacing the entry in your [OS credential store](../data-model/measurements.md#authenticate-once-and-download-archive-files). It exchanges the saved token for a fresh access token each time you download a pair. Repeat login when the offline token expires.
+
+For batch jobs, set `PARTICULA_EARTHCARE_TOKEN` through your secret store with the short-lived `access_token` from [ESA’s token exchange](https://catalog.maap.eo.esa.int/doc/examples/ESAMAAP_ecdataaccess.html#token). This overrides the keyring. Desktop users with a short-lived access token can omit `--offline`. Never use the offline token as an access token.
 
 Select the pair by its full extinction product ID. The download command prints both local paths.
 
 ```sh
-particula-data login earthcare
+particula-data login earthcare --offline
+particula-data status earthcare
 particula-data earthcare-download pairs.json ECA_EXBB_ATL_EBD_2A_20251030T212956Z_20251030T231535Z_08090D originals
 ```
 
-The public catalog check confirmed the pair and file sizes. The reader checks below have run on synthetic HDF5 fixtures. Validation against the protected orbit 8090 science arrays is pending.
+For orbit 8090, frame D, baseline BB, the downloaded files matched both product IDs and catalog sizes. The two products shared all 5,145 profile times and locations and all 242 heights per profile. The box selected 911 profiles (source indices 2489–3399). The high, medium and low resolution reads each matched the original classification, extinction and quality fields after masking invalid bins.
 
 Keep the originals with their adjacent `.particula-provenance/` directory. The following check restores the saved selection and verifies both SHA-256 receipts. For both ESA and JAXA files, the reader compares `HeaderData/FixedProductHeader/File_Name` with the saved product ID. If either file lacks that field or identifies a different processing revision, the reader stops.
 

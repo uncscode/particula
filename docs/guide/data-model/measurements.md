@@ -65,7 +65,7 @@ precedence over the saved credential and remains active until unset.
 | Provider | Environment variables |
 | --- | --- |
 | ARM | `PARTICULA_ARM_USERNAME` and `PARTICULA_ARM_TOKEN` together |
-| [EarthCARE](../data-sources/earthcare.md) | `PARTICULA_EARTHCARE_TOKEN` after [EarthCARE MAAP admission and token exchange](../data-sources/earthcare.md#download-through-esa-maap). [JAXA SFTP](../data-sources/earthcare.md#download-through-jaxa-g-portal-over-sftp) uses a separate SSH key. |
+| [EarthCARE](../data-sources/earthcare.md) | `PARTICULA_EARTHCARE_TOKEN` for a short-lived access token. To save a [90-day MAAP offline token](../data-sources/earthcare.md#download-through-esa-maap) use `particula-data login earthcare --offline`. [JAXA SFTP](../data-sources/earthcare.md#download-through-jaxa-g-portal-over-sftp) uses a separate SSH key. |
 | Earthdata | `PARTICULA_EARTHDATA_TOKEN` |
 | Copernicus ADS | `PARTICULA_COPERNICUS_TOKEN` |
 

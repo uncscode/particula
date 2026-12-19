@@ -342,3 +342,92 @@ def test_ambiguous_granule_requires_asset_selection(exchange, tmp_path):
     with pytest.raises(ValueError, match="Select a science asset"):
         sources.download_earthdata("G1-LPCLOUD", tmp_path / "file")
     assert exchange.call_count == 1
+
+
+@pytest.fixture
+def maap(monkeypatch):
+    """Intercept the ESA identity service separately from archive requests."""
+    from particula.data.sources import _maap
+
+    factory = Mock()
+    monkeypatch.setattr(_maap, "HTTPSConnection", factory)
+    return factory
+
+
+def maap_response(data, status=200):
+    """Simulate a token response without contacting ESA."""
+    stream = reply(data)
+    stream.status = status
+    return stream
+
+
+def test_maap_offline_login(vault, maap, monkeypatch, capsys):
+    """Validate before saving and exchange again only for protected access."""
+    client = maap.return_value
+    client.getresponse.side_effect = [
+        maap_response({"access_token": "first-access"}),
+        maap_response({"access_token": "second-access"}),
+    ]
+    hidden = Mock(return_value="private+test/offline=")
+    monkeypatch.setattr(auth.getpass, "getpass", hidden)
+    main(["login", "earthcare", "--offline"])
+    assert "offline" in hidden.call_args.args[0]
+    assert json.loads(vault.set_password.call_args.args[2]) == {
+        "offline_token": "private+test/offline="
+    }
+    assert sources.credential_status("earthcare") == "system credential store"
+    monkeypatch.setenv("PARTICULA_EARTHCARE_TOKEN", "batch-access")
+    assert auth._credential("earthcare").token == "batch-access"  # noqa: S105
+    assert client.request.call_count == 1
+    monkeypatch.delenv("PARTICULA_EARTHCARE_TOKEN")
+    assert auth._credential("earthcare").token == "second-access"  # noqa: S105
+    assert client.request.call_count == client.close.call_count == 2
+    maap.assert_called_with("iam.maap.eo.esa.int", timeout=60)
+    method, path, body, headers = client.request.call_args.args
+    assert method == "POST"
+    assert path == "/realms/esa-maap/protocol/openid-connect/token"
+    assert headers["Content-Type"] == "application/x-www-form-urlencoded"
+    assert parse_qs(body)["refresh_token"] == ["private+test/offline="]
+    assert parse_qs(body)["grant_type"] == ["refresh_token"]
+    main(["logout", "earthcare"])
+    assert sources.credential_status("earthcare") == "missing"
+    output = capsys.readouterr()
+    for value in ("private+test", "first-access", "second-access"):
+        assert value not in output.out + output.err
+
+
+@pytest.mark.parametrize(
+    ("status", "data"),
+    [
+        (302, {"error": "private-value"}),
+        (401, {"error": "private-value"}),
+        (200, b"broken private-value"),
+        (200, {}),
+        (200, {"access_token": "private-value"}),
+        (200, {"access_token": "invalid\nheader"}),
+    ],
+)
+def test_bad_maap_exchange_preserves_login(vault, maap, status, data):
+    """No redirects, leaked response text or replacement of working tokens."""
+    sources.login("earthcare", token="working")  # noqa: S106
+    client = maap.return_value
+    client.getresponse.return_value = maap_response(data, status)
+    with pytest.raises((sources.DownloadError, sources.CredentialError)) as err:
+        sources.login("earthcare", token="private-value", offline=True)  # noqa: S106
+    assert "private-value" not in str(err.value)
+    assert auth._credential("earthcare").token == "working"  # noqa: S105
+    client.request.assert_called_once()
+    client.close.assert_called_once()
+
+
+def test_maap_offline_login_scope(vault, maap):
+    """Reject other providers and never save after a connection failure."""
+    with pytest.raises(sources.CredentialError, match="Only EarthCARE"):
+        sources.login("earthdata", offline=True)
+    maap.assert_not_called()
+    maap.return_value.request.side_effect = TimeoutError("private-value")
+    with pytest.raises(sources.DownloadError, match="reach ESA") as err:
+        sources.login("earthcare", token="private-value", offline=True)  # noqa: S106
+    assert "private-value" not in str(err.value)
+    maap.return_value.close.assert_called_once()
+    vault.set_password.assert_not_called()
