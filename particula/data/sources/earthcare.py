@@ -11,6 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
+import numpy as np
+
 from particula.data.sources import _http, auth
 from particula.data.sources.nexrad import _utc
 from particula.data.sources.usgs_3dep import _bounds
@@ -249,6 +251,34 @@ def search_earthcare(
     ]
 
 
+def _hdf5():
+    try:
+        import h5py
+    except ImportError:
+        raise ValueError(
+            "Install the reader with particula[earthcare]."
+        ) from None
+    return h5py
+
+
+def _check_identity(handle, asset, *, check_size):
+    # Only the fixed header identifies this product. Other header entries
+    # can describe files used to produce it.
+    path = "HeaderData/FixedProductHeader/File_Name"
+    if path not in handle:
+        raise ValueError("Missing EarthCARE product name in HDF5 header.")
+    parts = np.asarray(handle[path][...]).astype(str).ravel()
+    value = "".join(parts).strip().removesuffix(".h5")
+    if value != asset.product_id:
+        raise ValueError("EarthCARE header differs from selected product.")
+    if (
+        check_size
+        and asset.size_bytes is not None
+        and Path(handle.filename).stat().st_size != asset.size_bytes
+    ):
+        raise ValueError("EarthCARE file size differs from catalog.")
+
+
 def download_earthcare(
     pair: EarthcarePair, directory: str | Path
 ) -> tuple[Path, Path]:
@@ -261,20 +291,27 @@ def download_earthcare(
     Returns:
         Extinction and classification paths, in that order. Each verified
         original has its own receipt, even if the second transfer fails.
+        One access token covers both transfers. Retry the pair if it expires.
 
     Raises:
+        ValueError: The optional HDF5 reader is missing.
         CredentialError: Missing MAAP access token.
         DownloadError: Archive access, content, size or digest check failed.
     """
+    h5py = _hdf5()
     token = auth._credential("earthcare").token
 
-    def inspect(path: Path, _digest: str) -> dict:
-        with path.open("rb") as stream:
-            if stream.read(8) != b"\x89HDF\r\n\x1a\n":
-                raise _http.DownloadError("Expected EarthCARE HDF5 data.")
-        return {}
-
     def fetch(asset: EarthcareAsset) -> Path:
+        def inspect(path: Path, _digest: str) -> dict:
+            try:
+                with h5py.File(path, "r") as handle:
+                    _check_identity(handle, asset, check_size=False)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise _http.DownloadError(
+                    "Invalid EarthCARE HDF5 file or product identity."
+                ) from exc
+            return {}
+
         checksum = (asset.checksum or "").lower()
         return _http.download(
             asset.url,

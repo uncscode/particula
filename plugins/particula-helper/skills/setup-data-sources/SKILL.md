@@ -24,7 +24,7 @@ Catalog searches and previews are public. For science files, start with the toke
 
 Check `particula-data login --help` for `--offline`. Run `particula-data login earthcare --offline` and enter the 90-day token at the hidden prompt. Particula validates it with ESA before saving it to the OS keyring and obtains a fresh access token for each pair. Plain `login earthcare` and the batch variable take only a short-lived access token from [ESA’s exchange](https://catalog.maap.eo.esa.int/doc/examples/ESAMAAP_ecdataaccess.html#token). Never pass the offline token as a download bearer. Verify both files as described in `guide/data-sources/earthcare.md`.
 
-For SFTP, use the guide’s separate [JAXA G-Portal account and SSH key](https://www.gportal.jaxa.jp/information/support?lang=en) instructions. Keep the private key with the user. Skip Particula login and receipt verification for this route. Check local hashes and read the original filenames against the saved ESA selection.
+**JAXA SFTP is unverified.** The reader can reject files whose fixed product IDs or sizes differ from the ESA selection. For SFTP, use the guide’s separate [JAXA G-Portal account and SSH key](https://www.gportal.jaxa.jp/information/support?lang=en) instructions. Keep the private key with the user. Skip Particula login and receipt verification for this route. Check local hashes and read the original filenames against the saved ESA selection.
 
 ### Desktop storage and verification
 

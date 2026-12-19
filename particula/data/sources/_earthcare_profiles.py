@@ -6,7 +6,11 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.data.sources.earthcare import EarthcarePair
+from particula.data.sources.earthcare import (
+    EarthcarePair,
+    _check_identity,
+    _hdf5,
+)
 
 _SUFFIX = {"high": "", "medium": "_medium_resolution", "low": "_low_resolution"}
 
@@ -25,9 +29,11 @@ class EarthcareProfiles:
         longitude: Profile longitude in degrees east.
         height: Native heights in metres, shaped (profiles, levels).
         extinction: Particle extinction at 355 nm in inverse metres, shaped
-            like height. Missing, surface and attenuated bins contain NaN.
+            like height. Negative target codes, missing values and joint
+            Mie and Rayleigh attenuation yield NaN.
         classification: Target codes on the same grid, including -3 (missing),
-            -2 (surface), -1 (attenuated) and 0 (clear). Fill values are NaN.
+            -2 (surface), -1 (noise in both channels) and 0 (clear).
+            Fill values are NaN.
         extinction_flags: Original A-EBD quality and status fields by name.
         classification_flags: Original A-TC quality and status fields by name.
             Both flag mappings retain the native axes after profile selection.
@@ -73,22 +79,13 @@ def _flags(group, mask):
     return flags
 
 
-def _check_identity(handle, asset, *, check_size):
-    # Only the fixed header identifies this product. Other header entries
-    # can describe files used to produce it.
-    path = "HeaderData/FixedProductHeader/File_Name"
-    if path not in handle:
-        raise ValueError("Missing EarthCARE product name in HDF5 header.")
-    parts = np.asarray(handle[path][...]).astype(str).ravel()
-    value = "".join(parts).strip().removesuffix(".h5")
-    if value != asset.product_id:
-        raise ValueError("EarthCARE header differs from selected product.")
-    if (
-        check_size
-        and asset.size_bytes is not None
-        and Path(handle.filename).stat().st_size != asset.size_bytes
-    ):
-        raise ValueError("EarthCARE file size differs from catalog.")
+def _attenuated(flags, shape):
+    """Joint channel attenuation can coexist with a nonnegative A-TC code."""
+    mie = flags["mie_detection_status"]
+    rayleigh = flags["rayleigh_detection_status"]
+    if mie.shape != shape or rayleigh.shape != shape:
+        raise ValueError("Expected detection status on the extinction grid.")
+    return (mie == -1) & (rayleigh == -1)
 
 
 def _profiles(pair, ebd, tc, resolution):
@@ -102,6 +99,13 @@ def _profiles(pair, ebd, tc, resolution):
             raise ValueError(f"EarthCARE {name} coordinates differ.")
         coords[name] = values
 
+    if _units(ebd["latitude"]) not in (
+        "degree_north",
+        "degrees_north",
+    ) or _units(ebd["longitude"]) not in ("degree_east", "degrees_east"):
+        raise ValueError(
+            "Expected latitude and longitude in degrees north and east."
+        )
     time = coords["time"]
     lat, lon = coords["latitude"], coords["longitude"]
     if time.ndim != 1 or lat.shape != time.shape or lon.shape != time.shape:
@@ -139,7 +143,9 @@ def _profiles(pair, ebd, tc, resolution):
     height = height[mask]
     classes = classes[mask]
     extinction = _values(field)[mask]
-    extinction[(classes < 0) | np.isnan(classes) | np.isnan(height)] = np.nan
+    invalid = (classes < 0) | np.isnan(classes) | np.isnan(height)
+    flags = _flags(ebd, mask)
+    extinction[invalid | _attenuated(flags, extinction.shape)] = np.nan
     return EarthcareProfiles(
         pair,
         resolution,
@@ -151,7 +157,7 @@ def _profiles(pair, ebd, tc, resolution):
         height,
         extinction,
         classes,
-        _flags(ebd, mask),
+        flags,
         _flags(tc, mask),
     )
 
@@ -188,13 +194,7 @@ def read_earthcare_profiles(
     """
     if resolution not in _SUFFIX:
         raise ValueError("Choose high, medium or low EarthCARE resolution.")
-    try:
-        import h5py
-    except ImportError:
-        raise ValueError(
-            "Install the reader with particula[earthcare]."
-        ) from None
-
+    h5py = _hdf5()
     root = Path(directory)
     if filenames is None:
         names = (pair.extinction.filename, pair.classification.filename)
