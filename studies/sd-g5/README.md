@@ -1,4 +1,15 @@
-# Individual-pair event clock
+# Independent CPU references
+
+Run both sets of fixtures from the repository root with the development
+dependencies. Default pytest and Ruff discovery omit this study.
+
+```sh
+python -m pytest -q -Werror --no-cov studies/sd-g5/*_test.py
+ruff check --no-fix studies/sd-g5/*.py
+ruff format --check studies/sd-g5/*.py
+```
+
+## Individual-pair event clock
 
 This standalone CPU reference finds one event for prescribed kernels. It
 does not evolve particles, model growth or validate wet collision physics.
@@ -48,15 +59,65 @@ hazard units using binary64 machine epsilon. It does not bound time error
 near zero rate. A zero total at selection or a positive rate lost in the
 running sum raises an error.
 
-Run the fixtures explicitly from the repository root with the development
-dependencies. Default pytest and Ruff discovery omit this study.
-
-```sh
-python -m pytest -q -Werror --no-cov studies/sd-g5/event_clock_test.py
-ruff check --no-fix studies/sd-g5/*.py
-ruff format --check studies/sd-g5/*.py
-```
-
 To check sensitivity, replace `kernel(time_s, i, j)` in the rate calculation
 with `kernel(start_s, i, j)` in a disposable copy. The linear arrival test
 then gets 2 s and the 0.75 ticket selects the wrong pair.
+
+## Closed chamber growth without collisions
+
+[The growth reference](growth.py) follows individual neutral spheres in
+a well-mixed volume `V` (m³). Each row holds fixed, nonvolatile core masses
+A and B (kg), at least one positive. Condensate C can move between particles
+through a single finite vapor reservoir. The other gas is inert. There are
+no sources, heat feedback or collisions. The event clock above runs separately.
+
+Try two bare cores with vapor in lane 1 from the study directory.
+
+```python
+from growth import Chamber
+
+box = Chamber([[1e-18, 0], [0, 1e-18]], volume_m3=1e-12, vapor_lane=1)
+print(box.grow([0, 0], [3, 7e-7], duration_s=1))
+```
+
+The result and `box.rhs(t, state)` use the same order. The first N entries
+are condensate masses (kg), followed by both gas concentrations (kg/m³ air)
+in input order, then gross uptake U and release E (kg) since the start.
+Here vapor falls to about 1.34e-7 kg/m³. Both gross totals are positive
+because one member starts releasing as the vapor falls.
+
+### Illustrative flux law
+
+Use [isothermal diffusion](../../docs/theory/dynamics/condensation-equations.md)
+at 293 K and 101325 Pa. In A, B, C order, densities are (1400, 1800, 1200)
+kg/m³ and molar masses are (0.100, 0.200, 0.150) kg/mol. Use additive volumes,
+ideal mole-fraction activity and the pure condensate density for Kelvin
+curvature. At every evaluation, with current material masses `m_j`,
+
+```text
+r³ = 3 Σ(m_j/ρ_j) / (4π)            x = (m_C/M_C) / Σ(m_j/M_j)
+c_surface = p* M_C/(RT) x exp(2σ M_C/(ρ_C RT r))
+Kn = (μ/P) sqrt(π RT/(2 M_C)) / r
+β = 0.75 (1 + Kn) / (Kn² + 1.283 Kn + 0.75)
+f = 4π r D β (c - c_surface)
+```
+
+Here `p* = 0.01 Pa`, `σ = 0.035 N/m`, `D = 7e-6 m²/s` and air viscosity
+`μ = 1.8126042751588682e-5 Pa s`. Use the SI gas constant R, vapor molecular
+mean free path and Fuchs–Sutugin correction with unit accommodation.
+The illustrative parameters describe a hypothetical vapor.
+
+Each individual has weight one. All see the same mapped concentration c.
+Integrate `dm_C,i/dt = f_i` (kg/s), `V dc/dt = -Σ f_i`, `dU/dt = Σ max(f_i,0)`
+and `dE/dt = Σ max(-f_i,0)` together. This counts reversals and simultaneous
+opposing transfers. The inert derivative is zero.
+
+Use smooth, resolved fluxes. RK45 defaults here to relative tolerance 1e-10
+and absolute tolerance `1e-5 × rtol × initial volatile inventory + 1e-40` kg
+(divide by V for gases). Negative trial reservoirs fail immediately. Particle
+gain and gas loss must each agree with U − E to within `1e-9 × (U + E)`.
+Check refinement for new cases, especially near reversals where the gross
+rates have corners.
+
+The manufactured sink `f_i = k_i c` gives `c(t) = c(0) exp(-t Σ k_i / V)`.
+Each member receives the fraction `k_i / Σ k_i` of the lost gas mass.
