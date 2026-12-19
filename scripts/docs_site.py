@@ -949,16 +949,52 @@ def preserve_api_anchors(dist, inventory):
     return errors
 
 
+def prepare_not_found(dist):
+    """Keep the error page usable when a hashed stylesheet is unavailable."""
+    not_found = dist / "404.html"
+    page = not_found.read_text().replace(
+        PUBLISHED + "404/", PUBLISHED + "404.html"
+    )
+    head, end, body = page.partition("</head>")
+
+    class Stylesheets(HTMLParser):
+        """Read Astro-generated stylesheet tags in document order."""
+
+        def handle_starttag(self, tag, attrs):
+            """Embed screen CSS in place, preserving the cascade."""
+            nonlocal head
+            if tag != "link":
+                return
+            link = dict(attrs)
+            if link.get("rel") != "stylesheet" or link.get("media") == "print":
+                return
+            href = link.get("href", "")
+            if not re.fullmatch(r"/_astro/[\w.-]+\.css", href):
+                raise ValueError(f"Unexpected 404 stylesheet path: {href}")
+            css = (dist / href[1:]).read_text()
+            # Relative assets would resolve against the missing page's URL.
+            for url in re.findall(r"url\(([^)]+)\)", css, re.I):
+                if not url.strip(" \"'").startswith(
+                    ("/", "data:", "#", "https:")
+                ):
+                    raise ValueError("Relative asset URL in 404 stylesheet")
+            if "</style" in css.lower():
+                raise ValueError("Unexpected closing tag in 404 stylesheet")
+            media = html.escape(link.get("media", "all"))
+            head = head.replace(
+                self.get_starttag_text(),
+                f'<style media="{media}">{css}</style>',
+                1,
+            )
+
+    Stylesheets().feed(head)
+    not_found.write_text(head + end + body)
+
+
 def verify():
     """Verify routes, links, API coverage, and generated assets."""
     dist = SITE / "dist"
-    not_found = dist / "404.html"
-    if not_found.exists():
-        not_found.write_text(
-            not_found.read_text().replace(
-                PUBLISHED + "404/", PUBLISHED + "404.html"
-            )
-        )
+    prepare_not_found(dist)
     preserve_fragment_aliases(dist)
     api_anchors = legacy_api_pages()
     api_errors = preserve_api_anchors(dist, api_anchors)

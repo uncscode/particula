@@ -2,19 +2,25 @@
 import { Icon } from '@astrojs/starlight/components';
 
 const sections = [
-  ['Getting started', '/guide/getting-started/installation/', 'Install Particula and run a simulation.'],
-  ['Guide', '/guide/', 'Build models and work with data.'],
-  ['Studies and examples', '/studies/', 'Explore results and runnable code.'],
-  ['Theory', '/theory/', 'Find equations and assumptions.'],
-  ['API reference', '/api/', 'Look up Python classes and functions.'],
-  ['Contributing', '/contribute/', 'Help develop Particula.'],
-];
+  ['Getting started', '/guide/getting-started/installation/', 'rocket', 'Install Particula and run a simulation.'],
+  ['Guide', '/guide/', 'open-book', 'Build models and work with data.'],
+  ['Studies and examples', '/studies/', 'analytics', 'Explore results and runnable code.'],
+  ['Theory', '/theory/', 'notes', 'Find equations and assumptions.'],
+  ['API reference', '/api/', 'laptop', 'Look up Python classes and functions.'],
+  ['Contributing', '/contribute/', 'code-branch', 'Help develop Particula.'],
+] as const;
 ---
 
 <div class="not-found">
-  <p class="error-code">Error 404</p>
+  <svg class="error-code" viewBox="0 0 160 56" role="img" aria-label="Error 404">
+    <path d="M29 6 8 36h34M34 23v27M139 6l-21 30h34M144 23v27"
+      fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+    {Array.from({ length: 12 }, (_, i) => (
+      <circle cx="80" cy="6" r={4.3 - i * 0.16} transform={`rotate(${i * 30} 80 28)`} opacity={1 - i * 0.06} />
+    ))}
+  </svg>
   <h1 id="_top" data-page-title>Page not found</h1>
-  <p>This link may point to an older version of the Particula documentation.</p>
+  <p>This page may have moved or belonged to an earlier version of Particula.</p>
 
   <form id="missing-page-search" role="search" hidden>
     <input type="search" aria-label="Search documentation" placeholder="Search docs" required />
@@ -22,33 +28,66 @@ const sections = [
   </form>
 
   <nav aria-label="Documentation sections">
-    {sections.map(([title, href, description]) => (
+    {sections.map(([title, href, icon, description]) => (
       <a href={href}>
-        <strong>{title}<Icon name="right-arrow" size="1.2rem" /></strong>
-        {description}
+        <Icon name={icon} size="1.35rem" />
+        <span><strong>{title}</strong><small>{description}</small></span>
+        <Icon name="right-arrow" size="1.1rem" />
       </a>
     ))}
   </nav>
-  <a href="/">Back to the Particula homepage</a>
+  <a class="home" href="/"><Icon name="left-arrow" size="1.1rem" />Particula home</a>
 </div>
 
 <style>
-  .not-found { max-width: 50rem; margin: 0 auto; padding-block: clamp(1.5rem, 6vh, 4rem); }
-  .not-found > a { color: var(--sl-color-text-accent); }
-  .error-code { color: var(--sl-color-text-accent); font-weight: 600; }
-  h1 { line-height: 1.15; margin-block: .35rem .75rem; font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing: -.04em; }
-  form:not([hidden]) { display: flex; gap: .5rem; margin-top: 1.5rem; }
-  input, button { font: inherit; padding: .7rem 1rem; border-radius: .5rem; }
-  input { flex: 1; min-width: 0; background: var(--sl-color-bg); color: var(--sl-color-white); border: 1px solid var(--sl-color-gray-3); }
-  button { display: flex; align-items: center; gap: .5rem; border: 0; cursor: pointer; background: var(--sl-color-accent); color: var(--sl-color-bg); font-weight: 600; }
+  .not-found {
+    max-width: 48rem;
+    margin-inline: auto;
+    padding-block: clamp(1rem, 4vh, 3rem);
+    text-align: center;
+  }
+  .error-code { width: 8rem; color: var(--sl-color-accent); fill: currentColor; }
+  h1 { margin-block: .75rem; line-height: 1.15; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.04em; }
+  p { margin: 0 auto; max-width: 42ch; text-wrap: balance; line-height: 1.5; }
+  form:not([hidden]) {
+    display: flex;
+    max-width: 33rem;
+    margin: 1.5rem auto;
+    padding: .25rem;
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: .85rem;
+    background: var(--sl-color-bg);
+  }
+  input, button { padding: .65rem .85rem; border: 0; border-radius: .6rem; font: inherit; }
+  input { flex: 1; min-width: 0; background: transparent; color: var(--sl-color-white); }
+  input::placeholder { color: var(--sl-color-text); opacity: .75; }
+  button, .home { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
+  button { cursor: pointer; background: var(--sl-color-accent); color: var(--sl-color-bg); }
   button:hover { background: var(--sl-color-accent-high); }
-  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; margin-block: 1.5rem; }
-  nav a { padding: 1rem 1.25rem; border: 1px solid var(--sl-color-gray-5); border-radius: .75rem; color: var(--sl-color-text); font-size: .9rem; text-decoration: none; }
-  nav a:is(:hover, :focus-visible) { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
-  strong { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--sl-color-text-accent); font-size: 1.05rem; }
-  @media (max-width: 30rem) {
-    .not-found { padding-block: 1rem; }
-    nav { gap: .5rem; }
-    nav a { padding: .75rem 1rem; }
+  nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin-block: 1.5rem 1rem; }
+  nav a {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .85rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    color: var(--sl-color-text-accent);
+    text-align: left;
+    text-decoration: none;
+  }
+  nav a:is(:hover, :focus-visible) { background: var(--sl-color-accent-low); border-color: var(--sl-color-accent); }
+  strong { color: var(--sl-color-white); }
+  small { display: block; line-height: 1.5; color: var(--sl-color-text); }
+  .home { min-height: 2.75rem; color: var(--sl-color-text-accent); text-underline-offset: .2em; }
+  @media (max-width: 44rem) {
+    .not-found { padding-block: .5rem; }
+    .error-code { width: 6rem; }
+    h1 { margin-block: .5rem; }
+    form:not([hidden]) { margin-block: 1.25rem; }
+    nav { grid-template-columns: 1fr; gap: 0; margin-block: 1rem .5rem; }
+    nav a { min-height: 3.25rem; padding: .65rem .5rem; border: 0; border-radius: 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+    small { display: none; }
   }
 </style>
