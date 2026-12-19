@@ -2438,6 +2438,22 @@
       "website/public/study-data/reach-droplets/figure-data.zip": "figure-data.zip"
     }
   },
+  "xie-matrix-pulse": {
+    "title": "Start sampling before the vapor pulse",
+    "source": "docs/studies/literature/xie-matrix/pulse.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
   "ragweed-ccn-activation": {
     "title": "Count the droplets added by ragweed fragments",
     "source": "docs/studies/literature/ragweed-ccn/activation.py",

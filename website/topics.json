@@ -7392,6 +7392,129 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/xie-matrix/index.md",
+      "title": "Two smoke models match evaporation but predict 51% and 19% vapor uptake",
+      "topic": "partitioning",
+      "also": [
+        "condensation",
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "xie-matrix",
+        "runs": [
+          "xie-matrix-pulse"
+        ],
+        "companions": [
+          "docs/studies/literature/xie-matrix/measurement.md",
+          "docs/studies/literature/xie-matrix/transport.md",
+          "docs/studies/literature/xie-matrix/experiment.md",
+          "docs/studies/literature/xie-matrix/access.md",
+          "docs/studies/literature/xie-matrix/tracers.md",
+          "docs/studies/literature/xie-matrix/oil.md",
+          "docs/studies/literature/xie-matrix/field.md",
+          "docs/studies/literature/xie-matrix/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/condensation-equations.md",
+            "label": "Gas transfer at a particle surface"
+          }
+        ]
+      },
+      "tocFigure": "xie-matrix/toc.svg",
+      "tocSource": "studies/xie-matrix/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/measurement.md",
+      "title": "What the desorption records tell us about volatility",
+      "topic": "vapor",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/transport.md",
+      "title": "How the same release curve can hide different vapor uptake",
+      "topic": "condensation-reservoirs",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/experiment.md",
+      "title": "A chamber test that starts with labeled vapor",
+      "topic": "chambers",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/access.md",
+      "title": "Why a precise pulse ratio can give the wrong volatility",
+      "topic": "condensation-reservoirs",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/tracers.md",
+      "title": "Which formula merits a second measurement?",
+      "topic": "vapor",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/oil.md",
+      "title": "Can the oil residue rank molecular losses?",
+      "topic": "vapor",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/field.md",
+      "title": "Why smoke transects leave the partitioning uncertain",
+      "topic": "partitioning",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/replay.md",
+      "title": "Reproduce the evaporation study",
+      "topic": "partitioning",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xie-matrix/pulse.py",
+      "title": "Start sampling before the vapor pulse",
+      "topic": "chambers",
+      "also": [
+        "condensation-reservoirs"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/reach-droplets/index.md",
       "title": "Where did the large droplets in the REACh cloud chamber come from?",
       "topic": "chambers",
