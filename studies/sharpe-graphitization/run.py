@@ -82,6 +82,15 @@ def check(source, tables):
     assert primary["reject"] and 0.116 < primary["difference"] < 0.118
     print("Cooled mass difference", primary["difference"])
     assert tables["null"]["refinement"].max() < 1e-4
+    # The two protocols admit different mixtures at the same loading.
+    for experiment, expected in (
+        ("size", [439, 453, 485]),
+        ("temperature", [443, 469, 500]),
+    ):
+        trials = tables["null"].filter(pl.col("experiment") == experiment)
+        np.testing.assert_array_equal(
+            trials.sort("loading")["eligible"].to_numpy(), expected
+        )
     split = tables["split"].row(0, named=True)
     assert split["reject"] and 0.137 < split["difference"] < 0.139
     assert tables["composition"]["tv"].min() > 0.08

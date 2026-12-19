@@ -49,7 +49,7 @@ SPLIT = Limits(
 )
 
 
-def evaluate(small, long, limits=DEFAULTS):
+def evaluate(small, long, limits):
     """Check the rate and gas inequalities before using a mass difference."""
     b = limits
     high, low = T_REF + b.temperature, T_REF - b.temperature
@@ -419,7 +419,7 @@ def trials(b=DEFAULTS, n=512):
             runs.append(np.vstack((small, long)))
         s, large = runs[-1]
         # Include the worst signs of mass error for the contrast.
-        report = evaluate(s - b.error, large + b.error)
+        report = evaluate(s - b.error, large + b.error, limits=b)
         eligible = report["eligible"]
         assert not report["reject"].any()
         rows.append(

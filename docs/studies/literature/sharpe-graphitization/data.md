@@ -108,7 +108,7 @@ sha256sum "$out/rebuilt.zip" "$out/figure-data.zip"
 
 ```text
 bd91182230af15792743709bab23ee5e2d6fc8b3a3382464b4edc4ba8623c11f  source-data.zip
-89026479b88bdf322b30e07c8373c98da4679de1f637fbe51d0d10e2195a4fe1  figure-data.zip
+c55e9dd5ce20e58eca65b92ee56e0d750509b2290795e41d8972fb13564ece6e  figure-data.zip
 818ed126282d528722f6a893b014d2e427fce2675bb1913fdb5f483c529d048b  si.pdf
 4d039fd0580a638d68b79b4f228f7cb7bfce3fe54df42b18404857fc1f051185  morales-bundle.zip
 a5af49dd8fa59c178b8cd681f3c2e1f2d1a5bdb28209b52cd97913b67ffc29cd  STXM.zip

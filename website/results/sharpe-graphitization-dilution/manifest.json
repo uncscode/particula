@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 1.8765028699999675,
-  "package_source_sha256": "314d9c5c08366d44bc465058b547ae90b7773e0ebe4a6284c2f693c6b76136e4",
-  "scientific_source_sha256": "b56b0d4e414ed5432224143b1e01d5b3d3346dc5fa6bb723c70ff232c0837474",
+  "elapsed_seconds": 1.8890248950337991,
+  "package_source_sha256": "664e016c08991461ee6f6661757d749424ee239a8d87cd816cf3a05befcda1a6",
+  "scientific_source_sha256": "0e271461c77a3b0109dc6216a62d22302ad9fb2e51d39f35a50870e2654cc137",
   "input_sha256": {
-    "website/public/study-data/sharpe-graphitization/figure-data.zip": "89026479b88bdf322b30e07c8373c98da4679de1f637fbe51d0d10e2195a4fe1"
+    "website/public/study-data/sharpe-graphitization/figure-data.zip": "c55e9dd5ce20e58eca65b92ee56e0d750509b2290795e41d8972fb13564ece6e"
   },
   "example": "sharpe-graphitization-dilution",
-  "fingerprint": "ccd46acfc4d73e2f20e8fa81f126f6c76a9fbcfd340242d0eae01a0fac28030b",
+  "fingerprint": "3a5b73391f85611d3726634c3cd434b1b561d1cc4aa0bf1216974cf3a6bdc2c0",
   "source": "docs/studies/literature/sharpe-graphitization/dilution.py",
-  "revision": "c4e8c951090ff7c018a81cddef6ed74732e1b20a",
+  "revision": "91391267accd428c69608691a450941b38c1c0ea",
   "package_dirty": false,
-  "executed_at": "2026-12-19T05:07:57.882049+00:00",
+  "executed_at": "2026-12-19T13:45:49.413117+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
