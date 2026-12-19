@@ -4,7 +4,7 @@
 
 ## Which particles carried EC?
 
-The aircraft sampled over North America in June and July 2022. Each research flight (RF) supplied one integrated collection. Table 1 of the article classifies 91–100% of particles sampled during those intervals as stratospheric. Even the flights targeting convection included background stratospheric air. The maps label regions as EC above a graphite-normalized response of 0.35. A diffuse soot domain could fall below that threshold. A [comparison with reference spectra](audit.md) tests the opposite error as well.
+[NASA’s ER-2](https://espo.nasa.gov/sites/default/files/pages/Homeyer-Overview-and-Data_DCOTSS_ODW2022_Presentation.pdf#page=2) sampled over North America in June and July 2022. Each research flight (RF) supplied one integrated collection. Table 1 of the article classifies 91–100% of particles sampled during those intervals as stratospheric. Even the flights targeting convection included background stratospheric air. The maps label regions as EC above a graphite-normalized response of 0.35. A diffuse soot domain could fall below that threshold. A [comparison with reference spectra](audit.md) tests the opposite error as well.
 
 | Flight | Target | EC carriers / imaged | Reconstructed carriers | 100–316 nm | 316–866 nm |
 | --- | --- | ---: | ---: | ---: | ---: |
