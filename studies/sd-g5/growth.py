@@ -41,6 +41,24 @@ def _check_reservoirs(values):
         raise ValueError("Expected finite, nonnegative reservoirs")
 
 
+def _check_budget(history, lane, volume):
+    """Compare both phase changes with integrated net transfer in kg."""
+    uptake, release = history[-2:, -1]
+    net = uptake - release
+    tolerance = 1e-9 * (uptake + release)
+    # Each accepted addition rounds the new reservoir to half an ulp.
+    # Account for these roundings separately in each phase, excluding inert gas.
+    for reservoirs, scale in ((history[:-4], 1.0), (history[lane], -volume)):
+        measured = scale * (reservoirs[..., -1] - reservoirs[..., 0]).sum()
+        rounding = 0.5 * abs(scale) * np.spacing(reservoirs[..., 1:]).sum()
+        if (
+            abs(measured - net) > tolerance + rounding
+            or (net > tolerance and measured <= 0)
+            or (net < -tolerance and measured >= 0)
+        ):
+            raise ArithmeticError("Unresolved exchange budget")
+
+
 @dataclass(frozen=True)
 class Chamber:
     """Fixed core masses (N × 2 kg), air volume and condensate gas index."""
@@ -83,7 +101,7 @@ class Chamber:
         return change
 
     def grow(
-        self, condensate_kg, gas_kg_m3, duration_s, *, rtol=1e-10, flux=wet_flux
+        self, condensate_kg, gas_kg_m3, duration_s, *, rtol=1e-11, flux=wet_flux
     ):
         """Return the final RHS state after synchronous growth from U = E = 0.
 
@@ -104,19 +122,21 @@ class Chamber:
         # Set absolute tolerances in mass units, independent of the inert gas.
         atol = np.full_like(start, rtol * 1e-5 * inventory + 1e-40)
         atol[-4:-2] /= self.volume_m3
+        # RK23 uses nonnegative weights for every accepted update, so
+        # gross uptake and release cannot run backward at a flux reversal.
         solution = solve_ivp(
-            self.rhs, (0, duration_s), start, args=(flux,), rtol=rtol, atol=atol
+            self.rhs,
+            (0, duration_s),
+            start,
+            args=(flux,),
+            method="RK23",
+            rtol=rtol,
+            atol=atol,
         )
         if not solution.success:
             raise RuntimeError(solution.message)
         _check_reservoirs(solution.y)
         if (np.diff(solution.y[-2:]) < 0).any():
             raise ArithmeticError("Gross transfers decreased")
-        end = solution.y[:, -1]
-        uptake, release = end[-2:]
-        gain = (end[:-4] - start[:-4]).sum()
-        loss = self.volume_m3 * (start[lane] - end[lane])
-        net = uptake - release
-        if max(abs(gain - net), abs(loss - net)) > 1e-9 * (uptake + release):
-            raise ArithmeticError("Unresolved exchange budget")
-        return end
+        _check_budget(solution.y, lane, self.volume_m3)
+        return solution.y[:, -1].copy()

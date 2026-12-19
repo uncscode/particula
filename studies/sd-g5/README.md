@@ -112,12 +112,24 @@ Integrate `dm_C,i/dt = f_i` (kg/s), `V dc/dt = -Σ f_i`, `dU/dt = Σ max(f_i,0)`
 and `dE/dt = Σ max(-f_i,0)` together. This counts reversals and simultaneous
 opposing transfers. The inert derivative is zero.
 
-Use smooth, resolved fluxes. RK45 defaults here to relative tolerance 1e-10
-and absolute tolerance `1e-5 × rtol × initial volatile inventory + 1e-40` kg
-(divide by V for gases). Negative trial reservoirs fail immediately. Particle
-gain and gas loss must each agree with U − E to within `1e-9 × (U + E)`.
-Check refinement for new cases, especially near reversals where the gross
-rates have corners.
+Use smooth, resolved fluxes. RK23 uses nonnegative weights for accepted
+steps, so gross transfers stay nondecreasing even near equilibrium. This
+costs more steps than RK45. The default relative tolerance is 1e-11 and the
+absolute tolerance is `1e-5 × rtol × initial volatile inventory + 1e-40` kg
+(divide by V for gases). Negative trial reservoirs fail immediately.
+
+Check particle gain and vapor loss separately against U − E. Each phase
+allows `1e-9 × (U + E)` kg plus half the spacing between floating-point
+values at each updated reservoir, summed over accepted steps. Multiply
+the vapor allowance in concentration units by V. The inert lane contributes
+nothing. If |U − E| exceeds `1e-9 × (U + E)`, both phase changes must
+also have the expected sign. A completely lost debit fails this check.
+Transfers comparable to roundoff or solver error cannot establish a
+physical direction or magnitude. Check refinement for new cases, especially
+near equilibrium and reversals where the gross rates have corners.
 
 The manufactured sink `f_i = k_i c` gives `c(t) = c(0) exp(-t Σ k_i / V)`.
 Each member receives the fraction `k_i / Σ k_i` of the lost gas mass.
+The pressure fixture uses equal masses of A and B so their mean molar
+mass differs from C's. Substituting mass fraction for mole fraction changes
+the predicted surface pressure and fails this fixture.
