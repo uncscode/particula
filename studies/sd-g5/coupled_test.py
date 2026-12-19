@@ -6,6 +6,7 @@ from math import exp, expm1, pi, sqrt
 from pathlib import Path
 from types import SimpleNamespace
 
+import coupled
 import numpy as np
 import pytest
 from coupled import simulate
@@ -90,6 +91,28 @@ def test_growth_only():
     )
 
 
+@pytest.mark.parametrize(
+    "times, rtol", [(range(1, 31), 1e-11), (range(10, 61, 10), 1e-12)]
+)
+def test_observations_through_equilibrium(times, rtol):
+    """Restarting nearly balanced fluxes must preserve the growth-only limit."""
+    gas = [3, 7e-7]
+    frames = run(
+        times=times,
+        gas_kg_m3=gas,
+        vapor_lane=1,
+        draws=[(100, 0.5)],
+        growth_rtol=rtol,
+    )
+    assert [f.time_s for f in frames] == list(times)
+    assert all(f.pair is None and f.tags == (A, B) for f in frames)
+    end = frames[-1]
+    box = Chamber(np.diag([1e-18] * 2), VOLUME, 1)
+    single = box.grow([0, 0], gas, times[-1], rtol=rtol)
+    assert_allclose([*end.film_kg, *end.gas_kg_m3], single[:-2], rtol=1e-9)
+    assert_allclose([end.uptake_kg, end.release_kg], single[-2:], rtol=2e-7)
+
+
 def _direct_kernel(left, right):
     """Use the literal cube difference and dimensionless Fuchs denominator."""
 
@@ -143,7 +166,10 @@ def test_wet_race():
     def cdf(r):
         return sum(r[:2]) / sum(r)
 
-    integrated = [quad(lambda t, k=k: rates(t)[k], 0, 1)[0] for k in range(3)]
+    integrated = [
+        quad(lambda t, k=k: rates(t)[k], 0, 1, epsabs=0, epsrel=1e-13)[0]
+        for k in range(3)
+    ]
     assert max(cdf(rates(0)), cdf(integrated)) < 0.69 < cdf(rates(1))
     product = [1e-18, 1e-18, 1e-17]
     after = _direct_kernel(product, bare) / VOLUME
@@ -195,6 +221,22 @@ def test_boundary_and_absolute_time():
         None,
     ]
     assert [len(f.tags) for f in frames] == [3, 3, 2, 2, 2, 1, 1]
+
+
+def test_selection_time():
+    """The total stays at 2/s while the two A-B channels gain share."""
+    before, jump, end = run(
+        tags=[A, B, B],
+        film_kg=[0] * 3,
+        gas_kg_m3=[0, 3],
+        times=[0.25, 1],
+        kernel=lambda t, x, y: VOLUME * (t if x[0] else 2 * (1 - t)),
+        draws=[(1.5, 0.3), (2, 0.5)],
+    )
+    # Ticket 0.3 selects B-B at 0.25 s and the first A-B at 0.75 s.
+    assert before.pair is None and end.pair is None
+    assert jump.time_s == pytest.approx(0.75, abs=1e-12)
+    assert jump.pair == (0, 1)
 
 
 def test_refine_clock():
@@ -300,6 +342,25 @@ def test_guards():
         run(gas_kg_m3=[3, 0], volume_m3=4, flux=lambda *args: np.full(2, 1e-18))
     with pytest.raises(ValueError, match="reservoirs"):
         run(flux=lambda *args: -np.ones(2))
+
+
+def test_cumulative_vapor_check(monkeypatch):
+    """Catch a small vapor discrepancy introduced after the flight checks."""
+    flight = coupled._flight
+
+    def corrupt_vapor(*args):
+        time, values, bounds, pair, draw = flight(*args)
+        values[-4] += 1e-10
+        return time, values, bounds, pair, draw
+
+    monkeypatch.setattr(coupled, "_flight", corrupt_vapor)
+    with pytest.raises(ArithmeticError, match="budget"):
+        run(
+            volume_m3=1,
+            gas_kg_m3=[32, 0],
+            flux=lambda *args: np.zeros(2),
+            kernel=lambda *args: 0,
+        )
 
 
 @pytest.mark.parametrize(

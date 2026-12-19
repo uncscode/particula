@@ -41,19 +41,22 @@ def _check_reservoirs(values):
         raise ValueError("Expected finite, nonnegative reservoirs")
 
 
-def _check_phase(measured, rounding, uptake, release):
+def _check_phase(measured, rounding, uptake, release, *, prior_gross=0.0):
     net = uptake - release
     tolerance = 1e-9 * (uptake + release)
+    # After a restart, use earlier exchange only to assess the sign
+    # of transfers within the interval's rounding allowance.
+    direction_limit = tolerance + min(rounding, 1e-9 * prior_gross)
     if (
         not np.isfinite([measured, rounding, uptake, release]).all()
         or abs(measured - net) > tolerance + rounding
-        or (net > tolerance and measured <= 0)
-        or (net < -tolerance and measured >= 0)
+        or (net > direction_limit and measured <= 0)
+        or (net < -direction_limit and measured >= 0)
     ):
         raise ArithmeticError("Unresolved exchange budget")
 
 
-def _check_budget(history, lane, volume):
+def _check_budget(history, lane, volume, *, prior_gross):
     """Check both phase changes and return their rounding allowances in kg."""
     allowances = []
     # Each accepted addition rounds the new reservoir to half an ulp.
@@ -61,7 +64,9 @@ def _check_budget(history, lane, volume):
     for reservoirs, scale in ((history[:-4], 1.0), (history[lane], -volume)):
         measured = scale * (reservoirs[..., -1] - reservoirs[..., 0]).sum()
         rounding = 0.5 * abs(scale) * np.spacing(reservoirs[..., 1:]).sum()
-        _check_phase(measured, rounding, *history[-2:, -1])
+        _check_phase(
+            measured, rounding, *history[-2:, -1], prior_gross=prior_gross
+        )
         allowances.append(rounding)
     return np.array(allowances)
 
@@ -152,11 +157,13 @@ class Chamber:
             raise RuntimeError(solution.message)
         return solution
 
-    def _accepted(self, solution):
+    def _accepted(self, solution, *, prior_gross=0.0):
         """Audit gross transfers only on the committed accepted steps."""
         lane = len(self.cores_kg) + self.vapor_lane
         _check_reservoirs(solution.y)
         if (np.diff(solution.y[-2:]) < 0).any():
             raise ArithmeticError("Gross transfers decreased")
-        rounding = _check_budget(solution.y, lane, self.volume_m3)
+        rounding = _check_budget(
+            solution.y, lane, self.volume_m3, prior_gross=prior_gross
+        )
         return solution.y[:, -1].copy(), rounding

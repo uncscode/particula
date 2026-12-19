@@ -86,6 +86,11 @@ def _flight(box, state, end, draw, flux, kernel, growth_rtol, clock_rtol):
             dense=dense,
         )
 
+    def accepted(solution):
+        return box._accepted(
+            solution, prior_gross=state.uptake_kg + state.release_kg
+        )
+
     def rates(dt, values):
         _check_reservoirs(values[:-2])
         mass = np.column_stack((box.cores_kg, values[:-4]))
@@ -97,7 +102,7 @@ def _flight(box, state, end, draw, flux, kernel, growth_rtol, clock_rtol):
 
     solution = solve(duration, bool(pairs))
     if not pairs:
-        return end, *box._accepted(solution), None, None
+        return end, *accepted(solution), None, None
 
     threshold, uniform = draw
     dt, remaining = _integrate(
@@ -108,14 +113,14 @@ def _flight(box, state, end, draw, flux, kernel, growth_rtol, clock_rtol):
         clock_rtol,
     )
     if remaining:
-        return end, *box._accepted(solution), None, (remaining, uniform)
+        return end, *accepted(solution), None, (remaining, uniform)
     if absolute(dt) <= start:
         raise RuntimeError("Event cannot advance absolute time")
     if dt < duration:
         # Dense gross transfers need not be monotone. End RK23 on an
         # accepted step and rebuild the instantaneous CDF there.
         solution = solve(dt, False)
-    values, rounding = box._accepted(solution)
+    values, rounding = accepted(solution)
     pair = _select(pairs, rates(dt, values), uniform)
     return absolute(dt), values, rounding, pair, None
 
