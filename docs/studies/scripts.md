@@ -61,6 +61,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Compare drizzle fall speeds and model evaporating drop sizes](literature/drizzle-settling/drizzle_settling.py)
 - [Compare ideal and nonideal organic activity](examples/thermodynamics/activity/bat_activity_example.py)
 - [Compare MAM4xx and particle-resolved Brownian coagulation](literature/mam4xx-coagulation/mam4xx_coagulation.py)
+- [Compare measured and simulated chamber counts](literature/limonene-ice/counts.py)
 - [Compare measured water uptake and ion peaks with the two fitted pathways](literature/particle-water-uptake/xiong-sea-spray/compare_growth.py)
 - [Compare neutral salt pairings with Mt. Hua growth measurements](literature/particle-water-uptake/mt-hua/mt_hua_salts.py)
 - [Compare observed isomer timing and conditional organic partitioning](literature/pinic-isomers/pinic_isomers.py)
