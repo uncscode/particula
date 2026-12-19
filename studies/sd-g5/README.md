@@ -212,12 +212,13 @@ per jump, nonnegative reservoirs and unchanged inert gas. Compare particle
 gain and mapped vapor loss separately with cumulative U − E, using the
 phase checks above and an additional half spacing per film addition.
 Before merging, each interval must also balance both phases within its
-own allowance. Near equilibrium a small transfer can round away in one
-reservoir during an interval. Check direction over the cumulative path
-at every event and observation, including the first. This still rejects a
-debit lost from the start. It cannot establish the direction of an
-individual interval within roundoff. Standalone growth retains its sign
-check over the full call.
+own allowance. Check the direction of the first exchange before a merge
+can round the film sum and hide a missing debit. At every event and
+observation, check direction over the cumulative path. A later interval
+can lose a small transfer to rounding in one reservoir. Its individual
+direction then remains unresolved. Near equilibrium even the cumulative
+transfer can be too small to resolve, so a path can still be refused.
+Standalone growth checks direction over the full call.
 
 The [fixtures](coupled_test.py) match the dry direct path for A alone
 (1400 kg/m³ and 10 nm monomer radius), and growth alone at zero kernel.

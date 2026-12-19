@@ -369,6 +369,39 @@ def test_guards():
         run(flux=lambda *args: -np.ones(2))
 
 
+def test_release_before_first_merge():
+    """Rounding the merged film down must not mask a missing release."""
+    with pytest.raises(ArithmeticError, match="budget"):
+        run(
+            film_kg=[1, np.nextafter(1.0, 2.0)],
+            gas_kg_m3=[3, 0],
+            volume_m3=4,
+            vapor_lane=1,
+            times=[0.1],
+            draws=[(0.5, 0.5)],
+            flux=lambda t, cores, film, vapor: np.full_like(film, -1e-18),
+            kernel=lambda *args: 40,
+        )
+
+
+def test_cumulative_film_direction():
+    """After balanced exchange, a net release must debit the films."""
+
+    def exchange(t, cores, film, vapor):
+        return np.array([1e-18 if t <= 1 else -1e-18, -1e-18])
+
+    with pytest.raises(ArithmeticError, match="budget"):
+        run(
+            film_kg=[3, 3],
+            gas_kg_m3=[3, 0],
+            volume_m3=4,
+            vapor_lane=1,
+            times=[1, 2],
+            flux=exchange,
+            kernel=lambda *args: 0,
+        )
+
+
 def test_cumulative_vapor_check(monkeypatch):
     """Catch a small vapor discrepancy introduced after the flight checks."""
     flight = coupled._flight
