@@ -277,6 +277,11 @@ def _reference(root: Path, status: dict) -> dict:
     return {
         **status,
         "possible_charges": status["cleanup"] != "released",
+        **(
+            {"usage_window": _usage_window(status["before"], status["after"])}
+            if "after" in status
+            else {}
+        ),
         "expired": time.time() >= status["deadline"],
         "recovery": f"particula-compute reconcile {args}",
         "release": f"particula-compute release {args}"
@@ -376,12 +381,26 @@ def _allocate(cli: Colab, status: dict, attempt: Path) -> None:
         raise
 
 
+def _usage_window(before: dict, reading: dict) -> dict:
+    """Describe a change in rounded account readings, never a job bill."""
+    return {
+        "scope": "account",
+        "unit": "compute_units",
+        "start_unix": before.get("measured_at"),
+        "end_unix": reading.get("measured_at"),
+        "balance_decrease": round(before["balance"] - reading["balance"], 2),
+        "settlement": "unknown",
+    }
+
+
 def _gone(status: dict, usage: dict) -> None:
     status.pop("cleanup_error", None)
     status.update(
         cleanup="released",
         after=usage,
-        account_usage_delta=status["before"]["balance"] - usage["balance"],
+        account_usage_delta=_usage_window(status["before"], usage)[
+            "balance_decrease"
+        ],
     )
     if status.get("error") == "cleanup":
         status["error"] = None if status["state"] == "succeeded" else "unknown"
@@ -805,6 +824,20 @@ def _proposal(root: Path, paths: tuple[Path, Path], args: dict) -> dict:
             "deadline_unix": status["deadline"],
         }
         proposal["cleanup"] = "parent"
+        # Older attempts did not capture an installation digest. Preserve
+        # their separate setup path and include its cost in the plan.
+        if original["environment"] == proposal["environment"]:
+            pin = status.get("installed_environment_sha256")
+            require(
+                isinstance(pin, str)
+                and bool(re.fullmatch("[a-f0-9]{64}", pin)),
+                "Missing retained environment digest",
+                "integrity",
+            )
+            proposal["reuse_environment_sha256"] = pin
+            proposal["staged_bytes"] -= sum(
+                item["bytes"] for item in original["profile"]["wheels"].values()
+            )
     require(
         not selective
         or proposal["keep_session"]
@@ -941,8 +974,13 @@ def _arguments(operation: str, args: dict) -> set[str]:
         if "job" in required
         else set(_results.OPTIONS.get(operation, set()))
     )
-    if operation in ("plan", "estimate", "validate"):
+    if operation in ("plan", "estimate", "validate", "sessions"):
         optional.update(ATTEMPT)
+    if operation == "sessions":
+        require(
+            ("run_id" in args) == ("attempt" in args),
+            "Provide both Colab attempt identifiers",
+        )
     if operation in ("submit", "analyze"):
         optional.add("trust_script")
     if operation == "reconcile":
@@ -980,7 +1018,28 @@ def dispatch(
             "advisory": ["cpus", "memory_mib", "budget_units", "deadline_unix"],
         }
     if operation == "sessions":
-        rows, usage = Colab(profile_terms(Path(args["profile"]))).discover()
+        profile = profile_terms(Path(args["profile"]))
+        if "run_id" in args:
+            _plan.check_store(root / "colab")
+            run, status, _ = _load(root / "colab", args["run_id"])
+            require(
+                status["attempt"] == args["attempt"]
+                and run["profile"] == profile,
+                "Verify the original Colab profile and attempt",
+                "identity",
+            )
+            require(
+                status["cleanup"] == "released" and "after" in status,
+                "Resolve Colab cleanup before comparing usage",
+                "cleanup",
+            )
+            rows, usage = Colab(profile).discover()
+            return {
+                "sessions": rows,
+                "usage": usage,
+                "usage_window": _usage_window(status["before"], usage),
+            }
+        rows, usage = Colab(profile).discover()
         return {"sessions": rows, "usage": usage}
     root = root / "colab"
     _plan.check_store(root)

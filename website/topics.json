@@ -2635,6 +2635,34 @@
       }
     },
     {
+      "source": "docs/studies/tutorials/coagulation-populations/colab_brownian.py",
+      "title": "Check a Particula simulation on Google Colab",
+      "topic": "cpu",
+      "also": [
+        "brownian-binned"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "colab-brownian",
+        "runs": [
+          "colab-brownian"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/getting-started/colab-compute.md",
+            "label": "How to use this"
+          },
+          {
+            "target": "docs/theory/dynamics/brownian-coagulation.md",
+            "label": "Theory and derivation"
+          }
+        ],
+        "order": 17
+      }
+    },
+    {
       "source": "docs/studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py",
       "title": "Brownian coagulation in a PMF population",
       "topic": "brownian-binned",
@@ -10406,6 +10434,7 @@
     }
   ],
   "study_group_exceptions": {
+    "docs/studies/tutorials/coagulation-populations": "Keep both replays beside the population comparisons. The Colab tutorial uses the same box and recipe as the two-volume tutorial so readers can check execution separately from volume scaling.",
     "docs/studies/examples": "Keep the two instrument examples adjacent so a reader can proceed from raw counter records to calibrated concentrations. The five remaining choices are subject collections.",
     "docs/studies/validation/condensation": "The sparse-activity benchmark compares chemistry construction, lookup and fallback costs across both parcel and box workflows. Its reference and timing matrix are shared across integrators.",
     "docs/studies/validation": "The validation collections distinguish prescribed-flow replay against external CFD from local process tests, optics and release qualification.",

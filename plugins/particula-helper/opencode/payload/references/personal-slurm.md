@@ -109,7 +109,7 @@ particula-compute fetch --target slurm --profile "$PROFILE" --root "$ROOT" --run
 Report each scheduler outcome separately from verified science. Include
 observed node, environment, backend, device, numerical reference, tolerances,
 missing cases, product paths and hashes, elapsed time, usage or unknown
-charges, retention and remaining operator cleanup. Never terminate the host.
+charges, retention and remaining allocations. Never terminate the host.
 
 ## New work only
 

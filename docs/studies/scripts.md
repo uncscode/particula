@@ -45,6 +45,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Change a model state without losing its meaning](tutorials/building-an-aerosol/native_state_access.py)
 - [Charge-dependent Brownian collisions on CUDA](validation/coagulation/charged-aerosols/gpu_charged_models.py)
 - [Charged aerosols and ions across sixteen humid environments](examples/coupled-populations/environment/gpu_environment_sweep.py)
+- [Check a Particula simulation on Google Colab](tutorials/coagulation-populations/colab_brownian.py)
 - [Check adaptive CUDA growth against an independent depletion reference](validation/condensation/adaptive/adaptive_reservoir_depletion_cuda.py)
 - [Check CUDA condensation against independent equations](validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py)
 - [Check the chloride budget at fixed sodium](literature/rosati-salt/chloride_budget.py)

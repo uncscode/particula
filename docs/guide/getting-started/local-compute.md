@@ -359,7 +359,7 @@ assert (output / "result.txt").read_text() == "10.0"
 
 ## Inspect the interface offline
 
-For child analyses, selective fetch, storage and SSH see
+For follow-up calculations, selective fetch, storage and SSH see
 [Reusable Compute results](compute-results.md). For the separate experimental
 target see [Colab Compute](colab-compute.md). For queued CPU recipes,
 registered analysis and cancellation on Linux, select a

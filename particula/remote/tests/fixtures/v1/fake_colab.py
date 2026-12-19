@@ -40,6 +40,41 @@ def remote(path):
     return Path(root) / Path(path).relative_to("/content")
 
 
+def install(command, base):
+    """Use the real installer for corrupted chunks, never run fake wheels."""
+    if mode == "install":
+        fail()
+    if mode == "setup_failure":
+        print("token=unprintable", file=sys.stderr)
+        print(f"particula-setup-v1 {command[6]} install")
+        sys.exit(1)
+    if mode == "lost_setup":
+        print("token=unprintable", file=sys.stderr)
+        sys.exit(255)
+    if mode == "corrupt_chunk":
+        next(base.glob("*.part0")).write_bytes(b"changed")
+        command[5] = str(base)
+        os.execv(sys.executable, [sys.executable, *command[1:]])  # noqa: S606
+    import json
+
+    if json.loads((base / "request.json").read_bytes()).get(
+        "retain_environment"
+    ):
+        # Pin a small real environment with the same bootstrap as the VM.
+        (base / "env/bin").mkdir(parents=True)
+        (base / "env/bin/python").symlink_to(
+            os.path.join(root, "env/bin/python")
+        )
+        command[4] = "fixture"
+        command[5] = str(base)
+        command[3] += """
+pin = _environment_digest(Path(folder) / "env")
+print("particula-setup-v1", args[0], "ready", pin)
+"""
+        os.execv(sys.executable, [sys.executable, *command[1:]])  # noqa: S606
+    print(f"particula-setup-v1 {command[6]} ready")
+
+
 def ssh():
     """Exercise the real installed supervisor with synthetic dependencies."""
     import json
@@ -51,6 +86,9 @@ def ssh():
         action = command[4]
         base = remote(command[5])
         if action == "probe":
+            if mode == "lost_probe":
+                print("token=unprintable", file=sys.stderr)
+                sys.exit(255)
             print(
                 json.dumps(
                     dict(
@@ -69,19 +107,26 @@ def ssh():
             )
         elif action == "create":
             (base / "work").mkdir(parents=True)
-        elif action == "install":
-            if mode == "install":
-                fail()
-            if mode == "setup_failure":
+            if mode == "no_venv":
+                print(f"particula-create-v1 {command[6]} venv")
                 print("token=unprintable", file=sys.stderr)
-                print(f"particula-setup-v1 {command[6]} venv")
                 sys.exit(1)
-            print(f"particula-setup-v1 {command[6]} ready")
+            print(f"particula-create-v1 {command[6]} ready")
+        elif action == "reuse":
+            command[5] = str(base)
+            command[7] = str(remote(command[7]))
+            os.execv(sys.executable, [sys.executable, *command[1:]])  # noqa: S606
+        elif action == "install":
+            install(command, base)
         else:
             fail()
         return
     if mode == "lost_launch":
         sys.exit(255)
+    interpreter = remote(command[0])
+    request = json.loads((remote(command[-3]) / "request.json").read_bytes())
+    if "parent" in request and not interpreter.is_file():
+        fail()
     command[0] = os.path.join(root, "env/bin/python")
     command[-3] = str(remote(command[-3]))
     with open(os.path.join(root, "worker.log"), "wb") as stream:
@@ -136,8 +181,12 @@ elif op == "sessions":
     else:
         print("[colab] No active sessions found on server.")
 elif op == "usage":
-    balance = 0 if mode == "zero" else 98 if os.path.exists(stopped) else 100
-    print(f"Current balance: {balance}.00 compute units")
+    balance: float = (
+        0 if mode == "zero" else 98 if os.path.exists(stopped) else 100
+    )
+    if mode == "delayed":
+        balance = 99.78 if os.path.exists(os.path.join(root, "posted")) else 100
+    print(f"Current balance: {balance:.2f} compute units")
     rate = (
         (42 if mode in ("expensive", "expensive_stop") else 2) if label else 0
     )
@@ -168,6 +217,10 @@ elif not label or args[:2] != ["-s", label] or mode == op:
 elif op == "upload":
     import shutil
 
+    if mode == "chunk_failure" and args[3].endswith(".part8388608"):
+        fail()
+    if os.stat(args[2]).st_size > 8 * 1024**2:
+        fail()  # Simulate a service rejecting a large single PUT.
     shutil.copyfile(args[2], remote(args[3]))
 elif op == "download":
     import shutil

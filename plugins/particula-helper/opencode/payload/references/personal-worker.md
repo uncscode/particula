@@ -78,19 +78,20 @@ particula-compute extend --target worker --root "$ROOT" --profile "$PROFILE" --s
 Start with selected summaries. Pin a registered histogram to the verified
 parent run, attempt, full archive hash, time row and radius edges in metres.
 Approve its own request and budget. Recheck the parent after completion.
-Set CHILD and CHILD_ATTEMPT from verified lookup for the child key.
+Use the approved FOLLOWUP_PLAN for the follow-up calculation. Set
+FOLLOWUP and FOLLOWUP_ATTEMPT from its verified lookup.
 
 ```sh
 particula-compute plan histogram-job.json --target worker --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
-particula-compute analyze histogram-job.json --target worker --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT" --plan-sha256 "$CHILD_PLAN"
-particula-compute fetch --target worker --root "$ROOT" --profile "$PROFILE" --run-id "$CHILD" --attempt "$CHILD_ATTEMPT" --only histogram.json
+particula-compute analyze histogram-job.json --target worker --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT" --plan-sha256 "$FOLLOWUP_PLAN"
+particula-compute fetch --target worker --root "$ROOT" --profile "$PROFILE" --run-id "$FOLLOWUP" --attempt "$FOLLOWUP_ATTEMPT" --only histogram.json
 ```
 
 Verify the selected copy's bytes and hash, compare the integral with the
 covered number density in m⁻³ and reproduce the plot from verified JSON.
 A worker-host copy still needs separate authorized transfer to another
 machine. Report the last verified location, failures, outstanding cases,
-elapsed time and cleanup. Only propose a refinement when the summaries
+elapsed time and active jobs. Only propose a refinement when the summaries
 motivate a specific scientific question. Bound new rows, time and bytes
 against the remaining authorization. Require a new sweep ID and approved
 plan for changed physics or settings. Never rerun completed siblings.

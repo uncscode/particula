@@ -108,7 +108,7 @@ After approval for this transfer, cost, execution and retention, submit
 the exact plan once. For a [private Python job](local-compute.md) separately
 review code, paths, dependencies and side effects and add `--trust-script`.
 Use `analyze` with a verified parent and the same site profile for a
-[child script](compute-results.md). Plan with both parent IDs first.
+[follow-up calculation](compute-results.md). Plan with both parent IDs first.
 
 ```sh
 particula-compute submit case/job.json --target slurm --root "$ROOT" --profile "$PROFILE" --plan-sha256 "$PLAN"

@@ -323,6 +323,27 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "colab-brownian": {
+    "title": "Check a Particula simulation on Google Colab",
+    "source": "docs/studies/tutorials/coagulation-populations/colab_brownian.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [
+      "docs/studies/tutorials/coagulation-populations/brownian_recipe.py"
+    ],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true,
+    "input_destinations": {
+      "docs/studies/tutorials/coagulation-populations/brownian_recipe.py": "brownian_recipe.py"
+    }
+  },
   "examples-processes-coagulation-coagulation-1-pmf-pattern": {
     "title": "Brownian coagulation in a PMF population",
     "source": "docs/studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py",
