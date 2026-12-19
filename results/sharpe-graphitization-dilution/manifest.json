@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.8890248950337991,
+  "package_source_sha256": "664e016c08991461ee6f6661757d749424ee239a8d87cd816cf3a05befcda1a6",
+  "scientific_source_sha256": "0e271461c77a3b0109dc6216a62d22302ad9fb2e51d39f35a50870e2654cc137",
+  "input_sha256": {
+    "website/public/study-data/sharpe-graphitization/figure-data.zip": "c55e9dd5ce20e58eca65b92ee56e0d750509b2290795e41d8972fb13564ece6e"
+  },
+  "example": "sharpe-graphitization-dilution",
+  "fingerprint": "3a5b73391f85611d3726634c3cd434b1b561d1cc4aa0bf1216974cf3a6bdc2c0",
+  "source": "docs/studies/literature/sharpe-graphitization/dilution.py",
+  "revision": "91391267accd428c69608691a450941b38c1c0ea",
+  "package_dirty": false,
+  "executed_at": "2026-12-19T13:45:49.413117+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "With evaporation, 42.6% was stable at entry.\n200 nm at 1.455 mg/m\u00b3, 0.9 s leaves 45.23%\n400 nm at 11.640 mg/m\u00b3, 0.9 s leaves 63.02%\n400 nm at 11.640 mg/m\u00b3, 9.4 s leaves 62.62%\nWith conversion, 8.6% was stable at entry.\n200 nm at 1.455 mg/m\u00b3, 0.9 s leaves 45.23%\n400 nm at 11.640 mg/m\u00b3, 0.9 s leaves 63.02%\n400 nm at 11.640 mg/m\u00b3, 9.4 s leaves 62.62%\n"
+      }
+    ],
+    [
+      {
+        "text": "After 0.9 s, 46.42% versus 62.56% retained, a gap of 16.14 percentage points.\nAfter 9.4 s, 45.26% versus 57.49% retained, a gap of 12.23 percentage points.\n"
+      }
+    ],
+    [
+      {
+        "text": "Evaporation refit retains 45.41% and 57.54% before the intervention. With vapor removal the long run retains 29.38%.\nConversion model retains 45.41% and 57.54% before the intervention. With vapor removal the long run retains 57.11%.\n"
+      }
+    ],
+    [
+      {
+        "text": "Conversion goes from 43.31% to 57.11% (+13.80 points).\nEvaporation with the 400 nm fit goes from 63.25% to 57.11% (-6.14 points).\nConversion at 80% yield goes from 36.61% to 46.92% (+10.31 points).\nConversion at 100 kJ/mol goes from 62.88% to 63.03% (+0.16 points).\n"
+      }
+    ],
+    [
+      {
+        "text": "At 140 kJ/mol the change is -8.62 points. Conversion made 86.5% of the residue in the hotter run.\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "efc964ad816415f9cb0b64647c7b0e8b69f84d996024b2c6300879077d41ccfd"
+  }
+}
