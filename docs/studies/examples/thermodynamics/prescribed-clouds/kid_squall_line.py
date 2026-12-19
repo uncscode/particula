@@ -109,10 +109,16 @@ def simulate(device="cpu"):
 # %% [markdown]
 # ## Compare particle paths with imported and exported material
 #
-# At each output time, add fine and coarse material in each fate. The
-# difference between the released plus imported mass and the three final
-# reservoirs measures numerical closure. The colored section shows the
-# air's vertical wind before particle slip is applied.
+# Two groups reach a boundary during the second minute. Look near the
+# floor at 120 km and near the east edge at 240 km. The background shows
+# the air velocity, with all updrafts above 3 m/s in the same red. The
+# coarse particles settle at 1 m/s relative to that air.
+#
+# The imported and airborne curves nearly coincide because the incoming
+# fine aerosol soon outweighs the three releases. Each group starts with
+# 1,000 particles of 10⁻⁹ kg each, or 1 mg. Add the initial 3 mg to the
+# cumulative imports before comparing with the sum of airborne, deposited
+# and exported mass.
 
 
 # %%
@@ -168,9 +174,18 @@ if __name__ == "__main__":
     run_example()
 
 # %% [markdown]
-# Release location changes the fate. The core group remains aloft,
-# the group near the surface deposits, and the downstream group exits
-# through the east face. Inflow continuously adds fine aerosol. Move the
+# To check the budget at two minutes, use the second row returned by
+# `report = run_example()`, where `report["time_s"][1]` is 120 s. Read
+# `np.asarray(report["budget_kg"][1]) * 1e6` in legend order to get mg.
+#
+# By then, about 162.384 mg has entered. The core group is still
+# aloft, so the airborne inventory is about 163.384 mg. The near-surface
+# group accounts for 1 mg on the ground and the downstream group for
+# 1 mg through the east face. These masses close the 165.384 mg budget.
+# The printed counts cover only the coarse particles, while the budget
+# includes both populations.
+#
+# The core group finishes the 20 minutes at about 4.56 km. Move the
 # downstream release toward the core to test whether it can remain airborne
 # over this interval. The prescribed circulation and aerosol transport
 # exclude ice microphysics and precipitation scavenging.

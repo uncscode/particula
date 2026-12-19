@@ -150,11 +150,17 @@ def run_example(source_dir=SOURCE_DIR):
 # %% [markdown]
 # ## Read the ascent and outflow
 #
-# The zero-hour line marks the source-defined start of ascent. Compare
-# the rise in altitude with the pressure drop and cooling. The dry-air
-# vapor mixing ratio also responds to phase changes and mixing represented
-# in the driving ICON simulation. This single path samples both inflow
-# and outflow and cannot establish the frequency of cloud types.
+# The parcel climbs fastest in the second hour of ascent. The dotted
+# line marks hour zero, ten hours into the record. To check the steep
+# part of the curve, inspect `report["height_km"][10:14]` after calling
+# `report = run_example()`. The altitudes at hours 0 through 3 are
+# 0.73, 3.91, 7.76 and 9.21 km. Between hours 1 and 2 the parcel rises
+# about 3.85 km, or 1.07 m/s on average. The hourly records cannot
+# resolve the peak speed within that interval.
+#
+# Over the same climb the pressure, temperature and vapor mixing ratio
+# all fall. The replay takes these changes from ICON. The vapor curve
+# alone cannot separate the effects of mixing and changes of phase.
 
 
 # %%

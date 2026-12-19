@@ -58,9 +58,16 @@ def simulate():
 # %% [markdown]
 # ## Locate the mass flux and time the ascent
 #
-# Use a common scale across the three shower sections. Compare the vertical
-# wind at the center of the marine cloud's rising branch with the W2 column.
-# The section color is mass flux, while the time series reports wind speed.
+# Look for the brightest point at 4.5 km east and 1.7 km above the base
+# in each shower panel. The peak stays there as the upward mass flux
+# increases eightfold and then falls to twice its starting value. All
+# three sections use the same color scale in kg m⁻² s⁻¹.
+#
+# The lower right panel compares two other wind fields in m/s. The column
+# reaches 2 m/s at five minutes. By the time the marine roll starts to
+# turn at ten minutes, the column is still. The marine curve samples a
+# fixed point 375 m east and 750 m up. A parcel circulating through the
+# roll would sample different speeds along its path.
 
 
 # %%
@@ -118,10 +125,12 @@ if __name__ == "__main__":
     run_example()
 
 # %% [markdown]
-# The prescribed shower core carries 1, 8 and 2 kg/m²/s at the three
-# times, with its crest at 1.7 km. The prescribed wind is uniform
-# in the northward direction. The W2 column peaks after five
-# minutes and ends as the marine case begins spinning up. Change the marine
-# peak parameter from 0.25 to 1 m/s to compare the workshop's strong case.
+# At 0, 25 and 40 minutes the peak mass flux is 1, 8 and 2 kg m⁻² s⁻¹.
+# The marine wind levels off at about 0.221 m/s after 20 minutes. The
+# nominal 0.25 m/s sets the strength of the circulation. Dividing the
+# vertical mass flux by the local air density gives the plotted speed.
+# Try `KidStratocumulus(peak_speed=1.0)` for the strong case. With the
+# same density profile, the speed at this point should quadruple.
+#
 # For the source equations, density conventions and staggered references, see
 # the [KiD-A case derivation](../../../../theory/dynamics/kid-cloud-forcing.md).
