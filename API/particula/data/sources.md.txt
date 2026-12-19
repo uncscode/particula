@@ -250,7 +250,7 @@ Re-exported from: `particula.data.sources.auth`
 
 A provider credential is missing, invalid or inaccessible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L15-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L17-L18)
 
 ## particula.data.sources.DownloadError
 
@@ -267,6 +267,422 @@ Re-exported from: `particula.data.sources._http`
 The provider request or file transfer failed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L23-L24)
+
+## particula.data.sources.EarthcareAsset
+
+*class* · *dataclass*
+
+```python
+class EarthcareAsset
+```
+
+Re-exported from: `particula.data.sources.earthcare`
+
+One original HDF5 product identified by its full ESA processing ID.
+
+**Attributes**
+
+- `product_id` (`str`) — ESA identifier including baseline, sensing and processing timestamps, orbit and frame.
+- `size_bytes` (`int | None`) — Advertised file length, if supplied.
+- `doi` (`str`) — ESA product DOI for citation.
+- `checksum` (`str | None`) — Optional STAC file checksum in hexadecimal multihash form.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L35-L79)
+
+### particula.data.sources.EarthcareAsset.checksum
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+checksum: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L50-L50)
+
+### particula.data.sources.EarthcareAsset.doi
+
+*attribute* · *instance attribute*
+
+```python
+doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L49-L49)
+
+### particula.data.sources.EarthcareAsset.product_id
+
+*attribute* · *instance attribute*
+
+```python
+product_id: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L47-L47)
+
+### particula.data.sources.EarthcareAsset.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L48-L48)
+
+### particula.data.sources.EarthcareAsset.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Return the provider's original HDF5 basename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L66-L68)
+
+### particula.data.sources.EarthcareAsset.url
+
+*property*
+
+```python
+url: str
+```
+
+Reconstruct the verified ESA data URL from the product ID.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L71-L79)
+
+### particula.data.sources.EarthcareAsset.__init__
+
+*method*
+
+```python
+def __init__(product_id: str, size_bytes: int | None, doi: str, checksum: str | None = None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L0-L0)
+
+### particula.data.sources.EarthcareAsset.__post_init__
+
+*method*
+
+```python
+def __post_init__() -> None
+```
+
+Reject unsafe filenames, invalid lengths and unsupported digests.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L52-L63)
+
+## particula.data.sources.EarthcarePair
+
+*class* · *dataclass*
+
+```python
+class EarthcarePair
+```
+
+Re-exported from: `particula.data.sources.earthcare`
+
+Two matched ATLID products and their shared observation metadata.
+
+**Attributes**
+
+- `extinction` (`EarthcareAsset`) — Extinction, backscatter and depolarization product.
+- `classification` (`EarthcareAsset`) — Target classification product.
+- `orbit` (`int`) — Absolute orbit number.
+- `frame` (`str`) — One orbital segment, A through H.
+- `baseline` (`str`) — Common two-letter ESA processing baseline.
+- `start` (`str`) — Frame sensing start in ISO UTC.
+- `end` (`str`) — Frame sensing end in ISO UTC.
+- `bbox` (`tuple[float, float, float, float]`) — Requested west, south, east and north bounds in degrees.
+- `terms` (`str`) — ESA terms for reuse of the two products.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L82-L137)
+
+### particula.data.sources.EarthcarePair.baseline
+
+*attribute* · *instance attribute*
+
+```python
+baseline: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L102-L102)
+
+### particula.data.sources.EarthcarePair.bbox
+
+*attribute* · *instance attribute*
+
+```python
+bbox: tuple[float, float, float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L105-L105)
+
+### particula.data.sources.EarthcarePair.classification
+
+*attribute* · *instance attribute*
+
+```python
+classification: EarthcareAsset
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L99-L99)
+
+### particula.data.sources.EarthcarePair.end
+
+*attribute* · *instance attribute*
+
+```python
+end: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L104-L104)
+
+### particula.data.sources.EarthcarePair.extinction
+
+*attribute* · *instance attribute*
+
+```python
+extinction: EarthcareAsset
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L98-L98)
+
+### particula.data.sources.EarthcarePair.frame
+
+*attribute* · *instance attribute*
+
+```python
+frame: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L101-L101)
+
+### particula.data.sources.EarthcarePair.orbit
+
+*attribute* · *instance attribute*
+
+```python
+orbit: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L100-L100)
+
+### particula.data.sources.EarthcarePair.start
+
+*attribute* · *instance attribute*
+
+```python
+start: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L103-L103)
+
+### particula.data.sources.EarthcarePair.terms
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+terms: str = _TERMS
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L106-L106)
+
+### particula.data.sources.EarthcarePair.__init__
+
+*method*
+
+```python
+def __init__(extinction: EarthcareAsset, classification: EarthcareAsset, orbit: int, frame: str, baseline: str, start: str, end: str, bbox: tuple[float, float, float, float], terms: str = _TERMS) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L0-L0)
+
+### particula.data.sources.EarthcarePair.__post_init__
+
+*method*
+
+```python
+def __post_init__() -> None
+```
+
+Check both product IDs against the selection, including replay.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L108-L126)
+
+### particula.data.sources.EarthcarePair.from_dict
+
+*method* · *classmethod*
+
+```python
+def from_dict(record: dict) -> EarthcarePair
+```
+
+Restore a saved search result without repeating the catalog query.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L128-L137)
+
+## particula.data.sources.EarthcareProfiles
+
+*class* · *dataclass*
+
+```python
+class EarthcareProfiles
+```
+
+Re-exported from: `particula.data.sources._earthcare_profiles`
+
+Selected ATLID profiles in original along-track and vertical order.
+
+**Attributes**
+
+- `pair` (`EarthcarePair`) — Original product IDs, processing baseline, coverage and region.
+- `resolution` (`str`) — Matched high, medium or low horizontal retrieval.
+- `indices` (`NDArray[np.intp]`) — Zero-based source profile indices inside the requested box.
+- `time` (`NDArray[np.float64]`) — Native profile timestamps, one per selected profile.
+- `time_units` (`str`) — Source time unit and epoch, as written by ESA.
+- `latitude` (`NDArray[np.float64]`) — Profile latitude in degrees north.
+- `longitude` (`NDArray[np.float64]`) — Profile longitude in degrees east.
+- `height` (`NDArray[np.float64]`) — Native heights in metres, shaped (profiles, levels).
+- `extinction` (`NDArray[np.float64]`) — Particle extinction at 355 nm in inverse metres, shaped like height. Negative target codes, missing values and joint Mie and Rayleigh attenuation yield NaN.
+- `classification` (`NDArray[np.float64]`) — Target codes on the same grid, including -3 (missing), -2 (surface), -1 (noise in both channels) and 0 (clear). Fill values are NaN.
+- `extinction_flags` (`dict[str, NDArray]`) — Original A-EBD quality and status fields by name.
+- `classification_flags` (`dict[str, NDArray]`) — Original A-TC quality and status fields by name. Both flag mappings retain the native axes after profile selection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L18-L53)
+
+### particula.data.sources.EarthcareProfiles.classification
+
+*attribute* · *instance attribute*
+
+```python
+classification: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L51-L51)
+
+### particula.data.sources.EarthcareProfiles.classification_flags
+
+*attribute* · *instance attribute*
+
+```python
+classification_flags: dict[str, NDArray]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L53-L53)
+
+### particula.data.sources.EarthcareProfiles.extinction
+
+*attribute* · *instance attribute*
+
+```python
+extinction: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L50-L50)
+
+### particula.data.sources.EarthcareProfiles.extinction_flags
+
+*attribute* · *instance attribute*
+
+```python
+extinction_flags: dict[str, NDArray]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L52-L52)
+
+### particula.data.sources.EarthcareProfiles.height
+
+*attribute* · *instance attribute*
+
+```python
+height: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L49-L49)
+
+### particula.data.sources.EarthcareProfiles.indices
+
+*attribute* · *instance attribute*
+
+```python
+indices: NDArray[np.intp]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L44-L44)
+
+### particula.data.sources.EarthcareProfiles.latitude
+
+*attribute* · *instance attribute*
+
+```python
+latitude: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L47-L47)
+
+### particula.data.sources.EarthcareProfiles.longitude
+
+*attribute* · *instance attribute*
+
+```python
+longitude: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L48-L48)
+
+### particula.data.sources.EarthcareProfiles.pair
+
+*attribute* · *instance attribute*
+
+```python
+pair: EarthcarePair
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L42-L42)
+
+### particula.data.sources.EarthcareProfiles.resolution
+
+*attribute* · *instance attribute*
+
+```python
+resolution: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L43-L43)
+
+### particula.data.sources.EarthcareProfiles.time
+
+*attribute* · *instance attribute*
+
+```python
+time: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L45-L45)
+
+### particula.data.sources.EarthcareProfiles.time_units
+
+*attribute* · *instance attribute*
+
+```python
+time_units: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L46-L46)
+
+### particula.data.sources.EarthcareProfiles.__init__
+
+*method*
+
+```python
+def __init__(pair: EarthcarePair, resolution: str, indices: NDArray[np.intp], time: NDArray[np.float64], time_units: str, latitude: NDArray[np.float64], longitude: NDArray[np.float64], height: NDArray[np.float64], extinction: NDArray[np.float64], classification: NDArray[np.float64], extinction_flags: dict[str, NDArray], classification_flags: dict[str, NDArray]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L0-L0)
 
 ## particula.data.sources.EarthdataFile
 
@@ -1726,7 +2142,7 @@ Re-exported from: `particula.data.sources.auth`
 
 Return the credential source without contacting the provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L107-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L113-L117)
 
 ## particula.data.sources.download_aeronet
 
@@ -1817,6 +2233,37 @@ Retrieve missing originals from the public E3SM input archive.
 - `DownloadError` — A transfer failed or did not match its byte or hash pin.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L52-L96)
+
+## particula.data.sources.download_earthcare
+
+*function*
+
+```python
+def download_earthcare(pair: EarthcarePair, directory: str | Path) -> tuple[Path, Path]
+```
+
+Re-exported from: `particula.data.sources.earthcare`
+
+Retrieve the two ESA originals with an EO Sign In MAAP access token.
+
+**Parameters**
+
+- `pair` (`EarthcarePair`) — Selected catalog pair, optionally restored from saved JSON.
+- `directory` (`str | Path`) — Destination for original filenames and SHA-256 receipts.
+
+**Returns**
+
+- (`Path`) — Extinction and classification paths, in that order. Each verified
+- (`Path`) — original has its own receipt, even if the second transfer fails.
+- (`tuple[Path, Path]`) — One access token covers both transfers. Retry the pair if it expires.
+
+**Raises**
+
+- `ValueError` — The optional HDF5 reader is missing.
+- `CredentialError` — Missing MAAP access token.
+- `DownloadError` — Archive access, content, size or digest check failed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L287-L343)
 
 ## particula.data.sources.download_earthdata
 
@@ -2090,14 +2537,19 @@ Read the packaged CASS and SPA fixture manifest offline.
 *function*
 
 ```python
-def login(provider: str, *, token: str | None = None, username: str | None = None) -> None
+def login(provider: str, *, token: str | None = None, username: str | None = None, offline: bool = False) -> None
 ```
 
 Re-exported from: `particula.data.sources.auth`
 
-Save or replace one provider's token, prompting for omitted fields.
+Save a provider token in the OS credential store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L114-L143)
+Set ``offline=True`` for an EarthCARE MAAP offline token. Particula
+checks it with ESA before replacing the saved credential and exchanges
+it for a fresh access token at download time. Other logins store access
+tokens directly.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L120-L171)
 
 ## particula.data.sources.logout
 
@@ -2111,7 +2563,7 @@ Re-exported from: `particula.data.sources.auth`
 
 Remove this provider's saved credential from the current OS account.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L146-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L174-L183)
 
 ## particula.data.sources.preview_hrrr
 
@@ -2249,6 +2701,40 @@ arm_environment_from_fields for arrays decoded by other file readers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L81-L124)
 
+## particula.data.sources.read_earthcare_profiles
+
+*function*
+
+```python
+def read_earthcare_profiles(pair: EarthcarePair, directory: str | Path, *, resolution: str = 'high', filenames: tuple[str, str] | None = None) -> EarthcareProfiles
+```
+
+Re-exported from: `particula.data.sources._earthcare_profiles`
+
+Check alignment across both full frames before selecting profiles.
+
+**Parameters**
+
+- `pair` (`EarthcarePair`) — Matched A-EBD and A-TC assets with geographic search bounds.
+- `directory` (`str | Path`) — Directory containing both original HDF5 files. Each fixed header must identify the selected ESA product.
+- `resolution` (`str`) (default: `'high'`) — Use the same high, medium or low product in both files.
+- `filenames` (`tuple[str, str] | None`) (default: `None`) — Local A-EBD and A-TC basenames, in that order, for files from another archive such as JAXA G-Portal. Explicit names also require matching catalog sizes when available. Defaults to ESA names.
+
+**Returns**
+
+- (`EarthcareProfiles`) — Paired profiles whose centers fall within the closed box. The first
+- (`EarthcareProfiles`) — dimension is zero when the catalog footprint contains no such center.
+- (`EarthcareProfiles`) — Quality flags are retained for analysis-specific screening.
+
+**Raises**
+
+- `ValueError` — Missing reader, unsupported resolution, absent science
+fields, invalid basenames, inconsistent product identity or size,
+or mismatched coordinates, units or grids.
+- `OSError` — A file is missing or unreadable.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_earthcare_profiles.py#L165-L227)
+
 ## particula.data.sources.read_ebas_spectrum
 
 *function*
@@ -2290,6 +2776,37 @@ Re-exported from: `particula.data.sources._usgs_collection`
 Save a versioned preview and its original west/south/east/north box.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L66-L72)
+
+## particula.data.sources.search_earthcare
+
+*function*
+
+```python
+def search_earthcare(start: str | datetime, end: str | datetime, *, bbox: Sequence[float]) -> list[EarthcarePair]
+```
+
+Re-exported from: `particula.data.sources.earthcare`
+
+Discover validated ATLID pairs intersecting a region and time interval.
+
+**Parameters**
+
+- `start` (`str | datetime`) — Inclusive timezone-aware instant or ISO timestamp.
+- `end` (`str | datetime`) — Exclusive timezone-aware instant or ISO timestamp.
+- `bbox` (`Sequence[float]`) — West, south, east, north in degrees. Split at the dateline.
+
+**Returns**
+
+- (`list[EarthcarePair]`) — Complete pairs ordered by sensing time, orbit, frame and baseline.
+- (`list[EarthcarePair]`) — A single product or a baseline mismatch cannot form a pair. Catalog
+- (`list[EarthcarePair]`) — footprints select frames. The reader filters individual profiles.
+
+**Raises**
+
+- `ValueError` — Invalid interval, bounds or inconsistent product metadata.
+- `DownloadError` — Incomplete response or ambiguous processing revisions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthcare.py#L175-L256)
 
 ## particula.data.sources.search_earthdata
 
@@ -2480,8 +2997,10 @@ Rehash the complete cache against the packaged manifest offline.
 **Modules**
 
 - `particula.data.sources.__main__`
+- `particula.data.sources._earthcare_profiles`
 - `particula.data.sources._ebas_spectrum`
 - `particula.data.sources._http`
+- `particula.data.sources._maap`
 - `particula.data.sources._s3`
 - `particula.data.sources._usgs_collection`
 - `particula.data.sources._usgs_transfer`
@@ -2489,6 +3008,7 @@ Rehash the complete cache against the packaged manifest offline.
 - `particula.data.sources.arm_met`
 - `particula.data.sources.auth`
 - `particula.data.sources.e3sm`
+- `particula.data.sources.earthcare`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
 - `particula.data.sources.ebas`

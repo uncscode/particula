@@ -11,10 +11,10 @@ Store archive tokens in the OS credential store or read job secrets.
 *attribute* · *module attribute*
 
 ```python
-PROVIDERS = ('arm', 'earthdata', 'copernicus')
+PROVIDERS = ('arm', 'earthdata', 'copernicus', 'earthcare')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L13-L13)
 
 ## particula.data.sources.auth._SERVICE
 
@@ -24,7 +24,7 @@ PROVIDERS = ('arm', 'earthdata', 'copernicus')
 _SERVICE = 'particula.data.sources'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L12-L12)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L14-L14)
 
 ## particula.data.sources.auth.CredentialError
 
@@ -38,7 +38,7 @@ Bases: `RuntimeError`
 
 A provider credential is missing, invalid or inaccessible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L15-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L17-L18)
 
 ## particula.data.sources.auth._Credential
 
@@ -48,7 +48,7 @@ A provider credential is missing, invalid or inaccessible.
 class _Credential
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L19-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L21-L24)
 
 ### particula.data.sources.auth._Credential.token
 
@@ -58,7 +58,7 @@ class _Credential
 token: str = field(repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L23-L23)
 
 ### particula.data.sources.auth._Credential.username
 
@@ -68,7 +68,7 @@ token: str = field(repr=False)
 username: str = field(default='', repr=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L24-L24)
 
 ### particula.data.sources.auth._Credential.__init__
 
@@ -88,7 +88,7 @@ def __init__(token: str, username: str = '') -> None
 def _credential(provider: str) -> _Credential
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L91-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L93-L110)
 
 ## particula.data.sources.auth._env_name
 
@@ -98,7 +98,7 @@ def _credential(provider: str) -> _Credential
 def _env_name(provider: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L25-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L27-L30)
 
 ## particula.data.sources.auth._from_env
 
@@ -108,7 +108,7 @@ def _env_name(provider: str) -> str
 def _from_env(provider: str) -> _Credential | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L79-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L81-L90)
 
 ## particula.data.sources.auth._stored
 
@@ -118,7 +118,7 @@ def _from_env(provider: str) -> _Credential | None
 def _stored(provider: str) -> str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L68-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L70-L78)
 
 ## particula.data.sources.auth._validated
 
@@ -128,7 +128,7 @@ def _stored(provider: str) -> str | None
 def _validated(provider: str, token: str, username: str) -> _Credential
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L31-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L33-L47)
 
 ## particula.data.sources.auth._vault
 
@@ -138,7 +138,7 @@ def _validated(provider: str, token: str, username: str) -> _Credential
 def _vault()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L48-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L50-L67)
 
 ## particula.data.sources.auth.credential_status
 
@@ -150,19 +150,24 @@ def credential_status(provider: str) -> str
 
 Return the credential source without contacting the provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L107-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L113-L117)
 
 ## particula.data.sources.auth.login
 
 *function*
 
 ```python
-def login(provider: str, *, token: str | None = None, username: str | None = None) -> None
+def login(provider: str, *, token: str | None = None, username: str | None = None, offline: bool = False) -> None
 ```
 
-Save or replace one provider's token, prompting for omitted fields.
+Save a provider token in the OS credential store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L114-L143)
+Set ``offline=True`` for an EarthCARE MAAP offline token. Particula
+checks it with ESA before replacing the saved credential and exchanges
+it for a fresh access token at download time. Other logins store access
+tokens directly.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L120-L171)
 
 ## particula.data.sources.auth.logout
 
@@ -174,4 +179,4 @@ def logout(provider: str) -> None
 
 Remove this provider's saved credential from the current OS account.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L146-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L174-L183)

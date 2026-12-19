@@ -14,7 +14,7 @@ Manage archive credentials and download science files.
 def _aeronet(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L249-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L275-L293)
 
 ## particula.data.sources.__main__._e3sm
 
@@ -24,7 +24,17 @@ def _aeronet(args)
 def _e3sm(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L270-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L296-L306)
+
+## particula.data.sources.__main__._earthcare
+
+*function*
+
+```python
+def _earthcare(args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L338-L353)
 
 ## particula.data.sources.__main__._ebas
 
@@ -34,7 +44,7 @@ def _e3sm(args)
 def _ebas(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L312-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L356-L382)
 
 ## particula.data.sources.__main__._hrrr
 
@@ -44,7 +54,7 @@ def _ebas(args)
 def _hrrr(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L341-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L385-L406)
 
 ## particula.data.sources.__main__._manage_credential
 
@@ -54,7 +64,7 @@ def _hrrr(args)
 def _manage_credential(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L225-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L251-L260)
 
 ## particula.data.sources.__main__._nexrad
 
@@ -64,7 +74,7 @@ def _manage_credential(args: argparse.Namespace) -> None
 def _nexrad(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L365-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L409-L424)
 
 ## particula.data.sources.__main__._pangaea
 
@@ -74,7 +84,7 @@ def _nexrad(args)
 def _pangaea(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L283-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L309-L321)
 
 ## particula.data.sources.__main__._parser
 
@@ -84,7 +94,7 @@ def _pangaea(args)
 def _parser() -> argparse.ArgumentParser
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L241)
 
 ## particula.data.sources.__main__._print_search
 
@@ -94,7 +104,7 @@ def _parser() -> argparse.ArgumentParser
 def _print_search(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L237-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L263-L272)
 
 ## particula.data.sources.__main__._run
 
@@ -104,7 +114,7 @@ def _print_search(args: argparse.Namespace) -> None
 def _run(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L434-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L478-L501)
 
 ## particula.data.sources.__main__._submit
 
@@ -114,7 +124,7 @@ def _run(args: argparse.Namespace) -> None
 def _submit(collection: str, path: Path) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L218-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L244-L248)
 
 ## particula.data.sources.__main__._usgs
 
@@ -124,7 +134,7 @@ def _submit(collection: str, path: Path) -> str
 def _usgs(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L401-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L445-L475)
 
 ## particula.data.sources.__main__._worldcover
 
@@ -134,7 +144,7 @@ def _usgs(args)
 def _worldcover(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L383-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L427-L442)
 
 ## particula.data.sources.__main__._zenodo
 
@@ -144,7 +154,7 @@ def _worldcover(args)
 def _zenodo(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L298-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L324-L335)
 
 ## particula.data.sources.__main__.main
 
@@ -156,4 +166,4 @@ def main(argv: list[str] | None = None) -> None
 
 Run the Particula data-source CLI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L460-L473)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L504-L517)

@@ -11,10 +11,10 @@ Read-only environment diagnostics for the Particula command line.
 *attribute* · *module attribute*
 
 ```python
-_OPTIONAL = {'plot': ('matplotlib', 'matplotlib', 'particula[plot]'), 'units': ('pint', 'pint', 'particula[data]'), 'tables': ('polars', 'polars', 'particula[data]'), 'aiomfac': ('particula_aiomfac', 'particula-aiomfac', 'particula[aiomfac]'), 'thermo': ('thermo', 'thermo', 'particula[thermo]'), 'ebas': ('netCDF4', 'netCDF4', 'particula[ebas]'), 'hrrr': ('eccodes', 'eccodes', 'particula[hrrr]'), 'terrain': ('rasterio', 'rasterio', 'particula[terrain]'), 'auth': ('keyring', 'keyring', 'particula[auth]'), 'warp': ('warp', 'warp-lang', 'particula[gpu]')}
+_OPTIONAL = {'plot': ('matplotlib', 'matplotlib', 'particula[plot]'), 'units': ('pint', 'pint', 'particula[data]'), 'tables': ('polars', 'polars', 'particula[data]'), 'aiomfac': ('particula_aiomfac', 'particula-aiomfac', 'particula[aiomfac]'), 'thermo': ('thermo', 'thermo', 'particula[thermo]'), 'earthcare': ('h5py', 'h5py', 'particula[earthcare]'), 'ebas': ('netCDF4', 'netCDF4', 'particula[ebas]'), 'hrrr': ('eccodes', 'eccodes', 'particula[hrrr]'), 'terrain': ('rasterio', 'rasterio', 'particula[terrain]'), 'auth': ('keyring', 'keyring', 'particula[auth]'), 'warp': ('warp', 'warp-lang', 'particula[gpu]')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L14-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L14-L26)
 
 ## particula._doctor._check
 
@@ -24,7 +24,7 @@ _OPTIONAL = {'plot': ('matplotlib', 'matplotlib', 'particula[plot]'), 'units': (
 def _check(module, distribution, install)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L35-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L36-L60)
 
 ## particula._doctor._version
 
@@ -34,7 +34,7 @@ def _check(module, distribution, install)
 def _version(distribution)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L28-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L29-L33)
 
 ## particula._doctor.report
 
@@ -46,7 +46,7 @@ def report()
 
 Inspect imports without initializing a GPU or installing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L62-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L63-L83)
 
 ## particula._doctor.run
 
@@ -58,4 +58,4 @@ def run(as_json)
 
 Return 1 for broken imports or inconsistent versions, 0 otherwise.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L85-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L86-L105)
