@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import math
+from collections import Counter
 from itertools import product
 from pathlib import Path
 
@@ -74,6 +75,45 @@ def test_all_contrasts_and_precision():
     assert max(used[False]) == 0.6763932775350984
 
 
+def test_bias_across_fields():
+    """Count intervals excluding zero and check the reported directions."""
+    rows = [r for r in _read("metrics.csv") if int(r["w"])]
+    offsets = [
+        r
+        for r in rows
+        if abs(float(r["signed_error"])) > float(r["simultaneous_halfwidth"])
+    ]
+    assert len(offsets) == 231
+    assert Counter(r["seconds"] for r in offsets) == {"20": 118, "40": 113}
+    assert len({r["field"] for r in offsets}) == 26
+    for field, sign in (
+        ("number", -1),
+        ("area_m2", -1),
+        ("count_11.5", -1),
+        ("mixed", 1),
+        ("overflow", 1),
+    ):
+        errors = [
+            float(r["signed_error"]) for r in offsets if r["field"] == field
+        ]
+        assert errors and all(sign * error > 0 for error in errors)
+    changes = [r for r in rows if float(r["limit"]) == 0.10]
+    peak = max(changes, key=lambda r: abs(float(r["signed_error"])))
+    assert (peak["field"], peak["seconds"], peak["w"], peak["passes"]) == (
+        "mix_gain",
+        "20",
+        "4",
+        "32",
+    )
+    report = " ".join((HERE / "results.md").read_text().split())
+    assert "231 excluded zero across 26 of the 30 fields" in report
+    assert "118 such intervals at 20 s and 113 at 40 s" in report
+    assert (
+        f"largest relative offset was {float(peak['signed_error']):+.2%}"
+        in report
+    )
+
+
 def test_reported_count_bias():
     """Tie the displayed percent intervals and member offsets to the data."""
     counts = {
@@ -122,11 +162,18 @@ def test_diagnostic_boundaries():
     assert max(int(r["batch_bytes"]) for r in rows) == 78560680
 
 
-def test_wrong_input_stops_before_publication(tmp_path):
+@pytest.mark.parametrize("invalid", ["direct", "cuda"])
+def test_wrong_input_stops_before_publication(tmp_path, monkeypatch, invalid):
     """A different journal cannot be relabelled as the measured cohort."""
-    (tmp_path / "direct").mkdir()
-    (tmp_path / "direct/rows.jsonl").write_text("{}\n")
+    for stage in ("direct", "cuda"):
+        (tmp_path / stage).mkdir()
+        (tmp_path / stage / "rows.jsonl").write_bytes(b"{}\n")
+    if invalid == "cuda":
+        monkeypatch.setattr(
+            dry_results, "DIRECT", hashlib.sha256(b"{}\n").hexdigest()
+        )
     output = tmp_path / "out"
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    with pytest.raises(ValueError, match="SHA-256 mismatch") as failure:
         dry_results.regenerate(tmp_path, output)
+    assert str(tmp_path / invalid / "rows.jsonl") in str(failure.value)
     assert not output.exists()

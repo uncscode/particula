@@ -1,9 +1,23 @@
 # Dry Brownian means in the optimized eight-box batch
 
-**All 360 intervals fit their limits, yet every setting underpredicted
-population at 40 s.** The mean shortfall was 11.99 to 23.35 members per
-box. All six simultaneous intervals excluded zero at 40 s. At 20 s the
-weight-four, 64-pass interval included zero.
+**All 360 simultaneous intervals fit their limits, but 231 excluded
+zero across 26 of the 30 fields.** There were 118 such intervals at
+20 s and 113 at 40 s. The fields share trajectories and a common
+reference, so these counts describe the spread of the bias across
+related measurements.
+
+The pattern is consistent with faster coagulation in the resident run.
+Where intervals excluded zero, particle number, surface area and the
+fraction of particles with radius ≤ 11.5 nm were lower, while mixed and
+overflow fractions were higher. Among the four changes from the initial
+state, the largest relative offset was +3.09% for the gain in mixed
+fraction at 20 s (weight four, 32 passes), within the ±10% limit.
+
+## Particle number
+
+All six count intervals lay below zero at 40 s. The mean shortfall
+was 11.99 to 23.35 members per box. At 20 s five count intervals lay
+below zero. Only the weight-four, 64-pass count interval included zero.
 
 The continuous-time individual reference averaged 6,555.749 members at
 20 s and 5,459.919 at 40 s. The table gives resident minus reference as
@@ -42,7 +56,8 @@ used the previously selected sizes, with no new pilot or 16-pass arm.
 field. The first 60 rows (`w=0, passes=0`) describe the shared reference
 of 1,024 paths. Each of the six resident settings has 256 paths.
 `mean` and `se` are the cohort mean and its sample standard error in the
-field's units. Counts are members, area is in m², the sum of squared
+field's units. `number` counts physical members per box, while `count_*`
+gives cumulative number fractions. Area is in m², the sum of squared
 material volumes in m⁶ and fractions are dimensionless. See the
 [field definitions](../sd-g2/observables.py) for inclusive radii in nm,
 composition, bins and overflow. Four lower B mass CDFs were exactly zero
@@ -114,16 +129,19 @@ active and empty slots, exact number debit and both monomer inventories.
 Maximum relative species mass and material volume drift was zero at
 fp64 resolution against a 2 × 10⁻¹² limit. Snapshot charge is zero by
 construction. The final PCG64 core matched the raw-word cursor. These
-checks cannot verify every ticket or cached half-word. Device guards
-remained active. The record lacks independent per-pass probabilities,
-admission bounds, unequal-weight event counts, omitted same-slot intensity
-and within-segment minima.
+checks cannot verify every ticket or cached half-word. The device guards
+were enabled and none stopped a path. The record lacks independent
+per-pass probabilities, admission bounds, unequal-weight event counts,
+omitted same-slot intensity and within-segment minima.
 
 ## Offline regeneration
 
-Use a clean checkout containing this report, Python 3.12.12, NumPy 2.3.4
-and pytest. Run from the repository root with one numerical thread.
-Neither check launches trajectories or requires CUDA.
+The repository includes the aggregate tables. The original archive
+and raw journals are stored separately and are not distributed with it.
+Use a clean Git checkout containing this report, Python 3.12.12, NumPy
+2.3.4 and pytest. Run the following blocks in order from the repository
+root with one numerical thread. Neither check launches trajectories or
+requires CUDA.
 
 **Without journals**, verify the frozen study and run the aggregate
 checks. They recompute all signed contrasts, delta widths given the
@@ -160,11 +178,15 @@ PY
 sha256sum .artifacts/dry-audit.csv
 ```
 
-**With the original archive**, set `ARCHIVE` to its root. First verify
+**With the original archive**, set `ARCHIVE` to its root. Verify
 the manifest and every listed file, including the [pinned journals and
-score](collection.md#verify-a-replay-against-the-original-record). Confirm
-the Git objects below against [the input pins](dry_collect.py) for the
-package, G2 tree, G6 wrapper and later scorer in that order.
+score](collection.md#verify-a-replay-against-the-original-record).
+The two Git checks below pin the G2 study and offline scorer. If either
+fails, use a clean revision containing this report and the matching
+objects before claiming exact regeneration. Changes to the package or
+G6 wrapper alone do not affect offline scoring. The [physical replay
+protocol](collection.md#run-from-the-checkout-root) requires all four
+[input pins](dry_collect.py) to match.
 
 ```bash
 (
@@ -172,7 +194,8 @@ package, G2 tree, G6 wrapper and later scorer in that order.
   echo 'c8a74f7c950d5e6872de2a60b5f9b3254830702fbe96efb7f86a362b50459fd0  SHA256SUMS' | sha256sum -c -
   sha256sum --strict -c SHA256SUMS
 )
-git rev-parse HEAD:particula HEAD:studies/sd-g2 HEAD:studies/sd-g6/time_paths.py HEAD:studies/sd-resident/dry_score.py
+test "$(git rev-parse HEAD:studies/sd-g2)" = 809f38a24d44263195d5fc6bda9e61bff7a2b7d2
+test "$(git rev-parse HEAD:studies/sd-resident/dry_score.py)" = ea6be0a51cd1a291130be504e5d36070fe4efa23
 ```
 
 Use a new output directory. The [regenerator](dry_results.py) needs
