@@ -27,6 +27,7 @@ from particula.particles import (
     SurfaceStrategyVolume,
     create_resolved_particle_data,
 )
+from particula.util.constants import GAS_CONSTANT
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +35,7 @@ def forbid_facades(forbid_legacy_facades):
     """Run all scientific cases without compatibility construction."""
 
 
-def _physics():
+def _physics(saturation_pressure: float = 101325.0):
     """Return explicit process-owned physics matching the original fixtures."""
     return dict(
         activity_strategy=ActivityIdealMass(),
@@ -43,7 +44,10 @@ def _physics():
         ),
         vapor_pressure_strategy=VaporPressureFactory().get_strategy(
             "constant",
-            {"vapor_pressure": 101325.0, "vapor_pressure_units": "Pa"},
+            {
+                "vapor_pressure": saturation_pressure,
+                "vapor_pressure_units": "Pa",
+            },
         ),
         species_map=CondensationSpeciesMap(("water",), ((0, 0),)),
     )
@@ -327,9 +331,14 @@ class TestKelvinEffectConservation:
     ABSOLUTE_MASS_CHANGE_THRESHOLD = 1e-15
 
     @staticmethod
-    def _strategy(theta_mode: str = "half", num_batches: int = 3):
+    def _strategy(
+        theta_mode: str = "half",
+        num_batches: int = 3,
+        *,
+        saturation_pressure: float = 101325.0,
+    ):
         return CondensationIsothermalStaggered(
-            **_physics(),
+            **_physics(saturation_pressure),
             molar_mass=0.018,
             theta_mode=theta_mode,
             num_batches=num_batches,
@@ -445,10 +454,21 @@ class TestKelvinEffectConservation:
         particles, gas = small_particles
         particles.volume[:] = 0.25
         particles.population[:] = [1e15, 2e14, 5e14]
-        gas.concentration[:] = 1.0
+        # Approximate planar water saturation at 298 K. The Kelvin
+        # pressures straddle the imposed vapor pressure at 5 and 7 nm.
+        saturation, ambient = 3140.0, 4500.0
+        diameter = np.array([5.0, 7.0, 9.0]) * 1e-9
+        equilibrium = saturation * np.exp(
+            4 * 0.072 * 0.018 / (1000 * GAS_CONSTANT * 298.0 * diameter)
+        )
+        assert equilibrium[0] > ambient > equilibrium[1] > equilibrium[2]
+        vapor = ambient * 0.018 / (GAS_CONSTANT * 298.0)
+        gas.concentration[:] = vapor
         counts = particles.population[0].copy()
         initial = particles.masses[0, :, 0].copy()
-        strategy = self._strategy(theta_mode="batch", num_batches=3)
+        strategy = self._strategy(
+            theta_mode="batch", saturation_pressure=saturation
+        )
         strategy.step(particles, gas, 298.0, 101325.0, time_step=0.0005)
 
         # The smallest droplets evaporate completely. Use their original
@@ -457,7 +477,7 @@ class TestKelvinEffectConservation:
         assert change[0] < 0 and np.all(change[1:] > 0)
         np.testing.assert_array_equal(particles.population[0], [0, *counts[1:]])
         np.testing.assert_allclose(
-            (1.0 - gas.concentration[0, 0]) * 0.25,
+            (vapor - gas.concentration[0, 0]) * 0.25,
             change.sum(),
             rtol=1e-12,
             atol=0,

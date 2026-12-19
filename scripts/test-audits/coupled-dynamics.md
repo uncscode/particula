@@ -571,7 +571,7 @@ TestMassConservation::test_mass_conservation_large_timestep[100.0-batch]
 TestMassConservation::test_mass_conservation_large_timestep[100.0-half]
 ```
 
-Keep Kelvin stress cases for small diameters across gas loadings. Sign checks distinguish simultaneous growth and shrinkage. A total alone can round away the smallest changes.
+Keep the original synthetic Kelvin stress cases for small diameters across gas loadings. Their imposed planar pressure is a numerical fixture. The 1 kg/m³ loading exceeds the vapor concentration permitted by the total pressure at 298 K. Sign checks distinguish simultaneous growth and shrinkage. A total alone can round away the smallest changes.
 
 ```text
 TestKelvinEffectConservation::test_kelvin_small_particles_evaporation
@@ -581,7 +581,7 @@ TestKelvinEffectConservation::test_kelvin_mixed_supersaturation_subsaturation
 TestKelvinEffectConservation::test_kelvin_baseline_loading_mass_change
 ```
 
-Strengthen the mixed Kelvin case with enough represented particles to resolve gas depletion. The original counts include the retired slot in the mass budget.
+Strengthen the mixed Kelvin case with enough represented particles to resolve gas depletion. At 298 K the imposed 4.5 kPa lies between the Kelvin pressures for the 5 and 7 nm droplets. The original counts include the retired slot in the mass budget.
 
 ```text
 TestKelvinEffectConservation::test_kelvin_mixed_transfer_closes_resolved_budget

@@ -10,7 +10,7 @@ historical particle-only comparisons below predate gas coupling.
 The study covers the direct kernel at fixed temperature without adaptive
 stepping. Warp CPU is the baseline. Local CUDA runs provide additional
 evidence for the cases identified below. These results do not establish
-general CPU parity or qualify strategy or `Runnable` integration.
+general agreement with native CPU strategies or qualify `Runnable` integration.
 
 ## Choose a comparison for a discrepant endpoint
 
@@ -142,8 +142,9 @@ scratch reuse, vapor-pressure refresh and repeatability.
 | `droplet_like` | direct Warp `(n_boxes,)` arrays | `400.0` | `1.0` | `stable` | Historical particle-only baseline. |
 
 The historical maximum fractional mass change was `1.0` in each row,
-exactly the inclusive threshold used to label a row stable. Separate
-classifier tests cover larger changes, growth from zero and non-finite
+exactly the inclusive threshold used to label a row stable. The direct
+`condensation_test.py` wrapper still collects three tests of the historical
+particle-only classifier for larger changes, growth from zero and non-finite
 values. The threshold gives no general timestep or accuracy guarantee.
 
 ## Candidate Evaluation Evidence
@@ -176,7 +177,7 @@ thresholds. They are distinct from current production-hook evidence:
 
 | Evidence | Wrapper | Scope |
 | --- | --- | --- |
-| Independent parity | `particula/gpu/kernels/tests/condensation_test.py` | Independent NumPy-oracle parity for final particle mass and gas concentration, including one/multi-box and multi-species fixtures. |
+| Cross-backend parity | `particula/gpu/kernels/tests/condensation_test.py` | The NumPy calculation for particle mass and gas concentration shares some CPU transport helpers. It covers single and multiple boxes and species. |
 | Conservation | `particula/gpu/kernels/tests/condensation_test.py` | Separate strict concentration-weighted particle-plus-gas conservation at `rtol=1e-12`, plus mutation and output-buffer contracts. |
 | Capture limitation | `particula/gpu/kernels/tests/condensation_graph_capture_test.py` | CPU capture is capability-skipped; on CUDA, only the public-step host-validation readback during capture is strict-xfailed. Setup and normal calls remain ordinary assertions. This is a limitation, not support. |
 | Interior autodiff | `particula/gpu/kernels/tests/condensation_autodiff_test.py` | Raw-rate-only, one-box fp64 interior Tape derivative evidence; inventory finalization clamps and inventory limits remain outside the derivative claim. |
@@ -184,7 +185,9 @@ thresholds. They are distinct from current production-hook evidence:
 For a separate check of reduction order, run
 `test_unequal_box_volumes_preserve_heat_and_vapor` in
 `condensation_parallel_test.py`. It compares serial and chunked sums with
-a scalar four-step calculation on Warp CPU and available CUDA devices.
+the scalar four-step calculation in `condensation_native_test._oracle`,
+which evaluates the transport equations independently. The comparison
+runs on Warp CPU and available CUDA devices.
 The two volumes are 0.25 and 4 m³. The test compares remaining vapor and
 signed energy separately for reference, optimized and mixed-precision
 transport. Its mixed-precision tolerances apply to this fixture only.
