@@ -705,10 +705,10 @@ the full 120 s. That changes when they see the growing particles.
   divide-by-zero.
 - **Δp sanitization**: Non-finite partial-pressure deltas are zeroed before
   computing dm/dt.
-- The standalone `get_mass_transfer` helper takes gas mass concentration
-  (kg/m³) and returns signed particle gains per bin (kg/m³). It limits
-  evaporation first by species inventory and then by bin inventory.
-  Each species can condense only its initial gas plus the actual release.
+- **Inventory limits** in the standalone `get_mass_transfer` helper apply
+  first to each species' total evaporation and then to each bin's release.
+  Uptake can use only the initial gas plus the actual release of that species.
+  Gas inputs and signed particle gains per bin are both in kg/m³.
 - **Gas updates optional**: `update_gases=False` leaves gas concentrations
   unchanged.
 
