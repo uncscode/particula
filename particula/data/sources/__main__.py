@@ -12,11 +12,17 @@ from particula.data.sources.auth import PROVIDERS
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="particula-data", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    login = commands.add_parser(
+        "login",
+        help="save or replace a provider token in the system credential store",
+    )
+    login.add_argument("provider", choices=PROVIDERS)
+    login.add_argument(
+        "--offline",
+        action="store_true",
+        help="save a 90-day ESA MAAP offline token for EarthCARE",
+    )
     for name, help_text in (
-        (
-            "login",
-            "save or replace a provider token in the system credential store",
-        ),
         ("status", "show where credentials will be read"),
         ("logout", "remove a token from the system credential store"),
     ):
@@ -245,7 +251,7 @@ def _submit(collection: str, path: Path) -> str:
 def _manage_credential(args: argparse.Namespace) -> None:
     match args.command:
         case "login":
-            sources.login(args.provider)
+            sources.login(args.provider, offline=args.offline)
             print(f"Saved {args.provider} credential.")
         case "status":
             print(sources.credential_status(args.provider))
