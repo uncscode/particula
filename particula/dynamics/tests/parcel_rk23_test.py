@@ -214,6 +214,41 @@ def test_reference_and_fixed_controls(parcel):
         run_parcel(parcel, **options, adaptive=True)
 
 
+def test_cpu_trial_commands_match_direct_launches(parcel, monkeypatch):
+    """Rotating slopes and changing dt must reproduce direct Warp launches."""
+    from particula.gpu.kernels import parcel_rk23
+
+    options = dict(
+        updraft=1.0,
+        timestep=1.0,
+        steps=4,
+        device="warp:cpu",
+        gradient=True,
+        adaptive=ParcelRK23(rtol=1e-5),
+    )
+    cached = run_parcel(parcel, **options)
+    monkeypatch.setattr(
+        parcel_rk23._RK23Stepper, "launch", parcel_rk23._ParcelStepper.launch
+    )
+    direct = run_parcel(parcel, **options)
+    assert direct.statistics.rejected_steps > 0
+    assert direct.statistics == cached.statistics
+    assert direct.updraft_gradient == cached.updraft_gradient
+    for name in (
+        "height",
+        "pressure",
+        "temperature",
+        "volume",
+        "vapor",
+        "liquid",
+        "wet_radius",
+        "supersaturation",
+    ):
+        np.testing.assert_array_equal(
+            getattr(cached, name), getattr(direct, name)
+        )
+
+
 def test_batched_trials_keep_the_serial_mesh(parcel, device, monkeypatch):
     """Discard speculative states and adjoints after each controller change."""
     from particula.gpu.kernels import parcel_rk23
