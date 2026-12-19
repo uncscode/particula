@@ -38,10 +38,15 @@ Adaptive steps can miss narrow peaks. SciPy RK45 uses `rtol=1e-13` and
 `atol=1e-15 * min(1, threshold)`. A relative hazard difference up to `1e-13`
 at the observation counts as a tie. These solver tolerances control local
 error. Check endpoint classification against analytic solutions or further
-refinement for each new rate law. Event residuals must be within `1e-10`
-relative to the threshold. These checks do not bound time error near zero
-rate. A zero total at selection or a positive rate lost in the running sum
-raises an error.
+refinement for each new rate law.
+
+When an observation leaves a tiny residual, the next event can occur
+within picoseconds. The hazard check allows `1e-10 * threshold` plus the
+instantaneous total rate times `4 * eps * (1 + elapsed_s)` seconds. This
+converts the event solver's absolute and relative time tolerances to
+hazard units using binary64 machine epsilon. It does not bound time error
+near zero rate. A zero total at selection or a positive rate lost in the
+running sum raises an error.
 
 Run the fixtures explicitly from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.
