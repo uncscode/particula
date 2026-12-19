@@ -191,9 +191,10 @@ g = [(2r+l)³ - (4r²+l²)^(3/2)] / (6rl) - 2r
       + 1/[π (ri+rj)² sqrt(vi²+vj²)]
 ```
 
-Here D is particle diffusivity (m²/s), v is thermal speed (m/s), g is
-collection length (m) and K is in m³/s. Use a rationalized g to reduce
-cancellation. Every distinct pair contributes Kij/V to the clock. The
+Here D is particle diffusivity (m²/s), v is thermal speed (m/s), l is the
+particle mean free path (m), g is collection length (m) and K is in m³/s.
+Rationalizing g reduces cancellation. Every distinct pair contributes
+Kij/V to the clock. The
 instantaneous rates at the crossing determine the pair.
 
 Growth determines hazard between events, so RK45 integrates H over the
@@ -202,19 +203,28 @@ use elapsed seconds and pass absolute time to flux and kernel functions.
 For an interior crossing, solve growth again to that time and use the
 accepted endpoint for both selection and accounting. Discard the unused
 trajectory. The provisional growth solve must stay admissible through the
-next observation even if a jump would occur earlier. Keep intervals short
-and callbacks deterministic. A wait that cannot advance absolute time fails.
+next observation even if a jump would occur earlier. An intermediate
+observation can shorten that provisional solve. Use deterministic callbacks.
+A wait that cannot advance absolute time fails.
 
 At each event and observation check both core inventories, one fewer row
 per jump, nonnegative reservoirs and unchanged inert gas. Compare particle
 gain and mapped vapor loss separately with cumulative U − E, using the
 phase checks above and an additional half spacing per film addition.
-Each interval also passes its own phase checks before merging.
+Before merging, each interval must also balance both phases within its
+own allowance. Near equilibrium the interval can have a tiny net exchange
+whose sign is lost to rounding. For the interval sign check only, increase
+the threshold by the smaller of that phase's rounding allowance and
+`1e-9` times the gross exchange before the interval. The cumulative sign
+check and standalone growth check keep their original thresholds.
 
 The [fixtures](coupled_test.py) match the dry direct path for A alone
 (1400 kg/m³ and 10 nm monomer radius), and growth alone at zero kernel.
 For a growing film, ticket 0.69 selects a different pair under frozen
-or integrated rates. Refine `clock_rtol` and `growth_rtol` separately.
+or integrated rates. Refine `clock_rtol` and `growth_rtol` separately
+from their defaults of 1e-13 and 1e-11. The clock uses absolute tolerance
+`0.01 × clock_rtol × min(1, threshold)`. Compare U and E separately
+across observation grids because restarts affect equilibrium drift.
 The endpoint tie applies to computed hazard. Growth error can move a
 physical crossing across an observation or a ticket across a pair boundary.
 The deterministic fixtures establish neither ensemble accuracy nor
