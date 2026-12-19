@@ -38,6 +38,36 @@
 pressure affect its composition? Start with activity for mixing, add curvature
 for a small particle’s surface, then follow partitioning to predict condensed
 mass. These are complementary pieces of a model, with different assumptions.</p>
+<p>For a rising cloud parcel, choose what to hold fixed.</p>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th>What to read from the result</th>
+<th>Device to rerun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="/studies/examples/thermodynamics/parcel-experiments/transient_parcel/">Same ascent distance and duration</a></td>
+<td>Compare the fraction of particles that activate under pulsed and steady lift.</td>
+<td>CPU</td>
+</tr>
+<tr>
+<td><a href="/studies/examples/thermodynamics/moist_parcel/">Same duration, different speeds</a></td>
+<td>Compare liquid water per kg of dry air after 100 s. The faster parcel finishes higher.</td>
+<td>CUDA</td>
+</tr>
+<tr>
+<td><a href="/studies/examples/thermodynamics/adaptive_moist_parcel/">Same ascent, different solvers</a></td>
+<td>Check wet radii throughout the climb before comparing runtimes at the required accuracy.</td>
+<td>CUDA</td>
+</tr>
+</tbody>
+</table>
+<p>If you have a record of temperature, pressure, parcel volume and water
+vapor mixing ratio, use <a href="/studies/examples/thermodynamics/parcel-experiments/parcel_replay/">parcel replay</a>
+on CUDA to test how the time between records affects predicted growth.</p>
 <ul>
 <li><a href="/studies/examples/thermodynamics/moist_parcel/">How does a faster updraft change cloud water at a fixed time?</a></li>
 <li><a href="/studies/examples/thermodynamics/particle-properties/">Mixture and surface properties</a></li>

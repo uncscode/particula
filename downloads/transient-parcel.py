@@ -114,8 +114,19 @@ def simulate():
 # %% [markdown]
 # ## Read the activation history
 #
-# Match the line colors across the warm-parcel panels to compare speed,
-# supersaturation over liquid water, and the fraction of particles activated.
+# Steady lift activates all three classes within the first minute. The
+# pulse starts slowly and activates only 70% of the particles over the
+# entire climb. Read the steps in the lower left panel as fractions of
+# the 100 million particles. The three dry radii of 20, 35 and 80 nm
+# represent 30, 40 and 30 million particles, respectively. The jump from
+# 0.30 to 0.70 adds the 40 million in the middle class.
+#
+# The 20 s interval sets the wind input. The CPU calculation reports
+# activation every 2 s. Under pulsed lift, the fraction is zero at 96 s
+# and 0.30 at 98 s. The first observed rise therefore brackets a crossing
+# between those samples. Under steady lift the corresponding interval is
+# 38 to 40 s.
+#
 # In the dry control, a complete wave should return the parcel to its
 # starting altitude even though it has experienced two temperature extrema.
 
@@ -165,11 +176,12 @@ if __name__ == "__main__":
     run_example()
 
 # %% [markdown]
-# Both parcels rise 763 m. At our 2 s sampling interval, the first class
-# exceeds its critical radius at 98 s under pulsed lift and at 40 s under
-# steady lift. The pulse peaks at 0.666% supersaturation and activates 70%
-# of the count. Steady lift peaks at 0.715% and activates all three classes.
+# Both parcels rise 763 m. The pulsed parcel reaches its 70% plateau at
+# 102 s and peaks at 0.666% supersaturation. The steady parcel reaches
+# 100% activation at 50 s and peaks at 0.715% supersaturation.
 # Supersaturation and droplet growth depend on *when* the parcel cools
 # relative to its available droplet surface. The separate wave tests
-# displacement during reversals. For a more polluted parcel, increase the represented counts in
-# both warm runs and compare when each size class crosses its Köhler peak.
+# displacement during reversals.
+#
+# To test a more polluted parcel, increase the represented counts in both
+# warm runs and compare when each size class crosses its Köhler peak.
