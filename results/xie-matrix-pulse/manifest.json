@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 4.142934210016392,
+  "package_source_sha256": "314d9c5c08366d44bc465058b547ae90b7773e0ebe4a6284c2f693c6b76136e4",
+  "scientific_source_sha256": "b56b0d4e414ed5432224143b1e01d5b3d3346dc5fa6bb723c70ff232c0837474",
+  "input_sha256": {},
+  "example": "xie-matrix-pulse",
+  "fingerprint": "795ab5359f527b5663aa265797cc784fdec45bd6157764d75329021b32d6b50a",
+  "source": "docs/studies/literature/xie-matrix/pulse.py",
+  "revision": "c4e8c951090ff7c018a81cddef6ed74732e1b20a",
+  "package_dirty": false,
+  "executed_at": "2026-12-19T03:44:10.801848+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "particula": "0.5.0"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "669a0a94c0f7c1faf4bbfa7270b564c1404ffe228675e0f5322ad73110db7b20",
+    "data.json": "c48dca83559d96f54340ff753ff40a17586231a61f03b7813b337db2e3e7a5e7",
+    "figure-4-1.png": "bb73a3fc1b77689e14f8170d58bec88604b679a5d1866fa07441d1a263f70ae6"
+  },
+  "simulation_fingerprint": "9d22bb9694b132341569adee31c4a55858841f8bcb89012c98df8677b2e1120e"
+}
