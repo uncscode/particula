@@ -1,4 +1,19 @@
 {
+  "sharpe-stratosphere-absorption": {
+    "title": "Recompute two soot absorption gaps",
+    "source": "docs/studies/literature/sharpe-stratosphere/absorption.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/sharpe-stratosphere/figure-data.zip",
+      "website/public/study-data/sharpe-stratosphere/digitizations.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/sharpe-stratosphere/figure-data.zip": "figure-data.zip",
+      "website/public/study-data/sharpe-stratosphere/digitizations.zip": "digitizations.zip"
+    }
+  },
   "distributions": {
     "title": "Aerosol size distributions",
     "source": "docs/studies/tutorials/building-an-aerosol/particles/aerosol_distributions.py",

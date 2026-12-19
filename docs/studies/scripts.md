@@ -150,6 +150,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Radial distribution of droplet pairs](validation/cloud-droplet-collisions/dns-radial-distribution-comparison.py)
 - [Radial relative velocity of droplet pairs](validation/cloud-droplet-collisions/dns-radial-relative-velocity-comparison.py)
 - [Read a particle counter log and a mobility size spectrum](examples/measurement_import.py)
+- [Recompute two soot absorption gaps](literature/sharpe-stratosphere/absorption.py)
 - [Reconstruct the size-selective capture ceiling](literature/arctic-soot-selection/check_selection.py)
 - [Record aerosol extinction at 10 Hz during hygroscopic growth](validation/material-properties/optical-recording/dense_optical_history.py)
 - [Recorded GPU benchmark viewer](benchmarks/historical-coagulation/gpu_benchmarks.py)

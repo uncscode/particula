@@ -1230,6 +1230,132 @@
   ],
   "resources": [
     {
+      "source": "docs/studies/literature/sharpe-stratosphere/index.md",
+      "title": "Do soot positions in stratospheric particles constrain absorption?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "sharpe-stratosphere",
+        "runs": [
+          "sharpe-stratosphere-absorption"
+        ],
+        "companions": [
+          "docs/studies/literature/sharpe-stratosphere/observations.md",
+          "docs/studies/literature/sharpe-stratosphere/selection.md",
+          "docs/studies/literature/sharpe-stratosphere/audit.md",
+          "docs/studies/literature/sharpe-stratosphere/optics.md",
+          "docs/studies/literature/sharpe-stratosphere/aggregates.md",
+          "docs/studies/literature/sharpe-stratosphere/experiment.md",
+          "docs/studies/literature/sharpe-stratosphere/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Scattering by a sphere"
+          },
+          {
+            "target": "docs/guide/optics/inverse-modeling.md",
+            "label": "Optical inverse modeling"
+          }
+        ]
+      },
+      "tocFigure": "sharpe-stratosphere/toc.svg",
+      "tocSource": "docs/studies/literature/sharpe-stratosphere/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/observations.md",
+      "title": "What the six DCOTSS samples contain",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/selection.md",
+      "title": "Could larger footprints explain the EC pattern?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/audit.md",
+      "title": "Which EC labels would change the size comparison?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/optics.md",
+      "title": "How much can absorption differ at the same soot mass?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/aggregates.md",
+      "title": "Does core size still help for soot aggregates?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/experiment.md",
+      "title": "Can X-ray images resolve where soot sits?",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/data.md",
+      "title": "DCOTSS study data and reproducibility",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-stratosphere/absorption.py",
+      "title": "Recompute two soot absorption gaps",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/baker-alpha-pinene/index.md",
       "title": "Gas signals calibrated on separate NO and HO₂ additions underestimated α-pinene aerosol mass in all three mixtures",
       "topic": "chambers",

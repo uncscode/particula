@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Same soot offset in two model particles</title>
+  <desc id="desc">Each core center lies 40 percent of a host radius from the center. A core with one fifth the host radius has used half the available radius. A core half as large as the host has used four fifths.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g font-family="sans-serif" fill="#243E43" text-anchor="middle">
+    <path d="M20 24 H38 L53 12 H62 L53 24 H72 Q86 24 89 29 Q90 33 75 33 H53 L62 45 H53 L38 33 H22 L15 17 H20 Z" fill="#135963"/>
+    <text x="188" y="33" font-size="17" font-weight="700">Stratospheric soot</text>
+    <text x="150" y="68" font-size="16">Offset of 0.40 host radii</text>
+    <g fill="#CAD9D2" stroke="#135963" stroke-width="2">
+      <circle cx="80" cy="143" r="60"/>
+      <circle cx="220" cy="143" r="60"/>
+    </g>
+    <g fill="#243E43">
+      <circle cx="104" cy="143" r="12"/>
+      <circle cx="244" cy="143" r="30"/>
+    </g>
+    <g fill="none" stroke="#A44D21" stroke-width="2.2" stroke-dasharray="4 3">
+      <circle cx="80" cy="143" r="48"/>
+      <circle cx="220" cy="143" r="30"/>
+    </g>
+    <path d="M80 136 V150 M80 143 H104 M220 136 V150 M220 143 H244" stroke="#fff" stroke-width="2.7"/>
+    <path d="M80 136 V150 M80 143 H92" stroke="#243E43" stroke-width="2.7"/>
+    <circle cx="104" cy="143" r="3" fill="#fff"/>
+    <circle cx="244" cy="143" r="3" fill="#fff"/>
+    <g font-size="26" font-weight="700" fill="#A44D21">
+      <text x="80" y="232">50%</text>
+      <text x="220" y="232">80%</text>
+    </g>
+    <text x="150" y="254" font-size="16" font-weight="700">of the free radius</text>
+    <path d="M58 275 H86" stroke="#A44D21" stroke-width="2.2" stroke-dasharray="4 3"/>
+    <text x="174" y="280" font-size="13">Limit for the core center</text>
+  </g>
+  <g transform="translate(15 266)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+</svg>
