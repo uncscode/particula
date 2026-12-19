@@ -1,7 +1,7 @@
 """Analytic first arrivals and deterministic pair tickets."""
 
 from functools import partial
-from math import inf, nan
+from math import exp, expm1, inf, nan
 from types import SimpleNamespace
 
 import pytest
@@ -37,6 +37,22 @@ def test_linear_endpoint():
     """The accepted step and dense output may round H(0.5) differently."""
     stop = clock(lambda t, i, j: 1 + t, end_s=0.5, threshold=0.625)
     assert stop == Stop(0.5, 0.0, (0, 1))
+
+
+@pytest.mark.parametrize(
+    "rate, threshold", [(lambda t: 6 * t**5, 1.0), (exp, expm1(1.0))]
+)
+def test_curved_endpoint(rate, threshold):
+    """H(1) is exactly the threshold. A slightly larger draw must wait."""
+
+    def kernel(t, i, j):
+        return rate(t)
+
+    exact = clock(kernel, end_s=1.0, threshold=threshold)
+    assert exact == Stop(1.0, 0.0, (0, 1))
+    later = clock(kernel, end_s=1.0, threshold=threshold + 1e-12)
+    assert later.pair is None
+    assert later.remaining == pytest.approx(1e-12, abs=5e-14)
 
 
 def test_observations():

@@ -29,9 +29,11 @@ at the observation endpoint, and use fresh draws and updated members for the
 next call.
 
 Use small systems with smooth, resolved rates. Split at discontinuities.
-Adaptive steps can miss narrow peaks. SciPy RK45 uses `rtol=1e-11` and
-`atol=1e-13 * min(1, threshold)`. A relative hazard difference up to `1e-13`
-at the observation counts as a tie. Event residuals must be within `1e-10`
+Adaptive steps can miss narrow peaks. SciPy RK45 uses `rtol=1e-13` and
+`atol=1e-15 * min(1, threshold)`. A relative hazard difference up to `1e-13`
+at the observation counts as a tie. These solver tolerances control local
+error. Check endpoint classification against analytic solutions or further
+refinement for each new rate law. Event residuals must be within `1e-10`
 relative to the threshold. These checks do not bound time error near zero
 rate. A zero total at selection or a positive rate lost in the running sum
 raises an error.
