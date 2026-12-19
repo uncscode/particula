@@ -31,7 +31,7 @@ Sea2Cloud’s March 22 spectra favor earlier arrival of larger particles in a tw
 
 <div class="study-figures">
 
-[![Two cores share an offset of 0.4 host radii, yet one has moved half its available distance and the other four fifths.](../../images/sharpe-stratosphere/toc.svg)\
+[![NASA’s ER-2 above two model particles. At the same offset of 0.4 host radii, one core has moved half its available distance and the other four fifths.](../../images/sharpe-stratosphere/toc.svg)\
 Do soot positions in stratospheric particles constrain absorption?](sharpe-stratosphere/index.md)
 
 [![The small mode supplies 63–68% of calculated wet surface. Changes in its share allow a 1.13-fold contrast in uptake probability across eight SABRE air-mass groups. Preliminary estimates span 11.2-fold.](../../images/sabre-small-mode/toc.svg)\

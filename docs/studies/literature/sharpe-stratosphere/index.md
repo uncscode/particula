@@ -1,6 +1,6 @@
 # Do soot positions in stratospheric particles constrain absorption?
 
-![Two model soot cores at the same projected offset of 0.40 host radii occupy half and four fifths of the distance each can travel. The offset alone leaves the core size unknown.](../../../images/sharpe-stratosphere/toc.svg)
+![NASA’s ER-2 above two model particles. At the same projected offset of 0.40 host radii, the smaller soot core has moved half its available distance and the larger core four fifths.](../../../images/sharpe-stratosphere/toc.svg)
 
 A modeler estimating how much sunlight soot absorbs needs to know which particles hold most of the soot mass. [Sharpe, Li and colleagues](https://doi.org/10.1039/D5EA00127G) imaged 2,865 particles collected over North America. They detected elemental carbon (EC) in 135. In projection, the EC center lay an average of 0.40 particle radii from the particle center. How much does that position tell us?
 
