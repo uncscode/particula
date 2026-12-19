@@ -32,6 +32,10 @@
     "name": "particula-develop"
   },
   {
+    "description": "Draft a public GitHub Discussion or reply to ask the Particula community general questions, compare modeling choices or implementation approaches, or seek other researchers' experience and feedback. Post only after explicit approval.",
+    "name": "particula-discuss"
+  },
+  {
     "description": "Organize and maintain Particula guides, theory, topic navigation and docstrings in Astro/Starlight. Route creating or editing published worked examples to particula-examples. Not for unrelated document drafting or private study scripts.",
     "name": "particula-docs"
   },
@@ -72,7 +76,7 @@
     "name": "particula-remote"
   },
   {
-    "description": "Investigate and prepare a developer-facing GitHub issue for a researcher's suspected Particula bug, unexpected result, or perceived scientific error. Use for reporting concerns, not implementing fixes or submitting code PRs.",
+    "description": "Draft a public GitHub Issue or comment for a Particula correction, documentation problem, debugging report, suspected scientific error or other actionable issue. File only after explicit approval.",
     "name": "particula-report"
   },
   {
@@ -84,7 +88,7 @@
     "name": "particula-run"
   },
   {
-    "description": "Set up and inspect a local Particula Python environment; use for installation, dependency problems, environment selection, or first-run verification.",
+    "description": "Help with Particula installation, Python environment selection, dependency problems, first-run verification or optional GitHub CLI sign-in for Issues and Discussions.",
     "name": "particula-setup"
   },
   {

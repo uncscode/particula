@@ -1,9 +1,14 @@
 ---
 name: particula-setup
-description: "Set up and inspect a local Particula Python environment; use for installation, dependency problems, environment selection, or first-run verification."
+description: "Help with Particula installation, Python environment selection, dependency problems, first-run verification or optional GitHub CLI sign-in for Issues and Discussions."
 ---
 
 # Set up Particula
+
+For GitHub sign-in alone, skip the Python checks and go directly to the
+optional step below.
+
+## Set up and verify Python
 
 1. Identify the project and its selected Python interpreter. Run the bundled
    `../../scripts/doctor.py` with that interpreter before changing anything.
@@ -35,6 +40,19 @@ description: "Set up and inspect a local Particula Python environment; use for i
 
 Report the selected interpreter, package versions, working command, checks
 and remaining limitations.
+
+## Optional GitHub CLI sign-in for public feedback
+
+At first setup, mention that researchers can sign in now or later to use
+particula-report for Issues and particula-discuss for Discussions. Local
+work and copyable drafts need no GitHub account. Continue without waiting
+for a decision. Skip this offer for offline or draft-only requests.
+
+If the researcher opts in, show the [sign-in steps](../../references/local-setup.md#optional-github-cli-sign-in)
+for them to run in their own terminal. Never start login automatically,
+switch accounts or request credentials. Signing in does not authorize
+posting. Require explicit approval of each exact public post and attachment
+as described in `../../references/public-feedback.md`.
 
 ## Shared operating rules
 Use the selected interpreter’s `python -m particula_docs --json` to locate and search version-matched installed docs before relying on the live site; see `../../references/sources.md` for commands and older-version fallback.

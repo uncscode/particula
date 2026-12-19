@@ -41,8 +41,9 @@ For using Particula in a scientific study, the plugin separately provides
 [instrument measurements](plugins/particula-helper/skills/particula-measurements/SKILL.md),
 [execution](plugins/particula-helper/skills/particula-run/SKILL.md),
 [study analysis and literature reports](plugins/particula-helper/skills/particula-studies-literature/SKILL.md),
-[debugging](plugins/particula-helper/skills/particula-debug/SKILL.md), and
-[issue reporting](plugins/particula-helper/skills/particula-report/SKILL.md).
+[debugging](plugins/particula-helper/skills/particula-debug/SKILL.md),
+[public GitHub Issues for actionable problems](plugins/particula-helper/skills/particula-report/SKILL.md),
+and [public GitHub Discussions for questions and feedback](plugins/particula-helper/skills/particula-discuss/SKILL.md).
 `particula-build` designs studies; `particula-develop` changes the library.
 
 ## Authority and working rules

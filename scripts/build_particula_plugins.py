@@ -40,6 +40,7 @@ SKILLS = {
     "particula-studies-literature",
     "particula-debug",
     "particula-report",
+    "particula-discuss",
     "particula-plan",
     "particula-develop",
     "particula-test",

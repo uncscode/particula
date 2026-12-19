@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -455,10 +456,145 @@ def test_report_format_matches_issue_template():
     metadata = yaml.safe_load(template.split("---", 2)[1])
     assert not metadata.get("labels")
     reference = (builder.PLUGIN / "references/issue-report.md").read_text()
-    assert (
-        template[template.index("## Summary and impact") :]
-        == reference[reference.index("## Summary and impact") :]
+    bug = reference.split("## Bug or scientific concern\n")[1]
+    prompts, example = re.findall(r"```markdown\n(.*?)```", bug, re.S)
+    fields = template[template.index("## Summary and impact") :]
+    assert prompts == fields
+    assert re.findall(r"^## .*", example, re.M) == re.findall(
+        r"^## .*", fields, re.M
     )
+    feature = (
+        builder.ROOT / ".github/ISSUE_TEMPLATE/feature_request.md"
+    ).read_text()
+    for prompt in re.findall(r"^\*\*.*\*\*$", feature, re.M):
+        assert prompt in reference
+
+
+def test_feedback_drafts():
+    """Simple corrections and community questions need no diagnostics."""
+    report = (builder.PLUGIN / "references/issue-report.md").read_text()
+    discussion = (
+        builder.PLUGIN / "skills/particula-discuss/SKILL.md"
+    ).read_text()
+    for source, fields in (
+        (
+            report.split("## Feature request")[0],
+            ["Where", "Current", "Correction"],
+        ),
+        (
+            discussion,
+            [
+                "Question",
+                "Context and assumptions",
+                "Alternatives or attempts",
+                "Feedback sought",
+            ],
+        ),
+    ):
+        template, example = re.findall(r"```markdown\n(.*?)```", source, re.S)
+        for draft in (template, example):
+            assert draft.startswith("Title: ")
+            assert re.findall(r"^\*\*(.*?)\*\*", draft, re.M) == fields
+            assert "## Environment" not in draft
+        assert not example.startswith("Title: [")
+
+
+@pytest.mark.parametrize(
+    "skill, other, channel, target, topics",
+    [
+        (
+            "report",
+            "discuss",
+            "issue",
+            "$number",
+            ("correction", "documentation", "debugging", "scientific error"),
+        ),
+        (
+            "discuss",
+            "report",
+            "discussion",
+            "$thread_url",
+            ("modeling choices", "implementation", "questions", "feedback"),
+        ),
+    ],
+)
+def test_public_feedback_skills(skill, other, channel, target, topics):
+    """Check discovery and the draft boundary without executing GitHub."""
+    folder = builder.PLUGIN / "skills" / f"particula-{skill}"
+    _, metadata, body = (folder / "SKILL.md").read_text().split("---", 2)
+    description = yaml.safe_load(metadata)["description"]
+    assert f"public GitHub {channel.title()}" in description
+    assert all(topic in description for topic in topics)
+    assert f"../particula-{other}/SKILL.md" in body
+    assert (folder / "agents/openai.yaml").is_file()
+    intro = body.split("## ", 1)[0]
+    assert "Issues, Discussions, comments and attachments are public" in intro
+    assert "../../references/public-feedback.md" in intro
+    assert "private paths" in intro and "restricted research" in intro
+
+    draft, approved = body.split("After approval,", 1)
+    preview = " ".join(draft.split())
+    assert "draft-only requests, stop with copyable Markdown" in preview
+    assert "wait for explicit approval" in preview
+    assert "fresh approval" in preview
+    assert "open and closed" in preview
+    assert not re.search(r"^gh \w+ (create|comment) ", draft, re.M)
+    # Keep the two alternatives separately copyable and repository-scoped.
+    create, comment = [
+        shlex.split(block)
+        for block in re.findall(r"```sh\n(.*?)\n```", approved, re.S)
+    ]
+    repo = ["-R", "uncscode/particula"]
+    category = ["--category", "$category"] if skill == "discuss" else []
+    body_file = ["--body-file", "$body_file"]
+    assert create == [
+        "gh",
+        channel,
+        "create",
+        *repo,
+        *category,
+        "--title",
+        "$title",
+        *body_file,
+    ]
+    assert comment == ["gh", channel, "comment", target, *repo, *body_file]
+    assert f"uncscode/particula/{channel}s/new/choose" in approved
+
+
+def test_optional_github_setup():
+    """Keep the user-run CLI steps consistent without starting a login."""
+    setup = (builder.PLUGIN / "skills/particula-setup/SKILL.md").read_text()
+    assert "Skip this offer for offline or draft-only requests" in setup
+    assert "Never start login automatically" in setup
+    assert "particula-report" in setup and "particula-discuss" in setup
+    assert "local-setup.md#optional-github-cli-sign-in" in setup
+    for path in (
+        builder.PLUGIN / "references/local-setup.md",
+        builder.ROOT / "docs/guide/agent-plugins/index.md",
+    ):
+        section = path.read_text().split("## Optional GitHub CLI sign-in")[1]
+        section = section.split("\n## ")[0]
+        assert re.findall(r"^gh .*$", section, re.M) == [
+            "gh auth status --active --hostname github.com",
+            "gh auth login --hostname github.com --web",
+        ]
+        instructions = " ".join(section.split())
+        assert "one-time codes" in instructions
+        assert "Signing in does not authorize posting" in instructions
+        assert "copyable" in instructions
+
+
+def test_shared_public_review():
+    """Drafting, uploading and retrying must have separate safeguards."""
+    review = (builder.PLUGIN / "references/public-feedback.md").read_text()
+    preview, submission = review.split("## After approval")
+    for field in ("Destination", "Title", "Content", "Attachments"):
+        assert f"**{field}**" in preview
+    assert "Do not ask to publish, upload or post" in preview
+    assert "Wait for explicit approval" in preview
+    assert "Avoid duplicates" in preview
+    assert "before retrying" in submission
+    assert "comment permalink" in submission
 
 
 def test_skills_relocate_with_their_references(tmp_path):

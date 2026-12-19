@@ -1,5 +1,5 @@
 ---
-description: Browse the aerosol modeling, measurement, archive, and development skills that coding assistants can load with Particula Helper.
+description: Choose Particula Helper skills for modeling, measurements, archives, public GitHub feedback and library development.
 ---
 
 # Particula Helper skills
@@ -12,7 +12,7 @@ to request a particular workflow by name. [Install Particula Helper](index.md).
 
 | Skill | What the assistant uses it for |
 | --- | --- |
-| `particula-setup` | Check the interpreter and installed capabilities, choose a research setup and verify CUDA when requested. |
+| `particula-setup` | Check the interpreter and installed capabilities, choose a research setup, verify CUDA when requested or get help with [optional GitHub CLI sign-in](index.md#optional-github-cli-sign-in). |
 | `particula-guide` | Explain a physical process, an equation, or a Particula API. |
 | `particula-build` | Turn a research question into a simulation with explicit inputs. |
 | `particula-run` | Run a small local reference and save its results. |
@@ -90,20 +90,43 @@ in the upstream repository. It follows development `main`; check your installed
 Particula version before using its APIs. This optional index helps assistants
 retrieve documentation and does not provide a hosted agent or simulation API.
 
-## Report a suspected error
+## Share feedback with researchers and developers
 
-Ask: “Use particula-report to investigate this unexpected result and prepare an
-issue for the developers.” The agent checks the installed version, relevant
-source and documentation, a minimal reproduction when feasible, and existing
-issues or fixes. It separates observations from hypotheses and unresolved
-questions; a proven bug or proposed fix is not required.
+**Issues, Discussions, comments and attachments are public.** Remove secrets,
+identifying details, private paths and unpublished or restricted research
+material. Use synthetic or shareable examples. For private help, ask
+`particula-guide` for an explanation or `particula-debug` for troubleshooting.
 
-The report includes summary and research impact, reproduction status, relevant
-environment, minimal reproduction, expected behavior and its basis, observed
-behavior, investigation, and scope and uncertainty. Share only sanitized code
-and inputs. The agent shows you the complete report for approval before posting
-to GitHub; without write access it supplies copyable Markdown. For a duplicate,
-it proposes a comment on the existing issue for your review.
+<a id="report-a-suspected-error"></a>
+
+### Report a problem
+
+Use `particula-report` for [GitHub Issues](https://github.com/uncscode/particula/issues)
+that maintainers can act on. For a documentation correction, point to the
+passage and explain the change. For unexpected results, the assistant checks
+the installed version, source, related fixes and a minimal reproduction
+where possible. It distinguishes observations from hypotheses. You can
+report a concern without proving a bug.
+
+> Use particula-report to draft an Issue about this unexpected change in
+> mass. Use only the synthetic case and say which checks you ran. Draft only.
+
+### Ask the community
+
+Use `particula-discuss` for [GitHub Discussions](https://github.com/uncscode/particula/discussions)
+about modeling choices, implementation approaches or other researchers'
+experience. Try **Q&A** for a specific question or **General** for an open
+comparison. Use a checkout or package containing the skill.
+
+> Use particula-discuss to ask how other groups choose bin spacing for a
+> growing aerosol mode. Include my two options and ask how they test for
+> numerical spreading. Show me a draft only.
+
+Both skills check existing posts and can propose a comment on a matching
+thread. Before publishing, the assistant shows the exact title, text,
+destination, category or thread and attachments for your explicit approval.
+A draft-only request stops there. Without write access you get copyable
+Markdown and the relevant GitHub link.
 
 ## Create or improve a published example
 
