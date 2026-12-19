@@ -3347,6 +3347,124 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/sharpe-graphitization/index.md",
+      "title": "How much of a heated aerosol residue was stable at entry?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "sharpe-graphitization",
+        "runs": [
+          "sharpe-graphitization-dilution"
+        ],
+        "companions": [
+          "docs/studies/literature/sharpe-graphitization/evidence.md",
+          "docs/studies/literature/sharpe-graphitization/scans.md",
+          "docs/studies/literature/sharpe-graphitization/heating.md",
+          "docs/studies/literature/sharpe-graphitization/decision.md",
+          "docs/studies/literature/sharpe-graphitization/bound.md",
+          "docs/studies/literature/sharpe-graphitization/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/condensation.md",
+            "label": "Calculate vapor exchange at a particle surface"
+          },
+          {
+            "target": "docs/guide/experimental-design.md",
+            "label": "Choose a measurement that separates fitted models"
+          },
+          {
+            "target": "docs/studies/literature/evaporation-and-uptake/liu-terpene/index.md",
+            "label": "Compare a size test for β-ocimene residues"
+          }
+        ]
+      },
+      "tocFigure": "sharpe-graphitization/toc.svg",
+      "tocSource": "studies/sharpe-graphitization/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/evidence.md",
+      "title": "What would selective loss have to remove?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/scans.md",
+      "title": "How stable is the carbon signal across scans?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/heating.md",
+      "title": "Can the outlet stop changing while the heater makes residue?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/decision.md",
+      "title": "Can cooling create a false signal of conversion?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/bound.md",
+      "title": "How much mass can evaporation leave after cooling?",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/data.md",
+      "title": "Reproduce the heated aerosol study",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-graphitization/dilution.py",
+      "title": "Test how dilution separates two explanations for a heated residue",
+      "topic": "condensation",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/evaporation-and-uptake/liu-terpene/index.md",
       "title": "Two mechanisms fit the 220 nm β-ocimene residue and predict different losses at 60 nm",
       "topic": "condensation",
