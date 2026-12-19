@@ -2,12 +2,13 @@
 
 **All 360 simultaneous intervals fit their limits, but 231 excluded
 zero across 26 of the 30 fields.** There were 118 such intervals at
-20 s and 113 at 40 s. These comparisons share trajectories and a common
-reference. Six fields restate other measurements. For example, particle
-loss equals 8,192 minus the remaining particle number, and the first
-size bin equals the cumulative number fraction at 11.5 nm. The totals
-therefore describe the prespecified comparisons, including related
-measures of the same bias.
+20 s and 113 at 40 s. These totals count the prespecified comparisons.
+They share a common reference, and each trajectory contributes multiple
+measurements at both times. Some fields are exact functions of others.
+For example, particle loss equals 8,192 minus the remaining particle
+number, and the fraction in the second size bin equals the difference
+between the cumulative number fractions at 13.5 and 11.5 nm. A single
+offset can therefore appear in several intervals.
 
 The pattern is consistent with faster coagulation in the resident run.
 Where intervals excluded zero, particle number, surface area and the
@@ -87,8 +88,9 @@ on every path at each clock. Only these constants were excluded.
   maximum absolute standardized deviation over all 420 coordinates.
   The 97.5th percentile of these maxima, rounded up to the next observed
   value, was 3.7578951659268505. Multiplying the original delta standard
-  errors by this value gives the half-widths. The target was at least
-  95% simultaneous coverage. Bootstrap coverage is approximate.
+  errors by this value gives the half-widths. G2 targeted at least 95%
+  simultaneous coverage and allocated half the 5% error budget to this
+  case. Bootstrap coverage is approximate.
 
 ## What ran on 18 December 2026
 
@@ -148,10 +150,10 @@ omitted same-slot intensity and within-segment minima.
 The repository includes the aggregate tables. The original archive and
 raw journals remain local to the study workstation and are unpublished.
 Use a clean Git checkout containing this report, Python 3.12.12, NumPy
-2.3.4 and pytest. Run the following blocks in order from the repository
-root with one numerical thread. Use a separate Bash script because
-`set -eu` exits the shell on failure. Neither check launches trajectories
-or requires CUDA.
+2.3.4 and pytest. Run the applicable blocks in order in one Bash script
+from the repository root so the environment settings carry over.
+The script uses one numerical thread and exits on failure. Neither
+check launches trajectories or requires CUDA.
 
 **Without journals**, verify the frozen study and run the aggregate
 checks. They recompute all signed contrasts, delta widths given the
