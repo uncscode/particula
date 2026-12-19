@@ -1,6 +1,7 @@
 """Synthetic pair faults, independent of the installed CUDA runtime."""
 
 import json
+import sys
 from types import SimpleNamespace
 
 import dry_collect
@@ -46,6 +47,57 @@ def test_strict_threshold():
     step.data[0, 2] = 1
     with pytest.raises(ValueError, match="reported transfer"):
         paired._decisions(before, np.array([2, 1, 1, 2]), step)
+
+
+@pytest.mark.parametrize(
+    "fault,reason",
+    [
+        ("tickets", "schedule at pass 1"),
+        ("decision", "pass 1: decision or transfer mismatch at pair 0"),
+    ],
+)
+def test_numpy_pass_fault(monkeypatch, fault, reason):
+    """Feed a defective first step through the real NumPy audit loop."""
+    box = fixture._state(0)
+    path = 17
+    rng = np.random.Generator(np.random.PCG64([0x47324201, 2, 1, 64, path]))
+    initial = SimpleNamespace(
+        completed=0,
+        snapshot=lambda: box,
+        stream=json.dumps(rng.bit_generator.state),
+    )
+    pairs = rng.permutation(8192).reshape(-1, 2)
+    tickets = rng.random(len(pairs))
+    data = np.zeros((len(pairs), 3))
+    if fault == "tickets":
+        tickets[:2] = tickets[1::-1].copy()
+    else:
+        # The first ticket must be accepted, but the counts never change.
+        data[0, 1] = np.nextafter(tickets[0], 1.0)
+    window = SimpleNamespace(
+        box_id=path,
+        weight=1,
+        passes=64,
+        backend="numpy",
+        completed=1,
+        time=0.625,
+        stream=json.dumps(rng.bit_generator.state),
+        counts=box.population.tobytes(),
+    )
+    step = SimpleNamespace(
+        window=window, pairs=pairs, tickets=tickets, data=data
+    )
+    model = SimpleNamespace(
+        _start=lambda *args, **kwargs: initial,
+        _advance=lambda windows: (step,),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "particula.dynamics.coagulation.particle_resolved_step",
+        SimpleNamespace(_brownian_window=model),
+    )
+    with pytest.raises(ValueError, match=reason):
+        next(paired._numpy(box, fixture.MASS, fixture.ARM, path))
 
 
 @pytest.fixture
@@ -153,6 +205,43 @@ def test_failed_pair(batch, tmp_path, fault, reason):
     journal = (tmp_path / "pairs.jsonl").read_text().splitlines()
     assert "cuda_attempt" in json.loads(journal[2])
     assert "error" in json.loads(journal[-1])
+    if fault == "clock":
+        rejected = json.loads(journal[-2])
+        assert rejected["rejected"] == paired.DESIGN[fixture.ARM][0]
+        assert rejected["midpoint"]["time"] == 19
+        assert rejected["end"]["time"] == 40
+        assert rejected["final_rng"] == run.pcg64_state_40s
+
+
+def test_cross_backend_totals():
+    """Equal loss can mask different numbers of weighted events."""
+    arm = (2, 32)
+    path = 17
+    state = fixture._state(0)
+    rng = np.random.PCG64(paired._seed(arm, path))
+    rng.advance(100)
+    cpu = dict(
+        time=20,
+        events=6,
+        loss=10,
+        rng=rng.state,
+        sha256=fingerprint(state),
+        x=[1.0],
+    )
+    status = dict(
+        time=20, total_events=7, total_loss=10, rng_words_consumed=100
+    )
+    gpu = dict(
+        status=status, x=cpu["x"], sha256=cpu["sha256"], relative=[0.0] * 3
+    )
+    args = arm, path, 20, cpu, gpu, state, state, None
+    with pytest.raises(ValueError, match="events CUDA - NumPy=1"):
+        paired._compare(*args)
+    status["total_events"] = 6
+    paired._compare(*args)
+    gpu["relative"][1] = -np.nextafter(paired.TOL, np.inf)
+    with pytest.raises(ValueError, match="status inventory discrepancy"):
+        paired._compare(*args)
 
 
 def test_rounding_is_not_a_slot_or_observation_tolerance():

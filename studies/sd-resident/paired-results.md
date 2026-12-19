@@ -3,16 +3,20 @@
 All 48 paired paths completed once. At 20 and 40 s, all 96 comparisons
 matched on ordered slot bytes, cumulative events, member loss and the
 PCG64 core implied by the resident cursor. All 2,880 host-reduced
-observable values matched bit for bit. CUDA minus NumPy was zero for
-every observable and every reported A mass, B mass and material volume.
+observable values matched bit for bit. This follows from applying the
+same host reduction to matching snapshots. CUDA minus NumPy was zero
+for every observable and every reported A mass, B mass and material volume.
 The maximum measured relative inventory drift was zero on each side
 at fp64 precision.
 
 All 48 full final generator states matched, including 22 with a pending
 32-bit half-word. The resident midpoint cache was unobserved. No boundary
-discrepancy triggered a diagnostic replay. The two resident segments did
-not expose individual pairings, probabilities or acceptance decisions,
-so a match cannot rule out a transient threshold flip.
+discrepancy triggered a diagnostic replay. The resident implementation
+looks up transport by integer volume, while NumPy computes it from the
+particle state. Rounding can affect a decision near the acceptance
+threshold. The resident segments exposed no individual pairings,
+probabilities or decisions, so the boundary checks cannot establish
+that every intermediate decision agreed.
 
 ## Work observed
 
@@ -29,15 +33,21 @@ members when both slots represent more than one.
 | 4 | 32 | 4,035 | 13,324 | 7,633 | 22,206 |
 | 4 | 64 | 4,023 | 13,360 | 7,487 | 21,901 |
 
-These are selected common streams in one dry box design. Agreement
-supports an implementation comparison on this runtime. It provides no
-independent estimate of NumPy mean error, distributional equivalence,
-physical accuracy or speed. The [finite-box comparison](results.md)
-covers the measured CUDA means. Although all 360 intervals met their
-limits, 231 excluded zero and 40 s particle number fell short by 11.99
-to 23.35 members per box across the six settings. Keep that systematic
-bias separate from sampling precision. Any cost comparison still needs
-fresh workloads and evidence supporting its accuracy assumptions.
+## What this tells us about the bias
+
+Switching from CUDA to NumPy left every observed particle number
+unchanged on these 48 streams. This gives no evidence of a CUDA-specific
+shortfall on these paths. The [finite-box comparison](results.md) used
+different streams and measured CUDA means only. It found 40 s particle
+number shortfalls of 11.99 to 23.35 members per box across the six
+settings. All 360 intervals met their limits, and 231 excluded zero.
+These comparisons share a reference and include overlapping fields.
+
+The cause of that bias remains open. The paired study supplies no
+independent estimate of NumPy mean error or guarantee of agreement
+on other paths. A cost comparison needs fresh workloads, evidence
+supporting its accuracy assumptions and separate reporting of sampling
+precision and systematic bias.
 
 ## Check a replay
 
@@ -53,7 +63,10 @@ The original journal is local. Its SHA-256 was
 `76a73786bdfe6e599172a281588c04fed61e35abc3b37e6556ae8f191778f6cf`.
 After checking the receipt and first two records for source and runtime
 identity, compare the remaining attempt and observation records across
-revisions using the same serialization. From the replay output directory
+revisions using the same serialization. The digest includes runtime
+identifiers and host reductions that can depend on the BLAS build.
+Expect exact reproduction only on the measured host and software stack.
+From the replay output directory
 run `tail -n +3 pairs.jsonl | sha256sum`. The expected digest is
 `a8ea721d26a3c95468befaf4089557971f5fd75fde8997c3d1c288860f54eae3`.
 A different digest needs investigation even if the totals agree.
