@@ -113,6 +113,31 @@ def test_observations_through_equilibrium(times, rtol):
     assert_allclose([end.uptake_kg, end.release_kg], single[-2:], rtol=2e-7)
 
 
+@pytest.mark.parametrize("tags", [(A,), (A, B)])
+def test_equilibrium_start(tags):
+    """At equilibrium a restart may move a reservoir by less than one ulp."""
+    n = len(tags)
+    box = Chamber(np.asarray(tags) * 1e-18, VOLUME, 1)
+    relaxed = box.grow([0] * n, [3, 7e-7], 3600)
+    film, gas = relaxed[:n], relaxed[n : n + 2]
+    for times in (range(1, 31), [i / 10 for i in range(1, 101)]):
+        frames = run(
+            tags=tags,
+            film_kg=film,
+            gas_kg_m3=gas,
+            vapor_lane=1,
+            times=times,
+            draws=[(100, 0.5)],
+        )
+        single = box.grow(film, gas, times[-1])
+        assert [f.time_s for f in frames] == list(times)
+        assert all(f.pair is None and f.tags == tags for f in frames)
+        end = frames[-1]
+        assert_allclose(
+            [*end.film_kg, *end.gas_kg_m3], single[:-2], rtol=1e-12, atol=0
+        )
+
+
 def _direct_kernel(left, right):
     """Use the literal cube difference and dimensionless Fuchs denominator."""
 
