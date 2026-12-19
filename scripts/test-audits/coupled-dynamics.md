@@ -19,7 +19,8 @@ IDs from `4279f669` to `71ad0796` found one addition,
 Every original file and case survives. The companion module already
 compared chunked heat to the scalar reference on main, an assertion added
 after the pin. It hosts the new unequal-volume comparisons because it
-owns the partial-chunk fixtures. No deletion or runtime saving is claimed.
+owns the partial-chunk fixtures. No case was deleted. Hosted runtime
+and the cost of the added cases have not been measured.
 
 ## Reproduce the selection
 
@@ -246,7 +247,7 @@ TestCondensationLatentHeat::test_step_energy_tracking_skip_partitioning
 TestCondensationLatentHeat::test_step_energy_tracking_update_gases_false
 ```
 
-Strengthen the single-step reference with scalar kinetic and thermal equations, unequal gas heats and an inert lane. Opposing transfers at two volumes distinguish wrong gas order from a second volume division.
+Strengthen the single-step reference with scalar kinetic and thermal equations, unequal gas heats and an inert lane. Opposing transfers at two volumes distinguish wrong gas order from a second volume division. This latent heat case uses resolved particles. The separate staggered case covers all three population measures without heat feedback.
 
 ```text
 test_mapped_opposing_fluxes_release_signed_heat[0.25]
@@ -459,7 +460,7 @@ test_native_builder_type_failure_keeps_prior_configuration[vapor_pressure_strate
 test_vapor_sequence_is_detached_and_keeps_gas_order
 ```
 
-Keep condensation_population_weights against counts divided by volume and the nonuniform trapezoid rule. Unit volume alone masks repeated normalization.
+Keep condensation_population_weights against counts divided by volume and the nonuniform trapezoid rule. Unit volume alone masks repeated normalization. The historical `test_discrete_weights_are_already_density` selector checks numerical equality at 1 m³ only. Its non-unit companions verify the volume division.
 
 ```text
 test_resolved_inventory_weights_have_one_volume_division[0.25]
@@ -880,7 +881,7 @@ test_reversing_wave_uses_vertical_work[warp:cpu]
 test_reversing_wave_uses_vertical_work[cuda:0]
 ```
 
-Strengthen the unresolved triangular wind pulse. Its area gives displacement. Prescribe a wet radius through equilibrium vapor pressure, then use fixed moist loading and ideal gas expansion for temperature, pressure and volume.
+Strengthen the triangular wind pulse between output times. Its area gives displacement. A second run checks liquid and vapor loading with phase exchange disabled. Prescribe a wet radius through equilibrium vapor pressure, then use fixed moist loading and ideal gas expansion for temperature, pressure and volume.
 
 ```text
 test_short_pulse_between_output_times[cpu]

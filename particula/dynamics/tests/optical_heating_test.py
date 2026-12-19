@@ -445,10 +445,12 @@ def test_heating_keeps_box_ledgers_separate_and_rejects_bad_temperature():
     process.attach_fields(aerosol)
     aerosol.gas.concentration[1, 1] = 0.1
     aerosol.environment.temperature[1] = 500.0
-    before = {k: a.copy() for k, a in _cpu_batch.arrays(aerosol).items()}
+    originals = _cpu_batch.arrays(aerosol)
+    before = {k: a.copy() for k, a in originals.items()}
     with pytest.raises(ValueError, match="Gas temperature"):
         process.execute(aerosol, DT)
     for name, values in _cpu_batch.arrays(aerosol).items():
+        assert values is originals[name]
         npt.assert_array_equal(values, before[name])
 
     aerosol.environment.temperature[1] = TEMPERATURE

@@ -7,6 +7,11 @@ The direct step couples particle transfer to the available gas inventory
 over four equal substeps. This study evaluated double precision. The
 historical particle-only comparisons below predate gas coupling.
 
+The study covers the direct kernel at fixed temperature without adaptive
+stepping. Warp CPU is the baseline. Local CUDA runs provide additional
+evidence for the cases identified below. These results do not establish
+general CPU parity or qualify strategy or `Runnable` integration.
+
 ## Choose a comparison for a discrepant endpoint
 
 Suppose two runs give different final particle water masses. The historical
