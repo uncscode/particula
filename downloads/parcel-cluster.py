@@ -333,12 +333,20 @@ def settling_report():
 # %% [markdown]
 # ## Read flux, response and crossing against the controls
 #
-# Follow the donor loss and receiver gain beside the cumulative face transfer.
-# Only part of the transferred mass has condensed by the end. Compare the
-# gradient with centered differences as the perturbation decreases. In the
-# settling panel the crosses mark numerical positions and the lines give the
-# constant-velocity solution. The vertical marker gives the predicted time at
-# which the larger particle enters the lower cell.
+# The receiver starts empty, so its total mass in the upper left panel
+# should match the solid line labeled “Through face” on the right. The
+# dashed “Condensed” line tracks the part now in particles. The gap
+# between the two lines is vapor still in the receiver.
+#
+# At 4 s, about 0.819 µg has crossed and 0.307 µg has condensed. Add the
+# remaining 0.512 µg of vapor and the 0.307 µg in particles to the donor's
+# 9.181 µg to recover the initial 10 µg. Counting the face transfer again
+# would count the same material twice.
+#
+# Compare the gradient with centered differences as the perturbation
+# decreases. In the settling panel the crosses mark numerical positions.
+# The lines give the constant-velocity solution. The vertical marker shows
+# when the larger particle should enter the lower cell.
 
 
 # %%
@@ -435,9 +443,9 @@ if __name__ == "__main__":
     run_example()
 
 # %% [markdown]
-# After 4 s the receiver has gained 0.819 µg of organic material, of which
-# 0.307 µg has condensed. The local derivative predicts that increasing the
-# flow by 0.0002 m³/s adds about 0.0030 µg to the particles at 4 s. Reducing
+# How much would a 1% increase in flow change uptake? The local derivative
+# predicts that an extra 0.0002 m³/s adds about 0.0030 µg to the receiver
+# particles at 4 s, roughly 1% of their condensed organic mass. Reducing
 # the CPU step from 1/32 to 1/128 s changes the sensitivity by 0.53%. This
 # timestep effect exceeds the centered-difference error at the original step.
 #
