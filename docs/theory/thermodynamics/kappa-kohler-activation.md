@@ -53,4 +53,22 @@ count gives 10 CCN/cm³, or $10^7$ m⁻³. The equilibrium CCN fraction is 10/50
 Counting the two size classes equally would instead assign an activated
 fraction of 0.50 to this same population.
 
-When composition varies across particles, evaluating a single mean $\kappa$ can move particles on either side of the cutoff. Recording the weighted sum captures the effect of these differences at the sampled settings. To evaluate another saturation setting later, save the individual dry sizes, composition and represented counts together with the sample volume and Kelvin length or its inputs. To predict an instrument count, model the sampled size distribution, inlet hydration, growth during the residence time and optical detection. [Worked example with live and saved populations](../../studies/examples/thermodynamics/activity/equilibrium_ccn_spectrum.py) · [Guide to designing a size-resolved CCN experiment](../../guide/processes/ccn-retrieval.md)
+### When does averaging composition change the count?
+
+Consider equal numbers of 100 nm dry seeds, all at the same 0.20% setting
+and Kelvin length of 2.1 nm. One group contains 75% by dry volume of a
+material with κ = 0.6 and 25% of a material with κ = 0.01. Reverse those
+shares in the other group.
+
+| Dry composition | Effective κ | Critical dry diameter | Does a 100 nm seed qualify? |
+| --- | ---: | ---: | --- |
+| 75% of the more hygroscopic material | 0.4525 | 91.19 nm | Yes |
+| 25% of the more hygroscopic material | 0.1575 | 129.46 nm | No |
+| 50% in every seed | 0.3050 | 103.96 nm | No |
+
+Half the original seeds qualify. Redistributing the same dry material
+evenly across all seeds puts every seed below its new cutoff. To preserve
+this distinction, apply the threshold to each composition before summing
+the represented counts.
+
+To evaluate another saturation setting later, save the individual dry sizes, composition and represented counts together with the sample volume and Kelvin length or its inputs. To predict an instrument count, model the sampled size distribution, inlet hydration, growth during the residence time and optical detection. [Worked example with live and saved populations](../../studies/examples/thermodynamics/activity/equilibrium_ccn_spectrum.py) · [Guide to designing a size-resolved CCN experiment](../../guide/processes/ccn-retrieval.md)

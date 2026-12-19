@@ -28,6 +28,14 @@ For live simulation output, attach a `CCNObserver` using `ccn=` in `run_until` (
 
 Start with the dry **number** distribution transmitted by the differential mobility analyzer (DMA), the classifier used in a scanning mobility particle sizer (SMPS). Record its median mobility diameter and geometric standard deviation (GSD). Check the transmitted distribution and possible contributions from larger, multiply charged particles. For a size-selected CCN measurement, pair counts from the CCN counter with total condensation nuclei (CN) counts for the same selection. Align sampling intervals and account for flow, dilution and transmission differences before taking their ratio. Salt calibration measurements by Rose and colleagues illustrate how uncertainty in size selection and effective supersaturation enters this ratio. [Rose et al. (2008)](https://doi.org/10.5194/acp-8-1153-2008)
 
+Unequal sample volumes can make a halfway response look like a quarter.
+Suppose the CCN counter records 50 particles in 1 cm³ and the CN counter
+records 200 in 2 cm³ over the same interval. With equal transmission and
+dilution, the concentrations are 50 and 100 cm⁻³. Their ratio gives a
+counted fraction of 0.50. Dividing the raw counts would give 0.25.
+Repeat the calculation at each setting and check that the scan includes
+fractions on both sides of 0.50 before fitting the midpoint.
+
 Choose an expected κ and read the line at your selected dry diameter in the figure. It gives the supersaturation at which half the particles reach the optical threshold in 5 s. The band spans 10% to 90% counted. For weakly hygroscopic particles with κ = 0.030 and a 100 nm median, begin with the following model setpoints. Include settings on each side of the rise and resolve its midpoint with additional measurements.
 
 | Width of the transmitted band | 10% counted | 50% counted | 90% counted |
