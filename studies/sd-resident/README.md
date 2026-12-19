@@ -1,10 +1,13 @@
-# Offline dry Brownian score
+# Dry Brownian collection and offline score
+
+For opt-in physical collection, see the [collection protocol](collection.md).
+The offline scorer and synthetic tests run without a GPU.
 
 Use this CPU-only check for independent paths in the [G2 box](../sd-g2/protocol.md)
 at 20 and 40 seconds. It reads reductions from completed runs. It cannot
 verify stream independence, state integrity, event counts or conservation.
 Check these and the observation order before converting a journal. No
-trajectories or simulation dependencies are included.
+trajectories are bundled.
 
 ## Prepare one JSON Lines file
 
@@ -38,7 +41,7 @@ The module path supplies G2's sibling imports. No GPU is needed.
 
 ```sh
 (cd studies/sd-g2 && sha256sum -c SHA256SUMS) || exit 2
-export PYTHONPATH="$PWD:$PWD/studies/sd-g2:$PWD/studies/sd-resident"
+export PYTHONPATH="$PWD:$PWD/studies/sd-g2:$PWD/studies/sd-resident:$PWD/studies/sd-g6"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 python -m pytest -q -Werror studies/sd-resident/tests
 python studies/sd-resident/dry_score.py paths.jsonl > score.json
