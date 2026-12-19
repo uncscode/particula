@@ -40,6 +40,9 @@ SABRE’s inferred N₂O₅ uptake probabilities vary more than small-mode surfa
 
 <div class="study-figures">
 
+[![After 15 minutes both simulated aerosols release 49% of their particle tracer. Starting with vapor, they take up 51% and 19% of the dose.](../../images/xie-matrix/toc.svg)\
+Two smoke models match evaporation but predict 51% and 19% vapor uptake](xie-matrix/index.md)
+
 [![Across three NO and HO₂ mixtures at common OH turnover, measured organic aerosol mass averaged 2.0 µg/m³. Gas signals predicted 1.3 µg/m³ and the reaction model predicted 2.0 µg/m³.](../../images/baker-alpha-pinene/toc.svg)\
 Gas signals calibrated on separate NO and HO₂ additions underestimated α-pinene aerosol mass in all three mixtures](baker-alpha-pinene/index.md)
 
@@ -267,6 +270,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Organic chemistry and evaporation**
 
+- [Two smoke models match evaporation but predict 51% and 19% vapor uptake](xie-matrix/index.md)
 - [Gas signals calibrated on separate NO and HO₂ additions underestimated α-pinene aerosol mass in all three mixtures](baker-alpha-pinene/index.md)
 - [Different aging pathways fit the shift toward lower volatility in Williams Flats smoke](williams-flats-smoke/index.md)
 - [Can nitric acid loss explain the Raman signal of a trapped glycine droplet?](angle-glycine/index.md)
