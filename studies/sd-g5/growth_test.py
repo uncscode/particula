@@ -152,10 +152,29 @@ def test_growth_state_width():
 
 
 def test_unresolved_exchange():
-    """A gas debit smaller than one ulp cannot silently pass conservation."""
+    """Refuse unresolved debits on either side of the exchange."""
     box = Chamber(CORES, 4, 0)
     with pytest.raises(ArithmeticError, match="budget"):
         box.grow([0, 0], [3, 0], 1, flux=lambda *args: np.full(2, 1e-18))
+    with pytest.raises(ArithmeticError, match="budget"):
+        box.grow([3, 3], [0, 3], 1, flux=lambda *args: np.full(2, -1e-18))
+
+
+def test_budget_resolution(monkeypatch):
+    """Bracket the 1e-9 kg allowance for 1 kg of gross uptake."""
+    box = Chamber(CORES, 1, 0)
+    history = np.zeros((6, 2))
+    history[2, 0] = 32
+    history[0, 1] = history[-2, 1] = 1
+    result = SimpleNamespace(success=True, y=history)
+    monkeypatch.setattr("growth.solve_ivp", lambda *a, **kw: result)
+    # Half an ulp at 31 kg is below 2e-15 kg. Inflating the rounding
+    # allowance a millionfold would hide the second mismatch.
+    history[2, 1] = 31 + 0.5e-9
+    box.grow([0, 0], [32, 0], 1)
+    history[2, 1] = 31 + 2e-9
+    with pytest.raises(ArithmeticError, match="budget"):
+        box.grow([0, 0], [32, 0], 1)
 
 
 def test_solver_guards(monkeypatch):
