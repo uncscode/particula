@@ -7,11 +7,16 @@ and reported 11.202 s loading and compiling the resident module.
 The first CUDA warm-up in the next process took 6.563 s, including
 5.605 s for a module load that Warp marked as cached.
 
-The [launcher](cost.sh) disabled the CUDA driver disk cache throughout
-(`CUDA_CACHE_DISABLE=1`). The second process reused Warp's cache.
-With these driver and toolkit versions, Warp defaults to PTX, so the
-driver may still have compiled code during that load. We did not time
-that step separately or measure startup with normal driver caching.
+The [launcher](cost.sh) pointed Python at an empty private bytecode
+cache (`PYTHONPYCACHEPREFIX`). Both cold processes ran with `-B`,
+which prevented cache writes. Both timings therefore include compiling
+imported Python source. We did not isolate that cost.
+
+The CUDA driver disk cache was disabled throughout
+(`CUDA_CACHE_DISABLE=1`). The second CUDA process reused Warp's cache.
+With these driver and toolkit versions, Warp defaults to PTX, which
+the driver compiles for the GPU. We did not time that step separately
+or measure startup with normal Python and CUDA caching.
 After Warp printed its startup banner, the [runtime setup](../sd-g6/time_paths.py)
 disabled Warp's device memory pool in both CUDA processes. All CUDA
 timings include batch allocation and closure with this setting. The
@@ -39,8 +44,9 @@ check. We did not control load, clocks or temperature during the run.
 In the [measurements](costs.csv), round 4 was the slowest for NumPy
 in five of six settings and among the two slowest for CUDA in all six.
 At weight two and 64 passes that round took 199.04 ms on CUDA, over
-twice the median, and gave the smallest time ratio (5.86). The data
-cannot identify the cause. Four pairs per setting give little
+twice the median, and gave the smallest time ratio (5.86). At weight
+one, CUDA took longest in round 5 for 32 passes and round 3 for 64.
+The data cannot identify the cause. Four pairs per setting give little
 information about tail latency. Within each setting, backend order
 switched with round direction, so the two effects cannot be separated.
 
@@ -87,9 +93,9 @@ The [independent finite-box comparison](results.md) scored CUDA means
 on different IDs. All 360 simultaneous intervals met their limits,
 yet at 40 s all six particle-number intervals lay below zero, with
 estimated shortfalls of 11.99 to 23.35 members per box. The standard
-errors above estimate the sampling uncertainty of each setting’s mean.
+errors above estimate the sampling uncertainty of each setting's mean.
 They do not measure or explain the bias against the reference. We have
-no independent NumPy mean score. Its ratios apply only to matched
+no independent NumPy mean score. The time ratios apply only to matched
 outputs within each tested setting. They cannot establish cost at
 equal absolute accuracy, justify a different tolerance or choose a
 backend, weight or schedule for general use.
