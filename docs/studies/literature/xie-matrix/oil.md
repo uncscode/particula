@@ -6,6 +6,8 @@ Can the heated measurements predict what remains after concentrating one oil? In
 
 A [related preparation reported by Calderon-Arrieta et al.](https://doi.org/10.1021/acs.est.3c10184.s001) used a heater near 350 °C under nitrogen for 20 minutes and reported similar densities for the two oils. The heater temperature does not establish the liquid's temperature history. We use 623 K as a sensitivity endpoint. The sample descriptions also differ on the wood source. We retain the B1 and B2 designations and make no cross-study assignment of individual peaks.
 
+We use the apparent effective saturation concentration ($C^*$, in µg/m³) from [heated samples](measurement.md) to rank volatility. The test asks whether that ranking predicts relative losses from the oil.
+
 Let $\xi_{ij}$ be the assigned signal fraction for formula $i$ in oil $j$ and $L_i=\log_{10}(\xi_{i2}/\xi_{i1})$. If signal per mole is stable within each formula, differences between $L_i$ values rank relative retention. A common normalization cancels, leaving the comparison sensitive to formula-specific response changes.
 
 Dataset S1 lists 52 B1 and 56 B2 features. Two B1 rows, 203 and 208, disagree between formula and atom counts. We omit both from matched comparisons and retain the printed sample totals for the coverage check. This leaves 35 unambiguous pairs. We counted 15 B1-only and 19 B2-only formula strings. The latter carry 41.9% of the B2 signal. Absence from a table can mean that a slope could not be fitted.

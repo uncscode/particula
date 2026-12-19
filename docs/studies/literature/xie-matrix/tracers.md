@@ -6,7 +6,9 @@ A formula with a large volatility contrast can guide a follow-up even when its a
 
 We matched Douglas fir W1c and fiberboard F11 by elemental formula in [Dataset S1](https://doi.org/10.1073/pnas.2614944123). The apparent saturation concentrations for C₆H₁₀O₅ differ by 0.04 decade. The 44 other common carbon, hydrogen and oxygen formulas have a median absolute difference of 0.912 decade. Twenty differ by more than a decade. All 44 meet the conditional ramp check in both samples. Across the 78 sample pairs with at least ten other formulas in common, the rank correlation between marker separation and median absolute separation is −0.25. These pairs reuse the same 13 samples and are dependent.
 
-We simulated each of the 44 other tracers independently in the [three-hour dilution](transport.md) starting at 5 µg/m³. Using the printed concentrations as effective saturation concentrations $K$, unit accommodation, each formula's molecular speed and the same $10^{-5}$ m²/s gas diffusivity gives the following budget.
+The effective saturation concentration ($C^*$, in µg/m³) determines equilibrium partitioning. We denote the model’s $C^*$ in a fully accessible host by $K$. Lower $K$ puts more tracer in particles at the same dry organic mass concentration. For a first comparison we assumed that each heated sample’s apparent $C^*$ equals $K$.
+
+We simulated each of the 44 other tracers independently in the [three-hour dilution](transport.md) starting at 5 µg/m³. We used unit accommodation, each formula’s molecular speed and the same $10^{-5}$ m²/s gas diffusivity.
 
 | Scenario with equal total mass of each tracer | W1c | F11 |
 |---|---:|---:|

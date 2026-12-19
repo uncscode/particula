@@ -1,14 +1,14 @@
 # Two smoke models match evaporation but predict 51% and 19% vapor uptake
 
-![Two simulated aerosols release 49% of their particle tracer in 15 minutes. They take up 51% and 19% when the tracer starts in air.](../../../images/xie-matrix/toc.svg)
+![Both models release 49% of a particle dose in 15 minutes. The model with all host mass mobile takes up 51% of a vapor dose. The one with 60% mobile takes up 19%.](../../../images/xie-matrix/toc.svg)
 
-How much of a smoke tracer stays on particles as a plume disperses? Slow evaporation can mean that a compound favors particles or that some of it cannot escape. We tested these explanations in Particula using the apparent volatility from a heated Douglas fir sample from [Xie et al. (2026)](https://doi.org/10.1073/pnas.2614944123) and a liquid reference for levoglucosan, a marker of biomass burning. At 298 K and 5 µg/m³ of dry organic aerosol, two models gave **the same evaporation curve**. Both released 49% of a uniform particle dose in 15 minutes. Starting the tracer in air separated them. One took up 51% and the other 19% in the same time.
+How much of a smoke tracer stays on particles as a plume disperses? Slow evaporation can mean that a compound favors particles or that some of it cannot escape. We tested these explanations in Particula using a volatility estimate for a heated Douglas fir sample from [Xie et al. (2026)](https://doi.org/10.1073/pnas.2614944123) and a liquid reference for levoglucosan, a marker of biomass burning. At 298 K and 5 µg/m³ of dry organic aerosol, two models gave **the same evaporation curve**. Both released 49% of a uniform particle dose in 15 minutes. Starting the tracer in air separated them. The model with all the organic mass available for exchange took up 51% of the vapor dose. The model with only 60% available took up 19%.
 
 If slow particles already contain more tracer per gram, even measuring both directions can mislead. We would measure the source gas fraction first, then test vapor uptake at fixed humidity before changing the volatility used in a smoke model.
 
 ## Heated mixtures give lower apparent volatility than the pure standard
 
-Xie and colleagues asked how the surrounding material changes a compound’s tendency to evaporate. They followed the molecular formula of levoglucosan, C₆H₁₀O₅, during rapid heating. Across 13 pyrolysis samples the apparent saturation concentrations at 298 K range from 0.576 to 501 µg/m³. We reproduced the Figure 2A markers from the workbook to within 0.016 log units. The pure standard gives about 11,700 µg/m³, roughly 900 times a [thermodenuder estimate for liquid levoglucosan](https://doi.org/10.1021/es302276t).
+Xie and colleagues asked how the surrounding material changes a compound’s tendency to evaporate. They followed the molecular formula of levoglucosan, C₆H₁₀O₅, during rapid heating. They estimated the effective saturation concentration ($C^*$, in µg/m³) from the desorption signal. Across 13 pyrolysis samples these apparent $C^*$ values at 298 K range from 0.576 to 501 µg/m³. We reproduced the Figure 2A markers from the workbook to within 0.016 log units. The pure standard gives about 11,700 µg/m³, roughly 900 times a [thermodenuder estimate for liquid levoglucosan](https://doi.org/10.1021/es302276t).
 
 In separate WRF-Chem sensitivity runs, the authors reduced the volatility of biomass-burning products by factors of 10, 100 and 1,000. The model predicted more organic aerosol downwind. How much of the heated-sample contrast should carry over to suspended particles?
 
@@ -16,7 +16,15 @@ Two quartz filters give similar values of 4.79 µg/m³ for Douglas fir (W1c) and
 
 ## A uniform start reveals a difference in uptake
 
-We compared two explanations for one hypothetical aerosol. The two curves below do not represent the two filters. In the first model we used the Douglas fir value as the equilibrium saturation concentration, $K$, for a fully accessible aerosol. At equilibrium the ratio of particle to vapor tracer is $M/K$, where $M$ is the dry absorbing mass per volume of air. We set $M$ to 5 µg/m³. In the second model we used the liquid reference of 13 µg/m³, made 40% of the mass inaccessible and adjusted the transfer probability at the particle surface to match release. The inaccessible fraction is a modeling choice. Compare the overlapping release curves on the left with the uptake curves on the right.
+How much tracer would partition into suspended particles at equilibrium? We write $K$ for the model’s equilibrium $C^*$ (µg/m³) in a fully accessible host. We use the dry mass of absorbing organic aerosol per volume of air, $M_{\rm OA}$, to calculate the fraction of tracer in particles
+
+$$
+f_p=\frac{M_{\rm OA}}{M_{\rm OA}+K}.
+$$
+
+At the same host mass, **lower $K$ puts more tracer in particles**. Using a heated sample’s apparent $C^*$ as $K$ is an assumption we can test.
+
+The two curves describe alternative models of **one hypothetical aerosol** at $M_{\rm OA}=5$ µg/m³. In the first, we set $K$ to the Douglas fir estimate of 4.79 µg/m³ and let all particles exchange tracer. In the second, we set $K$ to the liquid reference of 13 µg/m³, made 40% of the mass inaccessible and adjusted the transfer probability at the particle surface to match release. We chose the 60% mobile fraction to construct this comparison.
 
 ![The release curves coincide. The aerosol with lower K takes up 51% of a vapor dose in 15 minutes and the partly blocked aerosol takes up 19%.](../../../images/xie-matrix/pulses.webp)
 

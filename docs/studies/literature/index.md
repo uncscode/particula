@@ -40,7 +40,7 @@ SABRE’s inferred N₂O₅ uptake probabilities vary more than small-mode surfa
 
 <div class="study-figures">
 
-[![After 15 minutes both simulated aerosols release 49% of their particle tracer. Starting with vapor, they take up 51% and 19% of the dose.](../../images/xie-matrix/toc.svg)\
+[![Both models release 49% of a particle dose in 15 minutes. The model with all host mass mobile takes up 51% of a vapor dose. The one with 60% mobile takes up 19%.](../../images/xie-matrix/toc.svg)\
 Two smoke models match evaporation but predict 51% and 19% vapor uptake](xie-matrix/index.md)
 
 [![Across three NO and HO₂ mixtures at common OH turnover, measured organic aerosol mass averaged 2.0 µg/m³. Gas signals predicted 1.3 µg/m³ and the reaction model predicted 2.0 µg/m³.](../../images/baker-alpha-pinene/toc.svg)\

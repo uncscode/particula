@@ -4,7 +4,9 @@ A tracer may concentrate in particles that barely exchange molecules with air. E
 
 ## An enriched start matches both pulses
 
-Let $a$ be the fraction of organic mass in fast particles and $b$ the fraction of the **initial particle tracer** in those particles. They need not agree. Let $K$ be the effective saturation concentration for a fully accessible dry host of mass concentration $M$, and let $k$ be the rate at which the full population would collect vapor without re-emission. Write $E$ for the fraction of a particle dose reaching gas and $U$ for the fraction of a gas dose reaching particles. With the slow particles closed, a unit vapor pulse has access to an absorbing mass $aM$. A unit particle dose puts only $b$ units into circulation. In the notation of the [transport model](transport.md),
+The effective saturation concentration ($C^*$, in µg/m³) describes equilibrium partitioning. We write $K$ for the model’s $C^*$ when all the dry organic host mass is accessible. At fixed dry mass concentration $M$, lowering $K$ raises the equilibrium particle fraction $M/(M+K)$. We test the [heated-sample estimate](measurement.md) as one possible value.
+
+Let $a$ be the fraction of organic mass in fast particles and $b$ the fraction of the **initial particle tracer** in those particles. They need not agree. Let $k$ be the rate at which the full population would collect vapor without re-emission. Write $E$ for the fraction of a particle dose reaching gas and $U$ for the fraction of a gas dose reaching particles. With the slow particles closed, a unit vapor pulse has access to an absorbing mass $aM$. A unit particle dose puts only $b$ units into circulation. In the notation of the [transport model](transport.md),
 
 $$
 \dot x=ak\left(G-\frac{K/a}{M}x\right),\qquad
