@@ -2,6 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+from particula.data.sources._earthcare_profiles import (
+    EarthcareProfiles,
+    read_earthcare_profiles,
+)
 from particula.data.sources._ebas_spectrum import (
     EbasSpectrum,
     read_ebas_spectrum,
@@ -27,6 +31,12 @@ from particula.data.sources.e3sm import (
     download_e3sm_inputs,
     list_e3sm_inputs,
     verify_e3sm_inputs,
+)
+from particula.data.sources.earthcare import (
+    EarthcareAsset,
+    EarthcarePair,
+    download_earthcare,
+    search_earthcare,
 )
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
 from particula.data.sources.ebas import EbasRecord, download_ebas, search_ebas
@@ -84,6 +94,12 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "EarthcareAsset",
+    "EarthcarePair",
+    "EarthcareProfiles",
+    "download_earthcare",
+    "search_earthcare",
+    "read_earthcare_profiles",
     "EbasRecord",
     "EbasSpectrum",
     "download_ebas",

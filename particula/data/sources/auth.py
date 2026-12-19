@@ -8,7 +8,7 @@ import warnings
 from dataclasses import dataclass, field
 from importlib import import_module
 
-PROVIDERS = ("arm", "earthdata", "copernicus")
+PROVIDERS = ("arm", "earthdata", "copernicus", "earthcare")
 _SERVICE = "particula.data.sources"
 
 
@@ -24,7 +24,7 @@ class _Credential:
 
 def _env_name(provider: str) -> str:
     if provider not in PROVIDERS:
-        raise ValueError("Choose arm, earthdata or copernicus.")
+        raise ValueError("Choose arm, earthdata, copernicus or earthcare.")
     return f"PARTICULA_{provider.upper()}_TOKEN"
 
 

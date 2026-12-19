@@ -37,6 +37,7 @@ For a comparison at 01:00 UTC, retrieve radar volumes bracketing that time and u
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
+| [ESA EarthCARE](earthcare.md) | Paired vertical profiles of 355 nm particle extinction and ATLID target classification | Public validated Level 2 catalog by time and region | Join the [EarthCARE MAAP Collaborative Environment](earthcare.md#download-through-esa-maap) before requesting a token, or use a separate [JAXA G-Portal SFTP account](earthcare.md#download-through-jaxa-g-portal-over-sftp). |
 | [ACTRIS / EBAS](ebas.md) | Hourly particle number by mobility diameter at Birkenes II | Find a station instrument and intersecting UTC interval in the ACTRIS catalog | Public EBAS NetCDF with concentration units, quality flags and inlet conditions. [EBAS data access](https://ebas.nilu.no/data-access/otheraccess/thredds/) |
 | [NOAA HRRR](hrrr.md) | Gridded wind and temperature for U.S. transport studies | Preview a field by domain, cycle, lead, product, variable and level | Public archive. Fetch original GRIB2 messages by byte range. [NOAA HRRR](https://rapidrefresh.noaa.gov/hrrr/) |
 | [NOAA NEXRAD Level II](nexrad.md) | Radar sweeps with reflectivity, radial velocity and polarimetric measurements | List volume starts for one station and UTC interval | Public archive, no account. [NOAA NEXRAD](https://www.ncei.noaa.gov/products/radar/next-generation-weather-radar) |
@@ -57,8 +58,3 @@ to check a file against its receipt offline. For the E3SM collection,
 packaged manifest. For a protected archive, the
 [credential setup guide](../data-model/measurements.md#authenticate-once-and-download-archive-files)
 covers desktop and batch access.
-
-Looking for **ESA EarthCARE**? The Particula integration for extinction and
-target-classification profiles is proposed in [issue #1806](https://github.com/uncscode/particula/issues/1806).
-ESA's own walkthrough supports open catalog discovery and uses an authorized EO
-Sign In account token for data access. [ESA EarthCARE access example](https://catalog.maap.eo.esa.int/doc/examples/ESAMAAP_ecdataaccess.html)
