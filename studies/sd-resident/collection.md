@@ -57,7 +57,7 @@ export PYTHONPATH="$PWD"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 dev-run status
-timeout -k 5s 120s dev-run heavy -- bash -ec '
+timeout -k 5s 120s dev-run heavy --wait 60 -- bash -ec '
     export WARP_CACHE_PATH="$TMPDIR/warp" CUDA_CACHE_DISABLE=1
     exec python -B plugins/particula-helper/scripts/doctor.py --verify-cuda
 '
@@ -71,7 +71,9 @@ There is no device fallback. An admission deferral (exit 75) before
 any work may be relaunched later in a new directory. For a startup
 failure, confirm from the log and audit that the worker stopped before
 the first `attempt` record. A missing audit alone cannot establish this.
-Preserve failed starts and never resume a partial cohort.
+Only after confirming a pre-attempt failure may you relaunch in a fresh
+directory. Keep all evidence from the failed start. Never resume a partial
+cohort.
 
 ```bash
 mkdir -p .artifacts
@@ -119,6 +121,15 @@ unequal-weight events, omitted same-slot intensity or peak device memory.
 ## Verify a replay against the original record
 
 Use an independently verified copy of the original resident study journals.
+First verify the [archive manifest and contents](results.md#offline-regeneration).
+These are the original SHA-256 digests for the two inputs and score.
+
+```text
+2dde5be28bdede4807dcab7551da0ae1bdd8ec2e219dea2ce8c07fa0956c45e3  direct/rows.jsonl
+30c06621d47d1e17d45cf6c1b7c2deb07c90c12548717ba1f52fd12baa20517f  cuda/rows.jsonl
+1959edce0f942d27ac01dbdafc5562d5adceb235734be8d78f43ad8ee3f7895f  cuda/score.json
+```
+
 Compare by arm and trajectory ID in the declared order. Require all 2,560
 paths exactly once. Compare both 30-field observations exactly at both
 clocks, along with direct event counts. For each CUDA path compare both
