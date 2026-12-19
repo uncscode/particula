@@ -12,7 +12,6 @@ from particula.gas.vapor_pressure_builders import (
     TableVaporPressureBuilder,
 )
 from particula.particles.surface_builders import SurfaceStrategyMolarBuilder
-from particula.util.constants import GAS_CONSTANT
 
 pytest.importorskip("pint")
 
@@ -74,12 +73,13 @@ def test_surface_force_keeps_species_columns():
 def test_trace_saturation_pressure_below_freezing():
     """Check the ideal pressure of a synthetic trace vapor at −23.15 °C.
 
-    BIPM (2026), SI Brochure §2.3.1 and Tables 5, 7
+    BIPM (2026), SI Brochure §2.3.1 and Tables 1, 5, 7
     https://doi.org/10.59161/AUEZ1291
     IUPAC (2025), Gold Book, ideal gas
     https://doi.org/10.1351/goldbook.I02935
     In 1 m³, 0.025 µg is 2.5e-11 kg or 1e-10 mol at 0.25 kg/mol.
-    Adding 273.15 gives 250 K, so pV = nRT gives p = 2.5e-8 R in Pa.
+    Adding 273.15 gives 250 K. Substituting the exact SI values of
+    N_A and k_B into p = (n/V) N_A k_B T gives 2.07861565453831e-7 Pa.
     """
     builder = (
         SaturationConcentrationVaporPressureBuilder()
@@ -90,7 +90,7 @@ def test_trace_saturation_pressure_below_freezing():
     assert_allclose(builder.saturation_concentration, 2.5e-11, rtol=_RTOL)
     assert_allclose(builder.temperature, 250.0, rtol=_RTOL)
     pressure = builder.build().pure_vapor_pressure(250.0)
-    assert_allclose(pressure, 2.5e-8 * GAS_CONSTANT, rtol=_RTOL)
+    assert_allclose(pressure, 2.07861565453831e-7, rtol=_RTOL)
 
 
 def test_pressure_interpolation_across_celsius_zero():
