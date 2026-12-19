@@ -2,10 +2,20 @@
 
 **Starting from a fresh process, the first eight boxes took 2.783 s
 on NumPy and 14.017 s on resident CUDA** at weight one and 32 passes.
-Warp reported 11.202 s loading and compiling the resident module. This
-was a single pair, NumPy first. Even the first CUDA warm-up in the
-next process took 6.563 s, including a 5.605 s cached module load.
-A warm measurement would understate the cost of that first call.
+This was a single pair, NumPy first. Warp started with an empty cache
+and reported 11.202 s loading and compiling the resident module.
+The first CUDA warm-up in the next process took 6.563 s, including
+5.605 s for a module load that Warp marked as cached.
+
+The [launcher](cost.sh) disabled the CUDA driver disk cache throughout
+(`CUDA_CACHE_DISABLE=1`). The second process reused Warp's cache.
+With these driver and toolkit versions, Warp defaults to PTX, so the
+driver may still have compiled code during that load. We did not time
+that step separately or measure startup with normal driver caching.
+After Warp printed its startup banner, the [runtime setup](../sd-g6/time_paths.py)
+disabled Warp's device memory pool in both CUDA processes. All CUDA
+timings include batch allocation and closure with this setting. The
+PCG64 random word pools kept their default sizes.
 
 **After warm-up, CUDA took less wall time in all 24 measured pairs.**
 Each pair ran the same eight fresh IDs to 40 s and returned the same
@@ -23,12 +33,19 @@ ratios within a row.
 | 4 | 32 | 343.49 [334.71, 354.40] | 28.74 [28.31, 29.33] | 11.97 [11.55, 12.33] |
 | 4 | 64 | 653.02 [635.57, 671.27] | 49.32 [48.95, 50.01] | 13.19 [12.98, 13.54] |
 
-The [measurements](costs.csv) include the slower observations. For
-example, at weight two and 64 passes round 4 took 199.04 ms
-on CUDA, over twice the median. Four pairs give little information
-about tail latency. The workstation was shared. Load, clocks and
-temperature were uncontrolled. Comparisons include fresh state, native
-owner checks, transfers, both snapshots, synchronization, event counts,
+Just before launch, three of four heavy job slots were occupied.
+The GPU showed 0% utilization and no active compute processes at that
+check. We did not control load, clocks or temperature during the run.
+In the [measurements](costs.csv), round 4 was the slowest for NumPy
+in five of six settings and among the two slowest for CUDA in all six.
+At weight two and 64 passes that round took 199.04 ms on CUDA, over
+twice the median, and gave the smallest time ratio (5.86). The data
+cannot identify the cause. Four pairs per setting give little
+information about tail latency. Within each setting, backend order
+switched with round direction, so the two effects cannot be separated.
+
+Comparisons include fresh state, native owner checks, transfers,
+both snapshots, synchronization, event counts,
 RNG states and common host reductions under the [protocol](cost.md).
 NumPy ran one box at a time. CUDA ran one batch in two segments. This
 comparison cannot separate batching, implementation and hardware effects.
@@ -69,8 +86,9 @@ Neither doubles the sample size.
 The [independent finite-box comparison](results.md) scored CUDA means
 on different IDs. All 360 simultaneous intervals met their limits,
 yet at 40 s all six particle-number intervals lay below zero, with
-estimated shortfalls of 11.99 to 23.35 members per box. Sampling
-precision does not resolve that systematic offset. This study has
+estimated shortfalls of 11.99 to 23.35 members per box. The standard
+errors above estimate the sampling uncertainty of each setting’s mean.
+They do not measure or explain the bias against the reference. We have
 no independent NumPy mean score. Its ratios apply only to matched
 outputs within each tested setting. They cannot establish cost at
 equal absolute accuracy, justify a different tolerance or choose a
