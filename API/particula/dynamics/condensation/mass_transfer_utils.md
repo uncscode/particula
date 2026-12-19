@@ -34,8 +34,8 @@ while evaporation remains untouched.
 
 **Parameters**
 
-- `mass_to_change` (`NDArray[np.float64]`) — Requested mass change per bin and species in kg.
-- `gas_mass` (`NDArray[np.float64]`) — Total gas mass available for condensation in kg.
+- `mass_to_change` (`NDArray[np.float64]`) — Requested mass change per bin and species in kg/m³.
+- `gas_mass` (`NDArray[np.float64]`) — Total gas mass available for condensation in kg/m³.
 
 **Returns**
 
@@ -47,12 +47,12 @@ while evaporation remains untouched.
 
 ```py title="Insufficient gas example"
 scaled_dm, evap, mask = mtu.apply_condensation_limit(
-    mass_to_change=np.array([[2.0e-9, -1.0e-9]]),
+    mass_to_change=np.array([2.0e-9, -1.0e-9]),
     gas_mass=np.array([5.0e-10])
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L57-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L59-L114)
 
 ## particula.dynamics.condensation.mass_transfer_utils.apply_evaporation_limit
 
@@ -66,15 +66,15 @@ Limit evaporation so that mass loss honors the particle inventory.
 
 The available inventory (I) per species is the sum of particle mass scaled
 by particle concentration. When the requested evaporation exceeds the
-inventory, only the negative entries are scaled so that no bin loses more
-mass than exists, while condensation entries are left unchanged.
+inventory, only negative entries are scaled. Individual bins can
+still exceed their inventories until apply_per_bin_limit is applied.
 
 **Parameters**
 
-- `mass_to_change` (`NDArray[np.float64]`) — Candidate mass change per bin/species in kg.
+- `mass_to_change` (`NDArray[np.float64]`) — Candidate mass change per bin/species in kg/m³.
 - `particle_mass` (`NDArray[np.float64]`) — Mass of one particle in each bin/species in kg.
 - `particle_concentration` (`NDArray[np.float64]`) — Number concentration in m⁻³.
-- `evap_sum` (`NDArray[np.float64]`) — Column sum of evaporation in kg (negative values).
+- `evap_sum` (`NDArray[np.float64]`) — Column sum of evaporation in kg/m³ (negative values).
 - `neg_mask` (`NDArray[np.bool_]`) — Boolean mask identifying evaporation entries.
 
 **Returns**
@@ -90,7 +90,7 @@ limited_dm = mtu.apply_evaporation_limit(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L115-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L117-L173)
 
 ## particula.dynamics.condensation.mass_transfer_utils.apply_per_bin_limit
 
@@ -105,11 +105,11 @@ Ensure no bin loses more mass than it contains.
 For each bin the maximum allowable evaporation is the particle mass per
 bin multiplied by the bin concentration. Any requested mass change that
 would deplete the bin beyond its inventory is clipped at that limit; this
-guard follows the global gas and inventory scaling steps.
+guard follows species-wide evaporation scaling and precedes uptake.
 
 **Parameters**
 
-- `mass_to_change` (`NDArray[np.float64]`) — Proposed mass change per bin/species in kg.
+- `mass_to_change` (`NDArray[np.float64]`) — Proposed mass change per bin/species in kg/m³.
 - `particle_mass` (`NDArray[np.float64]`) — Mass of a single particle per bin/species in kg.
 - `particle_concentration` (`NDArray[np.float64]`) — Number concentration in m⁻³.
 
@@ -125,7 +125,7 @@ clipped_dm = mtu.apply_per_bin_limit(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L174-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L176-L211)
 
 ## particula.dynamics.condensation.mass_transfer_utils.calc_mass_to_change
 
@@ -151,7 +151,7 @@ each bin and species:
 
 **Returns**
 
-- (`NDArray[np.float64]`) — Requested mass change Δm for every particle/species combination in kg.
+- (`NDArray[np.float64]`) — Requested mass change per bin and species [kg/m³].
 
 **Examples**
 
@@ -160,7 +160,7 @@ import numpy as np
 from particula.dynamics.condensation import mass_transfer_utils as mtu
 mass_rate = np.array([1.0e-15])          # kg/s
 dm = mtu.calc_mass_to_change(mass_rate, 10.0, np.array([1.0e6]))
-# dm ≈ 1.0e-8 kg
+# dm ≈ 1.0e-8 kg/m³
 ```
 
 > **References**
@@ -168,4 +168,4 @@ dm = mtu.calc_mass_to_change(mass_rate, 10.0, np.array([1.0e6]))
 > - "Mass transfer",
 >   [Wikipedia](https://en.wikipedia.org/wiki/Mass_transfer)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L17-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer_utils.py#L17-L56)

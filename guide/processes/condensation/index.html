@@ -386,8 +386,10 @@ empty batches.</li>
 divide-by-zero.</li>
 <li><strong>Δp sanitization</strong>: Non-finite partial-pressure deltas are zeroed before
 computing dm/dt.</li>
-<li><strong>Inventory limits</strong>: <code dir="auto">get_mass_transfer</code> clips condensation/evaporation by gas
-and particle inventory and per-bin limits.</li>
+<li><strong>Inventory limits</strong> in the standalone <code dir="auto">get_mass_transfer</code> helper apply
+first to each species’ total evaporation and then to each bin’s release.
+Uptake can use only the initial gas plus the actual release of that species.
+Gas inputs and signed particle gains per bin are both in kg/m³.</li>
 <li><strong>Gas updates optional</strong>: <code dir="auto">update_gases=False</code> leaves gas concentrations
 unchanged.</li>
 </ul>

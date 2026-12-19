@@ -29,6 +29,18 @@ pressures to calculate dm/dt or other forms of particle growth and decay.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L1-L1)
 
+## particula.dynamics.condensation.mass_transfer._limited_mass_transfer
+
+*function*
+
+```python
+def _limited_mass_transfer(mass_rate: NDArray[np.float64], time_step: float, gas_mass: NDArray[np.float64], particle_mass: NDArray[np.float64], particle_concentration: NDArray[np.float64]) -> NDArray[np.float64]
+```
+
+Credit only evaporation that survives both particle inventory limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L644-L666)
+
 ## particula.dynamics.condensation.mass_transfer.get_first_order_mass_transport_k
 
 *function*
@@ -160,24 +172,21 @@ def get_mass_transfer(mass_rate: NDArray[np.float64], time_step: float, gas_mass
 
 Route mass transfer calculation to single or multiple-species routines.
 
-Depending on whether gas_mass represents one or multiple species, this
-function calls either calculate_mass_transfer_single_species or
-calculate_mass_transfer_multiple_species. The primary calculation
-involves:
-
-- mass_to_change = mass_rate × time_step × particle_concentration
+Multiply the per-particle rate by duration and number concentration.
+For each species, uptake can use the initial gas and only the mass
+actually released after the aggregate and per-bin evaporation limits.
 
 **Parameters**
 
 - `mass_rate` (`NDArray[np.float64]`) — The rate of mass transfer per particle [kg/s].
 - `time_step` (`float`) — The time step for the mass transfer calculation [s].
-- `gas_mass` (`NDArray[np.float64]`) — The available mass of gas species [kg].
+- `gas_mass` (`NDArray[np.float64]`) — Available gas mass concentration [kg/m³].
 - `particle_mass` (`NDArray[np.float64]`) — The mass of each particle [kg].
 - `particle_concentration` (`NDArray[np.float64]`) — The concentration of particles [#/m³].
 
 **Returns**
 
-- (`NDArray[np.float64]`) — The mass transferred (array with the same shape as particle_mass).
+- (`NDArray[np.float64]`) — Signed transfer to particles [kg/m³], shaped like particle_mass.
 
 **Examples**
 
@@ -203,7 +212,7 @@ par.dynamics.get_mass_transfer(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L460-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L460-L530)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_multiple_species
 
@@ -220,26 +229,21 @@ this function calculates mass_to_change for all particle bins:
 
 - mass_to_change = mass_rate × time_step × particle_concentration
 
-Then it limits or scales that mass based on available gas mass and
-particle mass in each species bin.
-
-1. Computes the mass change each particle *would* take during `time_step`.
-2. Scales condensation so the **column sum** never exceeds `gas_mass`.
-3. Scales evaporation so the **column sum** never exceeds the particle
-   inventory of that species.
-4. Clips the result so no individual bin evaporates more mass than it owns.
+Scale evaporation by each species' total particle inventory, then
+clip each bin's release to its own inventory. Share initial gas plus
+that release in proportion to positive demand within each species.
 
 **Parameters**
 
 - `mass_rate` (`NDArray[np.float64]`) — The mass transfer rate per particle for each gas species [kg/s].
 - `time_step` (`float`) — The time step [s].
-- `gas_mass` (`NDArray[np.float64]`) — The available mass of each gas species [kg].
+- `gas_mass` (`NDArray[np.float64]`) — Available gas mass concentration per species [kg/m³].
 - `particle_mass` (`NDArray[np.float64]`) — The mass of each particle for each gas species [kg].
 - `particle_concentration` (`NDArray[np.float64]`) — The concentration of particles [#/m³].
 
 **Returns**
 
-- (`NDArray[np.float64]`) — The mass transferred for multiple gas species, matching the shape of (particle_mass).
+- (`NDArray[np.float64]`) — Signed transfer to particles [kg/m³], shaped like particle_mass.
 
 **Examples**
 
@@ -255,7 +259,7 @@ par.dynamics.get_mass_transfer_of_multiple_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L605-L677)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L588-L641)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_single_species
 
@@ -268,24 +272,24 @@ def get_mass_transfer_of_single_species(mass_rate: NDArray[np.float64], time_ste
 Calculate mass transfer for a single gas species.
 
 This function assumes gas_mass has a size of 1 (single species).
-It first computes the total mass_to_change per particle:
+It first computes the requested mass concentration change per bin:
 
 - mass_to_change = mass_rate × time_step × particle_concentration
 
-Then it scales or limits that mass based on available gas mass and
-particle mass.
+Limit evaporation by total and per-bin inventories before sharing
+the available gas plus actual release among condensing bins.
 
 **Parameters**
 
 - `mass_rate` (`NDArray[np.float64]`) — Mass transfer rate per particle [kg/s].
 - `time_step` (`float`) — The time step [s].
-- `gas_mass` (`NDArray[np.float64]`) — Total available mass of the gas species [kg].
+- `gas_mass` (`NDArray[np.float64]`) — Available gas mass concentration [kg/m³].
 - `particle_mass` (`NDArray[np.float64]`) — The mass of each particle [kg].
 - `particle_concentration` (`NDArray[np.float64]`) — Particle concentration [#/m³].
 
 **Returns**
 
-- (`NDArray[np.float64]`) — The amount of mass transferred for the single gas species, shaped like particle_mass.
+- (`NDArray[np.float64]`) — Signed transfer to particles [kg/m³], shaped like particle_mass.
 
 **Examples**
 
@@ -301,7 +305,7 @@ par.dynamics.get_mass_transfer_of_single_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L536-L601)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L533-L584)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_rate
 
