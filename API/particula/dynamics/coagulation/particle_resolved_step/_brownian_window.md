@@ -125,7 +125,7 @@ charge: NDArray[np.float64] = charge
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L116-L116)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.density
 
@@ -137,7 +137,7 @@ density: NDArray[np.float64] = density
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L117-L117)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.distribution_type
 
@@ -149,7 +149,7 @@ distribution_type: str | None = distribution_type
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L119-L119)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.masses
 
@@ -161,7 +161,7 @@ masses: NDArray[np.float64] = masses
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L115-L115)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.population
 
@@ -173,7 +173,7 @@ population: NDArray[np.float64] = population
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L128-L128)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.radius_grid
 
@@ -185,7 +185,7 @@ radius_grid: NDArray[np.float64] | None = radius_grid
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L120-L120)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.volume
 
@@ -197,7 +197,7 @@ volume: NDArray[np.float64] = volume
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L118-L118)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.concentration
 
@@ -211,7 +211,7 @@ Inherited from: `particula.particles.particle_data.ParticleData`
 
 Deprecated writable 0.3 alias for legacy-compatible volumes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L148-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L149-L152)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.effective_density
 
@@ -229,7 +229,7 @@ Mixture density from total mass divided by additive material volume.
 
 - (`NDArray[np.float64]`) — Effective density in kg/m^3 with shape (n_boxes, n_particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L478-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L479-L492)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.mass_fractions
 
@@ -247,7 +247,7 @@ Mass fractions per species for each particle.
 
 - (`NDArray[np.float64]`) — Mass fractions with shape (n_boxes, n_particles, n_species).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L494-L506)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L495-L507)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.n_boxes
 
@@ -265,7 +265,7 @@ Number of simulation boxes.
 
 - (`int`) — The size of the batch dimension (n_boxes).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L222-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L223-L229)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.n_particles
 
@@ -283,7 +283,7 @@ Number of particles per box.
 
 - (`int`) — The number of particles (n_particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L231-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L232-L238)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.n_species
 
@@ -301,7 +301,7 @@ Number of chemical species.
 
 - (`int`) — The number of species (n_species).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L240-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L241-L247)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.number_density
 
@@ -326,7 +326,7 @@ over the explicit radius grid using trapezoidal quadrature.
 
 - `ValueError` — If the representation fails read-only validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L414-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L415-L433)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.radii
 
@@ -344,7 +344,7 @@ Particle radii derived from mass and density.
 
 - (`NDArray[np.float64]`) — Radii in meters with shape (n_boxes, n_particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L249-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L250-L259)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.slot_concentration_density
 
@@ -370,7 +370,7 @@ from the raw population array.
 
 - `ValueError` — If the kind, grid, volume, or raw data is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L337-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L338-L352)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.species_mass_density
 
@@ -396,7 +396,7 @@ trapezoidal node weights, rather than summing PDF nodes.
 
 - `ValueError` — If the representation fails read-only validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L435-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L436-L458)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.species_mass_inventory
 
@@ -418,7 +418,7 @@ Return fresh extensive particle mass per species in kg.
 
 - `ValueError` — If the representation fails read-only validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L460-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L461-L476)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.total_mass
 
@@ -436,7 +436,7 @@ Total mass per particle.
 
 - (`NDArray[np.float64]`) — Total mass in kilograms with shape (n_boxes, n_particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L261-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L262-L268)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.copy
 
@@ -462,7 +462,7 @@ Inherited from: `particula.particles.particle_data.ParticleData`
 
 Bind extensive storage or the compatible 0.3 concentration array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L99-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L100-L135)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.__post_init__
 
@@ -480,7 +480,7 @@ Validate raw array shapes without interpreting distribution kind.
 
 - `ValueError` — If raw field shapes or species dimensions disagree.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L160-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L161-L220)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection._check_legacy_population
 
@@ -492,7 +492,7 @@ def _check_legacy_population() -> None
 
 Inherited from: `particula.particles.particle_data.ParticleData`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L136-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L137-L145)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.set_slot_concentration_density
 
@@ -520,7 +520,7 @@ array. A supplied volume is committed in the same update.
 - `ValueError` — If the representation, shape, values or storage
 prevent an in-place update. Both arrays retain their values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L353-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L354-L412)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_window._Inspection.validate_representation
 
@@ -543,7 +543,7 @@ increasing, positive radius grid with at least two nodes.
 
 - `ValueError` — If kind, grid, volume, shape, or values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L269-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/particle_data.py#L270-L335)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_window._Pass
 

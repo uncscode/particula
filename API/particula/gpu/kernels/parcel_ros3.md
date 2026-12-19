@@ -431,7 +431,7 @@ capacity = _BATCH_CAPACITY
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L390-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L420-L420)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.error_rows
 
@@ -443,7 +443,7 @@ error_rows = [self.errors[j] for j in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L395-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L425-L425)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.errors
 
@@ -455,7 +455,7 @@ errors = solver.empty((self.capacity, 1))
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L392-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L422-L422)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.solver
 
@@ -467,7 +467,7 @@ solver = solver
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L386-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L416-L416)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.states
 
@@ -479,7 +479,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L391-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L421-L421)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.tolerance
 
@@ -491,7 +491,7 @@ tolerance = tolerance
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L387-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L417-L417)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.__init__
 
@@ -523,7 +523,7 @@ def evaluate(initial, start, target, proposed, count)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L397-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L455)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.reuse_endpoint
 
@@ -537,7 +537,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Carry endpoint derivatives into the next candidate if available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L433-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L463-L464)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.start
 
@@ -551,7 +551,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Prepare any reusable first-stage derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L457-L458)
 
 ## particula.gpu.kernels.parcel_ros3._back_substitute
 
