@@ -27,7 +27,8 @@ _EBD = "ATL_EBD_2A"
 _TC = "ATL_TC__2A"
 _ID = re.compile(
     r"ECA_EX([A-Z]{2})_(ATL_EBD_2A|ATL_TC__2A)_(\d{8}T\d{6}Z)_"
-    r"\d{8}T\d{6}Z_(\d{5})([A-H])"
+    r"\d{8}T\d{6}Z_(\d{5})([A-H])",
+    re.ASCII,
 )
 
 
@@ -57,7 +58,7 @@ class EarthcareAsset:
         ):
             raise ValueError("Invalid EarthCARE HDF5 size.")
         if self.checksum is not None and not re.fullmatch(
-            r"1220[\da-fA-F]{64}|d50110[\da-fA-F]{32}", self.checksum
+            r"1220[0-9a-fA-F]{64}|d50110[0-9a-fA-F]{32}", self.checksum
         ):
             raise ValueError("Unsupported EarthCARE file checksum.")
 
@@ -198,7 +199,11 @@ def search_earthcare(
     try:
         for item in _items(first, stop, bounds):
             props = item["properties"]
-            kind = props["product:type"]
+            kind = props.get("product:type")
+            if kind is None and _ID.fullmatch(item["id"]):
+                raise _http.DownloadError(
+                    "Incomplete EarthCARE catalog record."
+                )
             if kind not in (_EBD, _TC):
                 continue
             begin = _utc(props["start_datetime"])

@@ -95,8 +95,11 @@ def _credential(provider: str) -> _Credential:
     if credential is not None:
         return credential
     value = _stored(provider)
+    command = f"particula-data login {provider}"
+    if provider == "earthcare":
+        command += " --offline"
     if value is None:
-        raise CredentialError(f"Run particula-data login {provider} first.")
+        raise CredentialError(f"Run {command} first.")
     try:
         entry = json.loads(value)
         if provider == "earthcare" and "offline_token" in entry:
@@ -104,9 +107,7 @@ def _credential(provider: str) -> _Credential:
             return _validated(provider, _maap.access_token(offline.token), "")
         return _validated(provider, entry["token"], entry.get("username", ""))
     except (ValueError, TypeError, KeyError, AttributeError):
-        raise CredentialError(
-            f"Run particula-data login {provider} again."
-        ) from None
+        raise CredentialError(f"Run {command} again.") from None
 
 
 def credential_status(provider: str) -> str:
@@ -139,8 +140,14 @@ def login(
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             kind = "offline" if offline else "access"
+            prompt = f"{provider} {kind} token: "
+            if provider == "earthcare" and not offline:
+                prompt = (
+                    "EarthCARE short-lived access token "
+                    "(use --offline for a 90-day token): "
+                )
             try:
-                token = getpass.getpass(f"{provider} {kind} token: ")
+                token = getpass.getpass(prompt)
             except getpass.GetPassWarning:
                 raise CredentialError(
                     "Use a terminal with hidden input."

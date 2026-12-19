@@ -168,12 +168,17 @@ def test_download_and_receipts(pair, frames, monkeypatch, tmp_path, offline):
         for asset in (pair.extinction, pair.classification)
     ]
     destination = tmp_path / "download"
+    digest = (
+        "d50110" + hashlib.md5(contents[0], usedforsecurity=False).hexdigest()
+        if offline
+        else "1220" + hashlib.sha256(contents[0]).hexdigest()
+    )
     pair = replace(
         pair,
         extinction=replace(
             pair.extinction,
             size_bytes=len(contents[0]),
-            checksum="1220" + hashlib.sha256(contents[0]).hexdigest(),
+            checksum=digest,
         ),
         classification=replace(
             pair.classification, size_bytes=len(contents[1])
@@ -214,8 +219,12 @@ def test_download_and_receipts(pair, frames, monkeypatch, tmp_path, offline):
         assert receipt["pair"]["bbox"] == list(BOX)
         assert "fixture-token" not in json.dumps(receipt)
         assert "offline-only" not in json.dumps(receipt)
-    opener.open.side_effect = [response(contents[0][:-1] + b"x")]
-    with pytest.raises(sources.DownloadError, match="SHA-256"):
+    damaged = bytearray(contents[0])
+    damaged[-1] ^= 1
+    opener.open.side_effect = [response(bytes(damaged))]
+    with pytest.raises(
+        sources.DownloadError, match="MD5" if offline else "SHA-256"
+    ):
         sources.download_earthcare(pair, destination)
     assert (destination / pair.extinction.filename).read_bytes() == contents[0]
 
@@ -522,3 +531,53 @@ def test_channel_status_must_match_grid(pair, frames):
         group["rayleigh_detection_status"] = np.full((3, 1), -1)
     with pytest.raises(ValueError, match="grid"):
         sources.read_earthcare_profiles(pair, frames)
+
+
+def test_require_ascii_asset_metadata(pair):
+    """Reject non-ASCII digits in the processing timestamp and digest."""
+    asset = pair.extinction
+    with pytest.raises(ValueError, match="product ID"):
+        replace(asset, product_id=asset.product_id.replace("231535", "２31535"))
+    with pytest.raises(ValueError, match="checksum"):
+        replace(asset, checksum="1220" + "０" * 64)
+
+
+def test_untyped_catalog_items(monkeypatch):
+    """Ignore unrelated items but surface incomplete ATLID metadata."""
+    other = {"id": "other-product", "properties": {}}
+    catalog(monkeypatch, other, item(EBD), item(TC))
+    assert len(sources.search_earthcare(START, END, bbox=BOX)) == 1
+    broken = item(EBD)
+    del broken["properties"]["product:type"]
+    catalog(monkeypatch, broken, item(TC))
+    with pytest.raises(sources.DownloadError, match="Incomplete"):
+        sources.search_earthcare(START, END, bbox=BOX)
+
+
+@pytest.mark.parametrize("selection", [{}, [], ["duplicate"]])
+def test_invalid_cli_selection(pair, tmp_path, selection):
+    """Require a JSON list with exactly one matching extinction product."""
+    if selection:
+        selection = [asdict(pair)] * 2
+    path = tmp_path / "selection.json"
+    path.write_text(json.dumps(selection), encoding="utf-8")
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "earthcare-download",
+                str(path),
+                pair.extinction.product_id,
+                str(tmp_path),
+            ]
+        )
+    assert error.value.code == 1
+
+
+def test_download_requires_hdf5_before_login(pair, tmp_path, monkeypatch):
+    """Fail before credential access when the optional reader is absent."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "h5py", None)
+    monkeypatch.setattr(auth, "_credential", Mock(side_effect=AssertionError))
+    with pytest.raises(ValueError, match="particula\\[earthcare"):
+        sources.download_earthcare(pair, tmp_path)
