@@ -332,9 +332,9 @@ In the temperature test the hotter path falls from 578.15 to 568.15 K during its
 
 | Reference loading (µg/m³) | Eligible across sizes | Eligible across temperatures |
 |---:|---:|---:|
-| 10 | 439 | 438 |
-| 1,455 | 453 | 465 |
-| 10,000 | 485 | 499 |
+| 10 | 439 | 443 |
+| 1,455 | 453 | 469 |
+| 10,000 | 485 | 500 |
 
 None of the eligible cases exceeded the limit.
 Doubling resolution from 120 to 240 steps per segment for the size test and from 480 to 960 for the temperature test changed retained fractions by at most 0.000011.
