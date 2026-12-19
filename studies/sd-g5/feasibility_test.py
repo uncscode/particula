@@ -428,6 +428,29 @@ def test_clock_classification():
     assert crossings == {0.12: 2, 0.24: 1}
 
 
+def test_clock_before_divergence():
+    """Keep earlier shifts, but never rematch indices after a different merge."""
+
+    def path(first, second, last):
+        return [
+            {
+                "frames": [
+                    {"pair": [0, 1], "time_s": first},
+                    {"pair": second, "time_s": 0.18},
+                    {"pair": [0, 1], "time_s": last},
+                ]
+            }
+        ]
+
+    base = path(0.119, [0, 2], 0.23)
+    other = path(0.121, [1, 2], 0.24)
+    for length in (1, 3):
+        variant = [{"frames": other[0]["frames"][:length]}]
+        changed, dt, crossings = _compare_events(base, variant)
+        assert changed == 1 and dt == pytest.approx(0.002)
+        assert crossings == {0.12: 1, 0.24: 0}
+
+
 def test_interval_spread():
     """The two-effect envelope must include both Bonferroni t endpoints."""
     sample = np.column_stack((np.arange(32), -np.arange(32) * 1e-24))
