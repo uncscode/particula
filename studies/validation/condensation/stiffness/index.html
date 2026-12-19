@@ -36,11 +36,13 @@
 <p>This note is the decision record for the direct fixed-four GPU condensation path.
 The separate <a href="/studies/validation/condensation/adaptive/">adaptive integration assessment</a> qualifies
 the opt-in continuous-rate owner; it does not change the direct fixed-step API.
-The shipped production path uses four fixed equal substeps; baseline and candidate study candidate
-comparisons remain historical evidence only. The current production GPU path is
-<code dir="auto">float64</code> bounded and couples inventory-limited particle transfer to gas
-concentration; this remains a narrow direct-kernel contract rather than a
-general GPU production claim.</p>
+The direct step couples particle transfer to the available gas inventory
+over four equal substeps. This study evaluated double precision. The
+historical particle-only comparisons below predate gas coupling.</p>
+<p>The study covers the direct kernel at fixed temperature without adaptive
+stepping. Warp CPU is the baseline. Local CUDA runs provide additional
+evidence for the cases identified below. These results do not establish
+general agreement with native CPU strategies or qualify <code dir="auto">Runnable</code> integration.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="choose-a-comparison-for-a-discrepant-endpoint">Choose a comparison for a discrepant endpoint</h2><a class="sl-anchor-link" href="#choose-a-comparison-for-a-discrepant-endpoint"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Choose a comparison for a discrepant endpoint”</span></a></div>
 <p>Suppose two runs give different final particle water masses. The historical
 <code dir="auto">nanometer</code> rows below classify both 0.05 s and 50 s as stable. Each row
@@ -62,9 +64,11 @@ the difference shrinks.</p>
 <li>Production path: explicit fixed-four GPU condensation. Every successful
 <code dir="auto">condensation_step_gpu(...)</code> call performs exactly four <code dir="auto">time_step / 4.0</code>
 substeps.</li>
-<li>Particle and gas update: each raw proposal is inventory-limited against inventory,
-then applied to particle mass and coupled to gas concentration by the matching
-particle-concentration-weighted transfer.</li>
+<li>Particle and gas update: sum the applied mass per particle times the
+represented count in each slot. Divide this mass by box volume to get
+the decrease in gas concentration (kg/m³). Multiply the mass by the
+mapped latent heat (J/kg) to get energy (J) for that box and gas species.
+Evaporation gives a negative energy transfer.</li>
 <li>Per-substep order: optionally refresh composition-weighted surface tension,
 overwrite <code dir="auto">gas.vapor_pressure</code>, refresh environment properties, produce a raw
 transfer proposal, finalize and apply it against the inventory limits, accumulate the finalized
@@ -74,9 +78,9 @@ vapor-pressure refresh does not read gas concentration.</li>
 and accumulates inventory-limited transfer over all four substeps. A supplied total
 buffer is returned by identity; the separate work buffer retains only the
 final raw proposal.</li>
-<li>Failure boundary: invalid aggregate inventory finalization state or sidecars fail before launches
-or mutation. A later non-finite fresh proposal fails before inventory finalization mutation in
-that cycle but does not roll back earlier completed substeps.</li>
+<li>Failure boundary: preflight rejects invalid inputs before publication.
+Earlier completed substeps can remain visible after a later failure.
+Prepared enqueue does not read each proposal back to the host.</li>
 <li>Baseline backend for this phase: <code dir="auto">np.float64</code> inputs and Warp CPU execution.</li>
 <li>Accepted study inputs: scalar <code dir="auto">temperature</code> and <code dir="auto">pressure</code>, direct Warp
 arrays with shape <code dir="auto">(n_boxes,)</code>, and the tested hybrid mode where one direct
@@ -141,20 +145,13 @@ accepted direct <code dir="auto">(n_boxes,)</code> Warp-array inputs and should 
 caller-owned temperature or pressure arrays.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="measured-recorded-timestep-grid">Measured Recorded Timestep Grid</h2><a class="sl-anchor-link" href="#measured-recorded-timestep-grid"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Measured Recorded Timestep Grid”</span></a></div>
-<p>The current recorded sweep is implemented in
-<code dir="auto">particula/gpu/kernels/tests/_condensation_test_support.py</code> and exposed through
-the discoverable wrapper
-<code dir="auto">particula/gpu/kernels/tests/condensation_stiffness_test.py</code>. For each named
-case, the collected tests:</p>
-<ul>
-<li>execute the fixed timestep grid from <code dir="auto">_RECORDED_TIMESTEP_GRID_BY_CASE</code></li>
-<li>reuse one caller-owned preallocated <code dir="auto">mass_transfer</code> buffer per case/device</li>
-<li>rebuild particle, gas, and vapor-pressure inputs before every trial</li>
-<li>historical baseline: record the then-current particle-only behavior; these
-rows do not describe the later inventory-limited gas-coupled runtime</li>
-<li>keep scalar <code dir="auto">temperature</code> / <code dir="auto">pressure</code> inputs for single-box cases and direct
-Warp <code dir="auto">(n_boxes,)</code> arrays for the multi-box <code dir="auto">droplet_like</code> case</li>
-</ul>
+<p>The table records the historical particle-only sweep. The current
+<code dir="auto">condensation_stiffness_test.py</code> wrapper uses the same nine case and
+timestep pairs on Warp CPU to check the gas-coupled production step.
+It checks the <code dir="auto">droplet_like</code> case at its nominal timestep on CUDA when
+available. These tests compare final particle masses with case-specific
+references, check the gas change against the applied transfer, and verify
+scratch reuse, vapor-pressure refresh and repeatability.</p>
 <table>
 <thead>
 <tr>
@@ -241,21 +238,15 @@ Warp <code dir="auto">(n_boxes,)</code> arrays for the multi-box <code dir="auto
 </tr>
 </tbody>
 </table>
-<p>Across the current recorded grid, the executable tests observe the same
-historical particle-only maximum fractional-mass-change magnitude (<code dir="auto">1.0</code>) for every row.
-The baseline therefore applies one inclusive threshold (<code dir="auto">1.0</code>) across the full
-grid and records every row as <code dir="auto">stable</code> under that shared rule. Separate unit
-tests still cover the <code dir="auto">unstable</code> branch for larger fractional changes,
-zero-mass growth, and non-finite values. This is recorded-grid evidence for the
-historical fixed-shape particle-only path, not evidence for the current
-gas-coupled conservation contract or a general stable-timestep limit.</p>
+<p>The historical maximum fractional mass change was <code dir="auto">1.0</code> in each row,
+exactly the inclusive threshold used to label a row stable. The direct
+<code dir="auto">condensation_test.py</code> wrapper still collects three tests of the historical
+particle-only classifier for larger changes, growth from zero and non-finite
+values. The threshold gives no general timestep or accuracy guarantee.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="candidate-evaluation-evidence">Candidate Evaluation Evidence</h2><a class="sl-anchor-link" href="#candidate-evaluation-evidence"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Candidate Evaluation Evidence”</span></a></div>
-<p>baseline and candidate study recorded two deterministic prototype candidates implemented in
-<code dir="auto">particula/gpu/kernels/tests/_condensation_test_support.py</code> and collected
-through <code dir="auto">particula/gpu/kernels/tests/condensation_stiffness_test.py</code>. They
-remain test-local evidence only; the public <code dir="auto">condensation_step_gpu(...)</code>
-runtime and package export surface are unchanged. The later production path
-does ship gas coupling, but these candidates remain historical evidence only.</p>
+<p>The two prototype comparisons below are historical. Their definitions
+remain in <code dir="auto">particula/gpu/kernels/tests/_condensation_test_support.py</code>.
+The current stiffness wrapper collects only the production checks.</p>
 <table>
 <thead>
 <tr>
@@ -311,14 +302,14 @@ thresholds. They are distinct from current production-hook evidence:</p>
 </thead>
 <tbody>
 <tr>
-<td>Independent parity</td>
+<td>Cross-backend parity</td>
 <td><code dir="auto">particula/gpu/kernels/tests/condensation_test.py</code></td>
-<td>Independent NumPy-oracle parity for final particle mass and gas concentration, including one/multi-box and multi-species fixtures.</td>
+<td>The NumPy calculation for particle mass and gas concentration shares some CPU transport helpers. It covers one or more species in one or more 1 m³ boxes.</td>
 </tr>
 <tr>
 <td>Conservation</td>
 <td><code dir="auto">particula/gpu/kernels/tests/condensation_test.py</code></td>
-<td>Separate strict concentration-weighted particle-plus-gas conservation at <code dir="auto">rtol=1e-12</code>, plus mutation and output-buffer contracts.</td>
+<td>Checks count-weighted particle mass against gas depletion in 1 m³ boxes at <code dir="auto">rtol=1e-12</code>, plus mutation and output-buffer contracts.</td>
 </tr>
 <tr>
 <td>Capture limitation</td>
@@ -332,15 +323,19 @@ thresholds. They are distinct from current production-hook evidence:</p>
 </tr>
 </tbody>
 </table>
-<p>Warp CPU is the standard backend for supported parity, conservation, and interior-autodiff probes when Warp is
-installed. CUDA is optional local/manual evidence. Fixed-four looping and stable
-caller-owned buffers enable deterministic evaluation, but neither supplies a
-graph-replay or general autodiff guarantee. The scope remains fp64,
-fixed-four-substep, no-temperature-feedback, no-adaptive-step direct-kernel
-behavior: it is not strategy/<code dir="auto">Runnable</code> support or general CPU parity.</p>
+<p>For a separate check of reduction order, run
+<code dir="auto">test_unequal_box_volumes_preserve_heat_and_vapor</code> in
+<code dir="auto">condensation_parallel_test.py</code>. It compares serial and chunked sums with
+the scalar four-step calculation in <code dir="auto">condensation_native_test._oracle</code>,
+which evaluates the transport equations independently. The comparison
+runs on Warp CPU and available CUDA devices.
+The two volumes are 0.25 and 4 m³. The test compares remaining vapor and
+signed energy separately for reference, optimized and mixed-precision
+transport. Its mixed-precision tolerances apply to this fixture only.
+The inventory check uses double precision in every mode.</p>
 <p>Focused commands are:</p>
-<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_stiffness_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_graph_capture_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_autodiff_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Optional CUDA selections.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_graph_capture_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_autodiff_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest particula/gpu/kernels/tests/condensation_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_stiffness_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_graph_capture_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_autodiff_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_test.py -q -m &#x22;warp and cuda&#x22; -Werrorpytest particula/gpu/kernels/tests/condensation_graph_capture_test.py -q -m &#x22;warp and cuda&#x22; -Werrorpytest particula/gpu/kernels/tests/condensation_autodiff_test.py -q -m &#x22;warp and cuda&#x22; -Werror"><div></div></button></div></figure></div>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_parallel_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_stiffness_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_graph_capture_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_autodiff_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Optional CUDA selections.</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_graph_capture_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_autodiff_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest particula/gpu/kernels/tests/condensation_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_parallel_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_stiffness_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_graph_capture_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_autodiff_test.py -q -Werrorpytest particula/gpu/kernels/tests/condensation_test.py -q -m &#x22;warp and cuda&#x22; -Werrorpytest particula/gpu/kernels/tests/condensation_graph_capture_test.py -q -m &#x22;warp and cuda&#x22; -Werrorpytest particula/gpu/kernels/tests/condensation_autodiff_test.py -q -m &#x22;warp and cuda&#x22; -Werror"><div></div></button></div></figure></div>
 <div class="sl-heading-wrapper level-h3"><h3 id="alternatives-considered-but-not-selected">Alternatives considered but not selected</h3><a class="sl-anchor-link" href="#alternatives-considered-but-not-selected"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Alternatives considered but not selected”</span></a></div>
 <ul>
 <li><strong>Historical single-step explicit update:</strong> retained only as historical baseline and candidate study
