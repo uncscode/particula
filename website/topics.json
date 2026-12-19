@@ -9428,6 +9428,73 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/svalbard-inp/index.md",
+      "title": "How the gaps between Arctic freezing measurements can reverse a cloud ice prediction",
+      "topic": "parcels",
+      "also": [
+        "transport",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "svalbard-inp",
+        "runs": [
+          "svalbard-inp-contrast"
+        ],
+        "companions": [
+          "docs/studies/literature/svalbard-inp/methods.md",
+          "docs/studies/literature/svalbard-inp/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/wagner-cirrus/cloud-physics.md",
+            "label": "Compare time-dependent freezing in simulated cirrus"
+          },
+          {
+            "target": "docs/theory/properties/air-transport.md",
+            "fragment": "air-viscosity",
+            "label": "Connect air viscosity to particle settling"
+          }
+        ]
+      },
+      "tocFigure": "svalbard-inp/toc.svg",
+      "tocSource": "studies/svalbard-inp/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/svalbard-inp/methods.md",
+      "title": "How a freezing spectrum becomes a cloud prediction",
+      "topic": "parcels",
+      "also": [
+        "transport",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/svalbard-inp/data.md",
+      "title": "Reproduce the Svalbard freezing study",
+      "topic": "parcels",
+      "also": [
+        "transport",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/svalbard-inp/contrast.py",
+      "title": "Compare ice production from two fits to the same filter",
+      "topic": "parcels",
+      "also": [
+        "transport",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wuhan-ice/index.md",
       "title": "How much ice reached the lower cloud over Wuhan?",
       "topic": "transport",

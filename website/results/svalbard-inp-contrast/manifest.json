@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.356515323976055,
+  "package_source_sha256": "6d65e33acbdb220009d6ee84a1c7bc1cd1d3e3bc93020770e613d3ed620f8280",
+  "scientific_source_sha256": "0dc9f0c147f54c9c214f7a6706bfa7c0fa3e8d7f5f7b888771907743207f6d8b",
+  "input_sha256": {
+    "website/public/study-data/svalbard-inp/figure-data.zip": "15db83dac755794c7299d72dd72201f773a41596ed8babba6cdaef765c635b12"
+  },
+  "example": "svalbard-inp-contrast",
+  "fingerprint": "a6bff99a99e316c733423ecc9d30ff9d749ac83c69e846b5cf5a334f8c2f1619",
+  "source": "docs/studies/literature/svalbard-inp/contrast.py",
+  "revision": "0d5e90d6d9eeabd45db5e57328262016691a343b",
+  "package_dirty": false,
+  "executed_at": "2026-12-19T13:59:09.656546+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.35.2",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.11.0",
+    "jupytext": "1.19.8"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "All four curves agree at seven temperatures.\n"
+      }
+    ],
+    [
+      {
+        "text": "15 July  log     -11.21 \u00b1 0.01\n15 July  linear  -8.75 \u00b1 0.02\n16 July  log     -3.54 \u00b1 0.07\n16 July  linear  +1.39 \u00b1 0.07\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "0ce4cac292343ef2b51ac21d9c8160886b55318142b20ca05f9e6d348d5a0e2a"
+  }
+}

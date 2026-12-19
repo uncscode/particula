@@ -59,6 +59,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Compare coagulation after matching distribution units](tutorials/coagulation-populations/coagulation_4_compared.py)
 - [Compare count loss and droplet growth at Mt. Soledad](literature/particle-water-uptake/mt-soledad/droplet_response.py)
 - [Compare drizzle fall speeds and model evaporating drop sizes](literature/drizzle-settling/drizzle_settling.py)
+- [Compare ice production from two fits to the same filter](literature/svalbard-inp/contrast.py)
 - [Compare ideal and nonideal organic activity](examples/thermodynamics/activity/bat_activity_example.py)
 - [Compare MAM4xx and particle-resolved Brownian coagulation](literature/mam4xx-coagulation/mam4xx_coagulation.py)
 - [Compare measured and simulated chamber counts](literature/limonene-ice/counts.py)

@@ -188,6 +188,9 @@ With 100 m cells and ten-minute steps, drizzle collected nearly as much water in
 [![Over five seconds the measured count falls from 55 to 35 particles per cm³ while Particula rises from 43 to 49.](../../images/limonene-ice/toc.svg)\
 Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)
 
+[![In the simulated 16 July cloud, the mixed fit produces 3.54 fewer crystals per 1,000 litres with log interpolation and 1.39 more with linear interpolation.](../../images/svalbard-inp/toc.svg)\
+How the gaps between Arctic freezing measurements can reverse a cloud ice prediction](svalbard-inp/index.md)
+
 [![Ice falls between clouds over 14 minutes in the model. In the first minute the lidar peak descended 150 m and the simulated sphere descended 161 m.](../../images/wuhan-ice/toc.svg)\
 How much ice reached the lower cloud over Wuhan?](wuhan-ice/index.md)
 
@@ -322,6 +325,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 - [With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
 - [Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)
+- [How the gaps between Arctic freezing measurements can reverse a cloud ice prediction](svalbard-inp/index.md)
 - [How much ice reached the lower cloud over Wuhan?](wuhan-ice/index.md)
 - [More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)
 - [In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
