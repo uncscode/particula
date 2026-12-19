@@ -4,6 +4,8 @@ The [measured eight-box results](results.md) include all signed intervals,
 the particle number shortfall at 40 s and instructions for offline regeneration.
 The [paired check](paired-results.md) compares NumPy and optimized CUDA
 on 48 matched streams disjoint from the scored study.
+The [timing protocol](cost.md) and [cold and warm results](cost-results.md)
+cover eight-box workloads on a separate set of 248 matched streams.
 For opt-in physical collection, see the [collection protocol](collection.md).
 The offline scorer and synthetic tests run without a GPU.
 
