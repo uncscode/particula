@@ -154,9 +154,11 @@ partial publication. A failed restore or backup faults the owner.
 A device rejection lists all failed IDs in input order. The first error
 determines the exception type. For a deterministic rejection, start a
 new batch with the original inputs and IDs of the unaffected boxes.
-Retrying the unchanged batch will repeat the rejection.
+Retrying the unchanged batch will repeat a deterministic rejection.
+If a launch was missed, retry the entire batch after successful
+rollback and correction of the launch failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L582-L845)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L582-L847)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._batch_size
 
@@ -166,7 +168,7 @@ Retrying the unchanged batch will repeat the rejection.
 _batch_size = len(self._box_ids)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L615-L615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L617-L617)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._box_ids
 
@@ -176,7 +178,7 @@ _batch_size = len(self._box_ids)
 _box_ids = tuple(box_ids)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L614-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L616-L616)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._closed
 
@@ -186,7 +188,7 @@ _box_ids = tuple(box_ids)
 _closed = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L619-L619)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L621-L621)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._committed
 
@@ -196,7 +198,7 @@ _closed = False
 _committed = (init_statuses, init_half_words)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L646-L646)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L648-L648)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._device_state
 
@@ -206,7 +208,7 @@ _committed = (init_statuses, init_half_words)
 _device_state = device_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L618-L618)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L620-L620)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._faulted
 
@@ -216,7 +218,7 @@ _device_state = device_state
 _faulted = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L620-L620)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L622-L622)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._passes
 
@@ -226,7 +228,7 @@ _faulted = False
 _passes = passes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L616-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L618-L618)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._seeds
 
@@ -236,7 +238,7 @@ _passes = passes
 _seeds = tuple((list(seed) for seed in seeds))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L617-L617)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L619-L619)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.algorithm_mode
 
@@ -248,7 +250,7 @@ algorithm_mode: AlgorithmMode
 
 Return the explicit algorithm mode for this resident batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L691-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L693-L695)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.allocated_bytes
 
@@ -260,7 +262,7 @@ allocated_bytes: int
 
 Return requested batch device array bytes, excluding overhead.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L706-L708)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L708-L710)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.batch_size
 
@@ -272,7 +274,7 @@ batch_size: int
 
 Return the number of independent boxes in this batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L676-L678)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L678-L680)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.box_ids
 
@@ -284,7 +286,7 @@ box_ids: tuple[int, ...]
 
 Return the ordered distinct uint32 box IDs in this batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L681-L683)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L683-L685)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.completed
 
@@ -296,7 +298,7 @@ completed: int
 
 Return the number of committed passes across the batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L696-L698)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L698-L700)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.identity
 
@@ -308,7 +310,7 @@ identity: str
 
 Return the distinct contract identifier for this resident path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L686-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L688-L690)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.time
 
@@ -320,7 +322,7 @@ time: float
 
 Return committed simulated time in seconds across the batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L701-L703)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L703-L705)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__copy__
 
@@ -332,7 +334,7 @@ def __copy__()
 
 A second host clock cannot own the same mutable device arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L648-L650)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L650-L652)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__enter__
 
@@ -344,7 +346,7 @@ def __enter__() -> ResidentBrownianBatch
 
 Return this open resident batch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L656-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L658-L661)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__exit__
 
@@ -356,7 +358,7 @@ def __exit__(exc_type, exc, tb) -> None
 
 Close the batch when leaving a context block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L661-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L663-L665)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__init__
 
@@ -368,7 +370,7 @@ def __init__(box_ids: tuple[int, ...], weight: int, passes: int, max_volume_inde
 
 Bind host shadow metadata to an initialized batched device state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L598-L646)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L600-L648)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.__reduce_ex__
 
@@ -380,7 +382,7 @@ def __reduce_ex__(protocol)
 
 Device handles are neither restart data nor copyable state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L652-L654)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L654-L656)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch._require_live
 
@@ -392,7 +394,7 @@ def _require_live() -> None
 
 Reject operations on closed or faulted resident batches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L665-L673)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L667-L675)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_passes
 
@@ -409,7 +411,7 @@ passes. One compact batched status readback occurs after the final
 queued pass. Any error in any box restores the entire batch backup and
 publishes nothing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L727-L807)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L729-L809)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_to_end
 
@@ -421,7 +423,7 @@ def advance_to_end() -> tuple[ResidentStatus, ...]
 
 Advance all boxes continuously from committed time to 40 s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L817-L823)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L819-L825)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.advance_to_midpoint
 
@@ -433,7 +435,7 @@ def advance_to_midpoint() -> tuple[ResidentStatus, ...]
 
 Advance all boxes continuously from 0 s to the 20 s midpoint.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L809-L815)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L811-L817)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.close
 
@@ -448,7 +450,7 @@ Drop the owner's device reference and prevent further advances.
 Other references, including retained tracebacks, may extend buffer
 lifetimes beyond this call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L837-L845)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L839-L847)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.pcg64_states
 
@@ -460,7 +462,7 @@ def pcg64_states() -> tuple[dict[str, Any], ...]
 
 Reconstruct committed NumPy PCG64 states for all boxes in order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L714-L725)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L716-L727)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.snapshots
 
@@ -472,7 +474,7 @@ def snapshots() -> tuple[ParticleData, ...]
 
 Download ordered counts and masses as detached SI ParticleData.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L825-L835)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L827-L837)
 
 ### particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianBatch.statuses
 
@@ -484,7 +486,7 @@ def statuses() -> tuple[ResidentStatus, ...]
 
 Return the last committed per-box statuses in input order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L710-L712)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L712-L714)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.ResidentBrownianWindow
 
@@ -1262,7 +1264,7 @@ have a 512 MiB limit. These limits exclude temporary array storage.
 - `Open` (`ResidentBrownianBatch`) — class:`ResidentBrownianBatch` holding preallocated ``cuda:0``
 - (`ResidentBrownianBatch`) — buffers ready for concurrent multi-pass execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L997-L1145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L999-L1147)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.open_resident_window
 
@@ -1291,7 +1293,7 @@ Validate a dry G2 box and upload it once to ``cuda:0``.
 - `Open` (`ResidentBrownianWindow`) — class:`ResidentBrownianWindow` holding preallocated ``cuda:0``
 - (`ResidentBrownianWindow`) — buffers ready for continuous multi-pass execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L848-L951)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L850-L953)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.run_resident_batch
 
@@ -1331,7 +1333,7 @@ detached snapshot download at 40 s, and closure of the batch.
 - (`ResidentWindowRun`) — Tuple of :class:`ResidentWindowRun` objects in the same order as
 - (`...`) — ``particles`` and ``box_ids``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L1148-L1222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L1150-L1224)
 
 ## particula.dynamics.coagulation.particle_resolved_step._brownian_resident_window.run_resident_window
 
@@ -1348,4 +1350,4 @@ one explicit status check and snapshot at 20 s, continuous on-device
 execution from 20 to 40 s, one explicit status check and snapshot at 40 s,
 and closure of the window.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L954-L994)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_brownian_resident_window.py#L956-L996)

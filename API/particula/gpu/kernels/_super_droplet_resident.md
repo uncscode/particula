@@ -41,10 +41,10 @@ Named numerical contract (``G2-resident-lattice-v1``):
 *attribute* · *module attribute*
 
 ```python
-ERROR_MESSAGES: dict[int, str] = {ERR_DEPLETED: 'depleted beyond the measured domain', ERR_INVALID_SLOT_STATE: 'invalid resident slot state', ERR_LATTICE_OUT_OF_RANGE: 'volume index outside bounded lattice or off-lattice mass', ERR_ADMISSION_NONFINITE: 'unrepresentable grouped Brownian kernel bound', ERR_ADMISSION_CEILING: 'grouped admission probability exceeds ceiling', ERR_ADMISSION_UNDERFLOW: 'grouped admission bound below float64 ticket spacing 2**-53', ERR_RNG_POOL_EXHAUSTED: 'bounded raw PCG64 pool exhausted on device', ERR_RATE_BOUNDS: 'unsupported Brownian pair kernel rate', ERR_PROB_BOUNDS: 'unsupported Brownian pair probability or ticket', ERR_CONSERVATION_COUNT: 'inconsistent represented member or monomer count', ERR_CONSERVATION_PASS: 'single-pass species mass or material volume conservation violated', ERR_CONSERVATION_DRIFT: 'cumulative species mass or material volume inventory drift'}
+ERROR_MESSAGES: dict[int, str] = {ERR_DEPLETED: 'depleted beyond the measured domain', ERR_INVALID_SLOT_STATE: 'invalid resident slot state', ERR_LATTICE_OUT_OF_RANGE: 'volume index outside bounded lattice or off-lattice mass', ERR_ADMISSION_NONFINITE: 'unrepresentable grouped Brownian kernel bound', ERR_ADMISSION_CEILING: 'grouped admission probability exceeds ceiling', ERR_ADMISSION_UNDERFLOW: 'grouped admission bound below float64 ticket spacing 2**-53', ERR_RNG_POOL_EXHAUSTED: 'bounded raw PCG64 pool exhausted on device', ERR_RATE_BOUNDS: 'unsupported Brownian pair kernel rate', ERR_PROB_BOUNDS: 'unsupported Brownian pair probability or ticket', ERR_CONSERVATION_COUNT: 'inconsistent represented member or monomer count', ERR_CONSERVATION_PASS: 'single-pass species mass or material volume conservation violated', ERR_CONSERVATION_DRIFT: 'cumulative species mass or material volume inventory drift', ERR_MISSING_STAGE: 'missing resident stage'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L86-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L87-L109)
 
 ## particula.gpu.kernels._super_droplet_resident.ERR_ADMISSION_CEILING
 
@@ -136,6 +136,16 @@ ERR_LATTICE_OUT_OF_RANGE: int = 3
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L75-L75)
 
+## particula.gpu.kernels._super_droplet_resident.ERR_MISSING_STAGE
+
+*attribute* · *module attribute*
+
+```python
+ERR_MISSING_STAGE: int = 13
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L85-L85)
+
 ## particula.gpu.kernels._super_droplet_resident.ERR_PROB_BOUNDS
 
 *attribute* · *module attribute*
@@ -194,7 +204,7 @@ _BOX_BLOCK_STRIDE: int = 256
 _CUDA_CONTEXT_RESERVE_BYTES: int = 514 * 2 ** 20
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L132-L132)
 
 ## particula.gpu.kernels._super_droplet_resident._DENSITY
 
@@ -274,7 +284,7 @@ _INIT_VOLUME: float = _INIT_SPECIES_0 + _INIT_SPECIES_1 / _DENSITY
 _KERNELS_PER_PASS: int = 9
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L136-L136)
 
 ## particula.gpu.kernels._super_droplet_resident._MASS_A
 
@@ -314,7 +324,7 @@ _MAX_ALLOWED_VOLUME_INDEX: int = _INIT_MONOMERS_A + 8 * _INIT_MONOMERS_B
 _MAX_VRAM_CAP_BYTES: int = 4 * 2 ** 30
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L133-L133)
 
 ## particula.gpu.kernels._super_droplet_resident._N_CHUNKS
 
@@ -334,7 +344,7 @@ _N_CHUNKS: int = 128
 _N_SHUFFLE_CHUNKS: int = 16
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L138-L138)
 
 ## particula.gpu.kernels._super_droplet_resident._PASS_F64_LEN
 
@@ -344,17 +354,17 @@ _N_SHUFFLE_CHUNKS: int = 16
 _PASS_F64_LEN: int = 5
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L129-L129)
 
 ## particula.gpu.kernels._super_droplet_resident._PASS_I32_LEN
 
 *attribute* · *module attribute*
 
 ```python
-_PASS_I32_LEN: int = 6
+_PASS_I32_LEN: int = 8
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L123-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L126-L126)
 
 ## particula.gpu.kernels._super_droplet_resident._PI_FAILED_PASS
 
@@ -364,7 +374,17 @@ _PASS_I32_LEN: int = 6
 _PI_FAILED_PASS: int = 5
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L122-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L124-L124)
+
+## particula.gpu.kernels._super_droplet_resident._PI_STAGE
+
+*attribute* · *module attribute*
+
+```python
+_PI_STAGE: int = 6
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L125-L125)
 
 ## particula.gpu.kernels._super_droplet_resident._PI_STATUS
 
@@ -374,7 +394,7 @@ _PI_FAILED_PASS: int = 5
 _PI_STATUS: int = 4
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L121-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L123-L123)
 
 ## particula.gpu.kernels._super_droplet_resident._PREFLIGHT_KERNELS_PER_SEGMENT
 
@@ -384,7 +404,7 @@ _PI_STATUS: int = 4
 _PREFLIGHT_KERNELS_PER_SEGMENT: int = 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L135-L135)
 
 ## particula.gpu.kernels._super_droplet_resident._RNG_STATE_LEN
 
@@ -394,7 +414,7 @@ _PREFLIGHT_KERNELS_PER_SEGMENT: int = 2
 _RNG_STATE_LEN: int = 4
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L119-L119)
 
 ## particula.gpu.kernels._super_droplet_resident._TOTALS_F64_LEN
 
@@ -404,7 +424,7 @@ _RNG_STATE_LEN: int = 4
 _TOTALS_F64_LEN: int = 3
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L116-L116)
 
 ## particula.gpu.kernels._super_droplet_resident._TOTALS_I64_LEN
 
@@ -414,7 +434,7 @@ _TOTALS_F64_LEN: int = 3
 _TOTALS_I64_LEN: int = 4
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L113-L113)
 
 ## particula.gpu.kernels._super_droplet_resident._VOLUME
 
@@ -436,27 +456,27 @@ class _ResidentBatchDeviceState
 
 Device-resident buffers and launch lists for a batch of G2 boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1386-L1880)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1446-L1960)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._admit_shuffle_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1644-L1660)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1711-L1728)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._apply_swap_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32]
+_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1666-L1670)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1740)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_mass
 
@@ -466,7 +486,7 @@ _apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32]
 _batch_backup_mass: Any = wp.empty_like(self._batch_mass)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1546-L1546)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1606-L1606)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_rng_state
 
@@ -476,7 +496,7 @@ _batch_backup_mass: Any = wp.empty_like(self._batch_mass)
 _batch_backup_rng_state: Any = wp.empty_like(self._batch_rng_state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1610-L1610)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_tag_a
 
@@ -486,7 +506,7 @@ _batch_backup_rng_state: Any = wp.empty_like(self._batch_rng_state)
 _batch_backup_tag_a: Any = wp.empty_like(self._batch_tag_a)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1548-L1548)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1608-L1608)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_tag_b
 
@@ -496,7 +516,7 @@ _batch_backup_tag_a: Any = wp.empty_like(self._batch_tag_a)
 _batch_backup_tag_b: Any = wp.empty_like(self._batch_tag_b)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1549-L1549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1609-L1609)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_totals_f64
 
@@ -506,7 +526,7 @@ _batch_backup_tag_b: Any = wp.empty_like(self._batch_tag_b)
 _batch_backup_totals_f64: Any = wp.empty_like(self._batch_totals_f64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1554-L1556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1614-L1616)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_totals_i64
 
@@ -516,7 +536,7 @@ _batch_backup_totals_f64: Any = wp.empty_like(self._batch_totals_f64)
 _batch_backup_totals_i64: Any = wp.empty_like(self._batch_totals_i64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1551-L1553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1611-L1613)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_vol_idx
 
@@ -526,7 +546,7 @@ _batch_backup_totals_i64: Any = wp.empty_like(self._batch_totals_i64)
 _batch_backup_vol_idx: Any = wp.empty_like(self._batch_vol_idx)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1607-L1607)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_backup_w
 
@@ -536,7 +556,7 @@ _batch_backup_vol_idx: Any = wp.empty_like(self._batch_vol_idx)
 _batch_backup_w: Any = wp.empty_like(self._batch_w)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1545-L1545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1605-L1605)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_mass
 
@@ -546,7 +566,7 @@ _batch_backup_w: Any = wp.empty_like(self._batch_w)
 _batch_mass: Any = wp.array(masses, dtype=wp.float64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1444-L1446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1504-L1506)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_rng_state
 
@@ -556,7 +576,7 @@ _batch_mass: Any = wp.array(masses, dtype=wp.float64, device=self.device, copy=T
 _batch_rng_state: Any = wp.array(init_rng, dtype=wp.int64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1524-L1526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1584-L1586)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_tag_a
 
@@ -566,7 +586,7 @@ _batch_rng_state: Any = wp.array(init_rng, dtype=wp.int64, device=self.device, c
 _batch_tag_a: Any = wp.array(tag_a, dtype=wp.int32, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1450-L1452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1510-L1512)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_tag_b
 
@@ -576,7 +596,7 @@ _batch_tag_a: Any = wp.array(tag_a, dtype=wp.int32, device=self.device, copy=Tru
 _batch_tag_b: Any = wp.array(tag_b, dtype=wp.int32, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1453-L1455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1513-L1515)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_totals_f64
 
@@ -586,7 +606,7 @@ _batch_tag_b: Any = wp.array(tag_b, dtype=wp.int32, device=self.device, copy=Tru
 _batch_totals_f64: Any = wp.array(init_tf, dtype=wp.float64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1590-L1592)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_totals_i64
 
@@ -596,7 +616,7 @@ _batch_totals_f64: Any = wp.array(init_tf, dtype=wp.float64, device=self.device,
 _batch_totals_i64: Any = wp.array(init_ti, dtype=wp.int64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1587-L1589)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_vol_idx
 
@@ -606,7 +626,7 @@ _batch_totals_i64: Any = wp.array(init_ti, dtype=wp.int64, device=self.device, c
 _batch_vol_idx: Any = wp.array(vol_idx, dtype=wp.int32, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1447-L1449)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1507-L1509)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._batch_w
 
@@ -616,27 +636,27 @@ _batch_vol_idx: Any = wp.array(vol_idx, dtype=wp.int32, device=self.device, copy
 _batch_w: Any = wp.array(counts, dtype=wp.float64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1441-L1443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1501-L1503)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._collide_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1671-L1688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1741-L1759)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._compact_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64]
+_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1623-L1635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1688-L1701)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_box_serial
 
@@ -646,7 +666,7 @@ _compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.tran
 _dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1728-L1728)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1801-L1801)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_chunks
 
@@ -656,7 +676,7 @@ _dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
 _dim_chunks = (self.batch_size, _N_CHUNKS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1727-L1727)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1800-L1800)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_groups
 
@@ -666,7 +686,7 @@ _dim_chunks = (self.batch_size, _N_CHUNKS)
 _dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1802-L1802)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_pairs
 
@@ -676,7 +696,7 @@ _dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
 _dim_pairs = (self.batch_size, self.max_pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1735)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1808-L1808)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_shuffle_chunks
 
@@ -686,7 +706,7 @@ _dim_pairs = (self.batch_size, self.max_pairs)
 _dim_shuffle_chunks = (self.batch_size * _N_SHUFFLE_CHUNKS, _BOX_BLOCK_STRIDE)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1731-L1734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1804-L1807)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._dim_slots
 
@@ -696,17 +716,17 @@ _dim_shuffle_chunks = (self.batch_size * _N_SHUFFLE_CHUNKS, _BOX_BLOCK_STRIDE)
 _dim_slots = (self.batch_size, self.n_slots)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1730-L1730)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1803-L1803)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._finalize_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64]
+_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1710-L1725)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1782-L1798)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_mass
 
@@ -716,7 +736,7 @@ _finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, s
 _host_mass: Any = wp.empty((self.batch_size, self.n_slots, 2), dtype=wp.float64, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1592-L1594)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1652-L1654)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_pass_i32
 
@@ -726,7 +746,7 @@ _host_mass: Any = wp.empty((self.batch_size, self.n_slots, 2), dtype=wp.float64,
 _host_pass_i32: Any = wp.empty(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1577-L1579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1637-L1639)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_rng_state
 
@@ -736,7 +756,7 @@ _host_pass_i32: Any = wp.empty(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, 
 _host_rng_state: Any = wp.empty((self.batch_size, _RNG_STATE_LEN), dtype=wp.int64, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1586-L1588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1646-L1648)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_totals_f64
 
@@ -746,7 +766,7 @@ _host_rng_state: Any = wp.empty((self.batch_size, _RNG_STATE_LEN), dtype=wp.int6
 _host_totals_f64: Any = wp.empty((self.batch_size, _TOTALS_F64_LEN), dtype=wp.float64, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1583-L1585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1643-L1645)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_totals_i64
 
@@ -756,7 +776,7 @@ _host_totals_f64: Any = wp.empty((self.batch_size, _TOTALS_F64_LEN), dtype=wp.fl
 _host_totals_i64: Any = wp.empty((self.batch_size, _TOTALS_I64_LEN), dtype=wp.int64, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1580-L1582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1640-L1642)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._host_w
 
@@ -766,7 +786,7 @@ _host_totals_i64: Any = wp.empty((self.batch_size, _TOTALS_I64_LEN), dtype=wp.in
 _host_w: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.float64, device='cpu')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1589-L1591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1649-L1651)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._optimized
 
@@ -776,27 +796,27 @@ _host_w: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.float64, devic
 _optimized = optimized
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1405-L1405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1465-L1465)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._perm_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32]
+_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1661-L1665)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1734)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._prefix_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1613-L1622)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1677-L1687)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._preflight_ready
 
@@ -806,37 +826,47 @@ _prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_m
 _preflight_ready: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1736-L1736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1809-L1809)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._reduce_groups_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32]
+_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1636-L1643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1702-L1710)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._scan_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32]
+_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1597-L1612)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1660-L1676)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._stage
+
+*attribute* · *instance attribute*
+
+```python
+_stage = 0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1659-L1659)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._validate_chunks_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32]
+_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32, 0]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1689-L1709)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1760-L1781)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.active_slots
 
@@ -846,7 +876,7 @@ _validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_i
 active_slots: Any = wp.zeros((self.batch_size, self.n_slots), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1464-L1466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1524-L1526)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.allocated_bytes
 
@@ -856,7 +886,7 @@ active_slots: Any = wp.zeros((self.batch_size, self.n_slots), dtype=wp.int32, de
 allocated_bytes = _estimate_device_bytes(self.n_slots, self.max_volume_index, self.pool_size, batch_size=self.batch_size)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1430-L1435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1495)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_mass
 
@@ -866,7 +896,7 @@ allocated_bytes = _estimate_device_bytes(self.n_slots, self.max_volume_index, se
 backup_mass: Any = self._batch_backup_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1568-L1568)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1628-L1628)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_rng_state
 
@@ -876,7 +906,7 @@ backup_mass: Any = self._batch_backup_mass
 backup_rng_state: Any = self._batch_backup_rng_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1572-L1572)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1632-L1632)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_tag_a
 
@@ -886,7 +916,7 @@ backup_rng_state: Any = self._batch_backup_rng_state
 backup_tag_a: Any = self._batch_backup_tag_a
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1570-L1570)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1630-L1630)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_tag_b
 
@@ -896,7 +926,7 @@ backup_tag_a: Any = self._batch_backup_tag_a
 backup_tag_b: Any = self._batch_backup_tag_b
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1571-L1571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1631-L1631)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_totals_f64
 
@@ -906,7 +936,7 @@ backup_tag_b: Any = self._batch_backup_tag_b
 backup_totals_f64: Any = self._batch_backup_totals_f64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1574-L1574)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1634-L1634)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_totals_i64
 
@@ -916,7 +946,7 @@ backup_totals_f64: Any = self._batch_backup_totals_f64
 backup_totals_i64: Any = self._batch_backup_totals_i64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1573-L1573)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1633-L1633)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_vol_idx
 
@@ -926,7 +956,7 @@ backup_totals_i64: Any = self._batch_backup_totals_i64
 backup_vol_idx: Any = self._batch_backup_vol_idx
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1569-L1569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1629-L1629)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.backup_w
 
@@ -936,7 +966,7 @@ backup_vol_idx: Any = self._batch_backup_vol_idx
 backup_w: Any = self._batch_backup_w
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1567-L1567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1627-L1627)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.batch_size
 
@@ -946,7 +976,7 @@ backup_w: Any = self._batch_backup_w
 batch_size = int(counts.shape[0])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1409-L1409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1469-L1469)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.ceiling
 
@@ -956,7 +986,7 @@ batch_size = int(counts.shape[0])
 ceiling = float(ceiling)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1429-L1429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1489-L1489)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_counts
 
@@ -966,7 +996,7 @@ ceiling = float(ceiling)
 chunk_counts: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1481-L1483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1541-L1543)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_group_max
 
@@ -976,7 +1006,7 @@ chunk_counts: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, devic
 chunk_group_max: Any = wp.zeros((self.batch_size, _N_CHUNKS * 16, 5), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1498-L1502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1558-L1562)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_group_sizes
 
@@ -986,7 +1016,7 @@ chunk_group_max: Any = wp.zeros((self.batch_size, _N_CHUNKS * 16, 5), dtype=wp.f
 chunk_group_sizes: Any = wp.zeros((self.batch_size, _N_CHUNKS, 16), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1493-L1497)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1553-L1557)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_len
 
@@ -996,7 +1026,7 @@ chunk_group_sizes: Any = wp.zeros((self.batch_size, _N_CHUNKS, 16), dtype=wp.int
 chunk_len = self.n_slots // _N_CHUNKS
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1423-L1423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1483-L1483)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_max_lr
 
@@ -1006,7 +1036,7 @@ chunk_len = self.n_slots // _N_CHUNKS
 chunk_max_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1552)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_min_lr
 
@@ -1016,7 +1046,7 @@ chunk_max_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, dev
 chunk_min_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1489)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1549)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_offsets
 
@@ -1026,7 +1056,7 @@ chunk_min_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, dev
 chunk_offsets: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1486)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1544-L1546)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_val_f64
 
@@ -1036,7 +1066,7 @@ chunk_offsets: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, devi
 chunk_val_f64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1506-L1510)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1566-L1570)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.chunk_val_i64
 
@@ -1046,7 +1076,7 @@ chunk_val_f64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.float64,
 chunk_val_i64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.int64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1503-L1505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1563-L1565)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.device
 
@@ -1056,7 +1086,7 @@ chunk_val_i64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.int64, d
 device = _device()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1406-L1406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1466-L1466)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.group_max
 
@@ -1066,7 +1096,7 @@ device = _device()
 group_max: Any = wp.zeros((self.batch_size, 16, 5), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1478-L1480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1538-L1540)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.group_sizes
 
@@ -1076,7 +1106,7 @@ group_max: Any = wp.zeros((self.batch_size, 16, 5), dtype=wp.float64, device=sel
 group_sizes: Any = wp.zeros((self.batch_size, 16), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1475-L1477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1535-L1537)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.h
 
@@ -1086,7 +1116,7 @@ group_sizes: Any = wp.zeros((self.batch_size, 16), dtype=wp.int32, device=self.d
 h = float(h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1428-L1428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1488-L1488)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.mass
 
@@ -1096,7 +1126,7 @@ h = float(h)
 mass: Any = self._batch_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1560-L1560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1620-L1620)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.max_pairs
 
@@ -1106,7 +1136,7 @@ mass: Any = self._batch_mass
 max_pairs = self.n_slots // 2
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1424-L1424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1484)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.max_volume_index
 
@@ -1116,7 +1146,7 @@ max_pairs = self.n_slots // 2
 max_volume_index = int(max_volume_index)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1425-L1425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1485-L1485)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.n_slots
 
@@ -1126,7 +1156,7 @@ max_volume_index = int(max_volume_index)
 n_slots = int(counts.shape[1])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1410-L1410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1470)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pass_f64
 
@@ -1136,7 +1166,7 @@ n_slots = int(counts.shape[1])
 pass_f64: Any = wp.zeros((self.batch_size, _PASS_F64_LEN), dtype=wp.float64, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1538-L1542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1598-L1602)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pass_i32
 
@@ -1146,7 +1176,7 @@ pass_f64: Any = wp.zeros((self.batch_size, _PASS_F64_LEN), dtype=wp.float64, dev
 pass_i32: Any = wp.zeros(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1533-L1537)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1593-L1597)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.perm_chunks
 
@@ -1156,7 +1186,7 @@ pass_i32: Any = wp.zeros(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device
 perm_chunks: Any = wp.empty((self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1534)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.pool_size
 
@@ -1166,7 +1196,7 @@ perm_chunks: Any = wp.empty((self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots), 
 pool_size = int(raw_pool.shape[1])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1426-L1426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1486-L1486)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.raw_pool
 
@@ -1176,7 +1206,7 @@ pool_size = int(raw_pool.shape[1])
 raw_pool: Any = wp.array(raw_pool, dtype=wp.uint64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1459-L1461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1519-L1521)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.rng_state
 
@@ -1186,7 +1216,7 @@ raw_pool: Any = wp.array(raw_pool, dtype=wp.uint64, device=self.device, copy=Tru
 rng_state: Any = self._batch_rng_state
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1564-L1564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1624-L1624)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.swap_j
 
@@ -1196,7 +1226,7 @@ rng_state: Any = self._batch_rng_state
 swap_j: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.int32, device=self.device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1467-L1469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.tag_a
 
@@ -1206,7 +1236,7 @@ swap_j: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.int32, device=s
 tag_a: Any = self._batch_tag_a
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1562-L1562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1622-L1622)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.tag_b
 
@@ -1216,7 +1246,7 @@ tag_a: Any = self._batch_tag_a
 tag_b: Any = self._batch_tag_b
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1563-L1563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1623-L1623)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.totals_f64
 
@@ -1226,7 +1256,7 @@ tag_b: Any = self._batch_tag_b
 totals_f64: Any = self._batch_totals_f64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1566-L1566)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1626-L1626)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.totals_i64
 
@@ -1236,7 +1266,7 @@ totals_f64: Any = self._batch_totals_f64
 totals_i64: Any = self._batch_totals_i64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1565-L1565)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1625-L1625)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.transport
 
@@ -1246,7 +1276,7 @@ totals_i64: Any = self._batch_totals_i64
 transport: Any = wp.array(transport_host, dtype=wp.float64, device=self.device, copy=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1456-L1458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1516-L1518)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.vol_idx
 
@@ -1256,7 +1286,7 @@ transport: Any = wp.array(transport_host, dtype=wp.float64, device=self.device, 
 vol_idx: Any = self._batch_vol_idx
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1561-L1561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1621-L1621)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.w
 
@@ -1266,7 +1296,7 @@ vol_idx: Any = self._batch_vol_idx
 w: Any = self._batch_w
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1559-L1559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1619-L1619)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.weight
 
@@ -1276,7 +1306,7 @@ w: Any = self._batch_w
 weight = int(weight)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1427-L1427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1487)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.__init__
 
@@ -1288,7 +1318,19 @@ def __init__(counts: NDArray[np.float64], masses: NDArray[np.float64], vol_idx: 
 
 Allocate and upload all batched device-resident state once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1389-L1740)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1449-L1813)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState._launch_stage
+
+*method*
+
+```python
+def _launch_stage(kernel, dim, inputs) -> None
+```
+
+Number attempted launches independently of device progress.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1852-L1856)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.enqueue_pass
 
@@ -1300,7 +1342,7 @@ def enqueue_pass() -> None
 
 Queue one resident pass, reusing carried exit scan in-segment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1773-L1843)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1858-L1917)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.read_snapshot_arrays
 
@@ -1312,7 +1354,7 @@ def read_snapshot_arrays() -> tuple[NDArray[np.float64], NDArray[np.float64]]
 
 Borrow staging views until the next snapshot. Copy each row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1870-L1880)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1950-L1960)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.reset_segment_preflight
 
@@ -1324,7 +1366,7 @@ def reset_segment_preflight() -> None
 
 Require full chunk scan/prefix preflight on the next pass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1742-L1744)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1815-L1817)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.restore_backup
 
@@ -1336,7 +1378,7 @@ def restore_backup() -> None
 
 Restore committed device state for all boxes after any error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1758-L1771)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1831-L1850)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.save_backup
 
@@ -1348,7 +1390,7 @@ def save_backup() -> None
 
 Snapshot committed live device buffers into device backup buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1746-L1756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1819-L1829)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState.sync_and_read_batch_status
 
@@ -1360,7 +1402,7 @@ def sync_and_read_batch_status() -> tuple[NDArray[np.int32], NDArray[np.int32], 
 
 Synchronize once at segment end and read compact batched status.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1845-L1868)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1919-L1948)
 
 ## particula.gpu.kernels._super_droplet_resident._ResidentDeviceState
 
@@ -1374,7 +1416,7 @@ Bases: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
 Single-box view over the shared batched resident device state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1883-L1964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1963-L2044)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.active_slots
 
@@ -1384,7 +1426,7 @@ Single-box view over the shared batched resident device state.
 active_slots = self.active_slots.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1918-L1918)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1998-L1998)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_mass
 
@@ -1394,7 +1436,7 @@ active_slots = self.active_slots.reshape((self.n_slots))
 backup_mass = self._batch_backup_mass.reshape((self.n_slots, 2))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1929-L1929)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2009-L2009)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_rng_state
 
@@ -1404,7 +1446,7 @@ backup_mass = self._batch_backup_mass.reshape((self.n_slots, 2))
 backup_rng_state = self._batch_backup_rng_state.reshape((_RNG_STATE_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1935-L1937)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2015-L2017)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_tag_a
 
@@ -1414,7 +1456,7 @@ backup_rng_state = self._batch_backup_rng_state.reshape((_RNG_STATE_LEN))
 backup_tag_a = self._batch_backup_tag_a.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1933-L1933)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2013-L2013)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_tag_b
 
@@ -1424,7 +1466,7 @@ backup_tag_a = self._batch_backup_tag_a.reshape((self.n_slots))
 backup_tag_b = self._batch_backup_tag_b.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1934-L1934)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2014-L2014)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_totals_f64
 
@@ -1434,7 +1476,7 @@ backup_tag_b = self._batch_backup_tag_b.reshape((self.n_slots))
 backup_totals_f64 = self._batch_backup_totals_f64.reshape((_TOTALS_F64_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1941-L1943)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2021-L2023)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_totals_i64
 
@@ -1444,7 +1486,7 @@ backup_totals_f64 = self._batch_backup_totals_f64.reshape((_TOTALS_F64_LEN))
 backup_totals_i64 = self._batch_backup_totals_i64.reshape((_TOTALS_I64_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1938-L1940)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2018-L2020)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_vol_idx
 
@@ -1454,7 +1496,7 @@ backup_totals_i64 = self._batch_backup_totals_i64.reshape((_TOTALS_I64_LEN))
 backup_vol_idx = self._batch_backup_vol_idx.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1930-L1932)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2010-L2012)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.backup_w
 
@@ -1464,7 +1506,7 @@ backup_vol_idx = self._batch_backup_vol_idx.reshape((self.n_slots))
 backup_w = self._batch_backup_w.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1928-L1928)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2008-L2008)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.mass
 
@@ -1474,7 +1516,7 @@ backup_w = self._batch_backup_w.reshape((self.n_slots))
 mass = self._batch_mass.reshape((self.n_slots, 2))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1921-L1921)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2001-L2001)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pass_f64
 
@@ -1484,7 +1526,7 @@ mass = self._batch_mass.reshape((self.n_slots, 2))
 pass_f64 = self.pass_f64.reshape((_PASS_F64_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1919-L1919)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1999-L1999)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.raw_pool
 
@@ -1494,7 +1536,7 @@ pass_f64 = self.pass_f64.reshape((_PASS_F64_LEN))
 raw_pool = self.raw_pool.reshape((self.pool_size))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1917-L1917)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1997-L1997)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.rng_state
 
@@ -1504,7 +1546,7 @@ raw_pool = self.raw_pool.reshape((self.pool_size))
 rng_state = self._batch_rng_state.reshape((_RNG_STATE_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1925-L1925)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2005-L2005)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.tag_a
 
@@ -1514,7 +1556,7 @@ rng_state = self._batch_rng_state.reshape((_RNG_STATE_LEN))
 tag_a = self._batch_tag_a.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1923-L1923)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2003-L2003)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.tag_b
 
@@ -1524,7 +1566,7 @@ tag_a = self._batch_tag_a.reshape((self.n_slots))
 tag_b = self._batch_tag_b.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1924-L1924)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2004-L2004)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.totals_f64
 
@@ -1534,7 +1576,7 @@ tag_b = self._batch_tag_b.reshape((self.n_slots))
 totals_f64 = self._batch_totals_f64.reshape((_TOTALS_F64_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1927-L1927)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2007-L2007)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.totals_i64
 
@@ -1544,7 +1586,7 @@ totals_f64 = self._batch_totals_f64.reshape((_TOTALS_F64_LEN))
 totals_i64 = self._batch_totals_i64.reshape((_TOTALS_I64_LEN))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1926-L1926)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2006-L2006)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.vol_idx
 
@@ -1554,7 +1596,7 @@ totals_i64 = self._batch_totals_i64.reshape((_TOTALS_I64_LEN))
 vol_idx = self._batch_vol_idx.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1922-L1922)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2002-L2002)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.w
 
@@ -1564,31 +1606,31 @@ vol_idx = self._batch_vol_idx.reshape((self.n_slots))
 w = self._batch_w.reshape((self.n_slots))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1920-L1920)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2000-L2000)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._admit_shuffle_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_admit_shuffle_inputs = [self._optimized, self.swap_j, _VOLUME, self.h, pi, self.ceiling, self.pool_size, self.raw_pool, self.active_slots, self.group_sizes, self.group_max, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1644-L1660)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1711-L1728)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._apply_swap_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32]
+_apply_swap_inputs = [self.swap_j, self.perm_chunks, self.pass_i32, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1666-L1670)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1740)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_mass
 
@@ -1600,7 +1642,7 @@ _batch_backup_mass: Any = wp.empty_like(self._batch_mass)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1546-L1546)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1606-L1606)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_rng_state
 
@@ -1612,7 +1654,7 @@ _batch_backup_rng_state: Any = wp.empty_like(self._batch_rng_state)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1610-L1610)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_tag_a
 
@@ -1624,7 +1666,7 @@ _batch_backup_tag_a: Any = wp.empty_like(self._batch_tag_a)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1548-L1548)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1608-L1608)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_tag_b
 
@@ -1636,7 +1678,7 @@ _batch_backup_tag_b: Any = wp.empty_like(self._batch_tag_b)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1549-L1549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1609-L1609)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_totals_f64
 
@@ -1648,7 +1690,7 @@ _batch_backup_totals_f64: Any = wp.empty_like(self._batch_totals_f64)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1554-L1556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1614-L1616)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_totals_i64
 
@@ -1660,7 +1702,7 @@ _batch_backup_totals_i64: Any = wp.empty_like(self._batch_totals_i64)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1551-L1553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1611-L1613)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_vol_idx
 
@@ -1672,7 +1714,7 @@ _batch_backup_vol_idx: Any = wp.empty_like(self._batch_vol_idx)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1607-L1607)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_backup_w
 
@@ -1684,7 +1726,7 @@ _batch_backup_w: Any = wp.empty_like(self._batch_w)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1545-L1545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1605-L1605)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_mass
 
@@ -1696,7 +1738,7 @@ _batch_mass: Any = wp.array(masses, dtype=wp.float64, device=self.device, copy=T
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1444-L1446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1504-L1506)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_rng_state
 
@@ -1708,7 +1750,7 @@ _batch_rng_state: Any = wp.array(init_rng, dtype=wp.int64, device=self.device, c
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1524-L1526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1584-L1586)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_tag_a
 
@@ -1720,7 +1762,7 @@ _batch_tag_a: Any = wp.array(tag_a, dtype=wp.int32, device=self.device, copy=Tru
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1450-L1452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1510-L1512)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_tag_b
 
@@ -1732,7 +1774,7 @@ _batch_tag_b: Any = wp.array(tag_b, dtype=wp.int32, device=self.device, copy=Tru
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1453-L1455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1513-L1515)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_totals_f64
 
@@ -1744,7 +1786,7 @@ _batch_totals_f64: Any = wp.array(init_tf, dtype=wp.float64, device=self.device,
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1590-L1592)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_totals_i64
 
@@ -1756,7 +1798,7 @@ _batch_totals_i64: Any = wp.array(init_ti, dtype=wp.int64, device=self.device, c
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1587-L1589)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_vol_idx
 
@@ -1768,7 +1810,7 @@ _batch_vol_idx: Any = wp.array(vol_idx, dtype=wp.int32, device=self.device, copy
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1447-L1449)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1507-L1509)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._batch_w
 
@@ -1780,31 +1822,31 @@ _batch_w: Any = wp.array(counts, dtype=wp.float64, device=self.device, copy=True
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1441-L1443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1501-L1503)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._collide_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_collide_inputs = [self.max_volume_index, _VOLUME, self.h, pi, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.raw_pool, self.active_slots, self._batch_rng_state, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1671-L1688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1741-L1759)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._compact_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64]
+_compact_inputs = [self.chunk_len, self._batch_w, self._batch_vol_idx, self.transport, self.chunk_counts, self.chunk_offsets, self.active_slots, self.chunk_group_sizes, self.chunk_group_max, self.pass_i32, self.pass_f64, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1623-L1635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1688-L1701)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_box_serial
 
@@ -1816,7 +1858,7 @@ _dim_box_serial = (self.batch_size, _BOX_BLOCK_STRIDE)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1728-L1728)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1801-L1801)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_chunks
 
@@ -1828,7 +1870,7 @@ _dim_chunks = (self.batch_size, _N_CHUNKS)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1727-L1727)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1800-L1800)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_groups
 
@@ -1840,7 +1882,7 @@ _dim_groups = (self.batch_size, _BOX_BLOCK_STRIDE)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1802-L1802)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_pairs
 
@@ -1852,7 +1894,7 @@ _dim_pairs = (self.batch_size, self.max_pairs)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1735-L1735)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1808-L1808)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_shuffle_chunks
 
@@ -1864,7 +1906,7 @@ _dim_shuffle_chunks = (self.batch_size * _N_SHUFFLE_CHUNKS, _BOX_BLOCK_STRIDE)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1731-L1734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1804-L1807)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._dim_slots
 
@@ -1876,19 +1918,19 @@ _dim_slots = (self.batch_size, self.n_slots)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1730-L1730)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1803-L1803)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._finalize_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64]
+_finalize_inputs = [_N_CHUNKS, _INIT_SPECIES_0, _INIT_SPECIES_1, _INIT_VOLUME, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self._batch_totals_f64, self.pass_i32, self.pass_f64, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1710-L1725)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1782-L1798)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_mass
 
@@ -1900,7 +1942,7 @@ _host_mass: Any = wp.empty((self.batch_size, self.n_slots, 2), dtype=wp.float64,
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1592-L1594)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1652-L1654)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_pass_i32
 
@@ -1912,7 +1954,7 @@ _host_pass_i32: Any = wp.empty(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, 
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1577-L1579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1637-L1639)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_rng_state
 
@@ -1924,7 +1966,7 @@ _host_rng_state: Any = wp.empty((self.batch_size, _RNG_STATE_LEN), dtype=wp.int6
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1586-L1588)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1646-L1648)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_totals_f64
 
@@ -1936,7 +1978,7 @@ _host_totals_f64: Any = wp.empty((self.batch_size, _TOTALS_F64_LEN), dtype=wp.fl
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1583-L1585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1643-L1645)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_totals_i64
 
@@ -1948,7 +1990,7 @@ _host_totals_i64: Any = wp.empty((self.batch_size, _TOTALS_I64_LEN), dtype=wp.in
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1580-L1582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1640-L1642)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._host_w
 
@@ -1960,7 +2002,7 @@ _host_w: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.float64, devic
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1589-L1591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1649-L1651)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._optimized
 
@@ -1972,31 +2014,31 @@ _optimized = optimized
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1405-L1405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1465-L1465)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._perm_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32]
+_perm_inputs = [self.active_slots, self.perm_chunks, self.pass_i32, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1661-L1665)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1729-L1734)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._prefix_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64]
+_prefix_inputs = [_N_CHUNKS, self.chunk_counts, self.chunk_offsets, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, self.pass_f64, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1613-L1622)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1677-L1687)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._preflight_ready
 
@@ -2008,43 +2050,55 @@ _preflight_ready: bool = False
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1736-L1736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1809-L1809)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._reduce_groups_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32]
+_reduce_groups_inputs = [_N_CHUNKS, self.chunk_group_sizes, self.chunk_group_max, self.group_sizes, self.group_max, self.pass_i32, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1636-L1643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1702-L1710)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._scan_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32]
+_scan_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self._batch_totals_i64, self.pass_i32, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1597-L1612)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1660-L1676)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._stage
+
+*attribute* · *instance attribute*
+
+```python
+_stage = 0
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1659-L1659)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._validate_chunks_inputs
 
 *attribute* · *instance attribute*
 
 ```python
-_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32]
+_validate_chunks_inputs = [self.chunk_len, float(self.weight), self.max_volume_index, _DENSITY, _MASS_A, _MASS_B, self._batch_w, self._batch_mass, self._batch_vol_idx, self._batch_tag_a, self._batch_tag_b, self.transport, self.chunk_counts, self.chunk_min_lr, self.chunk_max_lr, self.chunk_val_i64, self.chunk_val_f64, self._batch_totals_i64, self.pass_i32, 0]
 ```
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1689-L1709)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1760-L1781)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.allocated_bytes
 
@@ -2056,7 +2110,7 @@ allocated_bytes = _estimate_device_bytes(self.n_slots, self.max_volume_index, se
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1430-L1435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1495)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.batch_size
 
@@ -2068,7 +2122,7 @@ batch_size = int(counts.shape[0])
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1409-L1409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1469-L1469)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.ceiling
 
@@ -2080,7 +2134,7 @@ ceiling = float(ceiling)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1429-L1429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1489-L1489)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_counts
 
@@ -2092,7 +2146,7 @@ chunk_counts: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, devic
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1481-L1483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1541-L1543)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_group_max
 
@@ -2104,7 +2158,7 @@ chunk_group_max: Any = wp.zeros((self.batch_size, _N_CHUNKS * 16, 5), dtype=wp.f
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1498-L1502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1558-L1562)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_group_sizes
 
@@ -2116,7 +2170,7 @@ chunk_group_sizes: Any = wp.zeros((self.batch_size, _N_CHUNKS, 16), dtype=wp.int
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1493-L1497)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1553-L1557)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_len
 
@@ -2128,7 +2182,7 @@ chunk_len = self.n_slots // _N_CHUNKS
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1423-L1423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1483-L1483)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_max_lr
 
@@ -2140,7 +2194,7 @@ chunk_max_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, dev
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1490-L1492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1550-L1552)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_min_lr
 
@@ -2152,7 +2206,7 @@ chunk_min_lr: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.float64, dev
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1489)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1547-L1549)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_offsets
 
@@ -2164,7 +2218,7 @@ chunk_offsets: Any = wp.zeros((self.batch_size, _N_CHUNKS), dtype=wp.int32, devi
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1486)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1544-L1546)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_val_f64
 
@@ -2176,7 +2230,7 @@ chunk_val_f64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.float64,
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1506-L1510)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1566-L1570)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.chunk_val_i64
 
@@ -2188,7 +2242,7 @@ chunk_val_i64: Any = wp.zeros((self.batch_size, _N_CHUNKS, 3), dtype=wp.int64, d
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1503-L1505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1563-L1565)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.device
 
@@ -2200,7 +2254,7 @@ device = _device()
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1406-L1406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1466-L1466)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.group_max
 
@@ -2212,7 +2266,7 @@ group_max: Any = wp.zeros((self.batch_size, 16, 5), dtype=wp.float64, device=sel
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1478-L1480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1538-L1540)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.group_sizes
 
@@ -2224,7 +2278,7 @@ group_sizes: Any = wp.zeros((self.batch_size, 16), dtype=wp.int32, device=self.d
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1475-L1477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1535-L1537)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.h
 
@@ -2236,7 +2290,7 @@ h = float(h)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1428-L1428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1488-L1488)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.max_pairs
 
@@ -2248,7 +2302,7 @@ max_pairs = self.n_slots // 2
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1424-L1424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1484-L1484)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.max_volume_index
 
@@ -2260,7 +2314,7 @@ max_volume_index = int(max_volume_index)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1425-L1425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1485-L1485)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.n_slots
 
@@ -2272,7 +2326,7 @@ n_slots = int(counts.shape[1])
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1410-L1410)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1470)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pass_i32
 
@@ -2284,7 +2338,7 @@ pass_i32: Any = wp.zeros(self.batch_size * _PASS_I32_LEN, dtype=wp.int32, device
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1533-L1537)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1593-L1597)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.perm_chunks
 
@@ -2296,7 +2350,7 @@ perm_chunks: Any = wp.empty((self.batch_size, _N_SHUFFLE_CHUNKS, self.n_slots), 
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1470-L1474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1530-L1534)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.pool_size
 
@@ -2308,7 +2362,7 @@ pool_size = int(raw_pool.shape[1])
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1426-L1426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1486-L1486)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.swap_j
 
@@ -2320,7 +2374,7 @@ swap_j: Any = wp.empty((self.batch_size, self.n_slots), dtype=wp.int32, device=s
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1467-L1469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1527-L1529)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.transport
 
@@ -2332,7 +2386,7 @@ transport: Any = wp.array(transport_host, dtype=wp.float64, device=self.device, 
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1456-L1458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1516-L1518)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.weight
 
@@ -2344,7 +2398,7 @@ weight = int(weight)
 
 Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1427-L1427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1487-L1487)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.__init__
 
@@ -2356,7 +2410,7 @@ def __init__(counts: NDArray[np.float64], masses: NDArray[np.float64], vol_idx: 
 
 Allocate and upload a single-box resident state (batch_size=1).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1886-L1943)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1966-L2023)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.sync_and_read_status
 
@@ -2368,7 +2422,21 @@ def sync_and_read_status() -> tuple[int, int, NDArray[np.int64], NDArray[np.floa
 
 Synchronize once at segment end and read single-box status.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1945-L1964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L2025-L2044)
+
+### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState._launch_stage
+
+*method*
+
+```python
+def _launch_stage(kernel, dim, inputs) -> None
+```
+
+Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDeviceState`
+
+Number attempted launches independently of device progress.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1852-L1856)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.enqueue_pass
 
@@ -2382,7 +2450,7 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Queue one resident pass, reusing carried exit scan in-segment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1773-L1843)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1858-L1917)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.read_snapshot_arrays
 
@@ -2396,7 +2464,7 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Borrow staging views until the next snapshot. Copy each row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1870-L1880)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1950-L1960)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.reset_segment_preflight
 
@@ -2410,7 +2478,7 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Require full chunk scan/prefix preflight on the next pass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1742-L1744)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1815-L1817)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.restore_backup
 
@@ -2424,7 +2492,7 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Restore committed device state for all boxes after any error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1758-L1771)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1831-L1850)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.save_backup
 
@@ -2438,7 +2506,7 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Snapshot committed live device buffers into device backup buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1746-L1756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1819-L1829)
 
 ### particula.gpu.kernels._super_droplet_resident._ResidentDeviceState.sync_and_read_batch_status
 
@@ -2452,31 +2520,31 @@ Inherited from: `particula.gpu.kernels._super_droplet_resident._ResidentBatchDev
 
 Synchronize once at segment end and read compact batched status.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1845-L1868)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1919-L1948)
 
 ## particula.gpu.kernels._super_droplet_resident._admit_and_shuffle_pass
 
 *function*
 
 ```python
-def _admit_and_shuffle_pass(optimized: wp.bool, swap_j: wp.array2d(dtype=wp.int32), volume: wp.float64, h: wp.float64, circle: wp.float64, ceiling: wp.float64, pool_size: wp.int64, raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+def _admit_and_shuffle_pass(optimized: wp.bool, swap_j: wp.array2d(dtype=wp.int32), volume: wp.float64, h: wp.float64, circle: wp.float64, ceiling: wp.float64, pool_size: wp.int64, raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64), stage: wp.int32)
 ```
 
 Evaluate 16-bin grouped admission and run exact PCG64 Fisher-Yates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L529-L762)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L568-L804)
 
 ## particula.gpu.kernels._super_droplet_resident._apply_swap_chunks
 
 *function*
 
 ```python
-def _apply_swap_chunks(swap_j: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+def _apply_swap_chunks(swap_j: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Apply one disjoint Fisher-Yates swap slice per box and chunk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L792-L823)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L837-L871)
 
 ## particula.gpu.kernels._super_droplet_resident._build_lattice_transport
 
@@ -2500,7 +2568,7 @@ Precompute read-only (r, D, |g|, v, log r) for integer s = a + 8*b.
 - (`NDArray[np.float64]`) — diffusivity [m^2/s], absolute collection length [m], thermal speed
 - (`NDArray[np.float64]`) — [m/s], and natural log of radius.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L157-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L160-L201)
 
 ## particula.gpu.kernels._super_droplet_resident._check_vram_budget
 
@@ -2512,26 +2580,26 @@ def _check_vram_budget(device, allocated_bytes: int) -> None
 
 Enforce total device allocation + reserve < min(4 GiB, half free).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1375-L1383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1435-L1443)
 
 ## particula.gpu.kernels._super_droplet_resident._compact_and_group_chunks
 
 *function*
 
 ```python
-def _compact_and_group_chunks(chunk_len: wp.int32, w: wp.array2d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), active_slots: wp.array2d(dtype=wp.int32), chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+def _compact_and_group_chunks(chunk_len: wp.int32, w: wp.array2d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), active_slots: wp.array2d(dtype=wp.int32), chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64), stage: wp.int32)
 ```
 
 Compact active slots per box in ascending order and build chunk bins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L403-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L436-L517)
 
 ## particula.gpu.kernels._super_droplet_resident._compose_perm_chunks
 
 *function*
 
 ```python
-def _compose_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+def _compose_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Trace each destination back through the chunks in reverse order.
@@ -2540,7 +2608,7 @@ Chunk zero carries the original slot IDs. The other chunks are local
 permutations of positions. Positions above each chunk's largest swap
 index are unchanged and never read from its scratch space.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L826-L857)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L874-L908)
 
 ## particula.gpu.kernels._super_droplet_resident._device
 
@@ -2552,7 +2620,24 @@ def _device()
 
 Require the verified Warp 1.11.1 / RTX 5060 / fp64-options device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L138-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L141-L157)
+
+## particula.gpu.kernels._super_droplet_resident._enter_stage
+
+*function*
+
+```python
+def _enter_stage(pass_i32: wp.array(dtype=wp.int32), p_base: wp.int32, lane: wp.int32, stage: wp.int32) -> wp.bool
+```
+
+Require the previous launch before consuming any of its outputs.
+
+Warp can return normally after CUDA rejects a whole launch. Every lane
+checks the previous slot, while only lane zero writes the other slot.
+Same-stream kernel ordering makes that witness visible to the next
+stage after all lanes finish. A gap blocks the rest of the attempt.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L228-L249)
 
 ## particula.gpu.kernels._super_droplet_resident._estimate_device_bytes
 
@@ -2564,19 +2649,19 @@ def _estimate_device_bytes(n_slots: int, max_volume_index: int, pool_size: int, 
 
 Return requested array bytes for a batch, excluding runtime overhead.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1336-L1372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1396-L1432)
 
 ## particula.gpu.kernels._super_droplet_resident._finalize_pass_conservation
 
 *function*
 
 ```python
-def _finalize_pass_conservation(n_chunks: wp.int32, init_species_0: wp.float64, init_species_1: wp.float64, init_volume: wp.float64, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), totals_f64: wp.array2d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+def _finalize_pass_conservation(n_chunks: wp.int32, init_species_0: wp.float64, init_species_1: wp.float64, init_volume: wp.float64, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), totals_f64: wp.array2d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64), stage: wp.int32)
 ```
 
 Reduce conservation totals and carry chunk prefix metadata forward.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1178-L1333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1235-L1393)
 
 ## particula.gpu.kernels._super_droplet_resident._fuchs_pair_kernel
 
@@ -2588,76 +2673,76 @@ def _fuchs_pair_kernel(r0: wp.float64, d0: wp.float64, g0: wp.float64, v0: wp.fl
 
 Evaluate the Fuchs Brownian pair kernel [m^3/s] for one pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L201-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L204-L225)
 
 ## particula.gpu.kernels._super_droplet_resident._init_perm_chunks
 
 *function*
 
 ```python
-def _init_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32))
+def _init_perm_chunks(active_slots: wp.array2d(dtype=wp.int32), perm_chunks: wp.array3d(dtype=wp.int32), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Initialize chunk 0 from active slots and active chunk identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L765-L789)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L807-L834)
 
 ## particula.gpu.kernels._super_droplet_resident._prefix_chunks_pass
 
 *function*
 
 ```python
-def _prefix_chunks_pass(n_chunks: wp.int32, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+def _prefix_chunks_pass(n_chunks: wp.int32, chunk_counts: wp.array2d(dtype=wp.int32), chunk_offsets: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64), stage: wp.int32)
 ```
 
 Compute per-box exclusive chunk offsets, active count and log-r span.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L338-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L368-L433)
 
 ## particula.gpu.kernels._super_droplet_resident._reduce_groups_pass
 
 *function*
 
 ```python
-def _reduce_groups_pass(n_chunks: wp.int32, chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32))
+def _reduce_groups_pass(n_chunks: wp.int32, chunk_group_sizes: wp.array3d(dtype=wp.int32), chunk_group_max: wp.array3d(dtype=wp.float64), group_sizes: wp.array2d(dtype=wp.int32), group_max: wp.array3d(dtype=wp.float64), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Reduce chunk 16-bin sizes and transport maxima per box and group.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L484-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L520-L565)
 
 ## particula.gpu.kernels._super_droplet_resident._resident_collide
 
 *function*
 
 ```python
-def _resident_collide(s_max: wp.int32, volume: wp.float64, h: wp.float64, circle: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64))
+def _resident_collide(s_max: wp.int32, volume: wp.float64, h: wp.float64, circle: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), raw_pool: wp.array2d(dtype=wp.uint64), active_slots: wp.array2d(dtype=wp.int32), rng_state: wp.array2d(dtype=wp.int64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), pass_f64: wp.array2d(dtype=wp.float64), stage: wp.int32)
 ```
 
 Evaluate and update one disjoint active pair per box on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L860-L995)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L911-L1049)
 
 ## particula.gpu.kernels._super_droplet_resident._scan_chunks_pass
 
 *function*
 
 ```python
-def _scan_chunks_pass(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32))
+def _scan_chunks_pass(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Validate one slot chunk per box and find active count and log-r span.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L225-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L252-L365)
 
 ## particula.gpu.kernels._super_droplet_resident._validate_chunks_conservation
 
 *function*
 
 ```python
-def _validate_chunks_conservation(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, density: wp.float64, mass_a: wp.float64, mass_b: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32))
+def _validate_chunks_conservation(chunk_len: wp.int32, max_weight: wp.float64, s_max: wp.int32, density: wp.float64, mass_a: wp.float64, mass_b: wp.float64, w: wp.array2d(dtype=wp.float64), mass: wp.array3d(dtype=wp.float64), vol_idx: wp.array2d(dtype=wp.int32), tag_a: wp.array2d(dtype=wp.int32), tag_b: wp.array2d(dtype=wp.int32), transport: wp.array2d(dtype=wp.float64), chunk_counts: wp.array2d(dtype=wp.int32), chunk_min_lr: wp.array2d(dtype=wp.float64), chunk_max_lr: wp.array2d(dtype=wp.float64), chunk_val_i64: wp.array3d(dtype=wp.int64), chunk_val_f64: wp.array3d(dtype=wp.float64), totals_i64: wp.array2d(dtype=wp.int64), pass_i32: wp.array(dtype=wp.int32), stage: wp.int32)
 ```
 
 Validate slots, sum Neumaier totals, and record next chunk scan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L998-L1175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_super_droplet_resident.py#L1052-L1232)
