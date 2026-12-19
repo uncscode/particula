@@ -28,6 +28,12 @@ Choose the commands for your host, then start a new session and ask:
 "Use particula-setup to check my project's existing .venv."
 See the [installation and compatibility guide](https://particula.science/guide/agent-plugins/).
 
+To share [public feedback](#share-feedback-with-particula) from your terminal,
+ask “Use particula-setup to walk me through optional GitHub CLI sign-in.”
+You can [sign in later](https://particula.science/guide/agent-plugins/#optional-github-cli-sign-in)
+or skip it entirely for local work and drafts. Each post still requires your
+explicit approval.
+
 ## Environment and science
 
 Reuse the user's selected Python 3.12+ environment. For a fresh installation,
@@ -101,14 +107,23 @@ checks the draft against the evidence and approves revisions directly.
 
 Use [particula-toc](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-toc/SKILL.md) to turn a study finding into a square graphical abstract that accompanies its title.
 
-## Report a research concern
+## Share feedback with Particula
 
-Use [particula-report](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-report/SKILL.md)
-to investigate a suspected bug, unexpected result or perceived scientific error.
-The agent searches version-matched source and existing issues, prepares a report
-using `references/issue-report.md`, and asks you to review it before posting to
-GitHub. A full checkout, proven root cause or fix is not required. Without
-GitHub access, it provides copyable Markdown.
+- Use [particula-report](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-report/SKILL.md)
+  to draft a [GitHub Issue](https://github.com/uncscode/particula/issues)
+  for a correction, documentation problem, debugging report or suspected
+  scientific error. A simple correction needs only the location, problem
+  and suggested change. A scientific concern can remain unresolved.
+- Use [particula-discuss](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-discuss/SKILL.md)
+  to draft a [GitHub Discussion](https://github.com/uncscode/particula/discussions)
+  about a modeling choice, implementation approach or question for other
+  researchers.
+
+**Issues, Discussions, comments and attachments are public.** Use synthetic
+or shareable examples. Both skills check for existing threads and show the
+sanitized post, destination and attachments for explicit approval. Ask for
+a draft only to stop with copyable Markdown. You also get a copyable draft
+if your assistant cannot post.
 
 ## Repository development skills
 

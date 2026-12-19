@@ -147,3 +147,32 @@ conservation and a passing total mass balance. Inspect `time_series.csv`,
 `distribution.csv` and `result.png`. The second CPU starter uses
 `--process coagulation`. See [compatibility](compatibility.md) for the
 limits of these numerical checks.
+
+## Optional GitHub CLI sign-in
+
+You can run Particula and draft feedback without signing in. To submit public
+Issues or Discussions from your terminal, [install GitHub CLI](https://cli.github.com/)
+if needed. Use the same environment where your assistant runs commands.
+
+First check the active account privately in your terminal.
+
+```sh
+gh auth status --active --hostname github.com
+```
+
+If the intended account is already active, you're done. If signed out,
+start [browser sign-in](https://cli.github.com/manual/gh_auth_login) yourself.
+
+```sh
+gh auth login --hostname github.com --web
+```
+
+Follow GitHub's prompts, review the requested permissions and repeat the
+status check to confirm the account. Keep passwords, tokens, one-time codes
+and status output out of chat. If the wrong account is active, sign-in fails
+or the CLI lacks access, keep the copyable draft for manual submission.
+
+Use particula-report for corrections and suspected errors or particula-discuss
+for questions and feedback. **Issues, Discussions, comments and attachments
+are public.** Signing in does not authorize posting. Review and explicitly
+approve [each exact post](public-feedback.md) before anything is uploaded.

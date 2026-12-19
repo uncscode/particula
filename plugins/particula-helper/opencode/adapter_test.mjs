@@ -19,6 +19,7 @@ const expectedSkills = [
   "particula-data-earthdata",
   "particula-debug",
   "particula-develop",
+  "particula-discuss",
   "particula-docs",
   "particula-examples",
   "particula-experimental-power",

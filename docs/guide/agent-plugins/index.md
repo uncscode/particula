@@ -50,6 +50,32 @@ ask the assistant to check driver visibility before selecting a
 For a CPU study, you can explicitly ask to skip device checks. For CUDA,
 ask for the [verified device and calculation result](reference.md#manual-condensation-walkthrough).
 
+## Optional GitHub CLI sign-in
+
+You can run simulations and draft feedback without a GitHub account. To
+submit [Issues or Discussions](skills.md#share-feedback-with-researchers-and-developers)
+from your terminal, install [GitHub CLI](https://cli.github.com/) and check
+which account is active in the environment your assistant uses.
+
+```sh
+gh auth status --active --hostname github.com
+```
+
+If you're signed out, run this command yourself and follow the browser
+prompts. Skip it if you're already using the right account.
+
+```sh
+gh auth login --hostname github.com --web
+```
+
+Repeat the status check to confirm the account. Keep passwords, tokens,
+one-time codes and terminal output out of chat. If you skip sign-in or the
+CLI lacks access, ask for copyable Markdown.
+
+**Issues, Discussions, comments and attachments are public.** Signing in
+does not authorize posting. Your assistant must show you the exact post,
+destination and attachments and get your explicit approval each time.
+
 <a id="choose-a-science-skill"></a>
 <a id="choose-an-archive-skill"></a>
 <a id="find-documentation-from-an-assistant"></a>

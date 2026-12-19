@@ -1,0 +1,3 @@
+interface:
+  display_name: "Particula Discuss"
+  short_description: "Draft a public GitHub Discussion for researchers"
