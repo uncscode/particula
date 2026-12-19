@@ -118,6 +118,11 @@ costs more steps than RK45. The default relative tolerance is 1e-11 and the
 absolute tolerance is `1e-5 × rtol × initial volatile inventory + 1e-40` kg
 (divide by V for gases). Negative trial reservoirs fail immediately.
 
+The monotonicity guarantee applies only to accepted steps. RK23's dense
+output can dip between them. When locating a collision by interpolation,
+finish the growth interval with an accepted step at the collision time
+before using the gross totals.
+
 Check particle gain and vapor loss separately against U − E. Each phase
 allows `1e-9 × (U + E)` kg plus half the spacing between floating-point
 values at each updated reservoir, summed over accepted steps. Multiply
@@ -127,6 +132,13 @@ also have the expected sign. A completely lost debit fails this check.
 Transfers comparable to roundoff or solver error cannot establish a
 physical direction or magnitude. Check refinement for new cases, especially
 near equilibrium and reversals where the gross rates have corners.
+
+Numerical fluctuations near equilibrium can increase U and E together
+while leaving their difference nearly unchanged. In the example above,
+extending the run from 100 to 3,600 s added about 3.6e-26 kg to each total
+at the default tolerance. Tightening the relative tolerance tenfold reduced
+this drift about tenfold. Check both totals separately before interpreting
+small transfers in long runs.
 
 The manufactured sink `f_i = k_i c` gives `c(t) = c(0) exp(-t Σ k_i / V)`.
 Each member receives the fraction `k_i / Σ k_i` of the lost gas mass.
