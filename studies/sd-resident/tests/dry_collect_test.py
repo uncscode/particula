@@ -112,7 +112,7 @@ def simulated(monkeypatch, tmp_path):
     wp = SimpleNamespace(synchronize_device=sync.append)
     monkeypatch.setattr(driver, "_backend", lambda: (wp, resident))
     monkeypatch.setattr(driver, "_initialize", lambda: {})
-    monkeypatch.setattr(driver, "_sources", lambda: {})
+    monkeypatch.setattr(driver, "_sources", lambda mode: {})
     monkeypatch.setattr(driver.time_paths, "individual", direct)
     monkeypatch.setattr(driver.time_paths, "fresh", lambda w: (_state(0), MASS))
     return resident, sync
@@ -134,8 +134,16 @@ def test_smoke(tmp_path, simulated):
         driver.collect("smoke", tmp_path)
 
 
-@pytest.mark.parametrize("fault", ["drop", "reorder", "mutation", "device"])
-def test_failed_batch(tmp_path, simulated, fault):
+@pytest.mark.parametrize(
+    ("fault", "reason"),
+    [
+        ("drop", "shorter than argument 1"),
+        ("reorder", "resident path 24000001: wrong box"),
+        ("mutation", "caller input changed"),
+        ("device", "device failure"),
+    ],
+)
+def test_failed_batch(tmp_path, simulated, fault, reason):
     """Retain the attempted eight and the error without producing a journal."""
     resident, _ = simulated
     original = resident.run_resident_batch
@@ -152,7 +160,7 @@ def test_failed_batch(tmp_path, simulated, fault):
         raise ValueError("device failure")
 
     resident.run_resident_batch = broken
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=reason):
         driver.collect("smoke", tmp_path)
     records = [
         json.loads(line)
@@ -195,7 +203,7 @@ def test_preflight(monkeypatch):
     """Refuse foreign inputs and Warp CPU before a physical attempt."""
     monkeypatch.setattr(driver, "_git", lambda *args: "wrong")
     with pytest.raises(ValueError, match="pinned inputs"):
-        driver._sources()
+        driver._sources("replay")
     cpu = SimpleNamespace(is_cuda=False)
     with pytest.raises(ValueError, match="device"):
         driver._check_device(cpu, cpu)
@@ -236,3 +244,22 @@ def test_direct_debit(monkeypatch):
     )
     with pytest.raises(ValueError, match="debit"):
         driver._reference(24000000)
+
+
+def test_replay_collector_identity(monkeypatch):
+    """Record the three Git blobs and reject edits before physical work."""
+    objects = "launcher\nworker\nchecks"
+    replies = {"status": "", "rev-parse": objects, "hash-object": objects}
+    monkeypatch.setattr(driver, "_git", lambda command, *args: replies[command])
+    assert driver._collector_objects() == {
+        "collect.sh": "launcher",
+        "dry_collect.py": "worker",
+        "dry_checks.py": "checks",
+    }
+    replies["status"] = " M studies/sd-resident/dry_checks.py"
+    with pytest.raises(ValueError, match="modified or untracked"):
+        driver._collector_objects()
+    replies["status"] = ""
+    replies["hash-object"] = "launcher\nchanged\nchecks"
+    with pytest.raises(ValueError, match="differs from HEAD"):
+        driver._collector_objects()

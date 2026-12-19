@@ -39,6 +39,12 @@ devices, longer runs or performance.
 ## Run from the checkout root
 
 Use a Linux Git checkout with the [pinned inputs](dry_collect.py) clean.
+The package tree, G2 study, G6 wrapper and offline scorer must match the
+pinned Git objects. For replay, use a reviewed revision that contains
+the launcher, collector and snapshot checks. The worker rejects local
+changes to these files and records their Git object IDs. Smoke allows
+development edits and records the actual file hashes in either case.
+
 The launcher requires Bash, GNU coreutils and the external `dev-run`
 resource wrapper on PATH. Select the Python environment on PATH first.
 Use CPython 3.12.12, NumPy 2.3.4, the checkout's Particula 0.5.0 with GPU
@@ -51,24 +57,33 @@ export PYTHONPATH="$PWD"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 RAYON_NUM_THREADS=1
 dev-run status
-timeout -k 5s 120s dev-run heavy -- python -B \
-    plugins/particula-helper/scripts/doctor.py --verify-cuda
+timeout -k 5s 120s dev-run heavy -- bash -ec '
+    export WARP_CACHE_PATH="$TMPDIR/warp" CUDA_CACHE_DISABLE=1
+    exec python -B plugins/particula-helper/scripts/doctor.py --verify-cuda
+'
 ```
 
 Choose a new output directory with an existing parent. Run the launcher
 directly. It acquires one heavy slot and wraps admission through worker
 exit, including compilation, transfers and synchronization, in a single
-420 s timeout with a 5 s kill margin. There is no device fallback.
+420 s timeout with a 5 s kill margin. Admission waits at most 60 s.
+There is no device fallback. An admission deferral (exit 75) before
+any work may be relaunched later in a new directory. For a startup
+failure, confirm from the log and audit that the worker stopped before
+the first `attempt` record. A missing audit alone cannot establish this.
+Preserve failed starts and never resume a partial cohort.
 
 ```bash
-studies/sd-resident/collect.sh smoke dry-smoke
+mkdir -p .artifacts
+studies/sd-resident/collect.sh smoke .artifacts/dry-smoke
 ```
 
 For a separately requested **full replay**, use the following command.
 It runs all 2,560 paths in one bounded job.
 
 ```bash
-studies/sd-resident/collect.sh replay dry-replay
+mkdir -p .artifacts
+studies/sd-resident/collect.sh replay .artifacts/dry-replay
 ```
 
 ## Inspect the record
@@ -79,7 +94,7 @@ Require exit zero, an `exit` file containing 0 and a published
 log and audit with the journal. A timeout or abrupt stop can leave an
 unfinished audit. Treat missing or mismatched evidence as failure.
 Never score `pending`, the audit, or a smoke. Only pass the complete
-`dry-replay/replay.jsonl` to the [offline scorer](README.md).
+`.artifacts/dry-replay/replay.jsonl` to the [offline scorer](README.md).
 
 The audit identifies Git source objects, collector hashes, runtime and
 device. Attempts flush before each direct path or batch. Observations
@@ -90,12 +105,30 @@ pool cursors and the final PCG64 core state. This does not audit every
 ticket or cached half-word.
 
 At each resident clock reconcile exact number debit, integer composition,
-both tag totals, neutral charge, active and free slots, species mass and
-material volume. Relative drift must stay within 2 × 10⁻¹² independently
-for each species and volume in both snapshot and status. Retain the
-ordered state hash, cumulative events and loss, active and effective slot
-counts, largest weight and status including batch array bytes.
+both tag totals, active and free slots, species mass and material volume.
+The snapshot supplies zero charge by construction. Checking this field
+only confirms the inspection format. Relative drift must stay within 2 × 10⁻¹²
+independently for each species and volume in both snapshot and status.
+Retain the ordered state hash, cumulative events and loss, active and
+effective slot counts, largest weight and status including batch array bytes.
 
 Device guards remain active. The two snapshots cannot independently
 measure within-segment extrema, per-pass admission bounds or probabilities,
 unequal-weight events, omitted same-slot intensity or peak device memory.
+
+## Verify a replay against the original record
+
+Use an independently verified copy of the original resident study journals.
+Compare by arm and trajectory ID in the declared order. Require all 2,560
+paths exactly once. Compare both 30-field observations exactly at both
+clocks, along with direct event counts. For each CUDA path compare both
+ordered snapshot digests (original `checks[].hash` against the audit's
+`checks.snapshots[].sha256`) and the complete corresponding `status`
+objects, including counters and RNG cursors. Then compare the offline
+score with the original analysis, including every signed difference,
+simultaneous width and reference width.
+
+Preserve the first differing ID, clock and field. Any mismatch fails
+exact reproduction even if both analyses meet the physical limits.
+Without the original journals, report path-level reproduction as
+unverified. Agreement with aggregate tables alone cannot establish it.
