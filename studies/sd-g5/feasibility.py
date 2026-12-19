@@ -68,23 +68,22 @@ def _side(event, clock):
 
 
 def _compare_events(base, rows):
-    """Count paths with different pair sequences and time matched events."""
+    """Count changed paths and time the shared prefix of each pair sequence."""
     changed = 0
     crossings = dict.fromkeys(LEVELS["grid"][2], 0)
     time_error = 0
     for original, other in zip(base, rows, strict=True):
         a, b = _events(original), _events(other)
-        if [f["pair"] for f in a] != [f["pair"] for f in b]:
-            changed += 1
+        for left, right in zip(a, b, strict=False):
+            # After a different merge, indices can name different cores.
+            if left["pair"] != right["pair"]:
+                changed += 1
+                break
+            for clock in crossings:
+                crossings[clock] += _side(left, clock) != _side(right, clock)
+            time_error = max(time_error, abs(left["time_s"] - right["time_s"]))
         else:
-            for left, right in zip(a, b, strict=True):
-                for clock in crossings:
-                    crossings[clock] += _side(left, clock) != _side(
-                        right, clock
-                    )
-                time_error = max(
-                    time_error, abs(left["time_s"] - right["time_s"])
-                )
+            changed += len(a) != len(b)
     return changed, time_error, crossings
 
 
