@@ -2449,6 +2449,19 @@
       "website/public/study-data/limonene-ice/figure-data.zip": "figure-data.zip"
     }
   },
+  "svalbard-inp-contrast": {
+    "title": "Compare ice production from two fits to the same filter",
+    "source": "docs/studies/literature/svalbard-inp/contrast.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/svalbard-inp/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/svalbard-inp/figure-data.zip": "figure-data.zip"
+    }
+  },
   "wuhan-ice-descent": {
     "title": "Check the first minute of ice descent over Wuhan",
     "source": "docs/studies/literature/wuhan-ice/descent.py",
