@@ -4,7 +4,9 @@ A particle can release tracer slowly because it holds the tracer strongly or bec
 
 ## Uniform particle doses can give identical release at every time
 
-Let $P$ and $G$ denote particle and gas tracer mass per volume of air, $M$ the dry absorbing organic mass and $K$ the **effective saturation concentration in a fully accessible host**. A fully mixed particle population at equilibrium has $P/G=M/K$. We work in the trace limit so that neither $M$ nor the particle size depends on tracer transfer.
+The effective saturation concentration ($C^*$, in µg/m³) sets the equilibrium split between particles and vapor. We use $K$ for the model’s $C^*$ in a fully accessible host and $M$ for the dry absorbing organic mass per volume of air. Equating $K$ to a [heated sample’s apparent $C^*$](measurement.md) is one scenario.
+
+Let $P$ and $G$ denote particle and gas tracer mass per volume of air. With full access at equilibrium, $P/G=M/K$ and the particle fraction is $M/(M+K)$. A lower $K$ favors particles at fixed $M$. We work in the trace limit so that neither $M$ nor the particle size depends on tracer transfer.
 
 In an external mixture, suppose a fraction $a$ of the host mass is in particles that mix rapidly. The rest cannot exchange on the experimental timescale. We give both classes the same diameter, density and intrinsic affinity for the tracer. If $x$ denotes tracer in the mobile particles, then
 

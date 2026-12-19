@@ -15,7 +15,7 @@ INK, TEAL, RUST = "#243E43", "#135963", "#A44D21"
 
 
 def pulse_icon(ax, y, sign):
-    """One schematic smoke particle and a vapor tracer, separate from the bars."""
+    """Draw a smoke particle and a vapor tracer beside the bars."""
     x = 0.128
     ax.add_patch(Circle((x, y), 0.058, fc="#EFD1A5", ec=INK, lw=1.5))
     for dx, dy in [(-0.025, -0.023), (-0.010, 0.016), (0.018, -0.013)]:
@@ -67,8 +67,8 @@ def main(archive=ARCHIVE, output=OUT):
             ax.text(0.248, y, title, weight="bold", color=INK, fontsize=11)
             for i, (code, label, color) in enumerate(
                 [
-                    ("literal", "Low K", TEAL),
-                    ("blocked", "Blocked", RUST),
+                    ("literal", "All mobile", TEAL),
+                    ("blocked", "60% mobile", RUST),
                 ]
             ):
                 value = rows.filter(pl.col("model") == code)[field].item()
@@ -108,9 +108,10 @@ def main(archive=ARCHIVE, output=OUT):
             fig,
             output,
             title="Equal release, unequal uptake",
-            description="At 5 micrograms per cubic meter after 15 minutes, both "
-            "dry aerosol models release 49 percent of a particle dose. They "
-            "take up 51 and 19 percent of a vapor dose, respectively.",
+            description="At 5 micrograms per cubic meter of dry aerosol, both "
+            "models release 49 percent of a particle dose in 15 minutes. The "
+            "fully mobile model takes up 51 percent of a vapor dose. The "
+            "model with 60 percent mobile takes up 19 percent.",
         )
         plt.close(fig)
 

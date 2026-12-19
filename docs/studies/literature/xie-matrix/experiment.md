@@ -4,6 +4,8 @@ Start with a host containing no labeled tracer. Introduce the label as vapor and
 
 ## Integrated vapor exposure bounds particle uptake
 
+We use the effective saturation concentration ($C^*$, in µg/m³) to describe equilibrium partitioning. Let $K$ denote the model’s $C^*$ for a fully accessible host of dry organic mass concentration $M$. The equilibrium particle-to-gas ratio is then $M/K$. At fixed $M$, a lower $K$ means greater particle capacity. The [heated-sample values](measurement.md) provide candidate inputs for this test.
+
 Let $G(t)$ be the vapor concentration of the label and $\mathbf x(t)$ its nonnegative concentrations in exchangeable particle compartments. Summing the particle compartments gives $P(t)$. Assume trace concentrations, linear transport and a fixed host. Write
 
 $$
@@ -25,7 +27,7 @@ Integrated concentrations have a long history in [partition measurements](https:
 
 ## At 10 µg/m³ of dry host, compare the particle and gas signals directly
 
-Choose one matrix and one primary observation window before the experiment. Target 10 µg/m³ of stable dry organic host at 298 K and demonstrate an upper bound of 11 µg/m³. Define $K$ by the equilibrium particle-to-gas ratio $M/K$ in a fully accessible host, with $M$ the dry absorbing mass per air volume. The reference family has $K\ge11$ µg/m³. We used the lower end of the reported $13\pm2$ range for levoglucosan summarized by [Zhang et al. (2024)](https://doi.org/10.1021/acs.estlett.4c00608). We chose 11 as a design threshold. Applying a pure-compound value to a mixture requires a separate check of solvent mass and composition.
+Choose one matrix and one primary observation window before the experiment. Target 10 µg/m³ of stable dry organic host at 298 K and demonstrate an upper bound of 11 µg/m³. The reference family has $K\ge11$ µg/m³. We used the lower end of the reported $13\pm2$ range for levoglucosan summarized by [Zhang et al. (2024)](https://doi.org/10.1021/acs.estlett.4c00608). We chose 11 as a design threshold. Applying a pure-compound value to a mixture requires a separate check of solvent mass and composition.
 
 For this family $C\le1$. Collect one channel for particles and another for total label in parallel. Denote their window means, divided by the nominal injected vapor concentration, by $\bar P$ and $\bar T$. Test
 

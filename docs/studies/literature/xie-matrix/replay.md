@@ -41,6 +41,8 @@ A successful rerun prints the import path, versions, selected rows and table cou
 
 Each archive contains UTF-8 CSV tables. A blank means an unavailable or inapplicable value. Concentrations are in µg/m³ unless labeled otherwise. Log concentrations and pressures are base ten. The gas and particle transfer fractions use the initial tracer dose.
 
+The effective saturation concentration ($C^*$) has units of µg/m³. The workbook reports apparent $C^*$ from heated samples. In the model, $K$ denotes the equilibrium $C^*$ for a fully accessible host. Lower $K$ puts more tracer in particles at fixed dry organic mass concentration.
+
 | Figure or result | Table and selection |
 |---|---|
 | Uniform start, uptake and graphical abstract | `pulses.csv`, W1c, mass 5, time 900 s. Compare `literal` with `blocked` in `escape` and `uptake`. `fits.csv` gives $a$, accommodation and bulk diffusivity. |
