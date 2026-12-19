@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 import pytest
 from particula.data import sources
-from particula.data.sources import _http
+from particula.data.sources import _http, _maap, auth
 from particula.data.sources.__main__ import main
 
 START = "2025-10-30T21:30:00Z"
@@ -160,21 +160,35 @@ def response(data):
     return stream
 
 
-def test_download_and_receipts(pair, monkeypatch, tmp_path):
+@pytest.mark.parametrize("offline", [False, True])
+def test_download_and_receipts(pair, frames, monkeypatch, tmp_path, offline):
     """Verify the paired selection, authenticated requests and both hashes."""
-    contents = [b"\x89HDF\r\n\x1a\n" + suffix for suffix in (b"A", b"B")]
+    contents = [
+        (frames / asset.filename).read_bytes()
+        for asset in (pair.extinction, pair.classification)
+    ]
+    destination = tmp_path / "download"
     pair = replace(
         pair,
         extinction=replace(
             pair.extinction,
-            size_bytes=9,
+            size_bytes=len(contents[0]),
             checksum="1220" + hashlib.sha256(contents[0]).hexdigest(),
         ),
-        classification=replace(pair.classification, size_bytes=9),
+        classification=replace(
+            pair.classification, size_bytes=len(contents[1])
+        ),
     )
     selection = tmp_path / "selection.json"
     selection.write_text(json.dumps([asdict(pair)]), encoding="utf-8")
-    monkeypatch.setenv("PARTICULA_EARTHCARE_TOKEN", "fixture-token")
+    exchange = Mock(return_value="fixture-token")
+    monkeypatch.setattr(_maap, "access_token", exchange)
+    if offline:
+        monkeypatch.delenv("PARTICULA_EARTHCARE_TOKEN", raising=False)
+        stored = json.dumps({"offline_token": "offline-only"})
+        monkeypatch.setattr(auth, "_stored", lambda provider: stored)
+    else:
+        monkeypatch.setenv("PARTICULA_EARTHCARE_TOKEN", "fixture-token")
     opener = Mock()
     monkeypatch.setattr(_http, "build_opener", lambda *_: opener)
     opener.open.side_effect = [response(data) for data in contents]
@@ -183,22 +197,27 @@ def test_download_and_receipts(pair, monkeypatch, tmp_path):
             "earthcare-download",
             str(selection),
             pair.extinction.product_id,
-            str(tmp_path),
+            str(destination),
         ]
     )
+    if offline:
+        exchange.assert_called_once_with("offline-only")
+    else:
+        exchange.assert_not_called()
     for i, asset in enumerate((pair.extinction, pair.classification)):
         req = opener.open.call_args_list[i].args[0]
         assert req.full_url == asset.url
         assert req.get_header("Authorization") == "Bearer fixture-token"
-        receipt = sources.verify_download(tmp_path / asset.filename)
+        receipt = sources.verify_download(destination / asset.filename)
         assert receipt["sha256"] == hashlib.sha256(contents[i]).hexdigest()
         assert receipt["product_id"] == asset.product_id
         assert receipt["pair"]["bbox"] == list(BOX)
         assert "fixture-token" not in json.dumps(receipt)
-    opener.open.side_effect = [response(contents[1])]
+        assert "offline-only" not in json.dumps(receipt)
+    opener.open.side_effect = [response(contents[0][:-1] + b"x")]
     with pytest.raises(sources.DownloadError, match="SHA-256"):
-        sources.download_earthcare(pair, tmp_path)
-    assert (tmp_path / pair.extinction.filename).read_bytes() == contents[0]
+        sources.download_earthcare(pair, destination)
+    assert (destination / pair.extinction.filename).read_bytes() == contents[0]
 
 
 @pytest.fixture
@@ -213,6 +232,10 @@ def frames(pair, tmp_path):
             group["time"].attrs["units"] = "seconds since 2000-01-01 00:00:00"
             group["latitude"] = [47.0, 42.0, 36.0]
             group["longitude"] = [-108.0, -108.0, -110.0]
+            group["latitude"].attrs["units"] = "degree_north"
+            group["longitude"].attrs["units"] = "degree_east"
+            group["mie_detection_status"] = np.zeros((3, 3), dtype=np.int8)
+            group["rayleigh_detection_status"] = np.ones((3, 3), dtype=np.int8)
             group["height"] = [[3000.0, 2000.0, 1000.0]] * 3
             group["height"].attrs["units"] = "m"
             group["quality_status"] = [4, 0, 1]
@@ -338,7 +361,8 @@ def test_ambiguous_processing_revision(monkeypatch):
         sources.search_earthcare(START, END, bbox=BOX)
 
 
-def test_reject_bad_second_download(pair, tmp_path, monkeypatch):
+@pytest.mark.parametrize("bad", ["not-hdf", "truncated", "wrong-id"])
+def test_reject_bad_second_download(pair, frames, tmp_path, monkeypatch, bad):
     """Publish a receipt only for the valid original and allow a retry."""
     pair = replace(
         pair,
@@ -348,18 +372,28 @@ def test_reject_bad_second_download(pair, tmp_path, monkeypatch):
     monkeypatch.setenv("PARTICULA_EARTHCARE_TOKEN", "fixture-token")
     opener = Mock()
     monkeypatch.setattr(_http, "build_opener", lambda *_: opener)
-    hdf = b"\x89HDF\r\n\x1a\n"
+    destination = tmp_path / "download"
+    first = (frames / pair.extinction.filename).read_bytes()
+    second = (frames / pair.classification.filename).read_bytes()
+    invalid = {
+        "not-hdf": b"wrong bytes",
+        "truncated": second[:8],
+        "wrong-id": first,
+    }
     opener.open.side_effect = [
-        response(hdf),
-        response(b"wrong bytes"),
-        response(hdf),
-        response(hdf),
+        response(first),
+        response(invalid[bad]),
+        response(first),
+        response(second),
     ]
     with pytest.raises(sources.DownloadError, match="HDF5"):
-        sources.download_earthcare(pair, tmp_path)
-    sources.verify_download(tmp_path / pair.extinction.filename)
-    assert not (tmp_path / pair.classification.filename).exists()
-    for path in sources.download_earthcare(pair, tmp_path):
+        sources.download_earthcare(pair, destination)
+    sources.verify_download(destination / pair.extinction.filename)
+    assert not (destination / pair.classification.filename).exists()
+    assert not (
+        destination / ".particula-provenance" / pair.classification.filename
+    ).exists()
+    for path in sources.download_earthcare(pair, destination):
         sources.verify_download(path)
 
 
@@ -440,3 +474,51 @@ def test_invalid_earthcare_names(pair, frames, names):
     """Require exactly two local basenames before opening either file."""
     with pytest.raises(ValueError, match="two EarthCARE file basenames"):
         sources.read_earthcare_profiles(pair, frames, filenames=names)
+
+
+@pytest.mark.parametrize("coordinate", ["latitude", "longitude"])
+@pytest.mark.parametrize("units", [None, "radian"])
+def test_require_angular_degrees(pair, frames, coordinate, units):
+    """Matching angular units must also be compatible with the search box."""
+    import h5py
+
+    for asset in (pair.extinction, pair.classification):
+        with h5py.File(frames / asset.filename, "r+") as handle:
+            attrs = handle["ScienceData"][coordinate].attrs
+            if units is None:
+                del attrs["units"]
+            else:
+                attrs["units"] = units
+    with pytest.raises(ValueError, match="degree"):
+        sources.read_earthcare_profiles(pair, frames)
+
+
+def test_dual_attenuation_overrides_clear_and_aerosol_codes(pair, frames):
+    """Both channels can be attenuated even with a finite retrieval."""
+    import h5py
+
+    with h5py.File(frames / pair.extinction.filename, "r+") as handle:
+        group = handle["ScienceData"]
+        group["mie_detection_status"][1] = [-1, -1, 0]
+        group["rayleigh_detection_status"][1] = [-1, -1, -1]
+        group[EXT][1] = [0, 5, 6]
+    with h5py.File(frames / pair.classification.filename, "r+") as handle:
+        handle["ScienceData/classification"][1] = [0, 13, 0]
+    profiles = sources.read_earthcare_profiles(pair, frames)
+    np.testing.assert_array_equal(profiles.classification[0], [0, 13, 0])
+    np.testing.assert_allclose(
+        profiles.extinction[0], [np.nan, np.nan, 6e-5], rtol=1e-12, atol=0
+    )
+    assert profiles.extinction[1, 2] == 0
+
+
+def test_channel_status_must_match_grid(pair, frames):
+    """Never broadcast a single detection flag across heights."""
+    import h5py
+
+    with h5py.File(frames / pair.extinction.filename, "r+") as handle:
+        group = handle["ScienceData"]
+        del group["rayleigh_detection_status"]
+        group["rayleigh_detection_status"] = np.full((3, 1), -1)
+    with pytest.raises(ValueError, match="grid"):
+        sources.read_earthcare_profiles(pair, frames)
