@@ -139,12 +139,23 @@ def test_source_distribution_is_unambiguous_to_pip(artifacts):
 def test_wheel_and_offline_sdist_installations(artifacts):
     """Verify all hashes, isolation, version, search, data, links and exclusions."""
     _, source, wheel, sdist = artifacts
-    report = CHECK.check(wheel, sdist, source)
+    # Scan the original wheel independently while checking both installs.
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        check = executor.submit(CHECK.check, wheel, sdist, source)
+        expected = {
+            **CHECK.hashes(source),
+            **CHECK.study_archives(wheel, source),
+        }
+        _check_inclusions(wheel, source)
+        report = check.result()
     assert report["offline_sdist_rebuild"] == "passed"
     assert report["isolated_installations"] == "passed"
     assert report["documentation_size_bytes"] > 0
-    expected = {**CHECK.hashes(source), **CHECK.study_archives(wheel, source)}
     assert report["file_count"] == len(expected)
+
+
+def _check_inclusions(wheel, source):
+    """Check both probe files and scan every member for excluded content."""
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
         for relative in EXCLUDED:
@@ -219,7 +230,9 @@ def test_corrupt_bundles_fail_verification(artifacts, tmp_path, target):
                     content = json.dumps(manifest).encode()
                 else:
                     content += b"corrupted"
-            out.writestr(entry, content)
+            # Keep every member and its stale RECORD. Compression of the
+            # damaged copy is immaterial to the integrity check.
+            out.writestr(entry, content, compress_type=zipfile.ZIP_STORED)
     with pytest.raises(ValueError, match="differs|versions differ"):
         CHECK.verify_wheel(
             corrupted,
