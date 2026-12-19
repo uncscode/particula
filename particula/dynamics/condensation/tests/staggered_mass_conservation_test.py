@@ -457,7 +457,8 @@ class TestKelvinEffectConservation:
         # Approximate planar water saturation at 298 K. The Kelvin
         # pressures straddle the imposed vapor pressure at 5 and 7 nm.
         saturation, ambient = 3140.0, 4500.0
-        diameter = np.array([5.0, 7.0, 9.0]) * 1e-9
+        initial = particles.masses[0, :, 0].copy()
+        diameter = np.cbrt(6 * initial / (np.pi * 1000.0))
         equilibrium = saturation * np.exp(
             4 * 0.072 * 0.018 / (1000 * GAS_CONSTANT * 298.0 * diameter)
         )
@@ -465,17 +466,17 @@ class TestKelvinEffectConservation:
         vapor = ambient * 0.018 / (GAS_CONSTANT * 298.0)
         gas.concentration[:] = vapor
         counts = particles.population[0].copy()
-        initial = particles.masses[0, :, 0].copy()
         strategy = self._strategy(
             theta_mode="batch", saturation_pressure=saturation
         )
         strategy.step(particles, gas, 298.0, 101325.0, time_step=0.0005)
 
-        # The smallest droplets evaporate completely. Use their original
-        # count even though the solver has retired the empty slot.
-        change = counts * (particles.masses[0, :, 0] - initial)
-        assert change[0] < 0 and np.all(change[1:] > 0)
+        # Retirement must remove both the mass and count of the 5 nm slot.
+        final = particles.masses[0, :, 0]
+        assert final[0] == 0.0
         np.testing.assert_array_equal(particles.population[0], [0, *counts[1:]])
+        change = particles.population[0] * final - counts * initial
+        assert change[0] < 0 and np.all(change[1:] > 0)
         np.testing.assert_allclose(
             (vapor - gas.concentration[0, 0]) * 0.25,
             change.sum(),
