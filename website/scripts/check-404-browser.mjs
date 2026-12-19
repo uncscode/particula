@@ -11,9 +11,11 @@ const missing = '/old/guide/missing/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
 try {
-  for (const [width, javaScriptEnabled] of [[1280, true], [360, true], [360, false]]) {
+  for (const [width, javaScriptEnabled] of [[1280, true], [393, true], [320, false]]) {
+    const mobile = width < 768;
     const context = await browser.newContext({
       viewport: { width, height: 840 }, javaScriptEnabled, serviceWorkers: 'block',
+      colorScheme: width === 393 ? 'dark' : 'light',
     });
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
@@ -24,11 +26,21 @@ try {
       return route.fulfill({ path });
     });
     const page = await context.newPage();
+    // A cached error page can outlive the deployment's hashed CSS files.
+    if (mobile) await page.route('**/*.css', route => route.abort());
     const response = await page.goto(origin + missing);
     assert.equal(response.status(), 404);
     assert.equal(await page.title(), '404 | Particula');
     assert.equal(await page.locator('main h1').innerText(), 'Page not found');
     assert.equal(await page.locator('main particle-cloud, main .agent-links').count(), 0);
+    assert.equal(await page.locator('header .site-title img:visible').count(), 1);
+    assert.equal(await page.locator('main nav').evaluate(nav => getComputedStyle(nav).display), 'grid');
+    const boxes = await page.locator('main nav a').evaluateAll(nodes =>
+      nodes.map(a => a.getBoundingClientRect().toJSON()));
+    assert.ok(boxes.every(box => box.height >= 44));
+    if (mobile) assert.ok(boxes.slice(1).every((box, i) => box.top >= boxes[i].bottom));
+    else assert.equal(boxes[0].top, boxes[1].top);
+    await page.unroute('**/*.css');
     const links = await page.locator('main nav a').evaluateAll(nodes => nodes.map(a => a.pathname));
     assert.deepEqual(links, [
       '/guide/getting-started/installation/', '/guide/', '/studies/', '/theory/', '/api/', '/contribute/',
@@ -45,7 +57,7 @@ try {
     }
     const query = page.getByRole('searchbox');
     await query.fill('viscosity');
-    if (width === 360) await page.locator('main form button').click();
+    if (mobile) await page.locator('main form button').click();
     else await query.press('Enter');
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();

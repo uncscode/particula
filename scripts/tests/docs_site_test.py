@@ -9,6 +9,47 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import docs_site as site  # noqa: E402
 
 
+def test_not_found_embeds_screen_styles_only(tmp_path):
+    """Preserve style order and avoid fetching CSS at a missing URL."""
+    assets = tmp_path / "_astro"
+    assets.mkdir()
+    css = 'body {background: url("/images/cloud.svg")}'
+    (assets / "theme.abc.css").write_text(css)
+    (assets / "mobile.xyz.css").write_text("nav {display: grid}")
+    print_link = (
+        '<link rel="stylesheet" media="print" href="/_astro/print.css">'
+    )
+    page = tmp_path / "404.html"
+    page.write_text(
+        f'<head><link rel="canonical" href="{site.PUBLISHED}404/">'
+        '<link href="/_astro/theme.abc.css" rel="stylesheet">'
+        f"{print_link}"
+        '<link rel="stylesheet" href="/_astro/mobile.xyz.css" media="screen">'
+        "</head><body>Page not found</body>"
+    )
+    site.prepare_not_found(tmp_path)
+    result = page.read_text()
+    assert f'href="{site.PUBLISHED}404.html"' in result
+    assert f'<style media="all">{css}</style>{print_link}' in result
+    assert '<style media="screen">nav {display: grid}</style>' in result
+    assert "_astro/theme" not in result
+    assert result.endswith("</head><body>Page not found</body>")
+    site.prepare_not_found(tmp_path)
+    assert page.read_text() == result
+
+
+@pytest.mark.parametrize("css", ["a {background:url(../logo.svg)}", "</STYLE>"])
+def test_not_found_rejects_styles_that_break_when_embedded(tmp_path, css):
+    """Fail the build before changing URL resolution or closing a style early."""
+    (tmp_path / "_astro").mkdir()
+    (tmp_path / "_astro/theme.css").write_text(css)
+    (tmp_path / "404.html").write_text(
+        '<head><link rel="stylesheet" href="/_astro/theme.css"></head>'
+    )
+    with pytest.raises(ValueError, match="404 stylesheet"):
+        site.prepare_not_found(tmp_path)
+
+
 def test_links_use_base_for_complete_site():
     """All migrated links use the local base; fenced code stays untouched."""
     text = "[First run](getting-started/first-simulation.md)\n[Other](processes/wall-loss.md)\n```python\nprint('[x](fake.md)')\n```"
