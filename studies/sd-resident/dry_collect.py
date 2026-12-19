@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEVICE = "cuda:0"
 SCORE = "studies/sd-resident/dry_score.py"
 REFERENCE = "studies/sd-g6/time_paths.py"
+COLLECTORS = ("collect.sh", "dry_collect.py", "dry_checks.py")
 INPUTS = {
     "particula": "0c72e5114e1800bd8ff2e5e6800774ab1f33205b",
     "studies/sd-g2": "809f38a24d44263195d5fc6bda9e61bff7a2b7d2",
@@ -34,7 +35,22 @@ def _git(*args):
     ).strip()
 
 
-def _sources():
+def _collector_objects():
+    """Require committed, unchanged launcher and worker sources for replay."""
+    paths = [f"studies/sd-resident/{name}" for name in COLLECTORS]
+    require(
+        not _git("status", "--porcelain", "-uall", "--", *paths),
+        "modified or untracked replay collector",
+    )
+    objects = _git("rev-parse", *(f"HEAD:{path}" for path in paths))
+    require(
+        objects == _git("hash-object", "--no-filters", "--", *paths),
+        "replay collector differs from HEAD",
+    )
+    return dict(zip(COLLECTORS, objects.splitlines(), strict=True))
+
+
+def _sources(mode):
     """Pin the physical inputs independently of the collector revision."""
     require(
         Path(time_paths.__file__).resolve() == ROOT / REFERENCE
@@ -61,9 +77,10 @@ def _sources():
     return dict(
         revision=_git("rev-parse", "HEAD"),
         inputs=INPUTS,
+        collector_objects=_collector_objects() if mode == "replay" else None,
         collector_sha256={
             name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
-            for name in ("collect.sh", "dry_collect.py", "dry_checks.py")
+            for name in COLLECTORS
         },
     )
 
@@ -157,7 +174,10 @@ def _batch(arm, ids):
     )
     identity = resident._resident_identity(4096, "optimized")
     for path, run, mass, digest in zip(ids, runs, masses, before, strict=True):
-        values, checks = resident_path(run, arm, path, mass, identity)
+        try:
+            values, checks = resident_path(run, arm, path, mass, identity)
+        except ValueError as error:
+            raise ValueError(f"resident path {path}: {error}") from error
         yield values, dict(input_sha256=digest, snapshots=checks)
 
 
@@ -190,12 +210,14 @@ def collect(mode, directory):
     """Keep flushed attempts on failure. Only the launcher publishes output."""
     with (directory / "audit.jsonl").open("x", encoding="utf-8") as audit:
         try:
-            sources = _sources()
+            sources = _sources(mode)
             _write(audit, mode=mode, sources=sources)
             _write(audit, runtime=_initialize())
-            require(_sources() == sources, "inputs changed during startup")
+            require(_sources(mode) == sources, "inputs changed during startup")
             journal = _collect(mode, audit)
-            require(_sources() == sources, "sources changed during collection")
+            require(
+                _sources(mode) == sources, "sources changed during collection"
+            )
             with (directory / "pending").open("xb") as stream:
                 stream.write(journal)
             require(
