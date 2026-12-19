@@ -34,7 +34,7 @@ def calc_mass_to_change(
         particle_concentration: Number concentration C in m⁻³.
 
     Returns:
-        Requested mass change Δm for every particle/species combination in kg.
+        Requested mass change per bin and species [kg/m³].
 
     Examples:
         ```py title="Scalar rate"
@@ -42,7 +42,7 @@ def calc_mass_to_change(
         from particula.dynamics.condensation import mass_transfer_utils as mtu
         mass_rate = np.array([1.0e-15])          # kg/s
         dm = mtu.calc_mass_to_change(mass_rate, 10.0, np.array([1.0e6]))
-        # dm ≈ 1.0e-8 kg
+        # dm ≈ 1.0e-8 kg/m³
         ```
 
     References:
@@ -50,6 +50,8 @@ def calc_mass_to_change(
           [Wikipedia](https://en.wikipedia.org/wiki/Mass_transfer)
     """
     if mass_rate.ndim == 2:
+        if isinstance(time_step, np.ndarray) and time_step.ndim == 1:
+            time_step = time_step[:, None]
         return mass_rate * time_step * particle_concentration[:, None]
     return mass_rate * time_step * particle_concentration
 
@@ -67,8 +69,8 @@ def apply_condensation_limit(
     while evaporation remains untouched.
 
     Args:
-        mass_to_change: Requested mass change per bin and species in kg.
-        gas_mass: Total gas mass available for condensation in kg.
+        mass_to_change: Requested mass change per bin and species in kg/m³.
+        gas_mass: Total gas mass available for condensation in kg/m³.
 
     Returns:
         mass_to_change_scaled: Mass change array after applying the scaling
@@ -79,7 +81,7 @@ def apply_condensation_limit(
     Examples:
         ```py title="Insufficient gas example"
         scaled_dm, evap, mask = mtu.apply_condensation_limit(
-            mass_to_change=np.array([[2.0e-9, -1.0e-9]]),
+            mass_to_change=np.array([2.0e-9, -1.0e-9]),
             gas_mass=np.array([5.0e-10])
         )
         ```
@@ -123,14 +125,14 @@ def apply_evaporation_limit(
 
     The available inventory (I) per species is the sum of particle mass scaled
     by particle concentration. When the requested evaporation exceeds the
-    inventory, only the negative entries are scaled so that no bin loses more
-    mass than exists, while condensation entries are left unchanged.
+    inventory, only negative entries are scaled. Individual bins can
+    still exceed their inventories until apply_per_bin_limit is applied.
 
     Args:
-        mass_to_change: Candidate mass change per bin/species in kg.
+        mass_to_change: Candidate mass change per bin/species in kg/m³.
         particle_mass: Mass of one particle in each bin/species in kg.
         particle_concentration: Number concentration in m⁻³.
-        evap_sum: Column sum of evaporation in kg (negative values).
+        evap_sum: Column sum of evaporation in kg/m³ (negative values).
         neg_mask: Boolean mask identifying evaporation entries.
 
     Returns:
@@ -181,10 +183,10 @@ def apply_per_bin_limit(
     For each bin the maximum allowable evaporation is the particle mass per
     bin multiplied by the bin concentration. Any requested mass change that
     would deplete the bin beyond its inventory is clipped at that limit; this
-    guard follows the global gas and inventory scaling steps.
+    guard follows species-wide evaporation scaling and precedes uptake.
 
     Args:
-        mass_to_change: Proposed mass change per bin/species in kg.
+        mass_to_change: Proposed mass change per bin/species in kg/m³.
         particle_mass: Mass of a single particle per bin/species in kg.
         particle_concentration: Number concentration in m⁻³.
 
