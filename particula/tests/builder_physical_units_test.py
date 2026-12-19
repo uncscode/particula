@@ -87,10 +87,12 @@ def test_trace_saturation_pressure_below_freezing():
         .set_saturation_concentration(0.025, "ug/m^3")
         .set_temperature(-23.15, "degC")
     )
-    assert_allclose(builder.saturation_concentration, 2.5e-11, rtol=_RTOL)
+    assert_allclose(
+        builder.saturation_concentration, 2.5e-11, rtol=_RTOL, atol=0
+    )
     assert_allclose(builder.temperature, 250.0, rtol=_RTOL)
     pressure = builder.build().pure_vapor_pressure(250.0)
-    assert_allclose(pressure, 2.07861565453831e-7, rtol=_RTOL)
+    assert_allclose(pressure, 2.07861565453831e-7, rtol=_RTOL, atol=0)
 
 
 def test_pressure_interpolation_across_celsius_zero():
@@ -112,6 +114,26 @@ def test_pressure_interpolation_across_celsius_zero():
     assert_allclose(vapor.vapor_pressures, [200, 600, 1200], rtol=_RTOL)
     pressure = vapor.pure_vapor_pressure(np.array([268.15, 278.15]))
     assert_allclose(pressure, [500, 900], rtol=_RTOL)
+
+
+def test_fahrenheit_scale_and_offset():
+    """Recover the same synthetic vapor temperatures on a non-unit scale.
+
+    Thompson and Taylor (2008), NIST SP 811, Appendix B.8
+    https://doi.org/10.6028/NIST.SP.811e2008
+    Subtract 32 and divide by 1.8 to get Celsius, then add 273.15 for
+    kelvin. Thus −9.67 °F gives 250 K, and the table spans −20, 0, 10 °C.
+    """
+    scalar = SaturationConcentrationVaporPressureBuilder().set_temperature(
+        -9.67, "degF"
+    )
+    table = TableVaporPressureBuilder().set_temperature_table(
+        np.array([-4.0, 32.0, 50.0]), "degF"
+    )
+    assert_allclose(scalar.temperature, 250.0, rtol=_RTOL)
+    assert_allclose(
+        table.temperature_table, [253.15, 273.15, 283.15], rtol=_RTOL
+    )
 
 
 def test_cylindrical_deposition_areas_per_air_volume():
