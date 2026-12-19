@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Same soot offset in two model particles</title>
+  <desc id="desc">NASA’s ER-2 sampling aircraft appears above two model particles. Each core center lies 40 percent of a host radius from the center. A core with one fifth the host radius has used half the available radius. A core half as large as the host has used four fifths.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g font-family="sans-serif" fill="#243E43" text-anchor="middle">
+    <g transform="translate(51 6)" fill="#135963">
+      <path d="M0 18 L37 23.8 V26.6 L0 28.8 L-37 26.6 V23.8 Z"/>
+      <path d="M0 37 L9.5 40 V42 L0 43 L-9.5 42 V40 Z"/>
+      <path d="M0 0 Q1.5 1.5 1.5 7 V13.5 H3 L2.2 23 L1.3 30 L1 42 Q0 46 -1 42 L-1.3 30 L-2.2 23 L-3 13.5 H-1.5 V7 Q-1.5 1.5 0 0Z"/>
+      <path fill="#243E43" d="M-10.2 13.5 Q-9 14.3 -9 17 V28 Q-9 30.5 -10.2 32 Q-11.4 30.5 -11.4 28 V17 Q-11.4 14.3 -10.2 13.5Z
+        M10.2 13.5 Q11.4 14.3 11.4 17 V28 Q11.4 30.5 10.2 32 Q9 30.5 9 28 V17 Q9 14.3 10.2 13.5Z"/>
+    </g>
+    <text x="188" y="33" font-size="17" font-weight="700">Stratospheric soot</text>
+    <text x="150" y="68" font-size="16">Offset of 0.40 host radii</text>
+    <g fill="#CAD9D2" stroke="#135963" stroke-width="2">
+      <circle cx="80" cy="143" r="60"/>
+      <circle cx="220" cy="143" r="60"/>
+    </g>
+    <g fill="#243E43">
+      <circle cx="104" cy="143" r="12"/>
+      <circle cx="244" cy="143" r="30"/>
+    </g>
+    <g fill="none" stroke="#A44D21" stroke-width="2.2" stroke-dasharray="4 3">
+      <circle cx="80" cy="143" r="48"/>
+      <circle cx="220" cy="143" r="30"/>
+    </g>
+    <path d="M80 136 V150 M80 143 H104 M220 136 V150 M220 143 H244" stroke="#fff" stroke-width="2.7"/>
+    <path d="M80 136 V150 M80 143 H92" stroke="#243E43" stroke-width="2.7"/>
+    <circle cx="104" cy="143" r="3" fill="#fff"/>
+    <circle cx="244" cy="143" r="3" fill="#fff"/>
+    <g font-size="26" font-weight="700" fill="#A44D21">
+      <text x="80" y="232">50%</text>
+      <text x="220" y="232">80%</text>
+    </g>
+    <text x="150" y="254" font-size="16" font-weight="700">of the free radius</text>
+    <path d="M58 275 H86" stroke="#A44D21" stroke-width="2.2" stroke-dasharray="4 3"/>
+    <text x="174" y="280" font-size="13">Limit for the core center</text>
+  </g>
+  <g transform="translate(15 266)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+</svg>

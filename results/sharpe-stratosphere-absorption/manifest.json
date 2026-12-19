@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.9575633709318936,
+  "package_source_sha256": "6d65e33acbdb220009d6ee84a1c7bc1cd1d3e3bc93020770e613d3ed620f8280",
+  "scientific_source_sha256": "0dc9f0c147f54c9c214f7a6706bfa7c0fa3e8d7f5f7b888771907743207f6d8b",
+  "input_sha256": {
+    "website/public/study-data/sharpe-stratosphere/figure-data.zip": "7da65a8755cb13183614ee0344758b22bbb5df695fad2039df0fad862bd9babd",
+    "website/public/study-data/sharpe-stratosphere/digitizations.zip": "4b8d4e52216961735c276be6efa90f9a22e748bb05c75c5f664e61735d9efe45"
+  },
+  "example": "sharpe-stratosphere-absorption",
+  "fingerprint": "58938444d444c47b95f30b089f098001328c9c41542fbf9b2601c38b6169fe99",
+  "source": "docs/studies/literature/sharpe-stratosphere/absorption.py",
+  "revision": "0d5e90d6d9eeabd45db5e57328262016691a343b",
+  "package_dirty": false,
+  "executed_at": "2026-12-19T14:41:20.413396+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.36.1",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "mass  D43 147.6 and 257.4 nm, MAC gap 6.184 m\u00b2/g EC\nmass_d43  D43 202.4 and 202.4 nm, MAC gap 1.572 m\u00b2/g EC\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "805e302b32299c70dcd3fc751e59af838e2a59ea14dbe2bd82c1efa580bfc69d"
+  }
+}
