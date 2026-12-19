@@ -211,3 +211,24 @@ def test_competing_bins_share_only_realized_evaporation():
     )
     np.testing.assert_array_equal(change, [[4.5, -1], [-4, 0.5], [1.5, 1.5]])
     np.testing.assert_array_equal(change.sum(axis=0), gas)
+
+
+def test_species_budget_precedes_local_depletion():
+    """Resolve two donors that reach different limits in a synthetic box.
+
+    IUPAC (2025), https://doi.org/10.1351/goldbook.M03713. In one m³,
+    use a binary mass unit near 1 pg. The standalone helper shares 8 units
+    of particle inventory across requests of 12 and 4, allowing 6 and 2.
+    The first donor owns only 1. With no initial vapor, the receiver can
+    therefore gain 1 + 2 = 3 units. Clipping bins alone would give it 5.
+    """
+    unit = 2.0**-50  # kg
+    change = transfer.get_mass_transfer_of_single_species(
+        mass_rate=unit * np.array([-12, -4, 8]),
+        time_step=1.0,
+        gas_mass=np.array([0.0]),
+        particle_mass=unit * np.array([1, 7, 0]),
+        particle_concentration=np.ones(3),
+    )
+    np.testing.assert_array_equal(change, unit * np.array([-1, -2, 3]))
+    assert change.sum() == 0.0
