@@ -26,6 +26,31 @@ def test_constant_rate():
     assert stop.remaining == 0
 
 
+def test_late_fast_event():
+    """Root accuracy for a 200 µs wait must not depend on the time origin."""
+    stop = clock(lambda t, i, j: 1e4, start_s=1000.0, end_s=1001.0)
+    assert stop == Stop(1000.0002, 0.0, (0, 1))
+
+
+def test_unrepresentable_stop():
+    """The same wait at a still larger origin cannot advance the clock."""
+    with pytest.raises(RuntimeError, match="stop time"):
+        clock(lambda t, i, j: 1e4, start_s=1e13, end_s=1e13 + 1)
+
+
+def test_absolute_time_choice():
+    """An elapsed-time solver must still pass absolute time to the kernel."""
+
+    def kernel(t, i, j):
+        assert 1000.0 <= t <= 1001.0
+        return {(0, 1): 1001 - t, (0, 2): 0, (1, 2): t - 1000}[i, j]
+
+    stop = clock(
+        kernel, members=3, start_s=1000.0, end_s=1001.0, threshold=0.75
+    )
+    assert stop == Stop(1000.75, 0.0, (1, 2))
+
+
 def test_linear_rate():
     """H(t) = t + t² reaches 2 at 1 s. Freezing at t=0 would give 2 s."""
     stop = clock(lambda t, i, j: 1 + 2 * t)

@@ -25,21 +25,28 @@ def _integrate(
     threshold: float,
 ) -> tuple[float, float]:
     """Integrate dimensionless H from zero until H = threshold or end_s."""
+    # Keep short waits resolvable even when the absolute clock is large.
+    duration_s = end_s - start_s
 
-    def derivative(time_s, state):
-        return [total_rate(time_s)]
+    def absolute_time(elapsed_s):
+        return end_s if elapsed_s == duration_s else start_s + elapsed_s
 
-    def crossing(time_s, state):
+    def derivative(elapsed_s, state):
+        return [total_rate(absolute_time(elapsed_s))]
+
+    def crossing(elapsed_s, state):
         # At the observation, the accepted step and its dense interpolant
         # can round to opposite sides of an exact root. Give both the same tie.
-        if time_s == end_s and isclose(state[0], threshold, rel_tol=1e-13):
+        if elapsed_s == duration_s and isclose(
+            state[0], threshold, rel_tol=1e-13
+        ):
             return 0.0
         return state[0] - threshold
 
     crossing.terminal = True
     result = solve_ivp(
         derivative,
-        (start_s, end_s),
+        (0.0, duration_s),
         [0.0],
         events=crossing,
         # Resolve curved rates on the scale of the endpoint tie above.
@@ -49,7 +56,8 @@ def _integrate(
     if not result.success:
         raise RuntimeError(result.message)
     hazard = result.y[0]
-    time_s = float(result.t[-1])
+    elapsed_s = float(result.t[-1])
+    time_s = absolute_time(elapsed_s)
     if (
         not np.isfinite(hazard).all()
         or hazard[0] != 0
@@ -63,7 +71,7 @@ def _integrate(
         if not isclose(spent, threshold, rel_tol=1e-10):
             raise RuntimeError("Unresolved hazard crossing")
         return time_s, 0.0
-    if result.status != 0 or time_s != end_s or spent >= threshold:
+    if result.status != 0 or elapsed_s != duration_s or spent >= threshold:
         raise RuntimeError("Incomplete integration or missed crossing")
     return end_s, threshold - spent
 
