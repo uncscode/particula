@@ -2,7 +2,7 @@
 
 ![Over five seconds the measured count falls from 55 to 35 particles per cm³ while Particula rises from 43 to 49.](../../../images/limonene-ice/toc.svg)
 
-Rapp and colleagues exposed sulfate seeds to limonene oxidation products and passed the mixture through a humid chamber near −45 °C. In five seconds the concentration above the 2.5 µm threshold fell from 55 to 35 particles/cm³. Our Particula simulation matched the average across those six samples but rose from 43 to 49. A statistical fit to the wall temperatures captured the decline. Five minutes later both models missed a deeper dip. The detector counted just 7 large particles/cm³ while Particula predicted 53. At that point the archived classifier labeled the signal as water uptake. The discrepancy limits what the counts can tell us about which particles froze.
+Rapp and colleagues passed sulfate seeds exposed to limonene oxidation products through a humid chamber near −45 °C. In five seconds the detector count above 2.5 µm fell from 55 to 35 particles/cm³. Our Particula simulation matched the mean of those six samples but predicted a rise from 43 to 49. Could particles passing different cold spots explain the reversal? We reconstructed the temperature and vapor conditions along 41 paths. Every path still gave a rise. In a second experiment all 41 gave a decline, but even the steepest fell short of the measured drop. The recent wall temperatures help predict when the count changes. We still cannot infer which particles froze from that timing alone.
 
 ## The onset measurement combines two bursts
 
@@ -37,7 +37,17 @@ The chamber model had 53.97 potential ice particles/cm³. At the high saturation
 
 The cold wall did not warm uniformly. Over the first five seconds, sensor C3 warmed by 0.26 °C while C4 cooled by 0.07 °C. A statistical fit using the individual readings and their recent history predicted a fall of 20.4 particles/cm³. On withheld intervals of the same ramp, adding the wall readings reduced the average error from 13.29 to 9.96 particles/cm³. On 28 February the error fell from 15.78 to 8.16 particles/cm³. Using C3 alone in the physical simulation recovered only 2.5 particles/cm³ of the initial fall. The other two sensors gave a rise.
 
-The [timing tests](methods.md) show why a single humidity correction fails. Lowering the simulated humidity enough to approach the dip almost eliminated the first burst. The wall readings reveal when the chamber response changes, but we still lack a measurement of the humidity each particle experienced.
+## Every tested path rises during the first drop
+
+The chamber has cold spots near its refrigeration lines. [Rapp et al., section 2.6](https://acp.copernicus.org/articles/26/16957/2026/) describe how the cooling cycle affects freezing. We used the one-second readings at 16 positions on each plate to follow particles down the chamber and through the evaporation section. We kept the freezing law and optical response fixed.
+
+For the approximate layout we derived from the published schematic, all 41 paths predicted increases on 23 February. The smallest was 4.7 particles/cm³ while the detector lost 20. On 28 February, the detector lost 40 in four seconds. The largest simulated drop with that layout was 11.9.
+
+![On 23 February every path predicts a rise. On 28 February all paths predict a smaller decline than measured. The fitted exposure follows more of each drop.](../../../images/limonene-ice/spatial.webp)
+
+*Above, gray shading marks the comparison intervals. The dashed line applies the mean of three cold spots throughout the chamber. Orange follows the measured wall pattern. Purple scales the dashed prediction by an exposure fraction fitted from earlier sensor readings. Below, each orange curve shows the change across 41 paths between the C4 and C5 sides of the plate. The band spans four assumed sensor layouts.*
+
+Giving more weight to one path cannot bridge either gap if the weights stay fixed during each drop. The stream could shift between paths, or freezing could respond more sharply to local conditions than the model allows. The [timing tests](methods.md) compare those paths with a fit that lets the exposed fraction change over time.
 
 ## The counts leave the source of the ice open
 
@@ -53,6 +63,6 @@ A sulfate particle with an organic coating and a separate organic particle of th
 
 More sulfate provides more potential sulfate parents. In the separate-organic scenario the added seeds compete for vapor, leaving fewer large organic particles. A change in vapor production or coating thickness could weaken that contrast. Until we can reproduce the timing, the direction of change is the more useful target for a new experiment.
 
-First, repeat the ramp with a time-stamped tracer pulse and fast humidity measurements along the particle path. Check whether the low count recurs at the same stage of the wall cycle. Then collect the residues of verified ice crystals and test for sulfate alongside dry-particle blanks. That measurement would address composition directly.
+Repeat the ramp at a different refrigeration cycle period while holding the mean humidity and flow steady. Measure local humidity and track a tracer pulse across the chamber. A count minimum that follows the cooling cycle while tracer delivery stays steady would favor a thermal explanation. Then collect the residues of verified ice crystals and test for sulfate alongside dry-particle blanks. That measurement would address composition directly.
 
 [Replay the comparison and download the data](data.md)
