@@ -87,9 +87,9 @@ def _flight(box, state, end, draw, flux, kernel, growth_rtol, clock_rtol):
         )
 
     def accepted(solution):
-        return box._accepted(
-            solution, prior_gross=state.uptake_kg + state.release_kg
-        )
+        # A single interval can end below reservoir resolution. Check
+        # its balance here and the cumulative direction in _audit.
+        return box._accepted(solution, check_sign=False)
 
     def rates(dt, values):
         _check_reservoirs(values[:-2])

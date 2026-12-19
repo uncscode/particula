@@ -194,8 +194,8 @@ g = [(2r+l)³ - (4r²+l²)^(3/2)] / (6rl) - 2r
 Here D is particle diffusivity (m²/s), v is thermal speed (m/s), l is the
 particle mean free path (m), g is collection length (m) and K is in m³/s.
 Rationalizing g reduces cancellation. Every distinct pair contributes
-Kij/V to the clock. The
-instantaneous rates at the crossing determine the pair.
+Kij/V to the clock. The instantaneous rates at the crossing determine
+the pair.
 
 Growth determines hazard between events, so RK45 integrates H over the
 RK23 trajectory using interpolated physical reservoirs only. Both solvers
@@ -212,11 +212,12 @@ per jump, nonnegative reservoirs and unchanged inert gas. Compare particle
 gain and mapped vapor loss separately with cumulative U − E, using the
 phase checks above and an additional half spacing per film addition.
 Before merging, each interval must also balance both phases within its
-own allowance. Near equilibrium the interval can have a tiny net exchange
-whose sign is lost to rounding. For the interval sign check only, increase
-the threshold by the smaller of that phase's rounding allowance and
-`1e-9` times the gross exchange before the interval. The cumulative sign
-check and standalone growth check keep their original thresholds.
+own allowance. Near equilibrium a small transfer can round away in one
+reservoir during an interval. Check direction over the cumulative path
+at every event and observation, including the first. This still rejects a
+debit lost from the start. It cannot establish the direction of an
+individual interval within roundoff. Standalone growth retains its sign
+check over the full call.
 
 The [fixtures](coupled_test.py) match the dry direct path for A alone
 (1400 kg/m³ and 10 nm monomer radius), and growth alone at zero kernel.
