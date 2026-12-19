@@ -82,8 +82,10 @@ ERR_PROB_BOUNDS: int = 9
 ERR_CONSERVATION_COUNT: int = 10
 ERR_CONSERVATION_PASS: int = 11
 ERR_CONSERVATION_DRIFT: int = 12
+ERR_MISSING_STAGE: int = 13
 
 ERROR_MESSAGES: dict[int, str] = {
+    ERR_MISSING_STAGE: "missing resident stage",
     ERR_DEPLETED: "depleted beyond the measured domain",
     ERR_INVALID_SLOT_STATE: "invalid resident slot state",
     ERR_LATTICE_OUT_OF_RANGE: (
@@ -116,11 +118,12 @@ _TOTALS_F64_LEN: int = 3
 # rng_state_i64: (B, 4) -> [cursor, has_u32, u32_cache, ticket_base]
 _RNG_STATE_LEN: int = 4
 
-# pass_i32: flattened (B * 6,) ->
-#   [n_active, n_pairs, pass_loss, pass_events, status, failed_pass] per box.
+# pass_i32: flattened per-box rows of active count, pairs, loss, events,
+# status, failed pass and two alternating launch sequence numbers.
 _PI_STATUS: int = 4
 _PI_FAILED_PASS: int = 5
-_PASS_I32_LEN: int = 6
+_PI_STAGE: int = 6
+_PASS_I32_LEN: int = 8
 
 # pass_f64: (B, 5) -> [factor, bound, max_kernel, min_lr, span_lr]
 _PASS_F64_LEN: int = 5
@@ -223,6 +226,30 @@ def _fuchs_pair_kernel(
 
 
 @no_type_check
+@wp.func
+def _enter_stage(
+    pass_i32: wp.array(dtype=wp.int32),
+    p_base: wp.int32,
+    lane: wp.int32,
+    stage: wp.int32,
+) -> wp.bool:
+    """Require the previous launch before consuming any of its outputs.
+
+    Warp can return normally after CUDA rejects a whole launch. Every lane
+    checks the previous slot, while only lane zero writes the other slot.
+    Same-stream kernel ordering makes that witness visible to the next
+    stage after all lanes finish. A gap blocks the rest of the segment.
+    """
+    previous = stage - wp.int32(1)
+    base = p_base + wp.int32(_PI_STAGE)
+    if pass_i32[base + previous % wp.int32(2)] != previous:
+        return False
+    if lane == wp.int32(0):
+        pass_i32[base + stage % wp.int32(2)] = stage
+    return True
+
+
+@no_type_check
 @wp.kernel(enable_backward=False)
 def _scan_chunks_pass(  # noqa: C901
     chunk_len: wp.int32,
@@ -239,10 +266,13 @@ def _scan_chunks_pass(  # noqa: C901
     chunk_max_lr: wp.array2d(dtype=wp.float64),
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Validate one slot chunk per box and find active count and log-r span."""
     box_idx, c = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, c, stage):
+        return
     # Other lanes of this box may atomically raise its error flag.
     if wp.atomic_add(pass_i32, p_base + wp.int32(4), wp.int32(0)) != 0:
         return
@@ -346,12 +376,15 @@ def _prefix_chunks_pass(  # noqa: C901
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
     pass_f64: wp.array2d(dtype=wp.float64),
+    stage: wp.int32,
 ):
     """Compute per-box exclusive chunk offsets, active count and log-r span."""
     box_idx, lane = wp.tid()
     if lane != wp.int32(0):
         return
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, lane, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
 
@@ -414,10 +447,13 @@ def _compact_and_group_chunks(  # noqa: C901
     chunk_group_max: wp.array3d(dtype=wp.float64),
     pass_i32: wp.array(dtype=wp.int32),
     pass_f64: wp.array2d(dtype=wp.float64),
+    stage: wp.int32,
 ):
     """Compact active slots per box in ascending order and build chunk bins."""
     box_idx, c = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, c, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
     if pass_i32[p_base + wp.int32(0)] < wp.int32(2):
@@ -490,12 +526,15 @@ def _reduce_groups_pass(
     group_sizes: wp.array2d(dtype=wp.int32),
     group_max: wp.array3d(dtype=wp.float64),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Reduce chunk 16-bin sizes and transport maxima per box and group."""
     box_idx, g = wp.tid()
     if g >= 16:
         return
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, g, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
     if pass_i32[p_base + wp.int32(0)] < wp.int32(2):
@@ -544,12 +583,15 @@ def _admit_and_shuffle_pass(  # noqa: C901
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
     pass_f64: wp.array2d(dtype=wp.float64),
+    stage: wp.int32,
 ):
     """Evaluate 16-bin grouped admission and run exact PCG64 Fisher-Yates."""
     box_idx, lane = wp.tid()
     if lane != wp.int32(0):
         return
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, lane, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
 
@@ -768,10 +810,13 @@ def _init_perm_chunks(
     active_slots: wp.array2d(dtype=wp.int32),
     perm_chunks: wp.array3d(dtype=wp.int32),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Initialize chunk 0 from active slots and active chunk identities."""
     box_idx, k = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, k, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
     n_active = pass_i32[p_base + wp.int32(0)]
@@ -795,6 +840,7 @@ def _apply_swap_chunks(
     swap_j: wp.array2d(dtype=wp.int32),
     perm_chunks: wp.array3d(dtype=wp.int32),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Apply one disjoint Fisher-Yates swap slice per box and chunk."""
     flat_chunk, lane = wp.tid()
@@ -802,7 +848,9 @@ def _apply_swap_chunks(
         return
     box_idx = flat_chunk >> wp.int32(4)
     c = flat_chunk & wp.int32(15)
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, c, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
 
@@ -829,6 +877,7 @@ def _compose_perm_chunks(
     active_slots: wp.array2d(dtype=wp.int32),
     perm_chunks: wp.array3d(dtype=wp.int32),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Trace each destination back through the chunks in reverse order.
 
@@ -837,7 +886,9 @@ def _compose_perm_chunks(
     index are unchanged and never read from its scratch space.
     """
     box_idx, k = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, k, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
     n_active = pass_i32[p_base + wp.int32(0)]
@@ -876,10 +927,13 @@ def _resident_collide(  # noqa: C901
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
     pass_f64: wp.array2d(dtype=wp.float64),
+    stage: wp.int32,
 ):
     """Evaluate and update one disjoint active pair per box on device."""
     box_idx, k = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, k, stage):
+        return
     # Other lanes of this box may atomically raise its error flag.
     if wp.atomic_add(pass_i32, p_base + wp.int32(4), wp.int32(0)) != 0:
         return
@@ -1017,10 +1071,13 @@ def _validate_chunks_conservation(  # noqa: C901
     chunk_val_f64: wp.array3d(dtype=wp.float64),
     totals_i64: wp.array2d(dtype=wp.int64),
     pass_i32: wp.array(dtype=wp.int32),
+    stage: wp.int32,
 ):
     """Validate slots, sum Neumaier totals, and record next chunk scan."""
     box_idx, c = wp.tid()
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, c, stage):
+        return
     # Other lanes of this box may atomically raise its error flag.
     if wp.atomic_add(pass_i32, p_base + wp.int32(4), wp.int32(0)) != 0:
         return
@@ -1192,12 +1249,15 @@ def _finalize_pass_conservation(  # noqa: C901
     totals_f64: wp.array2d(dtype=wp.float64),
     pass_i32: wp.array(dtype=wp.int32),
     pass_f64: wp.array2d(dtype=wp.float64),
+    stage: wp.int32,
 ):
     """Reduce conservation totals and carry chunk prefix metadata forward."""
     box_idx, lane = wp.tid()
     if lane != wp.int32(0):
         return
-    p_base = box_idx * wp.int32(6)
+    p_base = box_idx * wp.int32(_PASS_I32_LEN)
+    if not _enter_stage(pass_i32, p_base, lane, stage):
+        return
     if pass_i32[p_base + wp.int32(4)] != 0:
         return
 
@@ -1594,6 +1654,9 @@ class _ResidentBatchDeviceState:
         )
 
         # Pre-built launch argument lists avoid per-pass host list churn.
+        # The last argument is a scalar sequence number, packed by value
+        # at launch. It spans successful segments (at most 64 passes).
+        self._stage = 0
         self._scan_inputs = [
             self.chunk_len,
             float(self.weight),
@@ -1609,6 +1672,7 @@ class _ResidentBatchDeviceState:
             self.chunk_max_lr,
             self._batch_totals_i64,
             self.pass_i32,
+            0,
         ]
         self._prefix_inputs = [
             _N_CHUNKS,
@@ -1619,6 +1683,7 @@ class _ResidentBatchDeviceState:
             self._batch_totals_i64,
             self.pass_i32,
             self.pass_f64,
+            0,
         ]
         self._compact_inputs = [
             self.chunk_len,
@@ -1632,6 +1697,7 @@ class _ResidentBatchDeviceState:
             self.chunk_group_max,
             self.pass_i32,
             self.pass_f64,
+            0,
         ]
         self._reduce_groups_inputs = [
             _N_CHUNKS,
@@ -1640,6 +1706,7 @@ class _ResidentBatchDeviceState:
             self.group_sizes,
             self.group_max,
             self.pass_i32,
+            0,
         ]
         self._admit_shuffle_inputs = [
             self._optimized,
@@ -1657,16 +1724,19 @@ class _ResidentBatchDeviceState:
             self._batch_totals_i64,
             self.pass_i32,
             self.pass_f64,
+            0,
         ]
         self._perm_inputs = [
             self.active_slots,
             self.perm_chunks,
             self.pass_i32,
+            0,
         ]
         self._apply_swap_inputs = [
             self.swap_j,
             self.perm_chunks,
             self.pass_i32,
+            0,
         ]
         self._collide_inputs = [
             self.max_volume_index,
@@ -1685,6 +1755,7 @@ class _ResidentBatchDeviceState:
             self._batch_totals_i64,
             self.pass_i32,
             self.pass_f64,
+            0,
         ]
         self._validate_chunks_inputs = [
             self.chunk_len,
@@ -1706,6 +1777,7 @@ class _ResidentBatchDeviceState:
             self.chunk_val_f64,
             self._batch_totals_i64,
             self.pass_i32,
+            0,
         ]
         self._finalize_inputs = [
             _N_CHUNKS,
@@ -1722,6 +1794,7 @@ class _ResidentBatchDeviceState:
             self._batch_totals_f64,
             self.pass_i32,
             self.pass_f64,
+            0,
         ]
 
         self._dim_chunks = (self.batch_size, _N_CHUNKS)
@@ -1769,76 +1842,74 @@ class _ResidentBatchDeviceState:
         self.pass_i32.zero_()
         self.pass_f64.zero_()
         wp.synchronize_device(self.device)
+        # The synchronized pass_i32 clear invalidates both witness slots,
+        # including any from a later pass of the abandoned attempt.
+        self._stage = 0
+
+    def _launch_stage(self, kernel, dim, inputs) -> None:
+        """Number attempted launches independently of device progress."""
+        self._stage += 1
+        inputs[-1] = self._stage
+        wp.launch(kernel, dim=dim, inputs=inputs, device=self.device)
 
     def enqueue_pass(self) -> None:
         """Queue one resident pass, reusing carried exit scan in-segment."""
         if not self._preflight_ready:
-            wp.launch(
+            self._launch_stage(
                 _scan_chunks_pass,
                 dim=self._dim_chunks,
                 inputs=self._scan_inputs,
-                device=self.device,
             )
-            wp.launch(
+            self._launch_stage(
                 _prefix_chunks_pass,
                 dim=self._dim_box_serial,
                 inputs=self._prefix_inputs,
-                device=self.device,
             )
-        wp.launch(
+        self._launch_stage(
             _compact_and_group_chunks,
             dim=self._dim_chunks,
             inputs=self._compact_inputs,
-            device=self.device,
         )
-        wp.launch(
+        self._launch_stage(
             _reduce_groups_pass,
             dim=self._dim_groups,
             inputs=self._reduce_groups_inputs,
-            device=self.device,
         )
-        wp.launch(
+        self._launch_stage(
             _admit_and_shuffle_pass,
             dim=self._dim_box_serial,
             inputs=self._admit_shuffle_inputs,
-            device=self.device,
         )
         if self._optimized:
-            wp.launch(
+            self._launch_stage(
                 _init_perm_chunks,
                 dim=self._dim_slots,
                 inputs=self._perm_inputs,
-                device=self.device,
             )
-            wp.launch(
+            self._launch_stage(
                 _apply_swap_chunks,
                 dim=self._dim_shuffle_chunks,
                 inputs=self._apply_swap_inputs,
-                device=self.device,
             )
-            wp.launch(
+            self._launch_stage(
                 _compose_perm_chunks,
                 dim=self._dim_slots,
                 inputs=self._perm_inputs,
-                device=self.device,
             )
-        wp.launch(
+        self._launch_stage(
             _resident_collide,
             dim=self._dim_pairs,
             inputs=self._collide_inputs,
-            device=self.device,
         )
-        wp.launch(
+        self._launch_stage(
             _validate_chunks_conservation,
             dim=self._dim_chunks,
             inputs=self._validate_chunks_inputs,
-            device=self.device,
         )
-        wp.launch(
+        self._launch_stage(
             _finalize_pass_conservation,
             dim=self._dim_box_serial,
             inputs=self._finalize_inputs,
-            device=self.device,
         )
         self._preflight_ready = self._optimized
 
@@ -1863,6 +1934,12 @@ class _ResidentBatchDeviceState:
         codes = p_i32[:, _PI_STATUS].copy()
         failed_passes = p_i32[:, _PI_FAILED_PASS].copy()
         t_i64 = self._host_totals_i64.numpy().copy()
+        # Check the last launch too, even if no later kernel ran. Preserve
+        # the original numerical failure when a box already reported one.
+        last = p_i32[:, _PI_STAGE + self._stage % 2]
+        missing = (codes == 0) & (last != self._stage)
+        codes[missing] = ERR_MISSING_STAGE
+        failed_passes[missing] = t_i64[missing, 0] + 1
         t_f64 = self._host_totals_f64.numpy().copy()
         r_i64 = self._host_rng_state.numpy().copy()
         return codes, failed_passes, t_i64, t_f64, r_i64
