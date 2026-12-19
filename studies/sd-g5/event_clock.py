@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
-from math import isclose, isfinite
+from math import isclose, isfinite, ulp
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -68,7 +68,11 @@ def _integrate(
 
     spent = float(hazard[-1])
     if result.status == 1:
-        if not isclose(spent, threshold, rel_tol=1e-10):
+        # SciPy locates events with absolute and relative time
+        # tolerances of four eps. Convert that resolution to hazard.
+        resolution_s = 4 * ulp(1.0) * (1 + elapsed_s)
+        limit = 1e-10 * threshold + total_rate(time_s) * resolution_s
+        if not isfinite(limit) or abs(spent - threshold) > limit:
             raise RuntimeError("Unresolved hazard crossing")
         return time_s, 0.0
     if result.status != 0 or elapsed_s != duration_s or spent >= threshold:

@@ -1,7 +1,7 @@
 """Analytic first arrivals and deterministic pair tickets."""
 
 from functools import partial
-from math import exp, expm1, inf, nan
+from math import exp, expm1, inf, log1p, nan
 from types import SimpleNamespace
 
 import pytest
@@ -78,6 +78,24 @@ def test_curved_endpoint(rate, threshold):
     later = clock(kernel, end_s=1.0, threshold=threshold + 1e-12)
     assert later.pair is None
     assert later.remaining == pytest.approx(1e-12, abs=5e-14)
+    resumed = clock(kernel, start_s=later.time_s, threshold=later.remaining)
+    # Over this wait the quadratic correction is below one ulp of 1 s.
+    expected = 1.0 + later.remaining / rate(1.0)
+    assert resumed.time_s == pytest.approx(expected, abs=1e-15)
+    assert resumed.pair == (0, 1)
+    assert resumed.remaining == 0
+
+
+def test_short_wait_with_changing_rate():
+    """Invert the integral of exp(t/1000) after an hour."""
+    stop = clock(
+        lambda t, i, j: exp(t / 1000),
+        start_s=3600.0,
+        end_s=3601.0,
+        threshold=1e-6,
+    )
+    wait = 1000 * log1p(1e-6 / (1000 * exp(3.6)))
+    assert stop == Stop(3600.0 + wait, 0.0, (0, 1))
 
 
 def test_observations():
@@ -159,6 +177,22 @@ def test_invalid_clock(options):
     """Reject invalid inputs even with no eligible pair."""
     with pytest.raises(ValueError):
         clock(lambda t, i, j: 0, members=1, **options)
+
+
+def test_lost_pair_rate():
+    """A small positive pair must not silently disappear from the CDF."""
+    with pytest.raises(ValueError, match="pair rate"):
+        clock(lambda t, i, j: 1.0 if i == 0 else 1e-20, members=3)
+
+
+def test_inaccurate_crossing(monkeypatch):
+    """A solver success flag cannot excuse a large hazard residual."""
+    bad_root = SimpleNamespace(
+        success=True, status=1, t=[0.0, 1.0], y=[[0.0, 1.0]]
+    )
+    monkeypatch.setattr("event_clock.solve_ivp", lambda *a, **kw: bad_root)
+    with pytest.raises(RuntimeError, match="Unresolved hazard"):
+        clock(lambda t, i, j: 1.0)
 
 
 def test_failed_integration(monkeypatch):
