@@ -42,8 +42,9 @@ def _integrate(
         (start_s, end_s),
         [0.0],
         events=crossing,
-        rtol=1e-11,
-        atol=1e-13 * min(1.0, threshold),
+        # Resolve curved rates on the scale of the endpoint tie above.
+        rtol=1e-13,
+        atol=1e-15 * min(1.0, threshold),
     )
     if not result.success:
         raise RuntimeError(result.message)
