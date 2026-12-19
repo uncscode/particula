@@ -189,10 +189,16 @@ def plot_results(report):
 
 
 # %% [markdown]
-# The printed derivative is in kg liquid water per kg dry air per (m/s).
-# Multiply it by a small change in updraft speed to estimate the corresponding
-# change in terminal water. The CPU comparison reports maximum differences
-# over the whole trajectory.
+# Compare the first centered slope with the final one-sided change. The
+# slope at ±0.01 m/s uses the difference in liquid water between parcels
+# ending at 99 and 101 m, divided by 0.02 m/s. The final line asks how
+# much more water the faster parcel carries than the baseline at 100 m.
+#
+# For that one-sided change, multiply the printed CUDA derivative
+# (about 0.00021234 kg/kg per m/s) by 0.01 m/s and convert kg to mg.
+# The prediction is 2.1234 mg/kg dry air. Compare it with 2.1227 mg/kg
+# from the rerun. The CPU comparison reports maximum differences over
+# the whole trajectory.
 
 
 # %%

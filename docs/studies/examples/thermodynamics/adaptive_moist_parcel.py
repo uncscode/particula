@@ -328,6 +328,14 @@ def simulate():
 # %% [markdown]
 # ## Compare runtime and droplet growth
 #
+# Checking only the last droplet size would admit a run that misses the
+# accuracy target. For the wider spectrum at a relative tolerance of 10⁻⁴,
+# RK23 matches Radau's activated fraction at every observation. Its largest
+# wet-radius error across classes is just 0.053 nm at 100 s, but it reaches
+# 0.214 nm at 56.5 s. Look for the corresponding “accuracy only” row in
+# the printed results. Tightening the tolerance to 10⁻⁵ brings the maximum
+# down to 0.063 nm, so this is the RK23 run shown for the wider spectrum.
+#
 # Each curve follows the largest absolute radius error across the three
 # classes for a timing-qualified run. The dotted horizontal line is the shared
 # 0.1 nm limit. The right panel shows the median and the full range of the

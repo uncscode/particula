@@ -275,12 +275,21 @@ def simulate():
 # %% [markdown]
 # ## Compare the counter settings and the optical response
 #
-# The left panel shows the two live CUDA number concentrations. Circles
-# mark the same settings evaluated later from particle snapshots. Triangles
-# show a third counter setting calculated only after the run. The right
-# panel gives extinction at the independent optical sample times. The
-# printed durations and archive sizes describe this run on the reported
-# device and include filesystem writes made by the optical observer.
+# The chamber loses half its particles while the eligible fraction stays
+# constant. At 0.2% supersaturation, divide the eligible concentration by
+# the sum over all five sizes. At the start this gives 100/500 = 0.20.
+# After 10 s it gives 50/250 = 0.20. Using the initial denominator at both
+# times would make dilution look like a loss of ability to activate.
+#
+# In the left panel, circles should fall on the live CUDA curves at the
+# three snapshot times. At 5 s the triangle gives about 141 cm⁻³ for the
+# extra 0.3% setting (200 divided by the square root of two). At 7.5 s
+# the right panel shows extinction, but there is no particle snapshot.
+# To estimate the third channel at that time, use the dilution law or
+# rerun with an extra snapshot.
+#
+# The printed durations and archive sizes describe this run on the
+# reported device and include filesystem writes by the optical observer.
 
 
 # %%
