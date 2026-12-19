@@ -431,3 +431,14 @@ def test_maap_offline_login_scope(vault, maap):
     assert "private-value" not in str(err.value)
     maap.return_value.close.assert_called_once()
     vault.set_password.assert_not_called()
+
+
+@pytest.mark.parametrize("stored", [None, "{}", "not-json"])
+def test_maap_login_hint(vault, stored):
+    """Direct users with the 90-day token to the exchange path."""
+    if stored:
+        vault.set_password(auth._SERVICE, "earthcare", stored)
+    with pytest.raises(
+        sources.CredentialError, match="login earthcare --offline"
+    ):
+        auth._credential("earthcare")
