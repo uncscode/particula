@@ -2,9 +2,12 @@
 
 **All 360 simultaneous intervals fit their limits, but 231 excluded
 zero across 26 of the 30 fields.** There were 118 such intervals at
-20 s and 113 at 40 s. The fields share trajectories and a common
-reference, so these counts describe the spread of the bias across
-related measurements.
+20 s and 113 at 40 s. These comparisons share trajectories and a common
+reference. Six fields restate other measurements. For example, particle
+loss equals 8,192 minus the remaining particle number, and the first
+size bin equals the cumulative number fraction at 11.5 nm. The totals
+therefore describe the prespecified comparisons, including related
+measures of the same bias.
 
 The pattern is consistent with faster coagulation in the resident run.
 Where intervals excluded zero, particle number, surface area and the
@@ -15,9 +18,10 @@ fraction at 20 s (weight four, 32 passes), within the ±10% limit.
 
 ## Particle number
 
-All six count intervals lay below zero at 40 s. The mean shortfall
-was 11.99 to 23.35 members per box. At 20 s five count intervals lay
-below zero. Only the weight-four, 64-pass count interval included zero.
+All six intervals for particle number lay below zero at 40 s. The mean
+shortfall was 11.99 to 23.35 members per box. At 20 s five particle
+number intervals lay below zero. Only the interval for weight four
+and 64 passes included zero.
 
 The continuous-time individual reference averaged 6,555.749 members at
 20 s and 5,459.919 at 40 s. The table gives resident minus reference as
@@ -34,12 +38,15 @@ physical members per box.
 | 4 | 32 | -0.300% [-0.534%, -0.066%] | -0.389% [-0.676%, -0.102%] | -21.26 |
 | 4 | 64 | -0.225% [-0.464%, +0.013%] | -0.317% [-0.603%, -0.032%] | -17.31 |
 
-At each weight, the 64-pass count estimate was closer to the reference
-at both clocks. At 40 s it exceeded the 32-pass mean by 5.86, 5.83 and 3.95 members
-for weights 1, 2 and 4 respectively. Both heavier groupings had lower
-means than unit weight at each schedule. These descriptive differences
+At each weight, the 64-pass estimate of particle number was closer to
+the reference at both clocks. At 40 s it exceeded the 32-pass mean by
+5.86, 5.83 and 3.95 members for weights 1, 2 and 4 respectively.
+Both heavier groupings had lower means than unit weight at each
+schedule. These descriptive differences
 cannot establish convergence order or isolate grouping, time step and
-transport lookup effects. More samples may narrow the intervals while
+transport lookup effects. The cause remains open. A matched CPU and
+GPU comparison could help distinguish a difference between implementations
+from a bias common to both. More samples may narrow the intervals while
 leaving the offset.
 
 ## Reading the evidence
@@ -66,20 +73,22 @@ on every path at each clock. Only these constants were excluded.
 - Form each interval as `signed_error ± simultaneous_halfwidth`. Compare
   `abs(signed_error) + simultaneous_halfwidth` with `limit`. Relative
   errors are fractions of the reference mean. Limits are 0.01 for
-  count and area, 0.03 for the second volume moment and 0.10 for changes
-  from the initial state (count and area losses, second moment and
-  mixed fraction gains). CDFs, number bins and mixed fraction use
-  absolute differences with limit 0.02.
+  particle number and area, 0.03 for the second volume moment and 0.10
+  for changes from the initial state (losses in particle number and area,
+  gains in second moment and mixed fraction). CDFs, number bins and
+  mixed fraction use absolute differences with limit 0.02.
 - Reference rows are centered on zero and already carry quarter limits.
   All 60 passed. The largest width used 31.59% of its allowance. The
   closest candidate interval used 67.64% of its limit. Both occurred
   for number at 40 s, the latter at weight four and 32 passes.
 - The [analysis](../sd-g2/inference.py) used 16,384 whole-path bootstrap
   draws with PCG64 seeds `[0x51443101, weight, passes]`. Each draw shared
-  one reference across all arms. The higher 97.5th percentile of the
-  maximum absolute standardized deviation over all 420 coordinates was
-  3.7578951659268505. Multiplying the original delta standard errors by
-  this value gives the half-widths. Simultaneous coverage is approximate.
+  one reference across all arms. For each draw the analysis took the
+  maximum absolute standardized deviation over all 420 coordinates.
+  The 97.5th percentile of these maxima, rounded up to the next observed
+  value, was 3.7578951659268505. Multiplying the original delta standard
+  errors by this value gives the half-widths. The target was at least
+  95% simultaneous coverage. Bootstrap coverage is approximate.
 
 ## What ran on 18 December 2026
 
@@ -136,16 +145,17 @@ omitted same-slot intensity and within-segment minima.
 
 ## Offline regeneration
 
-The repository includes the aggregate tables. The original archive
-and raw journals are stored separately and are not distributed with it.
+The repository includes the aggregate tables. The original archive and
+raw journals remain local to the study workstation and are unpublished.
 Use a clean Git checkout containing this report, Python 3.12.12, NumPy
 2.3.4 and pytest. Run the following blocks in order from the repository
-root with one numerical thread. Neither check launches trajectories or
-requires CUDA.
+root with one numerical thread. Use a separate Bash script because
+`set -eu` exits the shell on failure. Neither check launches trajectories
+or requires CUDA.
 
 **Without journals**, verify the frozen study and run the aggregate
 checks. They recompute all signed contrasts, delta widths given the
-recorded critical value, limits and decisions, check the count table
+recorded critical value, limits and decisions, check the particle number table
 and restore the original audit and diagnostic CSV digests. They cannot
 recover path data, re-estimate the bootstrap critical value, establish
 runtime provenance or independently verify conservation and stream use.
@@ -200,8 +210,8 @@ test "$(git rev-parse HEAD:studies/sd-resident/dry_score.py)" = ea6be0a51cd1a291
 
 Use a new output directory. The [regenerator](dry_results.py) needs
 only the two pinned journals to reconstruct the aggregates. It checks
-their bytes, supplies the direct arm and protocol clocks, checks count
-debits and CUDA IDs, settings and clocks, and passes both reductions unchanged
+their bytes, supplies the direct arm and protocol clocks, checks particle
+losses and CUDA IDs, settings and clocks, and passes both reductions unchanged
 to the scorer. It requires the original SHA-256 digests of the serialized
 score, full audit table and diagnostic table before writing. A pair of
 journals alone cannot authenticate the other execution records.
