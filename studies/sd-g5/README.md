@@ -1,6 +1,6 @@
 # Independent CPU references
 
-Run both sets of fixtures from the repository root with the development
+Run all fixtures from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.
 
 ```sh
@@ -145,3 +145,77 @@ Each member receives the fraction `k_i / Σ k_i` of the lost gas mass.
 The pressure fixture uses equal masses of A and B so their mean molar
 mass differs from C's. Substituting mass fraction for mole fraction changes
 the predicted surface pressure and fails this fixture.
+
+## Continuous growth with individual Brownian collisions
+
+[The coupled reference](coupled.py) follows a small, closed chamber with
+the same gas and flux law. Each row represents one neutral particle by
+construction. Its tag counts A and B monomers. Multiply each count by
+its monomer mass in kg to recover the two core masses. The third mass
+is the individual film in kg. Equal tags can have different films.
+
+Try this deterministic path from the study directory.
+
+```python
+from coupled import simulate
+
+frames = simulate(
+    tags=[(1, 0), (0, 1)], unit_kg=[1e-18, 1e-18],
+    film_kg=[0, 0], gas_kg_m3=[3, 7e-7], volume_m3=1e-12,
+    vapor_lane=1, times=[0.01, 0.1], draws=[(6e-5, 0.5)],
+)
+for frame in frames:
+    print(frame.time_s, frame.pair, frame.tags, frame.gas_kg_m3)
+```
+
+Expect two observations with a collision between them. Event frames name
+the two pre-jump indices and show the post-jump state. Observation frames
+have `pair=None`. At a tie the event appears once before the observation.
+Supply one independent (Exp(1), uniform) ticket per race. Observations keep
+both the unspent threshold and the same uniform ticket. The product replaces
+the lower index, adding both integer counts and both films. Remove the higher
+index and restart with fresh draws if another pair exists.
+
+### Wet transport and event timing
+
+Evaluate the [dry reference's Fuchs law](../sd-g2/finite_box.py) with current
+wet radius r and mass m. Use additive volume as above, so the effective density
+is m divided by that volume. With air mean free path 6.502269421801076e-8 m,
+Kn = air path / r and Boltzmann constant k, compute
+
+```text
+D = kT [1 + Kn (1.257 + 0.4 exp(-1.1/Kn))] / (6π μ r)
+v = sqrt(8 kT / (π m))                 l = 8D / (π v)
+g = [(2r+l)³ - (4r²+l²)^(3/2)] / (6rl) - 2r
+1/Kij = 1/[4π (Di+Dj) (ri+rj+sqrt(gi²+gj²))]
+      + 1/[π (ri+rj)² sqrt(vi²+vj²)]
+```
+
+Here D is particle diffusivity (m²/s), v is thermal speed (m/s), g is
+collection length (m) and K is in m³/s. Use a rationalized g to reduce
+cancellation. Every distinct pair contributes Kij/V to the clock. The
+instantaneous rates at the crossing determine the pair.
+
+Growth determines hazard between events, so RK45 integrates H over the
+RK23 trajectory using interpolated physical reservoirs only. Both solvers
+use elapsed seconds and pass absolute time to flux and kernel functions.
+For an interior crossing, solve growth again to that time and use the
+accepted endpoint for both selection and accounting. Discard the unused
+trajectory. The provisional growth solve must stay admissible through the
+next observation even if a jump would occur earlier. Keep intervals short
+and callbacks deterministic. A wait that cannot advance absolute time fails.
+
+At each event and observation check both core inventories, one fewer row
+per jump, nonnegative reservoirs and unchanged inert gas. Compare particle
+gain and mapped vapor loss separately with cumulative U − E, using the
+phase checks above and an additional half spacing per film addition.
+Each interval also passes its own phase checks before merging.
+
+The [fixtures](coupled_test.py) match the dry direct path for A alone
+(1400 kg/m³ and 10 nm monomer radius), and growth alone at zero kernel.
+For a growing film, ticket 0.69 selects a different pair under frozen
+or integrated rates. Refine `clock_rtol` and `growth_rtol` separately.
+The endpoint tie applies to computed hazard. Growth error can move a
+physical crossing across an observation or a ticket across a pair boundary.
+The deterministic fixtures establish neither ensemble accuracy nor
+affordability for larger chambers.

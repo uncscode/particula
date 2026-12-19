@@ -23,6 +23,7 @@ def _integrate(
     start_s: float,
     end_s: float,
     threshold: float,
+    rtol: float = 1e-13,
 ) -> tuple[float, float]:
     """Integrate dimensionless H from zero until H = threshold or end_s."""
     # Keep short waits resolvable even when the absolute clock is large.
@@ -49,9 +50,8 @@ def _integrate(
         (0.0, duration_s),
         [0.0],
         events=crossing,
-        # Resolve curved rates on the scale of the endpoint tie above.
-        rtol=1e-13,
-        atol=1e-15 * min(1.0, threshold),
+        rtol=rtol,
+        atol=rtol * 0.01 * min(1.0, threshold),
     )
     if not result.success:
         raise RuntimeError(result.message)
@@ -78,6 +78,34 @@ def _integrate(
     if result.status != 0 or elapsed_s != duration_s or spent >= threshold:
         raise RuntimeError("Incomplete integration or missed crossing")
     return end_s, threshold - spent
+
+
+def _cumulative_rates(pairs, kernel, volume_m3):
+    """Accumulate one instantaneous individual-pair CDF in inverse seconds."""
+    cumulative = []
+    total = 0.0
+    for i, j in pairs:
+        value = float(kernel(i, j))
+        rate = value / volume_m3
+        updated = total + rate
+        if (
+            value < 0
+            or not isfinite(updated)
+            or (value > 0 and updated == total)
+        ):
+            raise ValueError("Invalid pair rate or total hazard rate")
+        total = updated
+        cumulative.append(total)
+    return cumulative
+
+
+def _select(pairs, cumulative, uniform):
+    """Choose a distinct pair on right-open intervals at the crossing."""
+    total = cumulative[-1]
+    if total <= 0:
+        raise RuntimeError("Cannot select a pair at zero total rate")
+    index = next(k for k, c in enumerate(cumulative) if uniform < c / total)
+    return pairs[index]
 
 
 def advance(
@@ -108,21 +136,9 @@ def advance(
     pairs = list(combinations(range(members), 2))
 
     def cumulative_rates(time_s: float) -> list[float]:
-        cumulative = []
-        total = 0.0
-        for i, j in pairs:
-            value = float(kernel(time_s, i, j))
-            rate = value / volume_m3
-            updated = total + rate
-            if (
-                value < 0
-                or not isfinite(updated)
-                or (value > 0 and updated == total)
-            ):
-                raise ValueError("Invalid pair rate or total hazard rate")
-            total = updated
-            cumulative.append(total)
-        return cumulative
+        return _cumulative_rates(
+            pairs, lambda i, j: kernel(time_s, i, j), volume_m3
+        )
 
     time_s, remaining = _integrate(
         lambda t: cumulative_rates(t)[-1], start_s, end_s, threshold
@@ -131,9 +147,4 @@ def advance(
         return Stop(time_s, remaining)
 
     # Solver stages can sample beyond the root. Rebuild the CDF at the root.
-    cumulative = cumulative_rates(time_s)
-    total = cumulative[-1]
-    if total <= 0:
-        raise RuntimeError("Cannot select a pair at zero total rate")
-    index = next(k for k, c in enumerate(cumulative) if uniform < c / total)
-    return Stop(time_s, 0.0, pairs[index])
+    return Stop(time_s, 0.0, _select(pairs, cumulative_rates(time_s), uniform))
