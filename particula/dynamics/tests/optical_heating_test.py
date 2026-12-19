@@ -164,6 +164,36 @@ def test_energy_water_and_temperature_match_independent_roots():
     npt.assert_allclose(energy[0], weights @ power * DT, rtol=1e-13)
     npt.assert_allclose(energy[0], energy[1:].sum(), rtol=1e-10)
 
+    # Resolve the named J/m³ channels. A permutation preserves the sum.
+    temperature = np.array(expected_temp)
+    area = 4 * np.pi * radius**2
+    capacity = (
+        start[0, :2, 0] * p.water_heat_capacity
+        + start[0, :2, 1] * p.solute_heat_capacity
+    )
+    channels = {
+        "conduction": DT
+        * p.conductivity
+        * area
+        / radius
+        * (temperature - TEMPERATURE),
+        "radiation": DT
+        * p.emissivity
+        * Stefan_Boltzmann
+        * area
+        * (temperature**4 - TEMPERATURE**4),
+        "latent": p.latent_heat * np.array(expected_loss),
+        "sensible": capacity * (temperature - TEMPERATURE),
+    }
+    for name, values in channels.items():
+        npt.assert_allclose(
+            state.fields[f"optical_heating.{name}_energy"][0],
+            weights @ values,
+            rtol=1e-10,
+            atol=0,
+            err_msg=name,
+        )
+
 
 def test_dark_control_and_failed_temperature_step():
     """A dark equilibrium stays at rest and an invalid solve changes no state."""
@@ -397,3 +427,44 @@ def test_optical_heating_is_invariant_to_represented_volume():
         npt.assert_allclose(
             replica.fields[field], reference.fields[field], rtol=3e-13, atol=0
         )
+
+
+def test_heating_keeps_box_ledgers_separate_and_rejects_bad_temperature():
+    """A supersaturated second box absorbs light without releasing water."""
+    from particula import _cpu_batch
+    from particula.dynamics.tests.multibox_runnable_test import batch
+
+    single, process = illuminated_state()
+    expanded = batch(single)
+    # Register fresh fields with the two-box dimensions.
+    aerosol = Aerosol(
+        particles=expanded.particles,
+        gas=expanded.gas,
+        environment=expanded.environment,
+    )
+    process.attach_fields(aerosol)
+    aerosol.gas.concentration[1, 1] = 0.1
+    aerosol.environment.temperature[1] = 500.0
+    before = {k: a.copy() for k, a in _cpu_batch.arrays(aerosol).items()}
+    with pytest.raises(ValueError, match="Gas temperature"):
+        process.execute(aerosol, DT)
+    for name, values in _cpu_batch.arrays(aerosol).items():
+        npt.assert_array_equal(values, before[name])
+
+    aerosol.environment.temperature[1] = TEMPERATURE
+    process.execute(aerosol, DT)
+    process.execute(single, DT)
+    for key, values in single.fields.items():
+        npt.assert_allclose(aerosol.fields[key][:1], values, rtol=1e-12, atol=0)
+    npt.assert_array_equal(
+        aerosol.gas.concentration[1], before["gas.concentration"][1]
+    )
+    npt.assert_array_equal(
+        aerosol.particles.masses[1], before["particles.masses"][1]
+    )
+    absorbed = aerosol.fields["optical_heating.absorbed_energy"]
+    # Identical particles and light, but the second volume is 100 times larger.
+    assert absorbed[0] > 0
+    npt.assert_allclose(absorbed[1], absorbed[0] / 100, rtol=1e-13, atol=0)
+    latent = aerosol.fields["optical_heating.latent_energy"]
+    assert latent[0] > 0 and latent[1] == 0

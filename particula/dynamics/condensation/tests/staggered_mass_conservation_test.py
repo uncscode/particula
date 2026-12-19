@@ -438,6 +438,31 @@ class TestKelvinEffectConservation:
             f"relative error={relative_error:.2e}"
         )
 
+    def test_kelvin_mixed_transfer_closes_resolved_budget(
+        self, small_particles
+    ):
+        """Make the gas response resolvable even for the shrinking 5 nm bin."""
+        particles, gas = small_particles
+        particles.volume[:] = 0.25
+        particles.population[:] = [1e15, 2e14, 5e14]
+        gas.concentration[:] = 1.0
+        counts = particles.population[0].copy()
+        initial = particles.masses[0, :, 0].copy()
+        strategy = self._strategy(theta_mode="batch", num_batches=3)
+        strategy.step(particles, gas, 298.0, 101325.0, time_step=0.0005)
+
+        # The smallest droplets evaporate completely. Use their original
+        # count even though the solver has retired the empty slot.
+        change = counts * (particles.masses[0, :, 0] - initial)
+        assert change[0] < 0 and np.all(change[1:] > 0)
+        np.testing.assert_array_equal(particles.population[0], [0, *counts[1:]])
+        np.testing.assert_allclose(
+            (1.0 - gas.concentration[0, 0]) * 0.25,
+            change.sum(),
+            rtol=1e-12,
+            atol=0,
+        )
+
     def test_kelvin_baseline_loading_mass_change(self, small_particles) -> None:
         """Baseline gas loading conserves mass with bounded absolute change."""
         particle, gas_species = small_particles

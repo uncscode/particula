@@ -3771,11 +3771,9 @@ def test_condensation_p2_contract_conserves_per_box_species_and_energy(
         np.sum(transfer * result["concentration"][:, :, None], axis=1),
     )
     energy = result["energy_transfer"].numpy()
-    # Native energy is extensive: number-density-weighted transfer times
-    # the explicit unit representative volume and latent heat.
+    # Counts already integrate over the represented volume.
     expected_energy = (
         np.sum(transfer * result["concentration"][:, :, None], axis=1)
-        * result["particles"].volume[:, None]
         * result["latent_heat"][None, :]
     )
     _assert_contract_allclose(energy, expected_energy)
@@ -3915,7 +3913,6 @@ def test_condensation_p2_contract_inventory_limited_uptake_is_consistent(
     _assert_contract_allclose(
         energy.numpy(),
         np.sum(transfer * particles.population[:, :, None], axis=1)
-        * particles.volume[:, None]
         * latent_heat.numpy()[None, :],
     )
     _assert_warp_arrays_unchanged(snapshots, immutable)
@@ -5568,7 +5565,10 @@ def _assert_composed_condensation_route(
         gpu_particles.masses.numpy(), expected_masses, rtol=1e-12, atol=0.0
     )
     npt.assert_allclose(result[1].numpy(), expected_total, rtol=1e-12, atol=0.0)
-    expected_energy = expected_total.sum(axis=1) * latent_values[None, :]
+    expected_energy = (
+        np.sum(expected_total * particles.population[:, :, None], axis=1)
+        * latent_values[None, :]
+    )
     npt.assert_allclose(
         energy_transfer.numpy(), expected_energy, rtol=1e-12, atol=0.0
     )
@@ -5640,7 +5640,10 @@ def test_condensation_step_gpu_energy_transfer_reuses_and_overwrites_output(
     assert result[0] is gpu_particles
     assert energy_transfer is output_identity
     assert np.any(energy_transfer.numpy() != 17.0)
-    expected_energy = result[1].numpy().sum(axis=1) * latent_values[None, :]
+    expected_energy = (
+        np.sum(result[1].numpy() * particles.population[:, :, None], axis=1)
+        * latent_values[None, :]
+    )
     npt.assert_allclose(
         energy_transfer.numpy(), expected_energy, rtol=1e-12, atol=1e-18
     )
@@ -5666,7 +5669,8 @@ def test_condensation_step_gpu_energy_transfer_reuses_and_overwrites_output(
     assert np.all(np.isfinite(energy_transfer.numpy()))
     npt.assert_allclose(
         energy_transfer.numpy(),
-        total.numpy().sum(axis=1) * latent_values[None, :],
+        np.sum(total.numpy() * particles.population[:, :, None], axis=1)
+        * latent_values[None, :],
         rtol=1e-12,
         atol=1e-18,
     )
@@ -5785,6 +5789,7 @@ def test_condensation_step_gpu_energy_transfer_aggregates_by_box_and_species(
 ) -> None:
     """Energy reduction isolates each box/species while summing particles."""
     particles = _make_particle_data(2, 2, 2)
+    particles.population[:] = [[2.0, 0.5], [1.5, 4.0]]
     gas = _make_gas_data(2, 2)
     gas.concentration[:] = np.array([[1.0e-2, 2.0e-2], [3.0e-2, 4.0e-2]])
     vapor_pressure = _make_vapor_pressure(2, 2)
@@ -5805,9 +5810,12 @@ def test_condensation_step_gpu_energy_transfer_aggregates_by_box_and_species(
         energy_transfer=energy_transfer,
         species_binding=_identity_species_binding(gpu_particles, gpu_gas),
     )
-    expected = total.numpy().sum(axis=1) * latent_values[None, :]
+    expected = (
+        np.sum(total.numpy() * particles.population[:, :, None], axis=1)
+        * latent_values[None, :]
+    )
     npt.assert_allclose(
-        energy_transfer.numpy(), expected, rtol=1e-12, atol=1e-18
+        energy_transfer.numpy(), expected, rtol=1e-12, atol=1e-30
     )
     assert not np.allclose(energy_transfer.numpy(), expected.sum(axis=0))
 
@@ -5829,11 +5837,12 @@ def test_condensation_energy_transfer_matches_four_substep_oracle(
 ) -> None:
     """Energy output uses the signed bounded four-substep transfer."""
     particles = _make_particle_data(1, 2, 2)
+    particles.population[:] = [[0.5, 3.0]]
     gas = _make_gas_data(1, 2)
     gas.concentration.fill(gas_concentration)
     vapor_pressure = _make_vapor_pressure(1, 2)
     latent_values = np.array([1.1e6, 2.3e6], dtype=np.float64)
-    expected_final, expected_total, _ = _cpu_four_substep_oracle(
+    expected_final, expected_total, _, residual = _cpu_four_substep_oracle(
         particles,
         gas,
         vapor_pressure,
@@ -5844,6 +5853,7 @@ def test_condensation_energy_transfer_matches_four_substep_oracle(
         pressure=101325.0,
         time_step=time_step,
         latent_heat=latent_values,
+        return_gas=True,
     )
     gpu_particles = to_warp_particle_data(particles, device=device)
     gpu_gas = to_warp_gas_data(
@@ -5865,13 +5875,20 @@ def test_condensation_energy_transfer_matches_four_substep_oracle(
         species_binding=_identity_species_binding(gpu_particles, gpu_gas),
     )
 
-    expected_energy = expected_total.sum(axis=1) * latent_values[None, :]
+    # Compare the remaining kg/m³ separately from particle and heat output.
     npt.assert_allclose(
-        gpu_particles.masses.numpy(), expected_final, rtol=1e-12, atol=1e-18
+        gpu_gas.concentration.numpy(), residual, rtol=1e-15, atol=0
     )
-    npt.assert_allclose(total.numpy(), expected_total, rtol=1e-12, atol=1e-18)
+    expected_energy = (
+        np.sum(expected_total * particles.population[:, :, None], axis=1)
+        * latent_values[None, :]
+    )
     npt.assert_allclose(
-        energy_transfer.numpy(), expected_energy, rtol=1e-12, atol=1e-18
+        gpu_particles.masses.numpy(), expected_final, rtol=1e-12, atol=1e-30
+    )
+    npt.assert_allclose(total.numpy(), expected_total, rtol=1e-12, atol=1e-30)
+    npt.assert_allclose(
+        energy_transfer.numpy(), expected_energy, rtol=1e-12, atol=1e-30
     )
 
 
@@ -8910,13 +8927,15 @@ def test_condensation_forced_evaporation_accumulates_applied_transfer(
     npt.assert_allclose(returned_total.numpy(), expected_total, rtol=1.0e-10)
     npt.assert_allclose(
         energy_transfer.numpy(),
-        expected_total.sum(axis=1) * latent_values[None, :],
+        np.sum(expected_total * particles.population[:, :, None], axis=1)
+        * latent_values[None, :],
         rtol=1e-12,
         atol=1e-18,
     )
     assert not np.array_equal(
         energy_transfer.numpy(),
-        expected_work.sum(axis=1) * latent_values[None, :],
+        np.sum(expected_work * particles.population[:, :, None], axis=1)
+        * latent_values[None, :],
     )
     npt.assert_allclose(
         gpu_particles.masses.numpy(),

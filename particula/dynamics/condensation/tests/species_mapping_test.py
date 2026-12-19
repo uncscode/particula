@@ -295,7 +295,7 @@ def test_pdf_integrates_mass_times_density_on_nonuniform_radius_grid():
 
 
 def test_discrete_weights_are_already_density():
-    """Discrete weights are already density."""
+    """At one cubic metre the numerical values equal the stored counts."""
     particle, _, _ = make_state("discrete", 1.0)
     np.testing.assert_array_equal(
         condensation_population_weights(particle), [2, 0.5, 4]

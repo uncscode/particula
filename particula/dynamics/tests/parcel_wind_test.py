@@ -5,7 +5,16 @@ from dataclasses import replace
 import numpy as np
 import pytest
 import warp as wp
-from particula.dynamics.parcel import CP, RD, ParcelInitialState, run_parcel
+from particula.dynamics.parcel import (
+    CP,
+    LATENT,
+    RD,
+    RHO_W,
+    RV,
+    SIGMA,
+    ParcelInitialState,
+    run_parcel,
+)
 from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft
 from particula.util.constants import STANDARD_GRAVITY
 
@@ -101,6 +110,44 @@ def test_short_pulse_between_output_times(initial, device):
     np.testing.assert_allclose(t.height, [0, 0.2, 0.2], atol=4e-14)
     np.testing.assert_equal(t.time, [0, 5, 10])
     assert t.temperature[-1] < initial.temperature
+
+    # Manufacture equilibrium at a known wet radius. The large count makes
+    # the liquid contribution to hydrostatic loading observable.
+    dry, wet, count = 1e-6, 2e-6, 1e10
+    t0, p0 = initial.temperature, initial.pressure
+    activity = (wet**3 - dry**3) / (wet**3 - dry**3 + initial.kappa * dry**3)
+    saturation = 611.2 * np.exp(LATENT / RV * (1 / 273.15 - 1 / t0))
+    partial = (
+        saturation * activity * np.exp(2 * SIGMA / (RV * RHO_W * t0 * wet))
+    )
+    vapor = RD / RV * partial / (p0 - partial)
+    loaded = replace(
+        initial,
+        dry_radius=np.array([dry]),
+        number=np.array([count]),
+        vapor=vapor,
+    )
+    result = run_parcel(
+        loaded,
+        updraft=wind,
+        steps=2,
+        timestep=5,
+        device=device,
+        phase_exchange=False,
+    )
+    liquid = (
+        4 * np.pi / 3 * RHO_W * (wet**3 - dry**3) * count / loaded.dry_air_mass
+    )
+    dz = np.array([0, 0.2, 0.2])
+    temp = t0 - (1 + vapor + liquid) * STANDARD_GRAVITY * dz / CP
+    pressure = p0 * (temp / t0) ** (CP / (RD + vapor * RV))
+    volume = loaded.dry_air_mass * (RD + vapor * RV) * temp / pressure
+    np.testing.assert_allclose(result.height, dz, rtol=0, atol=4e-14)
+    np.testing.assert_allclose(result.liquid, liquid, rtol=2e-13, atol=0)
+    np.testing.assert_allclose(result.vapor, vapor, rtol=2e-14, atol=0)
+    np.testing.assert_allclose(result.temperature, temp, rtol=0, atol=2e-12)
+    np.testing.assert_allclose(result.pressure, pressure, rtol=0, atol=2e-9)
+    np.testing.assert_allclose(result.volume, volume, rtol=3e-14, atol=0)
 
 
 def test_tabulated_ownership_and_support(initial):

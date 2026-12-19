@@ -517,3 +517,36 @@ def test_gas_precision_requirements_remain_process_specific():
     with pytest.raises(ValueError, match="molar_mass.*float64"):
         process.execute(aerosol, 0.01)
     Dilution(DilutionStrategy(0.1)).execute(aerosol, 0.01)
+
+
+def test_dilution_uses_local_density_and_rejects_bad_second_box():
+    """Raw counts decay once while each rate uses the local volume in m³."""
+    aerosol = batch(state())
+    particles = aerosol.particles
+    particles.population[1] = [0.5, 7.0]
+    counts = particles.population.copy()
+    gas = aerosol.gas.concentration.copy()
+    process = Dilution(DilutionStrategy(0.25))
+    np.testing.assert_allclose(
+        process.rate(aerosol),
+        -0.25 * counts / np.array([[0.25], [4.0]]),
+        rtol=1e-15,
+        atol=0,
+    )
+    aerosol.gas.concentration[1, 2] = -1e-10
+    originals = _cpu_batch.arrays(aerosol)
+    before = {name: a.copy() for name, a in originals.items()}
+    with pytest.raises(ValueError, match="concentration"):
+        process.execute(aerosol, 2.0, sub_steps=4)
+    for name, a in _cpu_batch.arrays(aerosol).items():
+        assert a is originals[name]
+        np.testing.assert_array_equal(a, before[name])
+
+    aerosol.gas.concentration[:] = gas
+    process.execute(aerosol, 2.0, sub_steps=4)
+    np.testing.assert_allclose(
+        particles.population, counts * np.exp(-0.5), rtol=1e-14, atol=0
+    )
+    np.testing.assert_allclose(
+        aerosol.gas.concentration, gas * np.exp(-0.5), rtol=1e-14, atol=0
+    )

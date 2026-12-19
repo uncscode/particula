@@ -1466,3 +1466,54 @@ class TestCondensationLatentHeat(unittest.TestCase):
             self.assertIs(result, aerosol)
             self.assertIs(result.particles, particle)
             self.assertIs(result.gas, gas)
+
+
+@pytest.mark.parametrize("volume", [0.25, 4.0])
+def test_mapped_opposing_fluxes_release_signed_heat(volume):
+    """A condenses while B evaporates, with unequal J/kg in gas order."""
+    from particula.dynamics.condensation.tests.native_step_test import (
+        _FullGasHeat,
+        _independent_rates,
+    )
+    from particula.dynamics.condensation.tests.species_mapping_test import (
+        make_state,
+        native_strategy,
+    )
+
+    particles, gas, mapping = make_state(volume=volume)
+    particles.population *= 1e9
+    gas.concentration[0, 2] = 6e-7
+    strategy = native_strategy(
+        CondensationLatentHeat,
+        gas,
+        mapping,
+        latent_heat_strategy=_FullGasHeat(),
+    )
+    masses = particles.masses[0].copy()
+    vapor = gas.concentration[0].copy()
+    dt = 0.01
+    delta = dt * _independent_rates(
+        masses,
+        particles.density,
+        vapor,
+        gas.molar_mass,
+        np.array([0.0, 0.2, 0.1]),
+        np.array([1e8, 2e6, 1e6]),
+    )
+    assert np.all(delta[:, 0] > 0) and np.all(delta[:, 1] < 0)
+    # The scalar rates are below both limits, so no clipping is expected.
+    kg = particles.population[0] @ delta
+    assert np.all(masses + delta > 0) and kg[0] < vapor[2] * volume
+    strategy.step(particles, gas, 298.0, 101325.0, dt, 1.8e-5)
+    np.testing.assert_allclose(
+        particles.masses[0] - masses, delta, rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        (vapor - gas.concentration[0]) * volume,
+        [0, kg[1], kg[0]],
+        rtol=1e-11,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        strategy.last_latent_heat_energy, kg @ [1e6, 2e6], rtol=1e-12, atol=0
+    )

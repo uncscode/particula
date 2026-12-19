@@ -52,6 +52,7 @@ def test_moving_frame_crossing_restart_and_capacity(trace, device, tmp_path):
     restored = MotionState.load(tmp_path / "motion.json")
     full = advance_motion(cluster, initial, duration=2.0, **opts)
     continued = advance_motion(cluster, restored, duration=1.5, **opts)
+    np.testing.assert_array_equal([e.time for e in full.events], [0.5, 1.5])
     assert full.events == continued.events
     np.testing.assert_allclose(
         full.particles[0].position, continued.particles[0].position, atol=2e-15
@@ -129,6 +130,7 @@ def test_corner_crosses_adjacent_faces(trace, device):
         capacity=1,
         device=device,
     )
+    assert [e.time for e in end.events] == [0.5, 0.5]
     assert [(e.axis, e.source, e.destination) for e in end.events] == [
         (0, "0", "2"),
         (1, "2", "3"),
@@ -175,6 +177,7 @@ def test_sliding_contact_across_cells(
     at_face = advance_motion(cluster, start, duration=0.5, **opts)
     resumed = advance_motion(cluster, at_face, duration=0.25, **opts)
     assert [e.kind for e in full.events] == events
+    assert [e.time for e in full.events[:2]] == [0.25, 0.5]
     assert full.events == resumed.events
     assert full.retained == resumed.retained
     if final_x is None:

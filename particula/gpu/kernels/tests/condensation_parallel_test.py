@@ -239,3 +239,58 @@ def test_default_dispatch_boundary(device, boxes, gases, cutoff):
     assert default_reduction((boxes, cutoff - 1, gases), device) == "serial"
     assert default_reduction((boxes, cutoff, gases), device) == "chunked"
     assert default_reduction((boxes, cutoff + 1, gases), device) == "chunked"
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+@pytest.mark.parametrize("reduction", ["serial", "chunked"])
+def test_unequal_box_volumes_preserve_heat_and_vapor(device, mode, reduction):
+    """Check extensive J and residual kg/m³ independently across a chunk edge."""
+    from particula.gpu.kernels.condensation import condensation_step_gpu
+
+    state = population(device, 257, "particle_resolved", "mixed")
+    state.cpu_p.volume[:] = [0.25, 4.0]
+    state.p.volume.assign(state.cpu_p.volume)
+    masses, vapor, transfer, heat = _oracle(state)
+    assert heat[0, 1] < 0 < heat[1, 1] and np.all(heat[:, 2] > 0)
+    condensation_step_gpu(
+        state.p,
+        state.g,
+        algorithm_mode=mode,
+        reduction=reduction,
+        **state.kwargs,
+    )
+    # Mixed transport uses FP32. Its small fluxes have a larger relative
+    # rounding error than the inventories they update.
+    flux_rtol = 2e-6 if mode == "mixed_precision" else 2e-9
+    state_rtol = 2e-11 if mode == "mixed_precision" else 2e-12
+    final = state.p.masses.numpy()
+    remaining = state.g.concentration.numpy()
+    energy = state.energy.numpy()
+    np.testing.assert_allclose(final, masses, rtol=state_rtol, atol=0)
+    np.testing.assert_allclose(
+        state.total.numpy(), transfer, rtol=flux_rtol, atol=1e-33
+    )
+    np.testing.assert_allclose(energy, heat, rtol=flux_rtol, atol=0)
+    np.testing.assert_allclose(remaining, vapor, rtol=state_rtol, atol=0)
+    initial = state.cpu_g.concentration
+    np.testing.assert_allclose(
+        initial - remaining, initial - vapor, rtol=flux_rtol, atol=0
+    )
+    # Inventory accounting stays FP64 in all modes. Integrate actual
+    # per-particle changes against counts, then map materials to gas lanes.
+    kg = np.einsum(
+        "bns,bn->bs", final - state.cpu_p.masses, state.cpu_p.population
+    )
+    for gas, material in state.pairs:
+        np.testing.assert_allclose(
+            energy[:, gas],
+            kg[:, material] * state.heat[gas],
+            rtol=2e-12,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            remaining[:, gas] + kg[:, material] / state.cpu_p.volume,
+            initial[:, gas],
+            rtol=2e-14,
+            atol=0,
+        )
