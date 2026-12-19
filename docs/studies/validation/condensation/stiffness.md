@@ -177,8 +177,8 @@ thresholds. They are distinct from current production-hook evidence:
 
 | Evidence | Wrapper | Scope |
 | --- | --- | --- |
-| Cross-backend parity | `particula/gpu/kernels/tests/condensation_test.py` | The NumPy calculation for particle mass and gas concentration shares some CPU transport helpers. It covers single and multiple boxes and species. |
-| Conservation | `particula/gpu/kernels/tests/condensation_test.py` | Separate strict concentration-weighted particle-plus-gas conservation at `rtol=1e-12`, plus mutation and output-buffer contracts. |
+| Cross-backend parity | `particula/gpu/kernels/tests/condensation_test.py` | The NumPy calculation for particle mass and gas concentration shares some CPU transport helpers. It covers one or more species in one or more 1 m³ boxes. |
+| Conservation | `particula/gpu/kernels/tests/condensation_test.py` | Checks count-weighted particle mass against gas depletion in 1 m³ boxes at `rtol=1e-12`, plus mutation and output-buffer contracts. |
 | Capture limitation | `particula/gpu/kernels/tests/condensation_graph_capture_test.py` | CPU capture is capability-skipped; on CUDA, only the public-step host-validation readback during capture is strict-xfailed. Setup and normal calls remain ordinary assertions. This is a limitation, not support. |
 | Interior autodiff | `particula/gpu/kernels/tests/condensation_autodiff_test.py` | Raw-rate-only, one-box fp64 interior Tape derivative evidence; inventory finalization clamps and inventory limits remain outside the derivative claim. |
 
