@@ -1,0 +1,132 @@
+"""Check the measured dry tables without physical runs or private journals."""
+
+import csv
+import hashlib
+import math
+from itertools import product
+from pathlib import Path
+
+import dry_results
+import pytest
+
+HERE = Path(__file__).resolve().parents[1]
+ARMS = list(product((1, 2, 4), (32, 64)))
+CRITICAL = 3.7578951659268505
+RELATIVE = {
+    "number": 0.01,
+    "area_m2": 0.01,
+    "volume_second_m6": 0.03,
+    "loss": 0.10,
+    "area_loss": 0.10,
+    "second_gain": 0.10,
+    "mix_gain": 0.10,
+}
+
+
+def _read(name):
+    with (HERE / name).open(newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_archived_tables():
+    """Recover both original CSV digests, including endpoints and decisions."""
+    audit = list(dry_results.expand(_read("metrics.csv")))
+    observed = _read("observed.csv")
+    for rows, expected in (
+        (audit, dry_results.METRICS),
+        (observed, dry_results.OBSERVED),
+    ):
+        assert hashlib.sha256(dry_results.table(rows)).hexdigest() == expected
+
+
+def test_all_contrasts_and_precision():
+    """Recompute signed errors and delta widths from the two cohort SEs."""
+    rows = _read("metrics.csv")
+    fields = [r["field"] for r in rows[:30]]
+    assert len(set(fields)) == 30
+    assert RELATIVE.keys() <= set(fields)
+    expected = product([(0, 0), *ARMS], (20, 40), fields)
+    references = {}
+    used = {True: [], False: []}
+    for row, (arm, clock, field) in zip(rows, expected, strict=True):
+        assert (int(row["w"]), int(row["passes"])) == arm
+        assert int(row["seconds"]) == clock and row["field"] == field
+        mean, se = float(row["mean"]), float(row["se"])
+        assert mean > 0 and se > 0
+        reference = arm == (0, 0)
+        if reference:
+            references[clock, field] = mean, se
+        target, target_se = references[clock, field]
+        scale = target if field in RELATIVE else 1
+        error = (mean - target) / scale
+        gradient = mean / target if field in RELATIVE else 1
+        spread = (
+            target_se if reference else math.hypot(se, gradient * target_se)
+        )
+        width = float(row["simultaneous_halfwidth"])
+        assert float(row["signed_error"]) == error
+        assert math.isclose(width, CRITICAL * (spread / scale), rel_tol=1e-15)
+        limit = RELATIVE.get(field, 0.02) / (4 if reference else 1)
+        assert float(row["limit"]) == limit
+        assert abs(error) + width <= limit
+        used[reference].append((abs(error) + width) / limit)
+    assert max(used[True]) == 0.3159272948720308
+    assert max(used[False]) == 0.6763932775350984
+
+
+def test_reported_count_bias():
+    """Tie the displayed percent intervals and member offsets to the data."""
+    counts = {
+        (int(r["w"]), int(r["passes"]), int(r["seconds"])): r
+        for r in _read("metrics.csv")
+        if r["field"] == "number"
+    }
+    report = (HERE / "results.md").read_text()
+    for w, passes in ARMS:
+        cells = []
+        for clock in (20, 40):
+            row = counts[w, passes, clock]
+            d = float(row["signed_error"])
+            h = float(row["simultaneous_halfwidth"])
+            assert d < 0
+            assert (d + h >= 0) == ((w, passes, clock) == (4, 64, 20))
+            cells.append(f"{d:.3%} [{d - h:.3%}, {d + h:+.3%}]")
+        delta = float(counts[w, passes, 40]["mean"]) - float(
+            counts[0, 0, 40]["mean"]
+        )
+        assert (
+            f"| {w} | {passes} | {cells[0]} | {cells[1]} | {delta:.2f} |"
+            in report
+        )
+
+
+def test_diagnostic_boundaries():
+    """Count cumulative events only at the last clock and distinguish loss."""
+    rows = _read("observed.csv")
+    for row, ((w, passes), clock) in zip(
+        rows, product(ARMS, (20, 40)), strict=True
+    ):
+        assert (int(row["weight"]), int(row["passes"])) == (w, passes)
+        assert float(row["seconds"]) == clock
+        assert 0 < int(row["min_events"]) <= int(row["min_loss"])
+        assert 0 < float(row["ess_min"]) <= int(row["active_min"])
+        assert int(row["active_max"]) <= 8192 // w
+        assert int(row["max_weight"]) == w
+        assert float(row["drift_max"]) == 0
+        assert 0 < float(row["pool_fraction_max"]) <= 1
+    final = rows[1::2]
+    assert sum(int(r["accepted_pairs"]) for r in final) == 2839058
+    assert min(int(r["min_events"]) for r in final) == 873
+    assert min(int(r["min_loss"]) for r in final) == 2558
+    assert min(float(r["ess_min"]) for r in rows) == 1754.5536110426424
+    assert max(int(r["batch_bytes"]) for r in rows) == 78560680
+
+
+def test_wrong_input_stops_before_publication(tmp_path):
+    """A different journal cannot be relabelled as the measured cohort."""
+    (tmp_path / "direct").mkdir()
+    (tmp_path / "direct/rows.jsonl").write_text("{}\n")
+    output = tmp_path / "out"
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        dry_results.regenerate(tmp_path, output)
+    assert not output.exists()
