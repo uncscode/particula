@@ -14,6 +14,19 @@
       "website/public/study-data/sharpe-stratosphere/digitizations.zip": "digitizations.zip"
     }
   },
+  "sharpe-graphitization-dilution": {
+    "title": "Test how dilution separates two explanations for a heated residue",
+    "source": "docs/studies/literature/sharpe-graphitization/dilution.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/sharpe-graphitization/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/sharpe-graphitization/figure-data.zip": "figure-data.zip"
+    }
+  },
   "distributions": {
     "title": "Aerosol size distributions",
     "source": "docs/studies/tutorials/building-an-aerosol/particles/aerosol_distributions.py",
