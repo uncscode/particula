@@ -456,22 +456,38 @@ def test_heating_keeps_box_ledgers_separate_and_rejects_bad_temperature():
         npt.assert_array_equal(values, before[name])
 
     aerosol.environment.temperature[1] = TEMPERATURE
+    humid, humid_process = illuminated_state()
+    humid.particles.volume[0] = 4.0
+    humid.gas.concentration[0] = before["gas.concentration"][1]
     process.execute(aerosol, DT)
     process.execute(single, DT)
-    npt.assert_allclose(
-        aerosol.particles.masses[:1],
-        single.particles.masses,
-        rtol=1e-12,
-        atol=0,
+    humid_process.execute(humid, DT)
+    for box, reference in enumerate((single, humid)):
+        npt.assert_allclose(
+            aerosol.particles.masses[box],
+            reference.particles.masses[0],
+            rtol=1e-12,
+            atol=0,
+        )
+        npt.assert_allclose(
+            aerosol.gas.concentration[box],
+            reference.gas.concentration[0],
+            rtol=1e-12,
+            atol=0,
+        )
+        for key, values in reference.fields.items():
+            npt.assert_allclose(
+                aerosol.fields[key][box],
+                values[0],
+                rtol=1e-12,
+                atol=0,
+                err_msg=key,
+            )
+    assert aerosol.gas.concentration[0, 1] > before["gas.concentration"][0, 1]
+    assert np.all(
+        aerosol.particles.masses[0, :2, 0]
+        < before["particles.masses"][0, :2, 0]
     )
-    npt.assert_allclose(
-        aerosol.gas.concentration[:1],
-        single.gas.concentration,
-        rtol=1e-12,
-        atol=0,
-    )
-    for key, values in single.fields.items():
-        npt.assert_allclose(aerosol.fields[key][:1], values, rtol=1e-12, atol=0)
     npt.assert_array_equal(
         aerosol.gas.concentration[1], before["gas.concentration"][1]
     )

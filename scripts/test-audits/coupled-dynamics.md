@@ -95,12 +95,15 @@ change. They describe only that selection. The parallel comparison used
   helpers, so they remain integration checks.
 - The GPU wrapper publishes 136 functions from
   `_condensation_test_support.py` plus one export check. Its four-step
-  NumPy calculation shares some physical helpers with the CPU library.
+  NumPy calculation assumes unit volume and shares some physical helpers
+  with the CPU library.
   For independent transport use `condensation_native_test._oracle` via
   `condensation_parallel_test`. The new case checks remaining gas and
   its change separately. It also derives joules from the actual particle
   mass change times represented counts and latent heat. The mixed case
   retains vapor. Exhaustion and rounding have separate fixtures.
+  The 257-slot comparison does not exercise the large multiblock or
+  single-gas CUDA paths or discrete populations at unequal volumes.
 - Commit `44a0438ece7` removed an exhausted-uptake case from the older
   parity matrix. Do not count that dormant branch as evidence. The
   skipped tests date to `d6b4f29000f` and assume host checks during
@@ -581,7 +584,7 @@ TestKelvinEffectConservation::test_kelvin_mixed_supersaturation_subsaturation
 TestKelvinEffectConservation::test_kelvin_baseline_loading_mass_change
 ```
 
-Strengthen the mixed Kelvin case with enough represented particles to resolve gas depletion. At 298 K the imposed 4.5 kPa lies between the Kelvin pressures for the 5 and 7 nm droplets. The original counts include the retired slot in the mass budget.
+Strengthen the mixed Kelvin case with enough represented particles to resolve gas depletion. At 298 K the imposed 4.5 kPa lies between the Kelvin pressures for the 5 and 7 nm droplets. The planar saturation ratio of 1.43 is a stress condition. Check zero mass and count after retirement and use the represented counts at each endpoint.
 
 ```text
 TestKelvinEffectConservation::test_kelvin_mixed_transfer_closes_resolved_budget
@@ -719,7 +722,7 @@ test_moving_frame_crossing_restart_and_capacity[cpu]
 test_moving_frame_crossing_restart_and_capacity[cuda:0]
 ```
 
-Keep open, depositing, periodic and retaining ledgers. Ordered faces and carried particle records distinguish loss, corner order and sliding after a geometry change.
+Keep open, depositing, periodic and retaining ledgers. Carried particle records distinguish loss from retained contact after a geometry change.
 
 ```text
 test_boundary_ledgers[cpu-open]
@@ -730,10 +733,15 @@ test_boundary_ledgers[cuda:0-open]
 test_boundary_ledgers[cuda:0-deposit]
 test_boundary_ledgers[cuda:0-periodic]
 test_boundary_ledgers[cuda:0-retain]
-test_corner_crosses_adjacent_faces[cpu]
-test_corner_crosses_adjacent_faces[cuda:0]
 test_retained_contact_restart_and_separating_geometry[cpu]
 test_retained_contact_restart_and_separating_geometry[cuda:0]
+```
+
+Strengthen event timing against unit speed and distance to each face. Both corner crossings occur at 0.5 s. Sliding contact starts at 0.25 s and crosses into the adjacent cell at 0.5 s. Event order alone cannot detect a shift in time.
+
+```text
+test_corner_crosses_adjacent_faces[cpu]
+test_corner_crosses_adjacent_faces[cuda:0]
 test_sliding_contact_across_cells[cpu--1.0-retain-0.75-events0]
 test_sliding_contact_across_cells[cpu-1.0-retain-1.0-events1]
 test_sliding_contact_across_cells[cpu-1.0-open-None-events2]
@@ -1439,7 +1447,7 @@ test_radiation_warms_dry_spheres_below_the_radiative_bath
 test_optical_heating_is_invariant_to_represented_volume
 ```
 
-Strengthen CPU heating across boxes. Invalid temperature in the second box must preserve all arrays. With valid inputs, identical illumination gives inverse-volume energy density while only the first box releases vapor.
+Strengthen CPU heating across boxes. Invalid temperature in the second box must preserve all arrays. Compare both boxes with separate runs for mass, vapor and all heat channels. Identical illumination gives inverse-volume absorbed energy density while only the first box releases vapor.
 
 ```text
 test_heating_keeps_box_ledgers_separate_and_rejects_bad_temperature
