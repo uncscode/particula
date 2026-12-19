@@ -120,9 +120,7 @@ def run_simulation(
     temperature: float = DEFAULT_TEMPERATURE,
     pressure: float = DEFAULT_PRESSURE,
 ):
-    """Run multiple steps, guarding zero-length or zero-dt cases."""
-    if time_step <= 0.0 or particle.total_mass[0].size == 0 or steps <= 0:
-        return particle, gas_species
+    """Exercise the actual solver even for empty or zero-duration steps."""
     particle_current = particle
     gas_current = gas_species
     for _ in range(steps):
@@ -293,6 +291,7 @@ class TestStabilityBenchmarks:
             random_state=19,
         )
 
+        initial_gas = gas_species.concentration.copy()
         particle_out, gas_out = run_simulation(
             staggered,
             particle,
@@ -303,10 +302,7 @@ class TestStabilityBenchmarks:
 
         assert np.array_equal(initial_masses, particle_out.total_mass[0])
         assert is_numerically_stable(particle_out)
-        assert (
-            np.asarray(gas_out.concentration).shape
-            == np.asarray(gas_species.concentration).shape
-        )
+        np.testing.assert_array_equal(gas_out.concentration, initial_gas)
 
     def test_stability_zero_particles_safe(self) -> None:
         """Zero-particle systems exit cleanly and are reported stable."""
@@ -320,6 +316,7 @@ class TestStabilityBenchmarks:
             random_state=5,
         )
 
+        initial_gas = gas_species.concentration.copy()
         particle_out, gas_out = run_simulation(
             staggered,
             particle,
@@ -330,7 +327,4 @@ class TestStabilityBenchmarks:
 
         assert is_numerically_stable(particle_out)
         assert particle_out.total_mass[0].size == 0
-        assert (
-            np.asarray(gas_out.concentration).shape
-            == np.asarray(gas_species.concentration).shape
-        )
+        np.testing.assert_array_equal(gas_out.concentration, initial_gas)

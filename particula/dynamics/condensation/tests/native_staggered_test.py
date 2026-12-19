@@ -100,10 +100,8 @@ def test_native_staggered_scalar_oracle(
     gas.concentration[0, 1:] = 1e-18
     if kind == "continuous_pdf":
         particles.population *= 1e9
-    weights = particles.population[0].copy()
-    if kind == "particle_resolved":
-        weights /= volume
-    elif kind == "continuous_pdf":
+    weights = particles.population[0] / volume
+    if kind == "continuous_pdf":
         weights *= [0.5e-9, 1.5e-9, 1e-9]
     seed, dt = 37, 0.01
     theta = (
@@ -324,3 +322,48 @@ def test_late_staggered_failure_does_not_publish_earlier_batches(monkeypatch):
         strategy.step(particles, gas, 298, 101325, 0.01, 1.8e-5)
     assert calls == 3
     assert snapshot(particles, gas) == before
+
+
+@pytest.mark.parametrize(
+    "kind", ["particle_resolved", "discrete", "continuous_pdf"]
+)
+def test_opposing_transfers_use_updated_gas_in_both_sweeps(kind):
+    """A gains and B loses mass as successive batches change both vapors."""
+    particles, gas, mapping = make_state(kind, volume=0.25)
+    particles.population *= 1e10
+    if kind == "continuous_pdf":
+        # Convert counts to dN/dr using the full grid's trapezoid widths.
+        particles.population /= [0.5e-9, 1.5e-9, 1e-9]
+    gas.concentration[0, 2] = 6e-7
+    strategy = native_strategy(
+        CondensationIsothermalStaggered,
+        gas,
+        mapping,
+        theta_mode="half",
+        num_batches=2,
+        shuffle_each_step=False,
+    )
+    masses = particles.masses[0].copy()
+    vapor = gas.concentration[0].copy()
+    dt = 0.01
+    expected, residual = _oracle(
+        masses,
+        particles.density,
+        particles.population[0],
+        np.array([2.0, 0.5, 4.0]) * 1e10 / 0.25,
+        vapor,
+        gas.molar_mass,
+        np.full(3, 0.5),
+        [np.array([0, 1]), np.array([2])],
+        dt,
+        True,
+    )
+    delta = expected - masses
+    assert np.all(delta[:, 0] > 0) and np.all(delta[:, 1] < 0)
+    strategy.step(particles, gas, 298.0, 101325.0, dt, 1.8e-5)
+    np.testing.assert_allclose(
+        particles.masses[0] - masses, delta, rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        gas.concentration[0] - vapor, residual - vapor, rtol=1e-12, atol=0
+    )

@@ -317,8 +317,8 @@ def test_performance_scaling_is_linear() -> None:
     """
     timings = {}
     for n in N_PARTICLES:
-        timings[n] = _time_staggered_only(n)
-        print(f"Staggered timing {n} particles: {timings[n]:.3f}s")
+        timings[n] = _time_staggered_only(n) / ITERATIONS[n]
+        print(f"Staggered timing {n} particles: {timings[n]:.3f}s/step")
 
     # Check scaling from 1k to 10k (should be ~10x, allow up to 15x)
     scaling_1k_to_10k = timings[10000] / timings[1000]

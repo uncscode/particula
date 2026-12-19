@@ -3,11 +3,9 @@
 This note is the decision record for the direct fixed-four GPU condensation path.
 The separate [adaptive integration assessment](adaptive/index.md) qualifies
 the opt-in continuous-rate owner; it does not change the direct fixed-step API.
-The shipped production path uses four fixed equal substeps; baseline and candidate study candidate
-comparisons remain historical evidence only. The current production GPU path is
-`float64` bounded and couples inventory-limited particle transfer to gas
-concentration; this remains a narrow direct-kernel contract rather than a
-general GPU production claim.
+The direct step couples particle transfer to the available gas inventory
+over four equal substeps. This study evaluated double precision. The
+historical particle-only comparisons below predate gas coupling.
 
 ## Choose a comparison for a discrepant endpoint
 
@@ -33,9 +31,11 @@ the difference shrinks.
 - Production path: explicit fixed-four GPU condensation. Every successful
   `condensation_step_gpu(...)` call performs exactly four `time_step / 4.0`
   substeps.
-- Particle and gas update: each raw proposal is inventory-limited against inventory,
-  then applied to particle mass and coupled to gas concentration by the matching
-  particle-concentration-weighted transfer.
+- Particle and gas update: sum the applied mass per particle times the
+  represented count in each slot. Divide this mass by box volume to get
+  the decrease in gas concentration (kg/m³). Multiply the mass by the
+  mapped latent heat (J/kg) to get energy (J) for that box and gas species.
+  Evaporation gives a negative energy transfer.
 - Per-substep order: optionally refresh composition-weighted surface tension,
   overwrite `gas.vapor_pressure`, refresh environment properties, produce a raw
   transfer proposal, finalize and apply it against the inventory limits, accumulate the finalized
@@ -45,9 +45,9 @@ the difference shrinks.
   and accumulates inventory-limited transfer over all four substeps. A supplied total
   buffer is returned by identity; the separate work buffer retains only the
   final raw proposal.
-- Failure boundary: invalid aggregate inventory finalization state or sidecars fail before launches
-  or mutation. A later non-finite fresh proposal fails before inventory finalization mutation in
-  that cycle but does not roll back earlier completed substeps.
+- Failure boundary: preflight rejects invalid inputs before publication.
+  Earlier completed substeps can remain visible after a later failure.
+  Prepared enqueue does not read each proposal back to the host.
 - Baseline backend for this phase: `np.float64` inputs and Warp CPU execution.
 - Accepted study inputs: scalar `temperature` and `pressure`, direct Warp
   arrays with shape `(n_boxes,)`, and the tested hybrid mode where one direct
@@ -116,19 +116,13 @@ The baseline tests use the following helper concepts:
 
 ## Measured Recorded Timestep Grid
 
-The current recorded sweep is implemented in
-`particula/gpu/kernels/tests/_condensation_test_support.py` and exposed through
-the discoverable wrapper
-`particula/gpu/kernels/tests/condensation_stiffness_test.py`. For each named
-case, the collected tests:
-
-- execute the fixed timestep grid from `_RECORDED_TIMESTEP_GRID_BY_CASE`
-- reuse one caller-owned preallocated `mass_transfer` buffer per case/device
-- rebuild particle, gas, and vapor-pressure inputs before every trial
-- historical baseline: record the then-current particle-only behavior; these
-  rows do not describe the later inventory-limited gas-coupled runtime
-- keep scalar `temperature` / `pressure` inputs for single-box cases and direct
-  Warp `(n_boxes,)` arrays for the multi-box `droplet_like` case
+The table records the historical particle-only sweep. The current
+`condensation_stiffness_test.py` wrapper uses the same nine case and
+timestep pairs on Warp CPU to check the gas-coupled production step.
+It checks the `droplet_like` case at its nominal timestep on CUDA when
+available. These tests compare final particle masses with case-specific
+references, check the gas change against the applied transfer, and verify
+scratch reuse, vapor-pressure refresh and repeatability.
 
 | Case | Environment input mode | Timestep | Threshold | Classification | Notes |
 | --- | --- | ---: | ---: | --- | --- |
@@ -142,23 +136,16 @@ case, the collected tests:
 | `droplet_like` | direct Warp `(n_boxes,)` arrays | `4.0` | `1.0` | `stable` | Historical particle-only baseline. |
 | `droplet_like` | direct Warp `(n_boxes,)` arrays | `400.0` | `1.0` | `stable` | Historical particle-only baseline. |
 
-Across the current recorded grid, the executable tests observe the same
-historical particle-only maximum fractional-mass-change magnitude (`1.0`) for every row.
-The baseline therefore applies one inclusive threshold (`1.0`) across the full
-grid and records every row as `stable` under that shared rule. Separate unit
-tests still cover the `unstable` branch for larger fractional changes,
-zero-mass growth, and non-finite values. This is recorded-grid evidence for the
-historical fixed-shape particle-only path, not evidence for the current
-gas-coupled conservation contract or a general stable-timestep limit.
+The historical maximum fractional mass change was `1.0` in each row,
+exactly the inclusive threshold used to label a row stable. Separate
+classifier tests cover larger changes, growth from zero and non-finite
+values. The threshold gives no general timestep or accuracy guarantee.
 
 ## Candidate Evaluation Evidence
 
-baseline and candidate study recorded two deterministic prototype candidates implemented in
-`particula/gpu/kernels/tests/_condensation_test_support.py` and collected
-through `particula/gpu/kernels/tests/condensation_stiffness_test.py`. They
-remain test-local evidence only; the public `condensation_step_gpu(...)`
-runtime and package export surface are unchanged. The later production path
-does ship gas coupling, but these candidates remain historical evidence only.
+The two prototype comparisons below are historical. Their definitions
+remain in `particula/gpu/kernels/tests/_condensation_test_support.py`.
+The current stiffness wrapper collects only the production checks.
 
 | Candidate | Family | Buffer reuse | Determinism | Finite/non-negative masses | CPU-reference agreement | Graph capture | Autodiff note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -189,17 +176,20 @@ thresholds. They are distinct from current production-hook evidence:
 | Capture limitation | `particula/gpu/kernels/tests/condensation_graph_capture_test.py` | CPU capture is capability-skipped; on CUDA, only the public-step host-validation readback during capture is strict-xfailed. Setup and normal calls remain ordinary assertions. This is a limitation, not support. |
 | Interior autodiff | `particula/gpu/kernels/tests/condensation_autodiff_test.py` | Raw-rate-only, one-box fp64 interior Tape derivative evidence; inventory finalization clamps and inventory limits remain outside the derivative claim. |
 
-Warp CPU is the standard backend for supported parity, conservation, and interior-autodiff probes when Warp is
-installed. CUDA is optional local/manual evidence. Fixed-four looping and stable
-caller-owned buffers enable deterministic evaluation, but neither supplies a
-graph-replay or general autodiff guarantee. The scope remains fp64,
-fixed-four-substep, no-temperature-feedback, no-adaptive-step direct-kernel
-behavior: it is not strategy/`Runnable` support or general CPU parity.
+For a separate check of reduction order, run
+`test_unequal_box_volumes_preserve_heat_and_vapor` in
+`condensation_parallel_test.py`. It compares serial and chunked sums with
+a scalar four-step calculation on Warp CPU and available CUDA devices.
+The two volumes are 0.25 and 4 m³. The test compares remaining vapor and
+signed energy separately for reference, optimized and mixed-precision
+transport. Its mixed-precision tolerances apply to this fixture only.
+The inventory check uses double precision in every mode.
 
 Focused commands are:
 
 ```bash
 pytest particula/gpu/kernels/tests/condensation_test.py -q -Werror
+pytest particula/gpu/kernels/tests/condensation_parallel_test.py -q -Werror
 pytest particula/gpu/kernels/tests/condensation_stiffness_test.py -q -Werror
 pytest particula/gpu/kernels/tests/condensation_graph_capture_test.py -q -Werror
 pytest particula/gpu/kernels/tests/condensation_autodiff_test.py -q -Werror

@@ -97,3 +97,21 @@ def test_humidity_sensitivity(trace, device):
         plus = replay(trace, humidity_amplitude=h, **options).liquid[-1]
         minus = replay(trace, humidity_amplitude=-h, **options).liquid[-1]
         assert ad == pytest.approx((plus - minus) / (2 * h), rel=2e-6)
+
+
+def test_endpoint_pulse_decays_only_after_arrival(trace, device):
+    """An impulse at 0.5 s has zero residence time on its arrival record."""
+    pulse = 5e-9
+    cfg = OrganicForcing("tracer", 0.0, 0.7, (), (0.0, pulse, 0.0, 0.0))
+    result = replay(replace(trace, organic=cfg), max_step=0.0625, device=device)
+    arrived = np.where(trace.time >= 0.5, pulse, 0.0)
+    gas = arrived * np.exp(-0.7 * (trace.time - 0.5))
+    np.testing.assert_array_equal(result.organic_added, arrived)
+    np.testing.assert_allclose(result.organic_gas, gas, rtol=2e-14, atol=0)
+    # Each bin receives its share of the uptake by represented number.
+    np.testing.assert_allclose(
+        result.bin_organic,
+        (arrived - gas)[:, None] * [2 / 3, 1 / 3],
+        rtol=2e-14,
+        atol=0,
+    )

@@ -193,10 +193,10 @@ def condensation_population_weights(
 ) -> NDArray[np.float64]:
     """Return fresh per-node inventory weights in m^-3 for one CPU box.
 
-    Resolved weights are counts/V; PMF weights are stored bin densities.
-    PDF weights multiply dn/dr by trapezoidal radius-node widths, so a sum of
-    weight times species mass equals the integral of the product. Neither the
-    radius grid nor raw concentration is modified.
+    Divide resolved slot counts and discrete bin counts by the box volume.
+    For a continuous radius PDF, multiply dN/dr by trapezoidal node widths
+    and divide by the same volume. The sum of weight times species mass
+    gives mass per air volume. The grid and stored population are unchanged.
 
     Args:
         particle: Explicitly tagged particle data with SI storage.
