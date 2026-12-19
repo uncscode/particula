@@ -38,6 +38,7 @@ from typing_extensions import deprecated
 
 from particula._array_validation import validate_writable_arrays
 from particula.particles._population import radius_node_widths, slot_density
+from particula.util.validate_inputs import _reduce_mask
 
 
 def _replacement_volumes(
@@ -304,17 +305,17 @@ class ParticleData:
         ):
             raise ValueError("particle data arrays must have float64 schema")
         if (
-            not np.all(np.isfinite(self.masses))
-            or np.any(self.masses < 0)
-            or not np.all(np.isfinite(self.population))
-            or np.any(self.population < 0)
-            or not np.all(np.isfinite(self.charge))
-            or not np.all(np.isfinite(self.density))
-            or np.any(self.density <= 0)
-            or not np.all(np.isfinite(self.volume))
+            not _reduce_mask(np.isfinite(self.masses), np.all)
+            or _reduce_mask(self.masses < 0, np.any)
+            or not _reduce_mask(np.isfinite(self.population), np.all)
+            or _reduce_mask(self.population < 0, np.any)
+            or not _reduce_mask(np.isfinite(self.charge), np.all)
+            or not _reduce_mask(np.isfinite(self.density), np.all)
+            or _reduce_mask(self.density <= 0, np.any)
+            or not _reduce_mask(np.isfinite(self.volume), np.all)
         ):
             raise ValueError("particle data must have finite physical values")
-        if np.any(self.volume <= 0):
+        if _reduce_mask(self.volume <= 0, np.any):
             raise ValueError("represented air volume must be positive")
         if self.distribution_type == "continuous_pdf":
             grid = self.radius_grid
@@ -323,9 +324,9 @@ class ParticleData:
                 or grid.shape != (slots,)
                 or grid.dtype != np.float64
                 or slots < 2
-                or not np.all(np.isfinite(grid))
-                or np.any(grid <= 0)
-                or not np.all(np.diff(grid) > 0)
+                or not _reduce_mask(np.isfinite(grid), np.all)
+                or _reduce_mask(grid <= 0, np.any)
+                or not _reduce_mask(np.diff(grid) > 0, np.all)
             ):
                 raise ValueError(
                     "PDF radius grid must be positive and increasing"

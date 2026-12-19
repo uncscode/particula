@@ -530,3 +530,29 @@ def test_proposed_pdf_varying_species_mass_interval_products(
         rtol=1e-12,
         atol=1e-30,
     )
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (2, 3), (1, 0)])
+def test_recheck_mutated_particle_storage(shape):
+    """Recheck all slots and per-box volumes, including empty populations."""
+    data = ParticleData(
+        masses=np.ones((*shape, 1)),
+        population=np.ones(shape),
+        charge=np.zeros(shape),
+        density=np.ones(1),
+        volume=np.ones(shape[0]),
+        distribution_type="particle_resolved",
+    )
+    data.validate_representation()
+    if data.population.size:
+        data.population[-1, -1] = -1.0
+        with pytest.raises(ValueError, match="finite physical values"):
+            data.validate_representation()
+        data.population[-1, -1] = 1.0
+        data.charge[-1, -1] = np.nan
+        with pytest.raises(ValueError, match="finite physical values"):
+            data.validate_representation()
+        data.charge[-1, -1] = 0.0
+    data.volume[-1] = 0.0
+    with pytest.raises(ValueError, match="represented air volume"):
+        data.validate_representation()

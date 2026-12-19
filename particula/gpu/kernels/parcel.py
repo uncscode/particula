@@ -202,17 +202,17 @@ def run_warp_parcel(
     sensitivity = None
     dt = time[1]
     with tape if tape is not None else nullcontext():
+        previous, previous_radius = state[0], radius[0]
         for i in range(1, len(time)):
             if history:
                 dt = time[i] - time[i - 1]
-            previous = state[i - 1]
-            next_radius = radius[i]
+            next_state, next_radius = state[i], radius[i]
             wp.launch(
                 _grow,
                 len(dry),
                 inputs=[
                     previous,
-                    radius[i - 1],
+                    previous_radius,
                     dry_device,
                     initial.kappa,
                     dt,
@@ -241,9 +241,10 @@ def run_warp_parcel(
                     initial.dry_air_mass,
                     dt,
                 ],
-                outputs=[state[i]],
+                outputs=[next_state],
                 device=device,
             )
+            previous, previous_radius = next_state, next_radius
         if tape is not None:
             loss = wp.empty(1, requires_grad=True, **options)
             wp.launch(
