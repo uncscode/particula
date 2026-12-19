@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.853851823019795,
+  "package_source_sha256": "48af080eefda506cf1da10ff38dcb90cc8482bcc4b880975ea8872bacf91616f",
+  "scientific_source_sha256": "ebbb964fbce2d7b52bb72208f5d7cf9b01255f90a68810b65e2ca53ff35e5647",
+  "input_sha256": {
+    "docs/studies/tutorials/coagulation-populations/brownian_recipe.py": "064ba305673444a6bbe8e4df30096bdc5f4591485ada6ad1024b7621bf4fce2e"
+  },
+  "example": "colab-brownian",
+  "fingerprint": "4d03cc0be855ad7c5901bba91b3d1ffaa4984bd7b695d24d1bf01e4a6cc979ef",
+  "source": "docs/studies/tutorials/coagulation-populations/colab_brownian.py",
+  "revision": "a597c1ab038b7697f9466781c3faa5d56a68a75b",
+  "package_dirty": true,
+  "executed_at": "2026-12-19T19:12:17.852634+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1"
+  },
+  "outputs": [
+    [],
+    [],
+    [
+      {
+        "text": "Final number density = 9.9992831e+09 m\u207b\u00b3\nNumber lost per cm\u00b3 = 0.7169\n"
+      },
+      {
+        "image": "figure-3-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "51120cb8a74a673d82fdf2054f9be2e9ecd50385b8c63e678cae8dab4301a635",
+    "data.json": "852b68aab439d94978a622f435078769f19cf4fb5c411d2c4903a32405b7f5ba",
+    "figure-3-1.png": "b83f0f1cef4ed931727958fbc312b91720fc8c70c965fdd0f2cb05ad0138dfed"
+  },
+  "simulation_fingerprint": "74b359491baf170e10493247bdbb8704b3a9420e84bbfcb20e07f92fb3568f97"
+}

@@ -351,6 +351,8 @@ class ComputeClient:
                 and accepts only and optional expires_unix (UTC seconds).
                 Colab job operations accept selective (bool) and optional
                 keep_session. Validate and sessions contact the provider.
+                For a later account balance comparison, pass the original
+                profile, run_id and attempt to sessions after release.
                 Reconcile and release take run_id and attempt. Reconcile
                 accepts confirm_gone after manual assignment inspection.
                 Worker operations use a pinned profile. Submit enqueues

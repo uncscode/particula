@@ -5,10 +5,12 @@ import re
 import shutil
 import stat
 import time
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from particula.remote import _evidence, _plan, _results
+from particula.remote._colab_bootstrap import WHEEL_CHUNK_BYTES
 from particula.remote._colab_cli import Colab
 from particula.remote._colab_plan import BOOTSTRAP
 from particula.remote._records import (
@@ -75,7 +77,11 @@ def _probe(run: dict, reply: str) -> dict:
 
 
 def _bootstrap(
-    cli: Colab, status: dict, run: dict, action: str, *args: str
+    cli: Colab,
+    status: dict,
+    run: dict,
+    action: str,
+    *args: str,
 ) -> str:
     cli.inspect(status)
     require(
@@ -97,28 +103,99 @@ def _bootstrap(
         status["remote"],
         *args,
     )
-    if action != "install":
-        return cli.checked(*command, timeout=300)
     reply = cli.call(*command, timeout=300)
-    prefix = f"particula-setup-v1 {args[0]} ".encode()
-    if reply.returncode == 1:
-        for step in (
+    if reply.returncode == 255:
+        raise ComputeError("transport", "Colab SSH reply unavailable")
+    if action == "probe":
+        require(reply.returncode == 0, "Colab probe failed", "provider")
+        try:
+            return reply.stdout.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ComputeError(
+                "provider", "Invalid Colab probe reply"
+            ) from None
+    label = "setup" if action == "install" else action
+    failures = {
+        "create": ("create", "venv", "pip"),
+        "reuse": ("create", "environment"),
+        "install": (
             "request",
+            "chunks",
             "wheels",
-            "venv",
             "install",
             "pip_check",
             "extras",
-        ):
+            "environment",
+        ),
+    }[action]
+    prefix = f"particula-{label}-v1 {args[0]} ".encode()
+    if action == "install" and _retain_environment(run):
+        match = re.fullmatch(
+            re.escape(prefix) + rb"ready ([a-f0-9]{64})\n", reply.stdout
+        )
+        if reply.returncode == 0 and match:
+            status["installed_environment_sha256"] = match[1].decode("ascii")
+            return ""
+    if reply.returncode == 1:
+        for step in failures:
             if reply.stdout == prefix + step.encode() + b"\n":
                 status["setup_failure"] = step
                 break
     require(
-        reply.returncode == 0 and reply.stdout == prefix + b"ready\n",
-        "Colab setup was not confirmed",
+        reply.returncode == 0
+        and reply.stdout == prefix + b"ready\n"
+        and not (action == "install" and _retain_environment(run)),
+        f"Colab {label} was not confirmed",
         "provider",
     )
     return ""
+
+
+def _retain_environment(run: dict) -> bool:
+    """Only a retained or externally managed simulation can host follow-ups."""
+    return "parent" not in run and bool(
+        run.get("keep_session") or run.get("profile", {}).get("attach")
+    )
+
+
+def _environment_folder(run: dict, status: dict) -> str:
+    if "reuse_environment_sha256" not in run:
+        return status["remote"]
+    parent = run["parent"]
+    return f"/content/particula/{parent['run_id']}/attempts/{parent['attempt']}"
+
+
+def _upload_wheels(
+    attempt: Path,
+    wheels: Path,
+    lock: dict,
+    progress: Callable[..., None],
+    upload: Callable[[Path, str], None],
+) -> None:
+    """Send verified wheel snapshots only for a fresh installation."""
+    with TemporaryDirectory(dir=attempt) as folder:
+        scratch = Path(folder)
+        for index, (filename, expected) in enumerate(lock.items(), start=1):
+            progress("snapshot_wheel", index=index, bytes=expected["bytes"])
+            copy = scratch / filename
+            shutil.copyfile(regular(wheels / filename), copy)
+            require(
+                fingerprint(copy) == expected, "Wheel changed", "input_changed"
+            )
+            size = expected["bytes"]
+            if size <= WHEEL_CHUNK_BYTES:
+                progress("upload_wheel", index=index, bytes=size)
+                upload(copy, filename)
+                continue
+            with copy.open("rb") as stream:
+                for offset in range(0, size, WHEEL_CHUNK_BYTES):
+                    progress(
+                        "upload_chunk", index=index, bytes=size, offset=offset
+                    )
+                    chunk = scratch / f"{filename}.part{offset}"
+                    chunk.write_bytes(stream.read(WHEEL_CHUNK_BYTES))
+                    upload(chunk, chunk.name)
+                    chunk.unlink()
 
 
 def stage(
@@ -130,12 +207,36 @@ def stage(
     wheels: Path,
 ) -> str:
     """Probe first, then send only verified snapshots of declared bytes."""
+
+    def progress(step: str, **details: int) -> None:
+        # Only locally selected labels and counts. Never save CLI streams,
+        # paths or filenames, even on interruption.
+        status["staging"] = {"step": step, **details}
+        write(attempt / "status.json", status)
+
     profile = run["profile"]
+    progress("probe")
     status["observed"] = _probe(
         run, _bootstrap(cli, status, run, "probe", profile["device"])
     )
-    write(attempt / "status.json", status)
-    _bootstrap(cli, status, run, "create")
+    reuse = run.get("reuse_environment_sha256")
+    if reuse:
+        progress("reuse")
+        _bootstrap(
+            cli,
+            status,
+            run,
+            "reuse",
+            run["request_sha256"],
+            _environment_folder(run, status),
+            reuse,
+        )
+    else:
+        progress("create")
+        _bootstrap(
+            cli, status, run, "create", run["request_sha256"], str(cli.until)
+        )
+    progress("snapshot")
     job = run["job"]
     work = directory(attempt / "work")
     specs = _plan.bundle(job, files, attempt.parents[2])
@@ -151,6 +252,8 @@ def stage(
         "device": profile["device"],
         **({"parent": run["parent"]} if "parent" in run else {}),
     }
+    if _retain_environment(run):
+        request["retain_environment"] = True
     write(attempt / "request.json", request)
     request_hash = fingerprint(attempt / "request.json")["sha256"]
 
@@ -165,18 +268,17 @@ def stage(
             timeout=300,
         )
 
+    progress("upload_request")
     upload(attempt / "request.json", "request.json")
-    with TemporaryDirectory(dir=attempt) as scratch:
-        for filename, expected in profile["wheels"].items():
-            copy = Path(scratch) / filename
-            shutil.copyfile(regular(wheels / filename), copy)
-            require(
-                fingerprint(copy) == expected, "Wheel changed", "input_changed"
-            )
-            upload(copy, filename)
-    for spec in specs:
+    if not reuse:
+        _upload_wheels(attempt, wheels, profile["wheels"], progress, upload)
+    for index, spec in enumerate(specs, start=1):
+        progress("upload_input", index=index, bytes=spec["bytes"])
         upload(work / spec["file"], "work/" + spec["file"])
-    _bootstrap(cli, status, run, "install", request_hash, str(cli.until))
+    if not reuse:
+        progress("setup")
+        _bootstrap(cli, status, run, "install", request_hash, str(cli.until))
+    status.pop("staging")
     return request_hash
 
 
@@ -200,7 +302,7 @@ def launch(
         "-s",
         status["name"],
         "--",
-        folder + "/env/bin/python",
+        _environment_folder(run, status) + "/env/bin/python",
         "-I",
         "-B",
         "-m",

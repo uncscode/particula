@@ -29,11 +29,13 @@ Stop before authentication or submission.”
 
 Before approving a run, agree on a private handoff file and persistent run
 store. In a new session ask “Use the handoff to look up brownian-001.
-Verify the original attempt and report pending cleanup. Do not resubmit.”
-Use [child analyses and selective retrieval](../getting-started/compute-results.md)
+Verify the original attempt and report any active sessions. Do not resubmit.”
+Use [follow-up calculations and selective retrieval](../getting-started/compute-results.md)
 to compare two groupings without repeating the simulation. Personal SSH
 and [Colab](../getting-started/colab-compute.md) are experimental.
-Remote access, transfers and spending require separate authorization.
+Default to one session for a series of cases. Confirm the target supports
+the requested concurrency before planning additional sessions. One approval
+can cover remote access, transfers and spending within its stated limits.
 
 For a [personal worker](../getting-started/worker-compute.md), try “Recover
 my approved matrix and report successful, failed and outstanding cases.

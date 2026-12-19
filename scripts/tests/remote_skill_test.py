@@ -45,7 +45,11 @@ def example(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
         (args,) = [
             argv
             for argv in commands
-            if argv[1] == operation and (match is None or match in argv)
+            if argv[1] == operation
+            and (match is None or match in argv)
+            and (
+                operation != "sessions" or ("$RUN" in argv) == ("RUN" in fields)
+            )
         ]
         env = {**values, **{"$" + k: str(v) for k, v in fields.items()}}
         argv = [
@@ -209,6 +213,9 @@ def test_failed_stop(example, provider, monkeypatch):  # noqa: F811
     assert _events(provider, "stop") == ["stop -s original"]
     monkeypatch.delenv("SCENARIO")
     assert example("release", **ids)["cleanup"] == "released"
+    later = example("sessions", **args, **ids)
+    assert not later["sessions"]
+    assert later["usage_window"]["scope"] == "account"
     assert len(_events(provider, "new")) == 1
 
 
@@ -551,3 +558,95 @@ def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
     assert evidence["valid_total_scans"] == 2
     assert evidence["mean_total_m3"] == 3e6
     assert evidence["mean_bin_integral_m3"] == pytest.approx(2602059.9913279624)
+
+
+@pytest.mark.remote_integration
+@pytest.mark.skipif(os.name != "posix", reason="POSIX provider double")
+def test_colab_tutorial(tmp_path, provider, monkeypatch):  # noqa: F811
+    """Replay the published case, plan and export with no Google access."""
+    import runpy
+
+    from particula.remote import ComputeClient
+
+    source = (
+        PLUGIN.parents[1] / "docs/studies/tutorials/coagulation-populations"
+    )
+    monkeypatch.syspath_prepend(str(source))
+    monkeypatch.chdir(tmp_path)
+    tutorial = runpy.run_path(str(source / "colab_brownian.py"))
+    case = Path("case")
+    local = tutorial["prepare"](case)
+    assert local["number_m3"][-1] == pytest.approx(9.9992831e9, rel=1e-8)
+    compute = ComputeClient(tmp_path / "store")
+    args = dict(job=case / "job.json", profile=provider, target="colab")
+    plan = compute.request("plan", **args)["result"]
+    assert (
+        plan["backend"] == "cpu_native"
+        and not (provider.parent / "events").exists()
+    )
+    result = compute.request("submit", plan_sha256=plan["plan_sha256"], **args)
+    assert result["ok"]
+    ref = result["result"]
+    assert ref["cleanup"] == "released" and ref["retention"] == "verified_local"
+    run, attempt = ref["run_id"], ref["attempt"]
+    outputs = compute.request(
+        "outputs", target="colab", run_id=run, attempt=attempt
+    )
+    assert outputs["ok"]
+    assert [f["path"] for f in outputs["result"]["files"]] == [
+        "history.analysis",
+        "summary.json",
+    ]
+    folder = compute.root / "colab" / run / "attempts" / attempt / "work"
+    tutorial["compare"](folder)
+
+
+@pytest.mark.remote_integration
+@pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
+def test_single_session_series(client, script, provider):  # noqa: F811
+    """The skill's two physical cases share one submission and installation."""
+    guide = (PLUGIN / "references/personal-compute.md").read_text()
+    source = (
+        guide.split("### Two Brownian cases", 1)[1]
+        .split("```python\n", 1)[1]
+        .split("```", 1)[0]
+    )
+    files = script.parent / "files"
+    entry = files / "scale.py"
+    entry.write_text(source)
+    tutorial = (files / "value.txt").rename(files / "tutorial.txt")
+    tutorial.write_bytes(
+        (
+            PLUGIN.parents[1]
+            / "docs/studies/tutorials/coagulation-populations/brownian_recipe.py"
+        ).read_bytes()
+    )
+    _edit(
+        script,
+        entry_point=spec(entry, "python"),
+        arguments=[],
+        inputs={"tutorial": spec(tutorial, "text")},
+        outputs=["series.json"],
+    )
+    args = dict(target="colab", profile=provider, job=script)
+    plan = client.request("plan", **args)["result"]
+    reply = client.request(
+        "submit", **args, plan_sha256=plan["plan_sha256"], trust_script=True
+    )
+    assert reply["ok"], reply
+    run = reply["result"]
+    assert run["cleanup"] == "released" and run["retention"] == "verified_local"
+    assert len(_events(provider, "new")) == len(_events(provider, "stop")) == 1
+    folder = (
+        client.root
+        / "colab"
+        / run["run_id"]
+        / "attempts"
+        / run["attempt"]
+        / "work"
+    )
+    series = json.loads((folder / "series.json").read_bytes())
+    assert set(series) == {"0.25", "0.5"}
+    assert series["0.25"] == series["0.5"]
+    assert series["0.25"]["time"] == list(range(11))
+    assert series["0.25"]["number"][-1] == pytest.approx(9.9992831e9, rel=1e-8)

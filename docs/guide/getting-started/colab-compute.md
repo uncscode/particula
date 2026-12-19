@@ -1,14 +1,22 @@
 # Plan and recover a personal Colab run
 
-This target is experimental (`qualified: false`). A short hosted L4 check
-verified a synchronized CUDA calculation on `cuda:0` with CPython 3.13.18.
-A separate hosted CPU check acknowledged all eight uploads but failed during
-setup before the Brownian worker launched. The failing setup step is unknown.
-Both owned assignments were confirmed absent afterward. The full prepared
-CUDA tutorial and CPU recipe have passed locally. Hosted Particula execution,
-verified downloads and disconnect recovery remain unqualified.
+This target is experimental (`qualified: false`). A
+[prepared CUDA pilot](#compute-pilot-with-immediate-export-and-release)
+completed on a hosted NVIDIA L4 with CPython 3.13.18. Compute installed
+16 locked wheels, ran the tutorial on `cuda:0`, verified the exported
+snapshot and confirmed release of the owned runtime. All final arrays
+matched a local RTX 5060 replay with the same wheels and CPython 3.13.12.
+This comparison covers one workload. Other devices and workloads can
+produce different results.
 
-Start with [Local Compute](local-compute.md) and a trusted POSIX workstation.
+The Brownian CPU example passed locally and with a simulated provider.
+An earlier hosted CPU attempt stopped during setup before the worker
+launched. Hosted CPU execution, retained sessions and disconnect recovery
+remain unverified by this pilot.
+
+Start with the [downloadable Colab example](../../studies/tutorials/coagulation-populations/colab_brownian.py)
+on a trusted POSIX workstation. It runs a ten-second Brownian simulation
+locally and checks the returned densities after an optional hosted run.
 Run these discovery commands without installing Colab or signing in.
 
 ```sh
@@ -20,14 +28,32 @@ The Python equivalent is `ComputeClient().request("capabilities", target="colab"
 Both interfaces return the same version 1 envelope. See
 `particula/remote/tests/fixtures/v1/colab.json` for saved discovery and error
 responses. Submission includes staging and immediate transfer by default.
-For retained sessions see [child analyses and selective retrieval](compute-results.md#use-a-retained-colab-session).
+For retained sessions see [follow-up calculations and selective retrieval](compute-results.md#use-a-retained-colab-session).
 Standalone upload, logs, queues, cancellation, retry and detached execution
 remain unavailable.
 
+## Choose one session for a series
+
+Start with one session. For a known series or matrix, put the cases in
+one reviewed Python script, initialize each case separately and declare
+the outputs needed for verification. This shares one installation,
+submission, time limit and receipt. Obtain explicit script approval.
+Distinct `submit` calls do not automatically share a session.
+
+For calculations on saved results, [retain the original session](compute-results.md#use-a-retained-colab-session)
+and check the follow-up plan for environment reuse. Download and verify
+the files you need before ending the session. No package uninstall is needed.
+Parallel sessions require explicit permission and provider support. The
+current Colab adapter requires one exclusive assignment.
+
 ## Decide what may leave the workstation
 
-Get explicit approval before **any** authentication, usage query, allocation or
-transfer. Record the account, permitted OAuth scopes, paid entitlement, positive
+Get explicit approval for the plan before **any** remote access. Include
+authentication, usage checks, allocation, transfers, execution, recovery,
+export and cleanup. One approval covers all calls and attempts within its
+scope. Honor any narrower limits, including a single attempt.
+
+Record the account, permitted OAuth scopes, paid entitlement, positive
 Colab compute units, maximum units per hour, total units, start window,
 duration, absolute deadline, time for export and teardown, and who will
 monitor cleanup. Google Cloud credits do not establish a Colab balance.
@@ -46,7 +72,8 @@ access. Keep secrets, URLs, private inputs and Drive mounts out of the pilot.
 
 ## Prepare an offline plan
 
-Choose a CPU [Brownian recipe](simulation-recipes.md) first. Prepare
+Choose a CPU [Brownian recipe](simulation-recipes.md) first. Keep the case
+from the downloadable example if you already prepared it. Otherwise prepare
 `case/job.json` and `case/files/` with the first two code blocks of
 [Local Compute](local-compute.md#prepare-two-declared-files). Its discrete
 representation requires CPU. A request for L4 is rejected before allocation.
@@ -54,11 +81,15 @@ representation requires CPU. A request for L4 is rejected before allocation.
 Build a Particula wheel from the selected revision. Resolve and review the
 **complete** binary dependency set on a matching Linux x86-64 CPython 3.12+
 environment. For example, from a clean checkout with a single candidate wheel,
-use the following commands for CPU. Use an empty wheel directory for each
-profile. Prepare the CUDA wheelhouse separately in the manual pilot below.
+use the following commands for CPU. Run them from the private case's
+parent directory. Set CHECKOUT to the absolute path of the matching clean
+Particula checkout. Install the Python `build` frontend locally first.
+Use an empty wheel directory for each profile. Prepare the CUDA wheelhouse
+separately in the manual pilot below. Building or downloading dependencies
+can require network access. The plan itself uses only local files.
 
 ```sh
-python -m build --wheel
+python -m build --wheel --outdir "$PWD/dist" "${CHECKOUT:?}"
 wheel=$(realpath dist/particula-*.whl)
 python -m pip download --only-binary=:all: --dest pilot/wheels "$wheel"
 ```
@@ -121,13 +152,18 @@ Check the job and wheel bytes, limits, profile, export location and cleanup
 terms. The science digest identifies the resolved simulation. The request
 digest includes resource and output choices. The plan additionally binds the
 account, workstation, device, environment, transfer and spending terms.
-Changing a term requires fresh approval. The example profile cannot pass live
-validation.
+Check each attempt against the original approval. Track cumulative time
+and units, including failed setup and possible pending charges. Reserve
+enough for the entire next attempt through cleanup. Stop if the remaining
+budget or scope is uncertain. Seek fresh approval only for work outside
+the agreed terms. The example profile cannot pass live validation.
 
 ## Run only after authorization
 
 Use the official [google-colab-cli 0.8.1](https://pypi.org/project/google-colab-cli/0.8.1/)
-in a separate environment on PATH. Inspect `colab version` and
+in a separate environment on PATH. For example, if you use uv and
+approve the installation, run `uv tool install google-colab-cli==0.8.1`.
+Check that OpenSSH is available. Inspect `colab version` and
 `colab help ssh` first. The pinned [session commands](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/session.py),
 [command-mode SSH](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/ssh.py),
 [file commands](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/files.py)
@@ -143,9 +179,10 @@ If the default SSH keys are unavailable, set
 local identity. Compute passes this path to the CLI's `ssh --identity`.
 Keep key files outside every bundle and remove temporary keys after use.
 
-After approval, use `colab whoami`, `colab usage` and `colab sessions`
-privately. Check the identity, available units, price and absence of other
-assignments. The hidden `whoami` diagnostic may omit email. Stop if this
+After approval, run `colab whoami` privately with the CLI's default OAuth
+flow. Complete any consent step yourself. Stop on unexpected scopes.
+Then use `colab usage` and `colab sessions` privately. Check the identity,
+available units, price and absence of other assignments. The hidden `whoami` diagnostic may omit email. Stop if this
 happens. No automated entitlement or pre-allocation price quote is available.
 The adapter requires an explicit entitlement attestation, sufficient balance,
 zero idle rate and a positive active account rate within the approved ceiling.
@@ -166,8 +203,20 @@ Compute saves intent before `colab new`, then binds the unique name to the
 endpoint from a fresh listing after a successful creation reply. It checks
 the reported hardware, Python patch version, ABI, available processors,
 memory and free space on the filesystem that will hold the attempt. CPU
-and memory are admission checks. The isolated environment verifies wheel
-hashes, installs only named wheels with
+and memory are admission checks.
+
+Before sending the case or wheels, Compute creates a private Python
+environment inside the attempt directory and runs an empty-environment
+dependency check. A disposable VM can still have preinstalled packages
+that hide an incomplete wheel lock. The worker and its child use isolated
+Python so they see the same approved packages. When the VM supplies pip,
+Compute creates the environment with `venv --without-pip` and uses
+[pip’s --python option](https://pip.pypa.io/en/stable/topics/python-option/)
+to target it. This avoids the bundled `ensurepip` step. On a bare Python
+with no pip module, `venv` must supply its own pip. Compute never installs
+the job into the VM's global Python.
+
+After transfer the bootstrap verifies wheel hashes, installs only named wheels with
 `--no-index --no-deps`, and runs `pip check`. L4 additionally requires both
 stable wheels for Warp (`warp-lang>=1.11`) and Matplotlib
 (`matplotlib>=3.8`). Planning checks these pins offline. Setup checks the
@@ -185,15 +234,57 @@ against the manifest, receipt and recipe metadata. For the simulated
 
 ### Diagnose a setup failure
 
-Check cleanup first. If setup returned a recognized failure for this exact
-request, the attempt records `setup_failure`. For `request` or `wheels`,
-check the approved bytes and digests. For `venv`, check whether the pinned
-interpreter can create an isolated environment with pip. For `install`,
+Check cleanup first. A successful probe confirms hardware and interpreter
+details. Only a successful setup reply permits a worker launch. While
+`phase` is `staging`, inspect `staging.step` in the private status or lookup
+result. This records the operation being attempted, including its account
+check. An interrupted operation may already have reached the VM.
+
+| Step | What to check |
+| --- | --- |
+| `probe`, `create` | Check the authorized SSH identity, requested device, Python patch and free space. |
+| `reuse` | A follow-up calculation needs the original installation. For `setup_failure: environment`, check for missing or changed files. |
+| `snapshot`, `snapshot_wheel` | Compare the approved local bytes and check scratch space. |
+| `upload_request`, `upload_wheel`, `upload_chunk`, `upload_input` | Verify the original assignment and transfer window. The one-based index, full file size in bytes and zero-based chunk offset, when present, locate the transfer without exposing names or CLI logs. |
+| `setup` | Check for a request-bound `setup_failure` as described below. |
+
+The [pinned CLI uploader](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/contents.py)
+encodes a file as a single base64 JSON request. Compute sends wheels over
+8 MiB in pieces up to 8 MiB each, checks the session and budget before
+each transfer, then rejoins the pieces in the setup command. It checks
+each piece’s length and the complete wheel’s size and SHA-256 on the VM.
+The threshold limits individual requests. It does not establish a Google
+upload limit. Budget time for multiple checks and transfers. The planned
+`staged_bytes` excludes encoding, bootstrap and control traffic.
+
+When the VM returns a recognized failure for this exact request, the
+attempt records `setup_failure`. For `request` or `wheels`, check the
+approved bytes and digests. For `chunks`, check available disk space,
+file presence and piece lengths. For `create`, check the attempt path.
+For `venv`, check whether the pinned Python can create an environment.
+For `pip`, verify installer availability and support for targeting that
+environment. These checks run before wheel upload. For `install`,
 `pip_check` or `extras`, reproduce the offline installation on the target
 ABI and check wheel compatibility, dependency completeness and optional
-imports. Raw subprocess output stays out of the response. A generic
-`provider` or `transport` error without a stage leaves the cause unknown.
-Do not retry automatically.
+imports.
+
+An SSH exit of 255 during the probe, environment creation or setup yields
+`transport`. Compute cannot confirm that command’s outcome. A missing
+`setup_failure` leaves the underlying cause unknown. Raw subprocess
+output stays private. If connections repeatedly end after the same short
+interval, inspect the effective OpenSSH options for the pinned CLI’s
+`colab-runtime` host locally.
+
+```sh
+ssh -G root@colab-runtime | grep '^connecttimeout '
+```
+
+A short connection timeout can expire before Compute’s command deadline.
+If appropriate, allow more connection time for that host only. Keep the
+overall budget, attempt deadline and export and cleanup reserves unchanged.
+Never repeat a worker launch after a lost reply.
+
+Resolve the outcome, usage and cleanup before planning another attempt.
 
 ## Recover or release
 
@@ -277,8 +368,8 @@ particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
   arrived. The CLI cannot act while the workstation is offline. Reconciliation
   discovers the original assignment first and can recover a completed
   export before the cleanup reserve. It never launches a replacement.
-  A repeated submission reads the reservation. Use a new ID and approval
-  only after resolving outstanding costs and deciding to repeat the work.
+  A repeated submission reads the reservation. For an in-scope repeat,
+  resolve outstanding costs and cleanup, then use a new ID and plan.
 - If allocation lost its reply, inspect the original account's sessions and
   provider activity. Never infer ownership from a name or stop all sessions.
   Independently verify the endpoint with the operator or provider before
@@ -327,6 +418,35 @@ original endpoint is absent and the active count and rate agree with the
 listing. Until then, assume charges may continue. Remove the temporary
 cache. For a Compute attempt, run its recorded reconciliation command too.
 
+### Check the account after release
+
+Keep the original profile and store. After confirmed release, use the
+approved usage check. Set PROFILE to that profile's path and ROOT
+to the same absolute store. Compare the reading with the saved attempt.
+
+```sh
+particula-compute sessions --target colab --profile "$PROFILE" --root "$ROOT" \
+  --run-id "$RUN" --attempt "$ATTEMPT"
+```
+
+Confirm the original endpoint is absent. For an exclusive account expect
+an empty listing, `usage.active_assignments` of zero and a zero hourly rate.
+Escalate discrepancies. A false `possible_charges` means Compute confirmed
+release. Earlier consumption may still post.
+
+The [CLI display](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/consumption.py)
+rounds account balance (Colab compute units) and usage rate (units per hour)
+to two decimals. Times are workstation UTC epoch seconds when readings
+arrived. The saved `account_usage_delta` subtracts the release reading
+from the pre-reservation balance. A later `sessions` comparison uses the
+same starting point and returns a new `usage_window.balance_decrease`
+without changing the release record. Keep both windows privately.
+A zero difference can precede a later debit. A negative value means the
+displayed balance rose. Neither observation establishes a final job cost.
+Other consumption or balance adjustments can affect either window.
+Do not add overlapping windows or infer settlement from an idle account.
+Offline lookup and status never refresh account data.
+
 ### Inspect private diagnostics
 
 After a completed study, including a failed one, `diagnostics: saved` means
@@ -342,7 +462,7 @@ diagnostics unavailable. Verify the study products separately.
 
 Qualify this separately from the CPU run. Use an approved L4 profile with
 the GPU and plot wheels, a new duration and budget, and sufficient time for
-compilation and two analyses. From the same checkout as the wheel, prepare
+compilation and any planned analyses. From the same checkout as the wheel, prepare
 a separate reviewed lock.
 
 ```sh
@@ -384,10 +504,41 @@ job = {
 Path("cuda/job.json").write_text(json.dumps(job))
 ```
 
+### Compute pilot with immediate export and release
+
+For a single calculation, use a fresh submission ID and the approved L4
+profile. Review the wrapper and tutorial before granting script trust.
+Allow time for repeated uploads and checks. The sample job reserves 600
+seconds for the worker alone. Add time for setup, export and shutdown
+when choosing the duration. Rebuild the plan after any change.
+
+For context, one successful pilot used a 240-second worker limit in a
+20-minute reservation. The worker took about 63 seconds. The interval
+from the initial usage check through confirmed release was about 9½
+minutes. Allow for variation in transfer speed and compilation time.
+The workstation used a 45-second SSH connection timeout for Colab.
+
+```sh
+particula-compute plan cuda/job.json --target colab --root "$ROOT" --profile l4/profile.json
+particula-compute validate cuda/job.json --target colab --root "$ROOT" --profile l4/profile.json
+particula-compute submit cuda/job.json --target colab --root "$ROOT" --profile l4/profile.json \
+  --trust-script --plan-sha256 "${APPROVED_PLAN:?}"
+```
+
+Follow [recovery and release](#recover-or-release) using that same root.
+Confirm `succeeded`, `verified_local`, `released` and a verified
+`final.json` in `outputs`. Check the wrapper and tutorial hashes against
+the reviewed files. Look for `cuda:0`, an L4, eight boxes of 1,024
+particle slots, and a final time of 0.003 s. The tutorial checks water
+after dilution, timestep refinement, unchanged input, condensation and
+exact continuation on the same device. Check the account after release.
+Stop here for the single calculation. The alternatives below require
+separate coverage in the approved plan.
+
 ### Direct CLI pilot (C0, unqualified)
 
-This is a separate, manually supervised attempt. Choose either this pilot
-or the Compute replay below for each approval. Never run one as an automatic
+This is a separate, manually supervised attempt. Specify which attempts
+the plan covers. Never run one as an automatic
 retry of the other. Use the [authorization checks](#run-only-after-authorization)
 and the same approved L4 lock, unchanged tutorial and wrapper above. Keep
 the profile and private records local. Stage only the declared files in a fresh
@@ -448,9 +599,9 @@ colab ssh -s "$S" -- ls -A "$D/wheels"
 colab ssh -s "$S" -- timeout -k 5 "${SETUP_S:?}" sh -ec '
   cd "$1"
   sha256sum --strict -c SHA256SUMS
-  python3 -I -m venv env
-  env/bin/python -I -m pip --isolated install --no-index --no-deps --only-binary=:all: wheels/*.whl
-  env/bin/python -I -m pip --isolated check
+  python3 -I -m venv --without-pip env
+  python3 -I -m pip --python env/bin/python --isolated --require-virtualenv install --no-index --no-deps --only-binary=:all: wheels/*.whl
+  python3 -I -m pip --python env/bin/python --isolated --require-virtualenv check
   env/bin/python -I -c "import matplotlib,warp,particula,numpy,scipy; print(matplotlib.__version__,warp.__version__,particula.__version__,numpy.__version__,scipy.__version__)"
 ' sh "$D"
 ```
@@ -479,13 +630,13 @@ verified absence and a final usage reading even if export fails.
 
 ### Independent Compute replay (C2, unqualified)
 
-After verified cleanup, a separately approved replay uses fresh time and
-budget terms, a new submission ID and a new session. Compare the same
+After verified cleanup, an approved replay uses a new submission ID and
+session within the remaining time and budget. Compare the same
 reviewed inputs, tutorial checks and eight-box results with the direct
 attempt. The CPU Brownian recipe remains a separate workload.
 
-Authorize the script and interactive retention separately. Plan and validate
-before submitting. The `--keep-session` choice is part of the approval.
+Include explicit script trust and the `--keep-session` choice in the
+approval. Plan and validate before submitting.
 
 ```sh
 particula-compute plan cuda/job.json --target colab --profile l4/profile.json --keep-session

@@ -723,3 +723,61 @@ def test_pending_archive_recheck(client, script, monkeypatch):
     archive.write_bytes(b"[1]")
     assert fresh.request("fetch", **args)["ok"]
     assert dest.read_bytes() == b"[1]"
+
+
+@pytest.mark.remote_integration
+@pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
+def test_colab_followups_share_environment(client, script, provider):  # noqa: F811
+    """Two calculations use one install and separate, independently verified files."""
+    _simulation(script)
+    parent = _job(client, script, "colab", provider, keep_session=True)
+    pin = parent["installed_environment_sha256"]
+    uploads = len(_events(provider, "upload"))
+    paths = []
+    for bins, expected in [(2, [2, 2]), (4, [1, 1, 0, 2])]:
+        job = _analysis(script, bins)
+        args = dict(target="colab", profile=provider, job=job, **_ids(parent))
+        plan = client.request("plan", **args)["result"]
+        assert plan["reuse_environment_sha256"] == pin
+        assert (
+            plan["staged_bytes"]
+            == (job.parent / "files/analysis.py").stat().st_size
+        )
+        result = _job(client, job, "colab", provider, parent)
+        assert result["state"] == "succeeded"
+        assert result["deadline"] == parent["deadline"]
+        assert client.request(
+            "fetch", target="colab", **_ids(result), only=["bins.json"]
+        )["ok"]
+        path = (
+            client.root
+            / "colab"
+            / result["run_id"]
+            / "copies"
+            / result["attempt"]
+            / "bins.json"
+        )
+        assert json.loads(path.read_bytes()) == expected
+        paths.append(path)
+        # Only the request and calculation script cross the simulated link.
+        uploads += 2
+        assert len(_events(provider, "upload")) == uploads
+    assert paths[0] != paths[1]
+    assert len(_events(provider, "new")) == 1
+    assert not _events(provider, "stop")
+
+    folder = provider.parent / Path(parent["remote"]).relative_to("/content")
+    (folder / "env" / "unexpected.py").write_bytes(b"changed")
+    job = _analysis(script, 8)
+    args = dict(target="colab", profile=provider, job=job, **_ids(parent))
+    plan = client.request("plan", **args)["result"]
+    reply = client.request(
+        "analyze", **args, plan_sha256=plan["plan_sha256"], trust_script=True
+    )
+    assert not reply["ok"]
+    assert reply["result"]["setup_failure"] == "environment"
+    assert reply["result"]["staging"]["step"] == "reuse"
+    assert len(_events(provider, "upload")) == uploads
+    assert not _events(provider, "stop")
+    assert client.request("release", target="colab", **_ids(parent))["ok"]
+    assert len(_events(provider, "stop")) == 1

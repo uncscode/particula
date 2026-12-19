@@ -731,9 +731,24 @@ def test_bootstrap_no_direct_dependency(tmp_path, wheel, case, label):
     from particula.remote._colab_plan import BOOTSTRAP
     from particula.remote._records import fingerprint, write
 
+    folder = tmp_path / "attempt"
+    create = subprocess.run(  # noqa: S603
+        [
+            sys.executable,
+            "-I",
+            str(BOOTSTRAP),
+            "create",
+            str(folder),
+            "a" * 64,
+            str(time.time() + 90),
+        ],
+        capture_output=True,
+        check=True,
+    )
+    assert create.stdout == f"particula-create-v1 {'a' * 64} ready\n".encode()
     other = wheel("unlisted")
     locked = wheel("locked", f"Requires-Dist: unlisted @ {other.as_uri()}")
-    request = tmp_path / "request.json"
+    request = folder / "request.json"
     wheels = [locked] if case == "omitted" else [locked, other]
     device = "CPU" if case in ("complete", "omitted") else "L4"
     if device == "L4":
@@ -745,10 +760,26 @@ def test_bootstrap_no_direct_dependency(tmp_path, wheel, case, label):
             ),
             wheel("matplotlib", version="3.8.0"),
         ]
+    if case == "complete":
+        with zipfile.ZipFile(locked, "a") as archive:
+            archive.writestr("padding.bin", bytes(8 * 1024**2))
+    wheels = [p.rename(folder / p.name) for p in wheels]
     write(
         request,
-        {"device": device, "wheels": {p.name: fingerprint(p) for p in wheels}},
+        {
+            "device": device,
+            "wheels": {p.name: fingerprint(p) for p in wheels},
+            "retain_environment": case == "complete",
+        },
     )
+    if case == "complete":
+        wheel_path = folder / locked.name
+        data = wheel_path.read_bytes()
+        wheel_path.unlink()
+        for offset in (0, 8388608):
+            (folder / f"{locked.name}.part{offset}").write_bytes(
+                data[offset : offset + 8388608]
+            )
     result = subprocess.run(  # noqa: S603
         [
             sys.executable,
@@ -756,18 +787,43 @@ def test_bootstrap_no_direct_dependency(tmp_path, wheel, case, label):
             "-c",
             BOOTSTRAP.read_text(),
             "install",
-            str(tmp_path),
+            str(folder),
             fingerprint(request)["sha256"],
             str(time.time() + 90),
         ],
         capture_output=True,
         check=False,
     )
-    expected = f"particula-setup-v1 {fingerprint(request)['sha256']} {label}\n"
+    if case == "complete":
+        from particula.remote._colab_bootstrap import _environment_digest
+
+        pin = _environment_digest(folder / "env")
+        followup = tmp_path / "followup"
+        output = subprocess.check_output(  # noqa: S603
+            [
+                sys.executable,
+                "-I",
+                str(BOOTSTRAP),
+                "reuse",
+                str(followup),
+                "b" * 64,
+                str(folder),
+                pin,
+            ]
+        )
+        assert output == f"particula-reuse-v1 {'b' * 64} ready\n".encode()
+        assert (followup / "work").is_dir() and not (followup / "env").exists()
+        assert _environment_digest(folder / "env") == pin
+        assert result.stdout.endswith(f" ready {pin}\n".encode())
+    suffix = f" {pin}" if case == "complete" else ""
+    expected = (
+        f"particula-setup-v1 {fingerprint(request)['sha256']} {label}{suffix}\n"
+    )
     assert result.stdout == expected.encode() and not result.stderr
     assert (result.returncode == 0) == (label == "ready")
-    assert list((tmp_path / "env").rglob("locked.py"))
-    assert bool(list((tmp_path / "env").rglob("unlisted.py"))) == (
+    assert not list(folder.glob("*.part*"))
+    assert list((folder / "env").rglob("locked.py"))
+    assert bool(list((folder / "env").rglob("unlisted.py"))) == (
         case != "omitted"
     )
 
@@ -966,7 +1022,8 @@ def test_setup_failure(client, script, provider, monkeypatch, mode):
     reply = _submit(client, script, provider)
     assert reply["error"]["code"] == "provider"
     result = reply["result"]
-    expected = "venv" if mode == "setup_failure" else None
+    assert result["staging"] == {"step": "setup"}
+    expected = "install" if mode == "setup_failure" else None
     assert result.get("setup_failure") == expected
     assert result["state"] == "failed" and result["cleanup"] == "released"
     restored = _call(ComputeClient(client.root), "status", **_ids(result))
@@ -1053,7 +1110,7 @@ def test_export_before_finish(client, script, provider, monkeypatch, scenario):
 
 
 @pytest.mark.parametrize(
-    "failure", ["request", "wheels", "venv", "install", "pip_check", "extras"]
+    "failure", ["request", "wheels", "install", "pip_check", "extras"]
 )
 def test_setup_stage(tmp_path, monkeypatch, capsys, failure):
     """A setup failure reports only its fixed stage and approved digest."""
@@ -1069,7 +1126,7 @@ def test_setup_stage(tmp_path, monkeypatch, capsys, failure):
         request.write_text("changed")
     if failure == "wheels":
         wheel.write_text("changed")
-    stages = iter(["venv", "install", "pip_check", "extras"])
+    stages = iter(["install", "pip_check", "extras"])
 
     def run(command, **kwargs):
         assert kwargs["stdout"] == kwargs["stderr"] == subprocess.DEVNULL
@@ -1125,7 +1182,7 @@ def test_unconfirmed_setup(monkeypatch, code, marker):
     status = {"name": "original", "remote": "/content/study"}
     with pytest.raises(ComputeError) as error:
         _bootstrap(cli, status, run, "install", digest, "60")
-    assert error.value.code == "provider"
+    assert error.value.code == ("transport" if code == 255 else "provider")
     assert (
         "unprintable" not in str(error.value) and "setup_failure" not in status
     )
@@ -2523,3 +2580,181 @@ def test_existing_diagnostics_with_invalid_work(
     assert len(_events(provider, "download")) == (
         0 if location == "work" else 2
     )
+
+
+@pytest.mark.parametrize(
+    "mode", ["ok", "lost_setup", "corrupt_chunk", "chunk_failure"]
+)
+def test_large_wheel_transfer(client, script, provider, monkeypatch, mode):
+    """A rejected single PUT must never be needed for a large binary wheel."""
+    from particula.remote._records import fingerprint
+
+    wheel = next((provider.parent / "wheels").glob("numpy-*.whl"))
+    wheel.write_bytes(bytes(range(256)) * 32768 + b"\xff")
+    lock = json.loads(provider.read_bytes())["wheels"]
+    lock[wheel.name] = fingerprint(wheel)
+    _edit(provider, wheels=lock)
+    monkeypatch.setenv("SCENARIO", mode)
+    reply = _submit(client, script, provider)
+    result = reply["result"]
+    assert result["cleanup"] == "released"
+    assert _events(provider, "stop") == ["stop -s original"]
+    if mode == "ok":
+        assert reply["ok"] and result["retention"] == "verified_local"
+        remote = provider.parent / Path(result["remote"]).relative_to(
+            "/content"
+        )
+        parts = [remote / f"{wheel.name}.part{n}" for n in (0, 8388608)]
+        assert b"".join(p.read_bytes() for p in parts) == wheel.read_bytes()
+        assert "staging" not in result
+        # Probe, isolated environment, setup and worker. No extra SSH per wheel.
+        assert len(_events(provider, "ssh")) == 4
+    else:
+        expected = "transport" if mode == "lost_setup" else "provider"
+        assert reply["error"]["code"] == expected
+        assert result["phase"] == "staging" and result["state"] == "failed"
+        if mode == "chunk_failure":
+            assert result["staging"] == {
+                "step": "upload_chunk",
+                "offset": 8388608,
+                "index": list(lock).index(wheel.name) + 1,
+                "bytes": wheel.stat().st_size,
+            }
+        else:
+            assert result["staging"] == {"step": "setup"}
+        assert not _events(provider, "download")
+        assert len(_events(provider, "ssh")) == (
+            2 if mode == "chunk_failure" else 3
+        )
+        assert result.get("setup_failure") == (
+            "chunks" if mode == "corrupt_chunk" else None
+        )
+        assert (
+            _call(client, "status", **_ids(result))["result"]["staging"]
+            == result["staging"]
+        )
+
+
+@pytest.mark.parametrize("data", [b"lo", b"lock!", b"lost"])
+def test_wheel_requires_exact_bytes(tmp_path, data, monkeypatch, capsys):
+    """Reject truncated, extended and equal-length changed chunks before pip."""
+    from particula.remote import _colab_bootstrap as bootstrap
+    from particula.remote._records import fingerprint, write
+
+    request = tmp_path / "request.json"
+    lock = {"bytes": 4, "sha256": hashlib.sha256(b"lock").hexdigest()}
+    write(request, {"device": "CPU", "wheels": {"test.whl": lock}})
+    (tmp_path / "test.whl.part0").write_bytes(data[:3])
+    (tmp_path / "test.whl.part3").write_bytes(data[3:])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(bootstrap, "WHEEL_CHUNK_BYTES", 3)
+    monkeypatch.setattr(bootstrap, "_run", lambda *_: pytest.fail("pip ran"))
+    with pytest.raises(SystemExit):
+        bootstrap.install(
+            tmp_path, fingerprint(request)["sha256"], time.time() + 60
+        )
+    failure = "wheels" if len(data) == 4 else "chunks"
+    assert capsys.readouterr().out.endswith(f" {failure}\n")
+
+
+def test_usage_window(client, script, provider, monkeypatch):
+    """A later account reading cannot rewrite release or establish job cost."""
+    monkeypatch.setenv("SCENARIO", "delayed")
+    result = _submit(client, script, provider)["result"]
+    assert result["account_usage_delta"] == 0
+    assert result["after"]["active_assignments"] == 0
+    assert result["usage_window"]["settlement"] == "unknown"
+    ids = _ids(result)
+    original = _call(client, "status", **ids)["result"]
+    readings = _events(provider, "usage")
+    args = dict(profile=provider, **ids)
+    for changes in ({"attempt": "different"}, {"run_id": "invalid"}):
+        assert not _call(client, "sessions", **{**args, **changes})["ok"]
+    assert not _call(
+        client, "sessions", profile=provider, attempt=ids["attempt"]
+    )["ok"]
+    _edit(provider, rate_per_hour=4)
+    assert _call(client, "sessions", **args)["error"]["code"] == "identity"
+    _edit(provider, rate_per_hour=3)
+    assert _events(provider, "usage") == readings
+    monkeypatch.setenv("SCENARIO", "owner")
+    assert _call(client, "sessions", **args)["error"]["code"] == "identity"
+    assert _events(provider, "usage") == readings
+    monkeypatch.setenv("SCENARIO", "delayed")
+    (provider.parent / "posted").touch()
+    later = _call(client, "sessions", **args)["result"]
+    assert not later["sessions"]
+    assert later["usage_window"] == {
+        "scope": "account",
+        "unit": "compute_units",
+        "start_unix": result["before"]["measured_at"],
+        "end_unix": later["usage"]["measured_at"],
+        "balance_decrease": 0.22,
+        "settlement": "unknown",
+    }
+    assert later["usage"]["measured_at"] > result["after"]["measured_at"]
+    assert _call(client, "status", **ids)["result"] == original
+    assert len(_events(provider, "usage")) == len(readings) + 1
+    assert len(_events(provider, "stop")) == 1
+
+
+def test_lost_probe(client, script, provider, monkeypatch):
+    """A lost initial SSH connection must release without upload or retry."""
+    monkeypatch.setenv("SCENARIO", "lost_probe")
+    reply = _submit(client, script, provider)
+    assert reply["error"]["code"] == "transport"
+    result = reply["result"]
+    assert result["staging"] == {"step": "probe"}
+    assert result["state"] == "failed" and result["cleanup"] == "released"
+    assert "unprintable" not in str(reply) and "setup_failure" not in result
+    assert len(_events(provider, "ssh")) == 1
+    assert not _events(provider, "upload")
+    assert _events(provider, "stop") == ["stop -s original"]
+
+
+def test_no_venv_stops_before_upload(client, script, provider, monkeypatch):
+    """A host setup failure must not spend time transferring wheels."""
+    monkeypatch.setenv("SCENARIO", "no_venv")
+    result = _submit(client, script, provider)["result"]
+    assert result["state"] == "failed" and result["cleanup"] == "released"
+    assert (
+        result["setup_failure"] == "venv"
+        and result["staging"]["step"] == "create"
+    )
+    assert not _events(provider, "upload")
+    assert _events(provider, "stop") == ["stop -s original"]
+
+
+@pytest.mark.parametrize("stage", ["venv", "pip"])
+def test_unseeded_environment(tmp_path, monkeypatch, capsys, stage):
+    """A host pip targets only the new environment, with no ensurepip call."""
+    from particula.remote import _colab_bootstrap as bootstrap
+
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        assert kwargs["stdout"] == kwargs["stderr"] == subprocess.DEVNULL
+        assert "PYTHONPATH" not in kwargs["env"]
+        if len(commands) == (1 if stage == "venv" else 2):
+            raise OSError("unprintable")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        bootstrap.importlib.util, "find_spec", lambda _: object()
+    )
+    monkeypatch.setattr(bootstrap.subprocess, "run", run)
+    with pytest.raises(SystemExit):
+        bootstrap.create(tmp_path / "fresh", "a" * 64, time.time() + 60)
+    assert commands[0][-3:] == ["venv", "--without-pip", "env"]
+    if stage == "pip":
+        assert commands[1][-5:] == [
+            "--python",
+            "env/bin/python",
+            "--isolated",
+            "--require-virtualenv",
+            "check",
+        ]
+    output = capsys.readouterr()
+    assert output.out == f"particula-create-v1 {'a' * 64} {stage}\n"
+    assert not output.err

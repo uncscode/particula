@@ -191,7 +191,7 @@ particula-compute extend --target worker --root "$ROOT" --profile "$PROFILE" --s
 
 ## Rebin and fetch a single product
 
-An analysis gets its own plan and budget. Use the verified archive hash from
+A follow-up calculation gets its own plan and budget. Use the verified archive hash from
 the original pilot. A histogram requires raw particle counts, per-particle
 masses, air volume and a zero-based row within the recorded history.
 Every bin in the selected row must have positive mass and a representable
@@ -200,7 +200,7 @@ Planning and admission check the verified parent without rerunning physics.
 The supervisor checks it again before launch and after a successful child
 exit. A missing or damaged parent plan, receipt or history at launch fails
 with `integrity`. Restore the exact pinned bytes before requesting a retry.
-Review the parent IDs, row, edges and child plan before running the analysis.
+Review the parent IDs, row, edges and follow-up plan before running the calculation.
 
 ```python
 archive = next(item for item in outputs["files"] if item["path"] == "history.analysis")
@@ -213,18 +213,18 @@ histogram.write_text(json.dumps({
                      version="1", parent_sha256=archive["sha256"], time_row=4,
                      radius_edges=[0, 1.5e-6, 5e-6], radius_units="m"),
 }))
-child = worker("plan", job=histogram, **parent)
-print(child["parent"], child["plan_sha256"])
+followup = worker("plan", job=histogram, **parent)
+print(followup["parent"], followup["plan_sha256"])
 ```
 
-After approval, submit the child using its digest. This finite example uses
+After approval, submit the calculation using its digest. This finite example uses
 `drain` to finish all eligible queued jobs. If `serve` is already running,
-omit the drain call and wait for the exact child's successful status. Retrieve just the histogram and verify the
+omit the drain call and wait for the calculation to succeed. Retrieve just the histogram and verify the
 integral over the covered range. On an SSH host the copy remains there until
 you separately transfer and verify that specific file on the workstation.
 
 ```python
-worker("analyze", job=histogram, **parent, plan_sha256=child["plan_sha256"])
+worker("analyze", job=histogram, **parent, plan_sha256=followup["plan_sha256"])
 worker("drain")
 ref = worker("lookup", submission_id="water-bins")
 key = dict(run_id=ref["run_id"], attempt=ref["attempt"])

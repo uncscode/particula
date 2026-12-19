@@ -32,4 +32,5 @@ boxes should show the same fractional number loss, about 72 parts per million.
 - [Compare coagulation after matching distribution units](coagulation_4_compared.py)
 - [Does particle-number decay depend on representation?](coagulation_5_time_evolution.py)
 - [Replay Brownian coagulation at two air volumes](brownian_recipe.py)
+- [Check a Particula simulation on Google Colab](colab_brownian.py)
 <!-- STUDY_LIST_END -->

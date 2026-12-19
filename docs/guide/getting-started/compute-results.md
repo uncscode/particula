@@ -1,9 +1,10 @@
 # Analyze a saved run and fetch selected files
 
-Run the [local Brownian example](local-compute.md) once. Then group its
-150 final size bins into 15 and 30 groups without running the solver again.
-Both analyses should give the same total particle number density in m⁻³.
-Each child has its own workspace, plan, submission ID and receipt.
+A **follow-up calculation** reads a verified simulation result without
+running the solver again. Run the [local Brownian example](local-compute.md)
+once. Then combine its 150 final size bins into 15 and 30 groups. Both
+groupings should give the same total particle number density in m⁻³. Each calculation has its own workspace, plan,
+submission ID and receipt.
 
 Use a private account and review every script. The same workflow is
 available experimentally on an [existing SSH host](#use-an-existing-ssh-host)
@@ -55,7 +56,7 @@ for groups in (15, 30):
 Use the exact parent `run_id` and `attempt` from lookup in both plans.
 Review each plan independently, including the script and argument, wall
 time in seconds, parent hashes and snapshot size. Only the reviewed
-child digest authorizes that analysis.
+plan digest authorizes that follow-up calculation.
 
 ```sh
 particula-compute lookup --submission-id brownian-001
@@ -67,7 +68,7 @@ particula-compute analyze groups-30/job.json --run-id "$RUN" --attempt "$ID" \
   --trust-script --plan-sha256 "$PLAN_30"
 ```
 
-Wait for each job to succeed. A child reads separate copies of all
+Wait for each job to succeed. Each calculation reads copies of all
 declared parent outputs in `../parent` and writes only its own declared
 outputs in the working directory. Leave enough room for each snapshot.
 The supervisor checks the parent reservation, original files, manifest,
@@ -75,18 +76,18 @@ receipt and snapshot before and after execution. A detected change fails
 the analysis. Compute does not repair the parent. A trusted script has
 account privileges and can still cause damage. Keep independent backups.
 Changing physics or initial conditions requires a new simulation.
-Child analysis never submits the parent or restores a checkpoint.
+A follow-up calculation never submits the original simulation or restores a checkpoint.
 
 SSH and Colab workers record a SHA-256 digest of the resolved reservation
-in the completion record. Each remote child plan pins this digest alongside
+in the completion record. Each remote follow-up plan pins this digest alongside
 the workstation approval. You can still inspect and retrieve earlier results
 whose completion records lack the digest. They cannot authorize a new remote
 analysis because the worker cannot verify the original reservation.
 
 ## Fetch and compare
 
-Use the child IDs to retrieve only the two small distributions. This example
-checks that each coarse group contains the sum of its two fine groups.
+Use the follow-up calculation IDs to retrieve the two distributions.
+Check that each coarse group contains the sum of its two fine groups.
 
 ```python
 import numpy as np
@@ -113,11 +114,12 @@ add the target name (`ssh` or `colab`) below that root before the run ID.
 Pass `target=` on every Python request and `profile=` for remote plans,
 validation, submission and analysis. In the CLI, repeat `--only` to select
 several declared filenames. Omitting it requests all products. The original
-local full fetch still returns the v1 copy record.
+local full fetch still returns the v1 copy record. Set FOLLOWUP and FOLLOWUP_ID
+to the calculation’s own `run_id` and `attempt`.
 
 ```sh
-particula-compute outputs --run-id "$CHILD" --attempt "$CHILD_ID"
-particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" --only groups.json
+particula-compute outputs --run-id "$FOLLOWUP" --attempt "$FOLLOWUP_ID"
+particula-compute fetch --run-id "$FOLLOWUP" --attempt "$FOLLOWUP_ID" --only groups.json
 ```
 
 In the `outputs` response, read `result.locations` for each filename and SHA-256.
@@ -146,15 +148,15 @@ Choose a separate, existing, private directory on storage the workstation
 can still read after shutdown. Use an absolute canonical path on a filesystem
 with hard links and atomic rename. Approve each transfer separately. The
 following commands copy one product through the workstation to
-`$STORE/$CHILD/$CHILD_ID/` and retrieve it later with the same run store.
+`$STORE/$FOLLOWUP/$FOLLOWUP_ID/` and retrieve it later with the same run store.
 Add the original `--target` for remote results. An optional
 `--expires-unix` on persist declares the last usable UTC epoch time in
 seconds. It does not delete the file.
 
 ```sh
-particula-compute persist --run-id "$CHILD" --attempt "$CHILD_ID" \
+particula-compute persist --run-id "$FOLLOWUP" --attempt "$FOLLOWUP_ID" \
   --only total.txt --to "$STORE"
-particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" \
+particula-compute fetch --run-id "$FOLLOWUP" --attempt "$FOLLOWUP_ID" \
   --only total.txt --from-store "$STORE"
 ```
 
@@ -165,7 +167,7 @@ bytes against the recorded sizes and hashes. For local runs and full Colab
 exports, this fetch reports `source` as `local_unverified` or
 `local_export_unverified` because it skips the work files. It writes to
 `copies/<attempt>` and leaves the original workspace unchanged. Ordinary
-fetch, status, outputs and child analysis still require valid originals.
+fetch, status, outputs and follow-up calculations still require valid originals.
 
 This path uses the workstation filesystem. It has no Drive API integration,
 credential management or remote-to-Drive export. A mounted folder alone
@@ -215,7 +217,7 @@ particula-compute status --target ssh --run-id "$RUN" --attempt "$ID"
 particula-compute logs --target ssh --run-id "$RUN" --attempt "$ID"
 ```
 
-Use the child commands above with `--target ssh --profile host.json`.
+Use the follow-up commands above with `--target ssh --profile host.json`.
 Validation and preparation check space for the input bundle and any
 parent snapshot. After upload, launch checks space for the snapshot alone.
 A verified refusal before execution returns `failed`, `started: false` and
@@ -260,17 +262,27 @@ Immediate full export remains the default. Add `--keep-session --selective`
 to the parent plan, validation and submission to retain an owned VM and
 download only evidence at completion. An explicitly attached session may
 use `--selective` alone. With `--target colab --profile pilot/profile.json`,
-plan and run each child on that same retained session. Omit `--keep-session`
-for children. Each uses its own staged environment, inherits the original
-deadline and defaults to selective transfer. Include that setup and export
-time in the approved budget. Reconcile any uncertain child before ordinary
-release. Fetch or persist the files you need before releasing the parent by
-its run and attempt IDs. Check cleanup independently even after an error.
+plan each follow-up calculation on that same session. Omit `--keep-session`
+for follow-ups. Each gets a fresh working directory and process, uses
+selective transfer by default and inherits the original deadline.
 
-If child reconciliation confirms that the endpoint disappeared while the
-child outcome remains unknown, reconcile or release the parent. Compute
+A plan with `reuse_environment_sha256` reuses the simulation’s installed
+Python environment. Compute checks the retained files, links and interpreter
+against the fingerprint recorded before the simulation ran. It skips the
+wheel upload and installation. If verification fails, stop and inspect
+the environment. Keep scripts from modifying installed packages. For an
+older session with a different bootstrap, the plan includes a fresh install.
+Check `staged_bytes` and leave time for setup, work, export and shutdown.
+
+Resolve uncertain calculations before releasing the session. Fetch or
+persist the files you need, release the owned runtime using the original
+simulation’s run and attempt IDs, and verify that it stopped. Only the
+operator can terminate an attached runtime.
+
+If the endpoint disappears while a follow-up calculation remains unresolved,
+reconcile that calculation and then reconcile or release the parent. Compute
 checks the original endpoint independently before marking cleanup complete.
-This check cannot stop a replacement session, settle the child's execution
+This check cannot stop a replacement session, settle the calculation’s outcome
 or authorize another analysis.
 
 If the workstation stops after saving all four selective records, a fresh

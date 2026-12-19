@@ -155,6 +155,7 @@ class Colab:
         if not usage or int(usage[3]) != len(rows):
             raise ComputeError("identity", "Cannot reconcile Colab assignments")
         return rows, dict(
+            active_assignments=len(rows),
             balance=float(usage[1]),
             rate_per_hour=float(usage[2]),
             measured_at=time.time(),
