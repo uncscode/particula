@@ -63,6 +63,12 @@ npm --prefix website run build
 .venv/bin/python scripts/docs_report.py
 ```
 
+After building, run `node website/scripts/check-404-browser.mjs` with
+Playwright and Chromium to test a nested missing URL, search and navigation.
+The check serves the build from disk and blocks external requests. Set
+`PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE` for existing installations
+outside the project.
+
 CI validates every saved bundle and executes changed ordinary CPU examples
 without replacing published results. CUDA and long-running examples require an
 explicit local refresh; hosted CPU skips are reported honestly.

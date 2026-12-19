@@ -145,8 +145,9 @@ const sections = ['Guide', 'Studies', 'Theory', 'API', 'Contribute', 'Home'];
           pending = undefined;
         }
       };
-      const open = async () => {
+      const open = async (returnFocus: HTMLElement = trigger) => {
         if (dialog.open) return;
+        dialog.addEventListener('close', () => returnFocus.focus(), { once: true });
         dialog.showModal();
         input.focus();
         if (import.meta.env.DEV) {
@@ -159,7 +160,19 @@ const sections = ['Guide', 'Studies', 'Theory', 'API', 'Contribute', 'Home'];
       };
       trigger.disabled = false;
       if (/Mac|iPhone|iPad|iPod/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
-      trigger.addEventListener('click', open);
+      trigger.addEventListener('click', () => open());
+      const form = document.querySelector<HTMLFormElement>('#missing-page-search');
+      if (form) {
+        const query = form.querySelector('input')!;
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          input.value = query.value.trim();
+          // Keep the topic suggestions in sync with the full-text search.
+          input.dispatchEvent(new Event('input'));
+          open(query);
+        });
+        form.hidden = false;
+      }
       input.addEventListener('input', scheduleSearch);
       fieldset.addEventListener('change', scheduleSearch);
       more.addEventListener('click', () => appendResults(revision));
@@ -170,7 +183,6 @@ const sections = ['Guide', 'Studies', 'Theory', 'API', 'Contribute', 'Home'];
       dialog.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') { event.preventDefault(); dialog.close(); }
       }, { capture: true });
-      dialog.addEventListener('close', () => trigger.focus());
       this.querySelector('.search-all')!.addEventListener('click', () => {
         boxes.forEach((box) => { box.checked = false; });
         scheduleSearch();
