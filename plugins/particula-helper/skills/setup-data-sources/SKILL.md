@@ -16,6 +16,8 @@ Start with the provider the user selected. Locate the matching Particula docs us
 
 ### EarthCARE
 
+The published Particula 0.5.0 wheel predates these commands. Check for `earthcare-search` and `login --offline` before collecting credentials. If missing, use a checkout with EarthCARE support and install `python -m pip install -e ".[earthcare,auth]"` in its project environment.
+
 Catalog searches and previews are public. For science files, start with the token link above. If access is denied, check [EarthCARE membership](https://portal.maap.eo.esa.int/earthcare/join-collaborative-environment/) for the same ESA EO account.
 
 **NASA Earthdata linking can fail in MAAP.** Prefer ESA sign-in. If the user chooses Earthdata, recheck whether linking works now. The NASA login form can load even when linking fails. Confirm that MAAP issues a token and a protected download succeeds. If linking fails, return to the generator and choose **Login with ESA Account**. Keep NASA Earthdata credentials separate.
