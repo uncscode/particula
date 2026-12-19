@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shlex
+import shutil
 import site
 import subprocess
 import sys
@@ -1901,6 +1902,45 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
         assert not _events(provider, op)
 
 
+@pytest.fixture(scope="module")
+def kept_session(tmp_path_factory):
+    """Save a successful owned launch per worker, before changing terms."""
+    snapshot = None
+    refresh_at = 0
+
+    def restore(script, provider):
+        nonlocal snapshot, refresh_at
+        active = provider.parent / "active"
+        remote = provider.parent / "particula"
+        if snapshot is None or time.time() >= refresh_at:
+            folder = tmp_path_factory.mktemp("kept")
+            client = ComputeClient(folder / "runs")
+            reply = _submit(client, script, provider, keep_session=True)
+            assert reply["ok"], reply
+            status = reply["result"]
+            assert status["cleanup"] == "kept"
+            (folder / "status.json").write_text(json.dumps(status))
+            shutil.copyfile(active, folder / "active")
+            shutil.copytree(remote, folder / "remote", symlinks=True)
+            shutil.copytree(client.root, folder / "original", symlinks=True)
+            # Leave a full cleanup window before the keep cutoff.
+            cleanup = json.loads(provider.read_bytes())["cleanup_s"]
+            refresh_at = status["deadline"] - 2 * cleanup
+            snapshot = folder
+        else:
+            # The reservation binds the absolute store path. Replace the
+            # whole store and restore the session in this case's fresh CLI.
+            root = snapshot / "runs"
+            shutil.rmtree(root)
+            shutil.copytree(snapshot / "original", root, symlinks=True)
+            shutil.copyfile(snapshot / "active", active)
+            shutil.copytree(snapshot / "remote", remote, symlinks=True)
+        status = json.loads((snapshot / "status.json").read_bytes())
+        return snapshot / "runs", status
+
+    return restore
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "mode, cleanup, error",
@@ -1919,29 +1959,42 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
     ],
 )
 def test_recheck_kept_session(
-    client, script, provider, monkeypatch, mode, cleanup, error
+    client, script, provider, kept_session, monkeypatch, mode, cleanup, error
 ):
     """Every continued keep requires the original assignment and current terms."""
     active = provider.parent / "active"
     if mode == "attached":
         active.write_text("existing")
         _edit(provider, attach=dict(name="existing", endpoint="original"))
-    status = _submit(client, script, provider, keep_session=mode != "attached")[
-        "result"
-    ]
+        root = client.root
+        status = _submit(client, script, provider, keep_session=False)["result"]
+    else:
+        root, status = kept_session(script, provider)
     assert status["cleanup"] == ("external" if mode == "attached" else "kept")
     ids = _ids(status)
     events = provider.parent / "events"
     events.write_text("")
     monkeypatch.setenv("SCENARIO", "expensive" if mode == "attached" else mode)
-    restarted = ComputeClient(client.root)
+    restarted = ComputeClient(root)
     assert (
         _call(restarted, "status", **ids)["result"]["cleanup"]
         == status["cleanup"]
     )
-    assert _call(restarted, "outputs", **ids)["ok"]
+    outputs = _call(restarted, "outputs", **ids)
+    assert outputs["ok"]
+    assert (
+        outputs["result"]["files"][0]["sha256"]
+        == hashlib.sha256(b"10.0").hexdigest()
+    )
     assert not events.read_bytes()
     reply = _call(restarted, "reconcile", **ids)
+    # A cached keep or external status alone cannot prove fresh discovery.
+    discovery = ["version", "whoami"]
+    if mode not in ("owner", "malformed_owner"):
+        discovery.extend(["sessions", "usage"])
+    assert events.read_text().splitlines()[: len(discovery)] == discovery
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
     assert reply["ok"] == (error is None), reply
     ref = reply["result"]
     assert ref["cleanup"] == cleanup and ref.get("cleanup_error") == error
@@ -1965,8 +2018,9 @@ def test_recheck_kept_session(
         monkeypatch.delenv("SCENARIO")
         settled = _call(restarted, "reconcile", **ids)
         assert settled["ok"] and settled["result"]["cleanup"] == "released"
-        if mode == "malformed_usage":
-            assert _events(provider, "stop") == ["stop -s original"]
+        stops = 2 if mode == "expensive_stop" else 1
+        assert _events(provider, "stop") == ["stop -s original"] * stops
+        assert not active.exists()
     for op in ("new", "ssh", "upload", "download"):
         assert not _events(provider, op)
 
