@@ -4,6 +4,7 @@ import Codex from '../assets/agent-icons/codex.svg';
 import ClaudeCode from '../assets/agent-icons/claude-code.svg';
 import OpenCode from '../assets/agent-icons/opencode.svg';
 import Antigravity from '../assets/agent-icons/antigravity.svg';
+import NotFound from './NotFound.astro';
 import ParticleCloud from './ParticleCloud.astro';
 import ParticleDust from './ParticleDust.astro';
 import helperIcon from '../../../plugins/particula-helper/assets/icon.png?inline';
@@ -13,35 +14,37 @@ const agents = [
   { name: 'OpenCode', guide: 'opencode/', Icon: OpenCode },
   { name: 'Antigravity', guide: 'antigravity/', Icon: Antigravity },
 ];
-const { data } = Astro.locals.starlightRoute.entry;
+const { id, data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero ?? {};
 const [firstLine, ...rest] = title.split('\n');
 ---
 
-<ParticleDust />
-<div class="hero particle-hero">
-  <div class="hero-heading">
-    <p class="research-field">Open-source aerosol and cloud research</p>
-    <h1 id="_top" data-page-title>{firstLine} <span>{rest.join(' ')}</span></h1>
-  </div>
-  <div class="hero-body">
-    <div class="hero-copy">
-      {tagline && <div class="tagline" set:html={tagline} />}
-      <div class="hero-actions" style={{ '--helper-icon': `url("${helperIcon}")` }}>
-        {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
-        <nav class="agent-links" aria-label="Agent setup guides">
-          {agents.map(({ name, guide, Icon }) => (
-            <a href={`/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
-              <Icon width="24" height="24" aria-hidden="true" focusable="false" />
-              <span class="agent-name" aria-hidden="true">{name}</span>
-            </a>
-          ))}
-        </nav>
-      </div>
+{id === '404' ? <NotFound /> : <>
+  <ParticleDust />
+  <div class="hero particle-hero">
+    <div class="hero-heading">
+      <p class="research-field">Open-source aerosol and cloud research</p>
+      <h1 id="_top" data-page-title>{firstLine} <span>{rest.join(' ')}</span></h1>
     </div>
-    <ParticleCloud />
+    <div class="hero-body">
+      <div class="hero-copy">
+        {tagline && <div class="tagline" set:html={tagline} />}
+        <div class="hero-actions" style={{ '--helper-icon': `url("${helperIcon}")` }}>
+          {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
+          <nav class="agent-links" aria-label="Agent setup guides">
+            {agents.map(({ name, guide, Icon }) => (
+              <a href={`/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
+                <Icon width="24" height="24" aria-hidden="true" focusable="false" />
+                <span class="agent-name" aria-hidden="true">{name}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+      <ParticleCloud />
+    </div>
   </div>
-</div>
+</>}
 
 <style>
   .particle-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: clamp(1.75rem, 4vw, 3.5rem); padding-block: clamp(2rem, 6vh, 5rem) 3rem; }

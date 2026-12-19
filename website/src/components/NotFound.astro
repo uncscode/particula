@@ -1,0 +1,54 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+
+const sections = [
+  ['Getting started', '/guide/getting-started/installation/', 'Install Particula and run a simulation.'],
+  ['Guide', '/guide/', 'Build models and work with data.'],
+  ['Studies and examples', '/studies/', 'Explore results and runnable code.'],
+  ['Theory', '/theory/', 'Find equations and assumptions.'],
+  ['API reference', '/api/', 'Look up Python classes and functions.'],
+  ['Contributing', '/contribute/', 'Help develop Particula.'],
+];
+---
+
+<div class="not-found">
+  <p class="error-code">Error 404</p>
+  <h1 id="_top" data-page-title>Page not found</h1>
+  <p>This link may point to an older version of the Particula documentation.</p>
+
+  <form id="missing-page-search" role="search" hidden>
+    <input type="search" aria-label="Search documentation" placeholder="Search docs" required />
+    <button type="submit"><Icon name="magnifier" size="1.15rem" />Search</button>
+  </form>
+
+  <nav aria-label="Documentation sections">
+    {sections.map(([title, href, description]) => (
+      <a href={href}>
+        <strong>{title}<Icon name="right-arrow" size="1.2rem" /></strong>
+        {description}
+      </a>
+    ))}
+  </nav>
+  <a href="/">Back to the Particula homepage</a>
+</div>
+
+<style>
+  .not-found { max-width: 50rem; margin: 0 auto; padding-block: clamp(1.5rem, 6vh, 4rem); }
+  .not-found > a { color: var(--sl-color-text-accent); }
+  .error-code { color: var(--sl-color-text-accent); font-weight: 600; }
+  h1 { line-height: 1.15; margin-block: .35rem .75rem; font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing: -.04em; }
+  form:not([hidden]) { display: flex; gap: .5rem; margin-top: 1.5rem; }
+  input, button { font: inherit; padding: .7rem 1rem; border-radius: .5rem; }
+  input { flex: 1; min-width: 0; background: var(--sl-color-bg); color: var(--sl-color-white); border: 1px solid var(--sl-color-gray-3); }
+  button { display: flex; align-items: center; gap: .5rem; border: 0; cursor: pointer; background: var(--sl-color-accent); color: var(--sl-color-bg); font-weight: 600; }
+  button:hover { background: var(--sl-color-accent-high); }
+  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; margin-block: 1.5rem; }
+  nav a { padding: 1rem 1.25rem; border: 1px solid var(--sl-color-gray-5); border-radius: .75rem; color: var(--sl-color-text); font-size: .9rem; text-decoration: none; }
+  nav a:is(:hover, :focus-visible) { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  strong { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--sl-color-text-accent); font-size: 1.05rem; }
+  @media (max-width: 30rem) {
+    .not-found { padding-block: 1rem; }
+    nav { gap: .5rem; }
+    nav a { padding: .75rem 1rem; }
+  }
+</style>
