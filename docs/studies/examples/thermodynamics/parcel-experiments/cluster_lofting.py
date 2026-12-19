@@ -513,9 +513,14 @@ def simulate(replicas_per_stratum=8, seed=SEED, *, device="cpu"):
 # Blue denotes A and orange denotes B. Each black dot marks one release
 # stratum containing all sizes and recipes spread across the north coordinate. The three geometries have different axis scales.
 # The lower panels show the number-weighted means, with the size-resolved
-# means beside them for the vertical cases. Wrapped coordinates in the center
-# panel are for one release in A and one in B. Their common unwrapped travel
-# measures the full downwind distance.
+# means beside them for the vertical cases.
+#
+# In the periodic row, both releases travel 9.8 m east in 14 s. Each
+# time the position reaches 2 m, it returns to zero. The solid curve
+# starts at 0.175 m in A1 and wraps four times, finishing at 1.975 m.
+# The dashed curve starts at 1.175 m in B1 and wraps five times, finishing
+# at 0.975 m. To recover the dotted distance curve from either track,
+# subtract its initial position and add 2 m for each completed wrap.
 
 
 # %%

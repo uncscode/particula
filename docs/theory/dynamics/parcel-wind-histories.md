@@ -44,6 +44,29 @@ Both methods use the associated displacement at the requested output times.
 Resolving sharp supersaturation peaks may require a shorter thermodynamic
 step even when the integrated displacement is exact.
 
+### Match the lift of a sampled pulse
+
+The [KiD-A column](kid-cloud-forcing.md) and the
+[activation comparison](../../studies/examples/thermodynamics/parcel-experiments/transient_parcel.py)
+both use a ten-minute half sine with a peak of 2 m/s. The continuous
+curve gives 763.94 m of lift. Straight lines between samples lie below
+the curved pulse, so a coarser wind record gives slightly less lift.
+
+For each interval of length $\Delta t$, add
+$(w_i+w_{i+1})\Delta t/2$ to the running displacement. The one-second
+column record gives 763.94 m to two decimal places. The 31 wind samples
+spaced 20 s apart in the activation study give 763.25 m. Divide that
+second displacement by 600 s to set the steady control to about
+1.2721 m/s. Using the continuous mean instead would give the steady
+parcel an extra 0.70 m of lift.
+
+The [cloud sections plot](../../studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py)
+samples the column every 30 s for display. Integrating just those plotted
+points gives 762.37 m. Use the original wind record when matching a
+control to the simulation.
+
+### Check a complete oscillation
+
 For the wave in the cirrus parcel experiment, $w(t)=W\cos(\omega t+\phi)$,
 $\omega=2\pi/P$, and
 

@@ -30,6 +30,24 @@ at 6.5 km. The independent regression samples come from the compiled
 original Fortran routine.
 [Storm circulation and GATE initialization](https://github.com/Adehill/KiD-A/blob/dcaf19a592942e7858c6f47fdba3591590e2c532/src/test_cases_2d.f90)
 
+## From air velocity to particle motion
+
+For the [coarse releases](../../studies/examples/thermodynamics/prescribed-clouds/kid_squall_line.py),
+subtract the prescribed 1 m/s settling speed from the upward wind.
+A particle descends even in rising air wherever the updraft is weaker
+than 1 m/s.
+
+| Point in the storm (east, height) | Air velocity upward (m/s) | Particle velocity upward (m/s) |
+| --- | ---: | ---: |
+| Convective core (40 km, 5.5 km) | 9.06 | 8.06 |
+| Lower stratiform branch (120 km, 2.5 km) | −1.27 | −2.27 |
+| Upper stratiform branch (120 km, 6.5 km) | 1.46 | 0.46 |
+
+These are local speeds. The core release starts at 1.5 km and drifts
+horizontally as it climbs. To find its height after 20 minutes, follow
+the path through the changing winds. Multiplying the core speed at
+5.5 km by the full duration would assume the particle stayed in that wind.
+
 ## Open aerosol budgets
 
 Prescribe the incoming material as kg per kg of dry reference air and each

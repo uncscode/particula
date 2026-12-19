@@ -386,15 +386,31 @@ in place of the uniformity check.
 
 ## Replay a frontal ascent from the KIT archive
 
-The warm-conveyor-belt example uses trajectory 1 of ensemble member ID000.
-Its 69 hourly records include 10 hours of inflow before ascent onset. Load
-the compact CSV, convert hPa to Pa and compute dry-basis vapor from the
-six archived ICON water mass fractions. Hail is prognostic in the original
-model and absent from the trajectory columns. The replay sets hail to zero,
-which gives a lower bound on vapor per kilogram of dry air if hail is present.
-Record the forcing as a `ParcelTrace`
-with 1 kg dry air and zero aerosol number. Pass the trace to `replay` for
-its recorded volume and expansion history. The example verifies the
-original pressure, altitude, temperature and humidity at every timestamp.
+Download the example ZIP and run `python example.py` from the extracted
+directory with `particula[gpu,plot]` installed. This replay uses Warp on
+the CPU. The script looks for `source.csv` and `source.json` under
+`docs/data/wcb-trajectory/` and checks the CSV against the digest in the
+JSON file. The ZIP includes the 69 hourly records for trajectory index 1
+of member ID000, starting ten hours before ascent.
+
+Before building a `ParcelTrace`, check the row with `time = 1` (one hour
+after ascent begins). Convert 632.683 hPa to about 63,268 Pa and the time
+to 3,600 s. ICON gives the mass fraction of vapor in the entire mixture.
+To express vapor per kilogram of dry air, subtract all six water fractions
+from one and divide by the remaining dry fraction.
+
+$$
+q_d=1-(q_v+q_c+q_r+q_i+q_s+q_g),\qquad r_v=q_v/q_d.
+$$
+
+That row gives about 7.055 g of vapor per kg of dry air. The trace stores
+this as about 0.007055 kg/kg. Keep the full precision of the source data.
+ICON also predicts hail, which the archive omits. Setting hail to zero
+gives a lower bound on $r_v$ if hail was present.
+
+With 1 kg of dry air and zero aerosol number, the replay checks volume
+and humidity along the recorded ascent. To check the conversion, recover
+the original vapor mass fraction at every hour using that hour's condensates.
+
 [Run the warm conveyor belt example](../../studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py)
 · [KIT archive](https://doi.org/10.35097/ecgs4f56mp3ymjmt)

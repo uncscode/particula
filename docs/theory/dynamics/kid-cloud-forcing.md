@@ -41,10 +41,19 @@ from the pinned case routines.
 
 The periodic 1.5 km marine case uses
 $\psi=-A(t)L/(2\pi)\cos(2\pi x/L)\sin(\pi z/L)$.
-The weak startup is calm for ten minutes, ramps to the nominal
-0.25 m/s over the next ten minutes and holds there. The strong case uses
-1 m/s. Case 650 and the 2015 paper-era eddy have different prefactors,
-atmospheric initializations and forcing clocks.
+In the weak case the air is still for ten minutes. The forcing then
+ramps up for ten minutes and holds steady. The nominal speeds of
+0.25 and 1 m/s set the strength of the weak and strong cases.
+
+To check the [marine wind curve](../../studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py),
+evaluate the derivative at $x=L/4$ and $z=L/2$. Both sine factors in
+$\partial_x\psi$ equal one there, so the vertical mass flux is $A(t)$.
+After 20 minutes the weak case gives 0.25 kg m⁻² s⁻¹ at this point.
+The reference density at 750 m is 1.1305 kg/m³, giving an upward
+speed of $0.25/1.1305 \simeq 0.221$ m/s. Use the density for this
+workshop case (650). The 2015 eddy uses different prefactors,
+atmospheric initialization and forcing clock.
+
 [Workshop marine case](https://github.com/Adehill/KiD-A/blob/dcaf19a592942e7858c6f47fdba3591590e2c532/namelists/kida_icmwSC_2d_bulk_template.nml) ·
 [2015 eddy derivation](stratocumulus-eddy.md)
 
