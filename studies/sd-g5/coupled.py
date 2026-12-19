@@ -87,9 +87,10 @@ def _flight(box, state, end, draw, flux, kernel, growth_rtol, clock_rtol):
         )
 
     def accepted(solution):
-        # A single interval can end below reservoir resolution. Check
-        # its balance here and the cumulative direction in _audit.
-        return box._accepted(solution, check_sign=False)
+        # Check the first exchange before a merge can mask a lost debit.
+        # Later intervals use their own balance and cumulative direction.
+        first_exchange = state.uptake_kg == state.release_kg == 0
+        return box._accepted(solution, check_sign=first_exchange)
 
     def rates(dt, values):
         _check_reservoirs(values[:-2])
