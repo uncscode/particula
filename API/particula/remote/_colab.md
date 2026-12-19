@@ -34,7 +34,7 @@ SUPPORTED = {'capabilities': (), 'operations': (), 'sessions': ('profile'), 'pla
 def _admit(root: Path, operation: str, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L875-L933)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L908-L966)
 
 ## particula.remote._colab._allocate
 
@@ -44,7 +44,7 @@ def _admit(root: Path, operation: str, args: dict) -> dict
 def _allocate(cli: Colab, status: dict, attempt: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L347-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L352-L381)
 
 ## particula.remote._colab._arguments
 
@@ -54,7 +54,7 @@ def _allocate(cli: Colab, status: dict, attempt: Path) -> None
 def _arguments(operation: str, args: dict) -> set[str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L936-L954)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L969-L992)
 
 ## particula.remote._colab._attempt_release
 
@@ -66,7 +66,7 @@ def _attempt_release(cli: Colab, status: dict) -> None
 
 Record teardown errors separately from the study outcome.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L439-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L458-L470)
 
 ## particula.remote._colab._bind
 
@@ -76,7 +76,7 @@ Record teardown errors separately from the study outcome.
 def _bind(attempt: Path, status: dict, endpoint: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L296-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L301-L304)
 
 ## particula.remote._colab._binding
 
@@ -86,7 +86,7 @@ def _bind(attempt: Path, status: dict, endpoint: str) -> None
 def _binding(status: dict, endpoint: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L288-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L293-L298)
 
 ## particula.remote._colab._check_active
 
@@ -98,7 +98,7 @@ def _check_active(root: Path, key: str, *, owner: dict | None = None) -> bool
 
 Block unknown work. Only cleanup may independently confirm absence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L839-L859)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L872-L892)
 
 ## particula.remote._colab._check_deadline
 
@@ -108,7 +108,7 @@ Block unknown work. Only cleanup may independently confirm absence.
 def _check_deadline(profile: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L690-L695)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L709-L714)
 
 ## particula.remote._colab._check_keep
 
@@ -130,7 +130,7 @@ def _cleanup(cli: Colab, run: dict, status: dict) -> None
 
 Grant every keep against fresh terms after export or recovery.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L588-L624)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L607-L643)
 
 ## particula.remote._colab._confirm_absence
 
@@ -142,7 +142,7 @@ def _confirm_absence(cli: Colab, status: dict) -> None
 
 Settle cleanup by discovery alone, never by attempting a stop.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L862-L872)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L895-L905)
 
 ## particula.remote._colab._control
 
@@ -154,7 +154,7 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict
 
 Retain the reserved reference if a recovery update fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L1049-L1096)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L1108-L1155)
 
 ## particula.remote._colab._exclusive
 
@@ -178,7 +178,7 @@ def _finish(cli: Colab, run: dict, status: dict, attempt: Path) -> None
 
 Publish execution and export state before relinquishing the runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L579-L585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L598-L604)
 
 ## particula.remote._colab._gone
 
@@ -188,7 +188,7 @@ Publish execution and export state before relinquishing the runtime.
 def _gone(status: dict, usage: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L379-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L396-L406)
 
 ## particula.remote._colab._load
 
@@ -208,7 +208,7 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]
 def _operate(cli: Colab, run: dict, status: dict, attempt: Path, paths: tuple[Path, Path]) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L627-L687)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L646-L706)
 
 ## particula.remote._colab._proposal
 
@@ -218,7 +218,7 @@ def _operate(cli: Colab, run: dict, status: dict, attempt: Path, paths: tuple[Pa
 def _proposal(root: Path, paths: tuple[Path, Path], args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L773-L820)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L792-L853)
 
 ## particula.remote._colab._read_release_marker
 
@@ -240,7 +240,7 @@ Keep marker faults separate from the validated runtime binding.
 def _recover(cli: Colab, run: dict, status: dict, attempt: Path, confirm_gone: bool) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L488-L542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L507-L561)
 
 ## particula.remote._colab._reference
 
@@ -250,7 +250,7 @@ def _recover(cli: Colab, run: dict, status: dict, attempt: Path, confirm_gone: b
 def _reference(root: Path, status: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L264-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L264-L290)
 
 ## particula.remote._colab._release
 
@@ -262,7 +262,7 @@ def _release(cli: Colab, status: dict) -> None
 
 Never use a friendly name as the stop selector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L390-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L409-L455)
 
 ## particula.remote._colab._remote
 
@@ -294,7 +294,7 @@ def _request_release(cli: Colab, status: dict, attempt: Path) -> bool
 
 Attempt teardown and report whether the intent was saved first.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L1018-L1046)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L1077-L1105)
 
 ## particula.remote._colab._reserve
 
@@ -304,7 +304,7 @@ Attempt teardown and report whether the intent was saved first.
 def _reserve(root: Path, proposal: dict, usage: dict) -> tuple[dict, dict, Path]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L302-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L307-L349)
 
 ## particula.remote._colab._resume_export
 
@@ -314,7 +314,7 @@ def _reserve(root: Path, proposal: dict, usage: dict) -> tuple[dict, dict, Path]
 def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L545-L567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L564-L586)
 
 ## particula.remote._colab._retention
 
@@ -336,7 +336,7 @@ def _session(root: Path, run: dict, status: dict) -> dict
 
 Children borrow the original binding, never its release authority.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L698-L710)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L717-L729)
 
 ## particula.remote._colab._settle_owned
 
@@ -348,7 +348,7 @@ def _settle_owned(cli: Colab, run: dict, status: dict, attempt: Path) -> None
 
 Finish an interrupted export or check proof for a requested keep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L454-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L473-L504)
 
 ## particula.remote._colab._source
 
@@ -358,7 +358,7 @@ Finish an interrupted export or check proof for a requested keep.
 def _source(root: Path, run: dict, status: dict) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L713-L724)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L732-L743)
 
 ## particula.remote._colab._status_failure
 
@@ -380,7 +380,7 @@ Keep recovery instructions for an unconfirmed local update.
 def _transfer(root: Path, key: str, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L727-L770)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L746-L789)
 
 ## particula.remote._colab._uncertain
 
@@ -392,7 +392,19 @@ def _uncertain(status: dict) -> bool
 
 Do not infer death from a lost SSH command or a missing receipt.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L570-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L589-L595)
+
+## particula.remote._colab._usage_window
+
+*function*
+
+```python
+def _usage_window(before: dict, reading: dict) -> dict
+```
+
+Describe a change in rounded account readings, never a job bill.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L384-L393)
 
 ## particula.remote._colab._window
 
@@ -402,7 +414,7 @@ Do not infer death from a lost SSH command or a missing receipt.
 def _window(proposal: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L823-L836)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L856-L869)
 
 ## particula.remote._colab.dispatch
 
@@ -414,4 +426,4 @@ def dispatch(root: Path, operation: str, args: dict, operations: list[str]) -> d
 
 Serve offline operations and explicit provider actions separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L957-L1015)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab.py#L995-L1074)

@@ -66,7 +66,7 @@ class Colab
 
 Check the active OAuth identity and original endpoint before use.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L49-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L49-L210)
 
 ### particula.remote._colab_cli.Colab.profile
 
@@ -144,7 +144,7 @@ def discover() -> tuple[list[dict], dict]
 
 Cross-check listing against the separate assignment count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L151-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L151-L162)
 
 ### particula.remote._colab_cli.Colab.inspect
 
@@ -156,7 +156,7 @@ def inspect(binding: dict | None, *, spending: bool = True) -> dict
 
 Require exclusive use for account-level rate and balance checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L170-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L171-L210)
 
 ### particula.remote._colab_cli.Colab.owner
 
@@ -180,7 +180,7 @@ def stop(endpoint: str) -> None
 
 Bypass the CLI's name-first lookup with an empty session cache.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L163-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_cli.py#L164-L169)
 
 ## particula.remote._colab_cli._payload
 
