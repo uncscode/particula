@@ -28,6 +28,11 @@ threshold and the same uniform draw. Otherwise apply the event once, including
 at the observation endpoint, and use fresh draws and updated members for the
 next call.
 
+The solver locates the event in elapsed seconds so that a short wait at a
+large start time retains precision. Kernel calls and the returned time use
+absolute seconds. If the event rounds back to the start time, the clock
+raises an error because the caller could not advance.
+
 Use small systems with smooth, resolved rates. Split at discontinuities.
 Adaptive steps can miss narrow peaks. SciPy RK45 uses `rtol=1e-13` and
 `atol=1e-15 * min(1, threshold)`. A relative hazard difference up to `1e-13`
