@@ -490,6 +490,55 @@ def test_missing_stage_rolls_back_and_retries(monkeypatch, batch, mode, stage):
 @pytest.mark.warp
 @pytest.mark.cuda
 @pytest.mark.slow
+def test_missing_stage_and_failed_clear_fault_the_batch(monkeypatch):
+    """Refuse retry if a silent reset failure left stale launch counters."""
+    wp, gpu, _ = _require_verified_cuda()
+    with resident.open_resident_batch(
+        [_g2_box(), _g2_box()], box_ids=[3073, 3074], time_step=1.25
+    ) as batch:
+        before = batch.advance_passes(1)
+        omit = _omit_launch(wp, gpu._resident_collide, 1)
+        with monkeypatch.context() as patch:
+            patch.setattr(wp, "launch", omit)
+            patch.setattr(batch._device_state.pass_i32, "zero_", lambda: None)
+            with pytest.raises(RuntimeError, match="reset resident stage"):
+                batch.advance_passes(1)
+        assert batch.statuses() == before
+        with pytest.raises(RuntimeError, match="faulted"):
+            batch.advance_passes(1)
+        with pytest.raises(RuntimeError, match="faulted"):
+            batch.snapshots()
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
+def test_missing_stage_preserves_prior_box_error(monkeypatch):
+    """Keep the first box's conservation failure across a later launch gap."""
+    wp, gpu, _ = _require_verified_cuda()
+    with resident.open_resident_batch(
+        [_g2_box(), _g2_box()], box_ids=[3060, 3061], time_step=1.25
+    ) as batch:
+        batch.advance_passes(1)
+        before = _observations(batch)
+        mass = batch._device_state.mass
+        corrupted = mass.numpy()
+        corrupted[0, :, 0] *= 1.0 + 1e-13
+        mass.assign(corrupted)
+        omit = _omit_launch(wp, gpu._resident_collide, 2)
+        with monkeypatch.context() as patch:
+            patch.setattr(wp, "launch", omit)
+            with pytest.raises(ArithmeticError, match="conservation") as exc:
+                batch.advance_passes(2)
+        first, second = str(exc.value).splitlines()
+        assert f"code={gpu.ERR_CONSERVATION_PASS}, pass=2" in first
+        assert f"code={gpu.ERR_MISSING_STAGE}, pass=3" in second
+        assert _observations(batch) == before
+
+
+@pytest.mark.warp
+@pytest.mark.cuda
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_resident_zero_events_still_requires_collision(monkeypatch, mode):
     """Distinguish a real all-rejected pass from a skipped collision."""
