@@ -266,7 +266,13 @@ def net_rate_native(
     observer = _sum_observer.get()
     if observer is not None:
         observer.consume(
-            strategy, kernel_arr, loss_method, loss_rate, gain_method, gain_rate
+            strategy,
+            kernel_arr,
+            loss_method,
+            loss_rate,
+            gain_method,
+            gain_rate,
+            net,
         )
     return net
 
@@ -449,6 +455,9 @@ def _density_step(
     if not np.all(np.isfinite(updated)) or np.any(updated < 0):
         raise ValueError("coagulation step requires a smaller finite time_step")
     write_binned_density(particle, updated)
+    observer = _sum_observer.get()
+    if observer is not None:
+        observer.updated(rate)
     return particle
 
 
