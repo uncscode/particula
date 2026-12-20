@@ -442,12 +442,17 @@ def combine(
             raise ValueError("Select one snapshot per execution")
         runs[execution] = snap.id
         snapshots[snap.id] = data
+    provenance = {
+        run: snapshots[digest].get("inherited_from", ())
+        for run, digest in runs.items()
+    }
     if any(
         source not in runs
-        for snap in snapshots.values()
-        for source in snap.get("inherited_from", ())
+        for sources in provenance.values()
+        for source in sources
     ):
         raise ValueError("Missing inherited execution")
+    TopologicalSorter(provenance).prepare()
     groups, pending = _aggregate(snapshots.values())
     labels = {} if labels is None else labels
     if labels.keys() - runs.keys():

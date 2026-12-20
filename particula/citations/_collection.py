@@ -32,38 +32,48 @@ class _Frame:
     sources: frozenset[_runs.Report] = frozenset()
 
 
-_active: ContextVar[_Frame | None] = ContextVar("citation_frame", default=None)
+# Tasks can explicitly share the very same Context. Restore only the
+# current owner's entry on exit, preserving every other active owner.
+_active: ContextVar[dict[tuple, _Frame]] = ContextVar("citation_frames")
 
 
 def _current() -> _Frame | None:
-    frame = _active.get()
-    return frame if frame is not None and frame.owner == _owner() else None
+    frames = _active.get(None)
+    return frames.get(_owner()) if frames else None
+
+
+def _bind(frame: _Frame | None) -> None:
+    frames = _active.get({}).copy()
+    if frame is None:
+        frames.pop(_owner(), None)
+    else:
+        frames[frame.owner] = frame
+    _active.set(frames)
 
 
 def mark(scope: str) -> None:
     """Record an enrolled result at its successful selection point."""
     frame = _current()
     if frame is not None and scope not in frame.uses:
-        _active.set(
-            replace(frame, uses=frame.uses | {_records._identifier(scope)})
-        )
+        _bind(replace(frame, uses=frame.uses | {_records._identifier(scope)}))
 
 
 def inherit(source: _runs.Report) -> None:
     """Link the frozen reports of inputs that contributed to this result."""
     frame = _current()
     if frame is not None and source not in frame.sources:
-        _active.set(replace(frame, sources=frame.sources | {source}))
+        _bind(replace(frame, sources=frame.sources | {source}))
 
 
 @contextmanager
 def suppress() -> Iterator[None]:
     """Mask helpers during validation or execution by an unaudited owner."""
-    token = _active.set(None)
+    parent = _current()
+    _bind(None)
     try:
         yield
     finally:
-        _active.reset(token)
+        _bind(parent)
 
 
 @contextmanager
@@ -74,21 +84,21 @@ def attempt() -> Iterator[Callable[[], None]]:
         yield _noop
         return
     key = object()
-    token = _active.set(_Frame(parent.owner, key))
+    _bind(_Frame(parent.owner, key))
 
     def accept() -> None:
         frame = _current()
         if frame is None or frame.key is not key:
             raise RuntimeError("Accept inside the owning citation attempt")
-        _active.set(replace(frame, accepted=True))
+        _bind(replace(frame, accepted=True))
 
     try:
         yield accept
         staged = _current()
     finally:
-        _active.reset(token)
+        _bind(parent)
     if staged is not None and staged.accepted:
-        _active.set(
+        _bind(
             replace(
                 parent,
                 uses=parent.uses | staged.uses,
@@ -176,9 +186,10 @@ class Collection:
 def collect(*, label: str | None = None) -> Iterator[Collection]:
     """Collect successful enrolled calls in an independent task-local scope."""
     run = Collection(None if label is None else _records._text(label))
-    token = _active.set(_Frame(_owner(), object()))
+    parent = _current()
+    _bind(_Frame(_owner(), object()))
     try:
         yield run
         run._completed = _current()
     finally:
-        _active.reset(token)
+        _bind(parent)
