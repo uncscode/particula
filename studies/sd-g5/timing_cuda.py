@@ -489,11 +489,13 @@ def report(path, elapsed, admission, protocol=ORIGINAL):
 if __name__ == "__main__":
     args = sys.argv[1:]
     protocol = ORIGINAL
-    if args[:1] == ["--b2"]:
-        protocol = plan.B2
-        args = args[1:]
-    if len(args) not in (1, 3):
-        raise SystemExit("Expected [--b2] DIRECTORY [ELAPSED ADMISSION]")
+    modes = {"--b2": plan.B2, "--b2-quiet": plan.QUIET}
+    if args and args[0] in modes:
+        protocol = modes[args.pop(0)]
+    if len(args) not in (1, 3) or args[0].startswith("--"):
+        raise SystemExit(
+            "Expected [--b2 | --b2-quiet] DIRECTORY [ELAPSED ADMISSION]"
+        )
     directory = Path(args[0])
     if len(args) == 3:
         print(

@@ -9,7 +9,7 @@ import pytest
 import timing_budget as plan
 import timing_cuda as timing
 from pilot import LEVELS
-from timing_budget import B2
+from timing_budget import B2, QUIET
 
 
 def _matrix(protocol=plan.ORIGINAL):
@@ -168,10 +168,10 @@ def _ledger(protocol):
             scoring=list(plan.scoring(protocol)),
         )
     ]
-    if protocol == B2:
-        records[0].update(protocol="g5d6-b2", algorithm_mode="optimized")
+    if protocol != plan.ORIGINAL:
+        records[0].update(protocol=protocol.version, algorithm_mode="optimized")
     for row in wet:
-        if protocol == B2:
+        if protocol != plan.ORIGINAL:
             row["algorithm_mode"] = "optimized"
             if row["key"][:3] == [256, 0, 0]:
                 first = row["key"][4]
@@ -334,6 +334,29 @@ def test_b2_allocation():
     assert (path, draw) == (76_025_792, 38_861)
 
 
+def test_quiet_allocation(read):
+    """Shift the entire allocation, including unlaunched checks and fixtures."""
+    for layout in (plan.reference, plan.scoring):
+        for old, new in zip(layout(B2), layout(QUIET), strict=True):
+            assert old[:3] == new[:3]
+            if layout is plan.reference:
+                assert tuple(i + 10_000_000 for i in old[3]) == new[3]
+            else:
+                assert (old[3] + 10_000_000, old[4]) == new[3:]
+    prefixes = {0x47354231}
+    for experiment in (plan.ORIGINAL, B2, QUIET):
+        prefixes.update(
+            (experiment.wet, experiment.fixture, experiment.resample)
+        )
+    assert len(prefixes) == 10
+    records = _ledger(QUIET)
+    with pytest.raises(ValueError):
+        read(records, protocol=B2)
+    records[0]["protocol"] = B2.version
+    with pytest.raises(ValueError):
+        read(records, protocol=QUIET)
+
+
 @pytest.mark.parametrize("size", [1, 13, 256])
 def test_b2_dispatch(tmp_path, monkeypatch, size):
     """Intercept the actual CUDA admission boundary before any allocation."""
@@ -378,13 +401,14 @@ def test_b2_cross_check():
         timing._equal([a], [b], [row], [row])
 
 
-def test_b2_report(read):
+@pytest.mark.parametrize("protocol", [B2, QUIET])
+def test_b2_report(read, protocol):
     """Count the matched replay once in residual and never in the fit."""
-    records = _ledger(B2)
-    result = read(records, protocol=B2)
+    records = _ledger(protocol)
+    result = read(records, protocol=protocol)
     assert result["matched_within_other"] == dict.fromkeys(LEVELS, 1)
     assert result["other"] == pytest.approx(
-        99 - sum(r["total"] for xs in _matrix(B2) for r in xs)
+        99 - sum(r["total"] for xs in _matrix(protocol) for r in xs)
     )
     for n, row in result["scenarios"].items():
         assert row["reference"] == pytest.approx(ceil(n / 256) * 0.6)
@@ -392,16 +416,17 @@ def test_b2_report(read):
     with pytest.raises(ValueError):
         read(records)
     with pytest.raises(ValueError):
-        read(_ledger(plan.ORIGINAL), protocol=B2)
+        read(_ledger(plan.ORIGINAL), protocol=protocol)
 
 
 @pytest.mark.parametrize(
     "fault",
     ["mode", "match", "ids", "total", "missing", "order", "prefix", "overlap"],
 )
-def test_b2_faults(fault, read):
+@pytest.mark.parametrize("protocol", [B2, QUIET])
+def test_b2_faults(fault, read, protocol):
     """Fail closed on the wrong mode, stream, timing or matched subset."""
-    records = _ledger(B2)
+    records = _ledger(protocol)
     row = next(r["wet"] for r in records if "match" in r.get("wet", {}))
     if fault == "mode":
         row["algorithm_mode"] = "reference"
@@ -420,20 +445,21 @@ def test_b2_faults(fault, read):
     if fault == "overlap":
         row["match"]["total"] = 90
     with pytest.raises(ValueError):
-        read(records, protocol=B2)
+        read(records, protocol=protocol)
 
 
 @pytest.mark.parametrize("offset", [0, 256])
-def test_b2_prediction(offset):
+@pytest.mark.parametrize("protocol", [B2, QUIET])
+def test_b2_prediction(offset, protocol):
     """A cheap neighbor must not mask a failed full or partial check."""
-    wet, score = _matrix(B2)
+    wet, score = _matrix(protocol)
     for row in wet:
         if row["key"][:4] == [269, 2, offset, "base"]:
             row["total"] = 0.16
         if row["key"][0] in (32, 128):
             row["total"] = 0.8
     score[-1]["total"] = 2
-    result = plan.budget(wet, score, 150, 1, B2)
+    result = plan.budget(wet, score, 150, 1, protocol)
     base = result["levels"]["base"]
     assert base["prediction"] == pytest.approx(0.3)
     assert not base["valid"] and not result["scoring"][319433]["valid"]
@@ -443,6 +469,6 @@ def test_b2_prediction(offset):
     for row in wet:
         if row["key"][3] == "growth":
             row["total"] = 2
-    result = plan.budget(wet, score, 150, 1, B2)
+    result = plan.budget(wet, score, 150, 1, protocol)
     assert result["scenarios"][319433]["decision"] == "infeasible"
     assert result["scenarios"][52176]["decision"] == "unpriced"
