@@ -3,14 +3,14 @@
 import hashlib
 import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from shutil import copy2
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from particula import __version__
 from particula.citations import _runs
 from particula.citations._catalog import load_catalog
 from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.analysis_io import load_analysis
-from particula.execution.archive import _json_bytes
 
 
 class RecipeEvidence:
@@ -44,19 +44,14 @@ class RecipeEvidence:
 def publish(evidence, path: Path, output: Path, source):
     """Bind to one opened result, then atomically replace only the companion."""
     with output.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        stream.seek(0)
         result = load_analysis(stream)
         configuration = result.metadata["configuration"]
-        if (
-            result.metadata["source_identity"] != source
-            or hashlib.sha256(_json_bytes(configuration)).hexdigest()
-            != source["simulation_sha256"]
-        ):
+        if _runs._recipe_source(result.metadata) != source:
             raise ValueError(
                 "Reopened analysis identity differs from this execution"
             )
-        stream.seek(0)
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        saved = os.fstat(stream.fileno())
 
     steps = configuration["integration"]["steps"]
     time = float(result.arrays["time"][-1])
@@ -71,22 +66,43 @@ def publish(evidence, path: Path, output: Path, source):
         version=__version__,
         recipe=source["simulation_sha256"],
         artifact_digest=digest,
+        artifact_kind="simulation-recipe-v1",
     )
     report = _runs.combine([snapshot])
-    tmp = NamedTemporaryFile(dir=path.parent, delete=False)
-    staged = Path(tmp.name)
-    try:
-        with tmp:
-            tmp.write((report.payload + "\n").encode("utf-8"))
-            tmp.flush()
-            os.fsync(tmp.fileno())
-        if not os.path.samestat(saved, output.stat()):
-            raise ValueError(
-                "Analysis replaced while staging citation companion"
-            )
+    with TemporaryDirectory(dir=path.parent) as directory:
+        previous = Path(directory) / "previous"
+        with NamedTemporaryFile(dir=directory, delete=False) as stream:
+            staged = Path(stream.name)
+            stream.write((report.payload + "\n").encode("utf-8"))
+            stream.flush()
+            os.fsync(stream.fileno())
+            published = os.fstat(stream.fileno())
+        # Keep the old detached record available until the final check. A
+        # hard link preserves even an old symlink and avoids copying its data.
+        if os.path.lexists(path):
+            try:
+                os.link(path, previous, follow_symlinks=False)
+            except OSError:
+                copy2(path, previous, follow_symlinks=False)
+        _check_saved_bytes(output, digest)
         os.replace(staged, path)
-        if not os.path.samestat(saved, output.stat()):
-            raise ValueError("Analysis replaced during citation publication")
-    finally:
-        staged.unlink(missing_ok=True)
+        try:
+            _check_saved_bytes(output, digest)
+        except (OSError, ValueError):
+            if path.exists() and os.path.samestat(published, path.lstat()):
+                if os.path.lexists(previous):
+                    os.replace(previous, path)
+                else:
+                    path.unlink()
+            raise
     return result, report
+
+
+def _check_saved_bytes(output: Path, expected_digest: str) -> None:
+    # Replacement changes the inode, but in-place ZIP edits can preserve both
+    # the inode and the file length. Verify the currently named file itself.
+    with output.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        same_file = os.path.samestat(os.fstat(stream.fileno()), output.stat())
+        if actual != expected_digest or not same_file:
+            raise ValueError("Analysis changed during citation publication")

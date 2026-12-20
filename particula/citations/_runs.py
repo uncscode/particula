@@ -123,6 +123,19 @@ def _source_snapshots(inherited_from: dict[str, str] | None) -> dict[str, str]:
     return inherited_from
 
 
+def _check_binding_fields(recipe, artifact_digest, artifact_kind):
+    if artifact_digest is not None and (
+        recipe is None or not _sha256(artifact_digest)
+    ):
+        raise ValueError("Invalid artifact binding")
+    if artifact_kind is not None and (
+        artifact_kind != "simulation-recipe-v1"
+        or not _sha256(recipe)
+        or artifact_digest is None
+    ):
+        raise ValueError("Invalid recipe artifact binding")
+
+
 def capture(
     catalog: Catalog,
     *,
@@ -136,6 +149,7 @@ def capture(
     revision: str | None = None,
     recipe: str | None = None,
     artifact_digest: str | None = None,
+    artifact_kind: str | None = None,
     refresh_of: str | None = None,
     inherited_from: dict[str, str] | None = None,
 ) -> Snapshot:
@@ -181,14 +195,12 @@ def capture(
         *[v for v in (revision, recipe) if v is not None],
     ]:
         _records._text(field)
-    if artifact_digest is not None and (
-        recipe is None or not _sha256(artifact_digest)
-    ):
-        raise ValueError("Invalid artifact binding")
+    _check_binding_fields(recipe, artifact_digest, artifact_kind)
     return Snapshot(
         _json(
             dict(
                 execution=str(UUID(execution)),
+                **({"artifact_kind": artifact_kind} if artifact_kind else {}),
                 **({"inherited_from": sources} if sources else {}),
                 boundary=boundary,
                 refresh_of=refresh_of,
@@ -710,6 +722,17 @@ def _read_report(data: Record) -> Report:
     return report
 
 
+def _recipe_source(metadata: Record) -> Record:
+    """Recompute the local recipe ID from the reopened canonical settings."""
+    from particula.execution.archive import _json_bytes
+
+    source = metadata["source_identity"]
+    digest = hashlib.sha256(_json_bytes(metadata["configuration"])).hexdigest()
+    if source.get("simulation_sha256") != digest:
+        raise ValueError("Artifact recipe identity mismatch")
+    return source
+
+
 def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
     """Read identity and optional digest from the same open analysis file."""
     if artifact is None:
@@ -718,7 +741,19 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
     from particula.execution.analysis_io import load_analysis
 
     with artifact.open("rb") as stream:
-        source = load_analysis(stream).metadata["source_identity"]
+        metadata = load_analysis(stream).metadata
+        source = metadata["source_identity"]
+        # Recognize earlier companions for actual v1 recipes as well. Generic
+        # analysis writers may use opaque labels unrelated to configuration.
+        config = metadata["configuration"]
+        if data.get("artifact_kind") == "simulation-recipe-v1" or (
+            config.get("kind") == "simulation"
+            and config.get("schema_version") == "1"
+            and config.get("initial_state") == "aerosol"
+            and "aerosol_sha256" in source
+            and _sha256(data["recipe"])
+        ):
+            _recipe_source(metadata)
         execution = source.get("execution_id")
         expected = UUID(data["execution"])
         if (
