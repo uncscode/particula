@@ -559,8 +559,11 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
     data = _validate(snapshot)
     with artifact.open("rb") as stream:
         source = load_analysis(stream).metadata["source_identity"]
+        execution = source.get("execution_id")
+        expected = UUID(data["execution"])
         if (
-            source.get("execution_id") != data["execution"]
+            not isinstance(execution, str)
+            or execution.lower() not in (str(expected), expected.hex)
             or data["recipe"] is None
             or source.get("simulation_sha256") != data["recipe"]
         ):
