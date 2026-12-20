@@ -316,3 +316,41 @@ def test_attribution_oracle_rejects_valid_but_wrong_edits(
     inventory.check_records([checkout / "review.json"], checkout)
     with pytest.raises(AssertionError, match=assertion):
         _check_pair(checkout / "review.json", *_exercise(root, monkeypatch))
+
+
+def test_particle_knudsen_review_matches_exercised_paths():
+    """Keep the physical branches tied to their method and pending implementation."""
+    reviews = inventory.check_records(sorted(inventory.RECORDS.glob("*.json")))
+    (record,) = (
+        item["review"]
+        for item in reviews
+        if item["review"]["module"]
+        == "particula/particles/properties/knudsen_number_module.py"
+    )
+    decisions = record["symbols"]["get_knudsen_number"]["decisions"]
+    assert {
+        entry["branch"]: (entry["status"], entry.get("scope"))
+        for entry in decisions
+    } == {
+        "scalar gas path with scalar or array radii": (
+            "mapped",
+            "particle.transport.knudsen",
+        ),
+        "array paths and radii of equal size or with a singleton": (
+            "mapped",
+            "particle.transport.knudsen",
+        ),
+        "array paths and radii of unequal nonsingleton sizes": (
+            "mapped",
+            "particle.transport.knudsen",
+        ),
+        "invalid inputs, incompatible broadcasting or failed division": (
+            "no-independent-claim",
+            None,
+        ),
+        "historical origin": ("unresolved", None),
+    }
+    checks = record["symbols"]["_record_native_result"]["decisions"]
+    assert {row["scope"] for row in checks if row["status"] == "pending"} == {
+        "particle.transport.knudsen.numpy"
+    }

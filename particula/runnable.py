@@ -32,6 +32,7 @@ else:
     AVAILABLE_TQDM = True
 
 
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 
 if TYPE_CHECKING:
@@ -92,6 +93,7 @@ class RunnableABC:
         - No references available yet.
     """
 
+    @unqualified
     def rate(self, aerosol: Aerosol) -> Any:
         """Evaluate detached box hooks and retain a leading box axis."""
         from particula import _cpu_batch
@@ -109,6 +111,7 @@ class RunnableABC:
             )
         return np.stack(results, axis=0)
 
+    @unqualified
     def execute(  # noqa: C901
         self,
         aerosol: Aerosol,
@@ -448,6 +451,7 @@ class RunnableSequence:
             else:
                 yield process
 
+    @unqualified
     def execute(
         self,
         aerosol: Aerosol,

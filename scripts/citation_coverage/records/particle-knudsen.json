@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/knudsen_number_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import _current, mark",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "module setup", "status": "no-independent-claim", "reason": "Import and logger setup perform no calculation."}],
+      "calls": {"logging.getLogger": {"status": "reviewed", "reason": "Diagnostic binding only."}}
+    },
+    "get_knudsen_number": {
+      "decisions": [
+        {"branch": "scalar gas path with scalar or array radii", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "Divide supplied molecular mean free path (m) by sphere radius (m). With diameter D = 2r the dimensionless result is 2λ/D."},
+        {"branch": "array paths and radii of equal size or with a singleton", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "Native division with aligned or broadcast operands applies the same convention."},
+        {"branch": "array paths and radii of unequal nonsingleton sizes", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "For vectors the Cartesian result indexes radius by row and gas path by column."},
+        {"branch": "invalid inputs, incompatible broadcasting or failed division", "status": "no-independent-claim", "reason": "No successful quotient is available."},
+        {"branch": "historical origin", "status": "unresolved", "reason": "The reviewed equation documents this length convention. Priority of discovery remains unverified. It supplies no evidence for a slip fit, the gas path calculation or the particle-pair diffusive Knudsen model."}
+      ],
+      "calls": {
+        "TypeError": {"status": "reviewed", "reason": "Input rejection."},
+        "ValueError": {"status": "reviewed", "reason": "Unsupported array path with scalar radius."},
+        "_record_native_result": {"status": "reviewed", "reason": "Selects finite native results after division."},
+        "isinstance": {"status": "reviewed", "reason": "Selects the existing scalar or array contract."},
+        "logger.error": {"status": "reviewed", "reason": "Reports a rejected call."},
+        "seen_marks": {"status": "reviewed", "reason": "Context-local suppression of inactive or redundant marks."},
+        "validate_inputs": {"status": "reviewed", "reason": "Checks finite, nonnegative inputs without computing a mean free path."}
+      }
+    },
+    "_record_native_result": {
+      "decisions": [
+        {"branch": "nonempty finite native quotient in an explicit collector", "scope": "particle.transport.knudsen.numpy", "status": "pending", "reason": "Records the implementation identity. Its parent supplies the definition. Contributor or algorithm provenance for the scalar, broadcasting and Cartesian code is unverified."},
+        {"branch": "unowned, masked, empty, nonfinite or overloaded calculation", "status": "outside-scope", "reason": "No qualified native result is credited. Inlined and device paths have no observed marker here. Caller-specific uses, cached values and owner execution require separate evidence."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Requires a live, unmasked frame on the current owner."},
+        "mark": {"status": "reviewed", "reason": "Records one distinct leaf after the result checks."},
+        "np.isfinite": {"status": "reviewed", "reason": "Checks the scalar maximum."},
+        "np.max": {"status": "reviewed", "reason": "A nonnegative quotient has a finite maximum only when every element is finite."},
+        "np.size": {"status": "reviewed", "reason": "Empty arrays supply no calculated value."},
+        "type": {"status": "reviewed", "reason": "Restricts evidence to built-in numeric operations."}
+      }
+    }
+  }
+}

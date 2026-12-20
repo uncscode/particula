@@ -6,9 +6,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import seen_marks
 from particula.util.validate_inputs import validate_inputs
 
 logger = logging.getLogger("particula")
+_SCOPE = "particle.transport.knudsen.numpy"
 
 
 @validate_inputs(
@@ -26,7 +28,7 @@ def get_knudsen_number(
     The Knudsen number (Kn) indicates whether a flow is in the continuum
     regime or the free molecular regime. It is computed by:
 
-    - Kn = λ / r
+    - Kn = λ / r = 2λ / D, with particle diameter D = 2r
         - Kn is the Knudsen number (dimensionless),
         - λ is the mean free path in meters (m),
         - r is the particle radius in meters (m).
@@ -47,42 +49,58 @@ def get_knudsen_number(
         ```
 
     References:
-        - Knudsen number, Wikipedia,
-          https://en.wikipedia.org/wiki/Knudsen_number
+        - Mailler et al. (2023), AerSett v1.0, Section 5, Eq. (19).
+          https://doi.org/10.5194/gmd-16-1119-2023
     """
-    if not isinstance(mean_free_path, (float, np.ndarray)) or not isinstance(
-        particle_radius, (float, np.ndarray)
-    ):
-        message = "The input must be a float or a numpy array"
-        logger.error(message)
-        raise TypeError(message)
     if isinstance(mean_free_path, float) and isinstance(
         particle_radius, (float, np.ndarray)
     ):
-        return mean_free_path / particle_radius
-
-    if isinstance(mean_free_path, np.ndarray) and isinstance(
+        result = mean_free_path / particle_radius
+    elif isinstance(mean_free_path, np.ndarray) and isinstance(
         particle_radius, np.ndarray
     ):
         if (
-            (mean_free_path.size == particle_radius.size)
-            or (mean_free_path.size == 1)
-            or (particle_radius.size == 1)
+            mean_free_path.size == particle_radius.size
+            or mean_free_path.size == 1
+            or particle_radius.size == 1
         ):
-            return mean_free_path / particle_radius
+            result = mean_free_path / particle_radius
+        else:
+            # Rows index radii, columns index gas mean free paths.
+            radii = particle_radius[:, np.newaxis]
+            result = mean_free_path[np.newaxis, :] / radii
+    else:
+        if isinstance(mean_free_path, np.ndarray) and isinstance(
+            particle_radius, float
+        ):
+            message = (
+                "The input arrays must have the same size"
+                " or one of them must have size 1"
+            )
+            logger.error(message)
+            raise ValueError(message)
+        message = "The input must be a float or a numpy array"
+        logger.error(message)
+        raise TypeError(message)
 
-        # Reshape to (n, 1) and vector_b to (1, m) to broadcast (n, m)
-        particle_radius = particle_radius[
-            :, np.newaxis
-        ]  # Adds a new axis, creating a column vector
-        mean_free_path = mean_free_path[
-            np.newaxis, :
-        ]  # Adds a new axis, creating a row vector
-        return mean_free_path / particle_radius
+    seen = seen_marks()
+    if seen is not None and _SCOPE not in seen:
+        _record_native_result(mean_free_path, particle_radius, result)
+    return result
 
-    message = (
-        "The input arrays must have the same size"
-        + " or one of them must have size 1"
-    )
-    logger.error(message)
-    raise ValueError(message)
+
+def _record_native_result(path, radius, result):
+    """Credit a nonempty finite native quotient, leaving overloads opaque."""
+    from particula.citations._collection import _current, mark
+
+    if _current() is None:
+        return
+    for value in (path, radius):
+        if type(value) is float or type(value) is np.float64:
+            continue
+        if type(value) is not np.ndarray or value.dtype.kind not in "fibu":
+            return
+    # Input validation guarantees nonnegative operands. One maximum detects
+    # both infinite and NaN quotients without allocating a vector mask.
+    if np.size(result) and np.isfinite(np.max(result)):
+        mark(_SCOPE)

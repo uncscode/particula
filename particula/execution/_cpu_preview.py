@@ -21,6 +21,9 @@ from particula.dynamics import (
     WallLoss,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
+    brownian_coagulation_strategy as brownian,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
     charged_coagulation_strategy as charged,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
@@ -41,6 +44,7 @@ from particula.execution._cpu_citations import (
     _STRATEGY_HOOKS,
     _fields,
     _native_dispatch,
+    _native_rates,
     _stored,
 )
 from particula.execution.cpu_configuration import _CONFIGURATION_TYPES
@@ -68,8 +72,12 @@ _CHILDREN = {
 }
 
 # Future enrollments map exact component types and named variants/dependencies
-# to existing catalog scope IDs. No scientific method is enrolled here yet.
-_SCOPES: dict[tuple[type, str], str] = {}
+# to existing catalog scope IDs.
+_SCOPES: dict[tuple[type, str], str] = {
+    (brownian.BrownianCoagulationStrategy, "particle Knudsen number"): (
+        "particle.transport.knudsen"
+    )
+}
 # (dependency name, basis) for candidates declared by later module enrollments.
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 
@@ -196,6 +204,38 @@ def _has_charged_candidate(obj: object, mode: object) -> bool:
     ) and not _opaque_dispatch(kernel)
 
 
+def _brownian_transport_candidate(rows, process, path):
+    """Dry candidate for a single native discrete Brownian process."""
+    obj = _stored(process, "coagulation_strategy")
+    cls = brownian.BrownianCoagulationStrategy
+    if type(obj) is not cls or _opaque_dispatch(obj):
+        return
+    distribution = _stored(obj, "distribution_type")
+    mode = _stored(process, "algorithm_mode")
+    kernel = getattr_static(cls, "kernel", _MISSING)
+    if (
+        type(distribution) is str
+        and distribution == "discrete"
+        and type(mode) is str
+        and mode in ("optimized", "reference")
+        and _native_rates()
+        and all(
+            getattr_static(cls, name, _MISSING) is hook
+            for name, hook in brownian._NATIVE_RATE_HOOKS.items()
+        )
+        and kernel is brownian._NATIVE_KERNEL
+        and vars(kernel).get("_coagulation_material_kernel")
+        is brownian._NATIVE_LAW
+    ):
+        _candidate(
+            rows,
+            f"{path}.coagulation_strategy.particle Knudsen number",
+            cls,
+            "particle Knudsen number",
+            "conditional",
+        )
+
+
 def _resolved_pair_candidate(rows, process, path):
     """Only the top-level resolved step selects a direct pair evaluator."""
     obj = _stored(process, "coagulation_strategy")
@@ -282,6 +322,7 @@ def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
         )
     _children(rows, obj, cls, path, basis, ancestors | {id(obj)}, mode)
     if cls is Coagulation and native_process:
+        _brownian_transport_candidate(rows, obj, path)
         _resolved_pair_candidate(rows, obj, path)
 
 

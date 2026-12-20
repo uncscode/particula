@@ -137,3 +137,12 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
             pressure=pressure,
             algorithm_mode=algorithm_mode,
         )
+
+
+# Raw identities for configuration inspection without descriptor execution.
+_NATIVE_RATE_HOOKS = {
+    name: getattr(CoagulationStrategyABC, name)
+    for name in ("step", "net_rate", "gain_rate", "loss_rate")
+}
+_NATIVE_KERNEL = BrownianCoagulationStrategy.kernel
+_NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]

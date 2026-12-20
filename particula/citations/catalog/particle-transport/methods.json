@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "particle.transport", "kind": "family", "parents": ["particula"], "pending": "No family-wide transport work has been verified."},
+    {"id": "particle.transport.knudsen", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.knudsen.numpy", "kind": "implementation", "parents": ["particle.transport.knudsen"], "pending": "No contributor publication for Particula's scalar and NumPy implementation has been verified."}
+  ],
+  "rules": [
+    {
+      "scope": "particle.transport.knudsen",
+      "work": "Mailler2023AerSett",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Section 5, Eq. (19)",
+      "evidence": "Supporting definition for a spherical particle in a gas. Twice the molecular mean free path divided by diameter equals the mean free path divided by radius. This use covers the size convention only."
+    }
+  ]
+}

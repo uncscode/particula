@@ -1,0 +1,19 @@
+[
+  {
+    "id": "Mailler2023AerSett",
+    "type": "article-journal",
+    "title": "AerSett v1.0: a simple and straightforward model for the settling speed of big spherical atmospheric aerosols",
+    "author": [
+      {"family": "Mailler", "given": "Sylvain"},
+      {"family": "Menut", "given": "Laurent"},
+      {"family": "Cholakian", "given": "Arineh"},
+      {"family": "Pennel", "given": "Romain"}
+    ],
+    "issued": {"date-parts": [[2023, 2, 15]]},
+    "container-title": "Geoscientific Model Development",
+    "volume": "16",
+    "issue": "3",
+    "page": "1119-1127",
+    "DOI": "10.5194/gmd-16-1119-2023"
+  }
+]

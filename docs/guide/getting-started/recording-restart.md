@@ -402,7 +402,11 @@ A preview derives candidate references from the retained configuration.
 Each entry explains its configured paths or conditional, input-dependent
 choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
-Current production coverage supplies the Particula software reference.
+Every preview includes the Particula software reference. A top-level native
+discrete Brownian process also lists the particle Knudsen definition as a
+conditional P3 reference. The material and dispatch selected during a step
+determine whether transport runs. Observed CPU process reports still list
+a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
 Text and Markdown exports include the configuration and explanations.
@@ -419,6 +423,29 @@ For evidence of accepted numerical work, construct the owner with
 running. Capture defaults to off. Requesting observed history on an owner
 with capture disabled raises `RuntimeError`. Only observed run reports can
 be selected with `particula.citations.combine(...)`.
+
+### Cite a standalone particle Knudsen calculation
+
+For a spherical particle of diameter 120 nm in a gas with a 60 nm molecular
+mean free path, the particle Knudsen number is one. Supply the radius in
+meters. The collector records a finite, nonempty result from ordinary scalar
+or NumPy inputs. Resolve its bibliography after leaving the scope.
+
+```python
+from particula import citations, particles
+
+with citations.collect(label="particle transport") as calculation:
+    kn = particles.get_knudsen_number(60e-9, 60e-9)
+report = calculation.cite()
+print(report.explain("Mailler2023AerSett"))
+```
+
+Project software receives P1 credit. Mailler et al. receive P3 Definition
+credit for the convention $Kn=2\lambda/D=\lambda/r$. The report keeps the
+transport-family and implementation publications pending. The particle-pair
+diffusive Knudsen number and slip correction with a supplied Kn have separate
+scientific meanings and do not activate this helper. [Mailler et al. (2023),
+Section 5, Eq. (19)](https://doi.org/10.5194/gmd-16-1119-2023).
 
 ## Statistical CPU cycles
 

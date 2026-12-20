@@ -11,6 +11,8 @@ from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
 from uuid import uuid4
 from weakref import ReferenceType, ref
 
+from particula._citation_guard import seen
+
 from . import _records, _runs
 from ._catalog import load_catalog
 
@@ -82,6 +84,14 @@ def _bind(frame: _Frame | None) -> None:
     else:
         frames[frame.owner] = frame
     _active.set(frames)
+    if not frames:
+        seen.set(None)
+    elif len(frames) == 1 and frame is not None and frame.key.parent is None:
+        # A borrowed root can only disappear, never uncover another frame.
+        seen.set(frame.uses)
+    else:
+        # Shared owners and abandoned nested scopes require a full lookup.
+        seen.set(frozenset())
 
 
 def _open(boundary: "_Boundary", *, masked: bool = False) -> _Scope:
