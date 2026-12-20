@@ -108,6 +108,37 @@ the batch journal in `records`. Host checks never steer a trajectory.
 The error margins screen this smooth chamber only. They cannot certify
 a physical tie or bound the error of a new law.
 
+## Batch more paths on CUDA
+
+The default `algorithm_mode="reference"` accepts 1–33 paths with Warp's
+default launch geometry. It also supports explicit `device="cpu"` fixtures.
+For 1–256 paths on CUDA, use
+`paths(ids, times, draws, device="cuda:0", algorithm_mode="optimized")`.
+Keep each ID aligned with its three tickets, films and gases. Results
+follow input order. Each of the same four fp64 kernels runs in 32-thread
+blocks, including a partial last block when needed.
+
+Before allocating, the optimized mode checks free memory on that GPU
+for the full growth history, 19 journal rounds, inputs, transfer copies,
+12.5% slack and 16 MiB of overhead, leaving 2 GiB spare. This check
+cannot reserve memory against other jobs. Insufficient memory, a missing
+stage or a failed path rejects the batch without fallback.
+
+The [batch tests](cuda_batch_test.py) compare reordered wet paths at 65
+and 256 lanes and inject missing and truncated launches at every stage.
+In a separate development check on an RTX 5060 with Warp 1.11.1, all 889
+frames and 889 flight records matched exactly by field for 256 wet paths
+at 0.24 s. Each ID from 70,000,000 through 70,000,255 used three exponential
+and uniform pairs from `PCG64([0x47354231, id])`.
+
+After warming both modes, eight calls of 32 took 4.636 s versus 0.694 s
+for one optimized call. Reversing the order gave 0.697 s optimized and
+4.637 s reference. Synchronized times include transfers and host audits.
+Warp pool usage peaked at 1,040,685,064 bytes across the check. These
+two comparisons replay one baseline input set. Reassessing the
+[timing decision](timing_results.md) also requires measurements of the
+refinements and scoring.
+
 ## Timing after a wet jump
 
 A small error in the first jump time can change whether a second jump
