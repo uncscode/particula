@@ -232,37 +232,48 @@ def _pending(
     return unresolved
 
 
-def _matches(data: Record) -> tuple[list[Record], list[Record]]:
-    catalog = _embedded(data["catalog"])
+def _match_rules(
+    catalog: Catalog, leaves: Iterable[str], version: str | None, **source: str
+) -> tuple[list[Record], list[Record]]:
+    """Resolve the reviewed bibliography for a set of scope IDs."""
     project = next(
         s["id"] for s in catalog.scopes.values() if s["kind"] == "project"
     )
-    ancestry = {k: _ancestors(catalog, k) for k in data["observed"]}
+    ancestry = {k: _ancestors(catalog, k) for k in leaves}
     matched: list[Record] = []
     unresolved = _pending(catalog, project, ancestry)
     for rule in catalog.rules:
-        leaves = sorted(
+        matched_leaves = sorted(
             k for k, scopes in ancestry.items() if rule["scope"] in scopes
         )
-        if not leaves and rule["scope"] != project:
+        if not matched_leaves and rule["scope"] != project:
             continue
         use = dict(
             rule,
-            leaves=leaves,
-            execution=data["execution"],
+            leaves=matched_leaves,
+            **source,
             work=catalog.aliases.get(rule["work"], rule)["work"],
         )
         if "since" in rule or "until" in rule:
-            if data["version"] is None:
+            if version is None:
                 unresolved.append(use)
                 continue
-            v = _records.version(data["version"])
+            v = _records.version(version)
             if v < _records.version(rule.get("since", "0.0.0")) or (
                 "until" in rule and v >= _records.version(rule["until"])
             ):
                 continue
         matched.append(use)
     return _sorted(matched), _sorted(unresolved)
+
+
+def _matches(data: Record) -> tuple[list[Record], list[Record]]:
+    return _match_rules(
+        _embedded(data["catalog"]),
+        data["observed"],
+        data["version"],
+        execution=data["execution"],
+    )
 
 
 def _validate(snapshot: Snapshot) -> Record:
@@ -281,7 +292,7 @@ def _validate(snapshot: Snapshot) -> Record:
 
 @dataclass(frozen=True)
 class Report:
-    """A portable selection containing every referenced snapshot."""
+    """A frozen configuration bibliography or selection of execution records."""
 
     payload: str
     # Verification describes this read of a particular file.
@@ -307,8 +318,13 @@ class Report:
 
     def snapshots(self) -> tuple[Snapshot, ...]:
         """Recover the selected snapshots for offline combination."""
+        data = self.data()
+        if data.get("kind") == "configuration":
+            raise ValueError(
+                "Configuration previews cannot supply observed runs"
+            )
         return tuple(
-            Snapshot(_json(data)) for data in self.data()["snapshots"].values()
+            Snapshot(_json(snap)) for snap in data["snapshots"].values()
         )
 
 
@@ -654,6 +670,10 @@ def load(path: Path, *, artifact: Path | None = None) -> Report:
 
 def _read_report(data: Record) -> Report:
     try:
+        if data.get("kind") == "configuration":
+            from particula.citations._preview import read_preview
+
+            return read_preview(data)
         if type(data["schema_version"]) is not int or data[
             "schema_version"
         ] not in (1, 2):

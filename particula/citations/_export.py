@@ -197,8 +197,25 @@ def render(data: Record, *, markdown: bool = False) -> str:
             else s
         )
 
-    lines = [heading("Selected runs")]
-    for run, digest in sorted(data["runs"].items()):
+    preview = data.get("kind") == "configuration"
+    lines = [heading("Configuration preview" if preview else "Selected runs")]
+    if preview:
+        lines.append(
+            "Candidate references derived from the native CPU configuration."
+        )
+        for row in data["components"]:
+            status = row.get("gap", row.get("scope"))
+            lines.append(
+                block(
+                    f"{row['path']}: {row['component']} "
+                    f"({row['basis']}, {status})"
+                )
+            )
+        lines.extend(
+            block("Unresolved: " + json.dumps(row, sort_keys=True))
+            for row in data["unresolved"]
+        )
+    for run, digest in sorted(data.get("runs", {}).items()):
         snap = data["snapshots"][digest]
         details = [
             f"{data['labels'][run]} ({run})" if run in data["labels"] else run,
@@ -249,6 +266,26 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         result = "\n\n".join(filter(None, [result, *entries])) + "\n"
     else:
         raise ValueError(f"Unknown citation export format: {format}")
+    companion = None
+    if data.get("kind") == "configuration" and format in ("bibtex", "csl-json"):
+        companion = path.with_name(path.name + ".provenance.json")
+        if format == "bibtex":
+            result = "% Configuration-derived candidate bibliography\n" + result
+        _publish(
+            companion,
+            json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
+        )
+    try:
+        _publish(path, result)
+    except BaseException:
+        if companion is not None:
+            companion.unlink(missing_ok=True)
+        raise
+    return tuple(warnings)
+
+
+def _publish(path: Path, result: str) -> None:
+    """Publish complete UTF-8 content exclusively at the requested path."""
     staged = path.parent / f".particula-export-{uuid4().hex}.tmp"
     stream = staged.open("xb")
     try:
@@ -257,4 +294,3 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         os.link(staged, path)
     finally:
         staged.unlink(missing_ok=True)
-    return tuple(warnings)

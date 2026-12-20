@@ -171,8 +171,17 @@ An empty scope selects no executions or works. An accepted native CPU cycle
 records project software in an enclosing scope. Open scopes record successful
 enrolled calls even if user code later ignores the returned value.
 
-For a report specific to one native CPU owner, pass
-`capture_citations=True` to `CPUSimulation`. Call `simulation.cite()` to
+For a configuration preview, call `simulation.cite()` on a native CPU
+owner before stepping or after saving its numerical results. See the
+[recording guide](../guide/getting-started/recording-restart.md#preview-citations-from-a-native-cpu-configuration)
+for an example. A module enrollment can add its declared child fields,
+scope IDs and conditional dependencies in `execution/_cpu_preview.py`.
+Use the same reviewed scope ID in the catalog and execution hook. The
+catalog owns family membership, works, priorities and reasons. Preview
+metadata describes what can be selected without running the implementation.
+
+For execution evidence specific to one native CPU owner, pass
+`capture_citations=True` to `CPUSimulation`. Call `simulation.cite(mode="observed")` to
 freeze the latest accepted step and time. Before the first accepted cycle,
 the report is empty. An equal time bound or failed cycle preserves the last
 report. Reports list project software and identify gaps in scientific method

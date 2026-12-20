@@ -41,9 +41,9 @@ def test_sequence_credits_only_accepted_work(monkeypatch, tmp_path):
     """A rejected later sibling preserves the prior report and checkpoint."""
     state, sequence, dt = scenario("sequence")
     owner = CPUSimulation(state, sequence, time_step=dt, capture_citations=True)
-    assert owner.cite().snapshots() == ()
+    assert owner.cite(mode="observed").snapshots() == ()
     owner.step(0)
-    assert owner.cite().snapshots() == ()
+    assert owner.cite(mode="observed").snapshots() == ()
 
     first, *siblings = owner._processes
     key = (type(first), type(first).execute)
@@ -53,7 +53,7 @@ def test_sequence_credits_only_accepted_work(monkeypatch, tmp_path):
     with citations.collect() as outer:
         owner.step(dt)
     assert outer.cite().snapshots()[0].data()["observed"] == ["particula"]
-    report = owner.cite()
+    report = owner.cite(mode="observed")
     snap = report.snapshots()[0].data()
     assert snap["observed"] == ["fixture.first", "particula"]
     assert any(type(siblings[-1]).__name__ in gap for gap in snap["gaps"])
@@ -74,10 +74,10 @@ def test_sequence_credits_only_accepted_work(monkeypatch, tmp_path):
             with pytest.raises(KeyboardInterrupt):
                 owner.step(2 * dt)
         assert interrupted.cite().snapshots() == ()
-    assert owner.cite() == report
+    assert owner.cite(mode="observed") == report
     assert _archive(owner, tmp_path / "after") == before
     owner.step(2 * dt)
-    assert owner.cite() != report
+    assert owner.cite(mode="observed") != report
     assert report.snapshots()[0].data() == snap
 
 
@@ -93,15 +93,16 @@ def test_capture_preserves_exact_restart_content(tmp_path, name):
     restored = CPUSimulation.resume(
         tracked.checkpoint(), process, capture_citations=True
     )
-    assert restored.cite().snapshots() == ()
+    assert restored.cite(mode="observed").snapshots() == ()
     for owner in (control, restored, tracked):
         owner.step(2 * dt)
     expected = _archive(control, tmp_path / "control")
     for name, owner in [("restored", restored), ("tracked", tracked)]:
         assert _archive(owner, tmp_path / name) == expected
-    record = restored.cite().snapshots()[0].data()
+    record = restored.cite(mode="observed").snapshots()[0].data()
     assert (
-        record["execution"] != tracked.cite().snapshots()[0].data()["execution"]
+        record["execution"]
+        != tracked.cite(mode="observed").snapshots()[0].data()["execution"]
     )
     assert record["coverage"] == "since-resume"
     assert "Prior checkpoint history is unverified" in record["gaps"]
@@ -122,11 +123,11 @@ def test_instance_override_is_unqualified(monkeypatch):
     monkeypatch.setattr(p, "execute", replacement)
     with citations.collect() as outer:
         owner.step(dt)
-    for report in (owner.cite(), outer.cite()):
+    for report in (owner.cite(mode="observed"), outer.cite()):
         assert report.snapshots()[0].data()["observed"] == ["particula"]
     assert any(
         "Custom " in gap and ".execute" in gap
-        for gap in owner.cite().snapshots()[0].data()["gaps"]
+        for gap in owner.cite(mode="observed").snapshots()[0].data()["gaps"]
     )
 
 
@@ -147,7 +148,7 @@ def test_statistical_owner_reports_unqualified_cache():
         capture_citations=True,
     )
     owner.step(1)
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert record["gaps"] == [
         "StatisticalCoupling and cache reuse are unqualified"
@@ -183,7 +184,7 @@ def test_combined_kernel_reports_each_unindexed_sibling(monkeypatch, tmp_path):
         capture_citations=True,
     )
     owner.step(0.1)
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["fixture.child", "particula"]
     assert _archive(control, tmp_path / "control") == _archive(
         owner, tmp_path / "capture"
@@ -202,7 +203,7 @@ def test_capture_is_opt_in_and_storage_counts_distinct_uses(monkeypatch):
     control = CPUSimulation(state, process, time_step=dt)
     control.step(dt)
     with pytest.raises(RuntimeError, match="capture_citations=True"):
-        control.cite()
+        control.cite(mode="observed")
 
     tracked = CPUSimulation(
         state, process, time_step=dt, capture_citations=True
@@ -218,11 +219,11 @@ def test_capture_is_opt_in_and_storage_counts_distinct_uses(monkeypatch):
         assert tracked._citations.uses == {"particula"}
         assert len(tracked._citations.gaps) == 1
 
-    first = tracked.cite()
+    first = tracked.cite(mode="observed")
     with monkeypatch.context() as changes:
         changes.setattr(_cpu_citations, "load_catalog", forbidden)
         tracked.step(tracked.time)
-        assert tracked.cite() is first
+        assert tracked.cite(mode="observed") is first
 
 
 def test_resume_calls_legacy_subclass_constructor():
@@ -287,7 +288,9 @@ def test_execute_descriptor_is_bound_once(monkeypatch, tmp_path):
         bindings.clear()
         owner.step(dt)
         assert len(bindings) == 1
-    assert tracked.cite().snapshots()[0].data()["observed"] == ["particula"]
+    assert tracked.cite(mode="observed").snapshots()[0].data()["observed"] == [
+        "particula"
+    ]
     assert _archive(control, tmp_path / "control") == _archive(
         tracked, tmp_path / "tracked"
     )
@@ -317,7 +320,7 @@ def test_replaced_composite_step_discards_configured_child(monkeypatch):
 
     monkeypatch.setattr(type(combined), "step", replacement)
     owner.step(0.1)
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert any(
         "CombineCoagulationStrategy.step dispatch" in gap
@@ -347,7 +350,7 @@ def test_custom_charged_dimensionless_dispatch(monkeypatch):
 
     monkeypatch.setattr(type(strategy), "dimensionless_kernel", replacement)
     owner.step(0.1)
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert seen
     assert record["observed"] == ["particula"]
     assert any(
@@ -393,7 +396,7 @@ def test_custom_rates_can_discard_composite_results(
     np.testing.assert_array_equal(
         owner.snapshot().particles.population, initial.particles.population
     )
-    data = owner.cite().snapshots()[0].data()
+    data = owner.cite(mode="observed").snapshots()[0].data()
     assert data["observed"] == ["particula"]
     for hook in overrides:
         assert any(f".{hook} dispatch" in gap for gap in data["gaps"])
@@ -421,7 +424,7 @@ def test_opaque_execute_does_not_read_unused_strategy(monkeypatch):
     )
     for owner in owners:
         assert owner.step(dt) == dt
-    record = owners[1].cite().snapshots()[0].data()
+    record = owners[1].cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert any(".execute dispatch" in gap for gap in record["gaps"])
 
@@ -442,7 +445,7 @@ def test_production_composite_stays_unqualified(monkeypatch):
         state.__wrapped__(), process, time_step=0.1, capture_citations=True
     )
     owner.step(0.1)
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert "Composite child execution coverage is unqualified" in record["gaps"]
 
@@ -488,7 +491,7 @@ def test_replaced_discrete_rate_functions_do_not_consume_kernel(
     np.testing.assert_array_equal(
         owner.snapshot().particles.population, initial.particles.population
     )
-    data = owner.cite().snapshots()[0].data()
+    data = owner.cite(mode="observed").snapshots()[0].data()
     assert data["observed"] == ["particula"]
     assert "Custom discrete gain or loss function dispatch" in data["gaps"]
 
@@ -536,7 +539,7 @@ def test_strategy_descriptor_observation_is_passive(
     assert _archive(owners[0], tmp_path / "off") == _archive(
         owners[1], tmp_path / "on"
     )
-    data = owners[1].cite().snapshots()[0].data()
+    data = owners[1].cite(mode="observed").snapshots()[0].data()
     assert data["observed"] == ["particula"]
     assert any(
         ("execute dispatch" if inherited else "strategy descriptor") in gap
@@ -632,7 +635,7 @@ def test_child_credit_requires_consumed_rate_results(  # noqa: C901
     np.testing.assert_array_equal(
         owner.snapshot().particles.population, initial.particles.population
     )
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert (
         "Native gain/loss use of the composite kernel is unverified"
@@ -671,7 +674,7 @@ def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
     monkeypatch.setattr(target, hook, override)
     owner.step(0.1)
     assert calls
-    report = owner.cite().snapshots()[0].data()
+    report = owner.cite(mode="observed").snapshots()[0].data()
     assert report["observed"] == ["particula"]
     assert any(
         "Charged child" in gap and "kernel_strategy" in gap
@@ -740,7 +743,7 @@ def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     )
     owner.step(0.1)
     assert calls == ["installed", ("native-net", True)]
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert (
         "Custom net_rate dispatch in density update"
@@ -816,7 +819,7 @@ def test_nested_composite_result_type(monkeypatch, mode):
     np.testing.assert_array_equal(
         owner.snapshot().particles.population, initial.particles.population
     )
-    record = owner.cite().snapshots()[0].data()
+    record = owner.cite(mode="observed").snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert (
         "Native gain/loss use of the composite kernel is unverified"
@@ -885,7 +888,7 @@ def test_nested_discarded_sum_with_plain_array(monkeypatch, mode):
     monkeypatch.setattr(type(zeros), "kernel", empty)
     monkeypatch.setattr(type(shear), "kernel", install)
     owner.step(0.1)
-    data = owner.cite().snapshots()[0].data()
+    data = owner.cite(mode="observed").snapshots()[0].data()
     assert data["observed"] == ["particula"]
     assert (
         "Native gain/loss use of the composite kernel is unverified"

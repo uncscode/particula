@@ -13,6 +13,7 @@ import numpy as np
 
 from particula import _cpu_batch
 from particula.aerosol import Aerosol
+from particula.citations import Report
 from particula.citations._collection import _current, mark, suppress
 from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.cpu_configuration import cpu_process_identity
@@ -186,8 +187,27 @@ class CPUSimulation:
             return after
         return self._step(bound)
 
-    def cite(self):
-        """Freeze the accepted boundary as an offline citation report."""
+    def cite(self, *, mode: str = "configured") -> Report:
+        """Return a frozen bibliography for this native CPU simulation.
+
+        Args:
+            mode: "configured" inspects the retained process configuration,
+                including conditional candidates and coverage gaps. "observed"
+                reports the accepted history collected with capture_citations.
+
+        Returns:
+            A configuration-derived candidate bibliography or observed report.
+
+        Raises:
+            RuntimeError: Observed capture was disabled on this owner.
+            ValueError: The requested mode is unknown.
+        """
+        if mode == "configured":
+            from particula.execution._cpu_preview import configuration_report
+
+            return configuration_report(self._processes, self._coupling)
+        if mode != "observed":
+            raise ValueError("Citation mode must be 'configured' or 'observed'")
         if self._citations is None:
             raise RuntimeError("Create the owner with capture_citations=True")
         return self._citations.report(self.completed_steps, self.time)
