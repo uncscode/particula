@@ -863,9 +863,15 @@ s⁻¹, first without aerosol and then with a fixed aerosol profile.
 You can [regenerate the model output](#regenerate-the-daylight-samples)
 separately. The chemistry replay works offline.
 
-Use 300 s spacing plus explicit zeros for the modeled Sun at geometric
-sunrise (05:57:16 MDT) and sunset (20:20:45 MDT). Set all modeled
-nighttime samples to zero. The constant control runs even in darkness.
+Sample every 300 s from midnight. For both modeled histories, impose
+zero J at geometric sunrise (05:57:16 MDT) and sunset (20:20:45 MDT),
+rounded to the nearest second, and throughout the night. This cutoff
+omits twilight. TUV-x still gives nonzero J from diffuse light at sunrise,
+about $1.82\times10^{-4}$ s⁻¹ without aerosol and $1.70\times10^{-4}$ s⁻¹
+with aerosol. Linear interpolation connects the imposed zeros to the
+nearest daylight samples.
+
+The constant control runs even in darkness.
 The other synthetic control follows a half sine between 06:00 and 18:00
 MDT. These controls test timing and loss without assigning either curve
 to real sunlight. Retain linear interpolation and the branch flag from
@@ -1016,13 +1022,10 @@ history cannot do that.
 
 Check absolute species errors below $2\times10^{-5}$ ppb at all 291
 times, including both dark periods for the daylight cases. This tests
-the solve with a shared forcing. Halving the **model sampling interval**
-to 150 s gives exposures of 357.9373 and 357.3439, within 0.005% of
-the five-minute results. Morning NO₂ changes more, to 6.3163 and 7.2793
-ppb at 06:30. For a separate sensitivity check, multiply the aerosol-free
-J values by 0.9 or 1.1 and rebind with updated provenance. Expect 7.1553
-or 5.6941 ppb then. The ±10% is a stress test without a statistical
-interpretation.
+the solve with a shared forcing. For a sensitivity check, multiply the
+aerosol-free J values by 0.9 or 1.1 and rebind with updated provenance
+on the 300 s grid. Expect 7.1553 or 5.6941 ppb at 06:30. The ±10% is
+a stress test without a statistical interpretation.
 
 #### Regenerate the daylight samples
 
@@ -1044,8 +1047,8 @@ optical depth 0.081143 at 550 nm, single scattering albedo 0.99 and
 asymmetry factor 0.61 in optically active layers. This standard profile
 is a reproducible perturbation without a local aerosol constraint.
 
-Use the unrefracted solar center, a flat horizon and no twilight or
-terrain shading. In this release the [core applies a scale factor](https://github.com/NCAR/tuv-x/blob/ac55c729c894fb37e698f31b06705648d9b79388/src/core.F90#L278-L279).
+Use the unrefracted solar center and a flat horizon without terrain
+shading. In this release the [core applies a scale factor](https://github.com/NCAR/tuv-x/blob/ac55c729c894fb37e698f31b06705648d9b79388/src/core.F90#L278-L279).
 Despite the argument name, passing 1.02 multiplied J by 1.02 at fixed
 zenith angle. Run at unity and divide by squared distance in AU once.
 Scaling the incident photon input by $1/1.02^2$ separately reproduced
@@ -1153,6 +1156,28 @@ block, change the expected daylight times to
 `np.arange(21450, 73201, 150)`, the full-day step and gap limit to 150 s
 and update the provenance. Keep both horizon knots. Bind to fresh files
 and replay as above. The solver stops at every requested time.
+
+#### Check sensitivity to the sunrise cutoff
+
+At 150 s spacing, daily exposures are 357.9373 and 357.3439 (without
+and with aerosol), within 0.005% of the 300 s results. At 06:30, NO₂
+falls to 6.3163 and 7.2793 ppb, respectively. This comparison gives
+no general convergence bound. The first daylight sample
+falls 14 s after sunrise instead of 164 s, while the sunset ramp stays
+45 s long. The shorter sunrise ramp increases $D$ through 06:00 by
+0.01361 and 0.01272, more than the net increases of 0.01052 and 0.01057
+by 06:30. Grid alignment matters even at finer spacing. A 60 s grid
+from midnight gives a 44 s ramp and raises the analytical aerosol-free
+result at 06:30 to 6.3394 ppb.
+
+To isolate the effect of omitted twilight, evaluate `frequency` every
+10 s from 05:00 to 06:30 MDT, allowing zenith angles above 90°. Add
+the unrounded sunrise (about 21,436.49 s after midnight) as a knot and keep
+the model J there. Integrate by trapezoids to 06:30 and apply
+$20\exp(-D)$. Starting at sunrise gives 6.316 and 7.277 ppb. Including
+the modeled light from 05:00 onward lowers these to 5.736 and 6.675 ppb.
+This tests the cutoff over one morning window. It does not establish
+the accuracy of modeled twilight at the site.
 
 As an independent scale check, [Saunders et al., Table 2, J4](https://acp.copernicus.org/articles/3/161/2003/acp-3-161-2003.pdf#page=6)
 gives $0.01165\mu^{0.244}\exp(-0.267/\mu)$ s⁻¹ for positive solar
