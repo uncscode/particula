@@ -72,7 +72,8 @@ def _gas_writers(process, aerosol):
         net = np.asarray(process.bound.net)[:, : aerosol.gas.n_species]
         return np.flatnonzero(np.any(net, axis=0))
     if isinstance(process, OpticalHeating):
-        process.validate(aerosol)
+        # Earlier processes may prepare the solute or temperature. Heating
+        # validates those inputs when it runs. Only the vapor name is fixed.
         return (aerosol.gas.name.index(process.gas_water),)
     if isinstance(process, Nucleation):
         from particula.dynamics.nucleation.species_mapping import (

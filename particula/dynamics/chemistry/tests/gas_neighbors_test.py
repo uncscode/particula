@@ -94,6 +94,50 @@ def test_optical_heating_with_evolving_water(first):
     assert row["replacement"]["kg_m3"] == 0
 
 
+def test_optical_heating_validates_after_solute_formation():
+    """A synthetic bulk conversion supplies solute before heating."""
+    state, light = illuminated_state(gas_offset=-1e-4)
+    state.gas.molar_mass[0] = state.gas.molar_mass[1]
+    state.particles.masses[..., 1] = 0
+    gas = _maintain(state, 0)
+    lanes = {"particle:water": 0, "particle:solute": 1}
+    mechanism = ReactionMechanism.from_dict(
+        dict(
+            version=2,
+            basis="mol/m^3-phase",
+            species={
+                name: dict(elements={"X": 1}, molar_mass_kg_per_mol=0.018)
+                for name in lanes
+            },
+            reactions=[
+                dict(
+                    id="convert",
+                    reactants={"particle:water": 1},
+                    products={"particle:solute": 1},
+                    rate=dict(type="constant", k=100, units="1/s"),
+                )
+            ],
+        )
+    )
+    bulk = ResolvedChemistry(mechanism.bind_resolved(state, lanes))
+    early = light | bulk | gas
+    owner = CPUSimulation(state, early, time_step=DT)
+    with pytest.raises(ValueError, match="nonvolatile solute"):
+        owner.step(DT)
+    with pytest.raises(ValueError, match="nonvolatile solute"):
+        early.execute(state, DT)
+    _equal(owner.snapshot(), state)
+
+    sequence = bulk | light | gas
+    owner = CPUSimulation(state, sequence, time_step=DT)
+    owner.step(DT)
+    sequence.execute(state, DT)
+    _equal(owner.snapshot(), state)
+    assert np.all(state.particles.masses[0, :2, 1] > 0)
+    water = gas.report(state)["species"]["water"]
+    assert water["other_processes"]["kg_m3"] > 0
+
+
 @pytest.mark.parametrize("fixed", [0, 1])
 def test_nucleation_injection_owns_positive_counts_only(fixed):
     """A mapped precursor may drive the rate without supplying any mass."""
