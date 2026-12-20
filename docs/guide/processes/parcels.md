@@ -188,6 +188,11 @@ classes, hygroscopicity and an explicit common dry-material density. Inspect
 `run.inventories_transferred` for the component inventories by directed connection.
 [Unequal-volume exchange and CUDA gradients](../../studies/examples/thermodynamics/parcel-experiments/parcel_cluster.py)
 
+For weak uptake in an initially uncoated, isolated parcel, read the mass
+in `bin_organic` directly. Subtracting two nearly equal gas inventories can
+hide that gain. After strong uptake, read the remaining vapor in
+`organic_gas`. Both fields report kilograms per parcel.
+
 For a scheduled organic addition, supply one rate in kg/s or one total in kg
 per trace interval using `OrganicForcing.rates` or `.totals`. A total enters
 once at its interval's right endpoint. To resume, call `replay` with
