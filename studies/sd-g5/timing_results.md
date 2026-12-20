@@ -14,7 +14,9 @@ reference across the six order and level cells. R includes the baseline
 once. Remaining time subtracts R and 143.52 s of overhead. The last
 column adds a **conditional synthetic** scoring projection to those two
 costs. Candidate work, any extra output and a defensible long-run
-scoring bound remain unpriced.
+scoring bound remain unpriced. The marginal rows assume the same
+cohort for all four schedules. In both simultaneous rows, the baseline
+alone exceeds 3,600 s.
 
 | Source and sizing | Paths | Batches per schedule | Base | R | Remaining | With synthetic scoring |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -48,7 +50,9 @@ dispatch and audited workload. It gives no device-wide speed limit.
 
 Entries with three numbers are median / slowest / sample SD over three
 fresh repetitions, in seconds. The prediction charges the 13-path tail
-as another full 32. All four independent checks fit without refitting.
+as another full 32. The 45-path check tests scheduling a 32-path call
+and a 13-path call. It does not test a larger device batch or sustained
+throughput. All four checks fit without refitting.
 
 | Schedule | 16 | 32 | Median paths/s at 32 | 45 prediction | 45 observed |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -98,8 +102,10 @@ These are floor-sized fixtures. The inputs model no candidate spread.
 The [scorer](scoring_gpu.py) performed 6,474,275,488 path selections
 across 14,685 path chunks in 25 independent calls including warmup.
 The 38,861 synthetic replicates are disjoint across calls. Never combine
-them for inference. Each check uses a fresh table and 13 full tiles
-plus 17 rows. All four predictions covered the slowest check.
+them for inference. At each fixed table size, the 1,536-draw fit uses
+12 full tiles. The independent 1,681-draw check uses a fresh table of
+the same size and 13 full tiles plus 17 rows. All four predictions
+covered the slowest short check. This leaves long-run behavior open.
 
 | Reference paths | 1,536 draws (s) | Median draws/s | 1,681 prediction (s) | 1,681 observed (s) |
 | ---: | ---: | ---: | ---: | ---: |
@@ -157,20 +163,27 @@ exclude transient non-pool peaks. Scratch had 123 GiB free. No other
 compute process was seen. GPU utilization was zero before and after
 the job, temperatures 41 and 54 °C. No continuous load trace was taken.
 
-The [runner](timing_cuda.py), [budget](timing_budget.py), tests and
-protocol were frozen at `e5657713e0c8ee9792c7ed3c9228e942c908f598`.
-All 454 local study checks passed with CUDA required. Private ledger
-SHA-256 is `0b17a12a1c1b838ba8ef0e77de8290e77ab752081a68b8393382ff2455b28110`.
-The SHA-256 of the sorted run-file checksum list is
+The timing run used the [runner](timing_cuda.py), [budget](timing_budget.py),
+tests and protocol at freeze `e5657713e0c8ee9792c7ed3c9228e942c908f598`.
+All 454 local study checks passed at that revision with CUDA required.
+The private ledger has SHA-256
+`0b17a12a1c1b838ba8ef0e77de8290e77ab752081a68b8393382ff2455b28110`.
+The SHA-256 of `run.sha256`, the run-file checksum list sorted by path, is
 `27183c5b6560e3fd8af8b5f437df4291653516ca8048afc5de32e7050126d70d`.
 An offline audit rechecked ticket generation, all archive hashes,
 IDs, status, counters and timing arithmetic.
 
-After measurement the offline reader gained checks for the manifest,
-attempt order, scoring counters and timing subdivisions. Invalid argument
-counts now stop before dispatch. All 15 focused tests passed, including
-altered journals. Reading the original ledger produced the identical
-budget byte for byte. The measured code paths and estimator are unchanged.
+### Offline checks after the freeze
+
+The reader now checks the manifest, attempt order, scoring counters,
+tile dimensions, workspace, rank fields and diagnostic flags. The
+nonoverlapping call totals must fit inside the recorded completion
+time, which must fit inside outer elapsed time less admission. The
+220 s guard runs between calls, before the completion timestamp.
+All 31 focused tests passed, including altered journals. Reading the
+original ledger reproduced the budget byte for byte. The measured
+workload, estimator and decision rule are unchanged. No timing run
+was repeated.
 
 From the root run `G5_REQUIRE_CUDA=1 python -m pytest -q -s -x -Werror
 --no-cov studies/sd-g5/*_test.py` under the [resource limits](timing.md).
