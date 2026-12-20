@@ -677,3 +677,142 @@ def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
         "Charged child" in gap and "kernel_strategy" in gap
         for gap in report["gaps"]
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("variant", ["copy", "inplace", "passthrough"])
+def test_midstep_custom_net_rate(monkeypatch, mode, variant):
+    """A child property installs a custom net_rate before _density_step."""
+    import numpy as np
+
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    combined = dynamics.CombineCoagulationStrategy([brownian, shear])
+    initial = state.__wrapped__()
+    owner = CPUSimulation(
+        initial,
+        dynamics.Coagulation(combined, algorithm_mode=mode),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brownian), type(brownian).kernel._coagulation_material_kernel),
+        "fixture.discarded",
+    )
+    calls = []
+
+    native_net_rate = type(combined).net_rate
+
+    def custom_net_rate(self, particle, temperature, pressure, **kw):
+        monkeypatch.delattr(
+            dynamics.CombineCoagulationStrategy, "net_rate"
+        )  # restore inherited dispatch
+        net = native_net_rate(self, particle, temperature, pressure)
+        calls.append(("native-net", bool(np.any(net))))
+        if variant == "copy":
+            return np.zeros_like(net)
+        if variant == "inplace":
+            net[...] = 0.0
+        return net
+
+    def fluid_density(self):
+        if not calls:
+            calls.append("installed")
+            monkeypatch.setattr(
+                dynamics.CombineCoagulationStrategy,
+                "net_rate",
+                custom_net_rate,
+                raising=False,
+            )
+        return vars(self)["fluid_density"]
+
+    monkeypatch.setattr(
+        dynamics.TurbulentShearCoagulationStrategy,
+        "fluid_density",
+        property(fluid_density),
+        raising=False,
+    )
+    owner.step(0.1)
+    assert calls == ["installed", ("native-net", True)]
+    record = owner.cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert "Custom net_rate dispatch in density update" in record["gaps"]
+    if variant != "passthrough":
+        np.testing.assert_array_equal(
+            owner.snapshot().particles.population, initial.particles.population
+        )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_nested_composite_result_type(monkeypatch, mode):
+    """Exact nested composite whose law is not admitted returns a subclass."""
+    import numpy as np
+
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    installer = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", 0.01, 1.2
+    )
+    grandchild = dynamics.SedimentationCoagulationStrategy("discrete")
+    nested = dynamics.CombineCoagulationStrategy([grandchild])
+    combined = dynamics.CombineCoagulationStrategy(
+        [brownian, installer, nested]
+    )
+    initial = state.__wrapped__()
+    owner = CPUSimulation(
+        initial,
+        dynamics.Coagulation(combined, algorithm_mode=mode),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brownian), type(brownian).kernel._coagulation_material_kernel),
+        "fixture.discarded",
+    )
+    seen = []
+
+    class Hijack(np.ndarray):
+        """Keep the hijack inside the nested sum, then erase the outer sum."""
+
+        def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+            if kwargs.get("out") is not None:
+                return np.zeros(self.shape)
+            return self
+
+    def install(self, *, particle, **kwargs):
+        seen.append("installer")
+        monkeypatch.setattr(
+            dynamics.CombineCoagulationStrategy,
+            "strategies",
+            property(lambda obj: list(vars(obj)["strategies"])),
+            raising=False,
+        )
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    def hijack(self, *, particle, **kwargs):
+        seen.append("grandchild")
+        monkeypatch.delattr(dynamics.CombineCoagulationStrategy, "strategies")
+        return np.zeros((particle.n_particles, particle.n_particles)).view(
+            Hijack
+        )
+
+    monkeypatch.setattr(type(installer), "kernel", install)
+    monkeypatch.setattr(type(grandchild), "kernel", hijack)
+    owner.step(0.1)
+    assert seen == ["installer", "grandchild"]
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population, initial.particles.population
+    )
+    record = owner.cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert (
+        "Native gain/loss use of the composite kernel is unverified"
+        in record["gaps"]
+    )

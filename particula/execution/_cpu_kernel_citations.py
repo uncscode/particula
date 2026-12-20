@@ -55,6 +55,7 @@ class KernelScope:
     """Observe one qualified process on its opening task, thread and process."""
 
     def __init__(self, children, *, nested=False):
+        self.custom_net_rate = False
         self.nested = nested
         self.children = children
         self.owner = _owner()
@@ -85,6 +86,8 @@ class KernelScope:
         _results.reset(self._results_token)
         self.uses, self.gaps = set(), set()
         if exc_type is None:
+            if self.custom_net_rate:
+                self.gaps.add("Custom net_rate dispatch in density update")
             if unqualified:
                 self.gaps.add(
                     "Native gain/loss use of the composite kernel is unverified"
@@ -191,11 +194,13 @@ class KernelScope:
         else:
             _unqualified.set(True)
 
-    def updated(self, rate):
+    def updated(self, rate, native_dispatch):
         """Credit the net rate used in the accepted density write."""
         receipt = _net_result.get()
         _net_result.set(None)
-        if receipt is None or receipt[0]() is not rate:
+        if not native_dispatch:
+            self.custom_net_rate = True
+        if not native_dispatch or receipt is None or receipt[0]() is not rate:
             _unqualified.set(True)
         else:
             _results.set(_results.get() | receipt[1])
@@ -228,7 +233,12 @@ def _execute_child(
     ):
         with KernelScope(strategy.strategies, nested=True) as nested:
             result = law(strategy, particle, temperature, pressure, **options)
-        if not nested.qualified:
+        if (
+            not nested.qualified
+            or not nested.results
+            or type(result) is not np.ndarray
+            or result.dtype != np.float64
+        ):
             _unqualified.set(True)
         results.update(nested.results)
         return result

@@ -426,10 +426,11 @@ def _density_step(
     """
     from .coagulation_strategy_abc import CoagulationStrategyABC
 
-    if (
+    native_dispatch = (
         "net_rate" not in vars(strategy)
         and type(strategy).net_rate is CoagulationStrategyABC.net_rate
-    ):
+    )
+    if native_dispatch:
         rate = np.asarray(
             net_rate_native(
                 strategy,
@@ -457,7 +458,7 @@ def _density_step(
     write_binned_density(particle, updated)
     observer = _sum_observer.get()
     if observer is not None:
-        observer.updated(rate)
+        observer.updated(rate, native_dispatch)
     return particle
 
 
