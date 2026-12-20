@@ -16,8 +16,9 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
     bind_closed_box,
 )
-from particula.dynamics.chemistry.catalog.gas_box import _amount, run_gas_box
+from particula.dynamics.chemistry.catalog.gas_box import _amount
 from particula.dynamics.chemistry.process import ChemistrySolver, _GasBoxSolver
+from particula.dynamics.chemistry.tests.budget_cases import budget_report
 from particula.execution.ode import ODEProblem
 
 
@@ -396,7 +397,6 @@ def test_failed_save_can_retry(lock, inputs, tmp_path, monkeypatch):
         (dict(prescribed=["N2"]), "bound gas"),
         (dict(prescribed=["gas:NO"]), "bound gas"),
         (dict(prescribed={"NO": -1}), "sequence"),
-        (dict(backend="cuda:0"), "cpu"),
         (dict(solver=None), "ChemistrySolver"),
         (dict(solver=ChemistrySolver(method="ros3")), "rk23"),
         (dict(solver=ChemistrySolver(atol=(1e-12,) * 4)), "scalar atol"),
@@ -406,8 +406,13 @@ def test_incompatible_exchange(lock, inputs, override, reason):
     """Reject conflicting owners, unrelated lanes and unsupported controls."""
     original = copy.deepcopy(inputs)
     options = dict(volume_m3=1, prescribed=["NO"]) | override
-    with pytest.raises(IncompatibleBoxInputError, match=reason):
-        run_gas_box(lock_path=lock, inputs=inputs, **options)
+    with pytest.raises(
+        (ValueError, TypeError)
+        if "solver" in override
+        else IncompatibleBoxInputError,
+        match=reason,
+    ):
+        budget_report(lock_path=lock, inputs=inputs, **options)
     assert inputs == original
 
 
@@ -416,29 +421,29 @@ def test_prescribed_preflight(lock, inputs):
     args = dict(lock_path=lock, inputs=inputs, volume_m3=1, prescribed=["NO"])
     inputs["columns"][0]["initial"] = -1
     with pytest.raises(IncompatibleBoxInputError, match="NO.initial"):
-        run_gas_box(**args)
+        budget_report(**args)
     del inputs["columns"][0]["initial"]
     with pytest.raises(MissingBoxInputError, match="initial"):
-        run_gas_box(**args)
+        budget_report(**args)
     lock.write_text(
         lock.read_text().replace(
             '"close_oxygen": false', '"close_oxygen": true'
         )
     )
     with pytest.raises(IncompatibleBoxInputError, match="checksum"):
-        run_gas_box(**args)
+        budget_report(**args)
 
 
 def test_exchange_rollback(lock, inputs):
     """Exhaust the budget after one accepted step, then replay from scratch."""
     inputs["columns"][0]["initial"] = 1
     args = dict(lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["NO2"])
-    expected = run_gas_box(**args)
+    expected = budget_report(**args)
     before = copy.deepcopy(inputs), lock.read_bytes()
     with pytest.raises(RuntimeError, match="gas box trial budget exceeded"):
-        run_gas_box(**args, solver=ChemistrySolver(max_trials=1))
+        budget_report(**args, solver=ChemistrySolver(max_trials=1))
     assert before == (inputs, lock.read_bytes())
-    retry = run_gas_box(**args)
+    retry = budget_report(**args)
     assert retry == expected
     assert retry["species"]["NO2"]["replacement"]["kg"] < 0
     checksum = retry.pop("sha256")
@@ -454,7 +459,7 @@ def test_preserve_mass_input(lock, inputs):
     for column in inputs["columns"]:
         column["initial"] *= 1e-10
     inputs["columns"][0]["initial"] = 7e-12
-    run = run_gas_box(
+    run = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["NO"]
     )
     row = run["species"]["NO"]
@@ -479,7 +484,7 @@ def test_preserve_mass_input(lock, inputs):
 def test_scalar_controls(lock, inputs, field, value):
     """Record exactly the controls used, even for NumPy scalar inputs."""
     inputs["columns"][0]["initial"] = 1
-    run = run_gas_box(
+    run = budget_report(
         lock_path=lock,
         inputs=inputs,
         volume_m3=3,
@@ -613,7 +618,7 @@ def test_unrepresentable_start_before_trials(lock, inputs, amount, volume):
     for column in inputs["columns"]:
         column["initial"] = amount
     with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
-        run_gas_box(
+        budget_report(
             lock_path=lock,
             inputs=inputs,
             volume_m3=volume,
@@ -640,7 +645,7 @@ def test_subnormal_amounts():
 def test_subnormal_box_and_residual(lock, inputs):
     """Report nonzero tiny inventories even when the residual rounds away."""
     inputs["columns"][0]["initial"] = 1
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=1e-300, prescribed=["NO2"]
     )
     mass = result["mass_kg"]
@@ -679,7 +684,7 @@ def test_subnormal_exchange_budget(tmp_path, inputs, volume, duration, fixed):
         )
         for name, value in [("O1D", tiny), ("O", 0)]
     ]
-    run = run_gas_box(
+    run = budget_report(
         lock_path=path,
         inputs=inputs,
         volume_m3=volume,
@@ -748,7 +753,7 @@ def test_cancelling_box_terms(tmp_path, inputs):
         solver=ChemistrySolver(first_step=0.1, max_step=0.1),
     )
     for volume in (9e307, 1e308):
-        run = run_gas_box(**options, volume_m3=volume)
+        run = budget_report(**options, volume_m3=volume)
         terms = [
             Fraction(row["replacement"]["mol"] * oxygen[name])
             for name, row in run["species"].items()
@@ -760,7 +765,7 @@ def test_cancelling_box_terms(tmp_path, inputs):
         assert budget["residual"] == -external
         assert (external == 0) == (volume == 1e308)
     with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
-        run_gas_box(**options, volume_m3=1.5e308)
+        budget_report(**options, volume_m3=1.5e308)
 
 
 @pytest.mark.parametrize("order", ["abcd", "acbd", "ab"])
@@ -800,12 +805,12 @@ def test_shared_reservoir_cancellation(tmp_path, inputs, order):
     if order == "ab":
         # Without the two gains the true loss of 2e308 cannot be reported.
         with pytest.raises(IncompatibleBoxInputError) as exc:
-            run_gas_box(**options)
+            budget_report(**options)
         assert isinstance(exc.value.__cause__, OverflowError)
         return
     for o1d, expected in [(1, 0.0), (0.5, -5e307)]:
         inputs["columns"][1]["initial"] = o1d
-        run = run_gas_box(**options)
+        run = budget_report(**options)
         assert [row["extent_mol_m3"] for row in run["channels"].values()] == [
             1e308 * o1d if key == "c" else 1e308 for key in order
         ]

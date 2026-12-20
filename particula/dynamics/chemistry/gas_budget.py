@@ -1,0 +1,346 @@
+"""Native CPU gas accounting on transactional aerosol extension fields.
+
+The gas row owns concentrations. Only the rounding error of the kg/m³
+conversion supplements it. Comparing with the last publication distinguishes
+an intervening writer from a continuation of the same compensated sum.
+"""
+
+import json
+from copy import deepcopy
+from dataclasses import asdict
+from math import isfinite
+
+import numpy as np
+
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    IncompatibleBoxInputError,
+)
+from particula.dynamics.chemistry.catalog.gas_box import (
+    _initial_inventory,
+    _ledger,
+)
+from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
+from particula.dynamics.chemistry.catalog.store import _fingerprint, _json
+from particula.execution.ode import StepStatistics
+from particula.extension_fields import FieldSpec
+from particula.particles.statistical_particle_data import (
+    _reject_statistical_dynamics,
+)
+
+_PREFIX = "gas_chemistry."
+_STATS = tuple(asdict(StepStatistics()))
+
+
+def _ownership(bound, names, prescribed, schedule):
+    if not isinstance(prescribed, (list, tuple)):
+        raise IncompatibleBoxInputError(
+            "prescribed", "supply a sequence of exact gas names"
+        )
+    fixed = [False] * len(names)
+    for name in (*prescribed, *(schedule.targets if schedule else ())):
+        if not isinstance(name, str) or name not in names:
+            raise IncompatibleBoxInputError(
+                "prescribed", f"expected a bound gas column, got {name!r}"
+            )
+        index = names.index(name)
+        if fixed[index]:
+            raise IncompatibleBoxInputError(name, "duplicate reservoir owner")
+        if name == "O2" and bound.evolving_oxygen:
+            raise IncompatibleBoxInputError(
+                name, "the lock requires explicit evolving O2"
+            )
+        fixed[index] = True
+    return tuple(fixed)
+
+
+def _specs(identity, count):
+    """Use one scalar per channel, independent of the native gas width."""
+    for key in ("origin", "start", "time"):
+        yield FieldSpec(_PREFIX + key, ("box",), "s", minimum=0)
+    yield FieldSpec(_PREFIX + "volume", ("box",), "m³", minimum=0)
+    for key in ("initial", "published", "other", "conversion", "carry"):
+        yield FieldSpec(
+            _PREFIX + key,
+            ("box", "gas_species"),
+            "mol/m³" if key in ("conversion", "carry") else "kg/m³",
+            minimum=0 if key in ("initial", "published") else None,
+        )
+    for i in range(count):
+        yield FieldSpec(f"{_PREFIX}extent_{i}", ("box",), "mol/m³", minimum=0)
+        yield FieldSpec(f"{_PREFIX}carry_{i}", ("box",), "mol/m³")
+    for key in _STATS:
+        yield FieldSpec(_PREFIX + key, ("box",), "count", "int64", minimum=0)
+    # Direct execution and snapshots must reject a different binding,
+    # trajectory or solver even outside a CPUSimulation.
+    yield FieldSpec(_PREFIX + "config_" + _fingerprint(identity), ("box",), "1")
+
+
+class _GasBudget:
+    """Describe one CPU ledger. All evolving values live on the aerosol."""
+
+    def __init__(self, process, name, prescribed, forcing):
+        """Freeze input identity and define native field schemas."""
+        bound = process.bound
+        if any(not atoms for _, atoms in bound.mechanism.species):
+            raise IncompatibleBoxInputError(
+                "species", "complete elemental compositions required"
+            )
+        names = [bound.gas_names[i] for i in bound.indices]
+        try:
+            self.schedule = (
+                None
+                if forcing is None
+                else _read_forcing(forcing, bound, names)
+            )
+        except BoxInputError:
+            raise
+        except (ArithmeticError, TypeError, ValueError) as exc:
+            raise IncompatibleBoxInputError("forcing", str(exc)) from exc
+        self.fixed = _ownership(bound, names, prescribed, self.schedule)
+        self.indices = list(bound.indices)
+        self.columns = [
+            i
+            for i, fixed in zip(self.indices, self.fixed, strict=True)
+            if fixed
+        ]
+        self.channels = range(len(bound.mechanism.reactions))
+        self.identity = (
+            "gas-budget/1",
+            self.fixed,
+            _json(self.schedule.record) if self.schedule else None,
+            bound.catalog_record,
+            bound.catalog_channels,
+            bound.evolving_oxygen,
+        )
+        self.specs = tuple(
+            _specs(
+                (name, process.configuration(), self.identity),
+                len(self.channels),
+            )
+        )
+
+    def initialize(self, aerosol, bound, time):
+        """Validate all boxes before registering any fields."""
+        if any(k.startswith(_PREFIX) for k in aerosol.fields.specs):
+            raise ValueError("only one gas budget may own an aerosol")
+        self.check_time(time)
+        gas = aerosol.gas.concentration
+        if bound.catalog_record and time == 0:
+            record = json.loads(bound.catalog_record)
+            if np.any(gas != record["initial_kg_m3"]):
+                raise ValueError("initial gas differs from catalog inputs")
+        for row, volume in zip(gas, aerosol.particles.volume, strict=True):
+            _initial_inventory(bound, row[self.indices], float(volume))
+            if self.schedule:
+                self.schedule.validate_volume(float(volume))
+                for i, (_, density), _ in self.schedule.at(time, time):
+                    if density != row[self.indices[i]]:
+                        raise ValueError("target disagrees with starting gas")
+        self._register(aerosol, time)
+
+    def _register(self, aerosol, time):
+        gas = aerosol.gas.concentration
+        for spec in self.specs:
+            aerosol.fields.add(spec)
+        for key in ("origin", "start", "time"):
+            aerosol.fields[_PREFIX + key][:] = time
+        aerosol.fields[_PREFIX + "volume"][:] = aerosol.particles.volume
+        for key in ("initial", "published"):
+            aerosol.fields[_PREFIX + key][:] = gas
+
+    def check_time(self, time):
+        """Require a supported elapsed time in seconds."""
+        if (
+            time < 0
+            or not isfinite(time)
+            or (self.schedule and time > self.schedule.record["times_s"][-1])
+        ):
+            raise IncompatibleBoxInputError("time", "outside target interval")
+
+    def check(self, aerosol, time=None):
+        """Reject resets, changed sample volume and competing gas writers."""
+        _reject_statistical_dynamics(aerosol.particles, "native CPU gas budget")
+        fields = aerosol.fields
+        if any(fields.specs.get(spec.name) != spec for spec in self.specs):
+            raise ValueError("missing or incompatible gas budget fields")
+        if time is not None and np.any(fields[_PREFIX + "time"] != time):
+            raise ValueError("gas budget clock differs from simulation time")
+        if np.any(fields[_PREFIX + "volume"] != aerosol.particles.volume):
+            raise ValueError("gas budget requires constant represented volume")
+        if np.any(
+            aerosol.gas.concentration[:, self.columns]
+            != fields[_PREFIX + "published"][:, self.columns]
+        ):
+            raise ValueError("another process changed a prescribed gas")
+
+    def check_neighbor(self, process):
+        """Reject known conflicting writers before starting the cycle."""
+        from particula.dynamics.chemistry.process import GasChemistry
+        from particula.dynamics.chemistry.resolved import ResolvedChemistry
+        from particula.dynamics.particle_process import Dilution
+
+        if any(
+            key.startswith(_PREFIX) for key in getattr(process, "writes", ())
+        ):
+            raise ValueError("another process writes gas budget fields")
+        if not self.columns:
+            return
+        if isinstance(process, Dilution):
+            raise ValueError("dilution also owns every prescribed gas")
+        if isinstance(process, GasChemistry):
+            active = np.any(process.bound.stoichiometry, axis=0)
+            columns = np.asarray(process.bound.indices)[active]
+            if set(self.columns).intersection(columns):
+                raise ValueError("another mechanism writes a prescribed gas")
+        if isinstance(process, ResolvedChemistry) and np.any(
+            np.asarray(process.bound.net)[:, self.columns]
+        ):
+            raise ValueError("resolved chemistry writes a prescribed gas")
+
+    def inventory(self, aerosol, box, masses):
+        """Rebase only columns written since the previous chemistry step."""
+        fields = aerosol.fields
+        gas = aerosol.gas.concentration[box, self.indices]
+        change = gas - fields[_PREFIX + "published"][box, self.indices]
+        other = fields[_PREFIX + "other"][box, self.indices] + change
+        molar = gas / masses
+        same = change == 0
+        molar[same] += fields[_PREFIX + "conversion"][box, self.indices][same]
+        carry = fields[_PREFIX + "carry"][box, self.indices]
+        carry[~same] = 0
+        return molar, carry, other
+
+    def extents(self, fields, box):
+        """Return cumulative mol/m³ in bound reaction order."""
+        return [fields[f"{_PREFIX}extent_{i}"][box] for i in self.channels]
+
+    def advance(self, process, aerosol, start, stop):
+        """Stage one box, its accepted roundoff and its complete budget."""
+        from particula.dynamics.chemistry.process import _integrate_gas_extents
+
+        self.check(aerosol, start)
+        self.check_time(stop)
+        if stop <= start:
+            raise ValueError("gas chemistry cannot advance floating-point time")
+        fields = aerosol.fields
+        bound = process.bound
+        masses = np.asarray(bound.molar_masses)
+        initial, carry, other = self.inventory(aerosol, 0, masses)
+        origin = float(fields[_PREFIX + "origin"][0])
+        self._exposure(bound, initial, origin, stop)
+        segments = None
+        targets = []
+        if self.schedule:
+            targets = list(self.schedule.at(stop, origin))
+            segments = self.schedule.segments(start, stop)
+        final, extents, stats, errors = _integrate_gas_extents(
+            bound.kinetics(aerosol.environment.temperature[0]),
+            initial,
+            np.asarray(self.fixed),
+            stop - start,
+            process.solver,
+            segments=segments,
+            extents=self.extents(fields, 0),
+            carry=np.concatenate(
+                (
+                    carry,
+                    [fields[f"{_PREFIX}carry_{i}"][0] for i in self.channels],
+                )
+            ),
+        )
+        gas = aerosol.gas.concentration[0]
+        density = gas[self.indices]
+        changed = final != initial
+        density[changed] = final[changed] * masses[changed]
+        for i, (molar, value), _ in targets:
+            final[i], density[i] = molar, value
+        gas[self.indices] = density
+        fields[_PREFIX + "published"][0] = gas
+        fields[_PREFIX + "other"][0, self.indices] = other
+        fields[_PREFIX + "conversion"][0, self.indices] = (
+            final - density / masses
+        )
+        fields[_PREFIX + "carry"][0, self.indices] = errors[: len(initial)]
+        for i in self.channels:
+            fields[f"{_PREFIX}extent_{i}"][0] = extents[i]
+            fields[f"{_PREFIX}carry_{i}"][0] = errors[len(initial) + i]
+        for key, value in asdict(stats).items():
+            fields[_PREFIX + key][0] = value
+        fields[_PREFIX + "start"][0] = start
+        fields[_PREFIX + "time"][0] = stop
+        # Reject an unrepresentable exchange before native batch publication.
+        self._ledger(bound, aerosol, 0)
+
+    def _ledger(self, bound, aerosol, box):
+        fields = aerosol.fields
+        volume = float(aerosol.particles.volume[box])
+        origin = float(fields[_PREFIX + "origin"][box])
+        stop = float(fields[_PREFIX + "time"][box])
+        final, _, other = self.inventory(aerosol, box, bound.molar_masses)
+        initial = _initial_inventory(
+            bound, fields[_PREFIX + "initial"][box, self.indices], volume
+        )
+        targets = {}
+        if self.schedule:
+            for i, _, shift in self.schedule.at(stop, origin):
+                targets[i] = (
+                    aerosol.gas.concentration[box, self.indices[i]],
+                    shift,
+                )
+        return _ledger(
+            bound,
+            self.fixed,
+            volume,
+            initial,
+            final,
+            self.extents(fields, box),
+            targets,
+            aerosol.gas.concentration[box],
+            other,
+        )
+
+    def _exposure(self, bound, concentrations, origin, stop):
+        """Recover the integral from the original knots, independent of cuts."""
+        exposure = {}
+        if self.schedule:
+            exposure = {
+                name: t.exposure(origin, stop)
+                for name, t in self.schedule.targets.items()
+            }
+        for i, column in enumerate(self.indices):
+            if self.fixed[i] and bound.gas_names[column] not in exposure:
+                exposure[bound.gas_names[column]] = float(concentrations[i]) * (
+                    stop - origin
+                )
+        if not all(map(isfinite, exposure.values())):
+            raise IncompatibleBoxInputError(
+                "forcing", "exposure outside numeric range"
+            )
+        return exposure
+
+    def report(self, process, aerosol, box):
+        """Reconstruct detached diagnostics from accepted native arrays."""
+        fields = aerosol.fields
+        origin = float(fields[_PREFIX + "origin"][box])
+        stop = float(fields[_PREFIX + "time"][box])
+        result = self._ledger(process.bound, aerosol, box)
+        exposure = self._exposure(
+            process.bound,
+            [row["initial"]["mol_m3"] for row in result["species"].values()],
+            origin,
+            stop,
+        )
+        result.update(
+            format="particula.gas-budget/1",
+            backend="cpu",
+            solver=asdict(process.solver),
+            statistics={key: int(fields[_PREFIX + key][box]) for key in _STATS},
+            start_s=float(fields[_PREFIX + "start"][box]),
+            time_s=stop,
+            origin_s=origin,
+            exposure_mol_s_m3=exposure,
+            forcing=deepcopy(self.schedule.record) if self.schedule else None,
+        )
+        result["sha256"] = _fingerprint(result)
+        return result

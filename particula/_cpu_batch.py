@@ -20,16 +20,23 @@ def duration(time_step, sub_steps):
         or sub_steps <= 0
     ):
         raise ValueError("sub_steps must be a positive integer")
+    if np.ma.is_masked(time_step):
+        raise ValueError("time_step cannot be masked")
     value = np.asarray(time_step)
     if value.ndim != 0:
         raise ValueError("time_step must be a finite nonnegative scalar")
     if isinstance(time_step, (bool, np.bool_)) or value.dtype.kind == "b":
         raise TypeError("time_step must be numeric, not boolean")
-    if not isinstance(time_step, Real) and value.dtype.kind not in "iuf":
+    if value.dtype.kind == "m" or (
+        not isinstance(time_step, Real) and value.dtype.kind not in "iuf"
+    ):
         raise TypeError("time_step must be numeric and real")
     if not np.isfinite(value) or value < 0:
         raise ValueError("time_step must be finite and nonnegative")
-    return float(time_step) / int(sub_steps)
+    result = float(time_step) / int(sub_steps)
+    if not np.isfinite(result) or (value > 0 and result == 0):
+        raise ValueError("time_step outside numeric range")
+    return result
 
 
 def arrays(aerosol):

@@ -13,8 +13,17 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
     bind_closed_box,
 )
-from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.dynamics.chemistry.tests.budget_cases import (
+    budget_report,
+    continuation,
+    simulation,
+)
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
+from particula.execution.cpu_simulation import CPUSimulation
 from particula.particles import ParticleData
 from scripts import audit_chemistry_catalog as audit
 
@@ -256,7 +265,7 @@ def test_formaldehyde(select, formaldehyde, volume, fixed):
         rtol=1e-14,
         atol=0,
     )
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock,
         inputs=box.to_dict(),
         volume_m3=volume,
@@ -357,13 +366,13 @@ def test_evolving_oxygen(select, inputs, source, label, prefactor, activation):
     """All seven closure choices reserve O2 for evolving inventory."""
     channel = source, label
     with pytest.raises(IncompatibleBoxInputError, match="close-oxygen"):
-        run_gas_box(lock_path=select(channel), inputs=inputs, volume_m3=3)
+        budget_report(lock_path=select(channel), inputs=inputs, volume_m3=3)
     lock = select(channel, close=True)
     with pytest.raises(IncompatibleBoxInputError, match="explicit evolving O2"):
-        run_gas_box(
+        budget_report(
             lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["O2"]
         )
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=3, solver=_EXPOSURE
     )
     k = prefactor * math.exp(-activation / 298) * 6.02214076e17
@@ -385,7 +394,7 @@ def test_unassigned_atoms(select, inputs):
     """An O deficit is insufficient evidence for naming an O2 reservoir."""
     lock = select(("camx", "12"), close=True)
     with pytest.raises(IncompatibleBoxInputError, match=r"atoms.*'O': -2"):
-        run_gas_box(
+        budget_report(
             lock_path=lock, inputs=inputs, volume_m3=1, prescribed=["O2"]
         )
 
@@ -402,7 +411,7 @@ def test_shared_reservoir(select, inputs):
             saturation_ratio=0,
         )
     )
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock,
         inputs=inputs,
         volume_m3=3,
@@ -435,7 +444,7 @@ def test_double_reactant(select, formaldehyde):
             saturation_ratio=0,
         )
     )
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock,
         inputs=formaldehyde,
         volume_m3=0.25,
@@ -459,7 +468,7 @@ def test_zero_and_depletion(select, formaldehyde):
         lock_path=lock, inputs=formaldehyde, volume_m3=1, prescribed=["OH"]
     )
     formaldehyde["columns"][0]["initial"] = 0
-    zero = run_gas_box(**args, solver=_EXPOSURE)
+    zero = budget_report(**args, solver=_EXPOSURE)
     assert zero["final_kg_m3"] == zero["box"]["initial_kg_m3"]
     assert all(
         row["replacement"]["mol"] == 0 for row in zero["species"].values()
@@ -467,7 +476,7 @@ def test_zero_and_depletion(select, formaldehyde):
     formaldehyde["columns"][0]["initial"] = 1e9
     formaldehyde["columns"][3]["initial"] = 1e10
     formaldehyde["duration_s"] = 4000
-    result = run_gas_box(
+    result = budget_report(
         **args,
         solver=ChemistrySolver(
             rtol=1e-9, atol=1e-22, first_step=4000, max_step=4000
@@ -501,7 +510,7 @@ def test_kinetic_modifier(select, inputs):
             ("O2", 1e-6, 0.031998),
         ]
     ]
-    result = run_gas_box(
+    result = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=1, solver=_EXPOSURE
     )
     oxygen = result["species"]["O2"]
@@ -533,7 +542,7 @@ def test_trace_change_on_large_inventory(
     doses = {"CH2O": ch2o, "OH": oh, "H2O": water}
     for column in formaldehyde["columns"]:
         column["initial"] = doses.get(column["name"], 0)
-    run = run_gas_box(
+    run = budget_report(
         lock_path=lock,
         inputs=formaldehyde,
         volume_m3=3,
@@ -568,7 +577,7 @@ def test_default_trace_water(select, formaldehyde):
     doses = {"CH2O": 1e8, "OH": 1e4, "H2O": 3e17}
     for column in formaldehyde["columns"]:
         column["initial"] = doses.get(column["name"], 0)
-    run = run_gas_box(
+    run = budget_report(
         lock_path=select(("waccm", "CH2O_OH")),
         inputs=formaldehyde,
         volume_m3=3,
@@ -586,7 +595,7 @@ def test_default_trace_water(select, formaldehyde):
 def test_depleted_trace_remainder(select, formaldehyde):
     """Resolve a tiny positive remainder without subtracting two large doses."""
     formaldehyde["duration_s"] = 4000
-    run = run_gas_box(
+    run = budget_report(
         lock_path=select(("waccm", "CH2O_OH")),
         inputs=formaldehyde,
         volume_m3=3,
@@ -636,7 +645,7 @@ def test_extreme_quenching(select, inputs, duration, refined, volume):
         if refined
         else ChemistrySolver()
     )
-    run = run_gas_box(
+    run = budget_report(
         lock_path=select(("waccm", "O1D_O2b")),
         inputs=inputs,
         volume_m3=volume,
@@ -668,7 +677,7 @@ def test_extreme_buffered_depletion(select, formaldehyde):
     formaldehyde.update(duration_s=0.002, units="mol/m^3")
     for column in formaldehyde["columns"]:
         column["initial"] = {"CH2O": 1e-6, "OH": 0.1}.get(column["name"], 0)
-    run = run_gas_box(
+    run = budget_report(
         lock_path=select(("waccm", "CH2O_OH")),
         inputs=formaldehyde,
         volume_m3=0.25,
@@ -802,7 +811,7 @@ def _check_target(result, mode, t, volume):
 
 @pytest.mark.parametrize("mode", ["pulse", "ramp"])
 @pytest.mark.parametrize("volume", [0.25, 3.0])
-def test_target_history(select, formaldehyde, mode, volume):
+def test_target_history(select, formaldehyde, mode, volume, tmp_path):
     """Compare knots, interior times, retries and cumulative signed budgets."""
     args = dict(
         lock_path=select(("waccm", "CH2O_OH")),
@@ -811,22 +820,35 @@ def test_target_history(select, formaldehyde, mode, volume):
         forcing=_trajectory(mode),
         solver=_EXPOSURE,
     )
-    full = run_gas_box(**args)
+    full = budget_report(**args)
     assert full["statistics"]["rejected"] > 0
     _check_target(full, mode, 120, volume)
-    saved = None
+    owner, gas = simulation(**args)
+    path = tmp_path / "chemistry.npz"
     for time in [17, 40.25, 53, 75, 91, 120]:
-        result = run_gas_box(**args, until_s=time, checkpoint=saved)
+        start = owner.time
+        assert owner.step(time) == time
+        result = gas.report(owner.snapshot())
         assert result["time_s"] == time
-        assert result["start_s"] == (saved["time_s"] if saved else 0)
+        assert result["start_s"] == start
         _check_target(result, mode, time, volume)
-        saved = json.loads(json.dumps(result["checkpoint"]))
-    np.testing.assert_allclose(
-        saved["state_mol_m3"],
-        full["checkpoint"]["state_mol_m3"],
-        rtol=2e-8,
-        atol=0,
-    )
+        save_cpu_checkpoint(owner.checkpoint(), path)
+        owner = CPUSimulation.resume(load_cpu_checkpoint(path), gas)
+        assert gas.report(owner.snapshot()) == result
+    for name, row in result["species"].items():
+        np.testing.assert_allclose(
+            row["final"]["mol_m3"],
+            full["species"][name]["final"]["mol_m3"],
+            rtol=2e-8,
+            atol=0,
+        )
+    for rid, channel in result["channels"].items():
+        np.testing.assert_allclose(
+            channel["extent_mol_m3"],
+            full["channels"][rid]["extent_mol_m3"],
+            rtol=2e-8,
+            atol=0,
+        )
     assert result["exposure_mol_s_m3"] == full["exposure_mol_s_m3"]
     assert result["final_kg_m3"][1] == result["box"]["initial_kg_m3"][1]
 
@@ -844,7 +866,7 @@ def test_refine_exposure(select, formaldehyde, mode):
     exact = 1e9 * math.exp(-5.5e-12 * math.exp(125 / 298) * area)
     errors = []
     for step in (4, 2, 1):
-        result = run_gas_box(
+        result = budget_report(
             **args,
             solver=ChemistrySolver(
                 first_step=step, max_step=step, rtol=0, atol=1e-10
@@ -866,21 +888,21 @@ def test_constant_series_and_scoring(select, formaldehyde):
         volume_m3=3,
         solver=_EXPOSURE,
     )
-    constant = run_gas_box(**args, prescribed=["OH"])
+    constant = budget_report(**args, prescribed=["OH"])
     forcing = _trajectory("pulse")
     forcing["times_s"] = [0, 120]
     forcing["targets"]["OH"].update(values=[1e9, 1e9], qc=[0, 0], max_gap_s=120)
-    series = run_gas_box(**args, forcing=forcing)
+    series = budget_report(**args, forcing=forcing)
     for field in ("species", "channels", "mass_kg", "atoms_mol", "statistics"):
         assert series[field] == constant[field]
-    closed = run_gas_box(**args)
+    closed = budget_report(**args)
     predicted = [[closed["species"]["OH"]["final"]["mol_m3"] * 6.02214076e17]]
     scores = [
         ObservationSeries.create([120], [[oh]], [[1e16]]).loss(predicted)[0]
         for oh in [1e9, 2e9]
     ]
     assert scores[0] != scores[1]
-    assert closed == run_gas_box(**args)
+    assert closed == budget_report(**args)
 
 
 def test_forcing_cannot_override_closure(select, inputs):
@@ -896,7 +918,7 @@ def test_forcing_cannot_override_closure(select, inputs):
         (("camx", "12"), "external material budget"),
     ]:
         with pytest.raises(IncompatibleBoxInputError, match=reason):
-            run_gas_box(
+            budget_report(
                 lock_path=select(channel, close=True),
                 inputs=inputs,
                 volume_m3=3,
@@ -918,12 +940,14 @@ def test_target_trace_across_knots(select, formaldehyde):
         forcing=forcing,
         solver=ChemistrySolver(max_step=0.1),
     )
-    full = run_gas_box(**args)
-    saved = None
+    full, gas = simulation(**args)
+    full.step(120)
+    owner, _ = simulation(**args)
     for t in forcing["times_s"][1:]:
-        run = run_gas_box(**args, checkpoint=saved, until_s=t)
-        saved = json.loads(json.dumps(run["checkpoint"]))
-    assert saved == full["checkpoint"]
+        owner.step(t)
+        owner = CPUSimulation.resume(owner.checkpoint(), gas)
+    assert continuation(owner) == continuation(full)
+    run = gas.report(owner.snapshot())
     k = 5.5e-12 * math.exp(125 / 298)
     extent = -1e8 * math.expm1(-k * 127.5e4) / 6.02214076e17
     water = run["species"]["H2O"]
@@ -948,8 +972,11 @@ def test_forced_domain_rejection(select, formaldehyde):
         forcing=forcing,
         solver=_EXPOSURE,
     )
-    saved = run_gas_box(**args, until_s=17)["checkpoint"]
-    end = run_gas_box(**args, checkpoint=saved)
+    owner, gas = simulation(**args)
+    owner.step(17)
+    resumed = CPUSimulation.resume(owner.checkpoint(), gas)
+    resumed.step(120)
+    end = gas.report(resumed.snapshot())
     assert end["statistics"]["domain_rejected"] > 0
     assert end["species"]["OH"]["target_change"]["mol"] == 0
     extent = (

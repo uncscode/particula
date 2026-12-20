@@ -611,8 +611,9 @@ Use the same Python session for the following blocks.
 
 ```python
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
-from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
-from particula.dynamics.chemistry.process import ChemistrySolver
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
 
 catalog = ChemistryCatalog()
 release = catalog.fetch(catalog_version="1.0.0")
@@ -641,10 +642,8 @@ inputs = dict(
         ]
     ],
 )
-options = dict(
-    lock_path=lock, inputs=inputs, volume_m3=0.25,
-    solver=ChemistrySolver(rtol=1e-9, atol=1e-22),
-)
+box = bind_closed_box(lock_path=lock, inputs=inputs)
+solver = ChemistrySolver(rtol=1e-9, atol=1e-22)
 ```
 
 Run the closed case first. Then hold OH at its stated initial concentration
@@ -653,8 +652,15 @@ Read the final CH₂O concentration in molecules/cm³ and the external OH
 supply in mol for the represented 0.25 m³ of air.
 
 ```python
-closed = run_gas_box(**options)
-buffered = run_gas_box(**options, prescribed=["OH"])
+closed_gas = GasChemistry(box.bound, solver, track_budget=True)
+fixed_gas = GasChemistry(box.bound, solver, prescribed=["OH"])
+reports = []
+for gas in (closed_gas, fixed_gas):
+    state = box.aerosol(volume_m3=0.25)
+    gas.initialize_budget(state)
+    gas.execute(state, time_step=box.duration_s)
+    reports.append(gas.report(state))
+closed, buffered = reports
 for run in (closed, buffered):
     gases = run["species"]
     print(gases["CH2O"]["final"]["mol_m3"] * 6.02214076e17)
@@ -688,14 +694,17 @@ scoring separate from the prescribed inventory.
   `mol_m3`, `kg_m3`, `mol` and `kg`. Divide an amount by duration in seconds
   for a mean flux. For a constant target, `target_change` is zero.
 - For mass and each element, check the `residual` against the scale of
-  that inventory. It is final minus initial minus signed external supply.
+  that inventory. Subtract the initial amount, signed external supply and
+  changes by other processes from the final amount. `external` includes
+  only `replacement` and `target_change`. `other_processes` records net
+  changes to evolving gases between chemistry steps and at observation.
   The report sums the signed species terms separately for `per_m3` and
   `per_box` before rounding each residual.
   Check individual species too. A large background can hide a small error.
 
 For a trace gain on a large background, read `chemistry` directly.
 Subtracting two rounded water concentrations can lose significant digits.
-The runner carries the rounding error from each accepted RK23 addition
+The process carries the rounding error from each accepted RK23 addition
 into the next step for both concentrations and extents. It advances a
 depleting gas directly, so it can resolve a small remainder even when
 the accumulated loss nearly equals the starting inventory.
@@ -704,7 +713,7 @@ Check the numeric range when choosing the air volume. Nonzero starting
 inventories must be representable in both mol and kg per box before
 integration. After deep depletion, a positive molar concentration can be
 too small to represent in kg/m³ or mol per box. When a derived density
-is subnormal or rounds to zero, the runner computes kg by multiplying
+is subnormal or rounds to zero, the process computes kg by multiplying
 mol/m³, molar mass and volume with a single rounding of the product.
 Initial kg come from the supplied mass density and air volume. Near the
 binary64 limit, a nonzero box exchange can round to zero per m³. These
@@ -712,14 +721,38 @@ trace values have limited precision. A rounded zero alone cannot
 establish complete depletion.
 Overflow and nonfinite values still cause an error.
 
-Use this standalone runner for a single constant-volume interval with
-CPU RK23 and a scalar absolute tolerance in mol/m³ shared by concentrations
-and extents. Supply real numbers for tolerances and step sizes. Only
-`rtol` may be zero. The solver rejects masked values, booleans, strings
-and nonzero controls that would round to zero before integration.
-A rejected step discards its changes and rounding errors.
-Failure returns no partial inventory or exchange. The runner rejects CUDA
-and ROS3. Ordinary `GasChemistry` remains closed.
+### Combine gas chemistry with other processes
+
+Use `box.aerosol(volume_m3=...)` for a gas-only box with an empty resolved
+particle slot. For a populated aerosol, bind to the ordered gas columns
+and supply your own native particle data. Use the catalog's `box.bound`
+to retain its channel IDs, input record and oxygen policy. A hand-written
+mechanism needs complete elemental compositions for budgets. Name targets
+by their actual gas columns, including aliases. For each box, read
+`gas.report(state, box=i)` using its zero-based index and its own constant
+represented air volume. Unbound gases stay outside the budget.
+
+Call `initialize_budget` once per fresh aerosol. It registers native
+`gas_chemistry.*` fields for a single budget. Build a sequence with
+`gas | next_process` and pass it to `CPUSimulation` when the processes
+act in order. A neighbor may change evolving gases. The next chemistry
+step uses the new densities and retains rounding corrections only for
+unchanged columns. Reserve prescribed columns exclusively for this gas
+process. Dilution writes all gases and conflicts with any such target.
+Changing a prescribed density or the volume invalidates continuation.
+For simultaneous gas reactions, particle bulk reactions and irreversible
+reactive uptake, use [ResolvedChemistry](resolved-chemistry.md).
+
+Budgets and prescriptions require native CPU RK23 and one scalar absolute
+tolerance in mol/m³ for concentrations and extents. They exclude prepared
+execution, statistical particles, ROS3 and the vector-only `integrate` method.
+Ordinary closed `GasChemistry` retains its existing solver choices. Supply
+real tolerances and step sizes. Only `rtol` may be zero.
+A rejected trial discards its changes and rounding errors. Direct execution
+commits one successful substep across all boxes at a time. Earlier processes
+in a direct sequence can already have committed when a later process fails.
+`CPUSimulation.step` commits the entire cycle together, including the clock
+and budget. Use that owner when a failure must roll back the whole cycle.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
@@ -740,7 +773,7 @@ model with OH increasing by 10⁷ molecules/cm³ each second.
 Both sources prescribe absolute concentrations. For each gas choose one
 owner. Leave it to evolve, hold it constant with `prescribed`, or name it
 in `forcing["targets"]`. An emission rate would add material per unit time
-while allowing the concentration to evolve. This runner accepts no emission
+while allowing the concentration to evolve. This process accepts no emission
 rates. To compare a measurement with a prediction, keep that observation
 out of the forcing.
 
@@ -772,7 +805,7 @@ sampling assumptions in the study record.
   ramp on restart. This restriction applies to prescribed histories.
 - Choose `max_gap_s` from the support of that source. Larger intervals
   fail preflight even beyond a requested early stop. For this check only,
-  the runner compares the shortest round-trip decimal representations
+  the process compares the shortest round-trip decimal representations
   of the binary64 times and limit exactly. From 0.3 to 0.4 s the gap
   meets a 0.1 s limit. Ending at 0.4000000000000001 s exceeds it.
   Integration uses the original timestamps.
@@ -800,19 +833,23 @@ ramp["targets"]["OH"].update(
 )
 times = [17, 40.25, 53, 75, 91, 120]
 
-def trajectory(source):
+def trajectory(source, stops):
+    gas = GasChemistry(box.bound, solver, forcing=source)
+    state = box.aerosol(volume_m3=0.25)
+    gas.initialize_budget(state)
+    simulation = CPUSimulation(state, gas, time_step=box.duration_s)
     runs = []
-    saved = None
-    for t in times:
-        run = run_gas_box(**options, forcing=source, until_s=t, checkpoint=saved)
-        runs.append(run)
-        saved = json.loads(json.dumps(run["checkpoint"]))
+    for t in stops:
+        simulation.step(t)
+        assert simulation.time == t
+        runs.append(gas.report(simulation.snapshot()))
+        simulation = CPUSimulation.resume(simulation.checkpoint(), gas)
     return runs
 
 def number(run, name):
     return run["species"][name]["final"]["mol_m3"] * 6.02214076e17
 
-samples, model = trajectory(pulse), trajectory(ramp)
+samples, model = trajectory(pulse, times), trajectory(ramp, times)
 for t, a, b in zip(times, samples, model, strict=True):
     print(t, number(a, "CH2O"), number(b, "CH2O"))
 ```
@@ -830,7 +867,7 @@ for the OH history and its time resolution.
 
 ### Check jumps, restart and exchange
 
-The runner splits at each knot. RK23 evaluates concentrations at the
+The process splits at each knot. RK23 evaluates concentrations at the
 start, half step, three-quarter step and end of each trial. The last stage
 uses the incoming interval's left limit. The reported target at a knot
 and the next trial use the new sample, even for a jump at the final time.
@@ -843,11 +880,15 @@ Here the amounts are mol per 0.25 m³ box.
 
 ```python
 for source, runs in [(pulse, samples), (ramp, model)]:
-    whole = run_gas_box(**options, forcing=source)
+    whole = trajectory(source, [120])[0]
     np.testing.assert_allclose(
-        runs[-1]["checkpoint"]["state_mol_m3"],
-        whole["checkpoint"]["state_mol_m3"], rtol=2e-8, atol=0,
+        runs[-1]["final_kg_m3"], whole["final_kg_m3"], rtol=2e-8, atol=0,
     )
+    for key, row in whole["channels"].items():
+        np.testing.assert_allclose(
+            runs[-1]["channels"][key]["extent_mol"], row["extent_mol"],
+            rtol=2e-8, atol=0,
+        )
     print(whole["exposure_mol_s_m3"]["OH"])
 for run in (samples[2], samples[-1]):
     oh = run["species"]["OH"]
@@ -861,27 +902,29 @@ By 120 s the net target change is zero and replacement is about
 both contributions. The baseline is the signed difference from the original
 target. It does not measure the total material moved in both directions.
 
-Keep the original inputs, lock and entire forcing with the JSON checkpoint.
-Use the same implementation, volume, owners, solver settings and trajectory
-including provenance. The runner checks their identity and the checkpoint
-checksum. Preserve the checkpoint intact with Python's `json.dumps` and
-`json.loads`, as in the loop above. A tool that rewrites `17.0` as `17`
-changes the checksum. Resume at the saved `time_s` and provide a later
-absolute `until_s` or omit it to finish. You can use a NumPy float64
-timestamp directly. Never shorten the inputs or reset the origin.
-Concentrations, reaction extents and rounding errors survive continuation.
-A fresh adaptive controller starts at each knot and restart. An extra stop
-between knots can change step sizes, so compare within numerical tolerances.
+The CPU owner advances by at most `time_step` seconds toward each absolute
+bound. Here every requested stop is within one step. For shorter cycles,
+repeat `step(t)` until the accepted time reaches `t`. Direct process and
+sequence calls instead take a duration and the current `time` in seconds.
+For a fresh start at a nonzero time, pass that time to both
+`initialize_budget` and the simulation. The supplied state must already
+match each target at that instant. Exposure and exchange begin there.
+The detached `particula.gas-budget/1` report gives this `origin_s` and
+the most recent interval's `start_s` and `time_s`.
 
-The trial budget and statistics cover one call across all its knots.
-With a fresh controller at each knot, a dense history can exhaust
-`max_trials`. Choose a sufficient budget before starting or split the run
-into shorter calls at knots. Keep the entire forcing and the same solver
-settings for every call.
+Keep the original inputs, lock and entire forcing, including provenance.
+Use `save_cpu_checkpoint` and `load_cpu_checkpoint` from
+`particula.execution.cpu_restart` for disk storage. Resume with the same
+process configuration and order. Concentrations, extents and rounding
+errors travel with the native state. The old standalone JSON checkpoints
+lack native state and cannot resume. Rerun from the original inputs and
+lock to create a CPU checkpoint. JSON reports are for analysis.
 
-The `particula.gas-box-run/2` report gives `start_s` and `time_s` for that
-call. Exposure, chemical change, replacement and baseline all accumulate
-from zero. Use the last report for cumulative amounts.
+A fresh adaptive controller starts at each knot and process boundary.
+An extra stop between knots can change the step sizes. Compare within
+numerical tolerances. Work statistics and `max_trials` cover one process
+substep across all its knots. Choose a sufficient budget before starting
+or shorten cycles at knots.
 
 ### Use observations only to score a prediction
 
@@ -898,9 +941,12 @@ observed = data["targets"]["OH"]["values"][1:4]
 stamps = data["times_s"][1:4]
 comparison = ObservationSeries.create(stamps, np.array(observed)[:, None], [[1e16]])
 predicted = []
+state = box.aerosol(volume_m3=0.25)
+closed_gas.initialize_budget(state)
+simulation = CPUSimulation(state, closed_gas, time_step=box.duration_s)
 for t in stamps:
-    case = options | {"inputs": inputs | {"duration_s": t}}
-    predicted.append([number(run_gas_box(**case), "OH")])
+    simulation.step(t)
+    predicted.append([number(closed_gas.report(simulation.snapshot()), "OH")])
 print(comparison.loss(predicted)[0])
 ```
 

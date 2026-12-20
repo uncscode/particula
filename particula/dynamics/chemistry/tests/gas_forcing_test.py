@@ -8,10 +8,20 @@ from math import inf, nextafter
 
 import numpy as np
 import pytest
-from particula.dynamics.chemistry.catalog import ChemistryCatalog, gas_box
+from particula.dynamics.chemistry import process
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.closed_box import BoxInputError
-from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
 from particula.dynamics.chemistry.process import ChemistrySolver
+from particula.dynamics.chemistry.tests.budget_cases import (
+    budget_report,
+    continuation,
+    simulation,
+)
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
+from particula.execution.cpu_simulation import CPUSimulation
 
 
 @pytest.fixture
@@ -121,12 +131,12 @@ def test_reject_before_trials(case, key, bad, monkeypatch):
     row[key] = bad
     before = copy.deepcopy(case["inputs"])
     monkeypatch.setattr(
-        gas_box,
+        process,
         "_integrate_gas_extents",
         lambda *args, **kwargs: pytest.fail("started trials"),
     )
     with pytest.raises(BoxInputError):
-        run_gas_box(**case, until_s=1)
+        budget_report(**case, until_s=1)
     assert case["inputs"] == before
 
 
@@ -138,31 +148,25 @@ def test_missing_fields(case, key):
     """Require each source choice, even for a constant history."""
     del case["forcing"]["targets"]["NO"][key]
     with pytest.raises(BoxInputError, match=key):
-        run_gas_box(**case)
+        budget_report(**case)
 
 
 @pytest.mark.parametrize(
     "override",
     [
         dict(prescribed=["NO"]),
-        dict(backend="cuda"),
-        dict(backend="warp"),
         dict(solver=ChemistrySolver(method="ros3")),
-        dict(until_s=0),
-        dict(until_s=11),
         dict(until_s=np.ma.masked),
         dict(until_s=np.bool_(True)),
         dict(until_s=np.float64(np.nan)),
         dict(until_s=np.float64(np.inf)),
         dict(until_s=np.timedelta64(2, "ns")),
-        dict(forcing=None, until_s=5),
-        dict(forcing=None, checkpoint={}),
     ],
 )
 def test_invalid_options(case, override):
-    """No backend fallback, implicit continuation or competing owner."""
-    with pytest.raises(BoxInputError):
-        run_gas_box(**(case | override))
+    """Reject invalid simulation bounds, solvers and competing owners."""
+    with pytest.raises((TypeError, ValueError)):
+        budget_report(**(case | override))
 
 
 def test_file(case, tmp_path):
@@ -175,58 +179,82 @@ def test_file(case, tmp_path):
     ):
         path.write_text(invalid)
         with pytest.raises(BoxInputError):
-            run_gas_box(**(case | dict(forcing=path)))
+            budget_report(**(case | dict(forcing=path)))
     case["forcing"]["targets"]["NO"]["emission"] = 0
     with pytest.raises(BoxInputError, match="emission"):
-        run_gas_box(**case)
+        budget_report(**case)
 
 
-def test_stage_sides_and_restart(case):
+def test_stage_sides_and_restart(case, tmp_path):
     """Incoming k4 sees the old value. Outgoing k1 sees the jump once."""
     case["solver"] = ChemistrySolver(first_step=10, max_step=10, atol=1)
     case["prescribed"] = ["O3"]
-    full = run_gas_box(**case)
+    full = budget_report(**case)
     assert full["statistics"]["accepted"] == 3
     assert full["statistics"]["rate_calls"] == 12
     assert full["species"]["NO"]["target_change"]["mol"] == 0
     # With both reactants held the error estimate must also vanish.
     case["solver"] = replace(case["solver"], atol=1e-20, rtol=0)
-    first = run_gas_box(**case, until_s=2)
+    owner, gas = simulation(**case)
+    owner.step(2)
+    first = gas.report(owner.snapshot())
     assert first["statistics"]["rejected"] == 0
     assert first["species"]["NO"]["target_change"]["mol"] == pytest.approx(3e-6)
-    saved = json.loads(json.dumps(first["checkpoint"]))
-    resumed = run_gas_box(**case, checkpoint=saved)
+    path = tmp_path / "chemistry.npz"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    saved = path.read_bytes()
+    restarted = CPUSimulation.resume(load_cpu_checkpoint(path), gas)
+    restarted.step(10)
+    resumed = gas.report(restarted.snapshot())
     assert resumed["statistics"]["rejected"] == 0
     assert resumed["species"] == full["species"]
     assert resumed["start_s"] == 2
     assert resumed["exposure_mol_s_m3"]["NO"] == pytest.approx(12e-6)
-    assert first["checkpoint"] == saved
+    assert path.read_bytes() == saved
+    assert gas.report(owner.snapshot()) == first
 
 
 def test_continuation_identity(case):
     """Bind time, schedule, provenance, inventory, volume and controls."""
-    saved = run_gas_box(**case, until_s=2)["checkpoint"]
-    for key in saved:
-        with pytest.raises(BoxInputError):
-            run_gas_box(**case, checkpoint=saved | {key: None})
+    owner, gas = simulation(**case)
+    owner.step(2)
+    saved = owner.checkpoint()
+    with pytest.raises(ValueError, match="unsupported native CPU checkpoint"):
+        CPUSimulation.resume({"time_s": 2, "state_mol_m3": []}, gas)
+    with pytest.raises(ValueError, match="clock"):
+        CPUSimulation.resume(replace(saved, time=1), gas)
+    changed = copy.deepcopy(saved)
+    changed.state[0].volume[:] = 2
+    with pytest.raises(ValueError, match="volume"):
+        CPUSimulation.resume(changed, gas)
+    changed = copy.deepcopy(saved)
+    changed.state[1].concentration[0, 1] = 0
+    with pytest.raises(ValueError, match="prescribed"):
+        CPUSimulation.resume(changed, gas)
     for override in (
-        dict(volume_m3=2),
-        dict(until_s=2),
-        dict(until_s=1),
         dict(solver=ChemistrySolver(max_step=2)),
         dict(prescribed=["O3"]),
         dict(inputs=case["inputs"] | dict(temperature_K=310)),
         dict(forcing=case["forcing"] | dict(origin_utc="2025-01-02T00:00:00Z")),
     ):
-        with pytest.raises(BoxInputError):
-            run_gas_box(**(case | override), checkpoint=saved)
-    finished = run_gas_box(**case, checkpoint=saved)
+        _, other = simulation(**(case | override))
+        with pytest.raises(ValueError, match="incompatible|configuration"):
+            CPUSimulation.resume(saved, other)
+    assert owner.step(2) == 2
+    with pytest.raises(ValueError, match="precedes"):
+        owner.step(1)
+    assert owner.step(10) == 10
     with pytest.raises(BoxInputError):
-        run_gas_box(**case, checkpoint=finished["checkpoint"])
+        owner.step(11)
     row = case["forcing"]["targets"]["NO"]
     row["values"][-1] = 0
-    with pytest.raises(BoxInputError):
-        run_gas_box(**case, checkpoint=saved)
+    _, other = simulation(**case)
+    with pytest.raises(ValueError, match="incompatible|configuration"):
+        CPUSimulation.resume(saved, other)
+    assert (
+        gas.report(owner.snapshot())["forcing"]["targets"]["NO"]["values"][-1]
+        == 1e-6
+    )
 
 
 def test_failed_continuation_and_retry(case):
@@ -239,13 +267,19 @@ def test_failed_continuation_and_retry(case):
     arrays = forcing["times_s"], row["values"], row["qc"]
     original = copy.deepcopy(arrays)
     case["solver"] = ChemistrySolver(first_step=1, max_trials=2, atol=1)
-    first = run_gas_box(**case, until_s=1)
-    saved = copy.deepcopy(first["checkpoint"])
-    expected = run_gas_box(**case, checkpoint=saved, until_s=3)
+    owner, gas = simulation(**case)
+    owner.step(1)
+    saved = owner.checkpoint()
+    first = gas.report(owner.snapshot())
+    control = CPUSimulation.resume(saved, gas)
+    control.step(3)
+    expected = gas.report(control.snapshot())
     with pytest.raises(RuntimeError, match="trial budget"):
-        run_gas_box(**case, checkpoint=saved)
-    assert run_gas_box(**case, checkpoint=saved, until_s=3) == expected
-    assert saved == first["checkpoint"]
+        owner.step(10)
+    assert first == gas.report(owner.snapshot())
+    assert first == gas.report(CPUSimulation.resume(saved, gas).snapshot())
+    owner.step(3)
+    assert gas.report(owner.snapshot()) == expected
     expected["forcing"]["targets"]["NO"]["values"][0] = 0
     for array, before in zip(arrays, original, strict=True):
         np.testing.assert_array_equal(array, before)
@@ -260,7 +294,9 @@ def test_multiple_targets_and_mass(case):
     forcing["targets"]["NO2"] = target | dict(
         interpolation="linear", values=[0, 1e-8, 2e-8, 0]
     )
-    result = run_gas_box(**case, solver=ChemistrySolver(rtol=1e-9, atol=1e-18))
+    result = budget_report(
+        **case, solver=ChemistrySolver(rtol=1e-9, atol=1e-18)
+    )
     no = result["species"]["NO"]
     product = result["species"]["NO2"]
     assert no["final"]["kg_m3"] == 7e-12
@@ -288,7 +324,7 @@ def test_fractional_stage_endpoint(case, first, monkeypatch):
         return rates(self, state)
 
     monkeypatch.setattr(binding.MolarKinetics, "extent_rates", record)
-    run = run_gas_box(**case)
+    run = budget_report(**case)
     assert len(seen) == 8
     index = sorted(run["species"]).index("NO")
     assert seen[-1][index] == 0
@@ -313,9 +349,13 @@ def test_stop_adjacent_to_knot(case, start, end, stop, left, right, policy):
         values=[left, left, right], qc=[0] * 3, interpolation=policy
     )
     case["prescribed"] = ["O3"]
-    partial = run_gas_box(**case, until_s=stop)
-    resumed = run_gas_box(**case, checkpoint=partial["checkpoint"])
-    full = run_gas_box(**case)
+    owner, gas = simulation(**case)
+    owner.step(stop)
+    partial = gas.report(owner.snapshot())
+    restarted = CPUSimulation.resume(owner.checkpoint(), gas)
+    restarted.step(end)
+    resumed = gas.report(restarted.snapshot())
+    full = budget_report(**case)
 
     a, b, t, initial, final = map(Fraction, (start, end, stop, left, right))
     incoming = final if policy == "linear" else initial
@@ -353,7 +393,7 @@ def test_decimal_gap(case, times, gap):
     forcing["targets"]["NO"].update(
         qc=[0] * len(times), values=[1e-6] * len(times), max_gap_s=gap
     )
-    result = run_gas_box(**case)
+    result = budget_report(**case)
     assert result["forcing"]["times_s"] == times
     assert result["time_s"] == times[-1]
 
@@ -368,7 +408,7 @@ def test_gap_excess_after_stop(case, last):
         qc=[0] * 5, values=[1e-6] * 5, max_gap_s=0.1
     )
     with pytest.raises(BoxInputError, match="max_gap_s"):
-        run_gas_box(**case, until_s=0.1)
+        budget_report(**case, until_s=0.1)
 
 
 @pytest.mark.parametrize(
@@ -391,12 +431,12 @@ def test_unresolved_ramp(case, duration, volume, peak, stop, monkeypatch):
         qc=[0, 0], values=[0, peak], interpolation="linear", max_gap_s=duration
     )
     monkeypatch.setattr(
-        gas_box,
+        process,
         "_integrate_gas_extents",
         lambda *args, **kwargs: pytest.fail("started trials"),
     )
     with pytest.raises(BoxInputError, match="target"):
-        run_gas_box(**case, until_s=stop)
+        budget_report(**case, until_s=stop)
 
 
 def test_resolvable_trace_and_zero(case):
@@ -407,17 +447,23 @@ def test_resolvable_trace_and_zero(case):
     case["forcing"]["targets"]["NO"].update(
         values=[0, 2e-305, 0, 0], interpolation="linear"
     )
-    partial = run_gas_box(**case, until_s=1)
+    owner, gas = simulation(**case)
+    owner.step(1)
+    partial = gas.report(owner.snapshot())
     no = partial["species"]["NO"]
     for field in ("target_change", "final"):
         np.testing.assert_allclose(no[field]["mol"], 1e-5, rtol=1e-14, atol=0)
     np.testing.assert_allclose(
         partial["exposure_mol_s_m3"]["NO"], 5e-306, rtol=1e-14, atol=0
     )
-    end = run_gas_box(**case, checkpoint=partial["checkpoint"])
+    restarted = CPUSimulation.resume(owner.checkpoint(), gas)
+    restarted.step(10)
+    end = gas.report(restarted.snapshot())
     assert end["species"]["NO"]["final"]["mol"] == 0
     assert end["species"]["NO"]["target_change"]["mol"] == 0
-    assert end["checkpoint"] == run_gas_box(**case)["checkpoint"]
+    whole, _ = simulation(**case)
+    whole.step(10)
+    assert continuation(restarted) == continuation(whole)
 
 
 def test_forcing_file_errors(case, tmp_path):
@@ -427,22 +473,25 @@ def test_forcing_file_errors(case, tmp_path):
         (tmp_path / "absent", FileNotFoundError),
     ]:
         with pytest.raises(error):
-            run_gas_box(**(case | {"forcing": path}))
+            budget_report(**(case | {"forcing": path}))
 
 
-def test_numpy_stop_and_intact_checkpoint(case):
-    """A time from the axis works directly. Changed JSON numbers fail."""
+def test_numpy_stop_and_intact_checkpoint(case, tmp_path):
+    """Use a NumPy stop and reject altered CPU checkpoint bytes."""
     times = np.array(case["forcing"]["times_s"], dtype=np.float64)
     case["forcing"]["times_s"] = times
-    result = run_gas_box(**case, until_s=times[1])
-    assert result == run_gas_box(**case, until_s=np.int64(2))
-    wire = json.dumps(result["checkpoint"])
-    intact = json.loads(wire)
-    assert run_gas_box(**case, checkpoint=intact)["start_s"] == 2
-    rewritten = intact | dict(time_s=2)
-    assert intact == rewritten
-    with pytest.raises(BoxInputError, match="checksum"):
-        run_gas_box(**case, checkpoint=rewritten)
+    result = budget_report(**case, until_s=times[1])
+    assert result == budget_report(**case, until_s=np.int64(2))
+    owner, gas = simulation(**case)
+    owner.step(times[1])
+    path = tmp_path / "gas.npz"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    restarted = CPUSimulation.resume(load_cpu_checkpoint(path), gas)
+    restarted.step(10)
+    assert gas.report(restarted.snapshot())["start_s"] == 2
+    path.write_bytes(path.read_bytes()[:64])
+    with pytest.raises(ValueError):
+        load_cpu_checkpoint(path)
 
 
 def test_integer_target_matches_box_precision(case):
@@ -453,13 +502,13 @@ def test_integer_target_matches_box_precision(case):
     case["inputs"]["columns"][2]["initial"] = 0
     row = case["forcing"]["targets"]["NO"]
     row["values"] = [amount] * 4
-    result = run_gas_box(**case)
+    result = budget_report(**case)
     no = result["species"]["NO"]
     assert no["initial"] == no["final"]
     assert no["target_change"]["mol"] == 0
     row["values"][0] += 4
     with pytest.raises(BoxInputError, match="disagrees with initial"):
-        run_gas_box(**case)
+        budget_report(**case)
 
 
 @pytest.mark.parametrize("direction", [0.0, inf])
@@ -481,7 +530,7 @@ def test_tiny_shift_between_normal_targets(
     case["inputs"]["columns"][2]["initial"] = 0
     case["forcing"]["targets"]["NO"]["values"] = [start, end, end, end]
     case["volume_m3"] = 1e300
-    result = run_gas_box(**case)
+    result = budget_report(**case)
     change = result["species"]["NO"]["target_change"]
     molar = (Fraction(end) - Fraction(start)) / Fraction(divisor)
     density = molar * Fraction(0.030006)
@@ -504,7 +553,7 @@ def test_tiny_fraction_of_large_ramp(case, stop):
     case["forcing"]["targets"]["NO"].update(
         values=[0, 1e105], qc=[0, 0], interpolation="linear", max_gap_s=1e100
     )
-    report = run_gas_box(**case, until_s=stop)
+    report = budget_report(**case, until_s=stop)
     assert report["species"]["NO"]["final"]["mol_m3"] == pytest.approx(
         stop * 1e5, rel=2e-15, abs=0
     )
@@ -518,5 +567,30 @@ def test_cumulative_subnormal_exposure(case):
     case["inputs"]["columns"][2]["initial"] = 0
     case["forcing"]["times_s"] = times
     case["forcing"]["targets"]["NO"].update(values=[1e-306] * 11, qc=[0] * 11)
-    report = run_gas_box(**case)
+    report = budget_report(**case)
     assert report["exposure_mol_s_m3"]["NO"] == 1e-306 * times[-1] > 0
+
+
+def test_finite_upper_endpoint(case):
+    """A falling ramp can round above the largest finite endpoint."""
+    from math import ldexp
+    from sys import float_info
+
+    high, low = float_info.max, ldexp(3, 970)
+    start, end, stop = 0.00225, 0.25, 0.0022500000000000137
+    case["volume_m3"] = 0.25
+    case["inputs"]["columns"][1]["initial"] = high
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["inputs"]["duration_s"] = end
+    case["forcing"]["times_s"] = [0, start, end]
+    case["forcing"]["targets"]["NO"].update(
+        values=[high, high, low], qc=[0] * 3, interpolation="linear"
+    )
+    result = budget_report(**case, until_s=stop)
+    a, b, t = map(Fraction, (start, end, stop))
+    value = (Fraction(high) * (b - t) + Fraction(low) * (t - a)) / (b - a)
+    area = Fraction(high) * a + (Fraction(high) + value) * (t - a) / 2
+    assert result["species"]["NO"]["final"]["mol_m3"] == float(value)
+    assert result["exposure_mol_s_m3"]["NO"] == pytest.approx(
+        float(area), rel=2e-15, abs=0
+    )

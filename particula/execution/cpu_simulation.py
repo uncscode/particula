@@ -19,7 +19,7 @@ from particula.execution.statistical_coupling import StatisticalCoupling
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
-from particula.runnable import RunnableSequence
+from particula.runnable import RunnableSequence, _cycle_options, _gas_budget
 
 
 def pack_native(state):
@@ -145,12 +145,13 @@ class CPUSimulation:
             raise ValueError(
                 "CPU restart profile requires native built-in runnables"
             )
+        self._time = _cpu_batch.duration(time, 1)
+        _gas_budget(leaves, aerosol, self._time)
         if self._coupling is not None:
             self._coupling.validate(aerosol, leaves, time_step)
             self._plans += (self._coupling.identity(aerosol.particles),)
         self._processes = deepcopy(leaves)
         self._state = _cpu_batch.detached(aerosol)
-        self._time = _cpu_batch.duration(time, 1)
         self.time_step = _cpu_batch.duration(time_step, 1)
         if self.time_step <= 0:
             raise ValueError("time_step must be positive")
@@ -178,6 +179,7 @@ class CPUSimulation:
         duration = min(self.time_step, bound - self.time)
         if self.time + duration == self.time:
             raise RuntimeError("cycle cannot advance floating-point time")
+        stop = bound if duration == bound - self.time else self.time + duration
         candidate = _cpu_batch.detached(self._state)
         context = deepcopy(self._context)
         processes = deepcopy(self._processes)
@@ -186,8 +188,16 @@ class CPUSimulation:
                 candidate, processes, context, duration, self.time
             )
         else:
+            owner = _gas_budget(processes, candidate, self.time)
             for process in processes:
-                result = process.execute(candidate, duration, context=context)
+                result = process.execute(
+                    candidate,
+                    duration,
+                    context=context,
+                    **_cycle_options(process, owner, self.time, stop),
+                )
+                if owner is not None:
+                    owner._budget.check(candidate)
                 if result is not candidate:
                     raise ValueError(
                         "CPU process replaced native state unexpectedly"
@@ -198,9 +208,7 @@ class CPUSimulation:
             context,
             processes,
         )
-        self._time = (
-            bound if duration == bound - self.time else self.time + duration
-        )
+        self._time = stop
         self.completed_steps += 1
         return self.time
 
