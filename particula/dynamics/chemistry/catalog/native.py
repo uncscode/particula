@@ -208,7 +208,8 @@ def selected_channel(record, *, close_oxygen=False):
         raise ValueError("requires explicit closed-box O2 (--close-oxygen)")
     mechanism = record["mechanism"]
     (reaction,) = mechanism["reactions"]
-    if reaction["rate"]["type"] == "e3sm_ho2no2":
+    rate = reaction.get("rate")
+    if isinstance(rate, dict) and rate.get("type") == "e3sm_ho2no2":
         raise ValueError("falloff requires the original isolated HO2NO2f lock")
     return reaction, mechanism["species"]
 

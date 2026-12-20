@@ -8,6 +8,7 @@ from math import exp
 import numpy as np
 import pytest
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
     bind_closed_box,
@@ -182,8 +183,6 @@ def test_requirements_and_replay(case, release):
         bind_closed_box(**case)
     with pytest.raises(ValueError, match="lock"):
         box.bound.mechanism.bind(box.gas)
-    with pytest.raises(ValueError, match="locked"):
-        GasChemistry(replace(box.bound, orders=((1, 1, 1),)))
     with pytest.raises(ValueError, match="freely"):
         GasChemistry(box.bound, prescribed=["HO2"])
     with pytest.raises(ValueError, match="pressure"):
@@ -192,6 +191,55 @@ def test_requirements_and_replay(case, release):
     declaration["reactions"][0]["products"] = {"gas:HO2NO2": 2}
     with pytest.raises(ValueError, match="isolated"):
         ReactionMechanism.from_dict(declaration)
+
+
+def test_falloff_binding_integrity(case):
+    """Direct diagnostics and native setup require the same locked layout."""
+    box = bind_closed_box(**case)
+    for patch in (
+        dict(orders=((1, 1, 1),)),
+        dict(orders=((True, False, True),)),
+        dict(stoichiometry=((-1, 2, -1),)),
+        dict(catalog_channels=()),
+        dict(catalog_record=None),
+        dict(catalog_record="{}"),
+        dict(catalog_record="[]"),
+        dict(catalog_record='{"inputs":null}'),
+        dict(catalog_record='{"inputs":[]}'),
+        dict(catalog_record='{"inputs":{}}'),
+        dict(catalog_record="invalid JSON"),
+        dict(catalog_record=box.to_dict()),
+    ):
+        modified = replace(box.bound, **patch)
+        with pytest.raises(ValueError):
+            modified.kinetics(300, pressure=1e5)
+        with pytest.raises(ValueError):
+            GasChemistry(modified)
+
+
+def test_scalar_grid(case):
+    """Allow real scalar conditions independently of the recorded start."""
+    bound = bind_closed_box(**case).bound
+    for dtype in (np.float32, np.float64, np.int32, np.int64, np.uint32):
+        for temp, pressure in np.array([[220, 100], [320, 10_000_000]], dtype):
+            kin = bound.kinetics(temp, pressure=pressure)
+            expected = _reference(int(temp), int(pressure))[6]
+            assert kin.coefficients[0] == pytest.approx(expected, rel=3e-14)
+    for value in (
+        True,
+        np.bool_(True),
+        np.timedelta64(300, "s"),
+        np.array(300),
+        np.array([300]),
+        np.complex128(300),
+        np.float32(np.inf),
+        np.float64(np.nan),
+        np.int32(90),
+    ):
+        with pytest.raises(ValueError, match="temperature_k"):
+            ho2no2_rate(temperature_k=value, pressure_pa=1e5)
+        with pytest.raises(ValueError, match="pressure_pa"):
+            ho2no2_rate(temperature_k=300, pressure_pa=value)
 
 
 @pytest.mark.parametrize(
@@ -262,10 +310,14 @@ def test_rehashed_expression(case):
         bind_closed_box(**case)
 
 
-def test_changed_pressure(case):
+def test_changed_pressure(case, monkeypatch):
     """Read current pressure on every step and reject before publication."""
     box = bind_closed_box(**case)
     proc = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+    monkeypatch.setattr(
+        "particula.dynamics.chemistry.catalog.closed_box._falloff_box",
+        lambda *args: pytest.fail("rebuilt the locked box after process setup"),
+    )
     state = box.aerosol(1)
     proc.initialize_budget(state)
     initial = state.gas.concentration.copy()
@@ -290,12 +342,15 @@ def test_inventory(tmp_path):
     assert len(snapshots) == 10
     expected = {snap["snapshot"]["id"]: snap for snap in snapshots.values()}
     seen = set()
+    cam = {}
     with (output / "rates.jsonl").open() as stream:
         for line in stream:
             row = json.loads(line)
             assert row["id"] not in seen
             seen.add(row["id"])
             snapshot = expected[row["snapshot"]]
+            if snapshot is snapshots["waccm"]:
+                cam[row["id"].split("/")[-1]] = row
             assert snapshot["owner"]
             assert row["inputs"] and all(
                 "units" in snapshot["inputs"][index] for index in row["inputs"]
@@ -312,9 +367,90 @@ def test_inventory(tmp_path):
     assert len(seen) == 19655
     assert snapshots["e3sm"]["counts"]["paired_fixed_M"] == 10
     assert snapshots["waccm"]["counts"]["paired_fixed_M"] == 32
+    _check_cam_routines(cam)
     assert snapshots["mcm-full"]["counts"]["named"] > 6000
     assert snapshots["camx"]["counts"]["orders"] == 13
     assert snapshots["pmcamx"]["counts"]["orders"] == 11
+
+
+def _check_cam_routines(cam):
+    """Pin host-only dependencies that are absent from the deck expression."""
+    for label, line, source, tags in (
+        ("usr_CO_OH_b", 911, "730-743", {"third_body", "falloff"}),
+        ("usr_HNO3_OH", 792, "690-697", {"third_body", "falloff"}),
+        ("usr_HO2_HO2", 764, "749-762", {"third_body", "water_density"}),
+        ("usr_SO3_H2O", 1132, "641-655", {"water_density"}),
+        ("usr_CH3COCH3_OH", 968, "834-839", set()),
+        ("usr_MCO3_NO2", 999, "769-771", {"paired_fixed_M", "third_body"}),
+    ):
+        row = cam[label]
+        assert row["line"] == line
+        assert set(row["tags"]) == tags | {"routine", "compound"}
+        assert row["blockers"]["rate_law"] and row["export_issue"]
+        note = " ".join(row["review"])
+        assert f"mo_usrrxt.F90:{source}" in note and "T (K)" in note
+        if "third_body" in tags or "water_density" in tags:
+            assert "M (molecule/cm^3)" in note
+        if "water_density" in tags:
+            assert "h2ovmr" in note and "mol/mol" in note
+            assert "invariant H2O" in note
+    assert "usrrxt_hrates" in " ".join(cam["usr_HO2_HO2"]["review"])
+    pairs = {
+        "usr_CL2O2_M": "tag_CLO_CLO_M",
+        "usr_HO2NO2_M": "tag_NO2_HO2",
+        "usr_N2O5_M": "tag_NO2_NO3",
+        "usr_PAN_M": "tag_CH3CO3_NO2",
+        "usr_MPAN_M": "usr_MCO3_NO2",
+        "usr_PBZNIT_M": "tag_ACBZO2_NO2",
+    }
+    assert {k for k, v in cam.items() if "reverse" in v["tags"]} == set(pairs)
+    for label, forward in pairs.items():
+        row = cam[label]
+        assert row["forward_id"] == cam[forward]["id"]
+        assert row["export_issue"] and cam[forward]["export_issue"]
+        assert {"routine", "compound", "third_body", "paired_fixed_M"} <= set(
+            row["tags"]
+        )
+        assert ("falloff" in row["tags"]) == ("falloff" in cam[forward]["tags"])
+        assert forward in " ".join(row["review"])
+
+
+@pytest.mark.parametrize("missing", ["type", "rate", "nonmapping"])
+def test_malformed_export(release, tmp_path, monkeypatch, capsys, missing):
+    """The falloff guard must preserve the native parser's CLI diagnostics."""
+    catalog, sources = release
+    path, dest = tmp_path / "bad.lock", tmp_path / "native.json"
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
+    catalog.export([sources["e3sm"]["id"] + "/lno_ho2"], path, target="lock")
+    lock = json.loads(path.read_text())
+    del lock["sha256"]
+    reaction = lock["reactions"][0]["mechanism"]["reactions"][0]
+    expected = "unsupported rate type None"
+    if missing == "type":
+        del reaction["rate"]["type"]
+    elif missing == "rate":
+        del reaction["rate"]
+        expected = "missing fields {'rate'}"
+    else:
+        reaction["rate"] = "e3sm_ho2no2"
+    lock["sha256"] = _fingerprint(lock)
+    path.write_text(json.dumps(lock))
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "chem",
+                "export",
+                "--lock",
+                str(path),
+                "--output",
+                str(dest),
+                "--json",
+            ]
+        )
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and expected in json.loads(output.err)["error"]
+    assert not dest.exists()
 
 
 def test_forged_preconversion(case, release, tmp_path):

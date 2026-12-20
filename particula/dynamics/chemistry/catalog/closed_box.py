@@ -441,13 +441,30 @@ def _falloff_box(data, replay=None):
     return ClosedGasBox(gas, environment, bound, duration, saved)
 
 
+def _binding_inputs(record):
+    """Require the saved box and its inputs to be JSON objects."""
+    if not isinstance(record, str):
+        raise ValueError("expected a bound catalog record in JSON")
+    box = json.loads(
+        record, object_pairs_hook=_unique, parse_float=_parse_float
+    )
+    if not isinstance(box, dict) or not isinstance(box.get("inputs"), dict):
+        raise ValueError("catalog record requires an inputs object")
+    return box["inputs"]
+
+
 def _check_falloff_binding(bound):
-    """Reject detached or modified source bindings before native execution."""
-    if not bound.catalog_record:
-        raise ValueError("falloff requires a bound catalog record")
-    data = json.loads(bound.catalog_record)["inputs"]
-    if bound != _falloff_box(data).bound or any(
-        type(i) is not int for i in bound.indices
+    """Reject detached or modified source bindings before evaluation."""
+    data = _binding_inputs(bound.catalog_record)
+    try:
+        expected = _falloff_box(data).bound
+    except (ArithmeticError, TypeError) as exc:
+        raise ValueError("invalid falloff catalog inputs") from exc
+    # Equality alone accepts booleans as column indices or reaction orders.
+    if bound != expected or any(
+        type(i) is not int
+        for row in (bound.indices, *bound.orders, *bound.stoichiometry)
+        for i in row
     ):
         raise ValueError("falloff binding differs from the locked box")
 
