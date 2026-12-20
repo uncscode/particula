@@ -209,6 +209,9 @@ def test_duplicate_fields(tmp_path, name, content):
         (("works", 0, "author"), []),
         (("works", 0, "author", 0), "unstructured name"),
         (("works", 0, "URL"), "ftp://example.org"),
+        (("works", 0, "URL"), "https://example.org/\x00test"),
+        (("works", 0, "URL"), "https://example.org/test\n"),
+        (("works", 0, "id"), "Article\n"),
         (("works", 0, "author", 0, "literal"), "mixed"),
         (("works", 0, "author", 0, "family"), " "),
         (("works", 0, "issued", "date-parts"), [[2024, 13]]),
@@ -216,7 +219,11 @@ def test_duplicate_fields(tmp_path, name, content):
         (("works", 0, "issued", "date-parts"), [[True]]),
         (("works", 0, "issued", "literal"), "later"),
         (("works", 0, "DOI"), "https://doi.org/10.0000/example"),
+        (("works", 0, "DOI"), "10.0000/example\n"),
+        (("works", 3, "DOI"), "10.0000/da\x00ta"),
+        (("works", 3, "DOI"), "10.0000/da\x7fta"),
         (("works", 1, "ISBN"), 123456789),
+        (("works", 1, "ISBN"), "0123456789\n"),
         (("methods", "schema_version"), 2),
         (("methods", "unrecognized"), []),
         (("methods", "rules", 0, "priority"), True),
@@ -224,13 +231,24 @@ def test_duplicate_fields(tmp_path, name, content):
         (("methods", "rules", 0, "category"), "Other"),
         (("methods", "rules", 0, "locator"), ""),
         (("methods", "rules", 0, "since"), "v2"),
+        (("methods", "rules", 0, "since"), "2.0.0\n"),
+        (("methods", "rules", 0, "until"), "2.0.0\n"),
         (("methods", "rules", 0, "weight"), 5),
         (("methods", "aliases", 0, "DOI"), "10.0000/another"),
         (("methods", "aliases", 0, "extra"), 1),
+        (("methods", "aliases", 1, "DOI"), "10.0000/a\x00b"),
+        (("methods", "aliases", 1, "DOI"), "10.0000/a\x9fb"),
+        (("methods", "aliases", 1, "DOI"), "10.0000/alternate\n"),
         (("methods", "scopes", 0, "id"), "bad id"),
+        (("methods", "scopes", 0, "id"), "demo\n"),
         (("methods", "scopes", 0, "kind"), "topic"),
         (("methods", "scopes", 0, "extra"), "other"),
         (("methods", "scopes", 1, "parents"), ["demo", "demo"]),
+        (("methods", "scopes", 0, "parents"), ["group"]),
+        (("methods", "scopes", 1, "parents"), []),
+        (("methods", "scopes", 2, "parents"), []),
+        (("methods", "scopes", 3, "parents"), []),
+        (("methods", "scopes", 4, "parents"), []),
     ],
 )
 def test_closed_profiles(tmp_path, examples, path, value):
@@ -250,6 +268,43 @@ def test_closed_profiles(tmp_path, examples, path, value):
 
 
 @pytest.mark.parametrize(
+    ("name", "path", "key"),
+    [
+        (name, path, key)
+        for name, path, required in [
+            ("works", (0,), "id type title author"),
+            ("works", (0, "author", 0), "family"),
+            ("works", (0, "author", 1), "literal"),
+            ("works", (0, "issued"), "date-parts"),
+            ("methods", (), "schema_version scopes rules"),
+            ("methods", ("scopes", 0), "id kind parents"),
+            (
+                "methods",
+                ("rules", 0),
+                "scope work category priority locator evidence",
+            ),
+            ("methods", ("aliases", 0), "id work evidence"),
+            ("methods", ("aliases", 1), "DOI work evidence"),
+        ]
+        for key in required.split()
+    ],
+)
+def test_required_fields(examples, name, path, key):
+    """Check each omission against independent shape contracts before lookup."""
+    works, methods = examples
+    document = works if name == "works" else methods
+    target = document
+    for index in path:
+        target = target[index]
+    del target[key]
+    check = _records.works if name == "works" else _records.methods
+    with pytest.raises(ValueError):
+        check(document)
+    with pytest.raises(ValidationError):
+        Draft202012Validator(_schema(name)).validate(document)
+
+
+@pytest.mark.parametrize(
     "mutate",
     [
         lambda w, m: w.append(dict(w[0], title="Conflict")),
@@ -259,6 +314,13 @@ def test_closed_profiles(tmp_path, examples, path, value):
         lambda w, m: w.append(dict(w[4], id="Copy")),
         lambda w, m: w[0].update(issued={"date-parts": [[2023, 2, 29]]}),
         lambda w, m: w[0].update(URL="https://doi.org/10.0000/different"),
+        lambda w, m: w[0].update(URL="https://doi.org./10.0000/different"),
+        lambda w, m: w[0].update(URL="https://DX.DOI.ORG.:443/10.0000/other"),
+        lambda w, m: w[0].update(URL="https://example.org:65536/test"),
+        lambda w, m: w[0].update(URL="https://example.org:0/test"),
+        lambda w, m: w[0].update(URL="https://doi%2Eorg/10.0000/other"),
+        lambda w, m: w[0].update(URL="https://example.org:invalid/test"),
+        lambda w, m: w[0].update(URL="https://example.org:/test"),
         lambda w, m: w[1].update(ISBN="0123456780"),
         lambda w, m: w[3].update(DOI="10.0000/EXAMPLE"),
         lambda w, m: m["aliases"][1].update(DOI="10.0000/DATA"),
@@ -293,9 +355,19 @@ def test_closed_profiles(tmp_path, examples, path, value):
 def test_conflicts(tmp_path, examples, mutate):
     """Reject semantically invalid records even when their shapes are valid."""
     mutate(*examples)
+    for name, data in zip(("works", "methods"), examples, strict=True):
+        Draft202012Validator(_schema(name)).validate(data)
     _write(tmp_path, *examples)
     with pytest.raises(ValueError):
         load_catalog(tmp_path)
+
+
+def test_matching_resolver(tmp_path, examples):
+    """An absolute DNS name and explicit port preserve the DOI identity."""
+    works, methods = examples
+    works[0]["URL"] = "https://DOI.ORG.:443/10.0000/example"
+    _write(tmp_path, works, methods)
+    assert load_catalog(tmp_path).dois["10.0000/example"] == "ExampleArticle"
 
 
 def test_adjacent_ranges(tmp_path, examples):

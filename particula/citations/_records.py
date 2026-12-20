@@ -7,6 +7,9 @@ from urllib.parse import unquote, urlsplit
 
 Record = dict[str, Any]
 SCHEMA_VERSION = 1
+_NONSPACE_CHARS = r"[^\s\x00-\x1f\x7f-\x9f]+"
+_DOI = re.compile(r"10\.[0-9]{4,9}/" + _NONSPACE_CHARS)
+_URL = re.compile(r"https?://" + _NONSPACE_CHARS)
 WORK_TYPES = ("article-journal", "book", "software", "dataset", "document")
 CATEGORIES = (
     "Software",
@@ -55,7 +58,7 @@ def _record(
         field = _text(value[key])
         if key in {"id", "scope", "work"}:
             _identifier(field)
-        if key == "DOI" and not re.fullmatch(r"10\.[0-9]{4,9}/\S+", field):
+        if key == "DOI" and not _DOI.fullmatch(field):
             raise ValueError(f"Invalid bare DOI: {field!r}")
     return value
 
@@ -98,10 +101,15 @@ def isbn_identity(isbn: str) -> str:
 
 def _url(work: Record) -> None:
     url = work["URL"]
-    parsed = urlsplit(url)
-    if not re.fullmatch(r"https?://\S+", url) or not parsed.hostname:
+    # Check raw input first. urlsplit silently removes some control characters.
+    if not _URL.fullmatch(url):
         raise ValueError(f"Invalid URL: {url!r}")
-    if parsed.hostname in {"doi.org", "dx.doi.org", "www.doi.org"}:
+    parsed = urlsplit(url)
+    # Reading .port also rejects non-numeric and out-of-range ports.
+    if not parsed.hostname or parsed.netloc.endswith(":") or parsed.port == 0:
+        raise ValueError(f"Invalid URL: {url!r}")
+    host = unquote(parsed.hostname).casefold().removesuffix(".")
+    if host in {"doi.org", "dx.doi.org", "www.doi.org"}:
         doi = unquote(parsed.path.removeprefix("/"))
         if not doi or doi.casefold() != work.get("DOI", "").casefold():
             raise ValueError(f"DOI URL conflicts with DOI: {url}")
@@ -144,6 +152,8 @@ def _scope(entry: object) -> None:
     if scope["kind"] not in PARENT_KINDS:
         raise ValueError(f"Unknown scope kind: {scope['kind']}")
     parents = _array(scope["parents"], empty=scope["kind"] == "project")
+    if scope["kind"] == "project" and parents:
+        raise ValueError("The project scope cannot have parents")
     if len({_identifier(p) for p in parents}) != len(parents):
         raise ValueError(f"Duplicate parent of {scope['id']}")
 
