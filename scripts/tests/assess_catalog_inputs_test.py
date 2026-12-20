@@ -97,6 +97,7 @@ def test_inventory_and_filters(evidence):
                     == "untested"
                 )
     assert families == sampled
+    assert set(report["family_inputs"]) == {family for _, family in families}
 
 
 def test_overlapping_requirements(evidence):
@@ -116,6 +117,9 @@ def test_overlapping_requirements(evidence):
     assert rows["camx", "12"]["source_atom_delta"] == {"O": -2}
     assert rows["mcm-full", "1000"]["source_atom_delta"] == {"O": -1}
     assert "RO2" in rows["mcm-full", "1000"]["signals"]
+    pools = [r for r in rows.values() if "RO2" in r["signals"]]
+    assert len(pools) == 2650
+    assert sum(bool(r["source_atom_delta"]) for r in pools) == 2647
     falloff = rows["e3sm", "HO2NO2f"]
     assert falloff["fixed"] == ["M"] and "HO2NO2" in falloff["unknown"]
     assert falloff["source_atom_delta"] is None
@@ -123,6 +127,7 @@ def test_overlapping_requirements(evidence):
         assert rows[key, "SOAP1"]["source_atom_delta"] is None
         meta = report["probes"][key + "/SOAP1"]["metadata"]
         assert meta["product_bins"] == ["CAS3"]
+        assert meta["yield_bins"][1] == "CAS3"
         assert (
             meta["low_nox_yields"][1] == 0.0046
             and meta["high_nox_yields"][1] == 0.0023
@@ -132,6 +137,90 @@ def test_overlapping_requirements(evidence):
             result["binding"] == "passed"
             and result["integration"] == "untested"
         )
+
+
+def test_paired_fixed_collider(evidence):
+    """M cancels only in the atom ledger, retaining other uncertainties."""
+    _, rows = evidence
+    paired = [r for r in rows.values() if "paired_fixed_M" in r["signals"]]
+    assert len(paired) == 42
+    assert all("M" in r["fixed"] and "M" not in r["unknown"] for r in paired)
+    assert sum(r["source_atom_delta"] == {} for r in paired) == 13
+    assert sum(r["source_atom_delta"] is None for r in paired) == 26
+    assert rows["waccm", "CO_OH_M"]["source_atom_delta"] == {"O": 2}
+    assert rows["e3sm", "lco_ho2"]["source_atom_delta"] == {"C": -1}
+    assert rows["e3sm", "uci4"]["source_atom_delta"] == {"O": -2}
+    assert rows["e3sm", "uci8"]["source_atom_delta"] == {}
+    assert rows["e3sm", "uci9"]["unknown"] == ["CH3CO3", "PAN"]
+    assert rows["e3sm", "uci9"]["source_atom_delta"] is None
+    for label in ("uci4", "uci8", "uci9"):
+        row = rows["e3sm", label]
+        assert row["first_diagnostic"] == "unmapped molecular identity M"
+        assert row["family"] == "identity" and "collider" in row["action"]
+        assert row["owner"] == "host kineticist"
+    for key in (
+        ("wrf-chem", "J001"),
+        ("wrf-chem", "T002"),
+        ("wrf-chem", "T017"),
+        ("cmaq", "R038"),
+    ):
+        assert "M" in rows[key]["unknown"]
+        assert rows[key]["source_atom_delta"] is None
+
+
+def test_collider_cancellation_boundaries():
+    """Matching coefficients alone do not identify a bare fixed collider."""
+    entry = dict(
+        equation="H + M = H + M",
+        reactants={"H": 1, "M": 1},
+        products={"H": 1, "M": 1},
+        metadata={"fixed_species": ["M"]},
+    )
+    assert inputs._paired_collider(entry)
+    assert not inputs._paired_collider(dict(entry, metadata={}))
+    assert not inputs._paired_collider(dict(entry, products={"H": 1, "M": 2}))
+    assert not inputs._paired_collider(
+        dict(entry, equation="H + M{ = O2} = H + M")
+    )
+    assert not inputs._paired_collider(
+        dict(
+            entry, metadata={"fixed_species": ["M"], "annotated_equation": True}
+        )
+    )
+
+
+def test_input_evidence(evidence):
+    """Separate recorded units, host verification and suggested inputs."""
+    report, rows = evidence
+    missing = [r for r in rows.values() if r["raw_rate_model"] is None]
+    assert len(missing) == 7063
+    assert sum("input_metadata" in r["unit_evidence"] for r in missing) == 216
+    unknown = ["unknown, verify with host"]
+    assert rows["mcm", "101"]["unit_evidence"] == unknown
+    assert rows["waccm", "CO_OH_M"]["unit_evidence"] == unknown
+    assert rows["e3sm", "uci4"]["raw_rate_model"]["order"] == 3
+    assert "collider" in report["family_inputs"]["falloff"]
+    assert "confirmed" in report["family_inputs"]["photolysis"]
+    assert rows["mcm-full", "16371"]["unit_evidence"] == ["raw_rate_model"]
+    deck = rows["camx", "112"]
+    assert deck["raw_rate_model"] is None
+    units = deck["input_metadata"]["source_rate_units"]
+    assert (
+        units["concentration_unit"] == "molecule/cm^3"
+        and units["time_unit"] == "s"
+    )
+    for key in ("pmcamx-soap", "pmcamx-soap-alt"):
+        precursor = rows[key, "SOAP1"]["input_metadata"]
+        assert precursor["yield_unit"] == "ppm/ppm"
+        assert precursor["activation_temperature_unit"] == "K"
+        assert precursor["prefactor_unit"] == "cm^3/molecule/s"
+        assert precursor["yield_bins"][1] == "CAS3"
+        aging = rows[key, "aging-10-9"]["input_metadata"]
+        assert (
+            aging["host_rate_unit"] == "1/ppm/h"
+            and aging["oxidant_unit"] == "ppm"
+        )
+        assert aging["yield_basis"] == "source gas-bin mixing ratio"
 
 
 def test_photolysis_diagnostic_conflict(evidence):
