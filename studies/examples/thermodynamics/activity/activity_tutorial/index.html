@@ -53,10 +53,9 @@ for that distinction. The <a href="/studies/examples/thermodynamics/particle-pro
 focuses separately on strategies, builders, and factories.</p>
 <details>
 <summary>Python · section 2</summary>
-<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Install particula if needed (uncomment for Colab)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Install from the repository root: `python -m pip install -e ".[extra]"`</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> matplotlib.pyplot </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> plt</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> numpy </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> np</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> par</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> plotting</span></div></div><div class="ec-line"><div class="code">
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># From the repository root, install with python -m pip install -e ".[plot]"</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> matplotlib.pyplot </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> plt</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> numpy </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> np</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> par</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> plotting</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">plt.style.</span><span style="--0:#B2CCD6;--1:#096E72">use</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">particula.default</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Set plot style</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# Install particula if needed (uncomment for Colab)# Install from the repository root: &#x60;python -m pip install -e &#x22;.[extra]&#x22;&#x60;import matplotlib.pyplot as pltimport numpy as npimport particula as parfrom particula import plottingplt.style.use(&#x22;particula.default&#x22;)# Set plot style"><div></div></button></div></figure></div>
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Set plot style</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# From the repository root, install with python -m pip install -e &#x22;.[plot]&#x22;import matplotlib.pyplot as pltimport numpy as npimport particula as parfrom particula import plottingplt.style.use(&#x22;particula.default&#x22;)# Set plot style"><div></div></button></div></figure></div>
 </details>
 <div class="sl-heading-wrapper level-h2"><h2 id="establish-an-ideal-mole-fraction-reference">Establish an ideal mole-fraction reference</h2><a class="sl-anchor-link" href="#establish-an-ideal-mole-fraction-reference"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Establish an ideal mole-fraction reference”</span></a></div>
 <p>For ideal mixing in the mole-fraction convention, aᵢ = xᵢ and the flat-interface
@@ -130,10 +129,13 @@ or a phase-separation criterion by itself.</p>
   Non-ideal (BAT):    organic=0.1340
   Organic activity coefficient: gamma=1.6214</code></pre>
 <div class="sl-heading-wrapper level-h3"><h3 id="compare-organic-activity-across-composition">Compare organic activity across composition</h3><a class="sl-anchor-link" href="#compare-organic-activity-across-composition"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Compare organic activity across composition”</span></a></div>
-<p>Both curves below now represent organic activity for the same prescribed
-mass fractions. Their separation isolates the activity-model difference within
-the stated descriptor assumptions. Both curves describe the organic component,
-so the difference reflects the activity model at a matched composition.</p>
+<p>BAT gives a higher organic activity than ideal mixing at equal masses.
+Use the single calculation above for that comparison (0.1340 versus
+0.0826). The first ideal plot samples water mass fractions 0.49 and 0.51
+on either side of equal masses. This plot uses 40 samples over a narrower
+range. At indices 19 and 20 the water fractions are about 0.4897 and
+0.5103, with BAT activities of 0.1350 and 0.1330. The line joins those
+samples across 0.50.</p>
 <details>
 <summary>Python · section 8</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Calculate activities across composition range</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">water_fractions </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> np.</span><span style="--0:#B2CCD6;--1:#096E72">linspace</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">0.1</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">0.9</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">40</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
@@ -143,9 +145,10 @@ so the difference reflects the activity model at a matched composition.</p>
 </details>
 <figure class="scientific-figure"><img src="/results/examples-thermodynamics-activity-activity-tutorial/figure-8-1.png" alt="Choose an activity model by the comparison it enables: saved scientific figure" loading="lazy"><figcaption>Choose an activity model by the comparison it enables · saved execution output</figcaption></figure>
 <div class="sl-heading-wrapper level-h3"><h3 id="test-oc-sensitivity-without-changing-molecular-mass">Test O:C sensitivity without changing molecular mass</h3><a class="sl-anchor-link" href="#test-oc-sensitivity-without-changing-molecular-mass"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Test O:C sensitivity without changing molecular mass”</span></a></div>
-<p>The next panel varies O:C from 0.1 to 0.7 while keeping the other supplied
-descriptors fixed. All lines represent organic activity. Compare deviations
-from the ideal reference as a function of composition, rather than assuming
+<p>The O:C comparison reuses that same 40-point grid but omits O:C = 0.4.
+Use the preceding plot for that organic. Here each colored line changes
+only O:C relative to that case. Compare each with the dashed ideal line
+at the same water fraction, without assuming
 one O:C value must be closer to ideal everywhere. Nonideal activity can exceed
 one in the chosen reference convention.</p>
 <details>
@@ -229,12 +232,17 @@ Partition coefficients: [0.99999991 0.99999147 0.99979622]
 Alpha phase water: 2.44 ug/m^3
 Optimization error: 1.32e-10</code></pre>
 <div class="sl-heading-wrapper level-h3"><h3 id="separate-changes-in-water-from-changes-in-organic-mass">Separate changes in water from changes in organic mass</h3><a class="sl-anchor-link" href="#separate-changes-in-water-from-changes-in-organic-mass"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Separate changes in water from changes in organic mass”</span></a></div>
-<p>The left panel shows an unweighted mean of species partition coefficients;
-it is not the loading-weighted condensed organic fraction. The right panel
-shows alpha-phase water only. Because organic partitioning is already near
-one, a small vertical range on the left can exaggerate its visual importance
-relative to the water change. These prescribed-activity endpoints are not a
-single time-dependent humidification experiment.</p>
+<p>The right panel is a warning about the water calculation. Its scale
+reaches 10¹⁴ µg/m³ for just 16 µg/m³ of available organics. When a branch
+is almost pure water, converting its composition to water mass can
+amplify even a tiny organic allocation. Treat the spike as a reason to
+<a href="/studies/examples/thermodynamics/equilibria/equilibria_part1/">inspect the phase fractions</a> before
+using either curve to predict humidity sensitivity.</p>
+<p>The left panel averages the three condensed fractions equally. To find
+condensed organic mass, multiply each fraction by its own loading and
+sum. The right panel includes only alpha water. The
+<a href="/studies/examples/thermodynamics/equilibria/equilibria_example/">two-phase inventory</a> shows how to
+include beta water at 75% RH.</p>
 <details>
 <summary>Python · section 15</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Calculate partitioning at different RH values</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">rh_values </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> np.</span><span style="--0:#B2CCD6;--1:#096E72">linspace</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#F78C6C;--1:#AA0982">0.3</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">0.95</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">20</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">mean_partitions </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">[]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">water_contents </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">[]</span></div></div><div class="ec-line"><div class="code">
@@ -246,11 +254,11 @@ single time-dependent humidification experiment.</p>
 </details>
 <figure class="scientific-figure"><img src="/results/examples-thermodynamics-activity-activity-tutorial/figure-15-1.png" alt="Choose an activity model by the comparison it enables: saved scientific figure" loading="lazy"><figcaption>Choose an activity model by the comparison it enables · saved execution output</figcaption></figure>
 <div class="sl-heading-wrapper level-h2"><h2 id="build-a-comparison-that-answers-your-question">Build a comparison that answers your question</h2><a class="sl-anchor-link" href="#build-a-comparison-that-answers-your-question"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Build a comparison that answers your question”</span></a></div>
-<p>This sequence shows why activity-model choice, composition coordinate, and
-output species must be explicit. Ideal mole fractions provide a checkable
-reference; BAT and κ encode additional assumptions for different applications.
-The partitioning example demonstrates that substantial water changes can
-coexist with nearly unchanged condensed organic fractions.</p>
+<p>At equal masses the ideal and BAT calculations give different organic
+pressures for the same pure-component pressure. The κ calculation answers
+a separate question about water. In a partitioning calculation, check the
+water associated with each phase even when the organic fractions look
+reasonable.</p>
 <p>For your study, choose one observable—equilibrium pressure, water growth factor,
 or condensed organic mass—and compare models with matched inputs. Check the
 model domain, numerical residuals, and material accounting, then seek an

@@ -15,11 +15,11 @@
 # %% [markdown]
 # # How does water uptake change organic aerosol partitioning?
 #
-# At fixed total organic loading, changing water activity can change both aerosol
-# water and the amount of organic material in the condensed phase. Here a
-# five-component volatility distribution is solved at equilibrium, first at
-# $a_w=0.8$ and then across a water-activity sweep. The aim is to interpret that
-# equilibrium sensitivity before adding time-dependent transport.
+# This calculation passes its organic mass checks but gives an implausible
+# amount of water. At water activity 0.8 the solver assigns about 18 kg of
+# water per cubic metre of air to an aerosol with only 41 µg/m³ of available
+# organics. Use this example to diagnose the result before drawing a
+# conclusion about humidity and organic partitioning.
 #
 # Use the [BAT phase-property walkthrough](activity_part1.py) to understand the
 # activity coefficients and phase weights. This functional calculation does not
@@ -28,12 +28,11 @@
 # [Gorkowski, Preston, and Zuend (2019)](https://doi.org/10.5194/acp-19-13383-2019).
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
-# Importing necessary libraries
+# From the repository root, install with python -m pip install -e ".[plot]"
 import matplotlib.pyplot as plt  # For creating plots and visualizations
 import numpy as np  # For numerical operations
 from particula import plotting
+from particula.activity.water_activity import get_bat_phases_at_water_activity
 
 # For partitioning calculations in liquid-vapor equilibrium
 from particula.equilibria import partitioning
@@ -85,10 +84,13 @@ density = get_organic_density_array(
 # volatility and total loading to allocate organic mass. The printed organic
 # and water concentrations describe the combined aerosol phases.
 #
-# The saved calculation gives about 24.22 µg/m³ condensed organic material and
-# 9.41 µg/m³ aerosol water. Organic mass is bounded by the 41 µg/m³ total;
-# water comes from the imposed equilibrium activity rather than that organic
-# inventory. These values depend on the chosen surrogate mixture.
+# Almost all 41 µg/m³ of organics condense in the calculation. To find
+# where the water comes from, inspect the second species (index 1, O:C
+# 0.3). Its alpha branch gets less than a millionth of that species'
+# condensed organic mass. Yet it accounts for almost all the water.
+# Repeat the binary calculation for that species with the same descriptors.
+# Its alpha branch returns water activity 1.0 for a target of 0.8. That
+# discrepancy rules out using the reported mass as an equilibrium prediction.
 
 # %%
 # Calculate the properties needed for liquid-vapor partitioning
@@ -101,7 +103,7 @@ gamma_organic_ab, mass_fraction_water_ab, q_ab = (
     )
 )
 
-# The optimization the partition coefficients, i.e. the partitioning calculation
+# Solve for organic partition coefficients.
 alpha_opt, beta_opt, system_opt, fit_result = (
     partitioning.liquid_vapor_partitioning(
         c_star_j_dry=c_star_j_dry,
@@ -114,11 +116,37 @@ alpha_opt, beta_opt, system_opt, fit_result = (
     )
 )
 
+second = get_bat_phases_at_water_activity(
+    water_activity=water_activity_desired,
+    molar_mass_ratio=molar_mass_ratio[1],
+    oxygen2carbon=oxygen2carbon[1],
+    density=density[1],
+)
+print(f"Target water activity: {water_activity_desired[0]:.3f}")
+print(f"Species 2 alpha water activity: {second.alpha[0][0]:.3f}")
 print(f"mass in organic aerosol [ug/m3]: {system_opt[0]}")
 print(f"mass in water [ug/m3]: {system_opt[1]}")
+print(f"Optimizer success: {fit_result.success}")
+print(f"Species 2 alpha allocation: {q_ab[1, 0]:.3e}")
+print(f"Alpha water mass fraction: {mass_fraction_water_ab[1, 0]:.16f}")
+print(f"Species 2 alpha organic [ug/m3]: {alpha_opt[0][1]:.3e}")
+print(f"Species 2 alpha water [ug/m3]: {alpha_opt[1][1]:.3e}")
 
 # %% [markdown]
-# ## Repeat equilibria across water activity
+# ## Check the water conversion before interpreting the sweep
+#
+# For water mass fraction $w$ below one, the solver multiplies the branch's
+# organic mass by $w/(1-w+10^{-16})$. In this calculation the
+# floating-point difference $1-w$ is about $1.11\times10^{-16}$. A factor
+# of about $4.7\times10^{15}$ turns just $3.8\times10^{-6}$ µg/m³ of
+# organic material into about $1.8\times10^{10}$ µg/m³ of water. The
+# optimizer can report success even when this conversion is so sensitive
+# to rounding. A prescribed humidity supplies water without an inventory
+# limit, so the organic mass bound cannot catch the problem.
+#
+# Inspect the phase arrays now. The loop below replaces them at each step.
+# The grid advances by 0.02 and samples 0.79 and 0.81 on either side of
+# the separate 0.80 calculation.
 #
 # Each of the 50 points from $a_w=0.01$ to 0.99 is a separate equilibrium
 # calculation with unchanged organic loading. This is not a time trajectory or
@@ -167,61 +195,42 @@ for i, water_activity in enumerate(water_activity_curve):
 print("Calculation complete")
 
 # %% [markdown]
-# ## Interpret the two concentration scales
+# ## Locate the spike in the water calculation
 #
-# The organic aerosol curve uses the left axis and the water curve uses
-# the right axis for aerosol water, both in µg/m³. Follow each axis separately:
-# a line crossing is not equality of concentrations. The high-activity water
-# response illustrates how strongly water uptake can change while organic mass
-# remains constrained by a fixed inventory.
-#
-# The plotted states are equilibrium predictions for these inputs, not evidence
-# of how quickly an ambient aerosol responds or of validated multiphase kinetics.
+# The right panel peaks above 10¹⁶ µg/m³ near water activity 0.95.
+# Meanwhile the left curve stays below the 41 µg/m³ organic limit. The
+# solver uses the liquid mass in the partitioning calculation, so the
+# apparent plateau in condensed organics also needs scrutiny. Neither
+# curve establishes a physical transition.
 
 # %%
-fig, ax = plotting.subplots()
-ax.plot(
+fig, (organic_ax, water_ax) = plotting.subplots(1, 2)
+organic_ax.plot(
     water_activity_curve,
     total_oa_concentration,
-    label="total organic concentration",
     color=plotting.COLORS["indigo"],
 )
-aw = ax.twinx()
-aw.plot(
+organic_ax.set(xlabel="Water activity", ylabel="Condensed organics (µg/m³)")
+water_ax.plot(
     water_activity_curve,
     water_concentration,
-    label="water concentration",
     color=plotting.COLORS["teal"],
 )
-plotting.legend(plt.gca(), loc="upper left")
-ax.set_xlabel("Water activity")
-
-handles, labels = ax.get_legend_handles_labels()
-aw_handles, aw_labels = aw.get_legend_handles_labels()
-handles.extend(aw_handles)
-labels.extend(aw_labels)
-plotting.legend(plt.gca(), loc="upper left", handles=handles, labels=labels)
-
-ax.set_ylabel("organic aerosol concentration [ug/m3]")
-aw.set_ylabel("aerosol water concentration [ug/m3]")
+water_ax.set(xlabel="Water activity", ylabel="Aerosol water (µg/m³)")
 plotting.fit(fig)
 plt.show()
 
 # %% [markdown]
-# ## Use the equilibrium curve as a bounded reference
+# ## Decide whether to use an equilibrium result
 #
-# Water activity affects more than aerosol water: it also changes the equilibrium
-# organic partitioning problem. The final checks require finite, nonnegative
-# masses and organic concentration no greater than the available inventory.
-# Those bounds are necessary checks, not proof of solver convergence at every
-# point or agreement with measured aerosol composition.
-#
-# For a research extension, vary the total organic loading while preserving its
-# species ratios, then compare the fraction condensed at each water activity.
-# Record solver success and residuals as well as mass bounds; compare the result
-# with a measured humidity-dependent partitioning curve. A time-dependent
-# [condensation example](../../processes/condensation/condensation_1_bin.py)
-# would address the separate question of approaching those equilibria.
+# The checks below rule out negative masses, nonfinite values and excess
+# condensed organics. They all pass here. Before using a point as a
+# reference for a growth calculation, also check that the branch carrying
+# the water recovers the requested activity. Compare its returned water
+# activity with the target using the
+# [binary phase calculation](activity_part1.py) at the same molar mass,
+# O:C and density. A branch at the pure-water endpoint cannot represent
+# equilibrium at a water activity of 0.8.
 
 # %%
 # Check finite, physically bounded condensed organic mass across the RH sweep.
