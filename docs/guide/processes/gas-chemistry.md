@@ -114,7 +114,9 @@ a study, use `particula chem fetch --catalog-version 1.0.0` or
 are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
-Of these, 2,311 carry executable native conversions. Every entry retains its
+Of these, 2,304 convert individually by default and seven more require
+explicit oxygen closure. A conversion still needs a compatible gas layout
+and a box scenario. Every entry retains its
 reported chemistry and source location. For example, you can inspect and lock
 both PMCAMx SOAP yield schemes. Entries that require host physics report the
 reason when you request a native export. The two MCM configurations overlap.
@@ -207,7 +209,19 @@ before selecting chemistry for a run. To trace a supported gas mechanism
 into the implementation with CodeGraph, explore `ReactionMechanism.bind`
 and `GasChemistry.execute`.
 
-From a source checkout, run `python -m scripts.assess_chemical_catalog` to
+For MCM v3.3.1 α-pinene reaction 7, create a new lock with
+`--close-oxygen`. Adding the flag while replaying a default lock fails.
+This choice makes O₂ an evolving product. The same initial conditions
+give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
+this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
+
+From a source checkout, run
+`python -m scripts.assess_catalog_inputs --output .artifacts/catalog-inputs`
+with a new output directory to replay the pinned catalog offline. The
+[box checks and input gaps](../../studies/validation/condensation/gas-chemistry.md#offline-box-checks)
+show how to read the report, including cases that stop at export or binding.
+For the separate source-file comparison, run
+`python -m scripts.assess_chemical_catalog` to
 check all seven source families at 250, 298 and 320 K and compare the two
 PMCAMx-SR biomass-burning aging coefficients.
 
