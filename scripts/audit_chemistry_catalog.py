@@ -112,12 +112,14 @@ def _selection(catalog, snapshot, work):
     ):
         raise ValueError(f"snapshot provenance mismatch for {sid}")
     lock = work / "selection.json"
-    lock.write_text(json.dumps(selection), encoding="utf-8")
+    canonical = store._json(selection)
+    lock.write_text(canonical, encoding="utf-8")
     replay = work / "replay.json"
     ChemistryCatalog(work / "empty.db").export(
         [], replay, target="lock", lock_path=lock
     )
-    if json.loads(replay.read_bytes()) != selection:
+    # Python equates 1 and 1.0, but their lock fingerprints differ.
+    if store._json(json.loads(replay.read_bytes())) != canonical:
         raise ValueError(f"lock round trip failed for {sid}")
     records = selection["reactions"]
     columns = ("id", "label", "equation", "source", "revision")
