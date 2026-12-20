@@ -145,17 +145,11 @@ How do particle size, mixing state and surface composition change which particle
 [![Two ragweed fragment populations with the same dry sizes raise the modeled droplet count by 2.9% and 6.2% in clean air.](../../images/ragweed-ccn/toc.svg)\
 How many cloud droplets could ragweed fragments add?](ragweed-ccn/index.md)
 
-[![The sulfate-rich fit matches Puijo visibility and activated number but gives equal activation at 120 and 150 nm. The inlet estimates rise by eight percentage points.](../../images/puijo-activation/puijo-toc.svg)\
-Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
-
 [![Removing 62% of sulfate costs 6 or 74 modeled cloud nuclei per cubic centimetre depending on which sizes carried fossil sulfate in the Barbados plume.](../../images/walser-saharan-sulfate/toc.svg)\
 In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
 
 [![Pallas fits place 9.8% salt at 50 nm and 49.6% at 120 nm.](../../images/pallas-activation/salt-toc.svg)\
 Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
-
-[![At Mt. Soledad, detected droplets averaged 5.18 µm on bypass and 5.17 µm after the denuder. The count response fell to 0.78 of bypass.](../../images/mt-soledad/graphical-abstract.svg)\
-At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
 
 [![At 0.4% full coating reduces mean CCN bias. Both adjacent rises move farther from the measurements at nominal calibration.](../../images/antarctic-ccn/graphical-abstract.svg)\
 How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
@@ -163,6 +157,23 @@ How an organic film can improve one Antarctic CCN count and worsen the activatio
 </div>
 
 The Pallas activation measurements motivate a related exploration of which particle properties a compact checkpoint must preserve. [Regenerating a particle-resolved aerosol](../explorations/parcel-composition/index.md)
+
+### Sampling cloud droplets and their nuclei
+
+What can a cloud inlet miss, and how does that change the activation we infer from the particles it collects?
+
+<div class="study-figures">
+
+[![At 05:29 UTC on Mount Helmos, reaching half activation at the predicted peak would require 151.05 extra nuclei per cm³. The probe estimate accounts for only 81.36 per cm³.](../../images/helmos-activation/toc.svg)\
+At Mount Helmos, one nucleus per drop still leaves the activation midpoint above the modeled peak](helmos-activation/index.md)
+
+[![The sulfate-rich fit matches Puijo visibility and activated number but gives equal activation at 120 and 150 nm. The inlet estimates rise by eight percentage points.](../../images/puijo-activation/puijo-toc.svg)\
+Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
+
+[![At Mt. Soledad, detected droplets averaged 5.18 µm on bypass and 5.17 µm after the denuder. The count response fell to 0.78 of bypass.](../../images/mt-soledad/graphical-abstract.svg)\
+At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
+
+</div>
 
 ### Droplet formation in simulated clouds
 
@@ -312,11 +323,13 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
 - **Cloud droplet activation in aerosol populations**
   - [How many cloud droplets could ragweed fragments add?](ragweed-ccn/index.md)
-  - [Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
   - [In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
   - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
-  - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
   - [How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
+- **Sampling cloud droplets and their nuclei**
+  - [At Mount Helmos, one nucleus per drop still leaves the activation midpoint above the modeled peak](helmos-activation/index.md)
+  - [Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
+  - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
 - **Droplet formation in simulated clouds**
   - [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
   - [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)

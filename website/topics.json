@@ -9456,6 +9456,72 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/helmos-activation/index.md",
+      "title": "At Mount Helmos, one nucleus per drop still leaves the activation midpoint above the modeled peak",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "helmos-activation",
+        "runs": [
+          "helmos-activation-bound"
+        ],
+        "companions": [
+          "docs/studies/literature/helmos-activation/methods.md",
+          "docs/studies/literature/helmos-activation/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water uptake in a rising air parcel"
+          },
+          {
+            "target": "docs/studies/literature/puijo-activation/index.md",
+            "label": "Compare size-dependent activation at Puijo"
+          }
+        ]
+      },
+      "tocFigure": "helmos-activation/toc.svg",
+      "tocSource": "studies/helmos-activation/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/helmos-activation/methods.md",
+      "title": "How the Helmos measurements constrain the missing nuclei",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/helmos-activation/data.md",
+      "title": "Reproduce the Mount Helmos comparison",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/helmos-activation/bound.py",
+      "title": "Can one nucleus per droplet explain the Helmos activation midpoint?",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/svalbard-inp/index.md",
       "title": "How the gaps between Arctic freezing measurements can reverse a cloud ice prediction",
       "topic": "parcels",
