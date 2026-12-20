@@ -52,10 +52,11 @@ The suffix selects the format. The reader rejects duplicate keys, unknown
 versions, unrecognized reaction fields and unsupported rate units.
 
 Version 1 can also parse `{"type":"photolysis","units":"1/s"}` on a single
-first-order reaction. This declaration carries no frequency. Direct
-`mechanism.bind` rejects it. To run it, use `bind_closed_box` with the
-[isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box), the
-default oxygen policy and a supplied branch frequency.
+first-order reaction. Parsing a custom declaration does not make it
+executable. Direct `mechanism.bind` rejects it. Only the reviewed
+[isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box)
+accepts a supplied branch frequency through `bind_closed_box` with the
+default oxygen policy.
 
 A gas ID matches the exact name after `gas:` unless the study supplies an
 override. Each ID binds to one distinct existing column. Rebind after
@@ -591,11 +592,18 @@ Use catalog 1.0.0 and select only CAMx 7.20 CB6r5 row 1 with the default
 oxygen policy. The [EPA parameter file](https://epa-2022-modeling-platform.s3.amazonaws.com/Model_jobs_v2/2022he_CAMx_base_12US2/CAMx7.2.chemparam.CB6r5_CF2E_NH3Rscale0)
 lists 1 as a primary photolysis reaction on line 10. The zero on line 150
 is a placeholder. The secondary scales on lines 12–22 apply to other
-reactions. In the [CAMx 7.20 source](https://www.camx.com/download/source/)
-files pinned by this lock, line 30 of `CMC/lsrxn1.f` multiplies the rate
-by NO₂ once. Lines 55, 90 and 98 of `CMC/lsrate1.f` give one NO and one
-O per NO₂ consumed. Supply the frequency for this branch after accounting
-for branching. Particula applies no additional yield or scaling.
+reactions. The official [CAMx source distribution](https://www.camx.com/download/source/)
+provides the model code.
+
+In the pinned 7.20 mirror, [CMC/lsrxn1.f, line 30](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CMC/lsrxn1.f#L30)
+multiplies the rate by NO₂ once. In `CMC/lsrate1.f`,
+[line 55](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CMC/lsrate1.f#L55)
+records NO₂ loss and
+[line 90](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CMC/lsrate1.f#L90)
+and [line 98](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CMC/lsrate1.f#L98)
+give one NO and one O per NO₂ consumed. Supply the frequency for this
+branch after accounting for branching. Particula applies no additional
+yield or scaling.
 
 Create the lock in an empty directory. The full identifier pins the
 source snapshot and the released conversion record. The selection digest
@@ -729,6 +737,139 @@ supplied after a zero start. The tolerance is the smaller of `atol` and
 `rtol` times that reference. If the relative term vanishes, the solver
 uses `atol`. In either case it caps the tolerance at the reference so
 underflow cannot silently discard an entire initial inventory.
+
+### Calculate a synthetic branch frequency
+
+Use this check to trace wavelength, area and branching through the same
+box. If you already have branch J, skip the conversion. The spectral
+helper supports **synthetic tests only**. No measured or modeled light
+field or molecular data set has been qualified here.
+
+For local spectral actinic photon flux $F_\lambda$, NO₂ absorption cross
+section $\sigma$ and the yield $\Phi$ for NO + O, the branch frequency is
+
+$$
+J(t) = \int F_\lambda(t)\,\sigma(\lambda,T)\,\Phi(\lambda,T)\,d\lambda.
+$$
+
+With photons cm⁻² s⁻¹ nm⁻¹, cm² molecule⁻¹, dissociations per absorbed photon
+for this branch (dimensionless) and nm, J has units s⁻¹. Count each
+dissociation once, even though it makes two products. See
+[Bohn et al., ACCENT comparison, §1, Eq. 2](https://acp.copernicus.org/preprints/8/10301/2008/acpd-8-10301-2008.pdf#page=4).
+
+The box needs the integral of radiance over **all directions** without
+cosine weighting, including direct, scattered and reflected light.
+[Planar irradiance weights directions by the incidence cosine](https://acp.copernicus.org/articles/21/4869/2021/acp-21-4869-2021-supplement.pdf#page=3).
+Particula’s `solar_irradiance` supplies extraterrestrial direct-normal
+spectral irradiance. The [shortwave solver](../optics/solar-flux.md)
+reports horizontal direct-down, diffuse-down and upward irradiances
+(W m⁻² m⁻¹), with optional radiance for one top-of-column view.
+Neither their sum nor a broadband value determines the required spectrum.
+Converting energy to photons leaves that angular problem unchanged.
+
+To reproduce the pulse above, start with the same `no2.json` and an
+invented band from 350 to 370 nm. At the peak, the two bins contribute
+$10^{15}\times10^{-18}\times0.5\times(5+15)=0.01$ s⁻¹ in total.
+The bounds define the entire synthetic experiment. They have no
+atmospheric significance.
+
+```python
+import json
+from pathlib import Path
+
+from particula.dynamics.chemistry.catalog.spectral_photolysis import (
+    synthetic_no2_photolysis,
+)
+
+inputs = json.loads(Path("no2.json").read_text())
+spectrum = {
+    "format": "synthetic-no2-bins/1",
+    "recipe": "Invented triangular light pulse, constant absorption and yield",
+    "version": "1",
+    "rights": "Original example under the Particula MIT license",
+    "uncertainty": "Defined test values only, no physical error estimate",
+    "angular_basis": "actinic-4pi-at-box",
+    "branching_included": False,
+    "temperature_K": 298,
+    "wavelength_units": "nm",
+    "band": [350, 370],
+    "bins": [[350, 355], [355, 370]],
+    "absorption_units": "cm^2/molecule",
+    "absorption": [1e-18, 1e-18],
+    "branch_yield": [0.5, 0.5],
+    "flux_units": "photons/cm^2/s/nm",
+    "times_s": [0, 40, 100, 120],
+    "flux": [[0, 0], [1e15, 1e15], [0, 0], [0, 0]],
+    "qc": [0, 0, 0, 0],
+    "max_gap_s": 60,
+    "interpolation": "linear",
+}
+inputs["photolysis"] = synthetic_no2_photolysis(inputs=inputs, spectrum=spectrum)
+Path("spectral.json").write_text(json.dumps(inputs))
+```
+
+Bind `spectral.json` in place of `no2.json` to a fresh output file and
+repeat the CPU run with that file. Expect the same remaining fraction
+of 0.60653066. The output J includes branching. The input flag must be
+false because the helper applies the yield once. The complete synthetic
+input is saved as JSON in the series provenance. A declaration cannot
+verify how an array was produced.
+
+Each row of `flux` holds **densities** for the contiguous bins in order.
+Give a left and right edge for every bin. Edges must match exactly,
+including both ends of `band`. Use the same grid for both molecular arrays.
+All three quantities are constant within each bin at the stated box
+temperature. A zero needs an explicit value. The helper neither fills
+gaps nor interpolates in temperature. Wavelengths can also use `m` and
+absorption can use `m^2/molecule` (multiply by $10^4$ for cm²).
+For spectral actinic energy flux density in `W/m^2/m`, multiply by $10^{-13}$
+to obtain W cm⁻² nm⁻¹ and by $\lambda/(hc)$ with wavelength in metres
+to count photons. For constant energy density the photon density is
+linear in wavelength, so the bin midpoint gives its exact mean.
+Time interpolation applies to the integrated J on the elapsed clock.
+
+### Choose a light source for a field experiment
+
+Constant and idealized histories are ready for sensitivity checks. No
+site-specific history or independent physical J comparison is supplied.
+For any calendar-dependent source, record the zero time explicitly as
+`origin_utc`, align the observations or model output to that UTC instant,
+and retain the source version, reuse terms, QC, uncertainty and gap limits.
+
+| Route | Evidence still needed |
+| --- | --- |
+| Measured J | Supply calibrated, colocated NO₂ branch frequencies directly. Check angular response, time averaging and uncertainty. The [ATom CAFS product](https://daac.ornl.gov/ATOM/guides/ATom_CAFS_Instrument_Data.html) reports aircraft J derived from upwelling and downwelling spectra. Its guide gives no uncertainty. It cannot stand in for a ground station. |
+| Modeled J | A model such as [NCAR TUV-x](https://github.com/NCAR/tuv-x/releases/tag/v0.18.0) is a candidate. Pin the run, molecular tables and branch, verify altitude, UTC, ozone, surface reflection and cloud and aerosol profiles, and compare with independent J at matching conditions before supplying the result. |
+| Measured spectra | Obtain calibrated local actinic spectra covering both hemispheres, with angular and wavelength response, dark correction, uncertainty and full action-spectrum coverage. |
+| Modeled spectra | Verify the local scalar output, direct and diffuse contributions, spectral resolution and units. Check convergence and compare integrated J with both the model diagnostic and an independent observation. Agreement with a shared model alone checks implementation. |
+
+For example, [Quick TUV 5.3](https://www.acom.ucar.edu/Models/TUV/Interactive_TUV/)
+offers separate output choices for actinic flux and irradiance. Its
+[instructions](https://www.acom.ucar.edu/Models/TUV/Interactive_TUV/InstructionsWebTUV.pdf#page=2)
+specify unit weights for direct, diffuse down and diffuse up for the
+all-direction field. Verify the output altitude and spectral units
+before comparing any model with a local instrument.
+
+Both spectral routes also need reusable, temperature-matched molecular
+data. [JPL 19-5, Tables 4C-1-2 and 4C-1-3](https://jpldataeval.jpl.nasa.gov/pdf/NASA-JPL%20Evaluation%2019-5.pdf#page=599)
+uses [Vandaele et al.](https://doi.org/10.1016/S0022-4073%2897%2900168-4)
+absorption at 220 and 294 K. The yield table uses 248 and 298 K and
+gives unity from 300 through 398 nm, then a wavelength-dependent falloff.
+The two tables use different wavelength intervals. Multiply the tabulated
+cross-section numbers by $10^{-20}$ to recover cm² per molecule.
+Using 294 K absorption
+at 298 K needs a justified temperature treatment. Establish common
+spectral support, bound omitted tails, resolve structure within bins
+and propagate flux, cross-section and yield uncertainties. Verify reuse
+rights for each specific file before distributing it. The
+[report’s copyright notice](https://jpldataeval.jpl.nasa.gov/pdf/NASA-JPL%20Evaluation%2019-5.pdf#page=2)
+reserves rights to Caltech. No such tables are bundled with this calculation.
+
+Measured light already includes ambient aerosol effects. For a clear-sky
+model specify aerosol loading, optical properties and vertical distribution
+or deliberately choose an aerosol-free control. Hold other inputs fixed
+when comparing the two. A prescribed J history cannot respond to evolving
+particles in the box.
 
 ## Rates, units and temperature
 
