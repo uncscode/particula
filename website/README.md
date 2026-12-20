@@ -58,7 +58,11 @@ The wrapper refuses to start if any output already exists. It checks for
 tracked files and symlinks at the output paths or their parents before
 running and again before cleanup. Avoid concurrent builds in this checkout.
 The wrapper preserves the command's failure status and exits nonzero if
-cleanup fails. After a forced termination, inspect leftovers before retrying.
+cleanup fails. Ctrl+C reaches the whole job. After the command exits, the
+wrapper waits up to five seconds for remaining processes in its group. If
+any remain, it leaves the outputs in place and reports an error. Keep all
+checks in the foreground and avoid detached workers. After an interrupted
+run, check for active workers and leftover files before retrying.
 
 ## Source and output ownership
 
