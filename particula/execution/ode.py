@@ -189,7 +189,7 @@ class AdaptiveSolver:
         """Combine the accepted state and trial increment before stage four."""
         return y + increment
 
-    def _rk23(self, t, y, h):
+    def _rk23(self, t, y, h, *, end=None):
         if self._fsal and self._fsal_k1 is not None:
             k1 = self._fsal_k1
         else:
@@ -201,7 +201,7 @@ class AdaptiveSolver:
         candidate = self._rk23_candidate(
             y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
         )
-        k4 = self._rate(self._trial_end, candidate)
+        k4 = self._rate(t + h if end is None else end, candidate)
         self._trial_k4 = k4
         error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
         return candidate, error
@@ -343,6 +343,15 @@ class AdaptiveSolver:
         )
         return candidate, error
 
+    def _trial(self, h, end):
+        if self.method == "rk23":
+            return self._rk23(self.time, self._state, h, end=end)
+        trial = {"ros2": self._ros2, "ros3": self._ros3}[self.method]
+        candidate, error = trial(self.time, self._state, h)
+        if self.problem.validate_candidate is not None:
+            self.problem.validate_candidate(self.time + h, _readonly(candidate))
+        return candidate, error
+
     def step(self, bound):
         """Accept one step no later than bound [s]; return its accepted time.
 
@@ -368,23 +377,11 @@ class AdaptiveSolver:
                 raise RuntimeError("accuracy requires a step below min_step")
             # Use the same endpoint for RK23 stage four and publication.
             # t + (bound - t) can fall one ulp outside a forcing interval.
-            self._trial_end = bound if h == bound - self.time else self.time + h
+            trial_end = bound if h == bound - self.time else self.time + h
             domain_failure = False
             try:
                 with np.errstate(over="raise", invalid="raise", divide="raise"):
-                    trial = {
-                        "rk23": self._rk23,
-                        "ros2": self._ros2,
-                        "ros3": self._ros3,
-                    }[self.method]
-                    candidate, error = trial(self.time, self._state, h)
-                    if (
-                        self.method != "rk23"
-                        and self.problem.validate_candidate is not None
-                    ):
-                        self.problem.validate_candidate(
-                            self.time + h, _readonly(candidate)
-                        )
+                    candidate, error = self._trial(h, trial_end)
                     last_domain_error = None
                     scale = self.atol + self.rtol * np.maximum(
                         np.abs(self._state), np.abs(candidate)
@@ -396,7 +393,7 @@ class AdaptiveSolver:
                 norm = np.inf
             if norm <= 1:
                 self._state = candidate
-                self._time = self._trial_end
+                self._time = trial_end
                 self._fsal_k1 = (
                     self._trial_k4
                     if (self._fsal and self.method == "rk23")
