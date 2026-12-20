@@ -30,6 +30,9 @@ _VOLUME = wp.constant(_D(VOLUME))
 _UNIT = wp.constant(wp.vec2d(*UNIT))
 _RHO = wp.constant(wp.vec3d(*DENSITY))
 _EDGES = wp.constant(wp.vec3d(*(i * 1e-9 for i in (12, 15, 16))))
+_MARGINS = wp.constant(
+    wp.vec3d(*(16 * np.spacing(i * 1e-9) for i in (12, 15, 16)))
+)
 _INITIAL = wp.constant(_D(sum(FILM)))
 _VAPOR = wp.constant(_D(GAS[1]))
 
@@ -41,6 +44,14 @@ def _bin(radius: _D):
         if radius > _EDGES[j]:
             index += 1
     return index
+
+
+@wp.func
+def _ambiguous(radius: _D):
+    for j in range(3):
+        if wp.abs(radius - _EDGES[j]) <= _MARGINS[j]:
+            return True
+    return False
 
 
 @wp.func
@@ -79,12 +90,14 @@ def _observe(
         if w > _D(0):
             volume = a / _RHO[0] + b / _RHO[1] + c / _RHO[2]
             radius = wp.cbrt(_D(3) * volume / _AREA)
+            if _ambiguous(radius):
+                done[p] = -1
+                return
             out[p, 1] += w * radius * radius
             out[p, 2] += w * volume * volume
-            kind = int(a == _D(0))
-            if a > _D(0) and b > _D(0):
-                kind = 2
-                out[p, 3] += w
+            mixed = int(a > _D(0) and b > _D(0))
+            kind = int(a == _D(0)) + 2 * mixed
+            out[p, 3] += w * _D(mixed)
             contribution = wp.vec4d(w, w * a, w * b, w * c)
             totals += contribution
             band = _bin(radius)
@@ -111,6 +124,14 @@ def _observe(
     done[p] = 1
 
 
+def valid_fractions(values):
+    """Check the mixed fraction and all CDF and joint columns."""
+    for x in (values[..., 3], values[..., 8:]):
+        if not ((x >= 0).all() and (x <= 1).all()):
+            return False
+    return True
+
+
 def observe(slots, gases, gross):
     """Return N × 32 metrics in pilot order from a bounded audited batch.
 
@@ -119,6 +140,8 @@ def observe(slots, gases, gross):
     accepted whole-box [uptake, release] kg. The caller owns trajectory,
     ID, clock and exchange audits, including film addition roundoff.
     """
+    if any(type(x) is not np.ndarray for x in (slots, gases, gross)):
+        raise ValueError("Expected plain endpoint arrays")
     n = len(slots)
     for x, shape in ((slots, (n, 4, 4)), (gases, (n, 2)), (gross, (n, 2))):
         if (
@@ -149,19 +172,33 @@ def observe(slots, gases, gross):
     wp.launch(_observe, n, [*args, out, done], device=DEVICE)
     wp.synchronize_device(DEVICE)
     values = out.numpy()
-    if (done.numpy() != 1).any() or not np.isfinite(values).all():
+    status = done.numpy()
+    if (status == -1).any():
+        row = np.flatnonzero(status == -1)[0]
+        raise ArithmeticError(f"Ambiguous wet radius at row {row}")
+    if (
+        (status != 1).any()
+        or not np.isfinite(values).all()
+        or not valid_fractions(values)
+    ):
         raise ArithmeticError("Missing observation or invalid metric")
     return values
 
 
 def check_zero(values, film_rounding):
     """Check separate no-flux controls using audited merge error in kg."""
+    if any(
+        type(x) is not np.ndarray or x.dtype != np.float64
+        for x in (values, film_rounding)
+    ):
+        raise ArithmeticError("Expected plain binary64 control arrays")
     n = len(values)
     if (
         not n
         or values.shape != (n, 32)
         or film_rounding.shape != (n,)
         or not np.isfinite(values).all()
+        or not valid_fractions(values)
         or not np.isfinite(film_rounding).all()
         or (film_rounding < 0).any()
         or (film_rounding > 1.5 * np.spacing(sum(FILM))).any()

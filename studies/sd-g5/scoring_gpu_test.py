@@ -3,7 +3,7 @@
 import os
 from dataclasses import replace
 from hashlib import sha256
-from math import ceil
+from math import ceil, pi
 
 import numpy as np
 import pilot
@@ -55,6 +55,20 @@ def _bands(radii: wp.array(dtype=wp.float64), indices: wp.array(dtype=int)):
     indices[i] = metrics._bin(radii[i])
 
 
+def _check_frame(observed, frame):
+    oracle = pilot.observe(frame)
+    assert tuple(oracle) == metrics.METRICS
+    for j, (name, value) in enumerate(oracle.items()):
+        if name == "gain":
+            assert abs(observed[j] - value) <= 2e-36
+        elif name in ("number", "mixed") or name.startswith(
+            ("count_", "joint_")
+        ):
+            assert observed[j] == value
+        else:
+            assert_allclose(observed[j], value, rtol=5e-14, atol=0)
+
+
 @pytest.mark.cuda
 def test_observations(cuda):
     """Expand each weight and check inclusive edges separately."""
@@ -65,17 +79,7 @@ def test_observations(cuda):
         frame = Frame(
             0.24, expanded[:, 1:3], expanded[:, 3], gases[i], *gross[i]
         )
-        oracle = pilot.observe(frame)
-        assert tuple(oracle) == metrics.METRICS
-        for j, (name, value) in enumerate(oracle.items()):
-            if name == "gain":
-                assert abs(output[i, j] - value) <= 2e-36
-            elif name in ("number", "mixed") or name.startswith(
-                ("count_", "joint_")
-            ):
-                assert output[i, j] == value
-            else:
-                assert_allclose(output[i, j], value, rtol=5e-14, atol=0)
+        _check_frame(output[i], frame)
     metrics.check_zero(output[:1], np.zeros(1))
     trimer = (1e-21 + 1e-21) + 1e-21
     merged = np.array(
@@ -268,7 +272,8 @@ def _word(key, group, r, i, attempt=0):
 
 
 @pytest.mark.cuda
-def test_random(cuda):
+@pytest.mark.parametrize("first", [0, 211])
+def test_random(cuda, first):
     """Check counter indexing against direct arithmetic and tiled replay."""
     assert _word(0, 0, 0, 0) == 0x6627E8D5
     samples = _samples()
@@ -276,12 +281,13 @@ def test_random(cuda):
     for g, sample in enumerate(samples):
         n = len(sample.values)
         indices = [
-            [_word(PREFIX, g, r, i) % n for i in range(n)] for r in range(17)
+            [_word(PREFIX, g, r, i) % n for i in range(n)]
+            for r in range(first, first + 17)
         ]
         fixed.append(np.array(indices, dtype=np.int32))
     for rows, paths in [(7, 4), (17, 13)]:
         result = gpu.workload(
-            samples, 17, prefix=PREFIX, rows=rows, paths=paths
+            samples, 17, prefix=PREFIX, rows=rows, paths=paths, first=first
         )
         _compare(result, samples, fixed)
 
@@ -294,7 +300,9 @@ def test_rejection(cuda):
     assert _word(PREFIX, 2, 4, 191, 1) % n == 61811
     out = wp.zeros((1, 1), dtype=int, device=cuda)
     stages = wp.zeros(9, dtype=int, device=cuda)
-    gpu._launch(gpu._indices, (1, 1), PREFIX, 2, 4, 191, n, out, out, stages)
+    gpu._launch(
+        gpu._indices, (1, 1), 1, 1, PREFIX, 2, 4, 191, n, out, out, stages
+    )
     gpu._check(stages, [1] + [0] * 8)
     assert out.numpy()[0, 0] == 61811
 
@@ -327,6 +335,9 @@ def test_rank_hold():
     )
     assert result["rank_sensitive"].sum() == 2
     assert result["outside"][0, 2, 0] and result["outside"][6, 0, 4]
+    tails[0, 2, 0, 0, 1] = -0.23
+    with pytest.raises(ArithmeticError, match="ordering"):
+        gpu._diagnostics(point, np.zeros((7, 7, 32, 5)), tails, [128] * 7, True)
 
 
 def test_resolution():
@@ -370,6 +381,8 @@ def test_pairing_and_bounds():
     for changed in (
         replace(s, ids=s.ids[:, ::-1]),
         replace(s, variants=gpu.REFERENCE),
+        replace(s, group=np.ma.masked),
+        replace(s, variants=(*gpu.CELL[:-1], np.ma.masked)),
         replace(s, success=np.zeros_like(s.success)),
         replace(s, manifest=s.manifest[:-1]),
         replace(s, values=s.values.astype(np.float32)),
@@ -446,3 +459,205 @@ def test_missing_launch(cuda, monkeypatch, kernel):
     with pytest.raises(ArithmeticError, match="stages"):
         gpu.workload(_samples(), 3, prefix=PREFIX, first=50, rows=2, paths=4)
     assert skipped
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize(
+    ("cut", "tags"), [(12, pilot.TAGS), (15, ((2, 1), (0, 1))), (16, ((2, 2),))]
+)
+def test_wet_bin_ambiguity(cuda, cut, tags):
+    """Exercise full wet-volume arithmetic on both sides of each edge."""
+    radius = cut * 1e-9
+    core = sum(pilot.UNIT * tags[0] / pilot.DENSITY[:2])
+
+    def film(r):
+        return (4 * pi * r**3 / 3 - core) * pilot.DENSITY[2]
+
+    middle = film(radius)
+    if cut == 12:
+        assert middle == float.fromhex("0x1.147dae3fc7035p-68")
+    offset = 128 * np.finfo(float).eps
+    for first, ambiguous in (
+        (film(radius * (1 - offset)), False),
+        (film(radius * (1 + offset)), False),
+        (np.nextafter(middle, 0), True),
+        (middle, True),
+        (np.nextafter(middle, np.inf), True),
+    ):
+        rest = sum(pilot.FILM) - first
+        films = np.array(
+            [first] + [rest / max(1, len(tags) - 1)] * (len(tags) - 1)
+        )
+        gas = np.array(pilot.GAS)
+        release = rest if cut == 16 else 0.0
+        gas[1] += release / pilot.VOLUME
+        frame = Frame(0.24, np.array(tags), films, gas, 0.0, release)
+        slots = np.zeros((1, 4, 4))
+        slots[0, : len(tags)] = np.column_stack(
+            (np.ones(len(tags)), tags, films)
+        )
+        args = slots, gas[None], np.array([[0.0, release]])
+        print(
+            "edge",
+            cut,
+            float(first).hex(),
+            pilot.observe(frame)[f"count_{cut}"],
+            "refuse" if ambiguous else "compare",
+        )
+        if ambiguous:
+            with pytest.raises(ArithmeticError, match="Ambiguous wet radius"):
+                metrics.observe(*args)
+        else:
+            _check_frame(metrics.observe(*args)[0], frame)
+
+
+def test_plain_arrays():
+    """A mask cannot turn missing or invalid data into valid evidence."""
+    samples = _samples()
+    s = samples[0]
+    for field in ("manifest", "ids", "success", "values"):
+        hidden = np.ma.array(getattr(s, field), copy=True)
+        if field == "success":
+            hidden[3, 0] = False
+        if field == "ids":
+            hidden[3, :2] = hidden[3, 1::-1].copy()
+        if field == "values":
+            hidden[1, 0, 6] = np.nan
+        hidden.mask = True
+        with pytest.raises(ValueError, match="plain"):
+            replace(s, **{field: hidden}).validate(0)
+    fixed = _literal(samples, 3)
+    fixed[1] = np.ma.array(fixed[1], mask=True)
+    with pytest.raises(ValueError):
+        gpu.workload(samples, 3, prefix=LITERAL, fixed=fixed)
+    for i in range(3):
+        endpoints = list(_endpoints())
+        endpoints[i] = np.ma.array(endpoints[i], mask=True)
+        with pytest.raises(ValueError, match="plain"):
+            metrics.observe(*endpoints)
+    for i in range(2):
+        values = np.zeros((1, 32))
+        values[0, 4] = 1e-46
+        control = [values, np.zeros(1)]
+        for invalid in (
+            np.ma.array(control[i], mask=True),
+            control[i].astype(np.float32),
+        ):
+            args = control.copy()
+            args[i] = invalid
+            with pytest.raises(ArithmeticError, match="binary64"):
+                metrics.check_zero(*args)
+
+
+def test_fraction_domain():
+    """Reject invalid mixed, count, material and composition fractions."""
+    sample = _samples()[0]
+    for col in (3, *range(8, 32)):
+        for value in (np.nextafter(1.0, 2.0), -0.01):
+            sample.values[0, 2, col] = value
+            with pytest.raises(ValueError, match="metrics"):
+                sample.validate(0)
+            control = np.zeros((1, 32))
+            control[0, col] = value
+            with pytest.raises(ArithmeticError):
+                metrics.check_zero(control, np.zeros(1))
+        sample.values[0, 2, col] = 1.0
+    sample.validate(0)
+
+
+@pytest.mark.cuda
+def test_support(cuda):
+    """Check all summary fields on raw and paired paths across two blocks."""
+    samples = _samples(257)
+    for sample in samples:
+        sample.values[:, :, 28] = 1.0
+        sample.values[:3, :, 28] = 0.5
+        sample.values[:, :, 27] = 0.5
+        sample.values[::2, :, 27] = 0.25
+    result = gpu.workload(
+        samples, 3, prefix=LITERAL, fixed=_literal(samples, 3)
+    )
+    assert result["sparse"][:, :4, 28].all()
+    assert not result["sparse"][:, :4, 27].any()
+    base = dict(
+        zip(metrics.METRICS, samples[0].values[:, 0].mean(0), strict=True)
+    )
+    scale = np.array([allowance(key, base) for key in metrics.METRICS])
+    for g, sample in enumerate(samples):
+        raw = sample.values
+        columns = np.concatenate((raw, raw[:, 1:] - raw[:, :1]), axis=1)
+        report = result["summary"][g]
+        assert_allclose(
+            (report[..., 0] - columns.mean(0)) / scale, 0, atol=1e-10
+        )
+        assert_array_equal(report[..., 1], columns.min(0))
+        assert_array_equal(report[..., 2], columns.max(0))
+        assert_array_equal(report[..., 3], np.count_nonzero(columns, axis=0))
+        assert_array_equal(
+            report[..., 4], np.count_nonzero(columns != 1, axis=0)
+        )
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize(
+    ("kernel", "axis", "occurrence"),
+    [
+        (gpu._summaries, 0, 1),
+        (gpu._summaries, 1, 1),
+        (gpu._point, 0, 1),
+        (gpu._indices, 0, 1),
+        (gpu._indices, 1, 1),
+        (gpu._indices, 1, 2),
+        (gpu._partials, 0, 1),
+        (gpu._partials, 1, 1),
+        (gpu._partials, 2, 2),
+        (gpu._accumulate, 0, 1),
+        (gpu._accumulate, 1, 2),
+        (gpu._contrasts, 0, 2),
+        (gpu._contrasts, 1, 1),
+        (gpu._retain, 0, 2),
+        (gpu._select, 0, 1),
+    ],
+)
+def test_short_grid(cuda, monkeypatch, kernel, axis, occurrence):
+    """Actually shorten one submitted dimension, retaining the same inputs."""
+    launch = gpu._launch
+    seen = 0
+
+    def truncate(target, dim, *args):
+        nonlocal seen
+        if target is kernel:
+            seen += 1
+            if seen == occurrence:
+                extent = [dim] if isinstance(dim, int) else list(dim)
+                assert extent[axis] > 1
+                extent[axis] -= 5 if extent[axis] == 128 else 1
+                dim = extent[0] if isinstance(dim, int) else tuple(extent)
+        launch(target, dim, *args)
+
+    monkeypatch.setattr(gpu, "_launch", truncate)
+    wide = (kernel is gpu._partials and axis == 1) or kernel is gpu._summaries
+    samples = _samples(257 if wide else 5)
+    with pytest.raises(ArithmeticError, match="stages"):
+        gpu.workload(
+            samples,
+            3,
+            prefix=LITERAL,
+            fixed=_literal(samples, 3),
+            rows=2,
+            paths=131 if wide else 3,
+        )
+    assert seen >= occurrence
+
+
+@pytest.mark.cuda
+def test_short_observation(cuda, monkeypatch):
+    """Reject a missing final endpoint."""
+    launch = wp.launch
+
+    def truncate(kernel, dim, *args, **kwargs):
+        launch(kernel, dim - 1, *args, **kwargs)
+
+    monkeypatch.setattr(wp, "launch", truncate)
+    with pytest.raises(ArithmeticError, match="Missing observation"):
+        metrics.observe(*_endpoints())
