@@ -190,6 +190,7 @@ class CPUSimulation:
         else:
             owner = _gas_budget(processes, candidate, self.time)
             if owner is not None:
+                owner._budget.check_time(stop)
                 duration = stop - self.time
             for process in processes:
                 result = process.execute(

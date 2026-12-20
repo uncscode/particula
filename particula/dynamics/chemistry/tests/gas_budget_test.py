@@ -8,6 +8,9 @@ from particula import _cpu_batch
 from particula.cpu_transfer import CPUTransfer
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.catalog.closed_box import (
+    IncompatibleBoxInputError,
+)
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.dynamics.chemistry.tests.mechanism_test import conversion
 from particula.dynamics.chemistry.tests.process_test import state_and_process
@@ -165,6 +168,30 @@ def test_ordered_native_writers_and_disk_resume(first, tmp_path):
             for budget in (report["mass_kg"], *report["atoms_mol"].values()):
                 for totals in budget.values():
                     assert abs(totals["residual"]) < 1e-12 * totals["initial"]
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_target_window_precedes_cpu_writers(monkeypatch, first):
+    """Check the actual cycle stop before calling either gas process."""
+    state, gas, neighbor = _case(time=0.3)
+    sequence = gas | neighbor if first else neighbor | gas
+    owner = CPUSimulation(state, sequence, time=0.3, time_step=10)
+    saved = owner.checkpoint()
+
+    def unexpected(*args, _end_time=None, **kwargs):
+        pytest.fail("process executed outside the target window")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(GasChemistry, "execute", unexpected)
+        with pytest.raises(IncompatibleBoxInputError, match="target interval"):
+            owner.step(10)
+    assert (owner.time, owner.completed_steps) == (0.3, 0)
+    assert owner.checkpoint().rng == saved.rng
+    _equal(owner.snapshot(), state)
+    assert owner.step(1.5) == 1.5
+    short = CPUSimulation(state, sequence, time=0.3, time_step=1.2)
+    assert short.step(10) == 1.5
+    _equal(short.snapshot(), owner.snapshot())
 
 
 def test_failure_after_chemistry_and_retry(monkeypatch):
@@ -437,10 +464,23 @@ def test_later_writer_overflows_second_box():
     gas = decay("B", "C", 0.1, budget=True)
     neighbor = decay("inert", "B", 0.1)
     gas.initialize_budget(state)
-    sequence = gas | neighbor
+    _assert_overflow_rollback(state, gas, gas | neighbor)
+
+
+def test_later_writers_overflow_second_box_total():
+    """Each incoming amount fits in the box but their sum overflows."""
+    state, decay = _tracers([0, 0, 2, 2], mass=1)
+    state.particles.volume[1] = 1e308
+    gas = decay("A", "B", 0.1, budget=True)
+    gas.initialize_budget(state)
+    sequence = gas | decay("C", "A", 0.7) | decay("inert", "B", 0.7)
+    _assert_overflow_rollback(state, gas, sequence)
+
+
+def _assert_overflow_rollback(state, gas, sequence):
     owner = CPUSimulation(state, sequence, time_step=1)
     checkpoint = owner.checkpoint()
-    with pytest.raises(ValueError, match="numeric range"):
+    with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
         owner.step(1)
     assert (owner.time, owner.completed_steps) == (0, 0)
     assert owner.checkpoint().rng == checkpoint.rng
@@ -494,10 +534,6 @@ def test_report_rejects_invalid_index(box):
 
 def test_read_only_report_validation():
     """Observe native field contracts without mutating borrowed arrays."""
-    from particula.dynamics.chemistry.catalog.closed_box import (
-        IncompatibleBoxInputError,
-    )
-
     state, gas, _ = _case()
     with pytest.raises(TypeError, match="Aerosol"):
         gas.execute(None, 0.5)
@@ -518,6 +554,42 @@ def test_read_only_report_validation():
     assert gas.report(state, box=np.int64(1))["volume_m3"] == 3
     assert gas.report(state)["species"]["B"]["other_processes"]["kg_m3"] > 0
     _equal(state, before)
+
+
+@pytest.mark.parametrize("value", [-1.0, np.nan, np.inf])
+def test_report_validates_unbound_gas(value):
+    """The full density row must be physical even outside the mechanism."""
+    state, gas, _ = _case()
+    reference = gas.report(state, box=1)
+    state.gas.concentration[1, 3] = value
+    with pytest.raises(ValueError, match="finite nonnegative"):
+        gas.report(state, box=1)
+    state.gas.concentration[1, 3] = 7
+    report = gas.report(state, box=1)
+    assert report["final_kg_m3"][3] == 7
+    assert report["mass_kg"] == reference["mass_kg"]
+    assert report["atoms_mol"] == reference["atoms_mol"]
+
+
+def test_final_cpu_boundary_validates_unbound_gas(monkeypatch):
+    """A later writer cannot commit an invalid lane outside the budget."""
+    state, gas, neighbor = _case()
+    owner = CPUSimulation(state, gas | neighbor, time_step=0.25)
+    execute = GasChemistry.execute
+
+    def corrupt(self, aerosol, *args, _end_time=None, **kwargs):
+        execute(self, aerosol, *args, _end_time=_end_time, **kwargs)
+        if self.name == neighbor.name:
+            aerosol.gas.concentration[1, 3] = -1
+        return aerosol
+
+    with monkeypatch.context() as patch:
+        patch.setattr(GasChemistry, "execute", corrupt)
+        with pytest.raises(ValueError, match="finite nonnegative"):
+            owner.step(0.25)
+    assert (owner.time, owner.completed_steps) == (0, 0)
+    _equal(owner.snapshot(), state)
+    assert owner.step(0.25) == 0.25
 
 
 def test_trace_production_across_absolute_replacements():

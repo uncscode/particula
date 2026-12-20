@@ -405,12 +405,16 @@ class _GasBudget:
         """Verify every detached report before committing an entire cycle."""
         self.check(aerosol, time)
         process.validate(aerosol)
-        with np.errstate(over="raise", invalid="raise", divide="raise"):
-            for box in range(aerosol.particles.n_boxes):
-                # The exposure was checked by advance. Only the ledger can
-                # change after another writer. Avoid copying or serializing
-                # the full immutable forcing history on every CPU cycle.
-                _json(self._ledger(process.bound, aerosol, box))
+        # Only the ledger can change after another writer. Avoid serializing
+        # the full immutable forcing history on every CPU cycle.
+        try:
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                for box in range(aerosol.particles.n_boxes):
+                    _json(self._ledger(process.bound, aerosol, box))
+        except ArithmeticError as exc:
+            raise IncompatibleBoxInputError(
+                "gas budget", "outside numeric range"
+            ) from exc
 
     def report(self, process, aerosol, box):
         """Reconstruct detached diagnostics from accepted native arrays."""

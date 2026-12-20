@@ -330,16 +330,39 @@ class RunnableABC:
         return sequence
 
 
+def _accepts_end_time(process):
+    """Only send the private endpoint through explicitly supporting methods."""
+    from inspect import Parameter, signature
+
+    from particula.cpu_transfer import CPUTransfer
+
+    if isinstance(process, CPUTransfer) and not _accepts_end_time(
+        process.process
+    ):
+        return False
+    try:
+        params = signature(process.execute, follow_wrapped=False).parameters
+    except (TypeError, ValueError):
+        return False
+    end = params.get("_end_time")
+    return end is not None and end.kind in (
+        Parameter.KEYWORD_ONLY,
+        Parameter.POSITIONAL_OR_KEYWORD,
+    )
+
+
 def _gas_budget(processes, aerosol, time):
     """Admit one timed gas ledger on the native CPU state."""
     from particula.cpu_transfer import CPUTransfer
     from particula.dynamics.chemistry.process import GasChemistry
 
     owners = []
-    for process in processes:
-        if isinstance(process, CPUTransfer):
-            process = process.process
+    for leaf in processes:
+        process = leaf.process if isinstance(leaf, CPUTransfer) else leaf
         if isinstance(process, GasChemistry) and process._budget is not None:
+            # Recomputing start + (stop - start) can cross a forcing jump.
+            if not _accepts_end_time(leaf):
+                raise ValueError("gas budget owner must accept the exact stop")
             owners.append(process)
     if not owners:
         from particula._cpu_batch import require_no_gas_budget
@@ -364,21 +387,11 @@ def _cycle_options(process, owner, start, stop):
     from particula.box_process import BoxProcess
     from particula.cpu_transfer import CPUTransfer
 
-    if isinstance(process, CPUTransfer):
-        process = process.process
-    if not isinstance(process, BoxProcess):
+    inner = process.process if isinstance(process, CPUTransfer) else process
+    if not isinstance(inner, BoxProcess):
         return {}
-    if owner is not None:
-        from inspect import signature
-
-        # start + (stop - start) can differ from stop by one ulp at a jump.
-        # Existing public execute overrides may only accept time and context.
-        if (
-            process is owner
-            or "_end_time"
-            in signature(process.execute, follow_wrapped=False).parameters
-        ):
-            return {"time": start, "_end_time": stop}
+    if owner is not None and (inner is owner or _accepts_end_time(process)):
+        return {"time": start, "_end_time": stop}
     return {"time": start}
 
 
