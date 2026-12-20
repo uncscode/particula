@@ -309,6 +309,9 @@ def test_transitive_provenance(tmp_path):
 @pytest.mark.parametrize("factory", [citations.collect, suppress, attempt])
 def test_foreign_close_during_accepted_attempt(factory):
     """A foreign finalizer cannot disturb a worker's accepted work."""
+    outer = citations.collect()
+    owner = outer.__enter__()
+    mark("owner")
     started = factory()
     started.__enter__()
 
@@ -327,6 +330,9 @@ def test_foreign_close_during_accepted_attempt(factory):
             "after",
             "before",
         ]
+    started.__exit__(None, None, None)
+    outer.__exit__(None, None, None)
+    assert leaves(owner) == ["owner"]
     with citations.collect() as fresh:
         mark("fresh")
     assert leaves(fresh) == ["fresh"]
@@ -359,7 +365,7 @@ def test_generator_finalization_preserves_caller_rollback():
 
 def test_pinned_sources_and_offline_replay(tmp_path, monkeypatch):
     """Reusing an execution ID cannot substitute later work for an input."""
-    from particula.citations import _collection, _runs
+    from particula.citations import _catalog, _runs
     from particula.citations._catalog import load_catalog
 
     early = worker("early")
@@ -386,7 +392,9 @@ def test_pinned_sources_and_offline_replay(tmp_path, monkeypatch):
     path = tmp_path / "linked.json"
     linked.save(path)
     monkeypatch.setattr(
-        _collection, "load_catalog", lambda: pytest.fail("catalog read")
+        _catalog.resources,
+        "files",
+        lambda *args: pytest.fail("catalog resource read"),
     )
     assert citations.load(path) == linked
 
@@ -479,5 +487,41 @@ def test_same_task_copied_context_exit(factory):
         manager.__enter__()
         with pytest.raises(RuntimeError, match="opening Context"):
             copy_context().run(manager.__exit__, None, None, None)
+        manager.__exit__(None, None, None)
         mark("after")
     assert leaves(outer) == ["after", "before"]
+
+
+@pytest.mark.parametrize(
+    "mode", ["rejected", "accepted", "suppressed", "nested"]
+)
+def test_opening_owner_continues_after_foreign_exit(mode):
+    """The owner can finish its real boundary after another task tries to exit."""
+
+    async def scenario():
+        with citations.collect() as outer:
+            mark("outer")
+            factory = {"suppressed": suppress, "nested": citations.collect}.get(
+                mode, attempt
+            )
+            boundary = factory()
+            with boundary as handle:
+                mark("before")
+                if mode == "accepted":
+                    handle()
+
+                async def other():
+                    with citations.collect() as child:
+                        mark("child")
+                        with pytest.raises(RuntimeError, match="opening owner"):
+                            boundary.__exit__(None, None, None)
+                    return leaves(child)
+
+                assert await asyncio.create_task(other()) == ["child"]
+                mark("after")
+            if mode == "nested":
+                assert leaves(handle) == ["after", "before"]
+        return leaves(outer)
+
+    expected = ["after", "before", "outer"] if mode == "accepted" else ["outer"]
+    assert asyncio.run(scenario()) == expected

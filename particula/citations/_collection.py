@@ -3,8 +3,7 @@
 import asyncio
 import os
 import threading
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, replace
 from functools import wraps
@@ -83,8 +82,7 @@ def _open(*, masked: bool = False) -> _Scope:
 
 def _close(key: _Scope) -> _Frame:
     frame = _top()
-    key.closed = True
-    if key.owner != _owner() or frame is None or frame.key is not key:
+    if key.owner != _owner():
         raise RuntimeError(
             "Citation scopes must exit in order on their opening owner"
         )
@@ -94,6 +92,11 @@ def _close(key: _Scope) -> _Frame:
         raise RuntimeError(
             "Citation scopes must exit in their opening Context"
         ) from exc
+    key.closed = True
+    if frame is None or frame.key is not key:
+        raise RuntimeError(
+            "Citation scopes must exit in order on their opening owner"
+        )
     parent = key.parent
     while parent is not None and parent.key.closed:
         parent = parent.key.parent
@@ -115,40 +118,70 @@ def inherit(source: _runs.Report) -> None:
         _bind(replace(frame, sources=frame.sources | {source}))
 
 
-@contextmanager
-def suppress() -> Iterator[None]:
+class _Boundary:
+    """Validate exit before consuming any state needed by the opening owner."""
+
+    def __init__(self):
+        self._key: _Scope | None = None
+        self._entered = False
+
+    def _enter(self, *, masked: bool = False, optional: bool = False) -> None:
+        if self._entered:
+            raise RuntimeError("Citation scope already entered")
+        self._entered = True
+        if not optional or _current() is not None:
+            self._key = _open(masked=masked)
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        if not self._entered:
+            raise RuntimeError("Citation scope is not active")
+        if self._key is None:
+            return
+        frame = _close(self._key)
+        self._key = None
+        if exc_type is None:
+            self._commit(frame)
+
+    def _commit(self, frame: _Frame) -> None:
+        pass
+
+
+class _Suppression(_Boundary):
+    def __enter__(self) -> None:
+        self._enter(masked=True, optional=True)
+
+
+def suppress() -> _Suppression:
     """Mask helpers during validation or execution by an unaudited owner."""
-    key = _open(masked=True)
-    try:
-        yield
-    finally:
-        _close(key)
+    return _Suppression()
 
 
-@contextmanager
-def attempt() -> Iterator[Callable[[], None]]:
-    """Stage candidate uses. Call the yielded accept function on selection."""
-    parent = _current()
-    key = _open(masked=parent is None)
+class _Attempt(_Boundary):
+    def __enter__(self) -> Callable[[], None]:
+        self._enter(optional=True)
+        return _noop if self._key is None else self._accept
 
-    def accept() -> None:
+    def _accept(self) -> None:
         frame = _current()
-        if frame is None or frame.key is not key:
+        if frame is None or frame.key is not self._key:
             raise RuntimeError("Accept inside the owning citation attempt")
         _bind(replace(frame, accepted=True))
 
-    try:
-        yield _noop if parent is None else accept
-    finally:
-        staged = _close(key)
-    if parent is not None and not parent.key.closed and staged.accepted:
-        _bind(
-            replace(
-                parent,
-                uses=parent.uses | staged.uses,
-                sources=parent.sources | staged.sources,
+    def _commit(self, frame: _Frame) -> None:
+        parent = frame.key.parent
+        if parent is not None and not parent.key.closed and frame.accepted:
+            _bind(
+                replace(
+                    parent,
+                    uses=parent.uses | frame.uses,
+                    sources=parent.sources | frame.sources,
+                )
             )
-        )
+
+
+def attempt() -> _Attempt:
+    """Stage candidate uses. Call the yielded accept function on selection."""
+    return _Attempt()
 
 
 def successful(scope: str):
@@ -232,13 +265,19 @@ class Collection:
         return self._report
 
 
-@contextmanager
-def collect(*, label: str | None = None) -> Iterator[Collection]:
+class _Collector(_Boundary):
+    def __init__(self, label: str | None):
+        super().__init__()
+        self._run = Collection(label)
+
+    def __enter__(self) -> Collection:
+        self._enter()
+        return self._run
+
+    def _commit(self, frame: _Frame) -> None:
+        self._run._completion = _Completion(frame.uses, frame.sources)
+
+
+def collect(*, label: str | None = None) -> _Collector:
     """Collect successful enrolled calls in an independent task-local scope."""
-    run = Collection(None if label is None else _records._text(label))
-    key = _open()
-    try:
-        yield run
-    finally:
-        completed = _close(key)
-    run._completion = _Completion(completed.uses, completed.sources)
+    return _Collector(None if label is None else _records._text(label))
