@@ -12,6 +12,8 @@ from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
+    IncompatibleBoxInputError,
+    MissingBoxInputError,
     bind_closed_box,
 )
 from particula.dynamics.chemistry.catalog.store import _fingerprint
@@ -438,26 +440,76 @@ def test_requirements_cli(case, capsys):
         assert quantities["molar mass", name]["units"] == "kg/mol"
 
 
-def test_cli(case, tmp_path, capsys):
-    """Preserve the zero-rate rejection and replay separate supplied inputs."""
+@pytest.mark.parametrize(
+    ("problem", "error", "field"),
+    [
+        ("absent", MissingBoxInputError, "inputs.photolysis"),
+        ("null", IncompatibleBoxInputError, "photolysis"),
+        ("units", IncompatibleBoxInputError, "photolysis.units"),
+        ("host", IncompatibleBoxInputError, "selection"),
+        ("replay", IncompatibleBoxInputError, "selection"),
+    ],
+)
+def test_bind_diagnostic(
+    case, release, tmp_path, capsys, problem, error, field
+):
+    """Only a fresh supported study can supply the missing branch history."""
+    data = case["inputs"]
+    if problem == "replay":
+        case["inputs"] = bind_closed_box(**case).to_dict()
+        data = case["inputs"]["inputs"]
+    if problem == "host":
+        catalog, snapshots = release
+        channel = snapshots["waccm"]["id"] + "/usr_NO2_aer"
+        catalog.export([channel], case["lock_path"], target="lock")
+    if problem == "null":
+        data["photolysis"] = None
+    elif problem == "units":
+        data["photolysis"]["units"] = "W/m^2"
+    else:
+        del data["photolysis"]
+
+    with pytest.raises(error) as caught:
+        bind_closed_box(**case)
+    assert caught.value.field == field
+    message = str(caught.value)
+    if problem == "absent":
+        assert "photolysis frequency" in message
+        assert "particula.photolysis/1" in message
+        assert "1/s" in message
+
+    lock = case["lock_path"]
+    before = lock.read_bytes()
+    path = tmp_path / "inputs.json"
+    saved = tmp_path / "saved.json"
+    args = ["chem", "bind", "--lock", str(lock), "--json", "--inputs"]
+    path.write_text(json.dumps(case["inputs"]))
+    with pytest.raises(SystemExit, match="2"):
+        main([*args, str(path), "--output", str(saved)])
+    output = capsys.readouterr()
+    assert not output.out
+    assert json.loads(output.err) == dict(
+        type=error.__name__, field=field, error=message
+    )
+    assert not saved.exists()
+    assert lock.read_bytes() == before
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_cli(case, tmp_path, capsys, dark):
+    """Explicit darkness and the guide pulse both bind and replay."""
     lock = case["lock_path"]
     before = lock.read_bytes()
     path = tmp_path / "inputs.json"
     saved = tmp_path / "saved.json"
     args = ["chem", "bind", "--lock", str(lock), "--json", "--inputs"]
     data = case["inputs"]
-    history = data.pop("photolysis")
-    path.write_text(json.dumps(data))
-    with pytest.raises(SystemExit, match="2"):
-        main([*args, str(path), "--output", str(saved)])
-    assert (
-        "photolysis frequency" in json.loads(capsys.readouterr().err)["error"]
-    )
-    assert not saved.exists()
-    data["photolysis"] = history
+    if dark:
+        data["photolysis"]["series"]["values"] = [0] * 4
     path.write_text(json.dumps(data))
     main([*args, str(path), "--output", str(saved)])
     result = json.loads(capsys.readouterr().out)
+    assert result == bind_closed_box(**case).to_dict()
     assert result["inputs"] == data
     main([*args, str(saved)])
     assert json.loads(capsys.readouterr().out) == result

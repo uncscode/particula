@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from particula.dynamics.chemistry.binding import BoundMechanism
+from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
     _photolysis_mechanism,
@@ -427,6 +428,17 @@ def bind_closed_box(
     try:
         data, replay = _read_inputs(inputs, lock["sha256"])
         supplied = isinstance(data, dict) and "photolysis" in data
+        if (
+            lock["sha256"] == NO2_PHOTOLYSIS_LOCK
+            and replay is None
+            and data.get("format") == INPUT_FORMAT
+            and not supplied
+        ):
+            raise MissingBoxInputError(
+                "inputs.photolysis",
+                "supply the branch photolysis frequency in 1/s "
+                "using particula.photolysis/1",
+            )
         mechanism = (
             _photolysis_mechanism(lock) if supplied else _network(lock, report)
         )

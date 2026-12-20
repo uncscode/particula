@@ -591,11 +591,11 @@ Use catalog 1.0.0 and select only CAMx 7.20 CB6r5 row 1 with the default
 oxygen policy. The [EPA parameter file](https://epa-2022-modeling-platform.s3.amazonaws.com/Model_jobs_v2/2022he_CAMx_base_12US2/CAMx7.2.chemparam.CB6r5_CF2E_NH3Rscale0)
 lists 1 as a primary photolysis reaction on line 10. The zero on line 150
 is a placeholder. The secondary scales on lines 12–22 apply to other
-reactions. In the [CAMx 7.20 source](https://www.camx.com/download/source/),
-`CMC/lsrxn1.f` line 30 multiplies the rate by NO₂ once. The corresponding
-loss and gains in `CMC/lsrate1.f` lines 55, 90 and 98 give one NO and one
-O per NO₂. Supply the frequency for this branch after accounting for
-branching. Particula applies no additional yield or scaling.
+reactions. In the [CAMx 7.20 source](https://www.camx.com/download/source/)
+files pinned by this lock, line 30 of `CMC/lsrxn1.f` multiplies the rate
+by NO₂ once. Lines 55, 90 and 98 of `CMC/lsrate1.f` give one NO and one
+O per NO₂ consumed. Supply the frequency for this branch after accounting
+for branching. Particula applies no additional yield or scaling.
 
 Create the lock in an empty directory. The full identifier pins the
 source snapshot and the released conversion record. The selection digest
@@ -660,8 +660,11 @@ in `provenance`. Supply a finite nonnegative J and a passing QC flag
 `duration_s`. No gap may exceed `max_gap_s`. Optional `origin_utc` inside
 `photolysis` labels zero in `YYYY-MM-DDTHH:MM:SSZ` form. It does not
 shift the clock. For a constant use two equal values at the endpoints,
-two zero flags and a gap limit covering the interval. Explicit zero means
-darkness. Positive frequencies must be normal binary64 values. Choose
+two zero flags and a gap limit covering the interval. For darkness,
+supply an explicit series of zeros. Omitting `photolysis` raises
+`MissingBoxInputError` for `inputs.photolysis`. A null value or incorrect
+units raise `IncompatibleBoxInputError`.
+Positive frequencies must be normal binary64 values. Choose
 `previous` for a stepped history. The new value applies
 from its knot onward. RK23 finishes each incoming interval using its
 left limit and samples linear histories at each solver stage.
