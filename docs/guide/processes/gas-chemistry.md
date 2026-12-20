@@ -335,8 +335,11 @@ Use the evidence for each channel to decide what to supply.
   A number alone cannot establish a usable J.
 - In local CMAQ files, nonzero temperature terms in standard
   [falloff and reverse expressions](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md#L291-L307)
-  require T. Examples include `1.8E-30^-3 & 2.8E-11^0` and
-  `5.8E-27@-10840 *E<F1>`. The report checks the two falloff terms
+  require T. Examples include `1.8E-30^-3 & {falloff} 2.8E-11^0` and
+  `5.8E-27@-10840 *E<F-1>`. The temperature check ignores punctuation
+  in [reference labels and inline comments](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/src/GET_MECHDEF_DATA.f#L307-L407).
+  For example, `@4` in `*E<F@4>` belongs to the label.
+  The report checks the two falloff terms
   separately from the [optional numeric factors](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/src/GET_MECHDEF_DATA.f#L805-L845).
   It leaves special `%` operators for host review and infers no local
   air density units from these forms. In pinned CRACMM2, `HAL_Ozone` uses pressure
