@@ -213,6 +213,7 @@ def _sum_children(
     return combined_kernel
 
 
-_NATIVE_COMBINE_LAW = vars(CombineCoagulationStrategy.kernel)[
+_NATIVE_COMBINE_KERNEL = CombineCoagulationStrategy.kernel
+_NATIVE_COMBINE_LAW = vars(_NATIVE_COMBINE_KERNEL)[
     "_coagulation_material_kernel"
 ]

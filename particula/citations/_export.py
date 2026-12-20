@@ -6,6 +6,7 @@ import re
 import unicodedata
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from particula.citations._records import Record
 
@@ -266,42 +267,38 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         result = "\n\n".join(filter(None, [result, *entries])) + "\n"
     else:
         raise ValueError(f"Unknown citation export format: {format}")
-    outputs = []
-    if data.get("kind") == "configuration" and format in ("bibtex", "csl-json"):
-        companion = path.with_name(path.name + ".provenance.json")
-        if format == "bibtex":
-            result = "% Configuration-derived candidate bibliography\n" + result
-        outputs.append(
-            (
-                companion,
-                json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
-            )
+    bundle = data.get("kind") == "configuration" and format in (
+        "bibtex",
+        "csl-json",
+    )
+    if bundle and path.suffix.lower() != ".zip":
+        raise ValueError(
+            "Use a .zip path for a preview bibliography and its provenance"
         )
-    outputs.append((path, result))
-    _publish(outputs)
-    return tuple(warnings)
-
-
-def _publish(outputs: list[tuple[Path, str]]) -> None:
-    """Keep inode witnesses for every destination until all links succeed."""
+    # Finish writing and close before the single create-if-absent publication.
+    # Only the private staging name is ever removed, including on link errors.
     with TemporaryDirectory(
-        dir=outputs[0][0].parent, prefix=".particula-export-"
+        dir=path.parent, prefix=".particula-export-"
     ) as tmp:
-        links = []
-        for i, (destination, content) in enumerate(outputs):
-            staged = Path(tmp) / str(i)
-            staged.write_bytes(content.encode("utf-8"))
-            links.append((staged, destination))
-        try:
-            for staged, destination in links:
-                os.link(staged, destination)
-        except BaseException:
-            # A signal can arrive after link(2) succeeds but before os.link
-            # returns. Inspect the actual links, including the interrupted one.
-            for staged, destination in reversed(links):
-                try:
-                    if os.path.samestat(staged.stat(), destination.lstat()):
-                        destination.unlink()
-                except FileNotFoundError:
-                    pass
-            raise
+        staged = Path(tmp) / "output"
+        if bundle:
+            with ZipFile(staged, "w") as archive:
+                if format == "bibtex":
+                    result = (
+                        "% Configuration-derived candidate bibliography\n"
+                        + result
+                    )
+                member = (
+                    "references.bib"
+                    if format == "bibtex"
+                    else "references.json"
+                )
+                archive.writestr(member, result)
+                archive.writestr(
+                    "provenance.json",
+                    json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
+                )
+        else:
+            staged.write_bytes(result.encode("utf-8"))
+        os.link(staged, path)
+    return tuple(warnings)

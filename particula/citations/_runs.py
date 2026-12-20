@@ -309,7 +309,12 @@ class Report:
         return _export.explain(self.data(), key)
 
     def export(self, path: str | Path, *, format: str) -> tuple[str, ...]:
-        """Write the selected format and return any conversion losses."""
+        """Export references and return any conversion losses.
+
+        For a configuration preview in BibTeX or CSL JSON format, supply
+        a new .zip path. It contains references.bib or references.json and
+        the frozen provenance.json. Other exports write one plain file.
+        """
         return _export.export(self.data(), Path(path), format)
 
     def save(self, path: str | Path) -> None:
