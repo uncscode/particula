@@ -332,25 +332,26 @@ def run_simulation(
         }
         if citations_path is not None:
             source["execution_id"] = str(uuid4())
-        save_analysis(
-            recorder,
-            output,
-            configuration=config,
-            numerical_settings={
-                **config["integration"],
-                "algorithm_mode": process["algorithm_mode"],
-                "sub_steps": process["sub_steps"],
-                "backend": "cpu_native",
-                "device": "cpu",
-            },
-            source_identity=source,
-        )
-        if citations_path is None:
-            result = load_analysis(output)
-        else:
-            result, report = _citations.publish(
-                evidence, Path(citations_path), Path(output), source
+        with _citations.reserve_outputs(output, citations_path):
+            save_analysis(
+                recorder,
+                output,
+                configuration=config,
+                numerical_settings={
+                    **config["integration"],
+                    "algorithm_mode": process["algorithm_mode"],
+                    "sub_steps": process["sub_steps"],
+                    "backend": "cpu_native",
+                    "device": "cpu",
+                },
+                source_identity=source,
             )
+            if citations_path is None:
+                result = load_analysis(output)
+            else:
+                result, report = _citations.publish(
+                    evidence, Path(citations_path), Path(output), source
+                )
 
     if citations_path is not None:
         _collection.inherit(report)

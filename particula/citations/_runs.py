@@ -750,6 +750,19 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
             config.get("kind") == "simulation"
             and config.get("schema_version") == "1"
             and config.get("initial_state") == "aerosol"
+            and config.get("execution_mode") == "cpu_native"
+            and config.keys()
+            == {
+                "kind",
+                "schema_version",
+                "initial_state",
+                "execution_mode",
+                "processes",
+                "integration",
+                "observations",
+                "inputs",
+                "forcing",
+            }
             and "aerosol_sha256" in source
             and _sha256(data["recipe"])
         ):
