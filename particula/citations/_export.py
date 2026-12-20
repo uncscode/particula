@@ -1,0 +1,204 @@
+"""Offline presentation of selected, frozen citation records."""
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+from particula.citations._records import Record
+
+_FIELDS = {
+    "container-title": "journal",
+    "volume": "volume",
+    "issue": "number",
+    "page": "pages",
+    "publisher": "publisher",
+    "publisher-place": "address",
+    "edition": "edition",
+    "DOI": "doi",
+    "ISBN": "isbn",
+    "URL": "url",
+    "note": "note",
+}
+_TYPES = {"article-journal": "article", "book": "book"}
+_SPECIAL = {c: "\\" + c for c in "&%$#_{}"}
+_SPECIAL.update(
+    {
+        "{": r"\textbraceleft{}",
+        "}": r"\textbraceright{}",
+        "\\": r"\textbackslash{}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+    }
+)
+_ACCENTS = dict(
+    zip("\u0300\u0301\u0302\u0303\u0308\u030a\u0327", "`'^~\"rc", strict=True)
+)
+
+
+def _tex(text: str) -> str:
+    if re.search(r"</?[A-Za-z][^>]*>", text):
+        raise ValueError("Unsupported CSL markup in classic BibTeX export")
+    parts = []
+    for c in unicodedata.normalize("NFC", text):
+        decomp = unicodedata.normalize("NFD", c)
+        if c in _SPECIAL:
+            parts.append(_SPECIAL[c])
+        elif " " <= c <= "~":
+            parts.append(c)
+        elif len(decomp) == 2 and decomp[0].isascii() and decomp[1] in _ACCENTS:
+            parts.append("{\\" + _ACCENTS[decomp[1]] + "{" + decomp[0] + "}}")
+        else:
+            raise ValueError(
+                f"Unsupported classic BibTeX character U+{ord(c):04X}"
+            )
+    return "".join(parts)
+
+
+def _name(name: Record, *, bib: bool = False) -> str:
+    if "literal" in name:
+        return "{" + _tex(name["literal"]) + "}" if bib else name["literal"]
+    fields = {}
+    for field, value in name.items():
+        if bib and ("," in value or re.search(r"\band\b", value, re.I)):
+            raise ValueError(
+                "Unsupported BibTeX name separator inside personal name"
+            )
+        fields[field] = _tex(value) if bib else value
+    family = " ".join(
+        fields[k] for k in ("non-dropping-particle", "family") if k in fields
+    )
+    if bib and "suffix" in fields:
+        return f"{family}, {fields['suffix']}, {fields.get('given', '')}"
+    return ", ".join(
+        [family] + [fields[k] for k in ("given", "suffix") if k in fields]
+    )
+
+
+def _field(key: str, value: str) -> str:
+    if key in {"DOI", "URL"}:
+        if not re.fullmatch(r"[!-~]+", value) or any(
+            c in value for c in "{}\\"
+        ):
+            raise ValueError(f"Unsupported literal BibTeX {key}: {value}")
+        return value
+    if key == "page":
+        value = re.sub(r"(?<=\d)[–-](?=\d)", "--", value)
+    return _tex(value)
+
+
+def _bib(work: Record) -> tuple[str, list[str]]:
+    kind = _TYPES.get(work["type"], "misc")
+    warnings = []
+    if any("non-dropping-particle" in n for n in work["author"]):
+        warnings.append(
+            "name particle retained without CSL dropping distinction"
+        )
+    if kind == "misc":
+        warnings.append(f"{work['type']} exported as generic @misc")
+    fields = {
+        "author": " and ".join(_name(n, bib=True) for n in work["author"]),
+        "title": "{" + _tex(work["title"]) + "}",
+    }
+    if "issued" in work:
+        date = work["issued"]["date-parts"][0]
+        fields["year"] = str(date[0])
+        if len(date) > 1:
+            warnings.append("issued reduced to year")
+    for key, target in _FIELDS.items():
+        if key in work:
+            fields[target] = _field(key, work[key])
+    for key in ("source", "version"):
+        if key in work:
+            warnings.append(f"{key} omitted")
+    lines = [f"@{kind}{{{work['id']},"] + [
+        f"  {k} = {{{v}}}," for k, v in fields.items()
+    ]
+    return "\n".join([*lines, "}"]), [f"{work['id']}: {w}" for w in warnings]
+
+
+def explain(data: Record, key: str) -> str:
+    """Show every recorded association, including its original priority."""
+    group = data["works"][key]
+    work = group["work"]
+    lines = [
+        f"{key} [{group['priority']}] {work['title']}",
+        "Authors: " + "; ".join(_name(n) for n in work["author"]),
+    ]
+    for field, value in sorted(work.items()):
+        if field in {"id", "title", "author"}:
+            continue
+        if field == "issued":
+            value = "-".join(map(str, value["date-parts"][0]))
+        lines.append(f"{field}: {value}")
+    for use in group["uses"]:
+        lines.append(
+            "Use: "
+            + ", ".join(
+                f"{k}={', '.join(v) if isinstance(v, list) else v}"
+                for k, v in sorted(use.items())
+            )
+        )
+    return "\n".join(lines)
+
+
+def render(data: Record, *, markdown: bool = False) -> str:
+    """Group selected references and disclose coverage for each execution."""
+
+    def heading(s: str) -> str:
+        return "## " + s if markdown else s
+
+    def block(s: str) -> str:
+        return (
+            "\n".join("    " + line for line in s.splitlines())
+            if markdown
+            else s
+        )
+
+    lines = [heading("Selected runs")]
+    for run, digest in sorted(data["runs"].items()):
+        snap = data["snapshots"][digest]
+        details = [
+            f"{data['labels'][run]} ({run})" if run in data["labels"] else run,
+            f"Coverage: {snap['coverage']} through {snap['boundary']}",
+        ]
+        details.extend(f"Gap: {gap}" for gap in snap["gaps"])
+        details.extend(
+            "Unresolved: " + json.dumps(row, ensure_ascii=False, sort_keys=True)
+            for row in data["unresolved"][run]
+        )
+        lines.append(block("\n".join(details)))
+    for priority in ("P1", "P2", "P3"):
+        lines.append(heading(priority))
+        entries = [
+            block(explain(data, k))
+            for k, g in sorted(data["works"].items())
+            if g["priority"] == priority
+        ]
+        lines.extend(entries or ["No selected references."])
+    return "\n\n".join(lines) + "\n"
+
+
+def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
+    """Write UTF-8 output and return per-work conversion losses."""
+    warnings: list[str] = []
+    works = [g["work"] for _, g in sorted(data["works"].items())]
+    if format in ("text", "markdown"):
+        result = render(data, markdown=format == "markdown")
+    elif format == "csl-json":
+        result = (
+            json.dumps(works, ensure_ascii=False, indent=2, sort_keys=True)
+            + "\n"
+        )
+    elif format == "bibtex":
+        entries = []
+        for work in works:
+            entry, losses = _bib(work)
+            entries.append(entry)
+            warnings.extend(losses)
+        result = "\n".join("% " + w.replace("@misc", "misc") for w in warnings)
+        result = "\n\n".join(filter(None, [result, *entries])) + "\n"
+    else:
+        raise ValueError(f"Unknown citation export format: {format}")
+    path.write_bytes(result.encode("utf-8"))
+    return tuple(warnings)

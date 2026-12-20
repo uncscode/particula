@@ -1,0 +1,149 @@
+"""Exercise offline reporting and independent bibliography readers."""
+
+# Fixed contributor executables read synthetic fixtures.
+# ruff: noqa: S603, S607
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from particula.citations._catalog import load_catalog
+from particula.citations._runs import capture, combine
+from scripts.import_citation_draft import import_draft
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / "scripts/tests/fixtures/citations"
+
+
+@pytest.fixture
+def report():
+    """Select a synthetic implementation and pending scope."""
+    catalog = load_catalog(FIXTURE)
+    catalog.works["ExampleArticle"]["title"] = "NASA & aerosol: 50% of A_B #1"
+    article = catalog.works["ExampleArticle"]
+    article["DOI"] = "10.0000/Example_a"
+    article["URL"] = "https://example.org/a%20b?one=x&two=y"
+    snapshot = capture(
+        catalog,
+        execution="00000000-0000-4000-8000-000000000001",
+        boundary="step 1",
+        backend="fixture",
+        observed=["variant", "new"],
+        coverage="partial",
+        gaps=["Synthetic gap"],
+        version="2.1.0",
+    )
+    return combine([snapshot])
+
+
+def test_reports(report, tmp_path):
+    """Check saved examples, complete use evidence and CSL fields."""
+    for fmt, ext in [("text", "txt"), ("markdown", "md")]:
+        out = tmp_path / ext
+        assert not report.export(out, format=fmt)
+        assert (
+            out.read_bytes()
+            == (
+                FIXTURE.parent / "citation-reports" / f"selected.{ext}"
+            ).read_bytes()
+        )
+    assert "priority=P2" in report.explain("ExampleArticle")
+    assert "priority=P1" in report.explain("ExampleArticle")
+    with pytest.raises(KeyError):
+        report.explain("Unused")
+    out = tmp_path / "works.json"
+    report.export(out, format="csl-json")
+    rows = json.loads(out.read_text())
+    assert len(rows) == 5
+    assert rows[0]["issue"] == "03"
+    assert rows[0]["issued"]["date-parts"] == [[2024, 2, 29]]
+    assert rows[1]["ISBN"] == "0123456789"
+
+
+def test_unsupported_bibtex_preserves_destination(report, tmp_path):
+    """Reject unsupported script before writing a partial bibliography."""
+    from particula.citations._export import export
+
+    data = report.data()
+    data["works"]["ExampleCode"]["work"]["title"] = "測定"
+    out = tmp_path / "out.bib"
+    out.write_text("original")
+    with pytest.raises(ValueError, match="Unsupported classic BibTeX"):
+        export(data, out, "bibtex")
+    assert out.read_text() == "original"
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
+def test_independent_reader(report, tmp_path):
+    """Compare Pandoc output with independently specified CSL values."""
+    out = tmp_path / "refs.bib"
+    losses = report.export(out, format="bibtex")
+    assert "ExampleCode: software exported as generic @misc" in losses
+    rows = json.loads(
+        subprocess.check_output(
+            ["pandoc", "-f", "bibtex", "-t", "csljson", out]
+        )
+    )
+    by_id = {r["id"]: r for r in rows}
+    article = by_id["ExampleArticle"]
+    assert article["author"] == [
+        {
+            "family": "Test",
+            "given": "Zoë",
+            "suffix": "Jr.",
+            "dropping-particle": "de",
+        },
+        {"literal": "Example Group"},
+    ]
+    assert article["title"] == "NASA & aerosol: 50% of A_B #1"
+    assert article["DOI"] == "10.0000/Example_a"
+    assert article["URL"] == "https://example.org/a%20b?one=x&two=y"
+    assert (article["volume"], article["issue"], article["page"]) == (
+        "07",
+        "03",
+        "101-109",
+    )
+    assert by_id["ExampleBook"]["ISBN"] == "0123456789"
+    assert by_id["ExampleCode"]["type"] != "software"
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(c) for c in ("latex", "bibtex")),
+    reason="classic TeX tools",
+)
+def test_classic_bibtex(report, tmp_path):
+    """Compile all five exported references through the plain style."""
+    report.export(tmp_path / "refs.bib", format="bibtex")
+    (tmp_path / "demo.tex").write_text(
+        r"\documentclass{article}\begin{document}\nocite{*}"
+        r"\bibliographystyle{plain}\bibliography{refs}\end{document}"
+    )
+    for cmd in (
+        ["latex", "-halt-on-error", "demo.tex"],
+        ["bibtex", "demo"],
+        ["latex", "-halt-on-error", "demo.tex"],
+    ):
+        subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True)
+    bbl = (tmp_path / "demo.bbl").read_text()
+    assert bbl.count(r"\bibitem") == 5
+    assert "NASA" in bbl and "101--109" in bbl
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
+def test_new_review_draft(tmp_path):
+    """Reject malformed or repeated input and protect existing files."""
+    source = tmp_path / "refs.bib"
+    dest = tmp_path / "refs.draft.json"
+    valid = "@misc{Fixture, author={{Example Group}}, title={Example}}"
+    for invalid in ("not an entry", "@article{Broken,", valid + "\n" + valid):
+        source.write_text(invalid)
+        with pytest.raises(ValueError):
+            import_draft(source, dest)
+        assert not dest.exists()
+    source.write_text(valid)
+    import_draft(source, dest)
+    assert json.loads(dest.read_text())[0]["type"] == "document"
+    with pytest.raises(FileExistsError):
+        import_draft(source, dest)
