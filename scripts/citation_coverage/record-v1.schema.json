@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "module", "catalog", "topic", "imports", "symbols"],
+  "properties": {
+    "schema_version": {"const": 1, "type": "integer"},
+    "module": {"$ref": "#/$defs/text"},
+    "catalog": {"$ref": "#/$defs/text"},
+    "topic": {"$ref": "#/$defs/text"},
+    "imports": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+    "symbols": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/symbol"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisions", "calls"],
+      "properties": {
+        "decisions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/decision"}},
+        "calls": {"type": "object", "additionalProperties": {"$ref": "#/$defs/dependency"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "status", "reason"],
+      "properties": {
+        "branch": {"$ref": "#/$defs/text"},
+        "status": {"enum": ["mapped", "pending", "unresolved", "outside-scope", "no-independent-claim"]},
+        "reason": {"$ref": "#/$defs/text"},
+        "scope": {"$ref": "#/$defs/text"}
+      },
+      "if": {"properties": {"status": {"enum": ["mapped", "pending"]}}},
+      "then": {"required": ["scope"]},
+      "else": {"not": {"required": ["scope"]}}
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason"],
+      "properties": {
+        "status": {"enum": ["reviewed", "unindexed"]},
+        "reason": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

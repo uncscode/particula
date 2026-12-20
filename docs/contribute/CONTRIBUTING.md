@@ -412,6 +412,111 @@ run the offline checks for packaged records, both schemas and the examples.
 python -m pytest -q -Werror --no-cov particula/citations scripts/tests/citation_catalog_test.py
 ```
 
+#### Inventory and review one module
+
+From the checkout root, list candidate definitions, docstring reference hints,
+import statements and call expressions for a single Python file. For the
+worked example, use the dimensionless model in the test fixtures.
+
+```bash
+python -m scripts.citation_inventory scripts/tests/fixtures/citation-coverage/model.py
+python -m scripts.citation_inventory --check
+python -m pytest -q -Werror --no-cov scripts/tests/citation_inventory_test.py
+```
+
+The first command parses the file without executing it. The second validates
+the records under `scripts/citation_coverage/records/` and prints each review
+beside its candidates. The repository scripts CI shard runs this check and
+the exercise/control tests. Only the synthetic example is enrolled here so
+far. Running or saving a simulation does not invoke either command. The
+default `simulation.cite()` remains a configuration preview. To collect
+execution evidence, enable capture before running and explicitly request
+`simulation.cite(mode="observed")`.
+
+**Write a review.** Start with `scripts/citation_coverage/records/demo.json`
+and its schema at `scripts/citation_coverage/record-v1.schema.json`. Set `module` and
+`catalog` to checkout-relative paths and `topic` to a `methods.json` path
+relative to that catalog. Copy the candidate import spellings and review
+every qualified definition, including private helpers, nested definitions,
+class methods and the module body. Repeated definitions carry a suffix such
+as `[2]` in source order. Record each branch, its disposition and a reason
+that specifies the calculation, units, assumptions and applicable paths.
+For `mapped` and `pending`, supply the topic's stable method or implementation
+ID. Use `pending` for a registered method awaiting a verified work,
+`unresolved` when a candidate's identity or claim still needs investigation,
+`outside-scope` for a boundary you explicitly exclude, and
+`no-independent-claim` for bookkeeping or equivalent delegation.
+
+Classify each call spelling under its lexical owner. Record `reviewed` with
+the target and basis, or `unindexed` with the remaining uncertainty.
+The example lists `_magnitude → math.fabs` as an unindexed external
+implementation. The checked JSON lists these calls separately under
+`unindexed_dependencies`. A docstring
+reference, import, or call in the inventory earns no credit. Decorators and
+defaults appear with their definitions. Operators, opaque callbacks,
+dynamically loaded plugins, inlined equations and cache reuse need manual
+inspection. Trace callers and fallback paths, and describe additional gaps in
+the branch reason. A green inventory check establishes agreement on listed
+symbols, call spellings and reachable catalog scopes. Scientific review and
+tests establish what contributed to an accepted result.
+
+**Work through the synthetic contribution.** The files in
+`scripts/tests/fixtures/citation-coverage/catalog/demo/` are the complete
+direct edits. The finished `works.csl.json` contains the software, theory and
+contributor records. In `methods.json`, the definition of doubling stays attached to
+`demo.double` as P2 Theory, with Equation 1 as its locator. The contributor
+adds a separate implementation work to the CSL array and the following rule
+to the rules array. In this fixture Algorithm 2 is supporting credit.
+
+```json
+{"scope": "demo.double", "work": "DemoContributor", "category": "Implementation", "priority": "P3", "locator": "Algorithm 2", "evidence": "Implements the doubled branch only"}
+```
+
+The fixture's `evaluate` marks the selected branch after computing the result.
+Run its two cases in separate explicit collectors. For input −3 the doubled
+case returns 6 and observes only `demo.double`. The control returns 3 and
+observes only `demo.identity`. Expect P1 DemoSoftware in both, plus P2
+DemoTheory and P3 DemoContributor only in the doubled case. The identity
+scope keeps its disputed origin pending. Read the work sets and locators
+against hand-written expectations in `scripts/tests/citation_inventory_test.py`.
+Moving the contributor rule to the project also credits the control and fails
+that comparison.
+
+**Refresh after publication.** Initially the family `demo.scaling` has a
+pending reason. The test saves the doubled report, edits a temporary copy of
+the topic and appends this CSL record.
+
+```json
+{"id": "DemoFamily", "type": "article-journal", "title": "Synthetic scaling family", "author": [{"literal": "Demo Family Group"}]}
+```
+
+Once the family scope and applicable versions have been reviewed, remove
+that scope's `pending` field and add its rule.
+
+```json
+{"scope": "demo.scaling", "work": "DemoFamily", "category": "Process", "priority": "P2", "locator": "Section 3", "evidence": "Covers the scaling family in the reviewed release", "since": "0.5.0", "until": "0.6.0"}
+```
+
+The executable walkthrough uses the internal contributor resolver
+`_runs.refresh(citations.load(saved), catalog)`. Its change report adds
+DemoFamily to the original 0.5.0 doubled observation. The contributor and
+theory papers retain their own priorities. The unchanged-value control and a
+0.6.0 doubled observation receive no family credit. Reloading the original
+file still gives its original bibliography. Keep fabricated works in test
+fixtures throughout this exercise.
+
+**Investigate a gap.** Start at the equation, coefficient table or algorithm
+in the implementation. Follow its references to the primary work, verify the
+author order, edition and persistent identifier, then compare the exact page,
+equation or section against the branch and units. Check corrections and an
+independent account when origins or coefficients disagree. Document search
+terms, candidates inspected, rejected alternatives and the precise remaining
+question. If a method has no verified work, keep its stable ID and a
+`pending` reason in the topic. If another rule already supports a different
+claim for that method, keep the verified rule and describe the disputed claim
+as a separate unresolved decision in its coverage review. Add a paper after a
+reviewer can verify the locator, scope and applicable versions.
+
 ---
 
 ### 5. Common Commands
