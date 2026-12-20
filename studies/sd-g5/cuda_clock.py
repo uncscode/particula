@@ -37,6 +37,7 @@ _TIE = wp.constant(_D(1e-13))
 class _Segment:
     t: _D
     h: _D
+    trial_h: _D
     start: _State
     end: _State
     left: _State
@@ -89,7 +90,12 @@ def _record(
             return
         segment = _Segment()
         segment.t = t
-        segment.h = h
+        # Clock coordinates use the actual represented endpoints. The
+        # slopes belong to the original RK trial, even if t + h rounded.
+        segment.trial_h = h
+        segment.h = (t + h) - t
+        if h == duration - t:
+            segment.h = h
         segment.start = y
         segment.end = end
         segment.left = left
@@ -198,7 +204,7 @@ def _sample(
         y[i] = (
             s.start[i]
             + x * x * (_D(3) - _D(2) * x) * (s.end[i] - s.start[i])
-            + s.h * x * z * (z * s.left[i] - x * s.right[i])
+            + s.trial_h * x * z * (z * s.left[i] - x * s.right[i])
         )
         if dt == s.h:
             y[i] = s.end[i]
@@ -215,6 +221,7 @@ class _Bracket:
     mid: _D
     right: _D
     needed: _D
+    tail: _D
 
 
 @wp.func
@@ -276,18 +283,34 @@ def _narrow(lo: _D, hi: _D, width: _D, low: _D, high: _D, target: _D):
 
 
 @wp.func
-def _root(panel: _Bracket, threshold: _D, limit: int):
+def _root_time(panel: _Bracket, offset: _D, t: _D, reverse: bool):
+    if reverse:
+        return panel.start + (_D(2) * panel.width - t)
+    return panel.start + (offset + t)
+
+
+@wp.func
+def _root(panel: _Bracket, threshold: _D, excess: _D, limit: int):
     width = panel.width
     first = width * (_D(0.5) * (panel.left + panel.mid))
     offset = _D(0)
     low = panel.left
     high = panel.mid
     target = panel.needed
+    reverse = bool(False)
     if target > first:
         offset = width
         low = panel.mid
         high = panel.right
         target -= first
+        # Near a falling endpoint, avoid subtracting nearly the full
+        # panel area from the target. Invert the smaller area backwards.
+        unspent = excess - panel.tail
+        if high < low and _D(0) < unspent and unspent < target:
+            low = panel.right
+            high = panel.mid
+            target = unspent
+            reverse = True
     lo = _D(0)
     hi = width
     for k in range(limit):
@@ -295,11 +318,11 @@ def _root(panel: _Bracket, threshold: _D, limit: int):
             lo, hi = _narrow(lo, hi, width, low, high, target)
         t = lo + (hi - lo) * _D(0.5)
         spent = _spent(t, width, low, high)
-        stop = panel.start + (offset + t)
+        stop = _root_time(panel, offset, t, reverse)
         if (
             spent == target
-            or stop == panel.start + (offset + lo)
-            or stop == panel.start + (offset + hi)
+            or stop == _root_time(panel, offset, lo, reverse)
+            or stop == _root_time(panel, offset, hi, reverse)
         ):
             if t > _D(0) and _resolved(panel, stop, threshold):
                 return stop, k + 1
@@ -379,6 +402,18 @@ def _width(x: _D, h: _D, duration: _D):
 
 
 @wp.func
+def _sum_parts(a: _D, b: _D):
+    # FastTwoSum with the larger magnitude first.
+    big = a
+    small = b
+    if wp.abs(b) > wp.abs(a):
+        big = b
+        small = a
+    total = big + small
+    return total, small - (total - big)
+
+
+@wp.func
 def _scan(
     a: wp.vec4d,
     b: wp.vec4d,
@@ -425,34 +460,38 @@ def _scan(
         if error > rtol * area + atol * (h / (end - start)):
             h *= _D(0.5)
             continue
-        moving = moving or (kernel == 0 and _moving(s))
+        moving = moving or _moving(s)
         increment = area
         if refine:
             increment, difference = _simpson(
                 a, b, s, x, h, start, kernel, left, mid, right
             )
             defect += difference
-        # Compensated summation preserves small observation residuals.
-        adjusted = increment - correction
-        updated = hazard + adjusted
+        partial, lost = _sum_parts(hazard, increment)
+        updated, remainder = _sum_parts(partial, correction + lost)
+        positive = wp.max(left, wp.max(mid, right)) > _D(0)
         if (
             increment < _D(0)
             or not wp.isfinite(updated)
             or not wp.isfinite(defect)
             or updated < hazard
-            or (updated == hazard and wp.max(left, wp.max(mid, right)) > _D(0))
+            or (positive and (area <= _D(0) or increment == _D(0)))
+            or (updated == hazard and positive and hazard < threshold)
+            or (increment > _D(0) and area <= _D(0))
             or (final and updated > _D(0) and threshold - updated == threshold)
         ):
             return bracket, hazard, defect, moving, trial + 1, 6
+        bracket.tail += increment
         if hazard < threshold and updated >= threshold:
+            bracket.tail = _D(0)
             scale = increment / area
             bracket.start = s.t + x
             bracket.width = h * _D(0.5)
             bracket.left = left * scale
             bracket.mid = mid * scale
             bracket.right = right * scale
-            bracket.needed = (threshold - hazard) + correction
-        correction = (updated - hazard) - adjusted
+            bracket.needed = (threshold - hazard) - correction
+        correction = remainder
         hazard = updated
         if final:
             return bracket, hazard, defect, moving, trial + 1, 1
@@ -470,6 +509,45 @@ _ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 
 @wp.func
+def _observation_area(kernel: int, start: _D, end: _D, hazard: _D):
+    # A single trapezoid is exact in real arithmetic for prescribed affine
+    # rates. Avoid a mesh-dependent rounding error in the small unspent
+    # area near a falling endpoint. Require agreement with the whole scan.
+    if kernel == 2 or kernel == 3 or kernel == 4 or kernel == 6:
+        left = _total(_manufactured(start, kernel))
+        right = _total(_manufactured(end, kernel))
+        area = (end - start) * (_D(0.5) * (left + right))
+        if not wp.isfinite(area) or wp.abs(area - hazard) > _ROUND * hazard:
+            return _D(-1)
+        return area
+    return hazard
+
+
+@wp.func
+def _decision(
+    ticket: wp.vec4d,
+    hazard: _D,
+    growth_error: _D,
+    defect: _D,
+    tie: _D,
+    budget: _D,
+    check: int,
+):
+    gap = ticket[0] - hazard
+    margin = ticket[2] + (_ROUND + growth_error) * hazard
+    if hazard < _D(0) or not wp.isfinite(margin):
+        return margin, 7
+    if growth_error > _D(0) and wp.abs(gap) <= margin + tie:
+        return margin, 7
+    # Every positive residual needs an error estimate for later flights.
+    if check == 0 and hazard > _D(0) and gap >= -(margin + tie + budget):
+        return margin, 0
+    if wp.abs(wp.abs(gap) - tie) <= margin + defect:
+        return margin, 7
+    return margin + defect, 1
+
+
+@wp.func
 def _integrate(
     a: wp.vec4d,
     b: wp.vec4d,
@@ -478,13 +556,16 @@ def _integrate(
     count: int,
     start: _D,
     end: _D,
-    threshold: _D,
+    ticket: wp.vec4d,
     kernel: int,
     gr: _D,
     rtol: _D,
     limit: int,
     root_limit: int,
 ):
+    # Ticket = residual, uniform, absolute hazard allowance, growth allowance.
+    # Stop = elapsed time, residual, absolute allowance, growth allowance.
+    threshold = ticket[0]
     duration = end - start
     atol = _ATOL * rtol * wp.min(_D(1), threshold)
     tie = _TIE * threshold
@@ -507,27 +588,37 @@ def _integrate(
         )
         trials += used
         if status != 1:
-            return _D(0), hazard, trials, 0, status
+            return wp.vec4d(), trials, 0, status
+        hazard = _observation_area(kernel, start, end, hazard)
         gap = threshold - hazard
-        margin = _ROUND * hazard
-        if moving:
-            margin += _D(8) * gr * hazard
-            if wp.abs(gap) <= margin + tie:
-                return _D(0), hazard, trials, 0, 7
-        screen = margin + tie + _D(4) * (rtol * hazard + atol)
-        if check == 0 and wp.abs(gap) <= screen:
+        allowance = ticket[3] + _D(8) * gr * _D(moving)
+        margin, decision = _decision(
+            ticket,
+            hazard,
+            allowance * _D(kernel == 0),
+            defect,
+            tie,
+            _D(4) * (rtol * hazard + atol),
+            check,
+        )
+        if decision == 0:
             continue
-        if check == 1 and wp.abs(wp.abs(gap) - tie) <= margin + defect:
-            return _D(0), hazard, trials, 0, 7
+        if decision != 1:
+            return wp.vec4d(), trials, 0, decision
         if wp.abs(gap) <= tie:
-            return duration, _D(0), trials, 0, 1
+            return wp.vec4d(duration, _D(0), margin, allowance), trials, 0, 1
         if gap > _D(0):
-            return duration, gap, trials, 0, 1
-        stop, roots = _root(bracket, threshold, root_limit)
+            uncertainty = margin
+            if hazard > _D(0):
+                uncertainty += _D(0.5) * growth._spacing(gap)
+            if not wp.isfinite(uncertainty) or uncertainty >= gap:
+                return wp.vec4d(), trials, 0, 7
+            return wp.vec4d(duration, gap, uncertainty, allowance), trials, 0, 1
+        stop, roots = _root(bracket, threshold, -gap, root_limit)
         if stop <= _D(0) or stop > duration:
-            return _D(0), hazard, trials, roots, 7
-        return stop, _D(0), trials, roots, 1
-    return _D(0), _D(0), trials, 0, 7
+            return wp.vec4d(), trials, roots, 7
+        return wp.vec4d(stop, _D(0), margin, allowance), trials, roots, 1
+    return wp.vec4d(), trials, 0, 7
 
 
 @wp.kernel(enable_backward=False)
@@ -536,7 +627,7 @@ def _race(
     b: wp.array(dtype=wp.vec4d),
     history: wp.array2d(dtype=_Segment),
     work: wp.array2d(dtype=int),
-    tickets: wp.array(dtype=wp.vec2d),
+    tickets: wp.array(dtype=wp.vec4d),
     start: _D,
     end: _D,
     kernel: int,
@@ -544,13 +635,13 @@ def _race(
     rtol: _D,
     limit: int,
     root_limit: int,
-    stops: wp.array(dtype=wp.vec2d),
+    stops: wp.array(dtype=wp.vec4d),
     clock: wp.array2d(dtype=int),
 ):
     p = wp.tid()
     if work[p, 2] != 1:
         return
-    elapsed, remaining, trials, roots, status = _integrate(
+    stop, trials, roots, status = _integrate(
         a[p],
         b[p],
         history,
@@ -558,16 +649,16 @@ def _race(
         work[p, 0],
         start,
         end,
-        tickets[p][0],
+        tickets[p],
         kernel,
         gr,
         rtol,
         limit,
         root_limit,
     )
-    if start + elapsed <= start and status == 1:
+    if start + stop[0] <= start and status == 1:
         status = 5
-    stops[p] = wp.vec2d(elapsed, remaining)
+    stops[p] = stop
     clock[p, 0] = trials
     clock[p, 1] = roots
     clock[p, 2] = status
@@ -579,7 +670,7 @@ def _finish(
     b: wp.array(dtype=wp.vec4d),
     initial: wp.array(dtype=_State),
     gas: wp.array(dtype=wp.vec2d),
-    stops: wp.array(dtype=wp.vec2d),
+    stops: wp.array(dtype=wp.vec4d),
     clock: wp.array2d(dtype=int),
     rtol: _D,
     law: int,
@@ -606,29 +697,52 @@ def _finish(
 
 
 @wp.func
-def _select(rates: _Rates, uniform: _D):
+def _select(rates: _Rates, uniform: _D, margin: _D):
     total = _total(rates)
     if total <= _D(0):
         return -1
     cumulative = _D(0)
     for i in range(6):
         cumulative += rates[i]
-        if rates[i] > _D(0) and uniform < cumulative / total:
+        probability = cumulative / total
+        if (
+            margin > _D(0)
+            and cumulative < total
+            and rates[i] > _D(0)
+            and wp.abs(uniform - probability) <= margin
+        ):
+            return -3
+        if rates[i] > _D(0) and uniform < probability:
             return i
     return -1
+
+
+@wp.func
+def _shares(start: _D, elapsed: _D, uniform: _D, inherited: _D):
+    # The first share is 1 - time. Compare time + uniform with one
+    # without losing the low bits in the absolute-time addition.
+    time, offset = _sum_parts(start, elapsed)
+    total, error = _sum_parts(time, uniform)
+    diff = (_D(1) - total) - (error + offset)
+    if inherited > _D(0) and wp.abs(diff) <= inherited:
+        return -3
+    if diff > _D(0):
+        return 0
+    return 5
 
 
 @wp.kernel(enable_backward=False)
 def _choose(
     a: wp.array(dtype=wp.vec4d),
     b: wp.array(dtype=wp.vec4d),
-    tickets: wp.array(dtype=wp.vec2d),
-    stops: wp.array(dtype=wp.vec2d),
+    tickets: wp.array(dtype=wp.vec4d),
+    stops: wp.array(dtype=wp.vec4d),
     output: wp.array2d(dtype=_D),
     counts: wp.array2d(dtype=int),
     start: _D,
     end: _D,
     kernel: int,
+    cr: _D,
     selection: wp.array(dtype=int),
 ):
     p = wp.tid()
@@ -644,7 +758,25 @@ def _choose(
     if stops[p][0] == end - start:
         time = end
     rates = _rates(a[p], b[p], y, time, kernel)
-    selection[p] = _select(rates, tickets[p][1])
+    margin = _D(0)
+    if kernel == 0 and stops[p][3] > _D(0):
+        margin = (
+            _ROUND + stops[p][3] + _D(4) * cr + tickets[p][2] / tickets[p][0]
+        )
+    choice = _select(rates, tickets[p][1], margin)
+    if kernel == 4 and choice >= 0 and stops[p][0] != end - start:
+        choice = _shares(start, stops[p][0], tickets[p][1], tickets[p][2])
+    selection[p] = choice
+
+
+@dataclass(frozen=True)
+class Carry:
+    """One unspent ticket with absolute hazard and relative film allowances."""
+
+    remaining: float
+    uniform: float
+    uncertainty: float
+    growth_allowance: float
 
 
 @dataclass(frozen=True)
@@ -654,7 +786,7 @@ class Flight:
     growth: growth.Result
     time_s: np.ndarray
     pair: tuple[tuple[int, int] | None, ...]
-    carry: tuple[tuple[float, float] | None, ...]
+    carry: tuple[Carry | None, ...]
     provisional_attempts: np.ndarray
     clock_trials: np.ndarray
     root_iterations: np.ndarray
@@ -685,16 +817,26 @@ def _check_work(work, clock, limits):
 
 def _result(stops, selected, tickets, start, end, result, work, clock):
     pairs, carry = [], []
-    elapsed, remaining = stops.T
+    elapsed, remaining, errors, growth_errors = stops.T
     times = np.where(elapsed == end - start, end, start + elapsed)
     for p, k in enumerate(selected):
-        if not (start < times[p] <= end and 0 <= remaining[p] <= tickets[p, 0]):
+        if k == -3:
+            raise ArithmeticError(f"Box {p}: unresolved selection")
+        if not (
+            start < times[p] <= end
+            and 0 <= remaining[p] <= tickets[p, 0]
+            and np.isfinite(stops[p]).all()
+            and errors[p] >= tickets[p, 2]
+            and growth_errors[p] >= tickets[p, 3]
+        ):
             raise ArithmeticError(f"Box {p}: invalid stop")
         if remaining[p] > 0:
             if k != 6 or elapsed[p] != end - start or clock[p, 1]:
                 raise ArithmeticError(f"Box {p}: incomplete observation")
             pairs.append(None)
-            carry.append((remaining[p], tickets[p, 1]))
+            carry.append(
+                Carry(remaining[p], tickets[p, 1], errors[p], growth_errors[p])
+            )
         else:
             if not 0 <= k < 6 or (elapsed[p] < end - start and not clock[p, 1]):
                 raise ArithmeticError(f"Box {p}: missing or invalid selection")
@@ -711,18 +853,34 @@ def _result(stops, selected, tickets, start, end, result, work, clock):
     )
 
 
+def _ticket(row):
+    if isinstance(row, Carry):
+        values = (
+            row.remaining,
+            row.uniform,
+            row.uncertainty,
+            row.growth_allowance,
+        )
+    else:
+        if np.shape(row) != (2,):
+            raise ValueError("Expected a fresh pair or Carry")
+        values = (*row, 0.0, 0.0)
+    return [growth._scalar(v) for v in values]
+
+
 def _inputs(cores, film, gas, tickets):
     if cores.ndim != 3 or not 1 <= len(cores) <= 33:
         raise ValueError("Expected 1–33 four-member chambers")
-    raw = np.asarray(tickets, dtype=object)
-    if raw.shape != (len(cores), 2):
-        raise ValueError("Expected one threshold and uniform per box")
-    draws = np.array([[growth._scalar(v) for v in row] for row in raw])
+    if len(tickets) != len(cores):
+        raise ValueError("Expected one ticket per box")
+    draws = np.array([_ticket(row) for row in tickets])
     if (
         not np.isfinite(draws).all()
         or (draws[:, 0] <= 0).any()
         or (draws[:, 1] < 0).any()
         or (draws[:, 1] >= 1).any()
+        or (draws[:, 2:] < 0).any()
+        or (draws[:, 2] >= draws[:, 0]).any()
     ):
         raise ValueError("Invalid threshold or uniform")
     n = len(cores)
@@ -759,7 +917,9 @@ def flight(
         film_kg: (boxes, 4) condensate masses in kg.
         gas_kg_m3: (boxes, 2) inert and vapor concentrations in kg/m³.
         end_s: Absolute observation time in seconds.
-        tickets: (boxes, 2) positive thresholds and uniforms in [0, 1).
+        tickets: One fresh (positive threshold, uniform in [0, 1)) pair
+            or intact Carry per box. Pass non-events from Flight.carry
+            directly when resuming with their corresponding growth states.
         start_s: Absolute initial time in seconds.
         growth_rtol: RK23 relative tolerance.
         clock_rtol: Scalar hazard relative tolerance.
@@ -808,11 +968,11 @@ def flight(
     initial = upload(
         np.column_stack((film, gas[:, 1], np.zeros((n, 2)))), _State
     )
-    ticket = upload(draws, wp.vec2d)
+    ticket = upload(draws, wp.vec4d)
     gases = upload(gas, wp.vec2d)
     history = wp.empty((n, max_attempts), dtype=_Segment, device=device)
     work, clock, counts = counters(), counters(), counters()
-    stops = upload(np.full((n, 2), np.nan), wp.vec2d)
+    stops = upload(np.full((n, 4), np.nan), wp.vec4d)
     output = upload(np.full((n, 10), np.nan), _D)
     choice = upload(np.full(n, -2, dtype=np.int32), int)
     growth_args = [gr, growth._LAWS[law], max_attempts]
@@ -841,7 +1001,7 @@ def flight(
     wp.launch(
         _choose,
         n,
-        [a, b, ticket, stops, output, counts, *rate_args],
+        [a, b, ticket, stops, output, counts, *rate_args, cr],
         [choice],
         device=device,
     )

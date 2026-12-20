@@ -183,3 +183,11 @@ original 2e-13 relative plus 2e-15 s absolute criterion down to a
 1e-13 hazard gap. Include post-crossing tails of 1e-12 to 1e-15 s.
 At 0.24 and 1 s with wet growth and a unit clock, refuse uncertainty
 at either tie edge and verify clear decisions inside and outside it.
+
+After checking the adaptive scan, also integrate the prescribed affine
+rates with one full-width trapezoid. Require agreement within 64 eps × H
+before using that area to compute the remaining hazard. A one-bit error
+in the sum over many panels can dominate the remaining area near zero
+rate. This additional check uses only endpoint rates. Curved and wet
+Brownian rates retain the adaptive integral. Every positive non-event
+with nonzero exposure uses the refined integral for handoff.

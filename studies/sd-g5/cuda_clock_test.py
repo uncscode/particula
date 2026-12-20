@@ -60,11 +60,12 @@ def test_boundary_and_carry(device):
     assert stop.pair == ((0, 2), (1, 3), None, (1, 3))
     assert_array_equal(stop.time_s, 1.0)
     assert stop.carry[:2] == (None, None)
-    remaining, u = stop.carry[2]
+    pending = stop.carry[2]
+    remaining, u = pending.remaining, pending.uniform
     assert_allclose(remaining, later - 1, rtol=2e-13, atol=2e-15)
     assert u == 0.8
-    idle = _run(device, [(remaining, u)], 2.0, start_s=1.0, kernel="zero")
-    assert idle.carry == ((remaining, u),)
+    idle = _run(device, [pending], 2.0, start_s=1.0, kernel="zero")
+    assert idle.carry == (pending,)
     resumed = _run(device, idle.carry, 3.0, start_s=2.0)
     assert resumed.pair == ((1, 3),)
     assert_allclose(resumed.time_s - 2.0, remaining, rtol=2e-13, atol=2e-15)
@@ -87,7 +88,7 @@ def test_linear_and_shares(device):
     assert_allclose(result.time_s, expected.time_s, rtol=2e-13, atol=2e-15)
     assert result.pair == (expected.pair,)
     first = _run(device, [(2, 0.3)], 0.5, kernel="linear")
-    assert_allclose(first.carry[0][0], 1.25, rtol=2e-13, atol=2e-15)
+    assert_allclose(first.carry[0].remaining, 1.25, rtol=2e-13, atol=2e-15)
     second = _run(device, first.carry, start_s=0.5, kernel="linear")
     assert second.time_s[0] == 1 and second.pair == result.pair
     # At t=.75 the first pair's share is .25, versus .625 integrated.
@@ -242,8 +243,8 @@ def test_wet(device, oracle):
                 clock_values.append(run.time_s[k])
             else:
                 assert run.time_s[k] == time
-                assert run.carry[k][1] == carry[1]
-                clock_values.append(run.carry[k][0])
+                assert run.carry[k].uniform == carry[1]
+                clock_values.append(run.carry[k].remaining)
             state = run.growth.state[k]
             assert state[4] == GAS[0]
             measured.append(_metrics(state))
@@ -338,7 +339,7 @@ def test_failures(device):
 @wp.kernel(enable_backward=False)
 def _probe(rates: wp.array(dtype=clock._Rates), result: wp.array(dtype=int)):
     p = wp.tid()
-    result[p] = clock._select(rates[p], wp.float64(0))
+    result[p] = clock._select(rates[p], wp.float64(0), wp.float64(0))
 
 
 def test_bad_channel(device):
@@ -431,8 +432,10 @@ def test_observation_tie_window(device):
     assert result.pair == ((1, 3), (1, 3), (1, 3), None)
     assert_allclose(result.time_s, [targets[0], 1, 1, 1], rtol=0, atol=2e-15)
     assert result.carry[:3] == (None,) * 3
-    assert result.carry[3][1] == 0.8
-    assert_allclose(result.carry[3][0], targets[3] - 1, rtol=0, atol=2e-15)
+    assert result.carry[3].uniform == 0.8
+    assert_allclose(
+        result.carry[3].remaining, targets[3] - 1, rtol=0, atol=2e-15
+    )
 
 
 @pytest.mark.parametrize("cr", [1e-8, 1e-9])
@@ -446,8 +449,8 @@ def test_curved_observation(device, cr):
     assert result.pair == ((0, 1), None)
     assert_array_equal(result.time_s, [1.0, 1.0])
     assert result.carry[0] is None
-    assert result.carry[1][1] == 0.2
-    assert_allclose(result.carry[1][0], later - h, rtol=0, atol=5e-14)
+    assert result.carry[1].uniform == 0.2
+    assert_allclose(result.carry[1].remaining, later - h, rtol=0, atol=5e-14)
     print("observation", cr, result.carry[1], result.clock_trials)
 
 
@@ -553,8 +556,8 @@ def test_uncertainty_guards(device):
     end = 0.524287 + 1e-12
     result = _run(device, [(expm1(end) + 1e-12, 0.2)], end=end, kernel="curved")
     assert result.pair == (None,)
-    assert_allclose(result.carry[0][0], 1e-12, rtol=0, atol=5e-14)
-    assert result.carry[0][1] == 0.2
+    assert_allclose(result.carry[0].remaining, 1e-12, rtol=0, atol=5e-14)
+    assert result.carry[0].uniform == 0.2
 
 
 def test_falling_rate(device):
@@ -565,4 +568,207 @@ def test_falling_rate(device):
     t = result.time_s[0]
     assert 0 < 1 - t < 1e-4
     assert abs(t - t * t / 2 - early) <= 1e-13 * early
-    assert_allclose(result.carry[1][0], late - 0.5, rtol=0, atol=2e-15)
+    assert_allclose(result.carry[1].remaining, late - 0.5, rtol=0, atol=2e-15)
+
+
+@pytest.mark.parametrize(
+    "cr,extra,end", [(1e-8, 1e-7, 1.000000036), (1e-9, 1e-8, 1.0000000036)]
+)
+def test_curved_split(device, cr, extra, end):
+    """A coarse residual cannot turn the next observation into an event."""
+    z = expm1(1.0) + extra
+    first = _run(device, [(z, 0.2)], kernel="curved", clock_rtol=cr)
+    split = _run(
+        device, first.carry, end, start_s=1.0, kernel="curved", clock_rtol=cr
+    )
+    direct = _run(device, [(z, 0.2)], end, kernel="curved", clock_rtol=cr)
+    assert split.pair == direct.pair == (None,)
+    for stop in (split, direct):
+        carry = stop.carry[0]
+        assert carry.uniform == 0.2
+        assert abs(carry.remaining - (z - expm1(end))) < 5e-14
+    print("split", cr, split.carry, direct.carry)
+
+
+@pytest.mark.parametrize(
+    "z,split,end",
+    [
+        (3.6242897688442595, 0.12, 0.12000003309188516),
+        (7.246178856, 0.23999, 0.24),
+        (7.246178854, 0.23999, 0.24),
+    ],
+)
+def test_wet_split_ambiguity(device, z, split, end):
+    """A small final interval inherits the earlier wet uncertainty."""
+    first = _run(device, [(z, 0.4)], split, kernel="brownian", law="wet")
+    y = first.growth.state
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        clock.flight(
+            [CORES],
+            y[:, :4],
+            y[:, 4:6],
+            end,
+            first.carry,
+            start_s=split,
+            device=device,
+        )
+
+
+@pytest.mark.parametrize("gr,cr", [(1e-8, 1e-8), (1e-9, 1e-8), (1e-8, 1e-9)])
+def test_wet_cdf_ambiguity(device, gr, cr):
+    """The first two CDF bins exchange this ticket under refinement."""
+    with pytest.raises(ArithmeticError, match="unresolved selection"):
+        _run(
+            device,
+            [(2.6, 0.17418794677160773)],
+            0.24,
+            law="wet",
+            kernel="brownian",
+            growth_rtol=gr,
+            clock_rtol=cr,
+        )
+
+
+def test_adjacent_shares(device):
+    """An absolute-time sum can hide the bit deciding the CDF boundary."""
+    z = [0.25, np.nextafter(0.25, 0), np.nextafter(0.25, 1)]
+    result = _run(device, [(t, 0.25) for t in z], start_s=0.5, kernel="shares")
+    assert_array_equal(result.time_s, 0.75)
+    assert result.pair == ((2, 3), (0, 1), (2, 3))
+    start = np.nextafter(1.0, 0.0)
+    stop = _run(
+        device, [(0.75 * (1 - start), 0.0)], start_s=start, kernel="shares"
+    )
+    assert stop.time_s[0] == 1.0
+    assert stop.pair == ((0, 1),)
+
+
+def test_falling_time(device):
+    """Small hazard error alone cannot establish low-rate timing accuracy."""
+    z = 0.5 - np.array([1e-8, 1e-9, 1e-10, 1e-12, 1e-13])
+    result = _run(device, [(t, 0.3) for t in z], kernel="falling")
+    expected = 1 - np.sqrt(1 - 2 * z)
+    print("falling time errors", result.time_s - expected)
+    assert_allclose(result.time_s, expected, rtol=2e-13, atol=2e-15)
+
+
+@pytest.mark.parametrize("tail", [1e-12, 1e-14, 1e-15])
+def test_post_crossing_tail(device, tail):
+    """A sub-ulp positive tail cannot veto a clear interior arrival."""
+    start = 1 - (0.524287 + tail)
+    stop = _run(device, [(0.05, 0.5)], start_s=start, kernel="falling")
+    assert stop.pair == ((0, 1),)
+    assert_allclose(
+        stop.time_s, 1 - np.sqrt((1 - start) ** 2 - 0.1), rtol=2e-13, atol=2e-15
+    )
+
+
+@pytest.mark.parametrize("end", [0.24, 1.0])
+def test_growth_mesh_tie(device, end):
+    """A unit clock must retain its tie window on a long RK23 mesh."""
+    for diff in (0.95e-13, -1.05e-13):
+        with pytest.raises(ArithmeticError, match="unresolved crossing"):
+            _run(
+                device,
+                [(end * (1 + diff), 0.5)],
+                end,
+                law="wet",
+                growth_rtol=1e-9,
+            )
+    z = end * (1 + np.array([0.5e-13, -2e-13, 2e-13]))
+    stop = _run(device, [(t, 0.5) for t in z], end, law="wet", growth_rtol=1e-9)
+    assert stop.pair == ((1, 3), (1, 3), None)
+    assert_array_equal(stop.time_s[[0, 2]], end)
+    assert stop.time_s[1] < end
+    assert abs(stop.time_s[1] - z[1]) <= 2e-15
+    assert abs(stop.carry[2].remaining - (z[2] - end)) <= 2e-15
+
+
+def test_wet_boundary_oracles():
+    """Independently locate the two wet witnesses under tight SciPy solves."""
+    box = Chamber(CORES, V, 1)
+    initial = coupled.Frame(0.0, TAGS, FILM, GAS, 0.0, 0.0)
+
+    def solve(end, ticket):
+        return coupled._flight(
+            box, initial, end, ticket, wet_flux, coupled.brownian, 1e-12, 1e-13
+        )
+
+    *_, pair, carry = solve(0.12000003309188516, (3.6242897688442595, 0.4))
+    assert pair is None and 0 < carry[0] < 2e-9
+    u = 0.17418794677160773
+    time, y, _, pair, _ = solve(0.24, (2.6, u))
+    delta = u - _cdf(y[:4])[0]
+    assert pair == (0, 2) and 0 < delta < 1e-10
+    print("SciPy wet boundary", carry, time, pair, delta)
+
+
+def test_carry_handoff(device):
+    """Keep per-box uncertainty across reordering, idle time and fresh tickets."""
+    first = _run(device, [(1.75, 0.7), (2.5, 0.2)], 0.5)
+    idle = _run(device, first.carry[::-1], 1.0, start_s=0.5, kernel="zero")
+    assert idle.carry == first.carry[::-1]
+    next_stop = _run(device, [*idle.carry, (0.25, 0.1)], 1.5, start_s=1.0)
+    assert next_stop.pair == (None, None, (0, 2))
+    for old, new in zip(idle.carry, next_stop.carry[:2], strict=True):
+        assert new.uniform == old.uniform
+        assert new.remaining == old.remaining - 0.5
+        assert new.uncertainty > old.uncertainty > 0
+    finish = _run(device, next_stop.carry[:2], 3.5, start_s=1.5)
+    assert finish.pair == ((0, 2), (1, 3))
+    assert_allclose(finish.time_s, [3.0, 2.25], atol=2e-15, rtol=0)
+    # A fresh pair is exact. The same center with an inherited interval
+    # spanning either side of this observation cannot resolve the decision.
+    for z in (0.5 - 1e-7, 0.5 + 1e-7):
+        direct = _run(device, [(z, 0.5)], 0.5)
+        assert (direct.pair[0] is None) == (z > 0.5)
+        uncertain = clock.Carry(z, 0.5, 2e-7, 0.0)
+        with pytest.raises(ArithmeticError, match="Box 1: unresolved crossing"):
+            _run(device, [(0.3, 0.2), uncertain], 0.5)
+
+
+def test_idle_growth_uncertainty(device):
+    """Even a zero-rate interval can change the wet state for a later clock."""
+    first = _run(device, [(1.5, 0.5)], 0.03, kernel="zero", law="wet")
+    y = first.growth.state
+    pending = first.carry[0]
+    assert pending.remaining == 1.5 and pending.uniform == 0.5
+    assert pending.uncertainty == 0 and pending.growth_allowance == 8e-8
+    second = clock.flight(
+        [CORES],
+        y[:, :4],
+        y[:, 4:6],
+        0.04,
+        first.carry,
+        start_s=0.03,
+        law="wet",
+        device=device,
+    )
+    later = second.carry[0]
+    assert later.growth_allowance == 2 * pending.growth_allowance
+    assert later.uncertainty >= later.growth_allowance * (1.5 - later.remaining)
+    idle = _run(device, second.carry, 0.05, start_s=0.04, kernel="zero")
+    assert idle.carry == second.carry
+
+
+def test_reject_invalid_carry():
+    """A malformed carry must never be downgraded to an exact fresh draw."""
+    for error, growth in [
+        (-1.0, 0.0),
+        (1.0, 0.0),
+        (np.nan, 0.0),
+        (0.0, np.inf),
+        (0.0, -1.0),
+    ]:
+        with pytest.raises(ValueError):
+            _run("cpu", [clock.Carry(1.0, 0.2, error, growth)])
+    with pytest.raises(ValueError):
+        _run("cpu", [(1.0, 0.2, 0.1, 0.1)])
+    with pytest.raises(ValueError):
+        _run("cpu", [None])
+
+
+def test_zero_share_at_observation(device):
+    """Use the exact observation endpoint even when duration rounded down."""
+    result = _run(device, [(0.7, 0.0)], start_s=0.3, kernel="shares")
+    assert result.pair == ((2, 3),)
