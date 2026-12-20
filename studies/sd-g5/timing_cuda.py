@@ -281,37 +281,87 @@ def run(stream, start):
     _log(stream, memory=_guard(start), completed=perf_counter() - start)
 
 
+def _check_time(row, result, key):
+    """Cross-check independent counters and synchronized subdivisions."""
+    n, draws, _, _, first = key
+    chunks = (ceil(n / plan.PATHS) + 6) * ceil(draws / plan.ROWS)
+    accounted = row["setup"] + sum(row["tiles"]) + row["finish"]
+    if (
+        result.get("chunks") != chunks
+        or result.get("indices") != draws * (n + 6 * 128)
+        or result.get("prefix") != plan.RESAMPLE
+        or result.get("draws") != draws
+        or result.get("first") != first
+        or result.get("inference") is not False
+        or not 0 < row["workload"] <= row["total"]
+        or not 0 < row["setup"] < row["workload"]
+        or not 0 < row["finish"] < row["workload"]
+        or not abs(accounted - row["workload"]) <= 1e-8
+    ):
+        raise ValueError("Inconsistent scoring counters or times")
+
+
 def report(path, elapsed, admission):
     """Summarize only a completed, ordered evaluation."""
     with path.open() as stream:
         records = [json.loads(line) for line in stream]
     if (
-        not records
+        len(records) < 2
         or "completed" not in records[-1]
         or any("failure" in r for r in records)
-        or not 0
-        < records[-1]["completed"]
-        <= elapsed - admission
-        < elapsed
-        < 300
+        or not 0 < elapsed - admission < elapsed < 300
+        or not 0 < records[-1]["completed"] <= elapsed - admission
     ):
         raise ValueError("Incomplete evaluation")
-    wet = [r["wet"] for r in records if "wet" in r]
-    score = [r["score"] for r in records if "score" in r]
-    if [r["returned"] for r in records if "returned" in r] != [
-        r["key"] for r in score
-    ]:
-        raise ValueError("Missing scoring results")
-    for name, rows in (("wet", wet), ("score", score)):
-        attempts = [
-            r[name + "_attempt"] for r in records if name + "_attempt" in r
-        ]
-        if attempts != [r["key"] for r in rows]:
-            raise ValueError("Unmatched attempts")
+    header, *body = records[:-1]
+    expected = dict(
+        device=DEVICE,
+        name="NVIDIA GeForce RTX 5060",
+        wet_prefix=plan.WET,
+        fixture=plan.FIXTURE,
+        resample=plan.RESAMPLE,
+        reference=list(plan.reference()),
+        scoring=list(plan.scoring()),
+        levels=LEVELS,
+    )
+    if any(
+        header.get(k) != v for k, v in json.loads(json.dumps(expected)).items()
+    ):
+        raise ValueError("Missing or inconsistent timing manifest")
+    lines = iter(body)
+    wet, score = [], []
+    for _ in plan.reference():
+        for _level in LEVELS:
+            attempt, result = next(lines, {}), next(lines, {})
+            if (
+                "wet" not in result
+                or attempt.get("wet_attempt") != result["wet"]["key"]
+            ):
+                raise ValueError("Unmatched wet attempt")
+            wet.append(result["wet"])
+    for key in plan.scoring():
+        attempt, returned, result = (
+            next(lines, {}),
+            next(lines, {}),
+            next(lines, {}),
+        )
+        if (
+            attempt.get("score_attempt") != list(key)
+            or returned.get("returned") != list(key)
+            or "score" not in result
+            or returned.get("tile_s") != result["score"]["tiles"]
+        ):
+            raise ValueError("Unmatched scoring attempt")
+        _check_time(result["score"], returned.get("result", {}), key)
+        score.append(result["score"])
+    if next(lines, None) is not None:
+        raise ValueError("Extra timing records")
     return plan.budget(wet, score, elapsed, admission)
 
 
 if __name__ == "__main__":
+    if len(sys.argv) not in (2, 4):
+        raise SystemExit("Expected DIRECTORY [ELAPSED ADMISSION]")
     directory = Path(sys.argv[1])
     if len(sys.argv) == 4:
         print(

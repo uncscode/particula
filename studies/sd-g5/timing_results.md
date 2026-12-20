@@ -130,7 +130,7 @@ and stage synchronization all ran. No kernel-only rate was substituted.
 The 257-draw warmup cannot price the larger tables. Cache residency was
 not instrumented. Only two fully post-fill tiles per fit were sampled.
 Replacement patterns, contention and sustained clocks can change.
-The 50% allowance is a planning margin, not a statistical upper bound.
+The 50% planning margin provides no statistical guarantee.
 [35,840,001 draws](scoring.md) have a conditional rank bound only.
 The long-run scenarios above play no role in rejecting the reference.
 
@@ -165,6 +165,12 @@ The SHA-256 of the sorted run-file checksum list is
 `27183c5b6560e3fd8af8b5f437df4291653516ca8048afc5de32e7050126d70d`.
 An offline audit rechecked ticket generation, all archive hashes,
 IDs, status, counters and timing arithmetic.
+
+After measurement the offline reader gained checks for the manifest,
+attempt order, scoring counters and timing subdivisions. Invalid argument
+counts now stop before dispatch. All 15 focused tests passed, including
+altered journals. Reading the original ledger produced the identical
+budget byte for byte. The measured code paths and estimator are unchanged.
 
 From the root run `G5_REQUIRE_CUDA=1 python -m pytest -q -s -x -Werror
 --no-cov studies/sd-g5/*_test.py` under the [resource limits](timing.md).
