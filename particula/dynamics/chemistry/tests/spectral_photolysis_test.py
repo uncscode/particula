@@ -195,6 +195,47 @@ def test_integer_gap(spectrum):
         _values(spectrum)
 
 
+@pytest.mark.parametrize("right_type", [float, int])
+def test_integral_float_edge(spectrum, right_type):
+    """Two 16 nm bins share an edge even if its float prints four nm high."""
+    n = 2**55
+    edge = float(n + 48)
+    spectrum.update(
+        band=[n + 32, n + 64],
+        bins=[[n + 32, edge], [right_type(edge), n + 64]],
+        absorption=[1e-18, 1e-18],
+        branch_yield=[0.2, 0.8],
+    )
+    # 1e15 × 1e-18 × (0.2 × 16 + 0.8 × 16) = 0.016/s.
+    np.testing.assert_allclose(
+        _values(spectrum), [0.016, 0], rtol=1e-14, atol=0
+    )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_reject_gap_or_overlap_hidden_by_float_spelling(spectrum, reverse):
+    """The shortest float spelling must not join unequal boundaries."""
+    n = 2**55
+    left, right = float(n + 48), n + 52
+    if reverse:
+        left, right = right, left
+    spectrum.update(
+        band=[n + 32, n + 64],
+        bins=[[n + 32, left], [right, n + 64]],
+    )
+    with pytest.raises(BoxInputError, match="gap, overlap"):
+        _values(spectrum)
+
+
+def test_decimal_wavelength_width(spectrum):
+    """Fractional edges keep the two declared 0.001 nm widths."""
+    spectrum.update(
+        band=[350, 350.002],
+        bins=[[350, 350.001], [350.001, 350.002]],
+    )
+    np.testing.assert_allclose(_values(spectrum), [1e-7, 0], rtol=1e-14, atol=0)
+
+
 def _pulse(spectrum, times, gap, duration):
     """Place a stepped pulse in the last interval of a long dark history."""
     spectrum.update(
@@ -253,6 +294,13 @@ def test_exact_large_clock(spectrum):
     assert (stop - start) * history["series"]["values"][-2] == pytest.approx(
         0.04, rel=1e-14, abs=0
     )
+
+
+def test_native_gap_check_still_applies(spectrum):
+    """The native decimal gap check can reject an exact binary64 schedule."""
+    n = 2**55
+    with pytest.raises(BoxInputError, match="interval exceeds max_gap_s"):
+        _pulse(spectrum, [0, 48, n + 48], n, n + 48)
 
 
 def test_exact_temperature_and_decimal_clock(spectrum):
