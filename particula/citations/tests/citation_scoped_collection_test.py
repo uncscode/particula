@@ -428,3 +428,56 @@ def test_generator_collection_cannot_capture_nested_caller():
     assert leaves(caller) == ["accepted", "caller"]
     with pytest.raises(RuntimeError, match="did not complete"):
         abandoned.cite()
+
+
+def test_concurrent_reader_at_completion(monkeypatch):
+    """Check a concurrent reader immediately before and after publication."""
+    source = worker("source")
+    with ThreadPoolExecutor() as pool:
+        with citations.collect(label="consumer") as run:
+            mark("consumer")
+            inherit(source)
+            original_setattr = type(run).__setattr__
+            reads = []
+
+            def read():
+                try:
+                    return run.cite().data()
+                except RuntimeError as exc:
+                    assert "did not complete" in str(exc)
+                    return None
+
+            def observe_publication(target, name, value):
+                reads.append(pool.submit(read).result(timeout=5))
+                original_setattr(target, name, value)
+                reads.append(pool.submit(read).result(timeout=5))
+
+            # Install after entry so every exit-time assignment is observed.
+            # Only intercept the publisher; the reader may cache its report.
+            def intercept(target, name, value):
+                if name == "_report":
+                    original_setattr(target, name, value)
+                else:
+                    observe_publication(target, name, value)
+
+            monkeypatch.setattr(type(run), "__setattr__", intercept)
+
+    assert reads[0] is None
+    completed = run.cite().data()
+    assert completed["schema_version"] == 2
+    assert len(completed["runs"]) == 2
+    assert reads[-1] == completed
+    assert all(record is None or record == completed for record in reads)
+
+
+@pytest.mark.parametrize("factory", [citations.collect, suppress, attempt])
+def test_same_task_copied_context_exit(factory):
+    """A context copy cannot publish or restore the opening scope."""
+    with citations.collect() as outer:
+        mark("before")
+        manager = factory()
+        manager.__enter__()
+        with pytest.raises(RuntimeError, match="opening Context"):
+            copy_context().run(manager.__exit__, None, None, None)
+        mark("after")
+    assert leaves(outer) == ["after", "before"]

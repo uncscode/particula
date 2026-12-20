@@ -5,7 +5,7 @@ import os
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 from dataclasses import dataclass, replace
 from functools import wraps
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
@@ -23,10 +23,16 @@ def _owner() -> tuple:
     return os.getpid(), threading.current_thread(), task
 
 
+# Resetting a token checks Context identity, including same-task copies.
+# Keep this separate from the owner map shared by interleaved tasks.
+_context_check: ContextVar[None] = ContextVar("citation_opening_context")
+
+
 @dataclass(eq=False)
 class _Scope:
     owner: tuple
     parent: "_Frame | None"
+    context_token: Token[None]
     closed: bool = False
 
 
@@ -70,7 +76,7 @@ def _bind(frame: _Frame | None) -> None:
 
 
 def _open(*, masked: bool = False) -> _Scope:
-    key = _Scope(_owner(), _top())
+    key = _Scope(_owner(), _top(), _context_check.set(None))
     _bind(_Frame(key.owner, key, masked=masked))
     return key
 
@@ -82,6 +88,12 @@ def _close(key: _Scope) -> _Frame:
         raise RuntimeError(
             "Citation scopes must exit in order on their opening owner"
         )
+    try:
+        _context_check.reset(key.context_token)
+    except ValueError as exc:
+        raise RuntimeError(
+            "Citation scopes must exit in their opening Context"
+        ) from exc
     parent = key.parent
     while parent is not None and parent.key.closed:
         parent = parent.key.parent
@@ -170,28 +182,34 @@ def _noop() -> None:
     pass
 
 
+@dataclass(frozen=True)
+class _Completion:
+    uses: frozenset[str]
+    sources: frozenset[_runs.Report]
+
+
 class Collection:
     """Read a frozen report after a successful collection scope exits."""
 
     def __init__(self, label: str | None):
         self._label = label
         self._execution = str(uuid4())
-        self._uses: frozenset[str] | None = None
-        self._sources: frozenset[_runs.Report] = frozenset()
+        self._completion: _Completion | None = None
         self._report: _runs.Report | None = None
 
     def cite(self) -> _runs.Report:
         """Resolve accepted calls and explicitly linked inputs once."""
-        if self._uses is None:
+        completion = self._completion
+        if completion is None:
             raise RuntimeError("Citation collection did not complete")
         if self._report is None:
             from particula import __version__
 
             from . import combine
 
-            upstream = combine(*self._sources)
+            upstream = combine(*completion.sources)
             selected = upstream.data()
-            if not self._uses and not selected["runs"]:
+            if not completion.uses and not selected["runs"]:
                 self._report = upstream
                 return self._report
             snap = _runs.capture(
@@ -199,7 +217,7 @@ class Collection:
                 execution=self._execution,
                 boundary="scope exit",
                 backend="unspecified",
-                observed=self._uses,
+                observed=completion.uses,
                 coverage="open",
                 gaps=["Open call scope with incomplete method coverage"],
                 version=__version__,
@@ -223,5 +241,4 @@ def collect(*, label: str | None = None) -> Iterator[Collection]:
         yield run
     finally:
         completed = _close(key)
-    run._uses = completed.uses
-    run._sources = completed.sources
+    run._completion = _Completion(completed.uses, completed.sources)

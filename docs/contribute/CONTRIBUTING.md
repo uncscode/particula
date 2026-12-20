@@ -194,7 +194,9 @@ For reviewed extensions, the internal hooks in
   explicitly with `combine`. Child tasks, threads and processes cannot
   write their parent's observations.
 - Exit each collection, attempt and suppression scope on its opening
-  task and thread, in reverse entry order. Finish a scope before a generator
+  task and thread, in its original Python Context, in reverse entry order.
+  Keep the entire `with` statement inside the same `Context.run` call
+  when using an explicit context copy. Finish a scope before a generator
   yields control to its caller. A scope spanning a yield can capture the
   caller's work. Closing it under another active scope or owner raises
   `RuntimeError` and discards the abandoned scope.
