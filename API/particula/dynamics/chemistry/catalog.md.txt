@@ -230,6 +230,7 @@ Read a cached upstream file by its SHA-256 digest.
 - `particula.dynamics.chemistry.catalog.cmc`
 - `particula.dynamics.chemistry.catalog.evidence`
 - `particula.dynamics.chemistry.catalog.gas_box`
+- `particula.dynamics.chemistry.catalog.gas_forcing`
 - `particula.dynamics.chemistry.catalog.inputs`
 - `particula.dynamics.chemistry.catalog.native`
 - `particula.dynamics.chemistry.catalog.operators`

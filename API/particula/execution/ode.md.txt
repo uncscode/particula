@@ -285,7 +285,7 @@ def _rate(time, state)
 *method*
 
 ```python
-def _rk23(t, y, h)
+def _rk23(t, y, h, *, end=None)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L192-L207)
@@ -350,6 +350,16 @@ def _tolerance(value, shape, name, positive)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L149-L158)
 
+### particula.execution.ode.AdaptiveSolver._trial
+
+*method*
+
+```python
+def _trial(h, end)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L346-L353)
+
 ### particula.execution.ode.AdaptiveSolver.step
 
 *method*
@@ -364,7 +374,7 @@ At an already reached bound this is a no-op. Only explicit domain
 failures are retried; configuration errors and callback bugs propagate.
 Repeated rejection or unrepresentable time advance raises RuntimeError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L346-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L355-L429)
 
 ## particula.execution.ode.ODEProblem
 
