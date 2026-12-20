@@ -454,13 +454,15 @@ reports `binding == "unverified"`.
 
 For companions marked as local recipes, a bound load also recomputes the
 recipe digest from the saved configuration. Older companions have no producer
-marker. For these records, the loader recomputes a SHA-256 recipe ID when
-the companion names the `native CPU` backend, the analysis records the
-`cpu_native` solver and the source contains a valid SHA-256 digest for the
-input aerosol. A third-party record with all these declarations is
-indistinguishable from a legacy native record and must satisfy the native
-digest check. Other legacy pairs use the recorded recipe and execution IDs
-and the available archive digest for verification.
+marker. For these records, the loader recomputes the recipe digest only when
+the companion's recipe ID is a SHA-256 digest, its backend is `native CPU`,
+the analysis records the `cpu_native` solver and the source contains a valid
+SHA-256 digest for the input aerosol. A third-party record with all these
+declarations is indistinguishable from a legacy native record and must
+satisfy the native digest check. Other legacy pairs, including companions
+with textual recipe IDs such as `external-recipe-001`, use generic
+verification. The loader compares the recorded recipe and execution IDs and
+checks the archive digest when available.
 
 Omitting `citations_path` writes just the ordinary analysis. For a native
 CPU simulation, [`simulation.cite()`](recording-restart.md#preview-citations-from-a-native-cpu-configuration)
