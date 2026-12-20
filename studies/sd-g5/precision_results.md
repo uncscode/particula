@@ -39,13 +39,15 @@ zero observed spread. This sample cannot determine their precision.
 
 All 465 jump and observation frames preserved the core inventories and
 inert lane. Maximum absolute discrepancies against U − E were 3.58e-35 kg
-for film and 1.37e-36 kg for vapor. The maximum difference between phase
+for film and 1.36357345e-36 kg for vapor. The maximum difference between phase
 changes was 3.55e-35 kg. All 17 tight CPU frame comparisons passed, with
 relative time errors below 6.30e-10 and mass errors below 3.13e-9 times
 CPU gross exchange.
 
 Across 411 wet flights the minimum clearances beyond the tie-edge, moving
-and origin budgets were 0.0344351, 0.0344351 and 0.0344350 in hazard.
+and origin budgets were 0.0344351, 0.0344351 and 0.0344350 in dimensionless
+integrated hazard. All three minima occurred on the grid schedule for
+path 52,400,008.
 The nearest events cleared the two clocks by 0.003035 and 0.008141 s
 after timing uncertainty. The 704 visited nonterminal boundaries cleared
 their probability budgets by at least 0.0005414. No ambiguous decision
@@ -73,7 +75,7 @@ evaluation took 31.242 s including admission, setup, CPU checks, audits,
 output and cleanup. Peak Warp pool usage was 130,099,472 bytes.
 These measurements support no throughput projection.
 
-The [runner](validate_cuda.py) and protocol were frozen at
+The original measurement used the protocol and runner frozen at
 `4f4b884d5ab312c244e8dbf39bc35cae6a44f103` before sampling.
 Use Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Warp 1.11.1 and
 NVIDIA GeForce RTX 5060 on cuda:0 (driver 620.85.02). All 394 study
@@ -81,6 +83,21 @@ checks passed separately with CUDA required. The single run completed
 without refusal or replacement. The retained JSON Lines journal has
 SHA-256 `3afda057511cd64d1ebeb75bc05cc2ffeac5537c6fee06ee6589f95676a86e4b`.
 It includes hashes of the eight flight archives. Timings vary on replay.
+
+### Subsequent verification
+
+The original runner scored reopened journals but compared in-memory paths
+with the CPU reference. An altered archive could therefore escape the
+comparison. The [updated runner](validate_cuda.py) hashes and opens the
+same bytes, verifies exact membership and compares each flight array's
+dtype, shape and field values with the device result. Scoring and CPU
+comparisons now use the reopened paths.
+
+Offline verification against the original hashes reproduced all 132
+recorded path and control results and all 17 saved CPU comparison errors
+exactly. The original in-memory arrays were transient. A separate literal
+fixture tested the new in-memory comparison. No new study paths were drawn
+and the elapsed times above remain those of the original run.
 
 From the repository root, follow the [resource limits](precision.md)
 for each command. Use a new private output directory for reproduction.

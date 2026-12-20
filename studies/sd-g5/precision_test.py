@@ -2,7 +2,9 @@
 
 import copy
 import os
+from io import BytesIO
 from time import perf_counter
+from zipfile import ZipFile
 
 import numpy as np
 import precision
@@ -55,6 +57,75 @@ def test_bootstrap(cuda):
     assert_allclose(limits["high"], expected[-1] + margin)
 
 
+def test_interpolated_envelope():
+    """Check fractional ranks and both outer limits at 31 df."""
+    ranks = np.arange(20_000, dtype=float)
+    ordered = np.column_stack((ranks, ranks * 1e-5))
+    mean = np.array([10_000.0, 0.1])
+    margin = np.array([3.0, 0.02])
+    limits = gpu.envelope(mean, np.full(2, np.sqrt(32)), margin, ordered)
+    # At 1/80 and 79/80 the zero-based ranks straddle distinct neighbors.
+    tails = np.array([249.9875, 19749.0125])
+    critical = 2.355568282159905  # Student upper tail 0.0125, df = 31
+    assert_allclose(
+        limits["percentile"], np.column_stack((tails, tails * 1e-5)), rtol=1e-13
+    )
+    assert_allclose(limits["low"], [tails[0] - 3, 0.08 - critical], rtol=1e-13)
+    assert_allclose(limits["high"], [tails[1] + 3, 0.12 + critical], rtol=1e-13)
+
+
+def test_archive_binding(tmp_path, monkeypatch):
+    """Reject changed flight fields even with intact inventory and bins."""
+    ids, tickets = (0,), [screen.CONTROL]
+    paths = cuda_path.paths(ids, [0.24], tickets, kernel="zero", device="cpu")
+    monkeypatch.setattr(screen, "_guard", lambda start: {})
+    monkeypatch.setattr(screen.gpu, "DEVICE", "cpu")
+    monkeypatch.setattr(cuda_path, "paths", lambda *args, **kwargs: paths)
+    with (tmp_path / "control.jsonl").open("x") as log:
+        (saved,), (row,) = screen._dispatch(
+            log, "base", ids, tickets, True, perf_counter()
+        )
+    assert saved is not paths[0]
+    assert row == precision.record(saved, "base", True)
+    original = paths[0].flights
+    changed = original.copy()
+    for y in (changed[-1]["accepted"], changed[-1]["box"]["y"]):
+        y[0] += 1e-25
+        y[1] -= 1e-25
+    altered = cuda_path._audit(
+        cuda_path._initial(ids, False, None, None)[0],
+        changed,
+        [0.24],
+        tickets[0],
+        (16384, 65536, 96),
+        "wet",
+        "zero",
+    )
+    assert precision.record(altered, "base", True)["bins"] == row["bins"]
+
+    def reopen(payload):
+        return screen._reopen(payload, "base", ids, tickets, True, paths)
+
+    for array in (changed, original[:0], original["stage"]):
+        archive = BytesIO()
+        np.savez(archive, **{"0": array})
+        with pytest.raises(ArithmeticError, match="Changed flight journal 0"):
+            reopen(archive.getvalue())
+    for members in ({}, {"0": original, "1": original}):
+        archive = BytesIO()
+        np.savez(archive, **members)
+        with pytest.raises(ArithmeticError, match="membership mismatch"):
+            reopen(archive.getvalue())
+    duplicate = BytesIO((tmp_path / "base_control.npz").read_bytes())
+    with (
+        ZipFile(duplicate, "a") as archive,
+        pytest.warns(UserWarning, match="Duplicate name"),
+    ):
+        archive.writestr("0.npy", archive.read("0.npy"))
+    with pytest.raises(ArithmeticError, match="membership mismatch"):
+        reopen(duplicate.getvalue())
+
+
 @pytest.mark.cuda
 def test_journal(tmp_path, monkeypatch, cuda):
     """Round trip literal flights, then plant independent decision faults."""
@@ -102,6 +173,10 @@ def test_journal(tmp_path, monkeypatch, cuda):
     leg = flights[0]
     leg["hazard"] = leg["ticket"][0] + leg["stop"][2] + 1e-10
     with pytest.raises(ArithmeticError, match="origin"):
+        precision.margins(flights, 1e-8)
+    flights = path.flights.copy()
+    flights[0]["box"]["origin_s"] = np.nan
+    with pytest.raises(ArithmeticError, match="Nonfinite origin"):
         precision.margins(flights, 1e-8)
     flights = path.flights.copy()
     flights[1]["end_rate"] = 1e15
