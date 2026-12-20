@@ -559,3 +559,135 @@ def test_direct_zero_step_and_rejected_rate_do_not_observe_helpers(monkeypatch):
             process.rate(state)
     np.testing.assert_array_equal(state.particles.population, initial)
     assert rejected.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_native_brownian_rate_credits_successful_transport(mode):
+    """Stage actual Knudsen use through a completed direct rate query."""
+    state = discrete_state.__wrapped__()
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
+    )
+    expected = process.rate(state)
+    with citations.collect() as query:
+        actual = process.rate(state)
+    np.testing.assert_array_equal(actual, expected)
+    assert query.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("operation", ["execute", "rate", "advance"])
+def test_statistical_boundaries_do_not_collect_transport(mode, operation):
+    """Statistical rate, step and cycle never certify nested helper calls."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _two_modes,
+    )
+    from particula.execution.statistical_coupling import StatisticalCoupling
+
+    state = _two_modes([3, 2])
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("particle_resolved"),
+        algorithm_mode=mode,
+    )
+    with citations.collect() as outer:
+        if operation == "advance":
+            StatisticalCoupling().advance(state, [process], None, 0.01, 0.0)
+        elif operation == "rate":
+            process.rate(state)
+        else:
+            process.execute(state, 0.01)
+    assert outer.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_rejected_statistical_step_retains_prior_selection(mode):
+    """A failed weighted collision attempt leaves earlier evidence intact."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _two_modes,
+    )
+
+    state = _two_modes([3, 2], buffer_capacity=2)
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("particle_resolved"),
+        algorithm_mode=mode,
+        statistical_max_events=1,
+    )
+    earlier = CPUSimulation(
+        discrete_state.__wrapped__(),
+        dynamics.Coagulation(dynamics.BrownianCoagulationStrategy("discrete")),
+        time_step=0.1,
+    )
+    with citations.collect() as outer:
+        earlier.step(0.1)
+        with pytest.raises(RuntimeError, match="event budget exhausted"):
+            process.execute(state, 1e18)
+    assert outer.cite().snapshots()[0].data()["observed"] == ["particula"]
+
+
+def test_rejected_brownian_rate_discards_actual_transport(monkeypatch):
+    """A downstream rejection rolls back even successful native transport."""
+    from particula import particles
+    from particula.dynamics.coagulation import brownian_kernel
+
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete")
+    )
+    state = discrete_state.__wrapped__()
+    original = particles.get_knudsen_number
+    calls = []
+
+    def measured(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls.append(result)
+        return result
+
+    def reject(*args, **kwargs):
+        raise ValueError("reject completed transport")
+
+    monkeypatch.setattr(particles, "get_knudsen_number", measured)
+    monkeypatch.setattr(brownian_kernel, "get_brownian_kernel", reject)
+    with citations.collect() as outer:
+        with pytest.raises(ValueError, match="reject completed transport"):
+            process.rate(state)
+    assert len(calls) == 1
+    assert outer.cite().snapshots() == ()
+
+
+def test_replaced_box_rate_cannot_certify_discarded_calculation(monkeypatch):
+    """Successful custom results cannot certify a discarded native helper."""
+    from particula import particles
+
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete")
+    )
+
+    def custom(self, state):
+        particles.get_knudsen_number(1.0, 2.0)
+        return np.zeros(state.particles.n_particles)
+
+    monkeypatch.setattr(type(process), "_rate_box", custom)
+    with citations.collect() as outer:
+        process.rate(discrete_state.__wrapped__())
+    assert outer.cite().snapshots() == ()
+
+
+def test_statistical_cycle_masks_its_own_dispatch():
+    """Nested unaudited work is masked independently of concrete process guards."""
+    from particula import particles
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _two_modes,
+    )
+    from particula.execution.statistical_coupling import StatisticalCoupling
+
+    class Query:
+        def execute(self, state, duration, **kwargs):
+            assert particles.get_knudsen_number(2.0, 1.0) == 2.0
+            return state
+
+    with citations.collect() as outer:
+        StatisticalCoupling().advance(
+            _two_modes([3, 2]), [Query()], None, 0.01, 0.0
+        )
+    assert outer.cite().snapshots() == ()

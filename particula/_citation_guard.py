@@ -24,3 +24,17 @@ def unqualified(func):
             return func(*args, **kwargs)
 
     return wrapped
+
+
+def direct_rate(func):
+    """Stage an explicitly collected rate only on reviewed native dispatch."""
+
+    @wraps(func)
+    def wrapped(process, aerosol):
+        if seen_marks() is None:
+            return func(process, aerosol)
+        from particula.execution._cpu_citations import run_rate_query
+
+        return run_rate_query(func, process, aerosol)
+
+    return wrapped

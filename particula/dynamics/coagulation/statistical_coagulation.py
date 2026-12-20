@@ -7,6 +7,7 @@ from numbers import Integral
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 from particula.dynamics.coagulation._optimized_cpu import (
     brownian_kernel_optimized,
     brownian_kernel_row_from_transport,
@@ -1158,6 +1159,7 @@ def _get_size_first_cohort_limit(dry_species):
     return (256 * 1024**2) // (8 * (12 * (dry_species + 1) + 32))
 
 
+@unqualified
 def execute_statistical_coagulation(
     process, aerosol, time_step, sub_steps, context, time
 ):
@@ -1214,6 +1216,7 @@ def execute_statistical_coagulation(
     return aerosol
 
 
+@unqualified
 def get_statistical_coagulation_rate(process, aerosol):
     """Return expected net physical number change (m⁻³ s⁻¹), one value per box.
 

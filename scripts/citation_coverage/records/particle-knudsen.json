@@ -43,8 +43,9 @@
       "calls": {
         "_current": {"status": "reviewed", "reason": "Requires a live, unmasked frame on the current owner."},
         "mark": {"status": "reviewed", "reason": "Records one distinct leaf after the result checks."},
-        "np.isfinite": {"status": "reviewed", "reason": "Checks the scalar maximum."},
-        "np.max": {"status": "reviewed", "reason": "A nonnegative quotient has a finite maximum only when every element is finite."},
+        "np.isfinite": {"status": "reviewed", "reason": "Checks both scalar extrema."},
+        "np.max": {"status": "reviewed", "reason": "Detects positive infinity and NaN without a vector mask."},
+        "np.min": {"status": "reviewed", "reason": "Detects negative infinity from a signed-zero divisor."},
         "np.size": {"status": "reviewed", "reason": "Empty arrays supply no calculated value."},
         "type": {"status": "reviewed", "reason": "Restricts evidence to built-in numeric operations."}
       }

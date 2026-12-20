@@ -440,6 +440,11 @@ report = calculation.cite()
 print(report.explain("Mailler2023AerSett"))
 ```
 
+An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
+Brownian process also records this helper when the full rate query succeeds
+and uses the calculated transport. A failed rate discards its staged uses.
+Statistical rates, steps and coupling cycles remain outside observed coverage.
+
 Project software receives P1 credit. Mailler et al. receive P3 Definition
 credit for the convention $Kn=2\lambda/D=\lambda/r$. The report keeps the
 transport-family and implementation publications pending. The particle-pair

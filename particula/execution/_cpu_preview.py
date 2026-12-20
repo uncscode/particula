@@ -44,8 +44,8 @@ from particula.execution._cpu_citations import (
     _STRATEGY_HOOKS,
     _fields,
     _native_dispatch,
-    _native_rates,
     _stored,
+    native_brownian_transport,
 )
 from particula.execution.cpu_configuration import _CONFIGURATION_TYPES
 from particula.gas import vapor_pressure_strategies as vp
@@ -206,26 +206,12 @@ def _has_charged_candidate(obj: object, mode: object) -> bool:
 
 def _brownian_transport_candidate(rows, process, path):
     """Dry candidate for a single native discrete Brownian process."""
-    obj = _stored(process, "coagulation_strategy")
     cls = brownian.BrownianCoagulationStrategy
-    if type(obj) is not cls or _opaque_dispatch(obj):
-        return
-    distribution = _stored(obj, "distribution_type")
-    mode = _stored(process, "algorithm_mode")
-    kernel = getattr_static(cls, "kernel", _MISSING)
+    obj = _stored(process, "coagulation_strategy")
     if (
-        type(distribution) is str
-        and distribution == "discrete"
-        and type(mode) is str
-        and mode in ("optimized", "reference")
-        and _native_rates()
-        and all(
-            getattr_static(cls, name, _MISSING) is hook
-            for name, hook in brownian._NATIVE_RATE_HOOKS.items()
-        )
-        and kernel is brownian._NATIVE_KERNEL
-        and vars(kernel).get("_coagulation_material_kernel")
-        is brownian._NATIVE_LAW
+        type(obj) is cls
+        and not _opaque_dispatch(obj)
+        and native_brownian_transport(process)
     ):
         _candidate(
             rows,

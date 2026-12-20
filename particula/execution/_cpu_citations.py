@@ -2,11 +2,13 @@
 
 from collections.abc import Callable
 from functools import lru_cache
+from inspect import getattr_static
 from types import GetSetDescriptorType, MethodType
 from uuid import uuid4
 
 from particula import citations
-from particula.citations import _runs
+from particula.aerosol import Aerosol
+from particula.citations import _collection, _runs
 from particula.citations._catalog import load_catalog
 from particula.dynamics import (
     ChargedCoagulationStrategy,
@@ -15,9 +17,14 @@ from particula.dynamics import (
 )
 from particula.dynamics.coagulation import coagulation_rate
 from particula.dynamics.coagulation.coagulation_strategy import (
+    brownian_coagulation_strategy as brownian,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
     coagulation_strategy_abc as rate_strategy,
 )
+from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
+from particula.particles.particle_data import ParticleData
 
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
@@ -60,6 +67,56 @@ def _native_rates():
         and vars(coagulation_rate).get("get_coagulation_loss_rate_discrete")
         is rate_strategy._ORIG_LOSS_DISCRETE
     )
+
+
+def _unchanged_hooks(obj, hooks):
+    return _fields(obj).keys().isdisjoint(hooks) and all(
+        getattr_static(type(obj), name, _MISSING) is hook
+        for name, hook in hooks.items()
+    )
+
+
+def native_brownian_transport(process):
+    """Identify the native discrete Brownian transport candidate."""
+    if type(process) is not Coagulation:
+        return False
+    obj = _stored(process, "coagulation_strategy")
+    cls = brownian.BrownianCoagulationStrategy
+    if type(obj) is not cls:
+        return False
+    distribution = _stored(obj, "distribution_type")
+    mode = _stored(process, "algorithm_mode")
+    kernel = getattr_static(cls, "kernel", _MISSING)
+    return (
+        type(distribution) is str
+        and distribution == "discrete"
+        and type(mode) is str
+        and mode in ("optimized", "reference")
+        and _native_rates()
+        and _unchanged_hooks(obj, brownian._NATIVE_RATE_HOOKS)
+        and "kernel" not in _fields(obj)
+        and kernel is brownian._NATIVE_KERNEL
+        and vars(kernel).get("_coagulation_material_kernel")
+        is brownian._NATIVE_LAW
+    )
+
+
+def run_rate_query(func, process, aerosol):
+    """Admit actual helper returns only after the whole query succeeds."""
+    if _collection._current() is None:
+        return func(process, aerosol)
+    if (
+        type(aerosol) is Aerosol
+        and type(aerosol.particles) is ParticleData
+        and native_brownian_transport(process)
+        and _unchanged_hooks(process, _NATIVE_COAGULATION_RATE_HOOKS)
+    ):
+        with _collection.attempt() as accept:
+            result = func(process, aerosol)
+            accept()
+            return result
+    with _collection.suppress():
+        return func(process, aerosol)
 
 
 def _hook_inventory(cls, names):
