@@ -158,9 +158,12 @@ def selected_channel(record, *, close_oxygen=False):
 
 
 def channel_diagnostic(record, *, close_oxygen=False):
-    """Inspect the selected conversion without assembling a network."""
+    """Inspect the selected conversion, validating a local singleton."""
     try:
         reaction, _ = selected_channel(record, close_oxygen=close_oxygen)
+        if "mechanism" not in record:
+            # Conversion to SI can overflow even for a finite source tuple.
+            native_mechanism([record], close_oxygen=close_oxygen)
     except ValueError as exc:
         return None, str(exc)
     return reaction, ""

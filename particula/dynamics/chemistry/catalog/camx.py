@@ -1,6 +1,7 @@
 """Read CAMx numbered rate decks and PMCAMx-SR precursor yield tables."""
 
 import re
+from math import isfinite
 
 from particula.dynamics.chemistry.catalog.readers import (
     NUMBER,
@@ -14,14 +15,9 @@ from particula.dynamics.chemistry.catalog.sources import recipes
 # See CAMx v7.20 Guide, CB6r5 listing, and the Zenodo 4071362 CB05
 # ierxn7/lsrate7 flux and production routines. Never infer an equation
 # from a row number in a different version or user-modified mechanism.
-TITRATION_DECKS = {
-    "camx": {
-        "8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25"
-    },
-    "pmcamx": {
-        "d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9"
-    },
-}
+CB6R5 = "8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25"
+SR_CB05 = "d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9"
+TITRATION_DECKS = {"camx": {CB6R5}, "pmcamx": {SR_CB05}}
 
 
 def equations(text):
@@ -55,38 +51,67 @@ def equations(text):
     return result
 
 
+def _primary_ids(previous, value):
+    count, *ids = value.split()
+    if (
+        previous is not None
+        or len(ids) != int(count)
+        or len(set(ids)) != len(ids)
+    ):
+        raise ValueError("invalid primary photolysis list")
+    return set(ids)
+
+
+def _photo_header(fields):
+    """Validate explicitly listed links without inferring an omitted list."""
+    primary = secondary = None
+    links = {}
+    reading_links = False
+    for key, val in fields:
+        if key:
+            reading_links = "sec photo" in key or key == "id, prim id, scale"
+        if "prim photo" in key:
+            primary = _primary_ids(primary, val)
+        elif "sec photo" in key:
+            if secondary is not None:
+                raise ValueError("duplicate secondary photolysis count")
+            secondary = int(val)
+        elif reading_links and val:
+            label, parent, raw = val.split()
+            scale = number(raw)
+            if (
+                label in links
+                or not isfinite(scale)
+                or not re.fullmatch(NUMBER, raw)
+            ):
+                raise ValueError("invalid secondary photolysis record")
+            links[label] = dict(primary=parent, scale=scale)
+    if len(links) != (secondary or 0):
+        raise ValueError("invalid secondary photolysis count")
+    complete = primary is not None and secondary is not None
+    primary = primary or set()
+    if primary.intersection(links) or any(
+        link["primary"] not in primary for link in links.values()
+    ):
+        raise ValueError("invalid primary photolysis reference")
+    return primary, links, complete
+
+
 def _deck_header(lines):
-    header = {}
-    photo = {}
-    count_secondary = 0
+    fields = []
     for i, line in enumerate(lines):
         if line.strip().lower() == "reaction records":
             if i + 1 >= len(lines):
                 raise ValueError("missing CAMx rate columns")
             break
-        if "|" not in line:
-            continue
-        key, val = (t.strip().lower() for t in line.split("|", 1))
-        header[key] = val
-        if "prim photo" in key:
-            count, *ids = val.split()
-            if len(ids) != int(count):
-                raise ValueError("invalid primary photolysis list")
-            photo.update(dict.fromkeys(ids, "primary"))
-        elif "sec photo" in key:
-            count_secondary = int(val)
-        elif count_secondary and key in {"id, prim id, scale", ""}:
-            photo[val.split()[0]] = "secondary"
-            count_secondary -= 1
+        if "|" in line:
+            key, val = (t.strip().lower() for t in line.split("|", 1))
+            fields.append((key, val))
     else:
         raise ValueError("missing CAMx Reaction Records")
-    if count_secondary or not lines[i + 1].lower().split()[:3] == [
-        "rxn",
-        "typ",
-        "order",
-    ]:
+    if lines[i + 1].lower().split()[:3] != ["rxn", "typ", "order"]:
         raise ValueError("incomplete CAMx header or unsupported rate columns")
-    return i + 2, header, photo
+    return i + 2, dict(fields), _photo_header(fields)
 
 
 def _deck_rate(kind, values):
@@ -160,12 +185,25 @@ def _deck_entry(raw, line_num, pinned, units, photo, listings, tables):
     return entry
 
 
+def _photo_metadata(label, primary, links, complete):
+    if label in links:
+        return dict(deck_photolysis="secondary", photolysis_link=links[label])
+    if label in primary:
+        return dict(deck_photolysis="primary")
+    if complete:
+        return dict(deck_photolysis="not designated")
+    return {}
+
+
 def rate_deck(text, source, digest, listings, tables, *, retain_photo=False):
     """Join numbered rate rows to an optional matching mechanism listing."""
     lines = text.splitlines()
-    start, header, photo = _deck_header(lines)
+    start, header, (primary, links, complete) = _deck_header(lines)
+    photo = primary | links.keys()
     count = int(header.get("num reactions", header.get("no of reactions", "0")))
     labels = {str(k) for k in range(1, count + 1)}
+    if photo - labels:
+        raise ValueError("photolysis ID outside CAMx deck")
     if tables.keys() - labels or (listings and listings.keys() != labels):
         raise ValueError("CAMx equation and rate record IDs differ")
     pinned = digest in TITRATION_DECKS[source]
@@ -183,8 +221,10 @@ def rate_deck(text, source, digest, listings, tables, *, retain_photo=False):
         )
         # A missing listing or conflicting orders can mask the header in
         # the export diagnostic. Keep that priority and record both facts.
-        if retain_photo and label in photo:
-            entry.metadata["deck_photolysis"] = photo[label]
+        if retain_photo:
+            entry.metadata.update(
+                _photo_metadata(label, primary, links, complete)
+            )
         yield entry
     if seen != labels or not seen:
         raise ValueError("incomplete CAMx reaction deck")

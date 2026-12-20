@@ -219,7 +219,9 @@ and `GasChemistry.execute`.
 
 For MCM v3.3.1 α-pinene reaction 7, create a new lock with
 `--close-oxygen`. Adding the flag while replaying a default lock fails.
-This choice makes O₂ an evolving product. The same initial conditions
+The listed equation lacks two oxygen atoms on the product side. This
+choice supplies them as evolving O₂. The report keeps the original
+atom difference visible beside the closure decision. The same initial conditions
 give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
 this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
 Native export rejects this overlap across snapshots.
@@ -319,17 +321,35 @@ Use the evidence for each channel to decide what to supply.
   falloff laws also require T. A compound rate with unknown semantics can
   leave T conditional. Source A units follow the raw kinetic order when
   resolved. The report checks
-  [CMAQ temperature operators](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md)
-  and [pinned CAMx deck types](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/exptbl.f#L10-L17)
-  without evaluating the rates.
+  [CMAQ operators](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md#L291-L307)
+  against the pinned mechanism. In CRACMM2, `HAL_Ozone` uses pressure
+  in atm when the sun is up and open water plus surf cover more than
+  0.1% of the surface. The `@` parameters here apply to pressure. Daylight
+  alone does not establish a J requirement. R070 needs wet air number
+  density even though both temperature parameters are zero.
+  [CRACMM2 rate routine](https://github.com/USEPA/CMAQ/blob/5.5/CCTM/src/MECHS/cracmm2/RXNS_FUNC_MODULE.F90#L357-L488)
+- Read `dependencies.operator.references` in order within the source
+  snapshot. CAMx 200 uses row 62, which uses row 54. The report identifies
+  inherited temperature and collider needs without adding either row to
+  the selection. CAMx 120 and PMCAMx 66 need air density. Supply pressure
+  and T when deriving it or reproducing the host lookup table. The
+  [CAMx 7.20 table](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/exptbl.f#L88-L152)
+  and the [PMCAMx-SR archive](https://doi.org/10.5281/zenodo.4071362)
+  use distinct routines. The latter's `PMCAMx-SR-CB05/exptbl.f` lines
+  85–126 include an additional pressure factor for type 6. Keep the
+  table's ppm and hour basis separate from raw molecular coefficients.
 - A standalone `J (1)` in an active rate or its definition needs a
   photolysis frequency. NO₂ loss, a zero prefactor and names such as
   `HVMK` or `NOTJ` alone cannot establish that need. New local CAMx and
-  PMCAMx gas-deck imports use importer version 6 to retain primary and
-  secondary photolysis designations even when the listing is missing.
-  Older snapshots and locks keep their IDs and contents. If
-  `dependencies.deck_photolysis` is unknown, check the original header
-  or reimport the local deck under a fresh ID.
+  PMCAMx gas-deck imports use importer version 7. For the supported
+  [CAMx header](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/readchm.f#L820-L855),
+  a secondary row such as `2 1 0.1` identifies J₂ as 0.1 times J₁.
+  Obtain primary J₁ separately. Verify the scale and source convention
+  before use. The report supplies no frequency. Complete lists can also
+  establish `not designated` for a row, which leaves external forcing
+  open. Earlier snapshots and locks keep their IDs and contents. For
+  missing header or scale evidence, check the original deck or reimport
+  it under a fresh ID.
 - In WRF-Chem T017, product M and the brace annotation leave identities
   to check. T134 explicitly references `C_M` in its rate. For CAMx 10,
   the M order uses the deck concentration basis in molecules/cm³.
@@ -346,11 +366,15 @@ Use the evidence for each channel to decide what to supply.
   density, and uci7–9 divide corresponding forward rates by the listed
   quantities. The latter retain null source A units. Check the quenching
   coefficients, temperature sign and collider factor against the mechanism
-  comments. The report cannot establish which host branches ran.
+  comments. [Mechanism lines 210–215](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in#L210-L215)
+  describe the uci6 placeholder and suggest complementary contributions
+  from lhno3 and uci6. The report cannot establish which host branches ran.
 
 Inspect `conflicts` for overlapping or parallel channels, aliases,
 composition differences and competing inventory owners. Matching equations
 suggest possible double counting even before choosing oxygen closure.
+Parallel branches can contribute different terms. Check both before
+dropping either one.
 For example, the two PMCAMx-SR `aging-20-19` alternatives transfer CG20
 to CG19 with yields of 1.075 and 1.000. Check the bin yield basis before
 choosing a variant. Precursor tables need bin mapping, the host law and
@@ -358,7 +382,8 @@ oxidant exposure. Interpolate when the NOₓ endpoints differ and check
 density scaling for nonzero production. SOAP13 and SOAP16 have zero
 yields in every declared bin. Their empty product lists describe those
 tables. No molecular closure follows. Across variants the report compares
-declared bins even if a yield changes to zero. Use units from each
+declared bins and nonempty active products separately, preserving
+precursor and oxidant roles when rows move. Use units from each
 channel's evidence, especially when combining local and archived tables.
 Resolve each case against the source. An empty `network_issue` means the
 native mechanism could be constructed. The report neither binds a box

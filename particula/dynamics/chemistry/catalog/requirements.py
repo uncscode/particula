@@ -20,6 +20,7 @@ from particula.dynamics.chemistry.catalog.native import (
     channel_diagnostic,
     native_mechanism,
 )
+from particula.dynamics.chemistry.catalog.operators import pinned_operator
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
 
@@ -114,6 +115,24 @@ def _bin_blockers(meta):
     return blockers
 
 
+def _operator_blockers(row):
+    blockers = {}
+    if row["metadata"].get("deck_photolysis") == "secondary":
+        if "photolysis_link" not in row["metadata"]:
+            blockers["photolysis_link"] = "recover missing primary ID and scale"
+    operator = row["dependencies"].get("operator")
+    if operator:
+        if operator["density"]:
+            blockers["air_density"] = "resolve host number density and basis"
+        if operator["references"]:
+            blockers["rate_reference"] = (
+                "verify referenced host rates and units"
+            )
+        if "condition" in operator:
+            blockers["host_condition"] = "resolve daylight and marine coverage"
+    return blockers
+
+
 def _blockers(row):
     """Keep unresolved work distinct from raw flags and the first denial."""
     blockers = {}
@@ -128,6 +147,7 @@ def _blockers(row):
         blockers["heterogeneous_uptake"] = (
             "resolve particle uptake or document an external host rate"
         )
+    blockers.update(_operator_blockers(row))
     checks = {
         "missing_side": "recover source stoichiometry or boundary",
         "atom_residual": "reconcile listed material budget",
@@ -147,7 +167,11 @@ def _blockers(row):
     if set(row["fixed"]) - {"M"}:
         blockers["reservoir"] = "resolve prescribed inventory and exchange"
     if row["dependencies"]["photolysis"] == "source diagnostic":
-        blockers["photolysis"] = "obtain branch J and implement forcing"
+        blockers["photolysis"] = (
+            "obtain primary J and verify scaled secondary forcing"
+            if "photolysis_link" in row["metadata"]
+            else "obtain branch J and implement forcing"
+        )
     if row["dependencies"]["photolysis"] == "conflicting evidence":
         blockers.setdefault(
             "photolysis_conflict", "verify the source diagnostic"
@@ -180,6 +204,8 @@ def _host_routine(record, digest):
         lines = "139-141, 175-181"
         condition = "uci6 index positive"
         caution = (
+            "Mechanism lines 210-215 suggest complementary lhno3 and uci6 "
+            "terms. The uci6 tuple is a placeholder. "
             "The routine uses m once in the low-pressure term. "
             "The mechanism comment appears to include M twice."
         )
@@ -213,7 +239,7 @@ def _photolysis(record, issue, routine, native):
     if routine and record["label"] in {"uci1", "uci2", "uci3"}:
         return "host adjustment"
     if (
-        meta.get("deck_photolysis")
+        meta.get("deck_photolysis") in {"primary", "secondary"}
         or any(n.lower() == "hv" for n in record["reactants"])
         or any(re.search(r"\bJ\s*\(", expr, re.I) for expr in expressions)
         or "/<" in record["expression"]
@@ -229,21 +255,16 @@ def _photolysis(record, issue, routine, native):
     return "unknown"
 
 
-def _conversion(record, close_oxygen):
-    native, issue = channel_diagnostic(record, close_oxygen=close_oxygen)
-    if native and "mechanism" not in record:
-        # Converting a finite source tuple to SI can overflow. Apply the
-        # same singleton validation as export before exposing any numbers.
-        try:
-            native_mechanism([record], close_oxygen=close_oxygen)
-        except ValueError as exc:
-            return None, str(exc)
-    return native, issue
-
-
-def _source_dependencies(row):
+def _source_dependencies(row, digest):
     """Interpret deck, heterogeneous and bin evidence on the detached row."""
     meta = row["metadata"]
+    operator = pinned_operator(row, digest)
+    if operator:
+        row["dependencies"]["operator"] = operator
+    if "photolysis_link" in meta:
+        row["dependencies"]["primary_photolysis"] = dict(
+            **meta["photolysis_link"], snapshot=row["snapshot"]
+        )
     if "rate_type" in meta:
         row["dependencies"]["deck_photolysis"] = meta.get(
             "deck_photolysis", "unknown, header designation not retained"
@@ -273,7 +294,7 @@ def _source_dependencies(row):
 
 
 def _channel(record, manifest, close_oxygen):
-    native, issue = _conversion(record, close_oxygen)
+    native, issue = channel_diagnostic(record, close_oxygen=close_oxygen)
     oxygen = "unchanged"
     if "--close-oxygen" in issue:
         oxygen = "explicit choice required"
@@ -331,7 +352,7 @@ def _channel(record, manifest, close_oxygen):
         family=family,
         **screen,
     )
-    _source_dependencies(row)
+    _source_dependencies(row, digest)
     row["blockers"] = _blockers(row)
     delta = row["source_atom_delta"]
     if delta and not all(map(isfinite, delta.values())):
@@ -361,14 +382,6 @@ def _signature(row):
             meta["oxidant"],
             meta["host_rate"],
         )
-    if "yield_bins" in meta:
-        # A yield crossing zero changes active products, not table identity.
-        return (
-            "SOAP",
-            row["label"],
-            row["equation"].split(" ->")[0],
-            tuple(sorted(meta["yield_bins"])),
-        )
     # Track potential double counting even before the oxygen decision.
     # This key never changes the source, inputs or native conversion.
     if _is_titration(row["reactants"], row["products"]):
@@ -378,13 +391,29 @@ def _signature(row):
     return None
 
 
+def _signatures(row):
+    """Index declared slots and active products separately for SOAP."""
+    meta = row["metadata"]
+    if "yield_bins" in meta:
+        # The reader preserves precursor then oxidant in the equation.
+        # Labels are positional. Either endpoint can cross zero and unused
+        # slots can change without changing the active products.
+        roles = row["equation"].split(" ->")[0]
+        yield "declared", roles, tuple(sorted(meta["yield_bins"]))
+        if meta["product_bins"]:
+            yield "active", roles, tuple(sorted(meta["product_bins"]))
+    else:
+        key = _signature(row)
+        if key:
+            yield key
+
+
 def _variants(channels, inputs):
     """Index candidates once. Preserve all owners even after a rejection."""
     pathways = defaultdict(list)
     variants: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     for rid, row in channels.items():
-        key = _signature(row)
-        if key:
+        for key in _signatures(row):
             pathways[key].append(rid)
         declared = row["metadata"].get("elements", {})
         for name in row["reactants"].keys() | row["products"].keys():
@@ -408,8 +437,10 @@ def _variants(channels, inputs):
 
 def _conflicts(channels, inputs):
     pathways, variants = _variants(channels, inputs)
+    seen = set()
     for ids in pathways.values():
-        if len(ids) > 1:
+        if len(ids) > 1 and tuple(ids) not in seen:
+            seen.add(tuple(ids))
             owners = {channels[rid]["snapshot"] for rid in ids}
             conflict = dict(
                 kind="overlap" if len(owners) > 1 else "parallel",
