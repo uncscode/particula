@@ -1,20 +1,22 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.751260599005036,
-  "package_source_sha256": "4d0e6a1f95c63fcc96efe0f89fe07c34608c7e29d6ebfe8b54c383353b832cfe",
+  "elapsed_seconds": 2.736050173989497,
+  "package_source_sha256": "81af0c83c534d268fa3bb767458e9ea9c1d4bb35ac80059073fe619127e11d18",
+  "scientific_source_sha256": "6ba6535a1e0febc57a53dd52999b97e42719fae07749b0b2fa0de3b8f0dcec3a",
   "input_sha256": {},
   "example": "examples-thermodynamics-activity-equilibria-example",
-  "fingerprint": "e685b59f71c23b97ea7a852bff70a2e8551258ba550bd1f9e6d0a7610a427bed",
-  "source": "docs/examples/thermodynamics/activity/equilibria_example.py",
-  "revision": "4dbaa05af3fdc8a6ae3dc32cbec5f3bd2d167ece",
+  "fingerprint": "dc9c71326db5aaafbfe946df1568b90ede2d25e2797aacad6ed38ebe94824031",
+  "source": "docs/studies/examples/thermodynamics/equilibria/equilibria_example.py",
+  "revision": "6bd442ada143256dc4fee640c2a6343a71462c25",
   "package_dirty": false,
-  "executed_at": "2026-11-13T15:13:11.270828+00:00",
+  "executed_at": "2026-12-20T20:07:00.014079+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.2.14",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -35,21 +37,21 @@
     ],
     [
       {
-        "text": "Equilibrium solved successfully!\n"
+        "text": "Optimization error: 1.32e-10\n"
       }
     ],
     [
       {
-        "text": "=== Liquid-Vapor Partitioning ===\nWater activity (RH): 75%\n\nInput organic species:\n  C* (dry): [1.e-06 1.e-04 1.e-02]\n  Total concentration: [ 1.  5. 10.] ug/m^3\n  O:C ratios: [0.2 0.3 0.5]\n\n=== Equilibrium Results ===\nPartition coefficients: [0.99999998 0.99999838 0.9998916 ]\n  (fraction in condensed phase)\n\nAlpha phase (water-rich):\n  Species-associated organic + water: [ 1.10751471  5.94511189 13.45712289]\n  Water concentration: 4.51 ug/m^3\n  Total concentration: 20.51 ug/m^3\n\nBeta phase (organic-rich):\n  Species-associated organic + water: [0. 0. 0.]\n  Water concentration: 0.00 ug/m^3\n\nWater content: alpha=4.51, beta=0.00 ug/m^3\nOptimization error: 5.57e-14\n"
+        "text": "=== Liquid-Vapor Partitioning ===\nWater activity (RH): 75%\n\nInput organic species:\n  C* (dry): [1.e-06 1.e-04 1.e-02]\n  Total concentration: [ 1.  5. 10.] ug/m^3\n  O:C ratios: [0.2 0.3 0.5]\n\n=== Equilibrium Results ===\nPartition coefficients: [0.99999991 0.99999147 0.99979622]\n  (fraction in condensed phase)\n\nAlpha phase (water-rich):\n  Species-associated organic + water: [ 0.          0.         12.43575562]\n  Water concentration: 2.44 ug/m^3\n  Total concentration: 12.44 ug/m^3\n\nBeta phase (organic-rich):\n  Species-associated organic + water: [1.04674771 5.44481679 0.        ]\n  Water concentration: 0.49 ug/m^3\n  Total concentration: 6.49 ug/m^3\n\nWater content: alpha=2.44, beta=0.49 ug/m^3\nTotal water: 2.93 ug/m^3\n"
       }
     ],
     [
       {
-        "text": "=== Effect of RH on Partitioning ===\n\nRH=30%: mean partition coeff = 0.9999, water = 0.66 ug/m^3\nRH=50%: mean partition coeff = 0.9999, water = 1.52 ug/m^3\nRH=75%: mean partition coeff = 1.0000, water = 4.51 ug/m^3\nRH=90%: mean partition coeff = 1.0000, water = 13.42 ug/m^3\n"
+        "text": "=== Effect of RH on Partitioning ===\n\nRH=30%: mean partition coeff = 0.9998, water = 0.49 ug/m^3\nRH=50%: mean partition coeff = 0.9999, water = 1.05 ug/m^3\nRH=75%: mean partition coeff = 0.9999, water = 2.44 ug/m^3\nRH=90%: mean partition coeff = 1.0000, water = 289213353.11 ug/m^3\n"
       }
     ]
   ],
   "files": {
-    "source.py": "fb5c415cc44036982947ff74c89928277a6506f89cc7e11d6524a427ee0ed8db"
+    "source.py": "dd2cd2a9c5c58b671dcabfecb592ad44ca43c68ef31f9bfb62e6c9b61dc2588a"
   }
 }

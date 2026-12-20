@@ -66,9 +66,9 @@ print(f"Water activity (RH): {strategy.water_activity * 100:.0f}%")
 # ## Solve an endpoint rather than a trajectory
 #
 # The strategy computes phase partitioning at the imposed activity. Its return
-# value contains the modeled endpoint and numerical residual; the printed success
-# message alone is not the acceptance test. The explicit assertions later check
-# bounds, finite residual, and organic material accounting.
+# value contains the modeled endpoint and numerical residual. A small
+# residual alone cannot validate the result. The assertions below also
+# check fraction bounds and organic material accounting.
 
 # %%
 result = strategy.solve(
@@ -79,17 +79,20 @@ result = strategy.solve(
     density=density,
 )
 
-print("Equilibrium solved successfully!")
+print(f"Optimization error: {result.error:.2e}")
 
 # %% [markdown]
 # ## Interpret phase entries before summing them
 #
-# Partition coefficients give condensed organic fractions. Phase species entries
-# include species-associated water, so subtract phase water before comparing with
-# organic-only input. At a_w = 0.75, the saved solution has about 4.51 µg m⁻³
-# water in the alpha phase and zero in beta, with organic partition coefficients
-# near one. The presence of a beta result object does not mean a populated second
-# phase has formed.
+# Both phases contain water at 75% RH. Add 2.44 µg/m³ in alpha and
+# 0.49 µg/m³ in beta to get about 2.93 µg/m³ of water. The printed species
+# concentrations already include that water. For example, the third
+# alpha entry exceeds the 10 µg/m³ available for that organic because it
+# includes the associated water.
+#
+# To check the organic budget, subtract each phase's water from its total,
+# then add the two differences. Use the unrounded values in the assertion
+# below. Rounding to two decimal places hides the small gas remainder.
 
 # %%
 print("=== Liquid-Vapor Partitioning ===")
@@ -126,21 +129,29 @@ if result.beta_phase is not None:
         "  Water concentration: "
         f"{result.beta_phase.water_concentration:.2f} ug/m^3"
     )
+    print(
+        "  Total concentration: "
+        f"{result.beta_phase.total_concentration:.2f} ug/m^3"
+    )
 
 print(
     f"\nWater content: alpha={result.water_content[0]:.2f}, "
     f"beta={result.water_content[1]:.2f} ug/m^3"
 )
-print(f"Optimization error: {result.error:.2e}")
+print(f"Total water: {sum(result.water_content):.2f} ug/m^3")
 
 # %% [markdown]
 # ## Compare humidity sensitivity with the right diagnostic
 #
-# Across imposed activities 0.3–0.9, saved alpha-phase water rises from about
-# 0.66 to 13.42 µg m⁻³ while the mean organic partition coefficient remains near
-# one. The unweighted mean is not the total condensed mass fraction; species have
-# different loadings. The final inventory assertion applies to the first 0.75
-# solution, not every point in this sweep.
+# The loop prints only alpha water. At 75% RH, compare its 2.44 µg/m³
+# with the two-phase sum above. To track total water at each humidity,
+# use `sum(res.water_content)` inside the loop.
+#
+# The 90% row deserves a separate check. Alpha water exceeds 10⁸ µg/m³
+# even though the mean organic coefficient rounds to one. The assertions
+# below check only the original 75% solution. See the
+# [five-species example](equilibria_part1.py) for how an almost pure
+# water branch can dominate the reported mass.
 
 # %%
 print("=== Effect of RH on Partitioning ===\n")
@@ -182,10 +193,10 @@ assert np.isfinite(result.error) and result.error < 1e-8
 # %% [markdown]
 # ## Choose a case that can answer your research question
 #
-# Under these low-C* inputs, humidity sensitivity is much more apparent in water
-# than in the rounded organic partition coefficients. That outcome should not
-# be generalized to all volatile mixtures. The small optimizer residual is a
-# numerical endpoint check, not validation of the activity model.
+# For these low-volatility species, nearly all the organic material is
+# condensed at 75% RH. The two phase inventories agree with the mass
+# calculated from the partition coefficients. That agreement alone cannot
+# establish how much water the aerosol takes up at higher humidity.
 #
 # To probe humidity-driven changes in organic mass, choose C* values spanning the
 # actual organic loading, preserve consistent concentration units, and track each

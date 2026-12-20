@@ -13,28 +13,26 @@
 # ---
 
 # %% [markdown]
-# # Equilibria Partitioning Example
+# # Separate water uptake from organic partitioning
 #
-# Demonstrates using `LiquidVaporPartitioningStrategy` for computing
-# gas-particle equilibrium concentrations.
-#
-# ## What This Example Shows
-#
-# - Creating a liquid-vapor partitioning strategy
-# - Solving for equilibrium with organic species
-# - Interpreting the equilibrium results
-# - Observing the effect of relative humidity on partitioning
+# Can humidity add substantial particle water while barely changing how much
+# organic material is condensed? This equilibrium example solves three low-volatility
+# organic classes at prescribed water activity and inspects phase inventories.
+# It teaches how to read partition coefficients, associated water, and an optimizer
+# residual without confusing them with a time-dependent growth calculation.
 
 # %%
 import numpy as np
 import particula as par
 
 # %% [markdown]
-# ## 1. Define Organic Species Properties
+# ## Keep concentration units and volatility scales consistent
 #
-# Set up three organic species with different volatilities (C* values).
-# Lower C* means less volatile and more tendency to partition to the
-# particle phase.
+# The dry C* values are 10⁻⁶, 10⁻⁴, and 10⁻² µg m⁻³, in the same concentration
+# units as the total organic inputs 1, 5, and 10 µg m⁻³. They are all small relative
+# to the loading, so near-complete organic condensation is a plausible outcome.
+# This interface takes molar mass in g mol⁻¹, unlike many native process interfaces.
+# The O:C ratios and densities specify illustrative organic descriptors.
 
 # %%
 # Three species with different volatilities (C* values)
@@ -50,9 +48,11 @@ print(f"Total concentration: {concentration_organic} ug/m^3")
 print(f"O:C ratios: {o2c_ratio}")
 
 # %% [markdown]
-# ## 2. Create Partitioning Strategy at 75% RH
+# ## Prescribe water activity, with its equilibrium assumptions
 #
-# Water activity corresponds to relative humidity for aerosol systems.
+# The first solve sets a_w = 0.75. Interpreting that as 75% relative humidity
+# assumes equilibrium with the gas and neglects curvature. No radius, Kelvin
+# correction, finite water reservoir, or equilibration timescale is solved here.
 
 # %%
 strategy = par.equilibria.LiquidVaporPartitioningStrategy(
@@ -63,7 +63,12 @@ print(f"Strategy: {type(strategy).__name__}")
 print(f"Water activity (RH): {strategy.water_activity * 100:.0f}%")
 
 # %% [markdown]
-# ## 3. Solve for Equilibrium
+# ## Solve an endpoint rather than a trajectory
+#
+# The strategy computes phase partitioning at the imposed activity. Its return
+# value contains the modeled endpoint and numerical residual. A small
+# residual alone cannot validate the result. The assertions below also
+# check fraction bounds and organic material accounting.
 
 # %%
 result = strategy.solve(
@@ -74,13 +79,20 @@ result = strategy.solve(
     density=density,
 )
 
-print("Equilibrium solved successfully!")
+print(f"Optimization error: {result.error:.2e}")
 
 # %% [markdown]
-# ## 4. Print Equilibrium Results
+# ## Interpret phase entries before summing them
 #
-# The result contains partition coefficients (fraction in condensed phase),
-# phase concentrations, and water content.
+# Both phases contain water at 75% RH. Add 2.44 µg/m³ in alpha and
+# 0.49 µg/m³ in beta to get about 2.93 µg/m³ of water. The printed species
+# concentrations already include that water. For example, the third
+# alpha entry exceeds the 10 µg/m³ available for that organic because it
+# includes the associated water.
+#
+# To check the organic budget, subtract each phase's water from its total,
+# then add the two differences. Use the unrounded values in the assertion
+# below. Rounding to two decimal places hides the small gas remainder.
 
 # %%
 print("=== Liquid-Vapor Partitioning ===")
@@ -117,18 +129,29 @@ if result.beta_phase is not None:
         "  Water concentration: "
         f"{result.beta_phase.water_concentration:.2f} ug/m^3"
     )
+    print(
+        "  Total concentration: "
+        f"{result.beta_phase.total_concentration:.2f} ug/m^3"
+    )
 
 print(
     f"\nWater content: alpha={result.water_content[0]:.2f}, "
     f"beta={result.water_content[1]:.2f} ug/m^3"
 )
-print(f"Optimization error: {result.error:.2e}")
+print(f"Total water: {sum(result.water_content):.2f} ug/m^3")
 
 # %% [markdown]
-# ## 5. Effect of RH on Partitioning
+# ## Compare humidity sensitivity with the right diagnostic
 #
-# As relative humidity increases, more water is absorbed and partitioning
-# changes.
+# The loop prints only alpha water. At 75% RH, compare its 2.44 µg/m³
+# with the two-phase sum above. To track total water at each humidity,
+# use `sum(res.water_content)` inside the loop.
+#
+# The 90% row deserves a separate check. Alpha water exceeds 10⁸ µg/m³
+# even though the mean organic coefficient rounds to one. The assertions
+# below check only the original 75% solution. See the
+# [five-species example](equilibria_part1.py) for how an almost pure
+# water branch can dominate the reported mass.
 
 # %%
 print("=== Effect of RH on Partitioning ===\n")
@@ -166,3 +189,17 @@ assert np.all(
     (result.partition_coefficients >= 0) & (result.partition_coefficients <= 1)
 )
 assert np.isfinite(result.error) and result.error < 1e-8
+
+# %% [markdown]
+# ## Choose a case that can answer your research question
+#
+# For these low-volatility species, nearly all the organic material is
+# condensed at 75% RH. The two phase inventories agree with the mass
+# calculated from the partition coefficients. That agreement alone cannot
+# establish how much water the aerosol takes up at higher humidity.
+#
+# To probe humidity-driven changes in organic mass, choose C* values spanning the
+# actual organic loading, preserve consistent concentration units, and track each
+# species' gas and condensed fractions plus total water. Check residuals and
+# inventories at every sweep point. Compare with a kinetic growth calculation only
+# after matching activity, volatility, reservoir, and curvature assumptions.

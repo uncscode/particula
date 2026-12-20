@@ -2,14 +2,23 @@
 
 <a id="activity-and-partitioning-examples"></a>
 
-Activity connects mixture composition to equilibrium vapor pressure. A useful
-first question is whether changing a mixing assumption materially changes the
-pressure reduction for the component you care about. The examples below build
-from that comparison to water uptake and condensed organic mass.
+## Which vapor pressure do you need?
 
-Start with [ideal activity](ideal_activity_example.py) to connect composition
-and partial pressure. Use [BAT](bat_activity_example.py) to explore how
-nonideal mixing changes organic activity.
+For a flat liquid at equilibrium, multiply the activity of the component
+of interest by its pure-component vapor pressure at the same temperature.
+Choose the example that returns that component.
+
+| Question | Calculation | What to read |
+| --- | --- | --- |
+| How much does each vapor pressure fall under ideal mixing? | [Ideal activity](ideal_activity_example.py) | Use the water and organic mole fractions, even when the input masses are equal. |
+| How does nonideal mixing affect the organic vapor? | [BAT comparison](bat_activity_example.py) | Compare the returned organic activity with the ideal organic mole fraction. Subtracting that activity from one would give the wrong water activity. |
+| How does a soluble particle take up water? | [κ example](kappa_activity_example.py) | Read water activity at a specified water content. To infer uptake at a given humidity, solve for the water content instead. |
+
+The [model comparison](activity_tutorial.py) runs on the CPU. To follow
+two vapors exchanging with a particle, use the
+[closed box](aiomfac_closed_box.py). Water can enter while the organic
+leaves because each vapor has its own pressure difference. The full
+solver comparison there requires an NVIDIA GPU.
 
 ## From water content to a particle count
 

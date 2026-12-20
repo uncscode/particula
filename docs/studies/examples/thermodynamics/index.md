@@ -2,10 +2,24 @@
 
 <a id="thermodynamics-examples"></a>
 
-What controls the equilibrium pressure above a particle, and how does that
-pressure affect its composition? Start with activity for mixing, add curvature
-for a small particle's surface, then follow partitioning to predict condensed
-mass. These are complementary pieces of a model, with different assumptions.
+## Start with the quantities you know
+
+- **Component masses in one liquid.** Use the
+  [activity examples](activity/index.md) to relate composition to
+  equilibrium pressure over a flat surface. For a small droplet, use
+  [surface properties](particle-properties/particle_surface_tutorial.py)
+  to check how radius changes that pressure.
+- **Total organic mass in gas and particles.** Use
+  [liquid–vapor partitioning](equilibria/equilibria_example.py) to
+  estimate the condensed fraction of each species at a specified water
+  activity. Count water separately when comparing with a dry mass measurement.
+- **Alcohol and salt retained during drying.** Use the
+  [humidity sweep](equilibria/aiomfac_humidity_sweep.py) to see when a
+  second liquid appears. To ask how long drying takes, switch to the
+  [finite water reservoir](equilibria/aiomfac_evaporating_droplet.py)
+  and specify how much water starts in the gas and droplets.
+
+## Compare parcel histories
 
 For a rising cloud parcel, choose what to hold fixed.
 
