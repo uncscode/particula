@@ -120,6 +120,22 @@ for kappa in kappa_test_values:
     print(f"kappa={kappa:.2f}: water activity = {activity[0]:.4f}")
 
 # %% [markdown]
+# ## Why do the two results at κ = 0.61 differ?
+#
+# At equal masses, the less dense generic solute occupies more volume and
+# lowers water activity further. Divide the numerator and denominator of
+# the κ equation by water volume. The dry-to-water volume ratio equals
+# water density divided by dry density because the masses cancel.
+#
+# | Solute | Dry volume / water volume | Water activity at κ = 0.61 |
+# | --- | --- | --- |
+# | Ammonium sulfate | 1000 / 1770 | 1 / (1 + 0.61 × 1000 / 1770) ≈ 0.7437 |
+# | Generic solute | 1000 / 1500 | 1 / (1 + 0.61 × 1000 / 1500) ≈ 0.7109 |
+#
+# The molar mass changes too, but it drops out of this water calculation.
+# To [find the water content at a given humidity](../../../../guide/processes/activity/kappa.md),
+# keep the dry mass fixed and solve the same relation for water volume.
+#
 # ## Use the relation to pose a growth question
 #
 # A more hygroscopic solute lowers water activity at fixed water-to-solute volume

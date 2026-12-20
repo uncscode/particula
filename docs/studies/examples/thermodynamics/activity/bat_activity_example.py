@@ -125,9 +125,16 @@ for org_frac in mass_fractions:
 # %% [markdown]
 # ## Ask whether nonideality changes your conclusion
 #
-# For these descriptors, ideality changes the organic activity in a
-# composition-dependent way. The comparison identifies a model sensitivity,
-# not which prediction is correct for a specific compound.
+# At equal masses, BAT predicts a lower organic activity than ideal mixing
+# here and a higher one in the [activity tutorial](activity_tutorial.py).
+# The difference comes from the assumed oxygen-to-carbon ratio. Both examples
+# use a 200 g/mol organic with density 1200 kg/m³. In each case the organic
+# mole fraction is 0.0826, even though its mass fraction is 0.5.
+#
+# For O:C = 0.5 here, divide 0.0681 by 0.0826 to recover γ ≈ 0.82. The
+# tutorial’s equal-mass calculation uses O:C = 0.4 and gives 0.1340, so γ ≈ 1.62.
+# At a common pure vapor pressure these ratios also tell you how the predicted
+# flat-surface organic pressure compares with the ideal prediction.
 #
 # To extend it, vary O:C while keeping molar mass, functional-group assumptions,
 # and composition fixed, then compare predicted equilibrium partial pressures.

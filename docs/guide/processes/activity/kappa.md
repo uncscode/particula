@@ -42,6 +42,21 @@ the drier composition and water would condense. For the wetter composition,
 the same air would favor evaporation. This comparison holds temperature
 fixed and neglects curvature.
 
+## Find the water content at 90% humidity
+
+If the air stays at 90% relative humidity, both starting compositions
+have the same flat-surface equilibrium water loading. Rearrange the
+[κ relation](../../../theory/thermodynamics/activity-theory.md) to get the
+water volume per unit dry salt volume,
+$V_w/V_s = \kappa a_w/(1-a_w) = 0.61 \times 0.90/0.10 = 5.49$.
+
+Convert that volume ratio to a mass ratio using the densities. For
+0.30 µg/m³ of salt, the water loading is
+$0.30 \times 5.49 \times (1.00/1.77) \approx 0.931$ µg/m³.
+That falls between the two starting values of 0.70 and 1.40 µg/m³.
+Add `0.931e-9` to the loop’s water masses in kg/m³ and check that it
+prints `0.900`.
+
 To repeat the comparison for a different dry mixture, enter each material’s
 κ and density in the same species order as its mass. To configure the model
 by name, use the factory selector `"kappa"`.

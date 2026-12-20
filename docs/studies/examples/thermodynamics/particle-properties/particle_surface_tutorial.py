@@ -177,9 +177,13 @@ plt.show()
 # species surface tensions. Equal mass contributions of 0.1 kg/m³ give unequal
 # volume fractions because the densities differ.
 #
-# This is an imposed homogeneous phase, not a prediction that glycerol and
-# squalane are miscible. Volume averaging sets one surface tension for that
-# phase. Each species still has its own molar mass and density. Calculate both
+# Glycerol occupies only 39.1% of the liquid volume. Divide each mass by
+# its density and normalize the two volumes to check the weights. They give
+# a surface tension of 41.7 mN/m, below the mass-weighted mean of 45.5 mN/m.
+# We assume a homogeneous phase here. The calculation cannot tell us whether
+# glycerol and squalane are miscible.
+#
+# Each species still has its own molar mass and density. Calculate both
 # species lanes, then select glycerol's lane for comparison with pure glycerol.
 # That comparison isolates the chosen surface-tension mixing rule. The pure
 # squalane curve also changes the condensing species and is labeled separately.
@@ -280,10 +284,16 @@ plt.show()
 # %% [markdown]
 # ## What the comparison tells us
 #
-# For these inputs, adding the lower-surface-tension component reduces the
-# Kelvin factor for **glycerol** relative to pure glycerol. Pure squalane has the
-# larger factor despite its lower surface tension, because its molar volume is
-# larger. Thus surface tension alone cannot rank curvature effects across species.
+# At a droplet radius of 20 nm (40 nm diameter), curvature raises glycerol’s
+# equilibrium pressure by about 20% in pure glycerol and 13% in the mixture.
+# To resolve the curves near the bottom of the logarithmic plot, convert the
+# printed Kelvin radii from metres to nanometres. At 20 nm the factors are
+# $\exp(3.689/20) \approx 1.203$ and $\exp(2.441/20) \approx 1.130$.
+# Each increase is relative to the flat surface of its own liquid. Comparing
+# absolute pressures would also require glycerol’s activity in the mixture.
+#
+# Pure squalane has the largest factor despite its lower surface tension
+# because its molar volume is larger.
 # The equation checks verify parameter conversion and the imposed averaging rule;
 # they do not establish that the mixture is physically homogeneous.
 #

@@ -82,6 +82,13 @@ print(f"Pure vapor pressures: {pure_pressure} Pa")
 print(f"Partial pressures: {partial_pressure} Pa")
 
 # %% [markdown]
+# The organic starts with a much lower pure vapor pressure than water.
+# Mixing reduces it further to 8.26% of that small reference. Read the second
+# output as 0.0826 × 0.001 Pa, or about 0.0000826 Pa. Water retains 91.74%
+# of its own reference, about 2,907 Pa. Dividing each output by its own pure
+# pressure recovers the activity even though the pressures differ by orders
+# of magnitude.
+#
 # ## Verify the chosen model independently
 #
 # The direct mole-fraction calculation checks the activity strategy, and a second
