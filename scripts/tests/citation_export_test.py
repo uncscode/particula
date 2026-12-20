@@ -4,8 +4,11 @@
 # ruff: noqa: S603, S607
 
 import json
+import os
 import shutil
+import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -128,6 +131,34 @@ def test_case_colliding_bibtex_keys(report, tmp_path):
     with pytest.raises(ValueError, match="Ambiguous"):
         export(data, out, "bibtex")
     assert out.read_text() == "original"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX publication permissions")
+@pytest.mark.parametrize("mask", [0o022, 0o077])
+def test_export_uses_publication_permissions(tmp_path, mask):
+    """Compare published output to an ordinary file under the same policy."""
+    fixture = ROOT / "particula/citations/tests/fixtures/report-v1.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import os, sys\n"
+            "from pathlib import Path\n"
+            "from particula.citations._runs import load\n"
+            "os.umask(int(sys.argv[1]))\n"
+            "dest = Path(sys.argv[2])\n"
+            "(dest / 'ordinary').touch()\n"
+            "load(Path(sys.argv[3])).export(dest / 'report', format='text')",
+            str(mask),
+            str(tmp_path),
+            str(fixture),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    ordinary = stat.S_IMODE((tmp_path / "ordinary").stat().st_mode)
+    assert stat.S_IMODE((tmp_path / "report").stat().st_mode) == ordinary
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["ordinary", "report"]
 
 
 @pytest.mark.parametrize("fmt", ["bibtex", "csl-json", "text", "markdown"])

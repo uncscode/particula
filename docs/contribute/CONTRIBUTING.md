@@ -288,7 +288,8 @@ from the checkout with Pandoc installed. The importer accepts UTF-8
 unique case-insensitive field names, nested braced literals and decimal
 integers. Paired backslashes leave the following grouping brace structural.
 An odd backslash count before a brace denotes an unsupported literal brace.
-Percent comments may occur between entries. Expand macros,
+Percent comments may occur between entries. In TeX text, a bare `%` starts
+a comment. Escape a literal percent as `\%` before Pandoc conversion. Expand macros,
 including bare month names such as `jan`, replace quoted strings with braced literals and resolve concatenations
 before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
