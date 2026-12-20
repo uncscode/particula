@@ -1341,13 +1341,22 @@ def test_native_collision_efficiency_scalar(mode, scalar):
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_self_restoring_slip_dispatch_discards_quotient(mode, monkeypatch):
+@pytest.mark.parametrize(
+    "installation", ["particle_validation", "gas_viscosity"]
+)
+def test_self_restoring_slip_dispatch_discards_quotient(
+    mode, installation, monkeypatch
+):
     """Restoring a module binding during the call cannot change its provenance."""
-    from particula import particles
+    from particula import gas, particles
 
     particle = discrete_state.__wrapped__().particles
     strategy = dynamics.BrownianCoagulationStrategy("discrete")
-    validate = particle.validate_representation
+    host, method = {
+        "particle_validation": (particle, "validate_representation"),
+        "gas_viscosity": (gas, "get_dynamic_viscosity"),
+    }[installation]
+    original = getattr(host, method)
     native = particles.get_cunningham_slip_correction
 
     def evaluate():
@@ -1358,12 +1367,12 @@ def test_self_restoring_slip_dispatch_discards_quotient(mode, monkeypatch):
             patch.setattr(particles, "get_cunningham_slip_correction", native)
             return np.ones_like(knudsen_number)
 
-        def install():
+        def install(*args, **kwargs):
             patch.setattr(particles, "get_cunningham_slip_correction", discard)
-            return validate()
+            return original(*args, **kwargs)
 
         with monkeypatch.context() as patch:
-            patch.setattr(particle, "validate_representation", install)
+            patch.setattr(host, method, install)
             value = strategy.kernel(
                 particle, 300.0, 101325.0, algorithm_mode=mode
             )
