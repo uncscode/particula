@@ -3,8 +3,10 @@
 import errno
 import hashlib
 import os
+import socket
 import sys
-from contextlib import ExitStack, contextmanager
+import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 from shutil import copy2
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -28,87 +30,51 @@ def reserve_outputs(output, companion):
 
 @contextmanager
 def _reserve(destination: Path):
-    # Claim the directory entry replaced by rename. The leaf can itself be a
-    # symlink which ceases to exist as soon as the first writer replaces it.
-    root = destination.parent / ".particula-citation-locks"
-    # Let the filesystem determine whether two leaf names are equivalent.
-    # Keeping the leaf separate also supports maximum-length output names.
-    try:
-        with ExitStack() as stack:
-            while True:
-                root.mkdir(mode=0o700, exist_ok=True)
-                if root.is_symlink():
-                    raise ValueError("Citation lock directory is a symlink")
-                try:
-                    stack.enter_context(_lock(root / destination.name))
-                except FileNotFoundError:
-                    # Another owner removed the empty directory during entry.
-                    continue
-                break
+    # Replacement acts on a directory entry, including when the leaf is a
+    # symlink. Use the physical parent and a conservative spelling of the
+    # leaf so aliased parents and case-insensitive volumes share a claim.
+    parent = destination.parent.stat()
+    leaf = unicodedata.normalize("NFD", destination.name.casefold())
+    key = hashlib.sha256(
+        os.fsencode(f"{parent.st_dev}:{parent.st_ino}:{leaf}")
+    ).hexdigest()
+    if sys.platform == "linux":
+        # Linux abstract socket names have no filesystem entry. The kernel
+        # releases the claim when the last socket closes, even on process exit.
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as claim:
+            try:
+                claim.bind(b"\0particula-citations-" + key.encode("ascii"))
+            except OSError as exc:
+                if exc.errno != errno.EADDRINUSE:
+                    raise
+                raise BlockingIOError(
+                    f"Citation output is busy: {destination}"
+                ) from exc
             yield
-    finally:
-        try:
-            if not root.is_symlink():
-                root.rmdir()
-        except OSError as error:
-            if error.errno not in {errno.ENOENT, errno.ENOTEMPTY, errno.EEXIST}:
-                raise
-
-
-@contextmanager
-def _lock(guard: Path):
-    if sys.platform == "win32":
-        # Windows releases the name on final handle close, including on exit
-        # after process termination. Exclusive creation leaves collisions alone.
-        try:
-            fd = os.open(
-                guard,
-                os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_TEMPORARY,
-                0o600,
-            )
-        except FileExistsError as exc:
-            raise BlockingIOError(
-                f"Citation output is busy: {guard.name}"
-            ) from exc
-        try:
-            yield
-        finally:
-            os.close(fd)
         return
 
-    import fcntl
+    # A stable guard file in a per-user directory can be locked on other
+    # platforms. Never unlink it: an opener may already hold its inode.
+    cache = Path.home() / ".cache" / "particula" / "citation-locks"
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (cache / key).open("a+b") as guard:
+        guard.seek(0)
+        try:
+            if sys.platform == "win32":
+                import msvcrt
 
-    # flock is released by the kernel if a publisher dies. The next writer
-    # can reclaim the empty directory it left. Different names use different
-    # locks, even when all sweep cases share one output directory.
-    while True:
-        guard.mkdir(mode=0o700, exist_ok=True)
-        try:
-            fd = os.open(guard, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        except FileNotFoundError:
-            continue
-        try:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as exc:
-                raise BlockingIOError(
-                    f"Citation output is busy: {guard.name}"
-                ) from exc
-            # A previous holder may have unlinked this inode between open
-            # and flock. Only the lock at the *current* name grants ownership.
-            try:
-                current = guard.lstat()
-            except FileNotFoundError:
-                continue
-            if not os.path.samestat(os.fstat(fd), current):
-                continue
-            try:
-                yield
-            finally:
-                guard.rmdir()
-            return
-        finally:
-            os.close(fd)
+                msvcrt.locking(guard.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(guard.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                raise
+            raise BlockingIOError(
+                f"Citation output is busy: {destination}"
+            ) from exc
+        yield
 
 
 class RecipeEvidence:

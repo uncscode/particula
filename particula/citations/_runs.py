@@ -743,26 +743,12 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
     with artifact.open("rb") as stream:
         metadata = load_analysis(stream).metadata
         source = metadata["source_identity"]
-        # Recognize earlier companions for actual v1 recipes as well. Generic
-        # analysis writers may use opaque labels unrelated to configuration.
-        config = metadata["configuration"]
+        # Before the producer marker, a native recipe recorded its backend
+        # in both files and identified the bound aerosol. External writers
+        # can use the same configuration with their own recipe encoding.
         if data.get("artifact_kind") == "simulation-recipe-v1" or (
-            config.get("kind") == "simulation"
-            and config.get("schema_version") == "1"
-            and config.get("initial_state") == "aerosol"
-            and config.get("execution_mode") == "cpu_native"
-            and config.keys()
-            == {
-                "kind",
-                "schema_version",
-                "initial_state",
-                "execution_mode",
-                "processes",
-                "integration",
-                "observations",
-                "inputs",
-                "forcing",
-            }
+            data["backend"] == "native CPU"
+            and metadata["numerical_settings"].get("backend") == "cpu_native"
             and "aerosol_sha256" in source
             and _sha256(data["recipe"])
         ):
