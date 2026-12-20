@@ -455,3 +455,42 @@ def test_reference_model_dimensionless_override_is_opaque(monkeypatch):
     assert not calls
     simulation.step(0.1)
     assert calls
+
+
+def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
+    """A shared descriptor can select a different step for the charged owner."""
+    state, _, dt = scenario("coagulation")
+    strategy = dynamics.ChargedCoagulationStrategy(
+        "particle_resolved",
+        dynamics.HardSphereKernelStrategy(),
+        use_direct_kernel=True,
+    )
+    simulation = CPUSimulation(
+        state, dynamics.Coagulation(strategy), time_step=dt
+    )
+    base = dynamics.CoagulationStrategyABC
+    native_step = base.step
+    bindings = []
+    steps = []
+
+    def substitute(*, particle, **kwargs):
+        steps.append(True)
+        return particle
+
+    class OwnerStep:
+        def __get__(self, instance, owner):
+            bindings.append(owner)
+            return native_step if owner is base else substitute
+
+    monkeypatch.setattr(base, "step", OwnerStep())
+    monkeypatch.setattr(_native_step, "_direct_kernel", forbidden)
+    rows = simulation.cite().data()["components"]
+    assert not bindings
+    assert all(row["component"] != "direct pair evaluator" for row in rows)
+    assert any(
+        row.get("gap") == "opaque"
+        and row["component"] == type(strategy).__name__
+        for row in rows
+    )
+    simulation.step(dt)
+    assert simulation.time == dt and steps == [True]

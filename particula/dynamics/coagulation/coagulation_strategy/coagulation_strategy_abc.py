@@ -755,3 +755,7 @@ class CoagulationStrategyABC(ABC):
             dynamic_viscosity=dynamic_viscosity,
             slip_correction=slip_correction,
         )  # type: ignore
+
+
+# Keep the original ordinary function available for passive dispatch checks.
+_NATIVE_STEP = CoagulationStrategyABC.step
