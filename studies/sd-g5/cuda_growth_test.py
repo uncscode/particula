@@ -118,6 +118,11 @@ def test_wet_endpoints(device):
     film = np.vstack((FILM, FILM * [0.3, 1.4, 0.8, 1.1]))
     gas = np.vstack((GAS, [2e-6, 0]))
     baseline = grow(cores, film, gas, 0.24, device=device)
+    # The clock-only refinement has the same growth inputs. A fresh call
+    # must reproduce the baseline without retaining any previous transfers.
+    replay = grow(cores, film, gas, 0.24, device=device)
+    assert_array_equal(replay.state, baseline.state)
+    assert_array_equal(replay.accepted, baseline.accepted)
     tighter = grow(cores, film, gas, 0.24, rtol=1e-9, device=device)
     first = grow(cores, film, gas, 0.12, device=device).state
     split = grow(cores, first[:, :4], first[:, 4:6], 0.12, device=device).state
@@ -224,3 +229,18 @@ def test_faults():
     output[0, 6] = np.nan
     with pytest.raises(ArithmeticError, match="Invalid result"):
         _checked(output, counts, FILM, GAS, 1, 1)
+
+
+def test_gross_budget():
+    """Bracket the relative allowance even with correctly signed phases."""
+    loss = V * GAS[0, 1]
+    end = np.r_[FILM[0] + loss / 4, GAS[0, 0], 0, loss, 0, 0, 0][None]
+    counts = np.array([[1, 1, 1]])
+    for column in (0, 5):
+        scale = 1 if column == 0 else V
+        bad = end.copy()
+        bad[0, column] += 0.5e-9 * loss / scale
+        _checked(bad, counts, FILM, GAS, 1, 1)
+        bad[0, column] += 1.5e-9 * loss / scale
+        with pytest.raises(ArithmeticError, match="budget"):
+            _checked(bad, counts, FILM, GAS, 1, 1)
