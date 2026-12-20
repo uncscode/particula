@@ -1,0 +1,359 @@
+"""Check the offline rate inventory and reaction 54 against EAM's VMR law."""
+
+import json
+from dataclasses import astuple, replace
+from decimal import Decimal, localcontext
+from math import exp
+
+import numpy as np
+import pytest
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    bind_closed_box,
+)
+from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
+from particula.dynamics.chemistry.catalog.store import _fingerprint
+from particula.dynamics.chemistry.mechanism import ReactionMechanism
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+from scripts import audit_chemistry_catalog as audit
+from scripts.catalog_rate_families import inventory
+
+
+@pytest.fixture(scope="module")
+def release(tmp_path_factory):
+    """Install the actual catalog and use its selection and lock checks."""
+    work = tmp_path_factory.mktemp("catalog")
+    catalog = ChemistryCatalog(work / "db")
+    return catalog, audit._install(catalog, work / "assets")
+
+
+@pytest.fixture
+def case(release, tmp_path):
+    """Use a gas layout different from both source and bound species order."""
+    catalog, sources = release
+    path = tmp_path / "selection.json"
+    catalog.export([sources["e3sm"]["id"] + "/HO2NO2f"], path, target="lock")
+    data = dict(
+        format="particula.closed-gas-inputs/1",
+        falloff="e3sm_ho2no2",
+        provenance="synthetic source comparison",
+        units="molecule/cm^3",
+        temperature_K=300,
+        pressure_Pa=1e5,
+        duration_s=100,
+        columns=[
+            dict(
+                name=name,
+                initial=dose,
+                molar_mass_kg_per_mol=mass,
+                saturation_ratio=0,
+            )
+            for name, dose, mass in [
+                ("NO2", 1e9, 0.046005),
+                ("HO2", 1e9, 0.033006),
+                ("HO2NO2", 0, 0.079011),
+            ]
+        ],
+    )
+    return dict(lock_path=path, inputs=data)
+
+
+def _reference(temp, pressure):
+    """Reproduce the two adjrxt multipliers in mixing-ratio coordinates.
+
+    E3SM v3.0.0 mo_setinv:109, mo_setrxt:146-148, mo_jpl:32-36,
+    mo_adjrxt:50,97, mo_rxt_rates_conv:64. Use cgs, Decimal, unequal
+    reactants and a nonzero product for instantaneous rate and Jacobian.
+    """
+    with localcontext() as ctx:
+        ctx.prec = 50
+        t = Decimal(temp)
+        m = 10 * Decimal(pressure) / (Decimal("1.38065e-16") * t)
+        low = Decimal("1.90e-31") * (300 / t) ** Decimal("3.4")
+        high = Decimal("4e-12") * (300 / t) ** Decimal("0.3")
+        x = low * m / high
+        f = Decimal("0.6") ** (1 / (1 + x.log10() ** 2))
+        k = low / (1 + x) * f
+        vmr = k * m * m
+        scale = Decimal("6.02214076e17")
+        flux = vmr * (Decimal("2e9") / m) * (Decimal("3e8") / m) * m / scale
+        return np.array([m, low, high, x, f, k * m, k * m * scale, flux], float)
+
+
+def _trajectory(box, k):
+    process = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+    state = box.aerosol(0.25)
+    process.initialize_budget(state)
+    sim = CPUSimulation(state, process, time_step=100)
+    initial = 1e9 / 6.02214076e17
+    errors = []
+    for t in (10, 50, 100):
+        sim.step(t)
+        gas = sim.snapshot().gas
+        molar = gas.concentration[0] / gas.molar_mass
+        dose = 1e9 * k * t
+        expected = initial * np.array([1, 1, dose]) / (1 + dose)
+        np.testing.assert_allclose(molar, expected, rtol=3e-8, atol=1e-24)
+        np.testing.assert_allclose(
+            molar[:2] + molar[2], initial, rtol=2e-13, atol=0
+        )
+        errors.append((molar - expected).tolist())
+    return errors
+
+
+@pytest.mark.parametrize("temp", [220, 270, 300, 320])
+@pytest.mark.parametrize("regime", ["low", "transition", "high", "guide"])
+def test_falloff(case, temp, regime):
+    """Test each term, progress and every evolving species independently."""
+    transition = 1.38065e-17 * temp * 4e-12 / 1.9e-31 * (temp / 300) ** 3.1
+    pressure = dict(low=100, transition=transition, high=1e7, guide=1e5)[regime]
+    case["inputs"].update(temperature_K=temp, pressure_Pa=pressure)
+    box = bind_closed_box(**case)
+    rate = ho2no2_rate(temperature_k=temp, pressure_pa=pressure)
+    ref = _reference(temp, pressure)
+    kin = box.bound.kinetics(
+        box.environment.temperature[0], pressure=box.environment.pressure[0]
+    )
+    assert box.bound.indices == (1, 2, 0)
+    assert box.bound.orders == ((1, 0, 1),)
+    state = np.array([3e8, 5e7, 2e9]) / 6.02214076e17
+    actual = np.array(
+        [*astuple(rate), *kin.coefficients, *kin.extent_rates(state)]
+    )
+    np.testing.assert_allclose(actual, ref, rtol=3e-14, atol=0)
+    net = np.array([-1, 1, -1])
+    np.testing.assert_allclose(
+        kin.rate(0, state), net * ref[-1], rtol=3e-14, atol=0
+    )
+    for ho2 in (3e8, 0):
+        state[0] = ho2 / 6.02214076e17
+        jac = np.outer(net, [2e9, 0, ho2]) * ref[5]
+        np.testing.assert_allclose(
+            kin.jacobian(0, state), jac, rtol=3e-14, atol=0
+        )
+    print(
+        json.dumps(
+            dict(
+                T=temp,
+                P=pressure,
+                ref=ref.tolist(),
+                relative=(actual / ref - 1).tolist(),
+                residuals=_trajectory(box, ref[5]),
+            )
+        )
+    )
+
+
+def test_signed_activation(release):
+    """Generated EAM reaction 46 has +270/T, hence negative Ea."""
+    catalog, sources = release
+    (row,) = catalog.selection([sources["e3sm"]["id"] + "/lno_ho2"])[
+        "reactions"
+    ]
+    rate = row["mechanism"]["reactions"][0]["rate"]
+    assert rate["Ea_J_per_mol"] < 0
+    for t in (220, 300, 320):
+        k = rate["A"] * exp(-rate["Ea_J_per_mol"] / (8.31446261815324 * t))
+        assert k == pytest.approx(
+            3.3e-12 * exp(270 / t) * 6.02214076e17, rel=3e-14, abs=0
+        )
+
+
+def test_requirements_and_replay(case, release):
+    """Only the dedicated binding can resolve the material and collider."""
+    catalog, _ = release
+    report = catalog.requirements(lock_path=case["lock_path"])
+    assert report["network_issue"]
+    required = {i["quantity"]: i for i in report["inputs"]}
+    assert required["pressure"]["status"] == "required"
+    assert required["effective coefficient"]["units"] == "m^3/mol/s"
+    assert {
+        i["species"]
+        for i in report["inputs"]
+        if i["quantity"] == "initial concentration"
+    } == {"NO2", "HO2", "HO2NO2"}
+    box = bind_closed_box(**case)
+    case["inputs"] = box.to_dict()
+    assert bind_closed_box(**case).bound == box.bound
+    case["inputs"]["inputs"]["pressure_Pa"] = 99999
+    with pytest.raises(BoxInputError, match="replay"):
+        bind_closed_box(**case)
+    with pytest.raises(ValueError, match="lock"):
+        box.bound.mechanism.bind(box.gas)
+    with pytest.raises(ValueError, match="locked"):
+        GasChemistry(replace(box.bound, orders=((1, 1, 1),)))
+    with pytest.raises(ValueError, match="freely"):
+        GasChemistry(box.bound, prescribed=["HO2"])
+    with pytest.raises(ValueError, match="pressure"):
+        box.bound.kinetics(300)
+    declaration = box.bound.mechanism.to_dict()
+    declaration["reactions"][0]["products"] = {"gas:HO2NO2": 2}
+    with pytest.raises(ValueError, match="isolated"):
+        ReactionMechanism.from_dict(declaration)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("temperature_K", 219),
+        ("temperature_K", 321),
+        ("pressure_Pa", 99),
+        ("pressure_Pa", 1e7 + 1),
+        ("pressure_Pa", float("nan")),
+        ("pressure_Pa", True),
+        ("falloff", "TROE"),
+        ("efficiencies", {}),
+        ("photolysis", {}),
+        ("units", "ppm/min"),
+    ],
+)
+def test_inputs(case, field, value):
+    """Reject unsupported units, conditions and foreign inputs."""
+    case["inputs"][field] = value
+    with pytest.raises(BoxInputError):
+        bind_closed_box(**case)
+
+
+def test_opt_in(case):
+    """Require explicit selection and reject an extra collider column."""
+    data = case["inputs"]
+    del data["falloff"]
+    with pytest.raises(BoxInputError, match="falloff"):
+        bind_closed_box(**case)
+    data["falloff"] = "e3sm_ho2no2"
+    data["columns"].append(dict(data["columns"][0], name="M"))
+    with pytest.raises(BoxInputError, match="only"):
+        bind_closed_box(**case)
+
+
+@pytest.mark.parametrize(
+    "key,label",
+    [
+        ("waccm", "tag_NO2_HO2"),
+        ("waccm", "usr_NO2_aer"),
+        ("e3sm", "uci7"),
+        ("camx", "17"),
+    ],
+)
+def test_other_sources(case, release, key, label):
+    """Keep other source families and the reverse channel blocked."""
+    catalog, sources = release
+    catalog.export(
+        [sources[key]["id"] + "/" + label], case["lock_path"], target="lock"
+    )
+    with pytest.raises(BoxInputError, match="isolated"):
+        bind_closed_box(**case)
+    del case["inputs"]["falloff"]
+    with pytest.raises(BoxInputError, match="selection"):
+        bind_closed_box(**case)
+
+
+def test_rehashed_expression(case):
+    """An internally consistent lock need not be the pinned source."""
+    path = case["lock_path"]
+    lock = json.loads(path.read_text())
+    del lock["sha256"]
+    lock["reactions"][0]["expression"] += ",unknown()"
+    lock["sha256"] = _fingerprint(lock)
+    path.write_text(json.dumps(lock))
+    with pytest.raises(BoxInputError, match="isolated"):
+        bind_closed_box(**case)
+
+
+def test_changed_pressure(case):
+    """Read current pressure on every step and reject before publication."""
+    box = bind_closed_box(**case)
+    proc = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+    state = box.aerosol(1)
+    proc.initialize_budget(state)
+    initial = state.gas.concentration.copy()
+    state.environment.pressure[:] = 99
+    with pytest.raises(BoxInputError, match="pressure"):
+        proc.execute(state, time_step=10)
+    np.testing.assert_array_equal(state.gas.concentration, initial)
+    state.environment.pressure[:] = 1e7
+    proc.execute(state, time_step=10)
+    k = _reference(300, 1e7)[5]
+    assert state.gas.concentration[0, 0] / initial[0, 0] == pytest.approx(
+        1 / (1 + 1e10 * k), rel=3e-8, abs=0
+    )
+
+
+def test_inventory(tmp_path):
+    """Cover all configurations, including alternatives and denied rows."""
+    output = tmp_path / "matrix"
+    inventory(output)
+    data = json.loads((output / "matrix.json").read_bytes())
+    snapshots = data["snapshots"]
+    assert len(snapshots) == 10
+    expected = {snap["snapshot"]["id"]: snap for snap in snapshots.values()}
+    seen = set()
+    with (output / "rates.jsonl").open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            assert row["id"] not in seen
+            seen.add(row["id"])
+            snapshot = expected[row["snapshot"]]
+            assert snapshot["owner"]
+            assert row["inputs"] and all(
+                "units" in snapshot["inputs"][index] for index in row["inputs"]
+            )
+            if row["id"].endswith("/usr_NO2_aer"):
+                assert {"routine", "heterogeneous"} <= set(row["tags"])
+                assert row["source_atom_delta"] == {"H": 1, "O": 0.5}
+                assert row["export_issue"]
+            if row["id"].endswith(("/HO2NO2f", "/tag_NO2_HO2")):
+                assert {"third_body", "falloff", "paired_fixed_M"} <= set(
+                    row["tags"]
+                )
+                assert row["export_issue"]
+    assert len(seen) == 19655
+    assert snapshots["e3sm"]["counts"]["paired_fixed_M"] == 10
+    assert snapshots["waccm"]["counts"]["paired_fixed_M"] == 32
+    assert snapshots["mcm-full"]["counts"]["named"] > 6000
+    assert snapshots["camx"]["counts"]["orders"] == 13
+    assert snapshots["pmcamx"]["counts"]["orders"] == 11
+
+
+def test_forged_preconversion(case, release, tmp_path):
+    """A rehashed lock cannot package the special law as generic chemistry."""
+    catalog, _ = release
+    path = case["lock_path"]
+    mechanism = bind_closed_box(**case).bound.mechanism.to_dict()
+    lock = json.loads(path.read_text())
+    del lock["sha256"]
+    (row,) = lock["reactions"]
+    mechanism["reactions"][0]["id"] = row["source_id"]
+    row.update(mechanism=mechanism, native_issue="")
+    lock["sha256"] = _fingerprint(lock)
+    path.write_text(json.dumps(lock))
+    with pytest.raises(ValueError, match="catalog gas reaction"):
+        catalog.requirements(lock_path=path)
+    with pytest.raises(ValueError, match="original isolated"):
+        catalog.export([], tmp_path / "native.json", lock_path=path)
+
+
+def test_dry_basis(case):
+    """Subtract water only for initial mixing ratios, never from the bath."""
+    data = case["inputs"]
+    data.update(units="ppb", air_basis="dry", water_pressure_Pa=2000)
+    for column in data["columns"][:2]:
+        column["initial"] = 2.0
+    box = bind_closed_box(**case)
+    initial = 2e-9 * 98000 / (8.31446261815324 * 300)
+    np.testing.assert_allclose(
+        box.to_dict()["initial_mol_m3"],
+        [initial, initial, 0],
+        rtol=3e-14,
+        atol=0,
+    )
+    proc = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+    state = box.aerosol(1)
+    proc.initialize_budget(state)
+    proc.execute(state, time_step=1)
+    expected = initial / (1 + initial * _reference(300, 100000)[6])
+    assert state.gas.concentration[0, 0] / 0.046005 == pytest.approx(
+        expected, rel=3e-8, abs=0
+    )

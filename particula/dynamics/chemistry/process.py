@@ -228,7 +228,9 @@ class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 
     Temperature is prescribed and constant within each process interval.
-    Supplied photolysis, prescribed gases and optional closed budgets use
+    E3SM falloff uses total pressure (Pa) at each interval and requires
+    freely evolving gases. Falloff, supplied photolysis and prescribed gases
+    enable the closed budget fields automatically. All budget modes use
     scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
     Call initialize_budget once on the native aerosol for those modes. Its
     fields carry accepted extents and roundoff across calls and checkpoints.
@@ -258,8 +260,8 @@ class GasChemistry(BoxProcess):
             forcing: Absolute concentrations as a particula.gas-targets/1
                 mapping or JSON path. Targets use elapsed simulation seconds.
                 Optional origin_utc labels time zero and must match on resume.
-            track_budget: Track closed chemistry too. Prescribed gases and
-                supplied photolysis always enable accounting. Requires complete
+            track_budget: Track closed chemistry too. Prescribed gases,
+                falloff and supplied photolysis require complete
                 elemental compositions.
         """
         if not isinstance(bound, BoundMechanism) or not isinstance(
@@ -284,6 +286,15 @@ class GasChemistry(BoxProcess):
             if maintained:
                 raise ValueError("photolysis requires freely evolving gases")
             track_budget = True
+        if bound.requires_falloff:
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                _check_falloff_binding,
+            )
+
+            _check_falloff_binding(bound)
+            if maintained:
+                raise ValueError("falloff requires freely evolving gases")
+            track_budget = True
         if track_budget or maintained:
             from particula.dynamics.chemistry.gas_budget import _GasBudget
 
@@ -299,6 +310,7 @@ class GasChemistry(BoxProcess):
             name=name,
             extension_id="particula.gas_chemistry",
             reads=("gas.concentration", "environment.temperature")
+            + (("environment.pressure",) if bound.requires_falloff else ())
             + (("particles.volume", *fields) if fields else ()),
             writes=("gas.concentration", *fields),
             parameters=self.configuration(),
@@ -312,11 +324,17 @@ class GasChemistry(BoxProcess):
     @bound.setter
     def bound(self, value):
         if hasattr(self, "_bound") and (
+            self._bound.requires_falloff or value.requires_falloff
+        ):
+            raise ValueError("rebuild the process to change falloff binding")
+        if hasattr(self, "_bound") and (
             self._bound.requires_photolysis or value.requires_photolysis
         ):
             raise ValueError("rebuild the process to change photolysis binding")
         if value.catalog_record and not value.requires_photolysis:
             record = json.loads(value.catalog_record)
+            if "falloff" in record["inputs"] and not value.requires_falloff:
+                raise ValueError("falloff inputs require the E3SM mechanism")
             if "photolysis" in record["inputs"]:
                 raise ValueError("supplied J requires the photolysis mechanism")
         self._bound = value
@@ -407,6 +425,19 @@ class GasChemistry(BoxProcess):
         if self._budget is None:
             state = state[:, self.bound.indices]
         temp = aerosol.environment.temperature
+        if self.bound.requires_falloff:
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                IncompatibleBoxInputError,
+            )
+            from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
+
+            for t, p in zip(temp, aerosol.environment.pressure, strict=True):
+                try:
+                    ho2no2_rate(temperature_k=float(t), pressure_pa=float(p))
+                except ValueError as exc:
+                    raise IncompatibleBoxInputError(
+                        "falloff", str(exc)
+                    ) from exc
         if not np.all(np.isfinite(state) & (state >= 0)):
             raise ValueError(
                 "chemistry needs finite nonnegative concentrations"

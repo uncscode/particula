@@ -231,7 +231,7 @@ neither solver behavior nor the units of the divisor.
 | WACCM `CH2O_OH` | Binds CH₂O, OH, CO, H₂O and H. No exposure was specified. Supply initial inventories and decide whether OH evolves or is replenished externally. |
 | CAMx 1 and 12 | Both reject. Row 1 needs a channel photolysis frequency in s⁻¹. Row 12 has kinetics but loses two listed O atoms per event. The titration option cannot close that budget. |
 | MCM α-pinene 101 | The rate references J. BIACETOH supplies three O atoms and the products contain seven. Even a known frequency leaves four O atoms to account for per event. |
-| E3SM `HO2NO2f` | Recover the source falloff law, collider M concentration and HO₂NO₂ identity. A coefficient tuple alone does not specify the host calculation. |
+| E3SM `HO2NO2f` | Generic export rejects. See the separate [isolated binding](#e3sm-forward-association) for the resolved collider and product. |
 | MCM full 1000 | The [RO₂ pool](https://mcm.york.ac.uk/MCM/reaction_category?category=The+permutation+reactions+of+RO2&reactionid=507) needs member concentrations. The listed C66O2 → C66O also loses one O atom per event. |
 | PMCAMx 157 | Obtain matching numbered stoichiometry and resolve the zero prefactor with the host. No species can be assigned from this row alone. |
 | Both PMCAMx `SOAP1` records | Supply PAR and OH, NOₓ interpolation and density scaling. Raw low/high CAS3 yields are 0.0046/0.0023 ppm/ppm. Predicting particle mass also requires partitioning. |
@@ -266,6 +266,121 @@ For material budgets and reservoirs, convert signed molecular tendencies
 from verified host units to mol/m³/s using the appropriate density and
 dry or moist air basis when needed. Preserve explicit lumped pool bases.
 Native gas columns store mass concentrations in kg/m³.
+
+### Source rate families
+
+From the checkout, run
+`python -m scripts.catalog_rate_families --output .artifacts/rates`
+in a new destination. This offline screen checks release 1.0.0 against
+the audit manifest. It reads each snapshot separately, preserving competing
+mechanisms. In `rates.jsonl`, find the full ID, equation, expression,
+line, revision, order evidence and review action. Match `snapshot` to
+`snapshot.id` under `matrix.json` → `snapshots`. The row's `inputs` are
+zero-based indices into that snapshot's input list with quantities, units,
+basis and status. The snapshot includes the source URLs, hashes and owning
+component. Null units require investigation. The separate `isolated`
+report describes the only falloff binding checked here.
+
+These overlapping counts are leads. For example, `third_body` marks
+explicit M, CMC orders, evidence of an air-density operator or a traced
+sulfur routine. A named constant can hide further density terms.
+`falloff` includes candidate coefficient pairs and references.
+`compound` includes unresolved expressions outside identified photolysis,
+including pool and bin expressions. A zero means no match in this screen.
+No expression text is evaluated.
+
+| Snapshot | Falloff | Third body | Compound | Named | Heterogeneous | Routine |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E3SM v3.0.0 | 8 | 13 | 7 | 0 | 0 | 2 |
+| WACCM TSMLT1 405a3f2 | 24 | 34 | 23 | 0 | 30 | 53 |
+| MCM 3.3.1 α-pinene | 48 | 3 | 201 | 368 | 0 | 0 |
+| MCM 3.3.1 complete | 582 | 3 | 3461 | 6455 | 0 | 0 |
+| WRF-Chem v4.6.1 | 17 | 33 | 36 | 0 | 0 | 31 |
+| CMAQ 5.5 CRACMM2 | 11 | 22 | 36 | 0 | 11 | 0 |
+| CAMx 7.20 CB6r5 | 19 | 29 | 57 | 0 | 0 | 0 |
+| PMCAMx-SR 1.0 CB05 | 13 | 19 | 17 | 0 | 0 | 0 |
+| SOAP SR-1.0 | 0 | 0 | 71 | 48 | 0 | 0 |
+| SOAP SR-1.0a | 0 | 0 | 71 | 48 | 0 | 0 |
+
+The two MOZART mechanisms list 30 five-field tuples and 55 empty host
+rates. They have 42 paired fixed M listings (10 E3SM, 32 WACCM).
+The additional falloff lead in each is `usr_SO2_OH`, where
+[EAM](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_usrrxt.F90#L683-L697)
+and [CAM](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L844-L858)
+already use M. The WRF routine column counts explicit calls such as
+`TROEE`, `Keff` and `usr9`. Recover the KPP argument definitions,
+including water and air concentrations for `usr9`. Check CMAQ reverse
+references against forward rates and CAMx table references against the
+separate CMC orders. See [input specifications](../../../guide/processes/gas-chemistry.md#interpret-input-specifications).
+
+For WACCM `usr_NO2_aer`, reproduce the missing inputs with a single ID
+requirements report. The [CAM driver](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L884-L935)
+passes aerosol surface and diameter arrays, gas diffusivity, molecular
+speed and uptake probability to [hetrxtrate](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L1525-L1548).
+The first-order loss in s⁻¹ is $\sum_i S_i/[d_i/(2D)+4/(v\gamma)]$
+with surface density $S_i$ in cm²/cm³, diameter $d_i$ in cm,
+diffusivity $D$ in cm²/s, speed $v$ in cm/s and uptake probability
+$\gamma$. Supply one matched wet
+aerosol state per mode and time, verify the switches and account for the
+listed gain of one H and half an O per event. This interface and material
+exchange remain unavailable in the gas box.
+
+### E3SM forward association
+
+In E3SM v3.0.0, [line 217](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in#L217)
+maps to [reaction 54](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/m_rxt_id.F90#L70).
+The [preprocessor](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/chem_proc/src/cam_chempp/mozpp.main.f#L558-L567)
+uses [element counts](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/chem_proc/src/cam_chempp/mozpp.mods.f#L149-L215)
+for the unaliased solution species. The [generated table](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_sim_dat.F90#L34-L53)
+gives HO₂, NO₂ and HO₂NO₂ masses of 33.00620, 46.00554 and
+79.01174 g/mol. The [tendencies](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_prod_loss.F90#L164-L211)
+consume one of each reactant per product, consistent with
+[association channel 1a](https://doi.org/10.1021/acs.jpca.2c04601).
+The box assigns H₁N₁O₄ only to this product in this selection. It uses
+Particula's mass convention consistently for all three gases.
+
+For temperature $T$ in K and total pressure $P$ in Pa, the
+[host density](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_setinv.F90#L95-L109)
+is $M=10^{-6}P/(k_B T)$ molecules/cm³ with the
+[host value](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/share/util/shr_const_mod.F90#L24)
+$k_B=1.38065\times10^{-23}$ J/K. Water is part of total air. There is no
+separate water enhancement or species-specific efficiency in this channel.
+When using mixing ratios, the box still converts initial inventory with
+Particula's SI gas constant. Use number densities for direct comparison.
+
+[Generated limits](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_setrxt.F90#L128-L148)
+are $k_0=1.90\times10^{-31}(300/T)^{3.4}$ cm⁶ molecule⁻² s⁻¹ and
+$k_\infty=4.00\times10^{-12}(300/T)^{0.3}$ cm³ molecule⁻¹ s⁻¹.
+With $x=k_0M/k_\infty$, [mo_jpl](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_jpl.F90#L32-L36)
+returns $b=k_0\,0.6^{1/(1+\log_{10}^2 x)}/(1+x)$.
+[mo_adjrxt](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_adjrxt.F90#L50-L97)
+multiplies by invariant 1 (M) and again by air density for the
+[mixing-ratio solver](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L985).
+Thus the host tendency is $bM^2 x_{\rm NO_2}x_{\rm HO_2}$ for mole
+fractions. In number densities the coefficient is $bM$. Multiply that
+by $10^{-6}N_A$ for m³ mol⁻¹ s⁻¹. The [reverse adjustment](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L183-L190)
+reads the forward rate and writes only `uci7` for this pair.
+
+Run `python -m pytest -qs scripts/tests/catalog_rate_families_test.py`.
+At 220, 270, 300 and 320 K, compare 100 Pa, $x=1$, 100000 Pa and
+10⁷ Pa. These are numerical stress tests. A 50-digit decimal calculation
+in cgs and mole fractions gives the reference. The maximum relative
+difference across limits, density, reduced pressure, broadening, both
+effective coefficients and unequal-dose progress was below 5 × 10⁻¹⁶
+on Linux with Python 3.12. The concentration Jacobian at fixed T and P,
+including zero HO₂, also met the 3 × 10⁻¹⁴ relative bound with zero
+absolute tolerance. A separate sign check uses reaction 46, where
+$\exp(270/T)$ means negative activation energy.
+
+For the [equal-dose box](../../../guide/processes/gas-chemistry.md#check-e3sm-peroxynitric-acid-formation)
+the two reactants follow $c_0/(1+bMc_0t)$ in molecules/cm³ and product
+equals the loss. At 10, 50 and 100 s the largest absolute error over all
+species and conditions was below 1.37 × 10⁻²⁰ mol/m³. CPU RK23 used
+relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻²⁴ mol/m³.
+Each concentration met the independent comparison limits of 3 × 10⁻⁸
+relative and 10⁻²⁴ mol/m³ absolute. Agreement checks the implementation
+of the pinned equations. No host execution, CUDA comparison or atmospheric
+validation was performed for this law.
 
 ### Unit evidence for CAMx and PMCAMx imports
 

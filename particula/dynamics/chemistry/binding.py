@@ -105,6 +105,11 @@ class BoundMechanism:
         """Whether this isolated channel needs the locked study history."""
         return self.mechanism.reactions[0].law == "photolysis"
 
+    @property
+    def requires_falloff(self):
+        """Whether this binding needs total air pressure as well as kelvin."""
+        return self.mechanism.reactions[0].law == "e3sm_ho2no2"
+
     @classmethod
     def from_gas(cls, mechanism, gas, overrides):
         """Compile layout indices, balance checks and rate parameters."""
@@ -135,8 +140,19 @@ class BoundMechanism:
                 "gas layout or molar masses changed; rebind the mechanism"
             )
 
-    def kinetics(self, temperature):
-        """Build per-box molar rate and Jacobian evaluators at fixed kelvin."""
+    def kinetics(self, temperature, *, pressure=None):
+        """Evaluate at fixed K and, for E3SM falloff, total pressure in Pa."""
+        if self.requires_falloff:
+            from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
+
+            if not self.catalog_record:
+                raise ValueError("falloff requires a bound catalog record")
+            rate = ho2no2_rate(temperature_k=temperature, pressure_pa=pressure)
+            return MolarKinetics(
+                np.array(self.stoichiometry).T,
+                np.array(self.orders),
+                np.array([rate.m3_per_mol_s]),
+            )
         if not np.isfinite(temperature) or temperature <= 0:
             raise ValueError("chemistry requires a finite positive temperature")
         if self.requires_photolysis:

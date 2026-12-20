@@ -151,6 +151,36 @@ def _stoichiometry(record, close_oxygen):
     return reaction, species, order
 
 
+def _falloff_mechanism():
+    """Isolate reaction 54 using the generated tendencies and species masses.
+
+    EAM chem_mech.in:217, mo_prod_loss.F90:164,194,211 and
+    mo_sim_dat.F90:34-53. Only fixed M cancels. The preprocessor applies
+    com_mass to unaliased species (mozpp.main.f:561-565).
+    """
+    from particula.dynamics.chemistry.catalog.evidence import E3SM_SNAPSHOT
+
+    reaction, species, order = _stoichiometry(
+        dict(
+            id=E3SM_SNAPSHOT + "/HO2NO2f",
+            equation="NO2 + HO2 -> HO2NO2",
+            reactants={"NO2": 1, "HO2": 1},
+            products={"HO2NO2": 1},
+            metadata={"elements": {"HO2NO2": {"H": 1, "N": 1, "O": 4}}},
+        ),
+        False,
+    )
+    reaction["rate"] = dict(type="e3sm_ho2no2", units=_units(order))
+    return ReactionMechanism.from_dict(
+        dict(
+            version=1,
+            basis="mol/m^3-air",
+            species=species,
+            reactions=[reaction],
+        )
+    )
+
+
 def _photolysis_mechanism(lock):
     """Resolve only the reviewed primary branch from an inspected lock."""
     if lock["sha256"] != NO2_PHOTOLYSIS_LOCK:
@@ -178,6 +208,8 @@ def selected_channel(record, *, close_oxygen=False):
         raise ValueError("requires explicit closed-box O2 (--close-oxygen)")
     mechanism = record["mechanism"]
     (reaction,) = mechanism["reactions"]
+    if reaction["rate"]["type"] == "e3sm_ho2no2":
+        raise ValueError("falloff requires the original isolated HO2NO2f lock")
     return reaction, mechanism["species"]
 
 

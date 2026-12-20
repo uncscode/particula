@@ -116,7 +116,7 @@ class Reaction:
         law = rate.get("type") if isinstance(rate, dict) else None
         exponent, energy, reference = 0.0, 0.0, 1.0
         coefficient: float | None
-        if law == "photolysis":
+        if law in ("photolysis", "e3sm_ho2no2"):
             _fields(rate, ("type", "units"))
             coefficient = None
         elif law == "constant":
@@ -201,7 +201,18 @@ class Reaction:
         }
 
 
-def _check_photolysis(reaction, version, count):
+def _check_isolated(reaction, version, count):
+    if reaction.law == "e3sm_ho2no2":
+        if (
+            version != 1
+            or count != 1
+            or reaction.orders != reaction.reactants
+            or dict(reaction.reactants) != {"gas:NO2": 1, "gas:HO2": 1}
+            or dict(reaction.products) != {"gas:HO2NO2": 1}
+        ):
+            raise ValueError("expected isolated E3SM HO2NO2 formation")
+    if reaction.law != "photolysis":
+        return
     if version != 1 or count != 1:
         raise ValueError("photolysis requires an isolated gas channel")
     if (
@@ -319,10 +330,7 @@ class ReactionMechanism:
                 reaction.validate_masses(
                     reaction.signed_coefficients(), known_masses
                 )
-                if reaction.law == "photolysis":
-                    _check_photolysis(
-                        reaction, version, len(record["reactions"])
-                    )
+                _check_isolated(reaction, version, len(record["reactions"]))
                 if version == 2:
                     _check_phases(reaction)
                 elif reaction.law == "reactive_uptake":
@@ -381,6 +389,8 @@ class ReactionMechanism:
             raise ValueError("use bind_resolved for a version 2 mechanism")
         if self.reactions[0].law == "photolysis":
             raise ValueError("use bind_closed_box with the lock and supplied J")
+        if self.reactions[0].law == "e3sm_ho2no2":
+            raise ValueError("use bind_closed_box with the HO2NO2f lock")
         return BoundMechanism.from_gas(self, gas, overrides)
 
     def bind_resolved(self, aerosol, particle_columns, gas_overrides=None):
