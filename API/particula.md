@@ -58,6 +58,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.aerosol_validation`
 - `particula.box_process`
 - `particula.builder_mixin`
+- `particula.citations`
 - `particula.coupling`
 - `particula.cpu_transfer`
 - `particula.data`
