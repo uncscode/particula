@@ -309,3 +309,68 @@ def test_unresolved_forcing_in_convertible_lock(lock, inputs):
     lock.write_text(json.dumps(record))
     with pytest.raises(IncompatibleBoxInputError, match="photolysis frequency"):
         bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+@pytest.mark.parametrize(
+    "ppb",
+    [
+        [31, 60, 15, 209500000, 790499894],
+        [1, 1, 0, 209000000, 790999998],
+    ],
+)
+@pytest.mark.parametrize(
+    "units, divisor", [("ppb", 1), ("ppm", 1000), ("mol/mol", 10**9)]
+)
+@pytest.mark.parametrize("basis", ["wet", "dry"])
+def test_full_inventory(lock, inputs, ppb, units, divisor, basis):
+    """A complete inventory stays complete across basis, order and units."""
+    inputs.update(units=units, air_basis=basis)
+    columns = {c["name"]: c for c in inputs["columns"]}
+    names = ["NO", "O3", "NO2", "O2", "N2"]
+    for name, amount in zip(names, ppb, strict=True):
+        columns[name]["initial"] = amount / divisor
+    if basis == "wet":
+        del inputs["water_pressure_Pa"]
+    else:
+        # Water is additional to the dry denominator.
+        columns["H2O"] = dict(
+            name="H2O",
+            molar_mass_kg_per_mol=0.018015,
+            initial=(2000 / 90000) * 1e9 / divisor,
+            saturation_ratio=0,
+        )
+        names.append("H2O")
+    for order in (names, names[::-1]):
+        inputs["columns"] = [columns[name] for name in order]
+        original = copy.deepcopy(inputs)
+        box = bind_closed_box(lock_path=lock, inputs=inputs)
+        assert box.to_dict()["inputs"] == original == inputs
+        assert box.gas.name == order
+        # A 10^-14 excess in mol/mol is already well beyond roundoff.
+        columns["NO"]["initial"] = (ppb[0] + 1e-5) / divisor
+        with pytest.raises(IncompatibleBoxInputError, match="exceeds one"):
+            bind_closed_box(lock_path=lock, inputs=inputs)
+        columns["NO"]["initial"] = ppb[0] / divisor
+
+
+def test_failed_save_can_retry(lock, inputs, tmp_path, monkeypatch):
+    """Failure after a partial write must leave the destination available."""
+    from pathlib import Path
+
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    dest = tmp_path / "record.json"
+    before = set(tmp_path.iterdir())
+    original = Path.open
+
+    def fail(path, *args, **kwargs):
+        with original(path, *args, **kwargs) as stream:
+            stream.write("partial")
+            raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", fail)
+        with pytest.raises(OSError, match="disk full"):
+            box.save(dest)
+    assert set(tmp_path.iterdir()) == before
+    box.save(dest)
+    assert json.loads(dest.read_bytes()) == box.to_dict()
