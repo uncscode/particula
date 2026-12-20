@@ -370,6 +370,30 @@ def _read_inputs(inputs, selection_sha256):
     return inputs.get("inputs"), inputs
 
 
+def _box_gas(data, temperature, pressure):
+    """Replay gas columns in their saved storage order."""
+    scale = _molar_scale(data, temperature, pressure)
+    _number(scale, "molar conversion factor", positive=True)
+    gas, saturation = _columns(data, scale)
+    _check_fractions(data)
+    return gas, saturation
+
+
+def _box_record(selection, oxygen, mechanism, data, mapping, gas):
+    """Seal study inputs together with the derived inventories and mapping."""
+    record = dict(
+        format=BOX_FORMAT,
+        selection_sha256=selection,
+        close_oxygen=oxygen,
+        mechanism_sha256=_fingerprint(mechanism.to_dict()),
+        inputs=data,
+        species_map=mapping,
+        initial_kg_m3=gas.concentration[0].tolist(),
+        initial_mol_m3=(gas.concentration[0] / gas.molar_mass).tolist(),
+    )
+    return _json(dict(**record, sha256=_fingerprint(record)))
+
+
 def bind_closed_box(
     *, lock_path: str | Path, inputs: dict | str | Path
 ) -> ClosedGasBox:
@@ -416,10 +440,7 @@ def bind_closed_box(
                 data["photolysis"], mechanism.reactions[0].name, duration
             )
             data = dict(data, photolysis=history)
-        scale = _molar_scale(data, temperature, pressure)
-        _number(scale, "molar conversion factor", positive=True)
-        gas, saturation = _columns(data, scale)
-        _check_fractions(data)
+        gas, saturation = _box_gas(data, temperature, pressure)
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
         if supplied:
@@ -428,17 +449,9 @@ def bind_closed_box(
             bound = mechanism.bind(gas)
             with np.errstate(over="raise", invalid="raise", divide="raise"):
                 bound.kinetics(temperature)
-        record = dict(
-            format=BOX_FORMAT,
-            selection_sha256=lock["sha256"],
-            close_oxygen=lock["close_oxygen"],
-            mechanism_sha256=_fingerprint(mechanism.to_dict()),
-            inputs=data,
-            species_map=mapping,
-            initial_kg_m3=gas.concentration[0].tolist(),
-            initial_mol_m3=(gas.concentration[0] / gas.molar_mass).tolist(),
+        saved = _box_record(
+            lock["sha256"], lock["close_oxygen"], mechanism, data, mapping, gas
         )
-        saved = _json(dict(**record, sha256=_fingerprint(record)))
         if replay is not None and _json(replay) != saved:
             raise IncompatibleBoxInputError(
                 "record", "saved box differs from recomputed inputs or binding"

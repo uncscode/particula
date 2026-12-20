@@ -5,7 +5,6 @@ where S is the intact products-minus-reactants matrix and xi the integrated
 molar reaction extent per air volume. Only explicitly named gases exchange.
 """
 
-import json
 from fractions import Fraction
 from math import fsum, isfinite
 from sys import float_info
@@ -197,7 +196,6 @@ def _ledger(bound, fixed, volume, initial, final, extents, targets, gas, other):
         )
     elements = sorted({atom for _, atoms in species for atom, _ in atoms})
     return dict(
-        box=json.loads(bound.catalog_record) if bound.catalog_record else None,
         volume_m3=volume,
         channels=channels,
         species=rows,

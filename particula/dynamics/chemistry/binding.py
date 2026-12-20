@@ -1,6 +1,8 @@
 """Resolve native gas identities and compile molar kinetic coefficients."""
 
 from dataclasses import dataclass
+from math import ulp
+from sys import float_info
 
 import numpy as np
 
@@ -158,12 +160,23 @@ class _PhotolysisKinetics:
 
     net: np.ndarray
     reactant: int
+    tolerance: float
+    duration: float
 
     def extent_rates(self, state, frequency):
         """Apply a branch frequency in 1/s exactly once to mol/m³."""
-        flux = state[self.reactant] * frequency
-        if not flux and frequency and state[self.reactant]:
-            raise ValueError("positive photolysis flux underflows")
+        concentration = float(state[self.reactant])
+        flux = concentration * frequency
+        # A depleted branch can lose at most its remaining reactant. Keep
+        # rounded fluxes, but reject subnormal resolution that could hide
+        # material conversion over a very long history.
+        if (
+            flux < float_info.min
+            and frequency
+            and concentration > self.tolerance
+            and ulp(0.0) * self.duration > self.tolerance
+        ):
+            raise ValueError("photolysis flux underflows over the interval")
         return np.array([flux])
 
 

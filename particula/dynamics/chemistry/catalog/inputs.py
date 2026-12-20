@@ -36,16 +36,16 @@ class Input:
 def _inventory(row, consumed):
     """Separate actual native columns from provisional source candidates."""
     native = row["native_reaction"]
-    fixed = row["fixed"]
-    lhs, rhs = row["reactants"], row["products"]
     if native:
         lhs, rhs = (
             {name.removeprefix("gas:") for name in native[side]}
             for side in ("reactants", "products")
         )
+    else:
+        lhs, rhs = row["reactants"], row["products"]
     for name in sorted(set(lhs) | set(rhs)):
         if name.lower() == "hv" or (
-            not native and name in fixed and name not in row["unknown"]
+            not native and name in row["fixed"] and name not in row["unknown"]
         ):
             continue
         if not native and (name in row["unknown"] or name == "M"):
@@ -685,6 +685,45 @@ def _soap(row):
                 dimensions="bin",
                 range=None,
             )
+
+
+def photolysis_inputs(reaction):
+    """Describe the isolated box with supplied J, apart from raw deck facts."""
+    yield from _inventory({"native_reaction": reaction.to_dict()}, ())
+    for quantity, units, basis in (
+        ("temperature", "K", "absolute, fixed per native chemistry interval"),
+        ("pressure", "Pa", "total air pressure for the box"),
+        ("elapsed time", "s", "box interval"),
+    ):
+        yield Input(
+            quantity,
+            units,
+            basis,
+            "user",
+            "prescribed",
+            range=POSITIVE,
+            dimensions="scalar" if quantity == "elapsed time" else "box",
+            time_support="interval" if quantity == "elapsed time" else STATIC,
+            evidence="chem bind with supplied J",
+        )
+    yield Input(
+        "photolysis frequency",
+        "1/s",
+        "measured or modeled J including branching, replaces the host rate law",
+        "user",
+        "prescribed",
+        dimensions="box, channel, branch",
+        evidence="inputs.photolysis, branching_included=true, elapsed times_s",
+    )
+    yield Input(
+        "reaction flux",
+        "mol/m^3/s",
+        "J times NO2 molar concentration per air volume",
+        "derivation",
+        "diagnostic",
+        dimensions="box, channel",
+        evidence=NATIVE,
+    )
 
 
 def channel_inputs(row, consumed):

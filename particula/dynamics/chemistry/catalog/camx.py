@@ -28,6 +28,12 @@ NO2_PHOTOLYSIS_LOCK = (
     "4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0"
 )
 
+# Normalized native branch from this lock. A saved box carries the two
+# digests but does not embed the full selection or source files.
+NO2_PHOTOLYSIS_MECHANISM = (
+    "e777551051bda4c07f0f15f7d797a6e439c5626ef58dae1381ab51617e7e7a94"
+)
+
 
 def equations(text):
     """Read a CAMx mech.* stoichiometry listing and continuation lines."""

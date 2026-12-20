@@ -12,12 +12,17 @@ from particula.dynamics.chemistry.catalog.evidence import (
     ROUTES,
     _screen,
 )
-from particula.dynamics.chemistry.catalog.inputs import Input, channel_inputs
+from particula.dynamics.chemistry.catalog.inputs import (
+    Input,
+    channel_inputs,
+    photolysis_inputs,
+)
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
     FORMULAS,
     _elements,
     _is_titration,
+    _photolysis_mechanism,
     channel_diagnostic,
     native_mechanism,
 )
@@ -536,8 +541,10 @@ def report(lock):
         channels[record["id"]] = _channel(
             record, snapshots[record["snapshot"]], oxygen
         )
-    if lock["sha256"] == NO2_PHOTOLYSIS_LOCK:
+    supplied = lock["sha256"] == NO2_PHOTOLYSIS_LOCK
+    if supplied:
         (photo,) = channels.values()
+        photo["dependencies"]["gas_inventory"] = "native with supplied J"
         photo["blockers"]["photolysis"] = (
             "supply branch J in inputs.photolysis to chem bind"
         )
@@ -552,7 +559,12 @@ def report(lock):
         for name in row["native_reaction"]["reactants"]
     }
     for rid, row in channels.items():
-        for item in dict.fromkeys(channel_inputs(row, consumed)):
+        quantities = (
+            photolysis_inputs(_photolysis_mechanism(lock).reactions[0])
+            if supplied
+            else channel_inputs(row, consumed)
+        )
+        for item in dict.fromkeys(quantities):
             inputs[item].append(rid)
     try:
         native_mechanism(lock["reactions"], close_oxygen=oxygen)
