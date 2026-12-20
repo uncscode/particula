@@ -314,7 +314,7 @@ def _conditions(data)
 *function*
 
 ```python
-def _fields(data, location, required)
+def _fields(data, location, required, *, optional=())
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L115-L125)

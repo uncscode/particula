@@ -304,7 +304,7 @@ def _read_forcing(data, bound, names)
 
 Validate the entire schedule, including any future continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_forcing.py#L290-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_forcing.py#L290-L355)
 
 ## particula.dynamics.chemistry.catalog.gas_forcing._series
 
@@ -334,7 +334,19 @@ def _stage_targets(endpoints, span)
 def _time_axis(data, duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_forcing.py#L44-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_forcing.py#L53-L70)
+
+## particula.dynamics.chemistry.catalog.gas_forcing._valid_origin
+
+*function*
+
+```python
+def _valid_origin(origin)
+```
+
+Check optional provenance without shifting the simulation clock.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_forcing.py#L44-L50)
 
 ## particula.dynamics.chemistry.catalog.gas_forcing._vector
 
