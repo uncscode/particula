@@ -142,8 +142,8 @@ for one optimized call. Reversing the order gave 0.697 s optimized and
 Warp pool usage peaked at 1,040,685,064 bytes across the check. These
 two comparisons replay one baseline input set. The modes compiled
 separately during warmup. Pool usage excludes non-pool device memory.
-Reassessing the [timing decision](timing_results.md) also requires
-measurements of the refinements and scoring.
+See the [four-schedule timing results](timing_idle_results.md) for the
+separate comparison with scoring and the one-hour decision.
 
 ## Timing after a wet jump
 
