@@ -55,6 +55,29 @@ _TSMLT1 = (
     "7da64ddd0dc06f4a6be51c3bd5b26eca3f56d5bf9aab21f3022b1fe6228cef3d"
     ":catalog@c1b2d4dc00cb0cce22bda86b5be72a890f7afaffabcf08141c16ad2c5f519557"
 )
+# Direct edits of nonblank coefficients traced in this snapshot. The
+# tracer reset changes the inventory independently of its loss coefficient.
+_CAM_ADJUSTMENTS = {
+    "usr_NH4_strat_tau": (
+        "Reaction 528 (m_rxt_id.F90:530, mo_setrxt.F90:141,287,355) "
+        "starts at 6.34e-08 1/s. Supply the 1-based model level k and "
+        "the chemistry boundary troplevchem(i) for the same column i "
+        "and time (dimensionless indices). mo_gas_phase_chemdr.F90:"
+        "352,770-772 passes it as tropchemlev(i). mo_usrrxt.F90:"
+        "265,455,1397-1407 retains the base at the boundary and sets "
+        "the rate to zero for k = tropchemlev(i)+1:pver."
+    ),
+    "ST80_25_tau": (
+        "Reaction 583 (m_rxt_id.F90:585, mo_setrxt.F90:159,287,373) "
+        "needs the 1-based model level k and tropopause troplev(i) for "
+        "the same column i and time (dimensionless indices). "
+        "mo_gas_phase_chemdr.F90:82,351-352,899-905 sets loss to "
+        "zero for k = 1:troplev(i) including the boundary and retains "
+        "4.63e-07 1/s for k > troplev(i). Separately supply midpoint "
+        "pressure for the tracer VMR reset to 200 ppbv only when "
+        "pmid < 8000 Pa (mo_gas_phase_chemdr.F90:81,328,555-561)."
+    ),
+}
 _AIR = "total M (molecule/cm^3)"
 _WATER = (
     f"gas h2ovmr (mol/mol) times {_AIR} for water density (molecule/cm^3). "
@@ -141,7 +164,7 @@ def _host_tags(row):
     if "heterogeneous" in row["dependencies"]:
         yield "heterogeneous"
     if row["host_routine"] or (
-        row["snapshot"] == _TSMLT1 and label == "usr_NH4_strat_tau"
+        row["snapshot"] == _TSMLT1 and label in _CAM_ADJUSTMENTS
     ):
         yield "adjusted"
     if row["source"] == "wrf-chem" and re.search(
@@ -202,16 +225,8 @@ def _row(rid, row, inputs):
     needs = [_NEEDS[tag] for tag in tags if tag in _NEEDS]
     links = {}
     label = row["label"]
-    if rid == _TSMLT1 + "/usr_NH4_strat_tau":
-        needs = [
-            "Reaction 528 (m_rxt_id.F90:530, mo_setrxt.F90:141,287,355) "
-            "starts at 6.34e-08 1/s. Supply the 1-based model level k and "
-            "the chemistry boundary troplevchem(i) for the same column i "
-            "and time (dimensionless indices). mo_gas_phase_chemdr.F90:"
-            "352,770-772 passes it as tropchemlev(i). mo_usrrxt.F90:"
-            "265,455,1397-1407 retains the base at the boundary and sets "
-            "the rate to zero for k = tropchemlev(i)+1:pver."
-        ]
+    if row["snapshot"] == _TSMLT1 and label in _CAM_ADJUSTMENTS:
+        needs = [_CAM_ADJUSTMENTS[label]]
     if row["snapshot"] == _TSMLT1 and label in _CAM_LAWS:
         _, lines, action = _CAM_LAWS[label]
         units = (

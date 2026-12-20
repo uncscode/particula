@@ -367,7 +367,7 @@ def test_inventory(tmp_path):
     assert len(seen) == 19655
     assert snapshots["e3sm"]["counts"]["paired_fixed_M"] == 10
     assert snapshots["waccm"]["counts"]["paired_fixed_M"] == 32
-    assert snapshots["waccm"]["counts"]["adjusted"] == 1
+    assert snapshots["waccm"]["counts"]["adjusted"] == 2
     _check_cam_routines(cam)
     assert snapshots["mcm-full"]["counts"]["named"] > 6000
     assert snapshots["camx"]["counts"]["orders"] == 13
@@ -383,8 +383,20 @@ def _check_cam_routines(cam):
     assert row["blockers"]["unmapped"] and row["export_issue"]
     note = " ".join(row["review"])
     assert "6.34e-08 1/s" in note and "troplevchem(i)" in note
+    assert "retains the base at the boundary" in note
     assert "zero for k = tropchemlev(i)+1:pver" in note
     assert "mo_usrrxt.F90:265,455,1397-1407" in note
+
+    row = cam["ST80_25_tau"]
+    assert row["line"] == 1215 and row["raw_expression"] == "4.63e-07"
+    assert row["tags"] == ["adjusted"]
+    assert row["unknown"] == ["ST80_25"] and row["export_issue"]
+    assert {"missing_side", "unmapped"} <= row["blockers"].keys()
+    note = " ".join(row["review"])
+    assert "zero for k = 1:troplev(i)" in note
+    assert "4.63e-07 1/s for k > troplev(i)" in note
+    assert "200 ppbv" in note and "pmid < 8000 Pa" in note
+    assert "mo_gas_phase_chemdr.F90:82,351-352,899-905" in note
 
     for label, line, source, tags in (
         ("usr_CO_OH_b", 911, "730-743", {"third_body", "falloff"}),
