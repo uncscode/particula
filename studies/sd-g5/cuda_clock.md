@@ -261,9 +261,7 @@ For the prescribed falling rate, subtract elapsed time from the initial
 remaining time at interior quadrature nodes. Keep the supplied end at
 the observation. Veto any completed scan differing from the compensated
 affine integral by more than 64 eps × H, including ties and carries.
-Keep the adaptive hazard for decisions and debits. Use local forward
-inversion before the last panel and reserve reverse inversion for its
-second half when the unspent area is smaller. Retain the original
+Keep the adaptive hazard for decisions and debits. Retain the original
 bracket, residual, work and timing checks. No Brownian rates change.
 
 At 0.999997 to 0.99999999 s, check thresholds 4.4999499999252315e-12
@@ -291,3 +289,12 @@ forward inversion. Refuse disagreement beyond the timing allowance.
 Keep the bracket and 96-iteration cap. Check a 1e-12 hazard gap with
 flight duration 0.524287 s plus 1e-12, 1e-8, 1e-6 or 1e-4 s, ending
 at 1 s. Use the same high-precision time reference and tolerances.
+
+### Late observation results
+
+On the RTX 5060 the tie selected (0, 1) at 0.99999999 s. The later
+ticket retained 2.2499749999626157e-12 and uniform 0.3. The residual
+error was within its 6.48e-26 allowance. Both corrupted scans were
+refused. Across the nine added arrival cases the largest error against
+rounded high-precision times was below 4.45e-16 s. These tests use a
+prescribed linear rate even when growth supplies the wet mesh.
