@@ -494,3 +494,68 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
     )
     simulation.step(dt)
     assert simulation.time == dt and steps == [True]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_particle_knudsen_candidate_and_observation(mode, monkeypatch):
+    """The Brownian preview can name the definition before enrolling its owner."""
+    from particula import particles
+
+    state = discrete_state.__wrapped__()
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
+    )
+    sim = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(particles, "get_knudsen_number", forbidden)
+        patch.setattr(CPUSimulation, "step", forbidden)
+        preview = sim.cite()
+    assert set(preview.data()["works"]) == {"Mailler2023AerSett", "Particula"}
+    (use,) = preview.data()["works"]["Mailler2023AerSett"]["uses"]
+    assert (use["path"], use["basis"], use["scope"]) == (
+        "processes[0].coagulation_strategy.particle Knudsen number",
+        "conditional",
+        "particle.transport.knudsen",
+    )
+    assert sim.cite(mode="observed").snapshots() == ()
+    with citations.collect() as outer:
+        sim.step(0.1)
+    assert set(outer.cite().data()["works"]) == {"Particula"}
+    assert sim.cite() == preview
+    assert set(sim.cite(mode="observed").data()["works"]) == {"Particula"}
+    sim._processes[0].coagulation_strategy.kernel = forbidden
+    assert set(sim.cite().data()["works"]) == {"Particula"}
+
+
+def test_direct_zero_step_and_rejected_rate_do_not_observe_helpers(monkeypatch):
+    """Direct native owners also suppress validation and discarded values."""
+    from particula import particles
+
+    state = discrete_state.__wrapped__()
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete"),
+        algorithm_mode="reference",
+    )
+    original = particles.get_knudsen_number
+    computed = []
+
+    def counted(*args, **kwargs):
+        value = original(*args, **kwargs)
+        computed.append(value)
+        return value
+
+    monkeypatch.setattr(particles, "get_knudsen_number", counted)
+    initial = state.particles.population.copy()
+    with citations.collect() as rejected:
+        process.execute(state, 0.0)
+        assert computed
+
+        def invalid_rate(*args):
+            assert original(1.0, 2.0) == 0.5
+            raise ValueError("rejected after transport")
+
+        monkeypatch.setattr(type(process), "_rate_box", invalid_rate)
+        with pytest.raises(ValueError, match="rejected after transport"):
+            process.rate(state)
+    np.testing.assert_array_equal(state.particles.population, initial)
+    assert rejected.cite().snapshots() == ()

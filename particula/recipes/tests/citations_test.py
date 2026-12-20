@@ -710,3 +710,33 @@ with _citations.reserve_outputs(a, b):
         assert publisher.wait(timeout=30) == (42 if abrupt else 0)
         output, _ = publisher.communicate(b"Y", timeout=30)
     assert output.strip() == b"reacquired both"
+
+
+@pytest.mark.parametrize("water", [False, True])
+def test_real_knudsen_preflight_is_suppressed(binding, monkeypatch, water):
+    """Brownian preflight calls the real helper. Water divides inline."""
+    from particula import particles
+
+    recipe, matrix = RECIPE, json.dumps(brownian())
+    if water:
+        save_aerosol(water_box(), binding)
+        recipe, matrix = WATER, MATRIX
+    original = particles.get_knudsen_number
+    calls = []
+
+    def counted(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls.append(result.shape)
+        return result
+
+    monkeypatch.setattr(particles, "get_knudsen_number", counted)
+    with citations.collect() as direct:
+        resolve_simulation(recipe, aerosol=binding)
+    assert calls == ([] if water else [(4,)])
+    assert direct.cite().snapshots() == ()
+    calls.clear()
+    with citations.collect() as planned:
+        cases = expand_sweep(matrix, aerosol=binding).cases
+    assert len(cases) > 0
+    assert calls == ([] if water else [(4,)] * len(cases))
+    assert planned.cite().snapshots() == ()

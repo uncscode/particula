@@ -12,6 +12,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
+from particula._citation_guard import unqualified
 from particula.dynamics.coagulation import (
     coagulation_rate,
 )
@@ -561,6 +562,7 @@ class CoagulationStrategyABC(ABC):
             algorithm_mode=algorithm_mode,
         )
 
+    @unqualified
     def step(
         self,
         particle: ParticleData,
