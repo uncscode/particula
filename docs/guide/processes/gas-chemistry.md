@@ -820,8 +820,10 @@ for t, a, b in zip(times, samples, model, strict=True):
 The pulse removes more CH₂O by 53 s, but the ramp overtakes it by 75 s.
 At fixed temperature the remaining fraction is
 $\exp(-k\int_0^t c_{\mathrm{OH}}(s)\,ds)$. Rectangles for the pulse and
-trapezoids for the ramp give 1.275 × 10¹¹ and 1.920 × 10¹¹ molecules s/cm³
-at 120 s. Expect about 3.4414 × 10⁸ and 2.0062 × 10⁸ molecules/cm³ of
+trapezoids for the ramp give OH exposures of 1.275 × 10¹¹ and
+1.920 × 10¹¹ molecules s/cm³ at 120 s. The next example prints these as
+approximately 2.1172 × 10⁻⁷ and 3.1882 × 10⁻⁷ mol s/m³, respectively.
+Expect about 3.4414 × 10⁸ and 2.0062 × 10⁸ molecules/cm³ of
 CH₂O, respectively. Each product gains the CH₂O loss. This checks prescribed
 exposure in an isolated reaction. A real chamber would require evidence
 for the OH history and its time resolution.
@@ -870,7 +872,13 @@ timestamp directly. Never shorten the inputs or reset the origin.
 Concentrations, reaction extents and rounding errors survive continuation.
 A fresh adaptive controller starts at each knot and restart. An extra stop
 between knots can change step sizes, so compare within numerical tolerances.
+
 The trial budget and statistics cover one call across all its knots.
+With a fresh controller at each knot, a dense history can exhaust
+`max_trials`. Choose a sufficient budget before starting or split the run
+into shorter calls at knots. Keep the entire forcing and the same solver
+settings for every call.
+
 The `particula.gas-box-run/2` report gives `start_s` and `time_s` for that
 call. Exposure, chemical change, replacement and baseline all accumulate
 from zero. Use the last report for cumulative amounts.
