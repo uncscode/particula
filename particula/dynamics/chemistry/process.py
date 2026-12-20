@@ -287,11 +287,6 @@ class GasChemistry(BoxProcess):
                 raise ValueError("photolysis requires freely evolving gases")
             track_budget = True
         if bound.requires_falloff:
-            from particula.dynamics.chemistry.catalog.closed_box import (
-                _check_falloff_binding,
-            )
-
-            _check_falloff_binding(bound)
             if maintained:
                 raise ValueError("falloff requires freely evolving gases")
             track_budget = True
@@ -331,12 +326,7 @@ class GasChemistry(BoxProcess):
             self._bound.requires_photolysis or value.requires_photolysis
         ):
             raise ValueError("rebuild the process to change photolysis binding")
-        if value.catalog_record and not value.requires_photolysis:
-            record = json.loads(value.catalog_record)
-            if "falloff" in record["inputs"] and not value.requires_falloff:
-                raise ValueError("falloff inputs require the E3SM mechanism")
-            if "photolysis" in record["inputs"]:
-                raise ValueError("supplied J requires the photolysis mechanism")
+        value._check_catalog_binding()
         self._bound = value
 
     def configuration(self):
@@ -448,7 +438,7 @@ class GasChemistry(BoxProcess):
     def integrate(self, state, temperature, duration):
         """Advance mol/m³ for one interval and return solver statistics."""
         self._require_closed()
-        kinetics = self.bound.kinetics(temperature)
+        kinetics = self.bound._kinetics(temperature)
         settings = self.solver
         problem = ODEProblem(
             kinetics.rate,

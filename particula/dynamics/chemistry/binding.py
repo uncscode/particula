@@ -140,13 +140,34 @@ class BoundMechanism:
                 "gas layout or molar masses changed; rebind the mechanism"
             )
 
+    def _check_catalog_binding(self):
+        """Validate the immutable source binding at public entry points."""
+        if self.catalog_record is None and not self.requires_falloff:
+            return
+        from particula.dynamics.chemistry.catalog.closed_box import (
+            _binding_inputs,
+            _check_falloff_binding,
+        )
+
+        if self.requires_falloff:
+            _check_falloff_binding(self)
+        elif not self.requires_photolysis:
+            inputs = _binding_inputs(self.catalog_record)
+            if "falloff" in inputs:
+                raise ValueError("falloff inputs require the E3SM mechanism")
+            if "photolysis" in inputs:
+                raise ValueError("supplied J requires the photolysis mechanism")
+
     def kinetics(self, temperature, *, pressure=None):
         """Evaluate at fixed K and, for E3SM falloff, total pressure in Pa."""
+        self._check_catalog_binding()
+        return self._kinetics(temperature, pressure=pressure)
+
+    def _kinetics(self, temperature, *, pressure=None):
+        """Use current conditions after checking the binding at setup."""
         if self.requires_falloff:
             from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
 
-            if not self.catalog_record:
-                raise ValueError("falloff requires a bound catalog record")
             rate = ho2no2_rate(temperature_k=temperature, pressure_pa=pressure)
             return MolarKinetics(
                 np.array(self.stoichiometry).T,

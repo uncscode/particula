@@ -9,6 +9,8 @@ and share/util/shr_const_mod.F90:24 in the same release.
 from dataclasses import dataclass
 from math import log10
 
+import numpy as np
+
 from particula.util.constants import AVOGADRO_NUMBER
 
 HO2NO2_LOCK = "e097f03f93196d936398117971fc6a1a55b33a49995c925fb1afc507cfbbed22"
@@ -37,7 +39,23 @@ class HO2NO2Rate:
         return self.effective * (AVOGADRO_NUMBER * 1e-6)
 
 
-def ho2no2_rate(*, temperature_k: float, pressure_pa: float) -> HO2NO2Rate:
+_Scalar = float | np.floating | np.integer
+
+
+def _condition(value: _Scalar, name: str, low: int, high: int) -> float:
+    """Check real scalar bounds before narrowing to the solver precision."""
+    if isinstance(value, np.generic) and value.dtype.kind in "iuf":
+        value = value.item()
+    if (
+        isinstance(value, (int, float, np.floating))
+        and not isinstance(value, bool)
+        and low <= value <= high
+    ):
+        return float(value)
+    raise ValueError(f"{name} must be a finite scalar in [{low}, {high}]")
+
+
+def ho2no2_rate(*, temperature_k: _Scalar, pressure_pa: _Scalar) -> HO2NO2Rate:
     """Evaluate only the pinned forward coefficient for a total air bath.
 
     Args:
@@ -51,17 +69,8 @@ def ho2no2_rate(*, temperature_k: float, pressure_pa: float) -> HO2NO2Rate:
     Raises:
         ValueError: Conditions outside the scalar comparison domain.
     """
-    if (
-        not isinstance(temperature_k, (int, float))
-        or not 220 <= temperature_k <= 320
-    ):
-        raise ValueError("temperature_k must be a scalar in [220, 320]")
-    if (
-        not isinstance(pressure_pa, (int, float))
-        or not 100 <= pressure_pa <= 1e7
-    ):
-        raise ValueError("pressure_pa must be a scalar in [100, 1e7]")
-    temperature_k, pressure_pa = float(temperature_k), float(pressure_pa)
+    temperature_k = _condition(temperature_k, "temperature_k", 220, 320)
+    pressure_pa = _condition(pressure_pa, "pressure_pa", 100, 10_000_000)
     air = pressure_pa * 1e-6 / (_HOST_BOLTZMANN * temperature_k)
     ratio = 300 / temperature_k
     low = 1.90e-31 * ratio**3.4

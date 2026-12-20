@@ -367,11 +367,11 @@ class _GasBudget:
             )
         elif bound.requires_falloff:
             air = aerosol.environment
-            kinetics = bound.kinetics(
+            kinetics = bound._kinetics(
                 float(air.temperature[0]), pressure=float(air.pressure[0])
             )
         else:
-            kinetics = bound.kinetics(aerosol.environment.temperature[0])
+            kinetics = bound._kinetics(aerosol.environment.temperature[0])
         final, extents, stats, errors = _integrate_gas_extents(
             kinetics,
             initial,

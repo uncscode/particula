@@ -282,8 +282,8 @@ component. Null units require investigation. The separate `isolated`
 report describes the only falloff binding checked here.
 
 These overlapping counts are leads. For example, `third_body` marks
-explicit M, CMC orders, evidence of an air-density operator or a traced
-sulfur routine. A named constant can hide further density terms.
+explicit M, CMC orders and kinetic dependence on air density in traced
+operators or routines. A named constant can hide further density terms.
 `falloff` includes candidate coefficient pairs and references.
 `compound` includes unresolved expressions outside identified photolysis,
 including pool and bin expressions. A zero means no match in this screen.
@@ -292,7 +292,7 @@ No expression text is evaluated.
 | Snapshot | Falloff | Third body | Compound | Named | Heterogeneous | Routine |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | E3SM v3.0.0 | 8 | 13 | 7 | 0 | 0 | 2 |
-| WACCM TSMLT1 405a3f2 | 24 | 34 | 23 | 0 | 30 | 53 |
+| WACCM TSMLT1 405a3f2 | 31 | 37 | 35 | 0 | 30 | 53 |
 | MCM 3.3.1 α-pinene | 48 | 3 | 201 | 368 | 0 | 0 |
 | MCM 3.3.1 complete | 582 | 3 | 3461 | 6455 | 0 | 0 |
 | WRF-Chem v4.6.1 | 17 | 33 | 36 | 0 | 0 | 31 |
@@ -304,7 +304,7 @@ No expression text is evaluated.
 
 The two MOZART mechanisms list 30 five-field tuples and 55 empty host
 rates. They have 42 paired fixed M listings (10 E3SM, 32 WACCM).
-The additional falloff lead in each is `usr_SO2_OH`, where
+Both include `usr_SO2_OH`, where
 [EAM](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_usrrxt.F90#L683-L697)
 and [CAM](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L844-L858)
 already use M. The WRF routine column counts explicit calls such as
@@ -312,6 +312,33 @@ already use M. The WRF routine column counts explicit calls such as
 including water and air concentrations for `usr9`. Check CMAQ reverse
 references against forward rates and CAMx table references against the
 separate CMC orders. See [input specifications](../../../guide/processes/gas-chemistry.md#interpret-input-specifications).
+
+In WACCM the `review` field also records dependencies hidden by blank
+expressions. These channels remain blocked. Use neutral temperature in K
+and total air density M in molecules/cm³.
+
+- [CO + OH branch b](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L723-L743)
+  uses M inside a broadened pressure law alongside the separate
+  `CO_OH_M` channel. [HNO₃ + OH](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L690-L697)
+  adds a thermal term to an unbroadened saturating term.
+  [Acetone + OH](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L834-L839)
+  combines an exponential with a constant.
+- The two `water_density` rows use gas-phase water in molecules/cm³.
+  [TSMLT1 includes H₂O in the solution](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L243-L250),
+  so the [driver](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L770-L796)
+  supplies `h2ovmr` (mol/mol) for conversion with M. The fallback for
+  mechanisms without solution H₂O reads invariant water density directly.
+  [SO₃ hydration](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L641-L655)
+  uses M only for this conversion and includes another water reactant in
+  the deck. [HO₂ self-reaction](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L749-L762)
+  also has a separate M-dependent term. The [heating routine](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L1414-L1470)
+  uses neutral temperature and `h2ovmr*M` through level `kbot`.
+- Each of six `reverse` rows links to its required `forward_id` before
+  [density adjustment](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/mo_adjrxt.F90#L25-L50).
+  Five reference falloff tuples. [MPAN](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L769-L804)
+  reads `usr_MCO3_NO2`, whose coefficient already divides by M. An
+  absent forward index makes CAM write zero. The inventory retains the
+  missing dependency.
 
 For WACCM `usr_NO2_aer`, reproduce the missing inputs with a single ID
 requirements report. The [CAM driver](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L884-L935)
