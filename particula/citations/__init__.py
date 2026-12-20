@@ -22,7 +22,12 @@ def combine(*reports: Report) -> Report:
 
 
 def load(path: str | Path, *, analysis: str | Path | None = None) -> Report:
-    """Read a frozen report and optionally verify its local analysis binding."""
+    """Read a frozen report and optionally verify its local analysis binding.
+
+    A bound report selects one result and may include its linked input
+    snapshots. Verification checks the selected result against the supplied
+    archive. A detached read leaves the binding unverified.
+    """
     return _runs.load(
         Path(path), artifact=None if analysis is None else Path(analysis)
     )

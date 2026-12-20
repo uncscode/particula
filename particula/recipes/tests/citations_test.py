@@ -1,0 +1,363 @@
+"""Accepted local recipe evidence, archive binding and offline sweep replay."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from uuid import UUID
+from zipfile import ZipFile
+
+import numpy as np
+import pytest
+
+from particula import citations
+from particula.citations import _collection, _runs
+from particula.execution import _cpu_citations
+from particula.execution.analysis_io import AnalysisResult, load_analysis
+from particula.execution.archive import write_archive
+from particula.recipes import (
+    _citations,
+    expand_sweep,
+    resolve_simulation,
+    run_simulation,
+    save_aerosol,
+    simulation,
+)
+from particula.recipes.tests.isothermal_test import WATER, water_box
+from particula.recipes.tests.simulation_test import RECIPE
+from particula.recipes.tests.sweep_test import MATRIX, brownian
+
+
+@pytest.mark.parametrize("water", [False, True])
+def test_resolution_inside_collection(water, binding, monkeypatch):
+    """Both resolution entry points still call the masked scientific checks."""
+    if water:
+        save_aerosol(water_box(), binding)
+    recipe, matrix, name = (
+        (WATER, MATRIX, "check_water")
+        if water
+        else (RECIPE, json.dumps(brownian()), "_check_transport")
+    )
+    check = getattr(simulation, name)
+    calls = []
+
+    def checked(*args):
+        result = check(*args)
+        calls.append(1)
+        _collection.mark("validationOnly")
+        return result
+
+    monkeypatch.setattr(simulation, name, checked)
+    with citations.collect() as outer:
+        resolve_simulation(recipe, aerosol=binding)
+        cases = expand_sweep(matrix, aerosol=binding).cases
+    assert len(calls) == 1 + len(cases)
+    assert outer.cite().data()["runs"] == {}
+
+
+def test_plain_and_bound_runs(binding, tmp_path, monkeypatch):
+    """Capture changes only the optional execution identity in the archive."""
+    path = tmp_path / "history"
+    companion = tmp_path / "citations.json"
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("ordinary recipe entered citation capture")
+
+    rng = np.random.get_state()
+    with monkeypatch.context() as m:
+        m.setattr(_citations, "RecipeEvidence", unexpected)
+        m.setattr(_citations, "load_catalog", unexpected)
+        plain = run_simulation(RECIPE, aerosol=binding, output=path)
+    assert set(tmp_path.iterdir()) == {binding, path}
+    assert set(plain.metadata["source_identity"]) == {
+        "simulation_sha256",
+        "aerosol_sha256",
+    }
+    result = run_simulation(
+        RECIPE, aerosol=binding, output=path, citations_path=companion
+    )
+    assert type(result) is type(plain) is AnalysisResult
+    observed = citations.load(companion, analysis=path)
+    (snap,) = observed.snapshots()
+    data = snap.data()
+    execution = result.metadata["source_identity"].pop("execution_id")
+    assert UUID(execution).version == 4 and data["execution"] == execution
+    assert result.metadata == plain.metadata
+    assert (
+        data["recipe"] == plain.metadata["source_identity"]["simulation_sha256"]
+    )
+    assert (
+        data["artifact_digest"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    )
+    assert data["boundary"] == "step 100, time 10.0 s"
+    assert data["observed"] == ["particula"] and data["coverage"] == "partial"
+    assert any("coagulation.brownian" in gap for gap in data["gaps"])
+    assert set(observed.data()["works"]) == {"Particula"}
+    assert result.arrays.keys() == plain.arrays.keys()
+    for key in result.arrays:
+        np.testing.assert_array_equal(result.arrays[key], plain.arrays[key])
+    np.testing.assert_equal(rng, np.random.get_state())
+    assert observed.binding == "verified"
+    with ZipFile(path, "a") as archive:
+        archive.comment = b"same identities, different final bytes"
+    with pytest.raises(ValueError, match="digest"):
+        citations.load(companion, analysis=path)
+    path.unlink()
+    assert citations.load(companion).binding == "unverified"
+    with pytest.raises(FileNotFoundError):
+        citations.load(companion, analysis=path)
+
+
+@pytest.mark.parametrize(
+    "pair", ["input-analysis", "input-companion", "analysis-companion"]
+)
+@pytest.mark.parametrize("alias", ["identical", "symlink", "hardlink"])
+def test_aliases_before_writes(binding, tmp_path, pair, alias):
+    """Preserve every old file, including two names for the same inode."""
+    paths = dict(
+        input=binding,
+        analysis=tmp_path / "history",
+        companion=tmp_path / "cite",
+    )
+    paths["analysis"].write_bytes(b"old analysis")
+    paths["companion"].write_bytes(b"old report")
+    left, right = pair.split("-")
+    target = paths[left]
+    if alias == "identical":
+        paths[right] = target
+    else:
+        link = tmp_path / "alias"
+        if alias == "symlink":
+            link.symlink_to(target)
+        else:
+            link.hardlink_to(target)
+        paths[right] = link
+    originals = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(ValueError, match="differ"):
+        run_simulation(
+            RECIPE,
+            aerosol=binding,
+            output=paths["analysis"],
+            citations_path=paths["companion"],
+        )
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == originals
+
+
+def test_identical_recipe_and_stale_ids(binding, tmp_path):
+    """Updating a stale companion's digest cannot bind another execution."""
+    output = tmp_path / "history"
+    first, second = tmp_path / "one", tmp_path / "two"
+    for path in (first, second):
+        run_simulation(
+            RECIPE, aerosol=binding, output=output, citations_path=path
+        )
+    a, b = (citations.load(p).snapshots()[0].data() for p in (first, second))
+    assert a["recipe"] == b["recipe"] and a["execution"] != b["execution"]
+    with pytest.raises(ValueError, match="identity"):
+        citations.load(first, analysis=output)
+    result = load_analysis(output)
+    for key, value in [
+        ("execution_id", a["execution"]),
+        ("simulation_sha256", "f" * 64),
+    ]:
+        original = result.metadata["source_identity"][key]
+        result.metadata["source_identity"][key] = value
+        write_archive(
+            output,
+            kind="analysis",
+            metadata=result.metadata,
+            arrays=result.arrays,
+        )
+        digest = hashlib.sha256(output.read_bytes()).hexdigest()
+        forged = _runs.Snapshot(_runs._json(dict(b, artifact_digest=digest)))
+        path = tmp_path / key
+        _runs.combine([forged]).save(path)
+        with pytest.raises(ValueError, match="identity"):
+            citations.load(path, analysis=output)
+        result.metadata["source_identity"][key] = original
+
+
+def test_interrupted_replacement(binding, tmp_path, monkeypatch):
+    """A failure after the archive replacement leaves a detectable old pair."""
+    output = tmp_path / "history"
+    companion = tmp_path / "companion"
+    run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    stale = companion.read_bytes()
+    replace = os.replace
+
+    def interrupt(src, dest):
+        if dest == companion:
+            raise OSError("interrupted companion publication")
+        replace(src, dest)
+
+    monkeypatch.setattr(os, "replace", interrupt)
+    with citations.collect() as outer:
+        _collection.mark("earlier")
+        with pytest.raises(OSError, match="interrupted"):
+            run_simulation(
+                RECIPE, aerosol=binding, output=output, citations_path=companion
+            )
+    assert outer.cite().snapshots()[0].data()["observed"] == ["earlier"]
+    assert companion.read_bytes() == stale
+    assert set(tmp_path.iterdir()) == {binding, output, companion}
+    assert load_analysis(output).arrays["time"][-1] == 10
+    with pytest.raises(ValueError, match="identity"):
+        citations.load(companion, analysis=output)
+    monkeypatch.undo()
+    run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    assert citations.load(companion, analysis=output).binding == "verified"
+
+
+@pytest.mark.parametrize("companion", [False, True])
+def test_accepted_dispatch_and_abort(companion, tmp_path, binding, monkeypatch):
+    """A synthetic accepted process use survives only the complete recipe."""
+    output = tmp_path / "history"
+    sidecar = tmp_path / "cite" if companion else None
+    process = _cpu_citations.Coagulation
+    monkeypatch.setitem(
+        _cpu_citations._PROCESS_RULES,
+        (process, process.execute),
+        lambda _: "synthetic",
+    )
+    with citations.collect() as run:
+        run_simulation(
+            RECIPE, aerosol=binding, output=output, citations_path=sidecar
+        )
+    report = run.cite()
+    if companion:
+        source = citations.load(sidecar, analysis=output)
+        assert source.data()["runs"].items() <= report.data()["runs"].items()
+        report = source
+    assert report.snapshots()[0].data()["observed"] == [
+        "particula",
+        "synthetic",
+    ]
+    originals = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    record = simulation.Recorder.record
+
+    def reject_later(recorder, time, state):
+        if time > 0:
+            raise ValueError("rejected after advancing")
+        record(recorder, time, state)
+
+    monkeypatch.setattr(simulation.Recorder, "record", reject_later)
+    with citations.collect() as rejected:
+        with pytest.raises(ValueError, match="rejected after"):
+            run_simulation(
+                RECIPE, aerosol=binding, output=output, citations_path=sidecar
+            )
+    assert rejected.cite().data()["runs"] == {}
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == originals
+
+
+def test_sweep_offline_selection(tmp_path):
+    """Reopen only the chosen water cases by filename in another interpreter."""
+    binding = tmp_path / "initial.aerosol"
+    save_aerosol(water_box(), binding)
+    plan = expand_sweep(MATRIX, aerosol=binding)
+    selected = []
+    for row, case in enumerate(plan.cases):
+        result = run_simulation(
+            case.recipe_json,
+            aerosol=binding,
+            expected_sha256=case.simulation_sha256,
+            output=tmp_path / f"{row}.analysis",
+            citations_path=tmp_path / f"{row}.json",
+        )
+        selected.append(result.metadata["source_identity"]["execution_id"])
+    result = subprocess.run(  # noqa: S603
+        [
+            sys.executable,
+            "-c",
+            """
+import json
+from particula import citations
+r = citations.load("1.json", analysis="1.analysis")
+assert r.binding == "verified"
+print(json.dumps(citations.combine(r, r).data()))
+""",
+        ],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(Path(__file__).resolve().parents[3]),
+        },
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    data = json.loads(result.stdout)
+    assert set(data["runs"]) == {selected[1]} and selected[0] != selected[1]
+    assert set(data["works"]) == {"Particula"}
+    snap = data["snapshots"][data["runs"][selected[1]]]
+    assert snap["coverage"] == "partial" and any(
+        "condensation.isothermal" in gap for gap in snap["gaps"]
+    )
+
+
+def test_one_result_with_linked_sources(binding, tmp_path):
+    """Verify only the result of a lineage, never an input or unrelated run."""
+    parent, child = tmp_path / "upstream", tmp_path / "downstream"
+    for path in (parent, child):
+        run_simulation(
+            RECIPE,
+            aerosol=binding,
+            output=path,
+            citations_path=path.with_suffix(".json"),
+        )
+    upstream, downstream = (
+        citations.load(p.with_suffix(".json")) for p in (parent, child)
+    )
+    independent = tmp_path / "independent.json"
+    citations.combine(upstream, downstream).save(independent)
+    with pytest.raises(ValueError, match="one selected result"):
+        citations.load(independent, analysis=parent)
+    child_data = downstream.snapshots()[0].data()
+    child_data["inherited_from"] = upstream.data()["runs"]
+    linked = _runs.combine(
+        [_runs.Snapshot(_runs._json(child_data)), *upstream.snapshots()]
+    )
+    saved = tmp_path / "linked.json"
+    linked.save(saved)
+    assert citations.load(saved, analysis=child).binding == "verified"
+    with pytest.raises(ValueError, match="identity"):
+        citations.load(saved, analysis=parent)
+
+
+@pytest.mark.parametrize("fault", ["missing", "foreign"])
+def test_check_reopened_artifact(binding, tmp_path, monkeypatch, fault):
+    """Saving successfully must still be followed by reopening this result."""
+    output = tmp_path / "analysis"
+    companion = tmp_path / "companion"
+    run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    saved = simulation.save_analysis
+
+    def wrong_output(*args, **kwargs):
+        if fault == "missing":
+            output.unlink()
+        else:
+            kwargs["source_identity"] = dict(
+                kwargs["source_identity"], execution_id=str(UUID(int=42))
+            )
+            saved(*args, **kwargs)
+
+    monkeypatch.setattr(simulation, "save_analysis", wrong_output)
+    stale = companion.read_bytes()
+    with citations.collect() as outer:
+        with pytest.raises(
+            FileNotFoundError if fault == "missing" else ValueError
+        ):
+            run_simulation(
+                RECIPE, aerosol=binding, output=output, citations_path=companion
+            )
+    assert outer.cite().data()["runs"] == {} and companion.read_bytes() == stale
+    with pytest.raises((FileNotFoundError, ValueError)):
+        citations.load(companion, analysis=output)

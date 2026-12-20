@@ -6,11 +6,14 @@ import math
 import sys
 from dataclasses import dataclass
 from decimal import Decimal
+from itertools import combinations
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 
 from particula import Aerosol
+from particula.citations import _collection
 from particula.dynamics.coagulation.brownian_kernel import (
     _get_brownian_transport,
 )
@@ -21,6 +24,7 @@ from particula.execution.analysis_io import (
 )
 from particula.execution.archive import _json_bytes
 from particula.execution.recording import Recorder
+from particula.recipes import _citations
 from particula.recipes._condensation import (
     advance_water,
     check_water,
@@ -218,10 +222,11 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
     state, digest, state_bytes = binding
     process = config["processes"][0]
     water = process["operation"] == ISOTHERMAL
-    if water:
-        check_water(state, process["parameters"])
-    else:
-        _check_transport(state)
+    with _collection.suppress():
+        if water:
+            check_water(state, process["parameters"])
+        else:
+            _check_transport(state)
     obs = config["observations"]
     slots = state.particles.n_particles
     widths = {
@@ -283,6 +288,7 @@ def run_simulation(
     aerosol: str | Path,
     output: str | Path,
     expected_sha256: str | None = None,
+    citations_path: str | Path | None = None,
 ) -> AnalysisResult:
     """Execute a fixed-step native CPU simulation and reopen its analysis.
 
@@ -292,22 +298,86 @@ def run_simulation(
         output: Separate analysis path, atomically replaced after recording.
         expected_sha256: Optional resolved simulation digest. Supply the
             planned digest to reject changed inputs before execution.
+        citations_path: Optional local destination for observed citations.
+            Supply a separate path for each concurrently running case.
 
     Returns:
         Reopened observations and provenance. Each array starts with time
         and box axes, except the one-dimensional time coordinate in seconds.
 
     Raises:
-        ValueError: On validation failure, identical input and output paths,
+        ValueError: On validation failure, aliasing input or output paths,
             or a populated water bin depleted before the final substep.
         OSError: If an input or output file cannot be accessed.
     """
-    resolved, state = _resolve(recipe, aerosol)
-    if expected_sha256 is not None and expected_sha256 != resolved.sha256:
-        raise ValueError("resolved simulation does not match expected_sha256")
-    if Path(output).resolve() == Path(aerosol).resolve():
-        raise ValueError("output must differ from aerosol input")
-    config = json.loads(resolved.canonical_json)
+    # Only the recipe's accepted advancement may contribute to an enclosing
+    # collection. Setup, validation, observations and I/O are outside it.
+    observe = citations_path is not None or _collection._current() is not None
+    with _collection.suppress():
+        resolved, state = _resolve(recipe, aerosol)
+        if expected_sha256 is not None and expected_sha256 != resolved.sha256:
+            raise ValueError(
+                "resolved simulation does not match expected_sha256"
+            )
+        _check_output_paths(aerosol, output, citations_path)
+        config = json.loads(resolved.canonical_json)
+        process = config["processes"][0]
+        evidence = (
+            _citations.RecipeEvidence(process["operation"]) if observe else None
+        )
+        recorder = _run_steps(config, resolved.output_bytes, state, evidence)
+        source = {
+            "simulation_sha256": resolved.sha256,
+            "aerosol_sha256": config["inputs"]["aerosol"]["sha256"],
+        }
+        if citations_path is not None:
+            source["execution_id"] = str(uuid4())
+        save_analysis(
+            recorder,
+            output,
+            configuration=config,
+            numerical_settings={
+                **config["integration"],
+                "algorithm_mode": process["algorithm_mode"],
+                "sub_steps": process["sub_steps"],
+                "backend": "cpu_native",
+                "device": "cpu",
+            },
+            source_identity=source,
+        )
+        if citations_path is None:
+            result = load_analysis(output)
+        else:
+            result, report = _citations.publish(
+                evidence, Path(citations_path), Path(output), source
+            )
+
+    if citations_path is not None:
+        _collection.inherit(report)
+    elif evidence is not None:
+        with _collection.attempt() as accept:
+            for use in evidence.uses:
+                _collection.mark(use)
+            accept()
+    return result
+
+
+def _check_output_paths(aerosol, output, citations_path):
+    """Reject shared names, links and resolved paths before either write."""
+    destinations = [Path(aerosol), Path(output)]
+    if citations_path is not None:
+        destinations.append(Path(citations_path))
+    for left, right in combinations(destinations, 2):
+        if left.resolve() == right.resolve() or (
+            left.exists() and right.exists() and left.samefile(right)
+        ):
+            raise ValueError(
+                "aerosol, analysis and citation companion paths must differ"
+            )
+
+
+def _run_steps(config, output_bytes, state, evidence):
+    """Advance the detached state and retain evidence only for this recipe."""
     obs = config["observations"]
     settings = config["integration"]
     process = config["processes"][0]
@@ -318,19 +388,20 @@ def run_simulation(
     recorder = Recorder(
         obs["fields"],
         max_records=len(obs["times_s"]),
-        max_bytes=resolved.output_bytes,
+        max_bytes=output_bytes,
     )
     recorder.record(0.0, state)
+    execute = runnable.execute if evidence is None else evidence.wrap(runnable)
     for step in range(1, settings["steps"] + 1):
         if water_index is None:
-            runnable.execute(
+            execute(
                 state,
                 time_step=settings["time_step_s"],
                 sub_steps=process["sub_steps"],
             )
         else:
             advance_water(
-                runnable, state, settings["time_step_s"], process["sub_steps"]
+                execute, state, settings["time_step_s"], process["sub_steps"]
             )
             if not math.isclose(
                 inventory(state, water_index),
@@ -341,20 +412,4 @@ def run_simulation(
                 raise ValueError("closed water inventory changed")
         if step % obs["every_steps"] == 0 or step == settings["steps"]:
             recorder.record(step * settings["time_step_s"], state)
-    save_analysis(
-        recorder,
-        output,
-        configuration=config,
-        numerical_settings={
-            **settings,
-            "algorithm_mode": process["algorithm_mode"],
-            "sub_steps": process["sub_steps"],
-            "backend": "cpu_native",
-            "device": "cpu",
-        },
-        source_identity={
-            "simulation_sha256": resolved.sha256,
-            "aerosol_sha256": config["inputs"]["aerosol"]["sha256"],
-        },
-    )
-    return load_analysis(output)
+    return recorder

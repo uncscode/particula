@@ -393,6 +393,56 @@ the matrix seed changes assignments while the deterministic simulations
 retain their scientific identities and null integration seeds. Neither
 process consumes random numbers. Expansion performs no scheduling.
 
+## Save observed citations for selected local runs
+
+To keep a citation record for each water sweep case above, pass a second
+output path when executing it. The recorder includes the accepted step and
+time, project software credit, and gaps in method coverage. For example,
+the isothermal water run currently lists the operation as incompletely
+indexed. Its software citation alone cannot identify the water-transfer
+formulations for a methods section.
+
+```python
+for row, case in enumerate(plan.cases):
+    run_simulation(
+        case.recipe_json,
+        aerosol=binding,
+        expected_sha256=case.simulation_sha256,
+        output=f"water-{row}.analysis",
+        citations_path=f"water-{row}.citations.json",
+    )
+```
+
+In a fresh Python session in the output directory, select the results used
+in your figure. Here the figure uses only the second sweep row. Add a row
+to the list to include its references and retain its individual provenance.
+
+```python
+from particula import citations
+
+selected_rows = [1]
+reports = [
+    citations.load(f"water-{row}.citations.json", analysis=f"water-{row}.analysis")
+    for row in selected_rows
+]
+assert all(report.binding == "verified" for report in reports)
+selected = citations.combine(*reports)
+print(selected)
+```
+
+Each companion records the recipe digest, a fresh execution UUID and the
+SHA-256 of the reopened analysis bytes. Repeating an identical recipe gives
+a new execution UUID. Keep both files for each run and use distinct paths
+for concurrent cases. An interrupted companion write raises an error and
+can leave the new analysis available by itself. A bound load rejects a
+companion left over from the previous execution. Without the analysis,
+`citations.load(path)` still reads the frozen bibliography offline and
+reports `binding == "unverified"`.
+
+Omitting `citations_path` writes just the ordinary analysis. For a native
+CPU simulation, [`simulation.cite()`](recording-restart.md#preview-citations-from-a-native-cpu-configuration)
+provides the separate configuration preview before or after execution.
+
 ## Rebin an existing history
 
 Use `size.histogram` v1 to compare bin choices at a fixed physical time.
