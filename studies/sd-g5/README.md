@@ -4,7 +4,8 @@
 [CUDA clock](cuda_clock.md) stops at the first event or observation.
 [CUDA paths](cuda_path.md) continue through individual mergers and
 subsequent growth. The [CUDA precision study](precision_results.md) compares
-32 such paths with growth alone. The independent CPU references follow below.
+32 such paths with growth alone. The [CUDA scoring comparison](scoring_modes.md)
+covers synthetic resampling. The independent CPU references follow below.
 
 Run all fixtures from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.
