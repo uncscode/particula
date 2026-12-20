@@ -2514,6 +2514,19 @@
       "website/public/study-data/limonene-ice/figure-data.zip": "figure-data.zip"
     }
   },
+  "helmos-activation-bound": {
+    "title": "Can one nucleus per droplet explain the Helmos activation midpoint?",
+    "source": "docs/studies/literature/helmos-activation/bound.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/helmos-activation/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/helmos-activation/figure-data.zip": "figure-data.zip"
+    }
+  },
   "svalbard-inp-contrast": {
     "title": "Compare ice production from two fits to the same filter",
     "source": "docs/studies/literature/svalbard-inp/contrast.py",
