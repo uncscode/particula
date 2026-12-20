@@ -75,3 +75,49 @@ the refinements above. The largest checked mass difference was below
 3.21e-9 of CPU gross exchange. Tightening only the clock reduced the
 exp(t) timing error from 2.77e-9 to 1.73e-10 s (rounded). These small
 fixtures do not establish accuracy near an unresolved physical tie.
+
+## Amendment for short waits and observation decisions
+
+The initial fixtures above missed two failure modes. Bisection from a
+whole half-panel can exhaust 96 iterations resolving a tiny offset.
+Also, a trapezoid error larger than the unspent ticket can change the
+decision even at both clock tolerances. The following changes and checks
+supersede the original crossing procedure. Keep the original limits,
+growth and clock tolerances, tie window, budgets and other fixtures.
+
+- Bracket the first crossing, starting with a bisection. Then seed the
+  bracket with the stable inverse of the linear-rate integral. Use the
+  endpoint rates and the fraction of the half-panel area spent to compute
+  the speed at the root by interpolating squared rates. Divide spent
+  hazard by the mean of the starting and root rates. Retain bisection
+  fallback and the 96-iteration cap. Check the 1e-13 relative residual
+  **at the returned elapsed time**, allowing rounding to a positive
+  internal edge. Require forward progress from the flight origin.
+- Integrate through the observation before deciding, keeping the first
+  bracket. Screen both signs of the final hazard gap against the tie
+  window plus 4 × (clock rtol × H + clock atol), 64 binary64 eps × H
+  and, for evolving Brownian films, 8 × growth rtol × H. Refuse wet
+  gaps inside the growth allowance. These conservative fixture margins
+  are numerical diagnostics, without a global error guarantee.
+- Within the screen, independently recompute hazard with compensated
+  sums of two Simpson panels per accepted clock step. Compare with one
+  Simpson panel. Budget the sum of absolute differences plus 64 eps × H
+  and the growth allowance. Refuse if the uncertainty interval overlaps
+  a decision boundary. Otherwise use the refined observation hazard and
+  first bracket, scaling the local linear rates to its refined area.
+  Both passes share the original 65,536-trial cap. No additional growth
+  solve can certify a physical tie here.
+
+At unit rate check 1e-21 and 1e-20 s, offsets just above 5e-7, 0.001535
+and 0.524287 s, and both sides of the observation tie window. Require
+2e-13 relative timing error with zero absolute allowance for short waits.
+For H=t+t² check threshold 0.79916385836900006 to 2e-15 s absolute.
+Check wet thresholds 2.9801168785702723 and 1.133352217367917e-5 at
+uniform 0.5 against CPU flights with the original 2e-7 relative time
+allowance and exact pairs. At both clock tolerances require exp(t) to
+classify exp(1) − 1 at 1 s as an event and carry the original uniform
+for a threshold 1e-12 higher, with residual error below 5e-14. Check
+the earlier side too. Refuse ambiguous wet tickets on both sides of
+the 0.24 s boundary, including 7.246178856, across the three original
+tolerance combinations. Keep the one-iteration root veto and reject
+exhaustion during refinement.
