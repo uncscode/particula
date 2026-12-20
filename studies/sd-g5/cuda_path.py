@@ -14,6 +14,8 @@ from growth import _check_phase
 _UNIT_A = wp.constant(_D(1400 * (4 * pi / 3 * 1e-24)))
 _UNIT_B = wp.constant(_D(1800 * (4 * pi / 3 * 1e-24)))
 _FAILURE = {**clock._FAILURE, 9: "unresolved selection", 10: "invalid pair"}
+_MAX_OBSERVATIONS = 16
+_HEADROOM = 2 * 2**30
 
 
 @wp.struct
@@ -628,22 +630,58 @@ def _initial(ids, dry, film, gas):
     return boxes
 
 
-def _inputs(path_ids, times, draws):
+def _workspace_bytes(n):
+    """Budget CUDA bytes for the full history and longest allowed schedule."""
+    size = wp.types.type_size_in_bytes
+    history = n * growth.MAX_ATTEMPTS * size(clock._Segment)
+    uploads = n * (size(_Box) + 3 * size(wp.vec2d))
+    uploads += _MAX_OBSERVATIONS * size(_D)
+    journal = n * (_MAX_OBSERVATIONS + 3) * size(_Leg)
+    # Allow extra copies of all transfers, 12.5% slack and 16 MiB for
+    # allocation granularity. Do not count cached pool bytes as free.
+    payload = history + 2 * (uploads + journal)
+    return payload + (payload + 7) // 8 + 16 * 2**20
+
+
+def _optimized_device(device, n):
+    device = wp.get_device(device)
+    if not device.is_cuda:
+        raise ValueError("Optimized batches require CUDA")
+    needed = _workspace_bytes(n) + _HEADROOM
+    free = device.free_memory
+    if type(free) is not int or free < needed:
+        raise MemoryError(
+            f"Need {needed} CUDA bytes including 2 GiB reserve, have {free}"
+        )
+    return device
+
+
+def _path_ids(path_ids, algorithm_mode):
+    if type(algorithm_mode) is not str or algorithm_mode not in (
+        "reference",
+        "optimized",
+    ):
+        raise ValueError("algorithm_mode must be 'reference' or 'optimized'")
+    max_paths = 256 if algorithm_mode == "optimized" else 33
     ids = tuple(path_ids)
     if (
-        not 1 <= len(ids) <= 33
+        not 1 <= len(ids) <= max_paths
         or any(type(i) is not int or not 0 <= i < 2**63 for i in ids)
         or len(set(ids)) != len(ids)
     ):
-        raise ValueError("Expected 1–33 distinct path IDs")
+        raise ValueError(f"Expected 1–{max_paths} distinct path IDs")
+    return ids
+
+
+def _schedule(n, times, draws):
     times = np.array([growth._scalar(t) for t in times])
     if not (
-        1 <= len(times) <= 16
+        1 <= len(times) <= _MAX_OBSERVATIONS
         and np.isfinite(times).all()
         and (np.diff(times, prepend=0.0) > 0).all()
     ):
         raise ValueError("Expected 1–16 increasing positive times")
-    if np.shape(draws) != (len(ids), 3, 2):
+    if np.shape(draws) != (n, 3, 2):
         raise ValueError("Expected three tickets per path")
     tickets = np.array(
         [[[growth._scalar(x) for x in draw] for draw in row] for row in draws]
@@ -655,7 +693,7 @@ def _inputs(path_ids, times, draws):
         or (tickets[:, :, 1] >= 1).any()
     ):
         raise ValueError("Invalid ticket")
-    return ids, times, tickets
+    return times, tickets
 
 
 def paths(
@@ -674,6 +712,7 @@ def paths(
     max_clock=clock.MAX_CLOCK,
     max_root=clock.MAX_ROOT,
     device="cuda:0",
+    algorithm_mode="reference",
 ):
     """Run independent four-member chambers, returning all paths or raising.
 
@@ -682,12 +721,24 @@ def paths(
     films (N,4) in kg and inert/vapor gases (N,2) in kg/m³ replace defaults.
     Dry fixtures use A cores only and default to bare cores and zero vapor.
     Explicit Warp CPU is for fixture checks only.
+
+    ``algorithm_mode="reference"`` (default) keeps the 1–33 path cap, default
+    Warp launch geometry and explicit CPU fixture support.
+    ``algorithm_mode="optimized"`` requires a CUDA device, checks device
+    workspace before allocating and runs 1–256 paths in 32-thread blocks.
     """
     if type(dry) is not bool:
         raise ValueError("Expected a boolean dry control")
-    ids, times, tickets = _inputs(path_ids, times, draws)
-    initial = _initial(ids, dry, film_kg, gas_kg_m3)
+    ids = _path_ids(path_ids, algorithm_mode)
     n = len(ids)
+    if algorithm_mode == "optimized":
+        device = _optimized_device(device, n)
+        launch = {"device": device, "block_dim": 32}
+    else:
+        launch = {"device": device}
+
+    times, tickets = _schedule(n, times, draws)
+    initial = _initial(ids, dry, film_kg, gas_kg_m3)
     gr, cr = map(growth._scalar, (growth_rtol, clock_rtol))
     if not (0 < gr < 1 and 0 < cr < 1):
         raise ValueError("Invalid tolerance")
@@ -704,7 +755,11 @@ def paths(
         "zero",
     ):
         raise ValueError("Invalid law")
-    if device != "cpu" and not wp.get_device(device).is_cuda:
+    if (
+        algorithm_mode == "reference"
+        and device != "cpu"
+        and not wp.get_device(device).is_cuda
+    ):
         raise ValueError("Expected CUDA device")
     flux, rate = growth._LAWS[law], clock._KERNELS[kernel]
     boxes = wp.array(initial, dtype=_Box, device=device)
@@ -718,16 +773,16 @@ def paths(
             _propose,
             n,
             [k, log, boxes, grid, flux, gr, max_attempts, history],
-            device=device,
+            **launch,
         )
         wp.launch(
             _locate,
             n,
             [k, log, history, streams, rate, gr, cr, max_clock, max_root],
-            device=device,
+            **launch,
         )
-        wp.launch(_accept, n, [k, log, flux, gr, max_attempts], device=device)
-        wp.launch(_commit, n, [k, log, rate, cr], device=device)
+        wp.launch(_accept, n, [k, log, flux, gr, max_attempts], **launch)
+        wp.launch(_commit, n, [k, log, rate, cr], **launch)
     wp.synchronize_device(device)
     records = log.numpy()
     _require(records.shape == (n, rounds), "incomplete batch")
