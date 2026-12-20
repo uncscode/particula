@@ -185,13 +185,17 @@ For reviewed extensions, the internal hooks in
   an arbitrary function discarding another function's return value.
 - Use `inherit(source_report)` within the accepted attempt when a reused
   input contributes. Its observations retain their source execution and
-  the consuming execution lists those sources explicitly.
+  the consuming execution lists every execution in the supplied report.
+  This includes transitive provenance. If B inherits A and C inherits B’s
+  report, C lists both A and B.
 - Each worker opens its own collector. Return reports and select them
   explicitly with `combine`. Child tasks, threads and processes cannot
   write their parent's observations.
 
 Reports with explicit source links use format v2. Reports without links
-retain format v1, and the reader accepts both versions.
+retain format v1, and the reader accepts both versions. Artifact verification
+with `citations.load(path, analysis=...)` currently requires a single
+snapshot. Load linked reports without an analysis argument for offline use.
 
 #### Edit the citation catalog
 

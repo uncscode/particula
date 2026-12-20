@@ -208,3 +208,96 @@ def test_vector_selection_and_reused_value():
         snaps = consumer.cite().snapshots()
         assert len(snaps) == 1 + link
         assert any(s.data()["observed"] == ["selected"] for s in snaps)
+
+
+def test_shared_asyncio_context():
+    """Overlapping scopes in the same Context can exit in entry order."""
+
+    async def interleave():
+        first_entered = asyncio.Event()
+        second_entered = asyncio.Event()
+        first_finished = asyncio.Event()
+
+        async def first():
+            with citations.collect() as run:
+                mark("first")
+                first_entered.set()
+                await second_entered.wait()
+                mark("firstFinal")
+            first_finished.set()
+            return leaves(run)
+
+        async def second():
+            await first_entered.wait()
+            with citations.collect() as run:
+                mark("second")
+                second_entered.set()
+                await first_finished.wait()
+                mark("secondFinal")
+            return leaves(run)
+
+        context = copy_context()
+        return await asyncio.gather(
+            asyncio.create_task(first(), context=context),
+            asyncio.create_task(second(), context=context),
+        )
+
+    assert asyncio.run(interleave()) == [
+        ["first", "firstFinal"],
+        ["second", "secondFinal"],
+    ]
+
+
+@pytest.mark.parametrize("self_link", [False, True])
+def test_cyclic_provenance(self_link, tmp_path):
+    """Reject even content-addressed cycles during selection, save and load."""
+    import hashlib
+    import json
+    from graphlib import CycleError
+
+    a = worker("one")
+    b = worker("two")
+    data = citations.combine(a, b).data()
+    runs = data["runs"]
+    for execution, digest in list(runs.items()):
+        snap = data["snapshots"].pop(digest)
+        snap["inherited_from"] = [
+            execution
+            if self_link
+            else next(key for key in runs if key != execution)
+        ]
+        payload = json.dumps(snap, sort_keys=True, ensure_ascii=False)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+        data["snapshots"][digest] = snap
+        runs[execution] = digest
+    data["schema_version"] = 2
+    report = citations.Report(json.dumps(data, sort_keys=True))
+    path = tmp_path / "cycle.json"
+    with pytest.raises(CycleError):
+        citations.combine(report)
+    with pytest.raises(CycleError):
+        report.save(path)
+    assert not path.exists()
+    path.write_text(report.payload)
+    with pytest.raises(CycleError):
+        citations.load(path)
+
+
+def test_transitive_provenance(tmp_path):
+    """Preserve a shared ancestor once across two inherited branches."""
+    a = worker("ancestor")
+    with citations.collect(label="b") as b:
+        inherit(a)
+    with citations.collect(label="c") as c:
+        inherit(a)
+    with citations.collect(label="d") as d:
+        inherit(b.cite())
+        inherit(c.cite())
+    report = d.cite()
+    data = report.data()
+    consumer = next(k for k, v in data["labels"].items() if v == "d")
+    snap = data["snapshots"][data["runs"][consumer]]
+    assert snap["inherited_from"] == sorted(set(data["runs"]) - {consumer})
+    path = tmp_path / "linked.json"
+    report.save(path)
+    assert citations.load(path) == report

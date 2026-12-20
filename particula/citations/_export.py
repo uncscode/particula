@@ -205,7 +205,7 @@ def render(data: Record, *, markdown: bool = False) -> str:
             f"Coverage: {snap['coverage']} through {snap['boundary']}",
         ]
         details.extend(
-            f"Explicitly inherited from: {key}"
+            f"Inherited source execution (including transitive sources): {key}"
             for key in snap.get("inherited_from", ())
         )
         details.extend(f"Gap: {gap}" for gap in snap["gaps"])
