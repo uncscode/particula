@@ -1,1 +1,28 @@
-"""Internal citation resources. Catalog access is explicit and offline."""
+"""Offline citation reports and explicit collection of successful calls."""
+
+from pathlib import Path
+
+from . import _runs
+from ._collection import collect
+from ._runs import Report
+
+__all__ = ["Report", "collect", "combine", "load"]
+
+
+def combine(*reports: Report) -> Report:
+    """Select frozen reports, preserving their labels and source executions."""
+    labels: dict[str, str] = {}
+    snapshots: list[_runs.Snapshot] = []
+    for report in reports:
+        for execution, label in report.data()["labels"].items():
+            if labels.setdefault(execution, label) != label:
+                raise ValueError("Conflicting labels for selected execution")
+        snapshots.extend(report.snapshots())
+    return _runs.combine(snapshots, labels=labels)
+
+
+def load(path: str | Path, *, analysis: str | Path | None = None) -> Report:
+    """Read a frozen report and optionally verify its local analysis binding."""
+    return _runs.load(
+        Path(path), artifact=None if analysis is None else Path(analysis)
+    )

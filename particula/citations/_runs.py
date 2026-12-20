@@ -14,7 +14,6 @@ from uuid import UUID
 from particula.citations import _export, _records
 from particula.citations._catalog import Catalog, assemble, read_json
 from particula.citations._records import Record
-from particula.execution.analysis_io import load_analysis
 
 
 def _json(value: object) -> str:
@@ -113,6 +112,14 @@ class Snapshot:
         return json.loads(self.payload)
 
 
+def _source_executions(inherited_from: Iterable[str]) -> list[str]:
+    sources = sorted(set(inherited_from))
+    for source in sources:
+        if str(UUID(source)) != source:
+            raise ValueError("Invalid inherited execution identity")
+    return sources
+
+
 def capture(
     catalog: Catalog,
     *,
@@ -127,8 +134,10 @@ def capture(
     recipe: str | None = None,
     artifact_digest: str | None = None,
     refresh_of: str | None = None,
+    inherited_from: Iterable[str] = (),
 ) -> Snapshot:
     """Freeze recorded leaves, ancestry and catalog evidence at one boundary."""
+    sources = _source_executions(inherited_from)
     if coverage not in {
         "complete",
         "partial",
@@ -177,6 +186,7 @@ def capture(
         _json(
             dict(
                 execution=str(UUID(execution)),
+                **({"inherited_from": sources} if sources else {}),
                 boundary=boundary,
                 refresh_of=refresh_of,
                 backend=backend,
@@ -287,6 +297,10 @@ class Report:
     def export(self, path: str | Path, *, format: str) -> tuple[str, ...]:
         """Write the selected format and return any conversion losses."""
         return _export.export(self.data(), Path(path), format)
+
+    def save(self, path: str | Path) -> None:
+        """Save this report atomically, retaining its labels and evidence."""
+        save(Path(path), self)
 
     def snapshots(self) -> tuple[Snapshot, ...]:
         """Recover the selected snapshots for offline combination."""
@@ -428,6 +442,12 @@ def combine(
             raise ValueError("Select one snapshot per execution")
         runs[execution] = snap.id
         snapshots[snap.id] = data
+    if any(
+        source not in runs
+        for snap in snapshots.values()
+        for source in snap.get("inherited_from", ())
+    ):
+        raise ValueError("Missing inherited execution")
     groups, pending = _aggregate(snapshots.values())
     labels = {} if labels is None else labels
     if labels.keys() - runs.keys():
@@ -437,7 +457,11 @@ def combine(
     return Report(
         _json(
             dict(
-                schema_version=1,
+                schema_version=(
+                    2
+                    if any("inherited_from" in s for s in snapshots.values())
+                    else 1
+                ),
                 labels=labels,
                 runs=runs,
                 snapshots=snapshots,
@@ -611,10 +635,9 @@ def load(path: Path, *, artifact: Path | None = None) -> Report:
 
 def _read_report(data: Record) -> Report:
     try:
-        if (
-            type(data["schema_version"]) is not int
-            or data["schema_version"] != 1
-        ):
+        if type(data["schema_version"]) is not int or data[
+            "schema_version"
+        ] not in (1, 2):
             raise ValueError("Unsupported report schema")
         report = combine(
             (
@@ -635,6 +658,8 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
     if artifact is None:
         return "unverified"
     data = _validate(snapshot)
+    from particula.execution.analysis_io import load_analysis
+
     with artifact.open("rb") as stream:
         source = load_analysis(stream).metadata["source_identity"]
         execution = source.get("execution_id")
