@@ -35,6 +35,7 @@ from ._native_validation import (
 
 logger = logging.getLogger("particula")
 
+_ORIG_GAIN_DISCRETE = coagulation_rate.get_coagulation_gain_rate_discrete
 _ORIG_LOSS_DISCRETE = coagulation_rate.get_coagulation_loss_rate_discrete
 _ORIG_LOSS_CONTINUOUS = coagulation_rate.get_coagulation_loss_rate_continuous
 
