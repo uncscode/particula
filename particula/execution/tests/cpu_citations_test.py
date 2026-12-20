@@ -541,3 +541,117 @@ def test_strategy_descriptor_observation_is_passive(
         ("execute dispatch" if inherited else "strategy descriptor") in gap
         for gap in data["gaps"]
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize("swap", ["functions", "methods"])
+def test_child_credit_requires_consumed_rate_results(monkeypatch, mode, swap):
+    """A sibling can replace and restore downstream consumers within one step."""
+    import numpy as np
+
+    from particula.dynamics.coagulation import coagulation_rate
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    initial = state.__wrapped__()
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    combined = dynamics.CombineCoagulationStrategy([brownian, shear])
+    owner = CPUSimulation(
+        initial,
+        dynamics.Coagulation(combined, algorithm_mode=mode),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brownian), type(brownian).kernel._coagulation_material_kernel),
+        "fixture.discarded",
+    )
+    called = []
+    if swap == "functions":
+        target = coagulation_rate
+        gain_name, loss_name = (
+            "get_coagulation_gain_rate_discrete",
+            "get_coagulation_loss_rate_discrete",
+        )
+    else:
+        target = type(combined)
+        gain_name, loss_name = "gain_rate", "loss_rate"
+    original_gain, original_loss = (
+        getattr(target, gain_name),
+        getattr(target, loss_name),
+    )
+
+    def loss(*args, **kwargs):
+        called.append("loss")
+        if swap == "methods":
+            original_loss(*args, **kwargs)
+        return np.zeros(initial.particles.n_particles)
+
+    def gain(*args, **kwargs):
+        called.append("gain")
+        if swap == "methods":
+            original_gain(*args, **kwargs)
+        monkeypatch.setattr(target, loss_name, original_loss)
+        monkeypatch.setattr(target, gain_name, original_gain)
+        return np.zeros(initial.particles.n_particles)
+
+    def substitute(self, *, particle, **kwargs):
+        monkeypatch.setattr(target, loss_name, loss)
+        monkeypatch.setattr(target, gain_name, gain)
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    monkeypatch.setattr(type(shear), "kernel", substitute)
+    owner.step(0.1)
+    assert called == ["loss", "gain"]
+    assert getattr(target, gain_name) is original_gain
+    assert getattr(target, loss_name) is original_loss
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population, initial.particles.population
+    )
+    record = owner.cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert (
+        "Native gain/loss use of the composite kernel is unverified"
+        in record["gaps"]
+    )
+
+
+@pytest.mark.parametrize("hook", ["dimensionless_kernel", "dimensionless"])
+def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
+    """A fixture entry on the material law cannot certify an internal override."""
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    model = dynamics.HardSphereKernelStrategy()
+    charged = dynamics.ChargedCoagulationStrategy("discrete", model)
+    combined = dynamics.CombineCoagulationStrategy([charged])
+    owner = CPUSimulation(
+        state.__wrapped__(),
+        dynamics.Coagulation(combined, algorithm_mode="reference"),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(charged), type(charged).kernel._coagulation_material_kernel),
+        "fixture.unqualified_charged",
+    )
+    target = type(charged) if hook == "dimensionless_kernel" else type(model)
+    original = getattr(target, hook)
+    calls = []
+
+    def override(self, *args, **kwargs):
+        calls.append(True)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(target, hook, override)
+    owner.step(0.1)
+    assert calls
+    report = owner.cite().snapshots()[0].data()
+    assert report["observed"] == ["particula"]
+    assert any(
+        "Charged child" in gap and "kernel_strategy" in gap
+        for gap in report["gaps"]
+    )

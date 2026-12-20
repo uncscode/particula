@@ -6,6 +6,7 @@ full slot matrix with zero rows/columns for zero-mass lanes. This does not
 select collisions, mutate a population, or assign it a different representation.
 """
 
+from contextvars import ContextVar
 from functools import wraps
 from numbers import Real
 from typing import Any, Callable, TypeVar, cast
@@ -15,6 +16,8 @@ from numpy.typing import NDArray
 
 from particula.particles._population import slot_density
 from particula.particles.particle_data import ParticleData
+
+_sum_observer: ContextVar = ContextVar("native_composite_sum", default=None)
 
 _KernelMethod = TypeVar("_KernelMethod", bound=Callable[..., Any])
 
