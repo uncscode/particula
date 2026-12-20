@@ -68,13 +68,26 @@ def test_reports(report, tmp_path):
     assert rows[1]["ISBN"] == "0123456789"
 
 
-@pytest.mark.parametrize("title", ["測定", "NASA |", "<3", ">2", "{P1}"])
-def test_unsupported_bibtex_preserves_destination(report, tmp_path, title):
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("title", "測定"),
+        ("title", "NASA |"),
+        ("title", "<3"),
+        ("title", ">2"),
+        ("title", "{P1}"),
+        ("author", [{"literal": "A | B"}]),
+        ("note", "<3"),
+    ],
+)
+def test_unsupported_bibtex_preserves_destination(
+    report, tmp_path, field, value
+):
     """Reject unsupported script before writing a partial bibliography."""
     from particula.citations._export import export
 
     data = report.data()
-    data["works"]["ExampleCode"]["work"]["title"] = title
+    data["works"]["ExampleCode"]["work"][field] = value
     out = tmp_path / "out.bib"
     out.write_text("original")
     with pytest.raises(ValueError, match="Unsupported classic BibTeX"):
