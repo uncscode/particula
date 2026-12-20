@@ -23,10 +23,18 @@ def _owner() -> tuple:
     return os.getpid(), threading.current_thread(), task
 
 
+@dataclass(eq=False)
+class _Scope:
+    owner: tuple
+    parent: "_Frame | None"
+    closed: bool = False
+
+
 @dataclass(frozen=True)
 class _Frame:
     owner: tuple
-    key: object
+    key: _Scope
+    masked: bool = False
     accepted: bool = False
     uses: frozenset[str] = frozenset()
     sources: frozenset[_runs.Report] = frozenset()
@@ -37,9 +45,19 @@ class _Frame:
 _active: ContextVar[dict[tuple, _Frame]] = ContextVar("citation_frames")
 
 
-def _current() -> _Frame | None:
+def _top() -> _Frame | None:
     frames = _active.get(None)
-    return frames.get(_owner()) if frames else None
+    frame = frames.get(_owner()) if frames else None
+    # A generator may have been finalized out of order. Skip its abandoned
+    # frame when the intervening scopes finally unwind.
+    while frame is not None and frame.key.closed:
+        frame = frame.key.parent
+    return frame
+
+
+def _current() -> _Frame | None:
+    frame = _top()
+    return None if frame is None or frame.masked else frame
 
 
 def _bind(frame: _Frame | None) -> None:
@@ -49,6 +67,26 @@ def _bind(frame: _Frame | None) -> None:
     else:
         frames[frame.owner] = frame
     _active.set(frames)
+
+
+def _open(*, masked: bool = False) -> _Scope:
+    key = _Scope(_owner(), _top())
+    _bind(_Frame(key.owner, key, masked=masked))
+    return key
+
+
+def _close(key: _Scope) -> _Frame:
+    frame = _top()
+    key.closed = True
+    if key.owner != _owner() or frame is None or frame.key is not key:
+        raise RuntimeError(
+            "Citation scopes must exit in order on their opening owner"
+        )
+    parent = key.parent
+    while parent is not None and parent.key.closed:
+        parent = parent.key.parent
+    _bind(parent)
+    return frame
 
 
 def mark(scope: str) -> None:
@@ -68,23 +106,18 @@ def inherit(source: _runs.Report) -> None:
 @contextmanager
 def suppress() -> Iterator[None]:
     """Mask helpers during validation or execution by an unaudited owner."""
-    parent = _current()
-    _bind(None)
+    key = _open(masked=True)
     try:
         yield
     finally:
-        _bind(parent)
+        _close(key)
 
 
 @contextmanager
 def attempt() -> Iterator[Callable[[], None]]:
     """Stage candidate uses. Call the yielded accept function on selection."""
     parent = _current()
-    if parent is None:
-        yield _noop
-        return
-    key = object()
-    _bind(_Frame(parent.owner, key))
+    key = _open(masked=parent is None)
 
     def accept() -> None:
         frame = _current()
@@ -93,11 +126,10 @@ def attempt() -> Iterator[Callable[[], None]]:
         _bind(replace(frame, accepted=True))
 
     try:
-        yield accept
-        staged = _current()
+        yield _noop if parent is None else accept
     finally:
-        _bind(parent)
-    if staged is not None and staged.accepted:
+        staged = _close(key)
+    if parent is not None and not parent.key.closed and staged.accepted:
         _bind(
             replace(
                 parent,
@@ -144,22 +176,22 @@ class Collection:
     def __init__(self, label: str | None):
         self._label = label
         self._execution = str(uuid4())
-        self._completed: _Frame | None = None
+        self._uses: frozenset[str] | None = None
+        self._sources: frozenset[_runs.Report] = frozenset()
         self._report: _runs.Report | None = None
 
     def cite(self) -> _runs.Report:
         """Resolve accepted calls and explicitly linked inputs once."""
-        if self._completed is None:
+        if self._uses is None:
             raise RuntimeError("Citation collection did not complete")
         if self._report is None:
             from particula import __version__
 
             from . import combine
 
-            frame = self._completed
-            upstream = combine(*frame.sources)
+            upstream = combine(*self._sources)
             selected = upstream.data()
-            if not frame.uses and not selected["runs"]:
+            if not self._uses and not selected["runs"]:
                 self._report = upstream
                 return self._report
             snap = _runs.capture(
@@ -167,7 +199,7 @@ class Collection:
                 execution=self._execution,
                 boundary="scope exit",
                 backend="unspecified",
-                observed=frame.uses,
+                observed=self._uses,
                 coverage="open",
                 gaps=["Open call scope with incomplete method coverage"],
                 version=__version__,
@@ -186,10 +218,10 @@ class Collection:
 def collect(*, label: str | None = None) -> Iterator[Collection]:
     """Collect successful enrolled calls in an independent task-local scope."""
     run = Collection(None if label is None else _records._text(label))
-    parent = _current()
-    _bind(_Frame(_owner(), object()))
+    key = _open()
     try:
         yield run
-        run._completed = _current()
     finally:
-        _bind(parent)
+        completed = _close(key)
+    run._uses = completed.uses
+    run._sources = completed.sources

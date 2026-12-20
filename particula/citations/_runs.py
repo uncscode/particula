@@ -112,12 +112,15 @@ class Snapshot:
         return json.loads(self.payload)
 
 
-def _source_executions(inherited_from: Iterable[str]) -> list[str]:
-    sources = sorted(set(inherited_from))
-    for source in sources:
-        if str(UUID(source)) != source:
-            raise ValueError("Invalid inherited execution identity")
-    return sources
+def _source_snapshots(inherited_from: dict[str, str] | None) -> dict[str, str]:
+    if inherited_from is None:
+        return {}
+    if not isinstance(inherited_from, dict):
+        raise ValueError("Expected inherited execution and snapshot identities")
+    for execution, digest in inherited_from.items():
+        if str(UUID(execution)) != execution or not _sha256(digest):
+            raise ValueError("Invalid inherited snapshot identity")
+    return inherited_from
 
 
 def capture(
@@ -134,10 +137,10 @@ def capture(
     recipe: str | None = None,
     artifact_digest: str | None = None,
     refresh_of: str | None = None,
-    inherited_from: Iterable[str] = (),
+    inherited_from: dict[str, str] | None = None,
 ) -> Snapshot:
     """Freeze recorded leaves, ancestry and catalog evidence at one boundary."""
-    sources = _source_executions(inherited_from)
+    sources = _source_snapshots(inherited_from)
     if coverage not in {
         "complete",
         "partial",
@@ -443,16 +446,16 @@ def combine(
         runs[execution] = snap.id
         snapshots[snap.id] = data
     provenance = {
-        run: snapshots[digest].get("inherited_from", ())
+        run: snapshots[digest].get("inherited_from", {})
         for run, digest in runs.items()
     }
-    if any(
-        source not in runs
-        for sources in provenance.values()
-        for source in sources
-    ):
-        raise ValueError("Missing inherited execution")
     TopologicalSorter(provenance).prepare()
+    if any(
+        runs.get(source) != digest
+        for sources in provenance.values()
+        for source, digest in sources.items()
+    ):
+        raise ValueError("Missing exact inherited snapshot")
     groups, pending = _aggregate(snapshots.values())
     labels = {} if labels is None else labels
     if labels.keys() - runs.keys():
@@ -597,12 +600,23 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
     updated = []
     changes: Record = {}
     _read_report(report.data())
-    for snapshot in report.snapshots():
+    by_run = {s.data()["execution"]: s for s in report.snapshots()}
+    sources = {
+        run: s.data().get("inherited_from", {}) for run, s in by_run.items()
+    }
+    refreshed_ids: dict[str, str] = {}
+    for run in TopologicalSorter(sources).static_order():
+        snapshot = by_run[run]
         original = snapshot.data()
         fields = dict(original)
         del fields["catalog"], fields["catalog_id"]
         fields["refresh_of"] = snapshot.id
+        if sources[run]:
+            fields["inherited_from"] = {
+                source: refreshed_ids[source] for source in sources[run]
+            }
         snap = capture(catalog, **fields)
+        refreshed_ids[run] = snap.id
         updated.append(snap)
 
         changes[original["execution"]] = _changes(original, snap.data())
