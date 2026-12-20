@@ -1959,23 +1959,19 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
         assert not _events(provider, op)
 
 
-@pytest.fixture(scope="module")
-def kept_session(tmp_path_factory):
-    """Save a successful owned launch per worker, before changing terms."""
+def _session_snapshot(tmp_path_factory, launch):
+    """Reuse one identical launch per worker at its original store path."""
     snapshot = None
     refresh_at = 0
 
-    def restore(script, provider):
+    def restore(script, provider, *args):
         nonlocal snapshot, refresh_at
         active = provider.parent / "active"
         remote = provider.parent / "particula"
         if snapshot is None or time.time() >= refresh_at:
-            folder = tmp_path_factory.mktemp("kept")
+            folder = tmp_path_factory.mktemp("session")
             client = ComputeClient(folder / "runs")
-            reply = _submit(client, script, provider, keep_session=True)
-            assert reply["ok"], reply
-            status = reply["result"]
-            assert status["cleanup"] == "kept"
+            status = launch(client, script, provider, *args)
             (folder / "status.json").write_text(json.dumps(status))
             shutil.copyfile(active, folder / "active")
             shutil.copytree(remote, folder / "remote", symlinks=True)
@@ -1996,6 +1992,20 @@ def kept_session(tmp_path_factory):
         return snapshot / "runs", status
 
     return restore
+
+
+@pytest.fixture(scope="module")
+def kept_session(tmp_path_factory):
+    """Save a successful owned launch before changing terms."""
+
+    def launch(client, script, provider):
+        reply = _submit(client, script, provider, keep_session=True)
+        assert reply["ok"], reply
+        status = reply["result"]
+        assert status["cleanup"] == "kept"
+        return status
+
+    return _session_snapshot(tmp_path_factory, launch)
 
 
 @pytest.mark.remote_integration
@@ -2139,14 +2149,32 @@ def _interrupt_completion(
         patch.setattr(_colab, "_finish", lambda *args: None)
         with pytest.raises(KeyboardInterrupt):
             _submit(client, script, provider, keep_session=keep)
-    (record,) = (client.root / "colab").glob("*/attempts/*/status.json")
+    attempt, status = _interrupted_status(client.root, lost_reply)
+    (provider.parent / "events").write_text("")
+    return attempt, _ids(status)
+
+
+def _interrupted_status(root, lost_reply):
+    (record,) = (root / "colab").glob("*/attempts/*/status.json")
     status = json.loads(record.read_bytes())
     assert status["phase"] == "running"
     assert status["transport_status"] == (255 if lost_reply else 0)
     assert (record.parent / "start.json").is_file()
     assert not (record.parent / "receipt.json").exists()
-    (provider.parent / "events").write_text("")
-    return record.parent, _ids(status)
+    return record.parent, status
+
+
+@pytest.fixture(scope="module")
+def interrupted_session(tmp_path_factory):
+    """Save the lost-reply crash before any case changes the local product."""
+
+    def launch(client, script, provider, monkeypatch):
+        attempt, _ = _interrupt_completion(
+            client, script, provider, monkeypatch
+        )
+        return json.loads((attempt / "status.json").read_bytes())
+
+    return _session_snapshot(tmp_path_factory, launch)
 
 
 @pytest.mark.remote_integration
@@ -2161,29 +2189,41 @@ def _interrupt_completion(
         "malformed_active_usage",
     ],
 )
-def test_saved_completion(client, script, provider, monkeypatch, mode):
+def test_saved_completion(
+    interrupted_session, script, provider, monkeypatch, mode
+):
     """Recover only missing products and release completed work on export loss."""
-    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    root, original = interrupted_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=True)
+    assert status == original
+    ids = _ids(status)
+    (provider.parent / "events").write_text("")
     output = attempt / "work/result.txt"
+    assert not output.exists()
     if mode in ("valid", "partial"):
         output.write_text("10.0" if mode == "valid" else "damaged")
         partial = output.stat().st_ino, output.read_bytes()
     terminal = attempt / "completion.json"
     saved = terminal.stat().st_ino, terminal.read_bytes()
     monkeypatch.setenv("SCENARIO", mode)
-    restarted = ComputeClient(client.root)
+    restarted = ComputeClient(root)
     op = "release" if mode == "release" else "reconcile"
     reply = _call(restarted, op, **ids)
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
     ref = _call(restarted, "status", **ids)["result"]
     assert ref["cleanup"] == ("kept" if mode == "valid" else "released")
     assert _events(provider, "stop") == (
         [] if mode == "valid" else ["stop -s original"]
     )
-    assert ref["exit_status"] == 0 and ref["completion_sha256"]
+    assert ref["exit_status"] == 0
+    assert ref["completion_sha256"] == hashlib.sha256(saved[1]).hexdigest()
     assert (terminal.stat().st_ino, terminal.read_bytes()) == saved
     recovered = mode in ("valid", "expensive")
     assert ref["retention"] == ("verified_local" if recovered else "unverified")
     assert _call(restarted, "outputs", **ids)["ok"] == recovered
+    if recovered:
+        assert output.read_bytes() == b"10.0"
     if mode in ("download", "partial", "malformed_active_usage"):
         assert reply["error"]["code"] == (
             "integrity" if mode == "partial" else "provider"
@@ -2196,8 +2236,15 @@ def test_saved_completion(client, script, provider, monkeypatch, mode):
         assert reply["ok"]
     if mode in ("valid", "partial"):
         assert (output.stat().st_ino, output.read_bytes()) == partial
-    if mode == "release":
-        assert not _events(provider, "download")
+    # An existing product needs only the manifest, receipt and diagnostics.
+    # Bad active usage blocks transfer before the first download.
+    downloads = _events(provider, "download")
+    if mode in ("release", "malformed_active_usage"):
+        assert not downloads
+    elif mode == "download":
+        assert downloads
+    else:
+        assert len(downloads) == (4 if mode == "expensive" else 3)
     for action in ("new", "upload", "ssh"):
         assert not _events(provider, action)
 
