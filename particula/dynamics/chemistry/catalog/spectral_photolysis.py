@@ -74,6 +74,13 @@ def _check_contract(data, temperature):
             raise IncompatibleBoxInputError(key, "identify synthetic inputs")
 
 
+def _coordinate(value: int | float) -> Fraction:
+    """Keep integral coordinates exact and fractional ones decimal."""
+    # The shortest spelling of an integral float can name a different
+    # integer. Keep rational arithmetic through widths and midpoints.
+    return Fraction(value if value.is_integer() else str(value))
+
+
 def _check_clock(data, history):
     """Compare the validated native history with the original JSON numbers."""
     times = history["times_s"]
@@ -85,20 +92,14 @@ def _check_clock(data, history):
             "max_gap_s", "limit changes in binary64"
         )
 
-    # Even exact large integers can have shorter decimal float spellings
-    # that mask an excess gap. Keep decimal semantics for fractional times.
-    def seconds(value):
-        return int(value) if value.is_integer() else Fraction(str(value))
-
-    limit = seconds(gap)
-    if any(b - a > limit for a, b in pairwise(map(seconds, times))):
+    limit = _coordinate(gap)
+    if any(b - a > limit for a, b in pairwise(map(_coordinate, times))):
         raise IncompatibleBoxInputError("max_gap_s", "interval exceeds limit")
 
 
 def _interval(pair):
     _vector(pair, "wavelength")
-    # Compare declared decimal edges before rounding integers to binary64.
-    edges = [Fraction(str(edge)) for edge in pair]
+    edges = [_coordinate(edge) for edge in pair]
     if len(edges) != 2 or not 0 < edges[0] < edges[1]:
         raise IncompatibleBoxInputError("wavelength", "need 0 < left < right")
     return edges[0], edges[1]
@@ -154,7 +155,9 @@ def synthetic_no2_photolysis(*, inputs: dict, spectrum: dict) -> dict:
         inputs: Closed gas inputs specifying fixed temperature in K and
             duration in s. Binding to the reviewed lock remains separate.
             Temperature, duration, time knots and the gap limit must retain
-            their values when converted to binary64.
+            their values when converted to binary64. Native time validation
+            still applies, including the gap check on the shortest decimal
+            representations of the times and limit.
         spectrum: Synthetic JSON mapping as in the gas chemistry guide.
             Each [left, right] bin (nm or m) has constant NO2 absorption
             (cm² or m² per molecule) and dimensionless branch yield.
