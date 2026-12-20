@@ -477,7 +477,6 @@ def _refresh_evidence(data: Record) -> dict[str, dict[_Identifier, bool]]:
 def _supports_rename(
     identifier: _Identifier,
     old_primary: bool,
-    new_primary: bool,
     old_work: Record,
     new_work: Record,
 ) -> bool:
@@ -486,9 +485,9 @@ def _supports_rename(
     if field == "id":
         # The current catalog must recognize the old canonical key.
         return old_primary
-    if old_primary or new_primary:
+    if old_primary:
         return True
-    # A shared alternate DOI also needs matching bibliographic facts.
+    # A historical alternate DOI also needs matching bibliographic facts.
     aliases = {
         _records.doi_key(work["DOI"]): value for work in (old_work, new_work)
     }
@@ -505,25 +504,20 @@ def _rename_pairs(
 ) -> list[tuple[_UseKey, _UseKey]]:
     old_evidence = _refresh_evidence(original)
     new_evidence = _refresh_evidence(revised)
-    index: dict[tuple[str, str, _Identifier], list[tuple[_UseKey, bool]]] = {}
+    index: dict[tuple[str, str, _Identifier], list[_UseKey]] = {}
     for key in after:
         scope, work, category = key
-        for identifier, primary in new_evidence[work].items():
-            index.setdefault((scope, category, identifier), []).append(
-                (key, primary)
-            )
+        for identifier in new_evidence[work]:
+            index.setdefault((scope, category, identifier), []).append(key)
     forward: dict[_UseKey, set[_UseKey]] = {}
     reverse: dict[_UseKey, set[_UseKey]] = {}
     for key in before:
         scope, work, category = key
         for identifier, primary in old_evidence[work].items():
-            for candidate, new_primary in index.get(
-                (scope, category, identifier), []
-            ):
+            for candidate in index.get((scope, category, identifier), []):
                 if _supports_rename(
                     identifier,
                     primary,
-                    new_primary,
                     before[key]["work"],
                     after[candidate]["work"],
                 ):
