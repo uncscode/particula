@@ -290,12 +290,17 @@ def test_bad_device_index(monkeypatch, position):
     launch = gpu._launch
 
     def inject(kernel, dim, *args):
+        if kernel is gpu._contrasts and dim[0] == 3:
+            # Check the index error before scale checks can set the same bit.
+            assert args[-1].numpy()[8] == 1
         launch(kernel, dim, *args)
         if kernel is gpu._indices:
-            index = args[-2]
-            bad = index.numpy()
-            bad[0, position] = -1 if position == 0 else args[6]
-            index.assign(bad)
+            _, _, _, group, _, start, n, _, index, _ = args
+            # Keep the reference scales and the launch receipt intact.
+            if group == 1 and start == 0:
+                bad = index.numpy()
+                bad[0, position] = -1 if position == 0 else n
+                index.assign(bad)
 
     monkeypatch.setattr(gpu, "_launch", inject)
     gpu_args = dict(prefix=PREFIX, rows=3, paths=7, algorithm_mode="optimized")

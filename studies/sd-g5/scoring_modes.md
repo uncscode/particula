@@ -22,8 +22,9 @@ boundaries can change binary64 addition order.
 The reference kernel subtracts the baseline on each sampled visit.
 The optimized path first computes raw summaries and point estimates.
 It then replaces each nonbaseline column on the private device copy
-with its paired difference. Seven launches over (paths, 3, 32) must
-finish and pass a separate synchronized count check before sampling.
+with its paired difference. Each group of N paths has one launch over
+(N, 3, 32). All seven launches must finish and pass a separate
+synchronized count check before sampling.
 The baseline and caller's tables stay intact. This reuses existing
 storage and pays the preparation cost once per call.
 
@@ -64,9 +65,11 @@ Each call uploaded 52,176 reference paths and six groups of 128 paths
 with four variants and 32 metrics. The explicit workspace bound was
 82,435,072 bytes in either mode. Times include validation, transfers,
 preparation, synchronized checks, heap selection and diagnostics.
-The preparation step including its check took a median 0.36 ms on
-asymmetric and 0.35 ms on dyadic data. Full tiles use the median over
-zero-based tiles 10–12 in each of six calls, after the 1,201-entry
+The interval between the point and preparation checks took a median
+0.36 ms on asymmetric and 0.35 ms on dyadic data. It includes downloading
+and checking the point estimates and summaries, importing the kernels,
+preparing the differences and checking completion. Full tiles use the median
+over zero-based tiles 10–12 in each of six calls, after the 1,201-entry
 heaps filled. The final partial tile has its own column.
 
 Separate CUDA events around launches on one additional pair per table
