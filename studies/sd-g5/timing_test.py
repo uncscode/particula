@@ -2,22 +2,24 @@
 
 import json
 from math import ceil
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import timing_budget as plan
 import timing_cuda as timing
 from pilot import LEVELS
+from timing_budget import B2
 
 
-def _matrix():
+def _matrix(protocol=plan.ORIGINAL):
     wet = [
         dict(key=[size, rep, offset, level, ids[0], len(ids)], total=0.1)
-        for size, rep, offset, ids in plan.reference()
+        for size, rep, offset, ids in plan.reference(protocol)
         for level in LEVELS
     ]
     score = []
-    for key in plan.scoring():
+    for key in plan.scoring(protocol):
         tiles = [0.01] * ceil(key[1] / 128)
         score.append(dict(key=list(key), total=0.5 + sum(tiles), tiles=tiles))
     return wet, score
@@ -151,28 +153,38 @@ def test_synthetic():
         timing._verify(samples, result, 200, 10, [1, 1])
 
 
-@pytest.fixture
-def ledger():
+def _ledger(protocol):
     """Construct an ordered ledger without dispatching any work."""
-    wet, score = _matrix()
+    wet, score = _matrix(protocol)
     records = [
         dict(
             device="cuda:0",
             name="NVIDIA GeForce RTX 5060",
-            wet_prefix=plan.WET,
-            fixture=plan.FIXTURE,
-            resample=plan.RESAMPLE,
+            wet_prefix=protocol.wet,
+            fixture=protocol.fixture,
+            resample=protocol.resample,
             levels=LEVELS,
-            reference=list(plan.reference()),
-            scoring=list(plan.scoring()),
+            reference=list(plan.reference(protocol)),
+            scoring=list(plan.scoring(protocol)),
         )
     ]
+    if protocol == B2:
+        records[0].update(protocol="g5d6-b2", algorithm_mode="optimized")
     for row in wet:
+        if protocol == B2:
+            row["algorithm_mode"] = "optimized"
+            if row["key"][:3] == [256, 0, 0]:
+                first = row["key"][4]
+                row["match"] = dict(
+                    algorithm_mode="reference",
+                    ids=list(range(first, first + 32)),
+                    total=1,
+                )
         records.extend([dict(wet_attempt=row["key"]), dict(wet=row)])
     for row in score:
         n, draws, _, _, first = row["key"]
         counters = dict(
-            prefix=plan.RESAMPLE,
+            prefix=protocol.resample,
             first=first,
             draws=draws,
             chunks=(6 + ceil(n / 4096)) * ceil(draws / 128),
@@ -208,13 +220,19 @@ def ledger():
 
 
 @pytest.fixture
+def ledger():
+    """The original archive has no mode fields."""
+    return _ledger(plan.ORIGINAL)
+
+
+@pytest.fixture
 def read(tmp_path):
     """Exercise JSON types through the offline entry point."""
     path = tmp_path / "ledger"
 
-    def replay(items, elapsed=100, admission=1):
+    def replay(items, elapsed=100, admission=1, protocol=plan.ORIGINAL):
         path.write_text("\n".join(map(json.dumps, items)))
-        return timing.report(path, elapsed, admission)
+        return timing.report(path, elapsed, admission, protocol)
 
     return replay
 
@@ -292,3 +310,139 @@ def test_returned_metadata(ledger, read, key, value):
     ledger[-3]["result"][key] = value
     with pytest.raises(ValueError):
         read(ledger)
+
+
+def test_b2_allocation():
+    """Disjoint paths and replicate ranges, paired only within a call."""
+    batches = list(plan.reference(B2))
+    assert [i for *_, ids in batches for i in ids] == list(
+        range(71_000_000, 71_002_064)
+    )
+    assert [(n, rep, offset, len(ids)) for n, rep, offset, ids in batches] == [
+        (1, 0, 0, 1),
+        (8, 0, 0, 8),
+        *((n, r, 0, n) for n in (32, 128, 256) for r in range(3)),
+        *((269, r, i, n) for r in range(3) for i, n in [(0, 256), (256, 13)]),
+    ]
+    old = {plan.WET, plan.FIXTURE, plan.RESAMPLE, 0x47354231}
+    assert len(old | {B2.wet, B2.fixture, B2.resample}) == 7
+    path, draw = 72_000_000, 0
+    for n, count, _, start, first in plan.scoring(B2):
+        assert (start, first) == (path, draw)
+        path += n + 768
+        draw += count
+    assert (path, draw) == (76_025_792, 38_861)
+
+
+@pytest.mark.parametrize("size", [1, 13, 256])
+def test_b2_dispatch(tmp_path, monkeypatch, size):
+    """Intercept the actual CUDA admission boundary before any allocation."""
+
+    class StopLaunchError(Exception):
+        pass
+
+    def admission(device, n):
+        assert device == "cuda:0" and n == size
+        raise StopLaunchError
+
+    monkeypatch.setattr(timing.wp, "synchronize_device", lambda _: None)
+    monkeypatch.setattr(
+        timing.validation.cuda_path, "_optimized_device", admission
+    )
+    monkeypatch.setattr(timing.validation, "_guard", lambda _: {})
+    monkeypatch.setattr(timing, "_guard", lambda _: {})
+    monkeypatch.setattr(
+        timing, "_tickets", lambda *_: timing.validation.CONTROL
+    )
+    with (tmp_path / "ledger").open("x") as log, pytest.raises(StopLaunchError):
+        timing._reference(log, 0, size, 0, 0, tuple(range(size)), B2)
+    attempt = json.loads(
+        (tmp_path / "0/base.jsonl").read_text().splitlines()[0]
+    )
+    assert attempt["algorithm_mode"] == "optimized"
+
+
+def test_b2_cross_check():
+    """Padding can differ, named fields and frames cannot."""
+    dtype = np.dtype([("flag", "i1"), ("time", "f8")], align=True)
+    a = SimpleNamespace(path_id=1, flights=np.zeros(1, dtype))
+    b = SimpleNamespace(path_id=1, flights=a.flights.copy())
+    b.flights.view("u1")[1] = 42
+    row = dict(path_id=1, frames=[{"time": 1}])
+    timing._equal([a], [b], [row], [row])
+    for field in (dict(path_id=2), dict(frames=[])):
+        with pytest.raises(ArithmeticError):
+            timing._equal([a], [b], [row], [{**row, **field}])
+    b.flights["time"] = 1e-23
+    with pytest.raises(AssertionError):
+        timing._equal([a], [b], [row], [row])
+
+
+def test_b2_report(read):
+    """Count the matched replay once in residual and never in the fit."""
+    records = _ledger(B2)
+    result = read(records, protocol=B2)
+    assert result["matched_within_other"] == dict.fromkeys(LEVELS, 1)
+    assert result["other"] == pytest.approx(
+        99 - sum(r["total"] for xs in _matrix(B2) for r in xs)
+    )
+    for n, row in result["scenarios"].items():
+        assert row["reference"] == pytest.approx(ceil(n / 256) * 0.6)
+        assert row["decision"] == "unpriced"
+    with pytest.raises(ValueError):
+        read(records)
+    with pytest.raises(ValueError):
+        read(_ledger(plan.ORIGINAL), protocol=B2)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["mode", "match", "ids", "total", "missing", "order", "prefix", "overlap"],
+)
+def test_b2_faults(fault, read):
+    """Fail closed on the wrong mode, stream, timing or matched subset."""
+    records = _ledger(B2)
+    row = next(r["wet"] for r in records if "match" in r.get("wet", {}))
+    if fault == "mode":
+        row["algorithm_mode"] = "reference"
+    if fault == "match":
+        row.pop("match")
+    if fault == "ids":
+        row["match"]["ids"].reverse()
+    if fault == "total":
+        row["match"]["total"] = True
+    if fault == "missing":
+        row.pop("total")
+    if fault == "order":
+        records[1:5] = records[3:5] + records[1:3]
+    if fault == "prefix":
+        records[-3]["result"]["prefix"] = plan.RESAMPLE
+    if fault == "overlap":
+        row["match"]["total"] = 90
+    with pytest.raises(ValueError):
+        read(records, protocol=B2)
+
+
+@pytest.mark.parametrize("offset", [0, 256])
+def test_b2_prediction(offset):
+    """A cheap neighbor must not mask a failed full or partial check."""
+    wet, score = _matrix(B2)
+    for row in wet:
+        if row["key"][:4] == [269, 2, offset, "base"]:
+            row["total"] = 0.16
+        if row["key"][0] in (32, 128):
+            row["total"] = 0.8
+    score[-1]["total"] = 2
+    result = plan.budget(wet, score, 150, 1, B2)
+    base = result["levels"]["base"]
+    assert base["prediction"] == pytest.approx(0.3)
+    assert not base["valid"] and not result["scoring"][319433]["valid"]
+    row = result["scenarios"][319433]
+    assert row["reference"] is row["remaining"] is row["base"] is None
+    assert row["decision"] == "unpriced"
+    for row in wet:
+        if row["key"][3] == "growth":
+            row["total"] = 2
+    result = plan.budget(wet, score, 150, 1, B2)
+    assert result["scenarios"][319433]["decision"] == "infeasible"
+    assert result["scenarios"][52176]["decision"] == "unpriced"

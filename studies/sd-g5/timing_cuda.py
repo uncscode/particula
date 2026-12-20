@@ -19,6 +19,7 @@ import timing_budget as plan
 import validate_cuda as validation
 import warp as wp
 from pilot import LEVELS
+from timing_budget import ORIGINAL, _seconds
 from validate_cuda import _log
 
 DEVICE = metrics.DEVICE
@@ -27,13 +28,13 @@ DEVICE = metrics.DEVICE
 def _guard(start):
     data = validation._guard(start)
     ram = Path("/proc/meminfo").read_text().split("MemAvailable:")[1]
-    if int(ram.split()[0]) < 12 * 2**20 or data["free_bytes"] < 2**31:
+    if int(ram.split()[0]) <= 12 * 2**20 or data["free_bytes"] <= 2**31:
         raise MemoryError("Resource pressure")
     return dict(**data, peak_host_kib=resource.getrusage(0).ru_maxrss)
 
 
-def _tickets(i):
-    rng = np.random.Generator(np.random.PCG64([plan.WET, i]))
+def _tickets(i, protocol=ORIGINAL):
+    rng = np.random.Generator(np.random.PCG64([protocol.wet, i]))
     return [(rng.exponential(), rng.random()) for _ in range(3)]
 
 
@@ -80,7 +81,45 @@ def _means(values):
     return result[0]
 
 
-def _reference(stream, start, size, rep, offset, ids):
+def _match(folder, start, level, ids, tickets, paths, rows, values):
+    """Replay 32 identical lanes after closing the optimized timer."""
+    before = perf_counter()
+    _guard(start)
+    directory = folder / "reference"
+    directory.mkdir(exist_ok=True)
+    with (directory / (level + ".jsonl")).open("x") as log:
+        literal, records = validation._dispatch(
+            log,
+            level,
+            ids[:32],
+            tickets[:32],
+            False,
+            start,
+            algorithm_mode="reference",
+        )
+        observed = _observe(literal, records)
+        wp.synchronize_device(DEVICE)
+        _log(log, observed=observed)
+        _equal(paths[:32], literal, rows[:32], records)
+        np.testing.assert_array_equal(values[:32], observed, strict=True)
+    return dict(
+        algorithm_mode="reference", ids=ids[:32], total=perf_counter() - before
+    )
+
+
+def _equal(paths, literal, rows, records):
+    """Require exact named flight fields (ignoring padding) and frames."""
+    for a, b, left, right in zip(paths, literal, rows, records, strict=True):
+        if not a.path_id == b.path_id == left["path_id"] == right["path_id"]:
+            raise ArithmeticError("Cross-mode ID mismatch")
+        np.testing.assert_array_equal(
+            a.flights, b.flights, strict=True, err_msg=str(a.path_id)
+        )
+        if left["frames"] != right["frames"]:
+            raise ArithmeticError(f"Cross-mode frame mismatch {a.path_id}")
+
+
+def _reference(stream, start, size, rep, offset, ids, protocol=ORIGINAL):
     folder = Path(stream.name).parent / str(ids[0])
     folder.mkdir()
     control = size == 1
@@ -91,12 +130,20 @@ def _reference(stream, start, size, rep, offset, ids):
         _log(stream, wet_attempt=key, memory=_guard(start))
         if level == "base":
             tickets = (
-                [validation.CONTROL] if control else [_tickets(i) for i in ids]
+                [validation.CONTROL]
+                if control
+                else [_tickets(i, protocol) for i in ids]
             )
         journal = folder / (level + ".jsonl")
         with journal.open("x") as log:
             paths, rows = validation._dispatch(
-                log, level, ids, tickets, control, start
+                log,
+                level,
+                ids,
+                tickets,
+                control,
+                start,
+                algorithm_mode=protocol.mode,
             )
             observe_start = perf_counter()
             values = _observe(paths, rows)
@@ -121,7 +168,14 @@ def _reference(stream, start, size, rep, offset, ids):
             ):
                 raise ArithmeticError("Invalid growth control")
         wp.synchronize_device(DEVICE)
-        _log(stream, wet=dict(key=key, total=perf_counter() - before))
+        wet = dict(
+            key=key, total=perf_counter() - before, algorithm_mode=protocol.mode
+        )
+        if protocol.match(size, rep, offset):
+            wet["match"] = _match(
+                folder, start, level, ids, tickets, paths, rows, values
+            )
+        _log(stream, wet=wet)
 
     return original[:, 0].tolist()
 
@@ -155,12 +209,12 @@ def _samples(n, first):
     return samples
 
 
-def _verify(samples, result, draws, first, tiles):
+def _verify(samples, result, draws, first, tiles, protocol=ORIGINAL):
     counts = [len(s.manifest) for s in samples]
     expected = dict(
         draws=draws,
         first=first,
-        prefix=plan.RESAMPLE,
+        prefix=protocol.resample,
         paths=plan.PATHS,
         rows=plan.ROWS,
         indices=sum(counts) * draws,
@@ -203,7 +257,7 @@ def _verify(samples, result, draws, first, tiles):
             raise ArithmeticError("Wrong synthetic summary")
 
 
-def _score(stream, start, n, draws, rep, path, first):
+def _score(stream, start, n, draws, rep, path, first, protocol=ORIGINAL):
     key = [n, draws, rep, path, first]
     _log(stream, score_attempt=key, memory=_guard(start))
     samples = _samples(n, path)
@@ -223,7 +277,7 @@ def _score(stream, start, n, draws, rep, path, first):
         result = gpu.workload(
             samples,
             draws,
-            prefix=plan.RESAMPLE,
+            prefix=protocol.resample,
             first=first,
             rows=plan.ROWS,
             paths=plan.PATHS,
@@ -232,7 +286,7 @@ def _score(stream, start, n, draws, rep, path, first):
     finish = perf_counter()
     tiles = np.diff(times).tolist()
     _log(stream, returned=key, result=result, tile_s=tiles)
-    _verify(samples, result, draws, first, tiles)
+    _verify(samples, result, draws, first, tiles, protocol)
     del samples, result
     wp.synchronize_device(DEVICE)
     _log(
@@ -248,7 +302,18 @@ def _score(stream, start, n, draws, rep, path, first):
     )
 
 
-def run(stream, start):
+def _manifest(protocol):
+    return dict(
+        wet_prefix=protocol.wet,
+        fixture=protocol.fixture,
+        resample=protocol.resample,
+        reference=list(plan.reference(protocol)),
+        scoring=list(plan.scoring(protocol)),
+        levels=LEVELS,
+    )
+
+
+def run(stream, start, protocol=ORIGINAL):
     """Reject any partial matrix, with no substitutions or retries."""
     _log(
         stream,
@@ -262,28 +327,20 @@ def run(stream, start):
             scipy.__version__,
             wp.__version__,
         ],
-        levels=LEVELS,
-        wet_prefix=plan.WET,
-        fixture=plan.FIXTURE,
-        resample=plan.RESAMPLE,
-        reference=list(plan.reference()),
-        scoring=list(plan.scoring()),
+        protocol=protocol.version,
+        algorithm_mode=protocol.mode,
+        **_manifest(protocol),
     )
     mix = set()
-    for item in plan.reference():
-        counts = _reference(stream, start, *item)
-        if item[0] == 32:
+    for item in plan.reference(protocol):
+        counts = _reference(stream, start, *item, protocol=protocol)
+        if item[0] == protocol.batch:
             mix.update(counts)
     if not {1, 2} <= mix:
         raise ArithmeticError("Missing one- or two-survivor workload")
-    for item in plan.scoring():
-        _score(stream, start, *item)
+    for item in plan.scoring(protocol):
+        _score(stream, start, *item, protocol=protocol)
     _log(stream, memory=_guard(start), completed=perf_counter() - start)
-
-
-def _seconds(value):
-    """Exclude JSON booleans even where True would equal one second."""
-    return type(value) in (int, float) and 0 < value < float("inf")
 
 
 def _check_metadata(result, n):
@@ -308,7 +365,7 @@ def _check_metadata(result, n):
             raise ValueError(f"Invalid scoring flags: {name}")
 
 
-def _check_time(row, result, key):
+def _check_time(row, result, key, protocol):
     """Cross-check independent counters and synchronized subdivisions."""
     n, draws, _, _, first = key
     _check_metadata(result, n)
@@ -322,7 +379,7 @@ def _check_time(row, result, key):
     if (
         result.get("chunks") != chunks
         or result.get("indices") != draws * (n + 6 * 128)
-        or result.get("prefix") != plan.RESAMPLE
+        or result.get("prefix") != protocol.resample
         or result.get("draws") != draws
         or result.get("first") != first
         or not _seconds(row["total"])
@@ -334,7 +391,37 @@ def _check_time(row, result, key):
         raise ValueError("Inconsistent scoring counters or times")
 
 
-def report(path, elapsed, admission):
+def _read_wet(lines, protocol):
+    wet = []
+    matched = {}
+    for size, rep, offset, ids in plan.reference(protocol):
+        for level in LEVELS:
+            attempt, result = next(lines, {}), next(lines, {})
+            if (
+                "wet" not in result
+                or not _seconds(result["wet"].get("total"))
+                or attempt.get("wet_attempt") != result["wet"]["key"]
+            ):
+                raise ValueError("Unmatched wet attempt")
+            row = result["wet"]
+            if row.get("algorithm_mode", "reference") != protocol.mode:
+                raise ValueError("Incorrect wet dispatch")
+            if protocol.match(size, rep, offset):
+                match = row.get("match", {})
+                if (
+                    match.get("algorithm_mode") != "reference"
+                    or match.get("ids") != list(ids[:32])
+                    or not _seconds(match.get("total"))
+                ):
+                    raise ValueError("Missing matched reference")
+                matched[level] = match["total"]
+            elif "match" in row:
+                raise ValueError("Unexpected matched reference")
+            wet.append(row)
+    return wet, matched
+
+
+def report(path, elapsed, admission, protocol=ORIGINAL):
     """Summarize only a completed, ordered evaluation."""
     with path.open() as stream:
         records = [json.loads(line) for line in stream]
@@ -352,30 +439,23 @@ def report(path, elapsed, admission):
     expected = dict(
         device=DEVICE,
         name="NVIDIA GeForce RTX 5060",
-        wet_prefix=plan.WET,
-        fixture=plan.FIXTURE,
-        resample=plan.RESAMPLE,
-        reference=list(plan.reference()),
-        scoring=list(plan.scoring()),
-        levels=LEVELS,
+        **_manifest(protocol),
     )
+    # The original archive predates explicit dispatch metadata.
+    if (
+        protocol != ORIGINAL
+        or "protocol" in header
+        or "algorithm_mode" in header
+    ):
+        expected.update(protocol=protocol.version, algorithm_mode=protocol.mode)
     if any(
         header.get(k) != v for k, v in json.loads(json.dumps(expected)).items()
     ):
         raise ValueError("Missing or inconsistent timing manifest")
     lines = iter(body)
-    wet, score = [], []
-    for _ in plan.reference():
-        for _level in LEVELS:
-            attempt, result = next(lines, {}), next(lines, {})
-            if (
-                "wet" not in result
-                or not _seconds(result["wet"].get("total"))
-                or attempt.get("wet_attempt") != result["wet"]["key"]
-            ):
-                raise ValueError("Unmatched wet attempt")
-            wet.append(result["wet"])
-    for key in plan.scoring():
+    wet, matched = _read_wet(lines, protocol)
+    score = []
+    for key in plan.scoring(protocol):
         attempt, returned, result = (
             next(lines, {}),
             next(lines, {}),
@@ -389,28 +469,40 @@ def report(path, elapsed, admission):
             or not all(map(_seconds, returned["tile_s"]))
         ):
             raise ValueError("Unmatched scoring attempt")
-        _check_time(result["score"], returned.get("result", {}), key)
+        _check_time(result["score"], returned.get("result", {}), key, protocol)
         score.append(result["score"])
     if next(lines, None) is not None:
         raise ValueError("Extra timing records")
     # The process timer encloses all calls. Their inner stages overlap
     # those totals, and admission precedes the process timer.
-    if sum(r["total"] for r in wet + score) > records[-1]["completed"]:
+    if (
+        sum(r["total"] for r in wet + score) + sum(matched.values())
+        > records[-1]["completed"]
+    ):
         raise ValueError("Timed calls exceed completed duration")
-    return plan.budget(wet, score, elapsed, admission)
+    result = plan.budget(wet, score, elapsed, admission, protocol)
+    if matched:
+        result.update(protocol=protocol.version, matched_within_other=matched)
+    return result
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 4):
-        raise SystemExit("Expected DIRECTORY [ELAPSED ADMISSION]")
-    directory = Path(sys.argv[1])
-    if len(sys.argv) == 4:
+    args = sys.argv[1:]
+    protocol = ORIGINAL
+    if args[:1] == ["--b2"]:
+        protocol = plan.B2
+        args = args[1:]
+    if len(args) not in (1, 3):
+        raise SystemExit("Expected [--b2] DIRECTORY [ELAPSED ADMISSION]")
+    directory = Path(args[0])
+    if len(args) == 3:
         print(
             json.dumps(
                 report(
                     directory / "run.jsonl",
-                    float(sys.argv[2]),
-                    float(sys.argv[3]),
+                    float(args[1]),
+                    float(args[2]),
+                    protocol,
                 ),
                 indent=2,
             )
@@ -420,7 +512,7 @@ if __name__ == "__main__":
         started = perf_counter()
         with (directory / "run.jsonl").open("x") as output:
             try:
-                run(output, started)
+                run(output, started, protocol)
             except Exception as error:
                 _log(
                     output,
