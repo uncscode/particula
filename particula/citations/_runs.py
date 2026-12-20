@@ -482,15 +482,17 @@ def _supports_rename(
 ) -> bool:
     """Assess a shared identifier in the direction of an explicit refresh."""
     field, value = identifier
-    if field == "id":
-        # The current catalog must recognize the old canonical key.
-        return old_primary
     if old_primary:
         return True
-    # A historical alternate DOI also needs matching bibliographic facts.
-    aliases = {
-        _records.doi_key(work["DOI"]): value for work in (old_work, new_work)
-    }
+    if field == "id" and value != new_work["id"]:
+        return False
+    # A restored key must preserve DOI identity. Only a reviewed alternate
+    # DOI justifies normalizing two different DOI values for this comparison.
+    aliases = (
+        {_records.doi_key(work["DOI"]): value for work in (old_work, new_work)}
+        if field == "DOI"
+        else {}
+    )
     return _comparison(
         dict(old_work, id=new_work["id"]), aliases
     ) == _comparison(new_work, aliases)

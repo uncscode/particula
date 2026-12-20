@@ -703,3 +703,37 @@ def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
         original.data()["works"]["Transport"]["work"]["DOI"]
         == "10.0000/original"
     )
+
+
+def test_refresh_restored_reviewed_key(catalog_dir):
+    """Pair a restored historical alias when the bibliographic facts agree."""
+    works_path = catalog_dir / "works.csl.json"
+    methods_path = catalog_dir / "methods.json"
+    original_works = works_path.read_text()
+    original_methods = methods_path.read_text()
+    works = json.loads(original_works)
+    next(w for w in works if w["id"] == "Transport")["id"] = "Renamed"
+    methods = json.loads(original_methods.replace('"Transport"', '"Renamed"'))
+    methods["aliases"].append(
+        dict(id="Transport", work="Renamed", evidence="Reviewed original key")
+    )
+    works_path.write_text(json.dumps(works))
+    methods_path.write_text(json.dumps(methods))
+    frozen = combine([run(load_catalog(catalog_dir), A, "brown")])
+    works_path.write_text(original_works)
+    methods_path.write_text(original_methods)
+    updated, changes = refresh(frozen, load_catalog(catalog_dir))
+    diff = changes[A]
+    assert diff["added"] == diff["removed"] == []
+    assert [
+        (
+            c["before"]["work"]["id"],
+            c["after"]["work"]["id"],
+            c["after"]["use"]["category"],
+        )
+        for c in diff["changed"]
+    ] == [
+        ("Renamed", "Transport", "Definition"),
+        ("Renamed", "Transport", "Parameterization"),
+    ]
+    assert updated.data()["works"]["Transport"]["priority"] == "P3"
