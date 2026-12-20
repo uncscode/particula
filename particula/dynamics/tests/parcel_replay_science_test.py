@@ -79,6 +79,26 @@ def test_local_preserves_both_first_order_reservoirs(device, depth):
     )
 
 
+def test_local_particle_free_parcel_retains_all_organic_gas(device):
+    """Without particles the first-order sink has no receiving surface.
+
+    Particula developers (2026), Replaying prescribed water vapor
+    https://particula.science/theory/thermodynamics/parcel-dynamics/
+    The sink applies only with particles present. In a synthetic isolated
+    parcel with no source and zero represented count, all 8 µg must stay
+    in the gas even with a prescribed uptake coefficient of 1 s⁻¹.
+    """
+    trace = _trace()
+    trace = replace(
+        trace,
+        initial=replace(trace.initial, number=np.zeros(2)),
+        organic=OrganicForcing(initial_gas=8e-9, uptake_rate=1.0),
+    )
+    result = replay(trace, max_step=0.5, device=device)
+    np.testing.assert_array_equal(result.organic_gas, [8e-9] * 3)
+    np.testing.assert_array_equal(result.bin_organic, np.zeros((3, 2)))
+
+
 @pytest.mark.parametrize("depth", [float.fromhex("0x1p-1074"), 746.0])
 def test_local_rounds_trace_mass_after_scaling(device, depth):
     """A tiny fraction can still represent several float64 mass increments.
