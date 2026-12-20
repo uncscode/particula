@@ -22,11 +22,23 @@ class CPUTransfer(RunnableABC):
         self.process = process
 
     def execute(
-        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+        self,
+        aerosol,
+        time_step,
+        sub_steps=1,
+        *,
+        context=None,
+        time=0.0,
+        _end_time=None,
     ):
         """Delegate ordinary CPU execution without introducing any transfer."""
         return self.process.execute(
-            aerosol, time_step, sub_steps, context=context, time=time
+            aerosol,
+            time_step,
+            sub_steps,
+            context=context,
+            time=time,
+            **({"_end_time": _end_time} if _end_time is not None else {}),
         )
 
 
@@ -35,10 +47,13 @@ class _CPUTransferAdapter:
 
     def plan(self, wrapper, aerosol):
         """Check all callback requirements without advancing or drawing RNG."""
+        from particula.dynamics.chemistry.process import GasChemistry
         from particula.execution.cpu_context import CPUExecutionContext
         from particula.execution.extension_registry import ProcessCapabilities
         from particula.execution.process_extensions import GPUProcessPlan
 
+        if isinstance(wrapper.process, GasChemistry):
+            wrapper.process._require_closed()
         self.process = deepcopy(wrapper.process)
         process = self.process
         process.execute(

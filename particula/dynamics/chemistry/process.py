@@ -150,7 +150,7 @@ class _GasBoxSolver(AdaptiveSolver):
 
 
 def _integrate_gas_extents(
-    kinetics, initial, fixed, duration, solver, *, segments=None, restart=None
+    kinetics, initial, fixed, duration, solver, *, segments, extents, carry
 ):
     """Co-integrate gas and extents in mol/m³ with optional stage targets.
 
@@ -158,15 +158,10 @@ def _integrate_gas_extents(
     accepted rounding errors survive knots and checkpoint continuation.
     Targets affect the rate only, never the trial inventory or its carry.
     """
-    if solver.method != "rk23" or isinstance(solver.atol, tuple):
-        raise ValueError("gas box extents require rk23 with scalar atol")
     net = kinetics.net.copy()
     net[fixed] = 0
     width = initial.size
-    state = np.concatenate((initial, np.zeros(net.shape[1])))
-    carry = np.zeros_like(state)
-    if restart is not None:
-        state, carry = restart
+    state = np.concatenate((initial, extents))
     stats = StepStatistics()
     if segments is None:
         segments = [(duration, None)]
@@ -199,8 +194,9 @@ class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 
     Temperature is prescribed and constant within each process interval.
-    Each interval starts a fresh controller, so only accepted concentrations
-    and the simulation clock carry forward to the next process boundary.
+    Prescribed gases and optional closed budgets use scalar-atol CPU RK23.
+    Call initialize_budget once on the native aerosol for those modes. Its
+    fields carry accepted extents and roundoff across calls and checkpoints.
     """
 
     _namespace = "gas_chemistry"
@@ -211,8 +207,23 @@ class GasChemistry(BoxProcess):
         solver: ChemistrySolver = _DEFAULT_SOLVER,
         *,
         name="chemistry",
+        prescribed=(),
+        forcing=None,
+        track_budget=False,
     ):
-        """Retain the immutable mechanism, gas layout and solver controls."""
+        """Bind a gas process without retaining any evolving box state.
+
+        Args:
+            bound: Mechanism bound to the ordered native gas columns.
+            solver: Adaptive interval controls.
+            name: Unique process name in the sequence.
+            prescribed: List or tuple of bound gas column names to maintain
+                at their concentrations when the budget is initialized.
+            forcing: Absolute particula.gas-targets/1 mapping or JSON path.
+                Elapsed seconds use the simulation clock, including on resume.
+            track_budget: Track closed chemistry too. Either kind of prescribed
+                gas always enables accounting. Requires complete compositions.
+        """
         if not isinstance(bound, BoundMechanism) or not isinstance(
             solver, ChemistrySolver
         ):
@@ -223,11 +234,31 @@ class GasChemistry(BoxProcess):
             raise ValueError("per-species atol must match the mechanism")
         self.bound = bound
         self.solver = solver
+        self._budget = None
+        if type(track_budget) is not bool:
+            raise TypeError("track_budget must be boolean")
+        if (
+            track_budget
+            or forcing is not None
+            or not isinstance(prescribed, (list, tuple))
+            or prescribed
+        ):
+            from particula.dynamics.chemistry.gas_budget import _GasBudget
+
+            if solver.method != "rk23" or isinstance(solver.atol, tuple):
+                raise ValueError("gas budget requires rk23 with scalar atol")
+            self._budget = _GasBudget(self, name, prescribed, forcing)
+        fields = (
+            tuple(spec.name for spec in self._budget.specs)
+            if self._budget
+            else ()
+        )
         super().__init__(
             name=name,
             extension_id="particula.gas_chemistry",
-            reads=("gas.concentration", "environment.temperature"),
-            writes=("gas.concentration",),
+            reads=("gas.concentration", "environment.temperature")
+            + (("particles.volume", *fields) if fields else ()),
+            writes=("gas.concentration", *fields),
             parameters=self.configuration(),
         )
 
@@ -243,10 +274,55 @@ class GasChemistry(BoxProcess):
             self.bound.indices,
             self.bound.molar_masses,
             astuple(self.solver),
-        )
+        ) + ((self._budget.identity,) if self._budget else ())
+
+    def initialize_budget(self, aerosol, *, time=0.0):
+        """Register transactional fields on a fresh native aerosol.
+
+        Args:
+            aerosol: State with finite nonnegative gas densities in kg/m³
+                and constant positive represented volumes in m³.
+            time: Accepted starting time in seconds. A supplied history must
+                already match the gas at this instant. No past dose is added.
+        """
+        from particula import _cpu_batch
+        from particula.box_process import validate_time
+
+        if self._budget is None:
+            raise ValueError("enable track_budget or supply prescribed gases")
+        _cpu_batch.validate(aerosol)
+        self.validate(aerosol)
+        self._budget.initialize(aerosol, self.bound, validate_time(time))
+
+    def report(self, aerosol, *, box=0):
+        """Return a detached JSON-compatible budget for one native box.
+
+        Args:
+            aerosol: Accepted state or simulation snapshot with budget fields.
+            box: Zero-based index in storage order.
+
+        Returns:
+            Cumulative extents, signed replacement, target change and other
+            writers' contributions in mol and kg per m³ air and per box.
+            Positive exchange enters the gas. Exposure uses mol s/m³. Work
+            statistics describe only the last accepted process substep.
+        """
+        if self._budget is None:
+            raise ValueError("gas chemistry has no budget")
+        self.validate(aerosol)
+        self._budget.check(aerosol)
+        return self._budget.report(self, aerosol, box)
+
+    def _require_closed(self):
+        if self._budget is not None:
+            raise NotImplementedError("gas budgets require native CPU execute")
 
     def validate(self, aerosol):
         """Check bound layout, temperature and participating gas inventory."""
+        if self._budget is not None and self.parameters != self.configuration():
+            raise ValueError(
+                "gas budget configuration changed, rebuild the process"
+            )
         self.bound.validate(aerosol.gas)
         state = aerosol.gas.concentration[:, self.bound.indices]
         temp = aerosol.environment.temperature
@@ -259,6 +335,7 @@ class GasChemistry(BoxProcess):
 
     def integrate(self, state, temperature, duration):
         """Advance mol/m³ for one interval and return solver statistics."""
+        self._require_closed()
         kinetics = self.bound.kinetics(temperature)
         settings = self.solver
         problem = ODEProblem(
@@ -273,6 +350,19 @@ class GasChemistry(BoxProcess):
 
     def advance(self, aerosol, *, time, time_step, context):
         """Convert bound columns to molar units and publish accepted mass."""
+        if self._budget is not None:
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                IncompatibleBoxInputError,
+            )
+
+            try:
+                with np.errstate(over="raise", invalid="raise", divide="raise"):
+                    self._budget.advance(self, aerosol, time, context.end_time)
+            except ArithmeticError as exc:
+                raise IncompatibleBoxInputError(
+                    "gas budget", "outside numeric range"
+                ) from exc
+            return
         self._advance_gas_row(
             aerosol.gas.concentration[0],
             aerosol.environment.temperature[0],
@@ -300,7 +390,14 @@ class GasChemistry(BoxProcess):
         )
 
     def execute(
-        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+        self,
+        aerosol,
+        time_step,
+        sub_steps=1,
+        *,
+        context=None,
+        time=0.0,
+        _end_time=None,
     ):
         """Run gas kinetics without projecting a statistical particle packet.
 
@@ -321,9 +418,26 @@ class GasChemistry(BoxProcess):
         if not isinstance(
             getattr(aerosol, "particles", None), StatisticalParticleData
         ):
+            if self._budget is not None:
+                from particula._cpu_batch import duration
+                from particula.box_process import validate_time
+
+                start = validate_time(time)
+                self._budget.check(aerosol, start)
+                self._budget.check_time(
+                    start + duration(time_step, 1)
+                    if _end_time is None
+                    else _end_time
+                )
             return super().execute(
-                aerosol, time_step, sub_steps, context=context, time=time
+                aerosol,
+                time_step,
+                sub_steps,
+                context=context,
+                time=time,
+                _end_time=_end_time,
             )
+        self._require_closed()
         from particula import _cpu_batch
         from particula.box_process import validate_time
         from particula.dynamics.chemistry.statistical import _validate_state

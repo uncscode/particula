@@ -27,19 +27,22 @@ _WRITABLE = frozenset(
 
 def validate_time(time):
     """Validate absolute simulation time in seconds without advancing it."""
-    if isinstance(time, (bool, np.bool_)) or not isinstance(time, Real):
+    if isinstance(time, (bool, np.bool_, np.timedelta64)) or not isinstance(
+        time, Real
+    ):
         raise TypeError("time must be a real non-boolean scalar")
-    if not np.isfinite(time):
+    if not np.isfinite(float(time)) or (time != 0 and float(time) == 0):
         raise ValueError("time must be finite")
     return float(time)
 
 
 @dataclass(frozen=True)
 class BoxContext:
-    """Logical box identity and optional staged random generator."""
+    """Logical box, staged RNG and exact scheduler endpoint in seconds."""
 
     box_id: str
     rng: np.random.Generator | None = None
+    end_time: float | None = None
 
 
 class BoxProcess(RunnableABC):
@@ -113,12 +116,21 @@ class BoxProcess(RunnableABC):
         raise NotImplementedError
 
     def execute(  # noqa: C901
-        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+        self,
+        aerosol,
+        time_step,
+        sub_steps=1,
+        *,
+        context=None,
+        time=0.0,
+        _end_time=None,
     ):
         """Publish a successful process substep atomically across boxes."""
         start = validate_time(time)
         dt = _cpu_batch.duration(time_step, sub_steps)
-        validate_time(start + float(time_step))
+        end = validate_time(
+            start + float(time_step) if _end_time is None else _end_time
+        )
         _cpu_batch.validate(aerosol)
         fields = _cpu_batch.arrays(aerosol)
         if not set(self.writes) <= _WRITABLE | aerosol.fields.specs.keys():
@@ -168,6 +180,9 @@ class BoxProcess(RunnableABC):
                     )
                     if self.stochastic
                     else None,
+                    end
+                    if substep + 1 == sub_steps
+                    else start + (substep + 1) * dt,
                 )
                 result = self.advance(
                     view,

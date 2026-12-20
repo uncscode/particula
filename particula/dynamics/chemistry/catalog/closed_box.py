@@ -6,7 +6,7 @@ the initial state. Only mixing ratios use the ideal gas law, c = x P/(RT).
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -77,6 +77,29 @@ class ClosedGasBox:
     def to_dict(self) -> dict:
         """Return a detached JSON record for replay with the same lock."""
         return json.loads(self._record)
+
+    def aerosol(self, volume_m3: float):
+        """Build a detached native gas-only state at the given air volume.
+
+        An empty resolved slot represents zero particles. For a populated
+        aerosol, supply your own ParticleData alongside gas and environment.
+        """
+        from particula.aerosol import Aerosol
+        from particula.particles import ParticleData
+
+        volume = _number(volume_m3, "volume_m3", positive=True)
+        return Aerosol(
+            particles=ParticleData(
+                masses=np.zeros((1, 1, 1)),
+                population=np.zeros((1, 1)),
+                charge=np.zeros((1, 1)),
+                density=np.array([1000.0]),
+                volume=np.array([volume]),
+                distribution_type="particle_resolved",
+            ),
+            gas=self.gas.copy(),
+            environment=self.environment.copy(),
+        )
 
     def save(self, path: str | Path) -> None:
         """Publish a complete new record on a filesystem with hard links."""
@@ -367,11 +390,6 @@ def bind_closed_box(
             inconsistent replay, units, shape, identity or numerical domain.
         OSError: An input file cannot be read.
     """
-    return _bind_with_report(lock_path, inputs)[0]
-
-
-def _bind_with_report(lock_path, inputs):
-    """Keep the checked oxygen policy and binding from the same lock read."""
     if not isinstance(lock_path, (str, Path)) or not lock_path:
         raise MissingBoxInputError("lock", "provide a saved selection path")
     try:
@@ -411,4 +429,13 @@ def _bind_with_report(lock_path, inputs):
         raise
     except (ValueError, TypeError, ArithmeticError) as exc:
         raise IncompatibleBoxInputError("box", str(exc)) from exc
-    return ClosedGasBox(gas, environment, bound, duration, saved), report
+    bound = replace(
+        bound,
+        catalog_record=saved,
+        catalog_channels=tuple(report["channels"]),
+        evolving_oxygen=any(
+            row["oxygen"] == "explicit evolving O2"
+            for row in report["channels"].values()
+        ),
+    )
+    return ClosedGasBox(gas, environment, bound, duration, saved)

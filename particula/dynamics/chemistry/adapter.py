@@ -27,6 +27,7 @@ class GasChemistryAdapter:
 
     def plan(self, process, aerosol):
         """Check the species layout and all scratch sizes before allocation."""
+        process._require_closed()
         process.validate(aerosol)
         bound, solver = process.bound, process.solver
         limit = np.iinfo(np.int32).max

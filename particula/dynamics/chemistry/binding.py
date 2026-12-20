@@ -92,6 +92,11 @@ class BoundMechanism:
     stoichiometry: tuple
     orders: tuple
     parameters: tuple
+    # Retain lock provenance and mandatory oxygen policy when this binding
+    # is passed directly to a native process. No live gas arrays are retained.
+    catalog_record: str | None = None
+    catalog_channels: tuple[str, ...] = ()
+    evolving_oxygen: bool = False
 
     @classmethod
     def from_gas(cls, mechanism, gas, overrides):

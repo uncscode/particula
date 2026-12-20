@@ -1,4 +1,4 @@
-"""Validated, right-continuous gas targets for the CPU catalog box.
+"""Validated, right-continuous gas targets for native CPU chemistry.
 
 All series share elapsed seconds and the box's absolute concentration units.
 Intervals are closed on the left. The incoming RK23 trial uses the left
@@ -20,11 +20,11 @@ import numpy as np
 from particula.dynamics.chemistry.catalog.closed_box import (
     IncompatibleBoxInputError,
     _fields,
-    _molar_scale,
     _number,
     _parse_float,
 )
 from particula.dynamics.chemistry.mechanism import _unique
+from particula.util.constants import AVOGADRO_NUMBER
 
 
 def _vector(values, field):
@@ -49,7 +49,11 @@ def _time_axis(data, duration):
             "origin_utc", "use YYYY-MM-DDTHH:MM:SSZ"
         )
     times = _vector(data["times_s"], "times_s")
-    if not times or times[0] != 0 or times[-1] != duration:
+    if (
+        len(times) < 2
+        or times[0] != 0
+        or (duration is not None and times[-1] != duration)
+    ):
         raise IncompatibleBoxInputError(
             "times_s", "must cover exactly zero through duration_s"
         )
@@ -63,8 +67,7 @@ def _time_axis(data, duration):
     return times, longest
 
 
-def _series(row, times, longest, column):
-    name = column["name"]
+def _series(row, times, longest, name, column):
     _fields(
         row,
         name,
@@ -89,7 +92,9 @@ def _series(row, times, longest, column):
         raise IncompatibleBoxInputError(
             name, "need a value and QC 0 at every time"
         )
-    if values[0] != _number(column["initial"], f"{name}.initial"):
+    if column is not None and values[0] != _number(
+        column["initial"], f"{name}.initial"
+    ):
         raise IncompatibleBoxInputError(name, "target disagrees with initial")
     return dict(row, values=values, qc=flags, max_gap_s=gap)
 
@@ -150,15 +155,18 @@ class _Target:
             )
         return value
 
-    def exposure(self, stop):
-        """Integrate the target alone in mol s/m³ through the report time."""
+    def exposure(self, origin, stop):
+        """Integrate the target alone in mol s/m³ from initialization."""
         areas = []
         tiny = Fraction()
-        for i, start in enumerate(self.times[:-1]):
-            if start >= stop:
+        for i, left in enumerate(self.times[:-1]):
+            if left >= stop:
                 break
             end = min(stop, self.times[i + 1])
-            a = self.sample(self.values[i])[0]
+            start = max(left, origin)
+            if start >= end:
+                continue
+            a = self.sample(self.value(i, start))[0]
             b = self.sample(self.value(i, end))[0]
             mean = min(a, b) + abs(b - a) / 2
             area = mean * (end - start)
@@ -190,7 +198,15 @@ def _interpolate(a, b, time, start, end):
         )
     else:
         increment = abs(b - a) * weight
-    return min(a, b) + increment
+    result = min(a, b) + increment
+    if result > max(a, b):
+        # A rounded increment can overshoot even the largest finite endpoint.
+        left, right, cut = map(Fraction, (start, end, time))
+        return float(
+            ((right - cut) * Fraction(a) + (cut - left) * Fraction(b))
+            / (right - left)
+        )
+    return result
 
 
 @dataclass(frozen=True)
@@ -198,14 +214,28 @@ class _Forcing:
     record: dict
     targets: dict[str, _Target]
 
-    def at(self, time):
+    def at(self, time, origin):
         """Yield right-continuous amounts and signed baseline shifts."""
         times = self.record["times_s"]
         index = bisect_right(times, time) - 1
+        initial = bisect_right(times, origin) - 1
         for target in self.targets.values():
             value = target.value(index, time)
-            shift = value - target.values[0]
+            shift = value - target.value(initial, origin)
             yield target.index, target.sample(value), target.change(shift)
+
+    def validate_volume(self, volume):
+        """Check every future sample at the actual represented air volume."""
+        for name, target in self.targets.items():
+            for value in target.values:
+                concentration, density = target.sample(value)
+                if value and not all(
+                    isfinite(x) and x > 0
+                    for x in (density * volume, concentration * volume)
+                ):
+                    raise IncompatibleBoxInputError(
+                        name, "target outside numeric range"
+                    )
 
     def segments(self, start, stop):
         """Split at every knot and express stage offsets in local seconds."""
@@ -232,7 +262,7 @@ def _stage_targets(endpoints, span):
     return apply
 
 
-def _read_forcing(data, box, names, volume):
+def _read_forcing(data, bound, names):
     """Validate the entire schedule, including any future continuation."""
     if isinstance(data, (str, Path)):
         data = json.loads(
@@ -250,24 +280,26 @@ def _read_forcing(data, box, names, volume):
         raise IncompatibleBoxInputError(
             "format", "expected particula.gas-targets/1"
         )
-    inputs = box.to_dict()["inputs"]
+    inputs = (
+        json.loads(bound.catalog_record)["inputs"]
+        if bound.catalog_record
+        else None
+    )
     units = data["units"]
     if (
         not isinstance(units, str)
-        or units != inputs["units"]
+        or (inputs is not None and units != inputs["units"])
         or units not in ("mol/m^3", "molecule/cm^3", "kg/m^3")
     ):
         raise IncompatibleBoxInputError(
             "units", "match absolute box concentrations"
         )
-    times, longest = _time_axis(data, box.duration_s)
-    scale = (
-        None
-        if units == "kg/m^3"
-        else _molar_scale(
-            inputs, inputs["temperature_K"], inputs["pressure_Pa"]
-        )
-    )
+    times, longest = _time_axis(data, inputs["duration_s"] if inputs else None)
+    scale = {
+        "kg/m^3": None,
+        "mol/m^3": 1.0,
+        "molecule/cm^3": 1e6 / AVOGADRO_NUMBER,
+    }[units]
     if not isinstance(data["targets"], dict) or not data["targets"]:
         raise IncompatibleBoxInputError("targets", "supply named gas targets")
     rows = {}
@@ -276,10 +308,10 @@ def _read_forcing(data, box, names, volume):
         if not isinstance(name, str) or name not in names:
             raise IncompatibleBoxInputError("targets", "expected a bound gas")
         index = names.index(name)
-        column = inputs["columns"][box.bound.indices[index]]
-        row = rows[name] = _series(spec, times, longest, column)
-        mass = column["molar_mass_kg_per_mol"]
-        target = targets[name] = _Target(
+        column = inputs["columns"][bound.indices[index]] if inputs else None
+        row = rows[name] = _series(spec, times, longest, name, column)
+        mass = bound.molar_masses[index]
+        targets[name] = _Target(
             index,
             times,
             row["values"],
@@ -287,18 +319,4 @@ def _read_forcing(data, box, names, volume):
             mass,
             scale,
         )
-        for value in row["values"]:
-            concentration, density = target.sample(value)
-            if value and not all(
-                isfinite(x) and x > 0
-                for x in (
-                    density,
-                    concentration,
-                    density * volume,
-                    concentration * volume,
-                )
-            ):
-                raise IncompatibleBoxInputError(
-                    name, "target outside numeric range"
-                )
     return _Forcing(dict(data, times_s=times, targets=rows), targets)

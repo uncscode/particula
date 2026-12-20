@@ -330,6 +330,46 @@ class RunnableABC:
         return sequence
 
 
+def _gas_budget(processes, aerosol, time):
+    """Admit one timed gas ledger on the native CPU state."""
+    from particula.cpu_transfer import CPUTransfer
+    from particula.dynamics.chemistry.process import GasChemistry
+
+    owners = []
+    for process in processes:
+        if isinstance(process, CPUTransfer):
+            process = process.process
+        if isinstance(process, GasChemistry) and process._budget is not None:
+            owners.append(process)
+    if not owners:
+        return None
+    if len(owners) > 1:
+        raise ValueError("only one gas budget may own an aerosol")
+    owner = owners[0]
+    owner._budget.check(aerosol, time)
+    for process in processes:
+        if isinstance(process, CPUTransfer):
+            process = process.process
+        if process is not owner:
+            owner._budget.check_neighbor(process)
+    return owner
+
+
+def _cycle_options(process, owner, start, stop):
+    """Pass the scheduler's exact bounds without changing untimed APIs."""
+    from particula.box_process import BoxProcess
+    from particula.cpu_transfer import CPUTransfer
+
+    if isinstance(process, CPUTransfer):
+        process = process.process
+    if process is owner:
+        # start + (stop - start) can differ from stop by one ulp at a jump.
+        return {"time": start, "_end_time": stop}
+    if isinstance(process, BoxProcess):
+        return {"time": start}
+    return {}
+
+
 class RunnableSequence:
     """A sequence of Runnable processes executed in order.
 
@@ -429,7 +469,10 @@ class RunnableSequence:
         if len(names) != len(set(names)):
             raise ValueError("custom process instance names must be unique")
         sub_step_time_step = duration(time_step, sub_steps)
-        validate_time(time + float(time_step))
+        end = validate_time(time + float(time_step))
+        owner = _gas_budget(processes, aerosol, time)
+        if owner is not None:
+            owner._budget.check_time(end)
         # If tqdm is available, wrap the process loop in a progress bar
         loop_iterator = range(sub_steps)
         if AVAILABLE_TQDM and tqdm is not None:
@@ -439,19 +482,22 @@ class RunnableSequence:
                 mininterval=0.5,
             )
         for substep in loop_iterator:
-            # loop over each process in the sequence
+            start = time + substep * sub_step_time_step
+            stop = (
+                end
+                if substep + 1 == sub_steps
+                else time + (substep + 1) * sub_step_time_step
+            )
             for process in processes:
                 aerosol = process.execute(
                     aerosol,
                     sub_step_time_step,
                     sub_steps=1,
-                    **(
-                        {"time": time + substep * sub_step_time_step}
-                        if isinstance(process, (BoxProcess, CPUTransfer))
-                        else {}
-                    ),
+                    **_cycle_options(process, owner, start, stop),
                     **({"context": context} if context is not None else {}),
                 )
+                if owner is not None:
+                    owner._budget.check(aerosol)
         return aerosol
 
     def prepare(
