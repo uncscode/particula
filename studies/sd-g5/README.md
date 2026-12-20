@@ -3,7 +3,8 @@
 [CUDA growth checks](cuda_growth.md) cover standalone condensation. The
 [CUDA clock](cuda_clock.md) stops at the first event or observation.
 [CUDA paths](cuda_path.md) continue through individual mergers and
-subsequent growth. The independent CPU references follow below.
+subsequent growth. The [CUDA precision study](precision_results.md) compares
+32 such paths with growth alone. The independent CPU references follow below.
 
 Run all fixtures from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.
