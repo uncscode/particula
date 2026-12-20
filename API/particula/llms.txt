@@ -30047,7 +30047,17 @@ Re-exported from: `particula.dynamics.chemistry.catalog.store`
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L115-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L578)
+
+### particula.dynamics.chemistry.catalog.ChemistryCatalog._read_only
+
+*attribute* · *instance attribute*
+
+```python
+_read_only = read_only
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L150-L150)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.path
 
@@ -30057,19 +30067,19 @@ Import local files once and query the resulting persistent records.
 path = Path(path or os.environ.get('PARTICULA_CHEM_CATALOG', default))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L147-L149)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.__init__
 
 *method*
 
 ```python
-def __init__(path=None)
+def __init__(path=None, *, read_only=False)
 ```
 
-Open or create the local SQLite catalog at path.
+Use read_only=True to skip creation and open SQLite read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L118-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L140-L170)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._db
 
@@ -30079,7 +30089,17 @@ Open or create the local SQLite catalog at path.
 def _db()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L147-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L172-L192)
+
+### particula.dynamics.chemistry.catalog.ChemistryCatalog._selection
+
+*method*
+
+```python
+def _selection(identifiers, lock_path, close_oxygen)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L442-L463)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.export
 
@@ -30104,7 +30124,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L394-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L517-L578)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.fetch
 
@@ -30126,7 +30146,7 @@ Fetch catalog records for offline search and export.
 - The release manifest for a prebuilt catalog, or the immutable
 - snapshot ID for a named source import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L160-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L202-L226)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.import_file
 
@@ -30138,7 +30158,37 @@ def import_file(source, path, *, release, mechanism, companions=(), aerosol=None
 
 Pin a source and optional companion files; return its snapshot ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L186-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L228-L321)
+
+### particula.dynamics.chemistry.catalog.ChemistryCatalog.requirements
+
+*method*
+
+```python
+def requirements(identifiers=(), *, lock_path=None, close_oxygen=False) -> dict
+```
+
+Describe box inputs and unresolved science before native export.
+
+**Parameters**
+
+- `identifiers` (default: `()`) — Reaction and/or snapshot IDs. Repetitions select the same record once, as in export.
+- `lock_path` (default: `None`) — Replay a saved selection instead of selecting IDs. No database is needed with read_only=True.
+- `close_oxygen` (default: `False`) — Request the explicit evolving O2 convention for eligible titrations. Cannot change a saved assumption.
+
+**Returns**
+
+- (`dict`) — A detached, versioned JSON-compatible mapping of source evidence,
+- (`dict`) — input specifications, affected channels and network conflicts.
+- (`dict`) — No binding, integration or scientific validation is performed.
+
+**Raises**
+
+- `ValueError` — For invalid IDs, lock contents or oxygen policy.
+- `FileNotFoundError` — If the requested lock or read-only catalog
+does not exist.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L515)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.search
 
@@ -30150,7 +30200,7 @@ def search(species=None, source=None, role=None, snapshot=None)
 
 Search exact source species and roles across imported snapshots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L270-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L323-L375)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.selection
 
@@ -30162,7 +30212,7 @@ def selection(identifiers, *, close_oxygen=False)
 
 Pin individual channels or every channel in an imported source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L358-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L406-L440)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.show
 
@@ -30174,7 +30224,7 @@ def show(identifier)
 
 Inspect source parameters, provenance and export diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L324-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L377-L404)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.source_bytes
 
@@ -30186,7 +30236,7 @@ def source_bytes(digest)
 
 Read a cached upstream file by its SHA-256 digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L152-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L194-L200)
 
 **Modules**
 
@@ -30194,8 +30244,12 @@ Read a cached upstream file by its SHA-256 digest.
 - `particula.dynamics.chemistry.catalog.camx`
 - `particula.dynamics.chemistry.catalog.cli`
 - `particula.dynamics.chemistry.catalog.cmc`
+- `particula.dynamics.chemistry.catalog.evidence`
+- `particula.dynamics.chemistry.catalog.inputs`
 - `particula.dynamics.chemistry.catalog.native`
+- `particula.dynamics.chemistry.catalog.operators`
 - `particula.dynamics.chemistry.catalog.readers`
+- `particula.dynamics.chemistry.catalog.requirements`
 - `particula.dynamics.chemistry.catalog.sources`
 - `particula.dynamics.chemistry.catalog.store`
 
@@ -30337,15 +30391,35 @@ Read CAMx numbered rate decks and PMCAMx-SR precursor yield tables.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L1-L1)
 
+## particula.dynamics.chemistry.catalog.camx.CB6R5
+
+*attribute* · *module attribute*
+
+```python
+CB6R5 = '8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L18-L18)
+
+## particula.dynamics.chemistry.catalog.camx.SR_CB05
+
+*attribute* · *module attribute*
+
+```python
+SR_CB05 = 'd0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L19-L19)
+
 ## particula.dynamics.chemistry.catalog.camx.TITRATION_DECKS
 
 *attribute* · *module attribute*
 
 ```python
-TITRATION_DECKS = {'camx': {'8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25'}, 'pmcamx': {'d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9'}}
+TITRATION_DECKS = {'camx': {CB6R5}, 'pmcamx': {SR_CB05}}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L17-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L20-L20)
 
 ## particula.dynamics.chemistry.catalog.camx._deck_entry
 
@@ -30355,7 +30429,7 @@ TITRATION_DECKS = {'camx': {'8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454
 def _deck_entry(raw, line_num, pinned, units, photo, listings, tables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L118-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L143-L185)
 
 ## particula.dynamics.chemistry.catalog.camx._deck_header
 
@@ -30365,7 +30439,7 @@ def _deck_entry(raw, line_num, pinned, units, photo, listings, tables)
 def _deck_header(lines)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L58-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L100-L114)
 
 ## particula.dynamics.chemistry.catalog.camx._deck_rate
 
@@ -30375,7 +30449,7 @@ def _deck_header(lines)
 def _deck_rate(kind, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L92-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L117-L125)
 
 ## particula.dynamics.chemistry.catalog.camx._deck_units
 
@@ -30385,7 +30459,39 @@ def _deck_rate(kind, values)
 def _deck_units(pinned, header)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L103-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L128-L140)
+
+## particula.dynamics.chemistry.catalog.camx._photo_header
+
+*function*
+
+```python
+def _photo_header(fields)
+```
+
+Validate explicitly listed links without inferring an omitted list.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L65-L97)
+
+## particula.dynamics.chemistry.catalog.camx._photo_metadata
+
+*function*
+
+```python
+def _photo_metadata(label, primary, links, complete)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L188-L195)
+
+## particula.dynamics.chemistry.catalog.camx._primary_ids
+
+*function*
+
+```python
+def _primary_ids(previous, value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L54-L62)
 
 ## particula.dynamics.chemistry.catalog.camx._soap_aging
 
@@ -30397,7 +30503,7 @@ def _soap_aging(text)
 
 Read the literal bin gain terms in the published SOAP aging loops.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L286-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L333-L388)
 
 ## particula.dynamics.chemistry.catalog.camx._soap_tables
 
@@ -30407,7 +30513,7 @@ Read the literal bin gain terms in the published SOAP aging loops.
 def _soap_tables(text)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L186-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L233-L264)
 
 ## particula.dynamics.chemistry.catalog.camx.equations
 
@@ -30419,19 +30525,19 @@ def equations(text)
 
 Read a CAMx mech.* stoichiometry listing and continuation lines.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L27-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L23-L51)
 
 ## particula.dynamics.chemistry.catalog.camx.rate_deck
 
 *function*
 
 ```python
-def rate_deck(text, source, digest, listings, tables)
+def rate_deck(text, source, digest, listings, tables, *, retain_photo=False)
 ```
 
 Join numbered rate rows to an optional matching mechanism listing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L163-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L198-L230)
 
 ## particula.dynamics.chemistry.catalog.camx.soap
 
@@ -30443,7 +30549,7 @@ def soap(text, digest=None)
 
 Inventory PMCAMx-SR SOAP precursor rates and paired NOx yield tables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L220-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L267-L330)
 
 ---
 
@@ -30463,7 +30569,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L67-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L71-L123)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
@@ -30475,7 +30581,7 @@ def main(argv=None)
 
 Run environment diagnostics or a chemistry catalog command.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L12-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L12-L68)
 
 ---
 
@@ -30521,6 +30627,539 @@ Read literal CMC assignments from a matched gain/loss and flux pair.
 
 ---
 
+# particula.dynamics.chemistry.catalog.evidence
+
+*module*
+
+Screen source evidence independently of the first export diagnostic.
+
+These checks inspect listed terms and provisional dependencies only. The
+offline catalog assessment shares the same screen and pinned source notes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L1-L1)
+
+## particula.dynamics.chemistry.catalog.evidence.DIVISION
+
+*attribute* · *module attribute*
+
+```python
+DIVISION = 'forward rate divided by the listed quantity'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L192-L192)
+
+## particula.dynamics.chemistry.catalog.evidence.E3SM_COMMENTS
+
+*attribute* · *module attribute*
+
+```python
+E3SM_COMMENTS = {'uci1': ('174, 177-182', QUENCHING + ' with conflicting temperature signs'), 'uci2': ('177-182', QUENCHING), 'uci3': ('177-182', QUENCHING), 'uci4': ('199', 'water enhancement'), 'uci5': ('201', 'water enhancement'), 'uci6': ('213-215', 'custom coefficients in llnl_O1D_to_2OH_adj.F90'), 'uci7': ('221', DIVISION), 'uci8': ('223', DIVISION), 'uci9': ('225', DIVISION)}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L193-L203)
+
+## particula.dynamics.chemistry.catalog.evidence.E3SM_MECHANISM
+
+*attribute* · *module attribute*
+
+```python
+E3SM_MECHANISM = {'url': 'https://raw.githubusercontent.com/E3SM-Project/E3SM/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in', 'sha256': '88b6ede893374e17da718e56d1cc8f2a0b20e1dec1e6c0a611d184bab6e37514'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L182-L190)
+
+## particula.dynamics.chemistry.catalog.evidence.E3SM_SNAPSHOT
+
+*attribute* · *module attribute*
+
+```python
+E3SM_SNAPSHOT = 'e3sm:chemUCI-Linoz-v3@79287857e06646c5359ef65103296085845bd1c1e44a291627508dbee24e2b23:catalog@22157d9d64456a6f279f4bcd39f4680724fa2a9436ffa3839d3bafd32f04e018'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L177-L181)
+
+## particula.dynamics.chemistry.catalog.evidence.EXCHANGE
+
+*attribute* · *module attribute*
+
+```python
+EXCHANGE = 'Convert signed molecular tendencies from verified host units to mol/m³/s using density and the dry or moist air basis as needed. Preserve explicit lumped bases. Native gas columns use kg/m³.'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L98-L102)
+
+## particula.dynamics.chemistry.catalog.evidence.FAMILY_INPUTS
+
+*attribute* · *module attribute*
+
+```python
+FAMILY_INPUTS = {'default': 'Box owner supplies gas kg/m³, masses kg/mol and measured or prescribed T (K).', 'oxygen_only': 'Box owner justifies closure and supplies evolving O2 (kg/m³) with the other gas columns.', 'budget': 'Host scientist traces source and boundary terms. ' + EXCHANGE, 'open': 'Curator recovers missing sides from host equations. ' + EXCHANGE, 'expression': 'Kineticist checks companion definitions and pool concentrations in the source rate basis.', 'photolysis': 'Check for a diagnostic conflict first. For confirmed branches obtain J (1/s) from a measurement or radiation model.', 'identity': 'Curator checks species, kg/mol or host pool basis. For paired M verify collider concentration and kinetics with the host.', 'CAMx rate': 'Match deck type and concentration/time units to the host rate routine. Check each parameter there.', 'orders': 'Host scientist maps kinetic orders to the rate deck and supplies fixed concentrations in its units.', 'CMAQ rate': 'Recover operator, referenced rates and dimensions from the CMAQ mechanism and driver.', 'reservoir': 'Box owner supplies measured or modeled fixed concentrations in verified host units and tracks replenishment or removal. ' + EXCHANGE, 'yield': 'Host scientist checks product coefficients against source molecular, carbon or mass yields.', 'falloff': 'Recover the host pressure law, efficiencies and collider number density [M] in source units. Derive density from measured T (K) and pressure (Pa) where justified.', 'routine': 'Host developer verifies arguments, output units and reference tendencies against the source routine.', 'listing': 'Curator matches numbered stoichiometry and switches to the deck. Deck units cannot identify species.', 'aging': 'Host supplies bin inventory, OH (ppm), exposure (h) and aging coefficient (1/ppm/h). Check yield basis.', 'SOAP': 'Host supplies precursor and oxidant profiles, NOx interpolation and density scaling for raw ppm/ppm yields.', 'annotation': 'Curator verifies KPP comments against active equations, fixed fields and host concentration units.'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L103-L173)
+
+## particula.dynamics.chemistry.catalog.evidence.QUENCHING
+
+*attribute* · *module attribute*
+
+```python
+QUENCHING = 'J(jo1d) scaling and quenching by N2, O2 and H2O'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L191-L191)
+
+## particula.dynamics.chemistry.catalog.evidence.ROUTES
+
+*attribute* · *module attribute*
+
+```python
+ROUTES = {'source equation requires an external material budget': ('budget', 'host scientist', 'trace omitted pools and signed exchanges'), 'requires source rate expression or forcing': ('expression', 'kineticist', 'resolve operators, pools and forcing'), 'requires a source photolysis frequency': ('photolysis', 'radiation scientist', 'map branch J and verify budgets'), 'unmapped molecular identity': ('identity', 'curator', 'verify species or define lumped pool'), 'requires CAMx compound or host-defined rate': ('CAMx rate', 'host developer', 'match deck type to rate routine'), 'requires host kinetic orders or fixed reservoirs': ('orders', 'host scientist', 'reconcile orders and fixed inventory'), 'requires a different reaction order or an open budget': ('open', 'host scientist', 'recover missing side or document boundary'), 'requires CMAQ special rate operator': ('CMAQ rate', 'host developer', 'recover operator and dependencies'), 'requires a prescribed reservoir': ('reservoir', 'box owner', 'supply reservoir history and exchange'), 'requires fractional or diagnostic stoichiometry': ('yield', 'host scientist', 'establish yield basis and conservation'), 'requires source falloff or compound rate law': ('falloff', 'kineticist', 'recover host law and collider dependencies'), 'requires a host-defined rate routine': ('routine', 'host developer', 'trace source routine and input units'), 'requires matching CAMx stoichiometry listing': ('listing', 'curator', 'obtain matching numbered stoichiometry'), 'requires SOAP bin inventory and prescribed OH exposure': ('aging', 'aerosol scientist', 'resolve bins, host rate and OH history'), 'requires prescribed oxidants and NOx-dependent SOAP yields': ('SOAP', 'aerosol scientist', 'supply oxidants, yields and density map'), 'requires review of implicit species in KPP annotation': ('annotation', 'curator', 'resolve implicit species against host')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L16-L97)
+
+## particula.dynamics.chemistry.catalog.evidence._input_evidence
+
+*function*
+
+```python
+def _input_evidence(record)
+```
+
+Retain deck and SOAP inputs even without a simple rate model.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L256-L269)
+
+## particula.dynamics.chemistry.catalog.evidence._material
+
+*function*
+
+```python
+def _material(record, paired)
+```
+
+Signed atoms per source extent, excluding photons, before closure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L227-L253)
+
+## particula.dynamics.chemistry.catalog.evidence._paired_collider
+
+*function*
+
+```python
+def _paired_collider(record)
+```
+
+Only cancel an identical bare fixed M in the listed atom ledger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L206-L216)
+
+## particula.dynamics.chemistry.catalog.evidence._rate_review
+
+*function*
+
+```python
+def _rate_review(record, text, digest=None)
+```
+
+Flag ambiguous source evidence without changing the pinned denial.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L272-L317)
+
+## particula.dynamics.chemistry.catalog.evidence._residual
+
+*function*
+
+```python
+def _residual(value)
+```
+
+Preserve overflow for the per-channel diagnostic.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L219-L224)
+
+## particula.dynamics.chemistry.catalog.evidence._screen
+
+*function*
+
+```python
+def _screen(record, *, digest=None)
+```
+
+Scan explicit dependencies without evaluating or repairing a rate.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L320-L368)
+
+---
+
+# particula.dynamics.chemistry.catalog.inputs
+
+*module*
+
+Describe quantities at the catalog, host and native box boundaries.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L1-L1)
+
+## particula.dynamics.chemistry.catalog.inputs.HISTORY
+
+*attribute* · *module attribute*
+
+```python
+HISTORY = 'throughout interval'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L11-L11)
+
+## particula.dynamics.chemistry.catalog.inputs.INITIAL
+
+*attribute* · *module attribute*
+
+```python
+INITIAL = 'initial'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L12-L12)
+
+## particula.dynamics.chemistry.catalog.inputs.NATIVE
+
+*attribute* · *module attribute*
+
+```python
+NATIVE = 'native gas contract'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L14-L14)
+
+## particula.dynamics.chemistry.catalog.inputs.NONNEGATIVE
+
+*attribute* · *module attribute*
+
+```python
+NONNEGATIVE = 'finite >= 0'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L9-L9)
+
+## particula.dynamics.chemistry.catalog.inputs.POSITIVE
+
+*attribute* · *module attribute*
+
+```python
+POSITIVE = 'finite > 0'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L10-L10)
+
+## particula.dynamics.chemistry.catalog.inputs.PROVISIONAL
+
+*attribute* · *module attribute*
+
+```python
+PROVISIONAL = 'provisional, verify with host'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L16-L16)
+
+## particula.dynamics.chemistry.catalog.inputs.SOURCE
+
+*attribute* · *module attribute*
+
+```python
+SOURCE = 'source fields, verify host interpretation'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L15-L15)
+
+## particula.dynamics.chemistry.catalog.inputs.STATIC
+
+*attribute* · *module attribute*
+
+```python
+STATIC = 'constant'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L13-L13)
+
+## particula.dynamics.chemistry.catalog.inputs.Input
+
+*class* · *dataclass*
+
+```python
+class Input
+```
+
+One specification. Only identical requirements share a channel list.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L19-L33)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.basis
+
+*attribute* · *instance attribute*
+
+```python
+basis: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L25-L25)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.dimensions
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+dimensions: str = 'box'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L28-L28)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.evidence
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+evidence: str = SOURCE
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L32-L32)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.provider
+
+*attribute* · *instance attribute*
+
+```python
+provider: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L26-L26)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.quantity
+
+*attribute* · *instance attribute*
+
+```python
+quantity: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L23-L23)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.range
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+range: str | None = NONNEGATIVE
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L29-L29)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.role
+
+*attribute* · *instance attribute*
+
+```python
+role: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L27-L27)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.species
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+species: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L33-L33)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.status
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+status: str = 'required'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L31-L31)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.time_support
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+time_support: str = HISTORY
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L30-L30)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.units
+
+*attribute* · *instance attribute*
+
+```python
+units: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L24-L24)
+
+### particula.dynamics.chemistry.catalog.inputs.Input.__init__
+
+*method*
+
+```python
+def __init__(quantity: str, units: str | None, basis: str, provider: str, role: str, dimensions: str = 'box', range: str | None = NONNEGATIVE, time_support: str = HISTORY, status: str = 'required', evidence: str = SOURCE, species: str | None = None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L0-L0)
+
+## particula.dynamics.chemistry.catalog.inputs._cmaq_temperature
+
+*function*
+
+```python
+def _cmaq_temperature(expr)
+```
+
+Check standard thermal terms, without assigning a host rate law.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L314-L332)
+
+## particula.dynamics.chemistry.catalog.inputs._environment
+
+*function*
+
+```python
+def _environment(row, tokens)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L405-L499)
+
+## particula.dynamics.chemistry.catalog.inputs._forcing
+
+*function*
+
+```python
+def _forcing(row, tokens)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L502-L598)
+
+## particula.dynamics.chemistry.catalog.inputs._inventory
+
+*function*
+
+```python
+def _inventory(row, consumed)
+```
+
+Separate actual native columns from provisional source candidates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L36-L103)
+
+## particula.dynamics.chemistry.catalog.inputs._operator_inputs
+
+*function*
+
+```python
+def _operator_inputs(operator)
+```
+
+Trace conditional conversions separately from intrinsic rate terms.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L345-L402)
+
+## particula.dynamics.chemistry.catalog.inputs._operator_temperature
+
+*function*
+
+```python
+def _operator_temperature(row)
+```
+
+Recognize temperature terms in supported source dialects.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L335-L342)
+
+## particula.dynamics.chemistry.catalog.inputs._prefactor
+
+*function*
+
+```python
+def _prefactor(row)
+```
+
+Resolve the raw source convention only for a supported order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L106-L135)
+
+## particula.dynamics.chemistry.catalog.inputs._rates
+
+*function*
+
+```python
+def _rates(row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L161-L217)
+
+## particula.dynamics.chemistry.catalog.inputs._reservoirs
+
+*function*
+
+```python
+def _reservoirs(row, tokens)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L220-L287)
+
+## particula.dynamics.chemistry.catalog.inputs._soap
+
+*function*
+
+```python
+def _soap(row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L601-L687)
+
+## particula.dynamics.chemistry.catalog.inputs._source_parameters
+
+*function*
+
+```python
+def _source_parameters(row)
+```
+
+Keep the imported convention separate from any effective host law.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L138-L158)
+
+## particula.dynamics.chemistry.catalog.inputs._temperature_evidence
+
+*function*
+
+```python
+def _temperature_evidence(row, tokens)
+```
+
+Identify a required temperature without treating a denial as a law.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L290-L311)
+
+## particula.dynamics.chemistry.catalog.inputs.channel_inputs
+
+*function*
+
+```python
+def channel_inputs(row, consumed)
+```
+
+Yield input and derived quantity contracts without supplying values.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L690-L706)
+
+---
+
 # particula.dynamics.chemistry.catalog.native
 
 *module*
@@ -30559,6 +31198,16 @@ def _elements(name)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L53-L57)
 
+## particula.dynamics.chemistry.catalog.native._is_titration
+
+*function*
+
+```python
+def _is_titration(lhs, rhs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L71-L75)
+
 ## particula.dynamics.chemistry.catalog.native._normalize
 
 *function*
@@ -30577,7 +31226,19 @@ def _normalize(side, declared)
 def _reservoirs(record, lhs, rhs, close_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L71-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L78-L95)
+
+## particula.dynamics.chemistry.catalog.native.channel_diagnostic
+
+*function*
+
+```python
+def channel_diagnostic(record, *, close_oxygen=False)
+```
+
+Inspect the selected conversion, validating a local singleton.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L160-L169)
 
 ## particula.dynamics.chemistry.catalog.native.compile_channel
 
@@ -30589,7 +31250,7 @@ def compile_channel(record, *, close_oxygen=False)
 
 Return a native reaction and reviewed atomic compositions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L94-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L98-L144)
 
 ## particula.dynamics.chemistry.catalog.native.native_mechanism
 
@@ -30601,7 +31262,7 @@ def native_mechanism(records, *, close_oxygen=False)
 
 Build one validated closed mechanism from a pinned selection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L156-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L172-L203)
 
 ## particula.dynamics.chemistry.catalog.native.selected_channel
 
@@ -30613,7 +31274,96 @@ def selected_channel(record, *, close_oxygen=False)
 
 Read a released native reaction or convert a locally imported record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L143-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L147-L157)
+
+---
+
+# particula.dynamics.chemistry.catalog.operators
+
+*module*
+
+Trace operator dependencies for exact decks without reading other rows.
+
+A saved lock can contain just one reaction. References below describe the
+pinned source, whether or not the referenced rows are in the selection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L1-L1)
+
+## particula.dynamics.chemistry.catalog.operators._CAMX
+
+*attribute* · *module attribute*
+
+```python
+_CAMX = {'url': 'https://raw.githubusercontent.com/wcd940816/camx7.2modified/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/exptbl.f', 'sha256': '8b90d20492b9ec10393025eb55c9962178aa4d2133a1889a9d589c426624cecc', 'lines': '10-19, 88-152', 'pressure_unit': 'mb'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L23-L33)
+
+## particula.dynamics.chemistry.catalog.operators._CMAQ
+
+*attribute* · *module attribute*
+
+```python
+_CMAQ = {'url': 'https://raw.githubusercontent.com/USEPA/CMAQ/5.5/CCTM/src/MECHS/cracmm2/RXNS_FUNC_MODULE.F90', 'sha256': 'bb5ba01136466e5f235a7be5ed95a8b29e8f26a521ea915a96a2766736344778', 'pressure_unit': 'atm'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L13-L22)
+
+## particula.dynamics.chemistry.catalog.operators._CRACMM2
+
+*attribute* · *module attribute*
+
+```python
+_CRACMM2 = 'bc25a5641e2bf741dbc7cb75ec5fbef74324c894fe91be104a0531711ffbc300'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L12-L12)
+
+## particula.dynamics.chemistry.catalog.operators._PMCAMX
+
+*attribute* · *module attribute*
+
+```python
+_PMCAMX = {'url': 'https://zenodo.org/records/4071362', 'member': 'PMCAMx-SR_v1.0/PMCAMx-SR-CB05/exptbl.f', 'sha256': '246ce91ea4d09ceeb3faef66a38a4d08bac1647087cde0425e5757979c56fa9e', 'lines': '10-18, 50-53, 74-126', 'pressure_unit': 'mb'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L34-L42)
+
+## particula.dynamics.chemistry.catalog.operators._cmaq
+
+*function*
+
+```python
+def _cmaq(row)
+```
+
+Trace CRACMM2 pressure, wet air and equilibrium references.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L45-L74)
+
+## particula.dynamics.chemistry.catalog.operators._deck
+
+*function*
+
+```python
+def _deck(row)
+```
+
+Separate source temperature terms from host table density scaling.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L77-L112)
+
+## particula.dynamics.chemistry.catalog.operators.pinned_operator
+
+*function*
+
+```python
+def pinned_operator(row, digest)
+```
+
+Attach only evidence that belongs to the selected primary file.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/operators.py#L115-L122)
 
 ---
 
@@ -30973,6 +31723,216 @@ Read the explicit KPP radical pool and its continuation lines.
 
 ---
 
+# particula.dynamics.chemistry.catalog.requirements
+
+*module*
+
+Build a detached, read-only requirements report for a catalog selection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L1-L1)
+
+## particula.dynamics.chemistry.catalog.requirements.FORMAT
+
+*attribute* · *module attribute*
+
+```python
+FORMAT = 'particula.chemical-requirements/1'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L27-L27)
+
+## particula.dynamics.chemistry.catalog.requirements.GUIDANCE
+
+*attribute* · *module attribute*
+
+```python
+GUIDANCE = {: FAMILY_INPUTS, 'SOAP': "Map precursors and oxidants to the declared yield bins. Check each table's unit evidence, NOx endpoints and density scaling.", 'aging': "Map source and target gas bins. Verify OH exposure and the aging coefficient against each host's unit evidence."}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L31-L41)
+
+## particula.dynamics.chemistry.catalog.requirements._bin_blockers
+
+*function*
+
+```python
+def _bin_blockers(meta)
+```
+
+Distinguish precursor tables from aging transfers and molecular sides.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L136-L162)
+
+## particula.dynamics.chemistry.catalog.requirements._blockers
+
+*function*
+
+```python
+def _blockers(row)
+```
+
+Keep unresolved work distinct from raw flags and the first denial.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L188-L238)
+
+## particula.dynamics.chemistry.catalog.requirements._channel
+
+*function*
+
+```python
+def _channel(record, manifest, close_oxygen)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L351-L416)
+
+## particula.dynamics.chemistry.catalog.requirements._check_photolysis_link
+
+*function*
+
+```python
+def _check_photolysis_link(record, manifest, selected)
+```
+
+Check the header link even when the primary row was not selected.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L44-L73)
+
+## particula.dynamics.chemistry.catalog.requirements._check_record
+
+*function*
+
+```python
+def _check_record(record, snapshots, selected)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L88-L115)
+
+## particula.dynamics.chemistry.catalog.requirements._check_selection
+
+*function*
+
+```python
+def _check_selection(lock)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L118-L133)
+
+## particula.dynamics.chemistry.catalog.requirements._check_stoichiometry
+
+*function*
+
+```python
+def _check_stoichiometry(record)
+```
+
+Validate both sides before any species-specific interpretation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L76-L85)
+
+## particula.dynamics.chemistry.catalog.requirements._conflicts
+
+*function*
+
+```python
+def _conflicts(channels, inputs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L493-L523)
+
+## particula.dynamics.chemistry.catalog.requirements._host_routine
+
+*function*
+
+```python
+def _host_routine(record, digest)
+```
+
+Cite conditional chemUCI dependencies separately from the source deck.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L241-L284)
+
+## particula.dynamics.chemistry.catalog.requirements._operator_blockers
+
+*function*
+
+```python
+def _operator_blockers(row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L165-L185)
+
+## particula.dynamics.chemistry.catalog.requirements._photolysis
+
+*function*
+
+```python
+def _photolysis(record, issue, routine, native)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L287-L309)
+
+## particula.dynamics.chemistry.catalog.requirements._signature
+
+*function*
+
+```python
+def _signature(row)
+```
+
+Screen matching sides, including unsupported and aliased pathways.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L419-L446)
+
+## particula.dynamics.chemistry.catalog.requirements._signatures
+
+*function*
+
+```python
+def _signatures(row)
+```
+
+Index declared slots and active products separately for SOAP.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L449-L463)
+
+## particula.dynamics.chemistry.catalog.requirements._source_dependencies
+
+*function*
+
+```python
+def _source_dependencies(row, manifest)
+```
+
+Interpret deck, heterogeneous and bin evidence on the detached row.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L312-L348)
+
+## particula.dynamics.chemistry.catalog.requirements._variants
+
+*function*
+
+```python
+def _variants(channels, inputs)
+```
+
+Index candidates once. Preserve all owners even after a rejection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L466-L490)
+
+## particula.dynamics.chemistry.catalog.requirements.report
+
+*function*
+
+```python
+def report(lock)
+```
+
+Describe input needs without binding state or evaluating rates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L526-L571)
+
+---
+
 # particula.dynamics.chemistry.catalog.sources
 
 *module*
@@ -31043,7 +32003,17 @@ Cache source bytes, reviewed chemistry records, and immutable selections.
 IMPORT_VERSION = 5
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L26-L26)
+
+## particula.dynamics.chemistry.catalog.store.LOCAL_DECK_VERSION
+
+*attribute* · *module attribute*
+
+```python
+LOCAL_DECK_VERSION = IMPORT_VERSION + 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L30-L30)
 
 ## particula.dynamics.chemistry.catalog.store.LOCK_FORMAT
 
@@ -31053,7 +32023,7 @@ IMPORT_VERSION = 5
 LOCK_FORMAT = 'particula.chemical-selection/1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L31-L31)
 
 ## particula.dynamics.chemistry.catalog.store.NATIVE_LOCK_FORMAT
 
@@ -31063,7 +32033,7 @@ LOCK_FORMAT = 'particula.chemical-selection/1'
 NATIVE_LOCK_FORMAT = 'particula.chemical-selection/2'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L32-L32)
 
 ## particula.dynamics.chemistry.catalog.store.ChemistryCatalog
 
@@ -31075,7 +32045,17 @@ class ChemistryCatalog
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L115-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L578)
+
+### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._read_only
+
+*attribute* · *instance attribute*
+
+```python
+_read_only = read_only
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L150-L150)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.path
 
@@ -31085,19 +32065,19 @@ Import local files once and query the resulting persistent records.
 path = Path(path or os.environ.get('PARTICULA_CHEM_CATALOG', default))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L125-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L147-L149)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.__init__
 
 *method*
 
 ```python
-def __init__(path=None)
+def __init__(path=None, *, read_only=False)
 ```
 
-Open or create the local SQLite catalog at path.
+Use read_only=True to skip creation and open SQLite read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L118-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L140-L170)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._db
 
@@ -31107,7 +32087,17 @@ Open or create the local SQLite catalog at path.
 def _db()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L147-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L172-L192)
+
+### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._selection
+
+*method*
+
+```python
+def _selection(identifiers, lock_path, close_oxygen)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L442-L463)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.export
 
@@ -31132,7 +32122,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L394-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L517-L578)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.fetch
 
@@ -31154,7 +32144,7 @@ Fetch catalog records for offline search and export.
 - The release manifest for a prebuilt catalog, or the immutable
 - snapshot ID for a named source import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L160-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L202-L226)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.import_file
 
@@ -31166,7 +32156,37 @@ def import_file(source, path, *, release, mechanism, companions=(), aerosol=None
 
 Pin a source and optional companion files; return its snapshot ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L186-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L228-L321)
+
+### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.requirements
+
+*method*
+
+```python
+def requirements(identifiers=(), *, lock_path=None, close_oxygen=False) -> dict
+```
+
+Describe box inputs and unresolved science before native export.
+
+**Parameters**
+
+- `identifiers` (default: `()`) — Reaction and/or snapshot IDs. Repetitions select the same record once, as in export.
+- `lock_path` (default: `None`) — Replay a saved selection instead of selecting IDs. No database is needed with read_only=True.
+- `close_oxygen` (default: `False`) — Request the explicit evolving O2 convention for eligible titrations. Cannot change a saved assumption.
+
+**Returns**
+
+- (`dict`) — A detached, versioned JSON-compatible mapping of source evidence,
+- (`dict`) — input specifications, affected channels and network conflicts.
+- (`dict`) — No binding, integration or scientific validation is performed.
+
+**Raises**
+
+- `ValueError` — For invalid IDs, lock contents or oxygen policy.
+- `FileNotFoundError` — If the requested lock or read-only catalog
+does not exist.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L515)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.search
 
@@ -31178,7 +32198,7 @@ def search(species=None, source=None, role=None, snapshot=None)
 
 Search exact source species and roles across imported snapshots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L270-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L323-L375)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.selection
 
@@ -31190,7 +32210,7 @@ def selection(identifiers, *, close_oxygen=False)
 
 Pin individual channels or every channel in an imported source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L358-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L406-L440)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.show
 
@@ -31202,7 +32222,7 @@ def show(identifier)
 
 Inspect source parameters, provenance and export diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L324-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L377-L404)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.source_bytes
 
@@ -31214,7 +32234,7 @@ def source_bytes(digest)
 
 Read a cached upstream file by its SHA-256 digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L152-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L194-L200)
 
 ## particula.dynamics.chemistry.catalog.store._digest
 
@@ -31224,7 +32244,7 @@ Read a cached upstream file by its SHA-256 digest.
 def _digest(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L35-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L41-L42)
 
 ## particula.dynamics.chemistry.catalog.store._fingerprint
 
@@ -31234,7 +32254,7 @@ def _digest(data)
 def _fingerprint(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L39-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L45-L46)
 
 ## particula.dynamics.chemistry.catalog.store._inputs
 
@@ -31244,7 +32264,7 @@ def _fingerprint(data)
 def _inputs(path, companions, origins)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L92-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L114-L134)
 
 ## particula.dynamics.chemistry.catalog.store._json
 
@@ -31254,17 +32274,27 @@ def _inputs(path, companions, origins)
 def _json(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L29-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L35-L38)
 
 ## particula.dynamics.chemistry.catalog.store._read_entries
 
 *function*
 
 ```python
-def _read_entries(source, text, digest, companions)
+def _read_entries(source, text, digest, companions, *, local_deck)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L43-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L60-L84)
+
+## particula.dynamics.chemistry.catalog.store._recipe_files
+
+*function*
+
+```python
+def _recipe_files(source)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L55-L57)
 
 ## particula.dynamics.chemistry.catalog.store._revision
 
@@ -31274,7 +32304,17 @@ def _read_entries(source, text, digest, companions)
 def _revision(entry, record, files, manifest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L65-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L87-L111)
+
+## particula.dynamics.chemistry.catalog.store._soap_source
+
+*function*
+
+```python
+def _soap_source(source, text)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L49-L52)
 
 ---
 

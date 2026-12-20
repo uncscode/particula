@@ -36,6 +36,16 @@ def _elements(name)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L53-L57)
 
+## particula.dynamics.chemistry.catalog.native._is_titration
+
+*function*
+
+```python
+def _is_titration(lhs, rhs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L71-L75)
+
 ## particula.dynamics.chemistry.catalog.native._normalize
 
 *function*
@@ -54,7 +64,19 @@ def _normalize(side, declared)
 def _reservoirs(record, lhs, rhs, close_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L71-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L78-L95)
+
+## particula.dynamics.chemistry.catalog.native.channel_diagnostic
+
+*function*
+
+```python
+def channel_diagnostic(record, *, close_oxygen=False)
+```
+
+Inspect the selected conversion, validating a local singleton.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L160-L169)
 
 ## particula.dynamics.chemistry.catalog.native.compile_channel
 
@@ -66,7 +88,7 @@ def compile_channel(record, *, close_oxygen=False)
 
 Return a native reaction and reviewed atomic compositions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L94-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L98-L144)
 
 ## particula.dynamics.chemistry.catalog.native.native_mechanism
 
@@ -78,7 +100,7 @@ def native_mechanism(records, *, close_oxygen=False)
 
 Build one validated closed mechanism from a pinned selection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L156-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L172-L203)
 
 ## particula.dynamics.chemistry.catalog.native.selected_channel
 
@@ -90,4 +112,4 @@ def selected_channel(record, *, close_oxygen=False)
 
 Read a released native reaction or convert a locally imported record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L143-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/native.py#L147-L157)
