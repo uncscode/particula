@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID
 
-from particula.citations import _records
+from particula.citations import _export, _records
 from particula.citations._catalog import Catalog, assemble, read_json
 from particula.citations._records import Record
 from particula.execution.analysis_io import load_analysis
@@ -276,6 +276,17 @@ class Report:
 
     def data(self) -> Record:
         return json.loads(self.payload)
+
+    def __str__(self) -> str:
+        return _export.render(self.data())
+
+    def explain(self, key: str) -> str:
+        """Explain one selected work by its stable report key."""
+        return _export.explain(self.data(), key)
+
+    def export(self, path: str | Path, *, format: str) -> tuple[str, ...]:
+        """Write the selected format and return any conversion losses."""
+        return _export.export(self.data(), Path(path), format)
 
     def snapshots(self) -> tuple[Snapshot, ...]:
         """Recover the selected snapshots for offline combination."""

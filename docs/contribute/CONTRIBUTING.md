@@ -232,6 +232,52 @@ same work. Choose work keys and aliases that also remain unique when
 compared without letter case, so bibliography tools can distinguish them.
 Never infer equivalence from names and years.
 
+**Export a selected report.** Print an internal run report to see each work
+once at its highest selected priority. Use `report.explain(key)` for the
+complete work and each recorded use. Export the accompanying report alongside
+manager files so the reasons, priorities, run boundaries and coverage gaps
+remain available. Authors choose which references to cite and verify their
+bibliographic accuracy. The synthetic text and Markdown examples live in
+`scripts/tests/fixtures/citation-reports/`.
+
+```python
+report.export("methods.md", format="markdown")
+losses = report.export("methods.bib", format="bibtex")
+report.export("methods.json", format="csl-json")
+for loss in losses:
+    print(loss)
+```
+
+| Frozen fields | CSL JSON | Classic BibTeX |
+| --- | --- | --- |
+| Stable key and work type | Preserved | Key preserved. Journal articles and books use their native type. Software, datasets and documents become generic `@misc`. |
+| Ordered authors | Structured names | Personal names retain family, given, suffix and particle text. Readers can reinterpret particles. Collective names are brace-protected. |
+| Title, container-title | Preserved | Case-protected title and journal field |
+| Issued | Full recorded precision | Year only |
+| Volume, issue, page | Strings | Volume, number, pages. Numeric ranges use double hyphens. |
+| Publisher, publisher-place, edition | Preserved | Publisher, address, edition |
+| DOI, ISBN, URL, note | Preserved | Named fields. Display depends on the bibliography style. |
+| Source and version | Preserved | Omitted with per-work diagnostics |
+| Priorities, evidence, applicability | In accompanying report | In accompanying report |
+
+The internal writer supports printable ASCII and letters with grave, acute,
+circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
+DOIs and URLs use literal printable ASCII without braces or backslashes.
+Unsupported characters, CSL markup and ambiguous personal-name separators
+raise an error before the destination is opened. Use CSL JSON for those
+records or an external CSL processor for a named journal style. Reports use
+the reviewed identifier spelling from the first matching execution in sorted
+execution-ID order.
+
+For contributor import, run
+`python -m scripts.import_citation_draft references.bib references.draft.json`
+from the checkout with Pandoc installed. Use a new draft path outside the
+catalog. Compare the draft with the original entry field by field. Pandoc
+can normalize names, omit custom fields and lose the type of a generic
+entry. Confirm provisional document types and correct unsupported fields in
+the source before retrying. Review the catalog for equivalent works before
+copying a draft entry into its topic.
+
 **Scopes and uses.** See `particula/citations/schemas/methods-v1.schema.json`.
 Each scope has an `id`, a `kind` and a `parents` array. The single `project`
 has no parents. A `section` or `family` belongs to the project, a `method`
