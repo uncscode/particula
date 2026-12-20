@@ -13,16 +13,19 @@
     "aliases": {"type": "array", "items": {"$ref": "#/$defs/alias"}}
   },
   "$defs": {
-    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*(?![\\s\\S])"},
     "text": {"type": "string", "pattern": "\\S"},
     "version": {
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?![\\s\\S])"
     },
     "scope": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "kind", "parents"],
+      "if": {"properties": {"kind": {"const": "project"}}},
+      "then": {"properties": {"parents": {"maxItems": 0}}},
+      "else": {"properties": {"parents": {"minItems": 1}}},
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "kind": {"enum": ["project", "section", "family", "method", "implementation"]},
@@ -53,7 +56,7 @@
       "oneOf": [{"required": ["id"]}, {"required": ["DOI"]}],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
-        "DOI": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[^\\s]+$"},
+        "DOI": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[^\\s\\u0000-\\u001f\\u007f-\\u009f]+(?![\\s\\S])"},
         "work": {"$ref": "#/$defs/id"},
         "evidence": {"$ref": "#/$defs/text"}
       }
