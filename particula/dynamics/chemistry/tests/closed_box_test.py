@@ -14,7 +14,8 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     bind_closed_box,
 )
 from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
-from particula.dynamics.chemistry.process import ChemistrySolver
+from particula.dynamics.chemistry.process import ChemistrySolver, _GasBoxSolver
+from particula.execution.ode import ODEProblem
 
 
 @pytest.fixture
@@ -459,3 +460,62 @@ def test_preserve_mass_input(lock, inputs):
     for field in ("initial", "final"):
         total = math.fsum(s[field]["kg_m3"] for s in run["species"].values())
         assert total == run["mass_kg"]["per_m3"][field]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("rtol", np.float32(1e-9)),
+        ("rtol", np.int64(0)),
+        ("atol", np.float32(1e-15)),
+        ("first_step", np.float32(1e-3)),
+        ("min_step", np.float32(1e-12)),
+        ("max_step", np.int64(1)),
+    ],
+)
+def test_scalar_controls(lock, inputs, field, value):
+    """Record exactly the controls used, even for NumPy scalar inputs."""
+    inputs["columns"][0]["initial"] = 1
+    run = run_gas_box(
+        lock_path=lock,
+        inputs=inputs,
+        volume_m3=3,
+        prescribed=["NO"],
+        solver=ChemistrySolver(**{field: value}),
+    )
+    saved = json.loads(json.dumps(run))
+    assert saved["solver"][field] == float(value)
+    assert saved["sha256"] == run["sha256"]
+
+
+@pytest.mark.parametrize(
+    "field", ["rtol", "atol", "min_step", "first_step", "max_step"]
+)
+@pytest.mark.parametrize("value", [True, np.bool_(True)])
+def test_boolean_controls(field, value):
+    """Reject booleans before conversion to numerical tolerances or times."""
+    with pytest.raises(ValueError, match=field):
+        ChemistrySolver(**{field: value})
+
+
+@pytest.mark.parametrize("value", [True, np.bool_(True)])
+def test_mixed_atol(value):
+    """A Boolean in a mixed sequence must fail before promotion to float."""
+    with pytest.raises(ValueError, match="atol"):
+        ChemistrySolver(atol=(1e-12, value))
+
+
+def test_rejected_roundoff():
+    """The fourth stage fails after forming a candidate with 0.4 ulp carry."""
+    rate = np.array([0.4 * math.ulp(1.0), -1.0])
+    solver = _GasBoxSolver(
+        ODEProblem(lambda t, y: rate, lambda y: bool(np.all(y >= 0))),
+        np.array([1.0, 0.875]),
+        first_step=1.0,
+        max_step=1.0,
+    )
+    assert solver.step(1.0) == 0.5
+    assert solver.statistics.domain_rejected == 1
+    # The accepted half step contributes 0.2 ulp. Reusing the rejected
+    # carry would round 0.6 ulp up and publish an erroneous gain.
+    assert solver.state[0] == 1.0
