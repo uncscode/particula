@@ -439,17 +439,47 @@ def test_in_place_edit_during_publication(
 
 
 @pytest.mark.parametrize(
-    ("native_shape", "solver", "backend", "text_label"),
+    (
+        "native_shape",
+        "solver",
+        "backend",
+        "text_label",
+        "input_id",
+        "is_native",
+    ),
     [
-        (False, "cpu_native", "external", False),
-        (True, "cpu_native", "external", False),
-        (True, "external", "native CPU", False),
-        (True, "cpu_native", "native CPU", True),
-        (True, "cpu_native", "native CPU", False),
+        (False, "cpu_native", "external", False, {}, False),
+        (True, "cpu_native", "external", False, {}, False),
+        (True, "external", "native CPU", False, {}, False),
+        (True, "cpu_native", "native CPU", True, {}, False),
+        (True, "cpu_native", "native CPU", False, {}, True),
+        (
+            True,
+            "cpu_native",
+            "native CPU",
+            False,
+            {"aerosol_sha256": None},
+            False,
+        ),
+        (
+            True,
+            "cpu_native",
+            "native CPU",
+            False,
+            {"aerosol_sha256": "placeholder"},
+            False,
+        ),
     ],
 )
 def test_external_legacy_simulation_label(
-    binding, tmp_path, native_shape, solver, backend, text_label
+    binding,
+    tmp_path,
+    native_shape,
+    solver,
+    backend,
+    text_label,
+    input_id,
+    is_native,
 ):
     """An external generator can use a digest for its own recipe encoding."""
     output, companion = tmp_path / "history", tmp_path / "generic"
@@ -469,7 +499,7 @@ def test_external_legacy_simulation_label(
         }
     result.metadata["numerical_settings"]["backend"] = solver
     result.metadata["source_identity"].update(
-        execution_id=execution, simulation_sha256=external
+        execution_id=execution, simulation_sha256=external, **input_id
     )
     write_archive(
         output, kind="analysis", metadata=result.metadata, arrays=result.arrays
@@ -486,7 +516,7 @@ def test_external_legacy_simulation_label(
         artifact_digest=hashlib.sha256(output.read_bytes()).hexdigest(),
     )
     _runs.combine([snapshot]).save(companion)
-    if (solver, backend, text_label) == ("cpu_native", "native CPU", False):
+    if is_native:
         # All persisted declarations match a pre-marker native producer.
         with pytest.raises(ValueError, match="recipe identity"):
             citations.load(companion, analysis=output)
@@ -626,3 +656,57 @@ def test_preserve_existing_lock_named_paths(binding, tmp_path, ordinary_file):
     else:
         assert list(owned.iterdir()) == []
     assert citations.load(companion, analysis=output).binding == "verified"
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
+@pytest.mark.parametrize("abrupt", [False, True], ids=["returned", "exited"])
+@pytest.mark.parametrize("file_guard", [False, True], ids=["native", "file"])
+def test_forked_child_releases_claims(tmp_path, abrupt, file_guard):
+    """A living descendant neither releases nor prolongs its parent's claims."""
+    code = """
+import os, sys
+from pathlib import Path
+from types import SimpleNamespace
+from particula.recipes import _citations
+root = Path.cwd()
+if sys.argv[2] == "True":
+    _citations.sys = SimpleNamespace(platform="darwin")
+    Path.home = classmethod(lambda cls: root)
+a, b = root / "analysis", root / "companion"
+with _citations.reserve_outputs(a, b):
+    reader, writer = os.pipe()
+    if os.fork() == 0:
+        os.close(reader)
+        os.write(writer, b"Y")
+        os.close(writer)
+        # The test sends this byte only after waiting for the publisher's exit.
+        if sys.stdin.buffer.read(1) == b"Y":
+            with _citations.reserve_outputs(a, b):
+                print("reacquired both", flush=True)
+        os._exit(0)
+    os.close(writer)
+    assert os.read(reader, 1) == b"Y"
+    os.close(reader)
+    for name in (a, b):
+        try:
+            with _citations.reserve_outputs(name, root / "independent"):
+                raise AssertionError("child released a live publisher's claim")
+        except BlockingIOError:
+            pass
+    if sys.argv[1] == "True":
+        os._exit(42)
+"""
+    with subprocess.Popen(  # noqa: S603
+        [sys.executable, "-c", code, str(abrupt), str(file_guard)],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(Path(__file__).resolve().parents[3]),
+            "OPENBLAS_NUM_THREADS": "1",
+        },
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    ) as publisher:
+        assert publisher.wait(timeout=30) == (42 if abrupt else 0)
+        output, _ = publisher.communicate(b"Y", timeout=30)
+    assert output.strip() == b"reacquired both"

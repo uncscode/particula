@@ -7,15 +7,55 @@ import socket
 import sys
 import unicodedata
 from contextlib import contextmanager
+from io import FileIO
 from pathlib import Path
 from shutil import copy2
 from tempfile import NamedTemporaryFile, TemporaryDirectory
+from threading import Lock
 
 from particula import __version__
 from particula.citations import _runs
 from particula.citations._catalog import load_catalog
 from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.analysis_io import load_analysis
+
+# Opening or closing a handle and registering it must be atomic with fork.
+# Otherwise even an as-yet unbound socket can be inherited and later keep
+# its parent's reservation alive. Do not hold the mutex during publication.
+_fork_lock = Lock()
+_claim_handles: set[socket.socket | FileIO] = set()
+
+
+def _after_fork_child():
+    try:
+        for handle in _claim_handles:
+            # Close only this process's copy. Explicitly unlocking a flock
+            # would also release the parent's shared open-file description.
+            handle.close()
+        _claim_handles.clear()
+    finally:
+        _fork_lock.release()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=_fork_lock.acquire,
+        after_in_parent=_fork_lock.release,
+        after_in_child=_after_fork_child,
+    )
+
+
+@contextmanager
+def _claim_handle(opener, *args, **kwargs):
+    with _fork_lock:
+        handle = opener(*args, **kwargs)
+        _claim_handles.add(handle)
+    try:
+        yield handle
+    finally:
+        with _fork_lock:
+            _claim_handles.discard(handle)
+            handle.close()
 
 
 @contextmanager
@@ -41,7 +81,9 @@ def _reserve(destination: Path):
     if sys.platform == "linux":
         # Linux abstract socket names have no filesystem entry. The kernel
         # releases the claim when the last socket closes, even on process exit.
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as claim:
+        with _claim_handle(
+            socket.socket, socket.AF_UNIX, socket.SOCK_DGRAM
+        ) as claim:
             try:
                 claim.bind(b"\0particula-citations-" + key.encode("ascii"))
             except OSError as exc:
@@ -57,7 +99,7 @@ def _reserve(destination: Path):
     # platforms. Never unlink it: an opener may already hold its inode.
     cache = Path.home() / ".cache" / "particula" / "citation-locks"
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (cache / key).open("a+b") as guard:
+    with _claim_handle((cache / key).open, "a+b", buffering=0) as guard:
         guard.seek(0)
         try:
             if sys.platform == "win32":
