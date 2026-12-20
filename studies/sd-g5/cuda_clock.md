@@ -203,3 +203,34 @@ the tighter CPU calculation left 1.1101e-9 at 0.12000003309188516 s and
 put the CDF witness only 2.41e-12 above the first probability boundary.
 The baseline wet non-event now carries 2.75382114514 with an estimated
 hazard allowance of 5.80e-7. A refusal leaves the decision unresolved.
+
+## Amendment for early restarts and shifted endpoints
+
+A large post-crossing tail can erase the small area needed for backward
+inversion. Also, an observation can lose the bit that decides a changing
+share, and a rounded endpoint trapezoid can lose timing accuracy as the
+rate vanishes. Keep the existing tolerances, uncertainty screens, work
+caps and forward residual check. Supersede the affine area override above.
+
+- Use the adaptive scan itself for all observation decisions and carries.
+  Use forward inversion in the first bracket for wet and curved rates.
+  Check early wet arrivals with fresh tickets and with the original
+  state and carry at 0.12 s. Compare 3.624314 and three nearby tickets
+  at uniform 0.2 with tight CPU flights to 2e-7 relative in absolute
+  event time and require identical pairs. Vary the observation horizon.
+- Only the prescribed falling affine rate has an additional reverse
+  calculation. Cross-check an endpoint trapezoid against the scan to
+  64 eps × H. Keep the low parts of endpoint differences, the mean and
+  product through threshold subtraction. When the unspent area is smaller,
+  invert it over the full interval from the right. Verify the result
+  against the original adaptive bracket. Refuse inherited uncertainty
+  that can exceed the timing allowance at the local falling rate.
+  Check 8e-7, shifted starts including 0.3 and 0.5 + 2⁻²⁸, and ends
+  0.99999999 and 1 s against high-precision times to 2e-13 relative
+  plus 2e-15 s absolute. This specialization gives no general accuracy
+  guarantee for a vanishing wet rate.
+- Compare changing shares with compensated arithmetic at the actual
+  observation as well as inside the interval. Check the quarter-second
+  boundary and both adjacent binary64 values at uniform 0.75. Refuse
+  an inherited interval overlapping the boundary both at 0.55 s and
+  with a later observation at 0.65 s.
