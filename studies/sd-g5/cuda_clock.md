@@ -191,3 +191,15 @@ in the sum over many panels can dominate the remaining area near zero
 rate. This additional check uses only endpoint rates. Curved and wet
 Brownian rates retain the adaptive integral. Every positive non-event
 with nonzero exposure uses the refined integral for handoff.
+
+### Resumed flight results
+
+On the RTX 5060 with Warp 1.11.1 the two split exponential cases kept
+uniform 0.2 and residuals of 2.1418520e-9 and 2.1418491e-10. All five
+falling times matched the binary64 analytic checks. The adjacent share
+test selected (0, 1) just below the quarter threshold and (2, 3) at
+equality. The wet split and CDF witnesses were refused. For comparison,
+the tighter CPU calculation left 1.1101e-9 at 0.12000003309188516 s and
+put the CDF witness only 2.41e-12 above the first probability boundary.
+The baseline wet non-event now carries 2.75382114514 with an estimated
+hazard allowance of 5.80e-7. A refusal leaves the decision unresolved.
