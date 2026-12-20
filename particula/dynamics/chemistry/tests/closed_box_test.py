@@ -1,0 +1,311 @@
+"""Preflight, ownership and offline replay at the catalog box boundary."""
+
+import copy
+import json
+
+import numpy as np
+import pytest
+from particula.dynamics.chemistry.catalog import ChemistryCatalog, store
+from particula.dynamics.chemistry.catalog.cli import main
+from particula.dynamics.chemistry.catalog.closed_box import (
+    IncompatibleBoxInputError,
+    MissingBoxInputError,
+    bind_closed_box,
+)
+
+
+@pytest.fixture
+def lock(tmp_path, monkeypatch):
+    """Prepare a local selection with no database available during replay."""
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "absent"))
+    catalog = ChemistryCatalog(tmp_path / "catalog")
+    source = tmp_path / "source"
+    source.write_text(
+        "Reactions\n[t] NO + O3 -> NO2 + O2 ; 3e-12,-1500\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="test")
+    path = tmp_path / "study.lock"
+    catalog.export([sid], path, target="lock")
+    return path
+
+
+@pytest.fixture
+def inputs():
+    """A reordered dry-air inventory with nonzero products and inert gas."""
+    return {
+        "format": "particula.closed-gas-inputs/1",
+        "temperature_K": 300,
+        "duration_s": 3,
+        "pressure_Pa": 92000,
+        "water_pressure_Pa": 2000,
+        "units": "ppm",
+        "air_basis": "dry",
+        "provenance": "illustrative gas inventory",
+        "columns": [
+            dict(
+                name=name,
+                molar_mass_kg_per_mol=mass,
+                initial=i,
+                saturation_ratio=0.01 * i,
+            )
+            for i, (name, mass) in enumerate(
+                [
+                    ("NO", 0.030006),
+                    ("N2", 0.028014),
+                    ("O2", 0.031998),
+                    ("O3", 0.047997),
+                    ("NO2", 0.046005),
+                ]
+            )
+        ],
+    }
+
+
+def test_offline_round_trip(lock, inputs, tmp_path, capsys):
+    """Retain initial state, lock, cache, and input file through CLI replay."""
+    original = copy.deepcopy(inputs)
+    src = tmp_path / "inputs.json"
+    src.write_text(json.dumps(inputs))
+    paths = [src, lock, tmp_path / "source", tmp_path / "catalog"]
+    before = [p.read_bytes() for p in paths]
+    out = tmp_path / "saved.json"
+    args = ["chem", "bind", "--json", "--lock", str(lock), "--inputs"]
+    main([*args, str(src), "--output", str(out)])
+    expected = json.loads(capsys.readouterr().out)
+    assert expected["selection_sha256"] == json.loads(before[1])["sha256"]
+    assert expected["species_map"]["gas:O2"]["column"] == 2
+    assert expected["species_map"]["gas:O2"]["role"] == "product"
+    assert "gas:N2" not in expected["species_map"]
+    main([*args, str(out)])
+    assert json.loads(capsys.readouterr().out) == expected
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    assert inputs == original
+    assert box.to_dict() == expected
+    np.testing.assert_allclose(
+        box.environment.saturation_ratio, [[0, 0.01, 0.02, 0.03, 0.04]]
+    )
+    box.gas.concentration[:] = 1
+    box.environment.temperature[:] = 275
+    box.to_dict()["inputs"].clear()
+    assert inputs == original
+    replayed = tmp_path / "again.json"
+    box.save(replayed)
+    assert replayed.read_bytes() == out.read_bytes()
+    for dest in paths:
+        with pytest.raises(FileExistsError):
+            box.save(dest)
+    assert not (tmp_path / "absent").exists()
+    assert [p.read_bytes() for p in paths] == before
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "temperature_K",
+        "pressure_Pa",
+        "duration_s",
+        "units",
+        "air_basis",
+        "water_pressure_Pa",
+        "columns",
+        "provenance",
+    ],
+)
+def test_missing(lock, inputs, field):
+    """No implicit pressure, water, time, or concentration basis."""
+    del inputs[field]
+    with pytest.raises(MissingBoxInputError, match=field):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+@pytest.mark.parametrize(
+    "field", ["name", "molar_mass_kg_per_mol", "initial", "saturation_ratio"]
+)
+def test_missing_product_input(lock, inputs, field):
+    """Product-only columns need the same explicit inputs as reactants."""
+    del inputs["columns"][2][field]
+    with pytest.raises(MissingBoxInputError, match=field):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("temperature_K", 0),
+        ("duration_s", -1),
+        ("pressure_Pa", None),
+        ("duration_s", True),
+        ("water_pressure_Pa", 92000),
+        ("water_pressure_Pa", -1),
+        ("temperature_K", [300]),
+        ("pressure_Pa", float("nan")),
+        ("units", "g/m^3"),
+        ("units", []),
+        ("columns", {}),
+        ("columns", [[]]),
+        ("columns", []),
+        ("air_basis", "ambient"),
+        ("forcing", {}),
+        ("provenance", ""),
+    ],
+)
+def test_invalid_scenario(lock, inputs, field, value):
+    """Invalid dimensions, units, forcing and nonphysical data fail early."""
+    inputs[field] = value
+    before = json.dumps(inputs)
+    with pytest.raises(IncompatibleBoxInputError):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+    assert json.dumps(inputs) == before
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("initial", -1),
+        ("initial", True),
+        ("initial", "0"),
+        ("initial", [1]),
+        ("initial", 1e7),
+        ("initial", float("inf")),
+        ("initial", 5e-324),
+        ("name", "NO"),
+        ("name", ""),
+        ("name", " O2"),
+        ("name", "HO"),
+        ("saturation_ratio", -1),
+        ("molar_mass_kg_per_mol", 0),
+        ("molar_mass_kg_per_mol", 31.998),
+    ],
+)
+def test_invalid_column(lock, inputs, field, value):
+    """Reject duplicate ownership and bad values before constructing a box."""
+    inputs["columns"][2][field] = value
+    with pytest.raises(IncompatibleBoxInputError):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+def test_dry_water_column(lock, inputs):
+    """An evolving water column must agree with the initial dry conversion."""
+    water = inputs["columns"][1]
+    water.update(name="H2O", molar_mass_kg_per_mol=0.018015)
+    with pytest.raises(IncompatibleBoxInputError, match="water_pressure_Pa"):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+    water["initial"] = 1e6 * 2000 / 90000
+    bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+def test_balanced_but_wrong_masses(lock, inputs):
+    """An overall scale error evades balance alone."""
+    for column in inputs["columns"]:
+        column["molar_mass_kg_per_mol"] *= 1000
+    with pytest.raises(IncompatibleBoxInputError, match="molar mass"):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+def test_malformed_lock(lock, inputs):
+    """Even with a fresh checksum, a Boolean is no stoichiometric number."""
+    record = json.loads(lock.read_bytes())
+    del record["sha256"]
+    record["reactions"][0]["reactants"]["NO"] = True
+    record["sha256"] = store._fingerprint(record)
+    lock.write_text(json.dumps(record))
+    with pytest.raises(IncompatibleBoxInputError, match="invalid coefficient"):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+def test_replay_mismatch(lock, inputs):
+    """Reject both edited derived values and a different valid selection."""
+    record = bind_closed_box(lock_path=lock, inputs=inputs).to_dict()
+    changed = copy.deepcopy(record)
+    changed["initial_kg_m3"][0] = 10
+    with pytest.raises(IncompatibleBoxInputError, match="recomputed"):
+        bind_closed_box(lock_path=lock, inputs=changed)
+    other = lock.with_name("other")
+    catalog = ChemistryCatalog(lock.parent / "catalog")
+    catalog.export(
+        list(json.loads(lock.read_bytes())["snapshots"]),
+        other,
+        target="lock",
+        close_oxygen=True,
+    )
+    with pytest.raises(IncompatibleBoxInputError, match="selection_sha256"):
+        bind_closed_box(lock_path=other, inputs=record)
+
+
+def test_cli_errors(lock, inputs, tmp_path, capsys):
+    """Typed JSON failures leave both the destination and selection alone."""
+    before = lock.read_bytes()
+    src = tmp_path / "inputs.json"
+    dest = tmp_path / "result"
+    inputs["columns"].pop(2)
+    for raw, kind, message in [
+        (json.dumps(inputs), "MissingBoxInputError", "gas:O2"),
+        (
+            json.dumps(inputs).replace('"initial": 0', '"initial": 1e-400'),
+            "IncompatibleBoxInputError",
+            "underflows",
+        ),
+        (
+            '{"units":"ppm","units":"ppb"}',
+            "IncompatibleBoxInputError",
+            "duplicate key",
+        ),
+    ]:
+        src.write_text(raw)
+        with pytest.raises(SystemExit) as exc:
+            main(
+                [
+                    "chem",
+                    "bind",
+                    "--lock",
+                    str(lock),
+                    "--inputs",
+                    str(src),
+                    "--output",
+                    str(dest),
+                    "--json",
+                ]
+            )
+        assert exc.value.code == 2
+        error = json.loads(capsys.readouterr().err)
+        assert error["type"] == kind and message in error["error"]
+        assert not dest.exists() and lock.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("labels", "reason"),
+    [
+        (["usr_NO2_aer"], "heterogeneous_uptake"),
+        (["first", "second"], "parallel"),
+    ],
+)
+def test_exportable_with_unresolved_requirements(
+    tmp_path, inputs, labels, reason
+):
+    """Successful native conversion alone does not establish a closed box."""
+    catalog = ChemistryCatalog(tmp_path / "catalog")
+    source = tmp_path / "source"
+    source.write_text(
+        "Reactions\n"
+        + "".join(
+            f"[{label}] NO + O3 -> NO2 + O2 ; 3e-12,-1500\n" for label in labels
+        )
+        + "End Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="test")
+    lock = tmp_path / "case.lock"
+    catalog.export([sid], lock, target="lock")
+    assert not catalog.requirements(lock_path=lock)["network_issue"]
+    with pytest.raises(IncompatibleBoxInputError, match=reason):
+        bind_closed_box(lock_path=lock, inputs=inputs)
+
+
+def test_unresolved_forcing_in_convertible_lock(lock, inputs):
+    """Do not treat an explicit photolysis dependency as a thermal rate."""
+    record = json.loads(lock.read_bytes())
+    del record["sha256"]
+    record["reactions"][0]["expression"] = "J(1)"
+    record["sha256"] = store._fingerprint(record)
+    lock.write_text(json.dumps(record))
+    with pytest.raises(IncompatibleBoxInputError, match="photolysis frequency"):
+        bind_closed_box(lock_path=lock, inputs=inputs)

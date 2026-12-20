@@ -4,6 +4,10 @@ import argparse
 import json
 import sqlite3
 
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    bind_closed_box,
+)
 from particula.dynamics.chemistry.catalog.readers import SOURCES
 from particula.dynamics.chemistry.catalog.sources import recipes
 from particula.dynamics.chemistry.catalog.store import ChemistryCatalog
@@ -56,7 +60,15 @@ def main(argv=None):
     export.add_argument(
         "--target", choices=["lock", "native"], default="native"
     )
-    for p in (fetch, ingest, search, show, export, requirements):
+    bind = commands.add_parser(
+        "bind", help="preflight a closed gas box without integrating"
+    )
+    bind.add_argument("--lock", required=True)
+    bind.add_argument(
+        "--inputs", required=True, help="initial or saved box JSON"
+    )
+    bind.add_argument("--output", help="save to a new JSON file")
+    for p in (fetch, ingest, search, show, export, requirements, bind):
         p.add_argument(
             "--json", action="store_true", help="write machine-readable JSON"
         )
@@ -70,6 +82,11 @@ def main(argv=None):
 
 def _chem(args, parser):
     try:
+        if args.command == "bind":
+            box = bind_closed_box(lock_path=args.lock, inputs=args.inputs)
+            if args.output:
+                box.save(args.output)
+            return _print_result(box.to_dict(), args.json)
         catalog = ChemistryCatalog(read_only=args.command == "requirements")
         if args.command == "fetch":
             result = catalog.fetch(
@@ -110,16 +127,25 @@ def _chem(args, parser):
             )
             result = {"output": args.output, "target": args.target}
     except (ValueError, OSError, sqlite3.Error) as exc:
-        parser.exit(
-            2,
-            (json.dumps({"error": str(exc)}) if args.json else str(exc)) + "\n",
-        )
-    if isinstance(result, list) and not args.json:
+        _exit_error(parser, args, exc)
+        return
+    _print_result(result, args.json)
+
+
+def _exit_error(parser, args, exc):
+    error = {"error": str(exc)}
+    if isinstance(exc, BoxInputError):
+        error.update(type=type(exc).__name__, field=exc.field)
+    parser.exit(2, (json.dumps(error) if args.json else str(exc)) + "\n")
+
+
+def _print_result(result, as_json):
+    if isinstance(result, list) and not as_json:
         for row in result:
             print(row["id"], row["equation"], sep="\t")
     else:
         print(
-            json.dumps(result, indent=None if args.json else 2, allow_nan=False)
+            json.dumps(result, indent=None if as_json else 2, allow_nan=False)
         )
 
 
