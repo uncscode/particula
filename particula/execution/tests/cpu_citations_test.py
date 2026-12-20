@@ -428,13 +428,14 @@ def test_opaque_execute_does_not_read_unused_strategy(monkeypatch):
 
 def test_production_composite_stays_unqualified(monkeypatch):
     """Production dispatch never enters the experimental child observer."""
-    from particula.execution import _cpu_kernel_citations
+    from particula.execution import _cpu_citations, _cpu_kernel_citations
     from particula.recipes.tests.conftest import state
 
     def forbidden(*args):
-        pytest.fail("experimental observer activated without enrollment")
+        pytest.fail("child inspection activated without enrollment")
 
     monkeypatch.setattr(_cpu_kernel_citations, "KernelScope", forbidden)
+    monkeypatch.setattr(_cpu_citations, "_strategy_gaps", forbidden)
     child = dynamics.BrownianCoagulationStrategy("discrete")
     process = dynamics.Coagulation(dynamics.CombineCoagulationStrategy([child]))
     owner = CPUSimulation(
