@@ -603,3 +603,81 @@ def test_depleted_trace_remainder(select, formaldehyde):
         rtol=1e-6,
         atol=0,
     )
+
+
+@pytest.mark.parametrize(
+    ("duration", "refined"),
+    [(1.29e-5, False), (1.30e-5, False), (1.31e-5, False), (1e-4, True)],
+)
+def test_extreme_quenching(select, inputs, duration, refined):
+    """Quenching must report O and unchanged O2 even at the float limit."""
+    inputs.update(duration_s=duration, pressure_Pa=101325)
+    inputs["columns"] = [
+        dict(
+            name=name,
+            initial=amount,
+            molar_mass_kg_per_mol=mass,
+            saturation_ratio=0,
+        )
+        for name, amount, mass in [
+            ("O1D", 1e-6, 0.015999),
+            ("O", 0, 0.015999),
+            ("O2", 8.5, 0.031998),
+        ]
+    ]
+    solver = (
+        ChemistrySolver(first_step=1e-9, max_step=1e-8, rtol=1e-9, atol=1e-22)
+        if refined
+        else ChemistrySolver()
+    )
+    run = run_gas_box(
+        lock_path=select(("waccm", "O1D_O2b")),
+        inputs=inputs,
+        volume_m3=0.25,
+        solver=solver,
+    )
+    gases = run["species"]
+    left = gases["O1D"]["final"]
+    k = 6.6e-12 * math.exp(55 / 298) * 6.02214076e17
+    gain = -1e-6 * math.expm1(-k * 8.5 * duration)
+    assert 0 <= left["mol_m3"] < solver.atol
+    assert left["mol"] == left["mol_m3"] * 0.25
+    assert left["kg_m3"] == run["final_kg_m3"][0] == left["mol_m3"] * 0.015999
+    assert left["kg"] == left["kg_m3"] * 0.25
+    assert gases["O2"]["final"] == gases["O2"]["initial"]
+    assert all(row["replacement"]["mol"] == 0 for row in gases.values())
+    (channel,) = run["channels"].values()
+    np.testing.assert_allclose(
+        [gases["O"]["final"]["mol_m3"], channel["extent_mol_m3"]],
+        [gain, gain],
+        rtol=1e-12,
+        atol=0,
+    )
+    assert abs(run["mass_kg"]["per_m3"]["residual"]) <= 1e-12 * 1e-6 * 0.015999
+    assert abs(run["atoms_mol"]["O"]["per_m3"]["residual"]) <= 1e-12 * 1e-6
+
+
+def test_extreme_buffered_depletion(select, formaldehyde):
+    """Retain supply and products when a depleted mass rounds to zero."""
+    formaldehyde.update(duration_s=0.002, units="mol/m^3")
+    for column in formaldehyde["columns"]:
+        column["initial"] = {"CH2O": 1e-6, "OH": 0.1}.get(column["name"], 0)
+    run = run_gas_box(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=0.25,
+        prescribed=["OH"],
+        solver=ChemistrySolver(first_step=1e-7, max_step=1e-6),
+    )
+    gases = run["species"]
+    assert gases["OH"]["initial"] == gases["OH"]["final"]
+    assert 0 <= gases["CH2O"]["final"]["mol_m3"] < 1e-14
+    np.testing.assert_allclose(
+        [
+            gases["OH"]["replacement"]["mol_m3"],
+            *(gases[name]["final"]["mol_m3"] for name in ("CO", "H", "H2O")),
+        ],
+        1e-6,
+        rtol=1e-12,
+        atol=0,
+    )

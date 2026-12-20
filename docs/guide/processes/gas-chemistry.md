@@ -698,10 +698,20 @@ into the next step for both concentrations and extents. It advances a
 depleting gas directly, so it can resolve a small remainder even when
 the accumulated loss nearly equals the starting inventory.
 
+Check the numeric range when choosing the air volume. Nonzero starting
+inventories must be representable in both mol and kg per box before
+integration. After deep depletion, a positive molar concentration can be
+too small to represent in kg/m³ or mol per box. The report retains the
+representable values. Derived amounts and residuals can round to zero
+in binary64. A rounded zero alone cannot establish complete depletion.
+Overflow and nonfinite values still cause an error.
+
 Use this standalone runner for a single constant-volume interval with
 CPU RK23 and a scalar absolute tolerance in mol/m³ shared by concentrations
-and extents. Supply numeric tolerances and time steps. Boolean values
-are rejected. A rejected step discards its changes and rounding errors.
+and extents. Supply real numbers for tolerances and step sizes. Only
+`rtol` may be zero. Boolean values, strings and nonzero controls that
+would round to zero are rejected before integration.
+A rejected step discards its changes and rounding errors.
 Failure returns no partial inventory or exchange. The runner has no CUDA,
 ROS3, time series or restart support. Ordinary `GasChemistry` remains closed.
 

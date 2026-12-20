@@ -11,6 +11,25 @@ from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.execution.ode import AdaptiveSolver, ODEProblem
 
 
+def _control(value, name):
+    """Reject nonnumeric controls and nonzero inputs lost to rounding."""
+    raw = np.asarray(value)
+    if raw.ndim or raw.dtype.kind not in "iuf":
+        raise ValueError(f"{name} must be a real scalar")
+    scalar = raw[()]
+    if (
+        not np.isfinite(scalar)
+        or scalar < 0
+        or (scalar == 0 and name != "rtol")
+    ):
+        domain = "nonnegative" if name == "rtol" else "positive"
+        raise ValueError(f"{name} must be finite and {domain}")
+    result = float(scalar)
+    if not isfinite(result) or (scalar != 0 and result == 0):
+        raise ValueError(f"{name} outside numeric range")
+    return result
+
+
 @dataclass(frozen=True)
 class ChemistrySolver:
     """Per-interval adaptive controls shared by NumPy and resident execution.
@@ -36,35 +55,19 @@ class ChemistrySolver:
         ):
             raise ValueError("gas chemistry method must be rk23 or ros3")
         for name in ("rtol", "first_step", "min_step", "max_step"):
-            value = np.asarray(getattr(self, name))
-            if value.ndim or value.dtype.kind not in "iuf":
-                raise ValueError(f"{name} must be a real scalar")
-            object.__setattr__(self, name, float(value))
-        if not isfinite(self.rtol) or self.rtol < 0:
-            raise ValueError("rtol must be finite and nonnegative")
-        # Inspect mixed tuples before NumPy promotes True to 1.0.
-        if any(
-            isinstance(v, (bool, np.bool_))
-            for v in np.asarray(self.atol, dtype=object).flat
-        ):
-            raise ValueError("atol must contain real numbers, not booleans")
-        atol = np.asarray(self.atol, dtype=np.float64)
-        if (
-            atol.ndim > 1
-            or not atol.size
-            or not np.all(np.isfinite(atol) & (atol > 0))
-        ):
-            raise ValueError("atol must contain finite positive tolerances")
-        object.__setattr__(
-            self, "atol", tuple(atol.tolist()) if atol.ndim else float(atol)
+            object.__setattr__(self, name, _control(getattr(self, name), name))
+        # Keep mixed sequences unpromoted. For arrays, retain their dtype
+        # so datetime64 and timedelta64 cannot become integer counts.
+        atol = (
+            self.atol
+            if isinstance(self.atol, np.ndarray)
+            else np.asarray(self.atol, dtype=object)
         )
-        if (
-            not all(
-                isfinite(h)
-                for h in (self.min_step, self.first_step, self.max_step)
-            )
-            or not 0 < self.min_step <= self.first_step <= self.max_step
-        ):
+        if atol.ndim > 1 or not atol.size:
+            raise ValueError("atol requires a scalar or nonempty vector")
+        values = tuple(_control(entry, "atol") for entry in atol.flat)
+        object.__setattr__(self, "atol", values if atol.ndim else values[0])
+        if not self.min_step <= self.first_step <= self.max_step:
             raise ValueError("require 0 < min_step <= first_step <= max_step")
         if type(self.max_trials) is not int or self.max_trials < 1:
             raise ValueError("max_trials must be a positive integer")
