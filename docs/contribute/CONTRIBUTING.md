@@ -266,10 +266,11 @@ a saved run, raises `FileExistsError`.
 The internal writer rejects consecutive literal hyphens, literal braces, vertical bars and angle brackets in
 display text because classic styles and readers can change these glyphs.
 Numeric page ranges accept a hyphen, double hyphen or en dash. Styles that
-abbreviate given names, including classic `abbrv`, can print a stray initial period when a personal name requires an
-empty given component to preserve its compound family, leading TeX accent
-group or suffix. The writer
-reports this style-specific loss. TeX styles apply typographic conventions
+abbreviate given names, including classic `abbrv`, can print a stray period
+for an empty given name. The writer flags this for compound families, leading
+TeX accent groups, multiword particles such as `von der`, and suffixes
+when the given name is absent. Pandoc can read a joined hyphenated particle
+as part of the family name. CSL JSON preserves the separate fields. TeX styles apply typographic conventions
 to punctuation and spacing. Check the typeset bibliography against the source.
 It supports the remaining printable ASCII characters and letters with grave, acute,
 circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
