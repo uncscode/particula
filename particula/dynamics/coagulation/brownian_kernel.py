@@ -11,7 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
-from particula._citation_guard import transport_query
+from particula._citation_guard import seen_marks
 from particula.dynamics.coagulation._optimized_cpu import (
     brownian_kernel_optimized,
     validate_algorithm_mode,
@@ -118,7 +118,6 @@ def get_brownian_kernel(
     )
 
 
-@transport_query
 def get_brownian_kernel_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
     particle_mass: Union[float, NDArray[np.float64]],
@@ -161,6 +160,18 @@ def get_brownian_kernel_via_system_state(
           physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
           Coefficient K12.
     """
+    if seen_marks() is not None:
+        from particula.execution._cpu_citations import run_transport_query
+
+        return run_transport_query(
+            _system_state_kernel,
+            particle_radius,
+            particle_mass,
+            temperature,
+            pressure,
+            alpha_collision_efficiency,
+            algorithm_mode=algorithm_mode,
+        )
     return _system_state_kernel(
         particle_radius,
         particle_mass,

@@ -32,6 +32,7 @@ else:
     AVAILABLE_TQDM = True
 
 
+from particula import _cpu_batch
 from particula._citation_guard import seen_marks, unqualified
 from particula.aerosol import Aerosol
 
@@ -66,8 +67,6 @@ if TYPE_CHECKING:
 
 def _rate_boxes(self, aerosol, observe=None):
     """Evaluate prepared boxes, optionally observing only their rate calls."""
-    from particula import _cpu_batch
-
     if not isinstance(aerosol, Aerosol):
         raise TypeError(f"{type(self).__name__} requires a native Aerosol")
     _cpu_batch.validate(aerosol)

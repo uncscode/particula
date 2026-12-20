@@ -40,17 +40,3 @@ def strategy_query(func):
         )
 
     return wrapped
-
-
-def transport_query(func):
-    """Stage the public system-state kernel through its final pair result."""
-
-    @wraps(func)
-    def wrapped(*args, **kwargs):
-        if seen_marks() is None:
-            return func(*args, **kwargs)
-        from particula.execution._cpu_citations import run_transport_query
-
-        return run_transport_query(func, *args, **kwargs)
-
-    return wrapped
