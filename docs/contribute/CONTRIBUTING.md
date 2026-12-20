@@ -176,9 +176,10 @@ For a report specific to one native CPU owner, pass
 freeze the latest accepted step and time. Before the first accepted cycle,
 the report is empty. An equal time bound or failed cycle preserves the last
 report. Reports list project software and identify gaps in scientific method
-coverage. Configured coagulation children can appear in the gap list even
-when their contribution could not be established. Statistical coupling and
-cache reuse are unqualified.
+coverage. The built-in discrete combined kernel reports unindexed children
+whose returned values contributed to its sum. A separate configured-strategy
+gap identifies a component whose contribution could not be established.
+Custom dispatch, statistical coupling and cache reuse remain unqualified.
 
 Pass `capture_citations=True` again to `CPUSimulation.resume` for a new
 execution identity covering steps accepted since restart. Save a frozen

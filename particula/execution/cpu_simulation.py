@@ -238,14 +238,24 @@ class CPUSimulation:
             owner._budget.check_time(stop)
             duration = stop - self.time
         for process in processes:
-            if stage is not None:
-                AcceptedEvidence.record_process(process, *stage)
-            result = process.execute(
-                candidate,
-                duration,
-                context=context,
-                **_cycle_options(process, owner, self.time, stop),
+            execute = process.execute
+            scope = (
+                AcceptedEvidence.record_process(process, execute, *stage)
+                if stage is not None
+                else None
             )
+            options = _cycle_options(process, owner, self.time, stop)
+            if scope is None:
+                result = execute(
+                    candidate, duration, context=context, **options
+                )
+            else:
+                with scope:
+                    result = execute(
+                        candidate, duration, context=context, **options
+                    )
+                stage[0].update(scope.uses)
+                stage[1].update(scope.gaps)
             if owner is not None:
                 owner._budget.check(candidate)
             if result is not candidate:
@@ -428,7 +438,7 @@ class CPUSimulation:
             root_seed=checkpoint.root_seed,
             box_ids=checkpoint.box_ids,
             statistical_coupling=coupling,
-            capture_citations=capture_citations,
+            **({"capture_citations": True} if capture_citations else {}),
         )
         if owner._plans != checkpoint.processes:
             raise ValueError(

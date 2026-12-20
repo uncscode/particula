@@ -4,12 +4,31 @@ from zipfile import ZipFile
 
 import pytest
 
-from particula import citations
+from particula import citations, dynamics
 from particula.citations._collection import mark
+from particula.dynamics.tests.native_runnable_test import condensation
+from particula.dynamics.tests.native_runnable_test import (
+    state as resolved_state,
+)
 from particula.execution import _cpu_citations
 from particula.execution.cpu_restart import save_cpu_checkpoint
 from particula.execution.cpu_simulation import CPUSimulation
-from particula.execution.tests.prepared_restart_capture_test import scenario
+
+
+def scenario(name):
+    """Build native fixtures without importing any prepared execution module."""
+    aerosol = resolved_state()
+    brownian = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("particle_resolved")
+    )
+    dilution = dynamics.Dilution(dynamics.DilutionStrategy(0.1))
+    choices = {
+        "coagulation": brownian,
+        "condensation": dynamics.MassCondensation(condensation(aerosol.gas)),
+        "dilution": dilution,
+        "sequence": brownian | dilution,
+    }
+    return aerosol, choices[name], 0.01
 
 
 def _archive(owner, path):
@@ -135,7 +154,7 @@ def test_statistical_owner_reports_unqualified_cache():
     ]
 
 
-def test_combined_kernel_reports_each_unindexed_sibling():
+def test_combined_kernel_reports_each_unindexed_sibling(monkeypatch, tmp_path):
     """Preserve both child gaps through nested native composite dispatch."""
     from particula import dynamics
     from particula.recipes.tests.conftest import state
@@ -147,6 +166,16 @@ def test_combined_kernel_reports_each_unindexed_sibling():
     combined = dynamics.CombineCoagulationStrategy(
         [dynamics.CombineCoagulationStrategy([brownian]), shear]
     )
+    from particula.execution import _cpu_kernel_citations
+
+    law = type(brownian).kernel._coagulation_material_kernel
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES, (type(brownian), law), "fixture.child"
+    )
+    control = CPUSimulation(
+        state.__wrapped__(), dynamics.Coagulation(combined), time_step=0.1
+    )
+    control.step(0.1)
     owner = CPUSimulation(
         state.__wrapped__(),
         dynamics.Coagulation(combined),
@@ -155,7 +184,14 @@ def test_combined_kernel_reports_each_unindexed_sibling():
     )
     owner.step(0.1)
     record = owner.cite().snapshots()[0].data()
-    assert record["observed"] == ["particula"]
+    assert record["observed"] == ["fixture.child", "particula"]
+    assert _archive(control, tmp_path / "control") == _archive(
+        owner, tmp_path / "capture"
+    )
+    assert (
+        f"Unindexed child result: {type(shear).__module__}.{type(shear).__qualname__}"
+        in record["gaps"]
+    )
     for child in (brownian, shear, combined):
         assert any(type(child).__name__ in gap for gap in record["gaps"])
 
@@ -187,3 +223,134 @@ def test_capture_is_opt_in_and_storage_counts_distinct_uses(monkeypatch):
         changes.setattr(_cpu_citations, "load_catalog", forbidden)
         tracked.step(tracked.time)
         assert tracked.cite() is first
+
+
+def test_resume_calls_legacy_subclass_constructor():
+    """Default continuation preserves subclasses with an explicit signature."""
+
+    class LegacyOwner(CPUSimulation):
+        def __init__(
+            self,
+            aerosol,
+            process,
+            *,
+            time_step,
+            time=0.0,
+            root_seed=0,
+            box_ids=None,
+            statistical_coupling=None,
+        ):
+            super().__init__(
+                aerosol,
+                process,
+                time_step=time_step,
+                time=time,
+                root_seed=root_seed,
+                box_ids=box_ids,
+                statistical_coupling=statistical_coupling,
+            )
+
+    state, process, dt = scenario("dilution")
+    owner = LegacyOwner(state, process, time_step=dt)
+    assert LegacyOwner.resume(owner.checkpoint(), process).step(dt) == dt
+
+
+def test_execute_descriptor_is_bound_once(monkeypatch, tmp_path):
+    """Capture must call the same stateful descriptor result as the control."""
+    from types import MethodType
+
+    state, process, dt = scenario("dilution")
+    control = CPUSimulation(state, process, time_step=dt)
+    tracked = CPUSimulation(
+        state, process, time_step=dt, capture_citations=True
+    )
+    real = type(process).execute
+    bindings = []
+
+    def alternate(self, candidate, *args, **kwargs):
+        return candidate
+
+    class Dispatch:
+        def __get__(self, instance, cls):
+            bindings.append(instance)
+            return MethodType(
+                real if len(bindings) == 1 else alternate, instance
+            )
+
+    monkeypatch.setattr(type(process), "execute", Dispatch())
+    monkeypatch.setitem(
+        _cpu_citations._PROCESS_RULES,
+        (type(process), alternate),
+        lambda _: "wrong",
+    )
+    for owner in (control, tracked):
+        bindings.clear()
+        owner.step(dt)
+        assert len(bindings) == 1
+    assert tracked.cite().snapshots()[0].data()["observed"] == ["particula"]
+    assert _archive(control, tmp_path / "control") == _archive(
+        tracked, tmp_path / "tracked"
+    )
+
+
+def test_replaced_composite_step_discards_configured_child(monkeypatch):
+    """A custom step can succeed without executing its configured kernel."""
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    child = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy([child])
+    owner = CPUSimulation(
+        state.__wrapped__(),
+        dynamics.Coagulation(combined),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(child), type(child).kernel._coagulation_material_kernel),
+        "fixture.unused",
+    )
+
+    def replacement(self, *, particle, **kwargs):
+        return particle
+
+    monkeypatch.setattr(type(combined), "step", replacement)
+    owner.step(0.1)
+    record = owner.cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert any(
+        "CombineCoagulationStrategy.step dispatch" in gap
+        for gap in record["gaps"]
+    )
+
+
+def test_custom_charged_dimensionless_dispatch(monkeypatch):
+    """Identify the dimensionless law actually reached by reference execution."""
+    from particula.recipes.tests.conftest import state
+
+    strategy = dynamics.ChargedCoagulationStrategy(
+        "discrete", dynamics.HardSphereKernelStrategy()
+    )
+    owner = CPUSimulation(
+        state.__wrapped__(),
+        dynamics.Coagulation(strategy, algorithm_mode="reference"),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    original = type(strategy).dimensionless_kernel
+    seen = []
+
+    def replacement(self, *args, **kwargs):
+        seen.append(True)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(strategy), "dimensionless_kernel", replacement)
+    owner.step(0.1)
+    record = owner.cite().snapshots()[0].data()
+    assert seen
+    assert record["observed"] == ["particula"]
+    assert any(
+        "ChargedCoagulationStrategy.dimensionless_kernel dispatch" in gap
+        for gap in record["gaps"]
+    )

@@ -45,6 +45,7 @@ class _Frame:
     accepted: bool = False
     uses: frozenset[str] = frozenset()
     sources: frozenset[_runs.Report] = frozenset()
+    gaps: frozenset[str] = frozenset()
 
 
 # Tasks can explicitly share the very same Context. Restore only the
