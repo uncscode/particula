@@ -355,7 +355,7 @@ def _gas_budget(processes, aerosol, time):
         if isinstance(process, CPUTransfer):
             process = process.process
         if process is not owner:
-            owner._budget.check_neighbor(process)
+            owner._budget.check_neighbor(process, aerosol)
     return owner
 
 
@@ -366,12 +366,20 @@ def _cycle_options(process, owner, start, stop):
 
     if isinstance(process, CPUTransfer):
         process = process.process
-    if owner is not None and isinstance(process, BoxProcess):
+    if not isinstance(process, BoxProcess):
+        return {}
+    if owner is not None:
+        from inspect import signature
+
         # start + (stop - start) can differ from stop by one ulp at a jump.
-        return {"time": start, "_end_time": stop}
-    if isinstance(process, BoxProcess):
-        return {"time": start}
-    return {}
+        # Existing public execute overrides may only accept time and context.
+        if (
+            process is owner
+            or "_end_time"
+            in signature(process.execute, follow_wrapped=False).parameters
+        ):
+            return {"time": start, "_end_time": stop}
+    return {"time": start}
 
 
 class RunnableSequence:

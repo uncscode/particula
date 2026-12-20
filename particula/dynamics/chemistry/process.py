@@ -4,6 +4,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import astuple, dataclass
 from math import isfinite
+from numbers import Integral
 
 import numpy as np
 
@@ -307,11 +308,29 @@ class GasChemistry(BoxProcess):
             Positive exchange enters the gas. Exposure uses mol s/m³. Work
             statistics describe only the last accepted process substep.
         """
+        from particula import _cpu_batch
+        from particula.dynamics.chemistry.catalog.closed_box import (
+            IncompatibleBoxInputError,
+        )
+
         if self._budget is None:
             raise ValueError("gas chemistry has no budget")
+        if isinstance(box, (bool, np.bool_, np.timedelta64)) or not isinstance(
+            box, Integral
+        ):
+            raise TypeError("box must be a non-boolean integer")
+        _cpu_batch.validate(aerosol)
+        if not 0 <= int(box) < aerosol.particles.n_boxes:
+            raise ValueError("box index outside native batch")
         self.validate(aerosol)
         self._budget.check(aerosol)
-        return self._budget.report(self, aerosol, box)
+        try:
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                return self._budget.report(self, aerosol, int(box))
+        except ArithmeticError as exc:
+            raise IncompatibleBoxInputError(
+                "gas budget", "outside numeric range"
+            ) from exc
 
     def _require_closed(self):
         if self._budget is not None:

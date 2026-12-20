@@ -11,6 +11,7 @@ from math import isfinite
 
 import numpy as np
 
+from particula.aerosol import Aerosol
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
     IncompatibleBoxInputError,
@@ -52,6 +53,59 @@ def _ownership(bound, names, prescribed, schedule):
             )
         fixed[index] = True
     return tuple(fixed)
+
+
+def _gas_writers(process, aerosol):
+    """Resolve native writer columns against the current full gas order."""
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.resolved import ResolvedChemistry
+    from particula.dynamics.particle_process import MassCondensation, Nucleation
+
+    if isinstance(process, GasChemistry):
+        process.validate(aerosol)
+        active = np.any(process.bound.stoichiometry, axis=0)
+        return np.asarray(process.bound.indices)[active]
+    if isinstance(process, ResolvedChemistry):
+        process.validate(aerosol)
+        # The remaining columns are material lanes, even for bulk-only flows.
+        net = np.asarray(process.bound.net)[:, : aerosol.gas.n_species]
+        return np.flatnonzero(np.any(net, axis=0))
+    if isinstance(process, Nucleation):
+        from particula.dynamics.nucleation.species_mapping import (
+            get_nucleation_source_mass,
+        )
+
+        config = process.source_config
+        counts = np.asarray(
+            config.strategy.injection_composition.molecule_counts
+        )
+        get_nucleation_source_mass(
+            aerosol.particles.n_species, aerosol.gas, config.species_map, counts
+        )
+        # The rate precursor need not contribute molecules to a new particle.
+        return np.flatnonzero(counts)
+    if isinstance(process, MassCondensation):
+        from particula import _cpu_batch
+        from particula.dynamics.condensation.species_mapping import (
+            validate_condensation_state,
+        )
+
+        strategy = process.condensation_strategy
+        if not strategy.update_gases:
+            return ()
+        # The native validator works on one box. Gas order, partitioning,
+        # particle width and the process map are shared across the batch.
+        view = _cpu_batch.box_view(aerosol, 0)
+        sources, _ = validate_condensation_state(
+            view.particles,
+            view.gas,
+            strategy.species_map,
+            view.environment.temperature[0],
+            view.environment.pressure[0],
+            strategy.skip_partitioning_indices,
+        )
+        return sources
+    return ()
 
 
 def _specs(identity, count):
@@ -181,6 +235,8 @@ class _GasBudget:
 
     def check(self, aerosol, time=None):
         """Reject resets, changed sample volume and competing gas writers."""
+        if not isinstance(aerosol, Aerosol):
+            raise TypeError("gas budget requires a native Aerosol")
         _reject_statistical_dynamics(aerosol.particles, "native CPU gas budget")
         fields = aerosol.fields
         if any(fields.specs.get(spec.name) != spec for spec in self.specs):
@@ -195,10 +251,8 @@ class _GasBudget:
         ):
             raise ValueError("another process changed a prescribed gas")
 
-    def check_neighbor(self, process):
+    def check_neighbor(self, process, aerosol):
         """Reject known conflicting writers before starting the cycle."""
-        from particula.dynamics.chemistry.process import GasChemistry
-        from particula.dynamics.chemistry.resolved import ResolvedChemistry
         from particula.dynamics.particle_process import Dilution
 
         if any(
@@ -209,15 +263,10 @@ class _GasBudget:
             return
         if isinstance(process, Dilution):
             raise ValueError("dilution also owns every prescribed gas")
-        if isinstance(process, GasChemistry):
-            active = np.any(process.bound.stoichiometry, axis=0)
-            columns = np.asarray(process.bound.indices)[active]
-            if set(self.columns).intersection(columns):
-                raise ValueError("another mechanism writes a prescribed gas")
-        if isinstance(process, ResolvedChemistry) and np.any(
-            np.asarray(process.bound.net)[:, self.columns]
-        ):
-            raise ValueError("resolved chemistry writes a prescribed gas")
+        if set(self.columns).intersection(_gas_writers(process, aerosol)):
+            raise ValueError(
+                f"{type(process).__name__} writes a prescribed gas"
+            )
 
     def inventory(self, aerosol, box, masses):
         """Rebase only columns written since the previous chemistry step."""
@@ -233,6 +282,10 @@ class _GasBudget:
             terms = [other[i], correction[i], gas[i], -published[i]]
             other[i] = _signed_sum(terms)
             correction[i] = _signed_sum([*terms, -other[i]])
+        # A different density may be an absolute replacement. Applying
+        # either old correction to it would restore unowned mass. Repeated
+        # replacements can lose sub-spacing gains from the concentration,
+        # while the accepted reaction extents still record that chemistry.
         molar = gas / masses
         molar[same] += fields[_PREFIX + "conversion"][box, self.indices][same]
         carry = fields[_PREFIX + "carry"][box, self.indices]
@@ -364,6 +417,10 @@ class _GasBudget:
         fields = aerosol.fields
         origin = float(fields[_PREFIX + "origin"][box])
         stop = float(fields[_PREFIX + "time"][box])
+        start = float(fields[_PREFIX + "start"][box])
+        self.check_time(stop)
+        if not origin <= start <= stop:
+            raise IncompatibleBoxInputError("time", "inconsistent budget clock")
         result = self._ledger(process.bound, aerosol, box)
         exposure = self._exposure(
             process.bound,
@@ -376,7 +433,7 @@ class _GasBudget:
             backend="cpu",
             solver=asdict(process.solver),
             statistics={key: int(fields[_PREFIX + key][box]) for key in _STATS},
-            start_s=float(fields[_PREFIX + "start"][box]),
+            start_s=start,
             time_s=stop,
             origin_s=origin,
             exposure_mol_s_m3=exposure,

@@ -479,3 +479,65 @@ def test_trace_exchange_survives_cancellation_and_restart(tmp_path):
                 loss, rel=2e-8, abs=0
             )
             assert abs(report["mass_kg"]["per_box"]["residual"]) < 1e-12 * loss
+
+
+@pytest.mark.parametrize(
+    "box",
+    [-1, 2, True, np.bool_(False), slice(0, 1), 0.0, np.timedelta64(1, "s")],
+)
+def test_report_rejects_invalid_index(box):
+    """An invalid index must never select a different box."""
+    state, gas, _ = _case()
+    with pytest.raises((ValueError, TypeError), match="box"):
+        gas.report(state, box=box)
+
+
+def test_read_only_report_validation():
+    """Observe native field contracts without mutating borrowed arrays."""
+    from particula.dynamics.chemistry.catalog.closed_box import (
+        IncompatibleBoxInputError,
+    )
+
+    state, gas, _ = _case()
+    with pytest.raises(TypeError, match="Aerosol"):
+        gas.execute(None, 0.5)
+    with pytest.raises(TypeError, match="Aerosol"):
+        gas.report(None)
+    extent = state.fields["gas_chemistry.extent_0"]
+    extent[0] = -5
+    with pytest.raises(ValueError, match="extent_0"):
+        gas.report(state)
+    extent[0] = 0
+    state.gas.concentration[0, 1] = 1e308
+    with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
+        gas.report(state)
+    state.gas.concentration[0, 1] = 0.05
+    before = _cpu_batch.detached(state)
+    for array in _cpu_batch.arrays(state).values():
+        array.flags.writeable = False
+    assert gas.report(state, box=np.int64(1))["volume_m3"] == 3
+    assert gas.report(state)["species"]["B"]["other_processes"]["kg_m3"] > 0
+    _equal(state, before)
+
+
+def test_trace_production_across_absolute_replacements():
+    """Discard stale density roundoff but keep the extent and residual."""
+    state, decay = _tracers([1e-20, 1, 0, 0], mass=1)
+    gas = decay("A", "B", 1, budget=True)
+    gas.initialize_budget(state)
+    for start in range(4):
+        background = np.nextafter(1.0, 2.0) if start % 2 == 0 else 1.0
+        state.gas.concentration[:, 1] = background
+        gas.execute(state, 1, time=start)
+        assert state.gas.concentration[0, 1] == background
+    report = gas.report(state)
+    produced = 1e-20 * (1 - exp(-4))
+    row = report["species"]["B"]
+    assert row["other_processes"]["kg_m3"] == 0
+    assert row["chemistry"]["kg_m3"] == pytest.approx(produced, rel=2e-8, abs=0)
+    assert report["channels"]["decay"]["extent_mol_m3"] == pytest.approx(
+        produced, rel=2e-8, abs=0
+    )
+    assert report["mass_kg"]["per_m3"]["residual"] == pytest.approx(
+        -produced, rel=2e-8, abs=0
+    )
