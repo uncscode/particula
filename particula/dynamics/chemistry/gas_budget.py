@@ -59,6 +59,7 @@ def _gas_writers(process, aerosol):
     """Resolve native writer columns against the current full gas order."""
     from particula.dynamics.chemistry.process import GasChemistry
     from particula.dynamics.chemistry.resolved import ResolvedChemistry
+    from particula.dynamics.optical_heating import OpticalHeating
     from particula.dynamics.particle_process import MassCondensation, Nucleation
 
     if isinstance(process, GasChemistry):
@@ -70,6 +71,9 @@ def _gas_writers(process, aerosol):
         # The remaining columns are material lanes, even for bulk-only flows.
         net = np.asarray(process.bound.net)[:, : aerosol.gas.n_species]
         return np.flatnonzero(np.any(net, axis=0))
+    if isinstance(process, OpticalHeating):
+        process.validate(aerosol)
+        return (aerosol.gas.name.index(process.gas_water),)
     if isinstance(process, Nucleation):
         from particula.dynamics.nucleation.species_mapping import (
             get_nucleation_source_mass,
@@ -189,6 +193,20 @@ class _GasBudget:
         gas = aerosol.gas.concentration
         if bound.catalog_record and time == 0:
             record = json.loads(bound.catalog_record)
+            for key, values in (
+                ("temperature_K", aerosol.environment.temperature),
+                ("pressure_Pa", aerosol.environment.pressure),
+            ):
+                expected = float(record["inputs"][key])
+                mismatch = np.flatnonzero(values != expected)
+                if mismatch.size:
+                    box = mismatch[0]
+                    raise IncompatibleBoxInputError(
+                        key,
+                        f"box {box} starts at {values[box]}, expected "
+                        f"{expected} from preflight. Update the inputs and "
+                        "rebind with bind_closed_box for a different start",
+                    )
             if np.any(gas != record["initial_kg_m3"]):
                 raise ValueError("initial gas differs from catalog inputs")
         for row, volume in zip(gas, aerosol.particles.volume, strict=True):
