@@ -198,8 +198,10 @@ For reviewed extensions, the internal hooks in
   Keep the entire `with` statement inside the same `Context.run` call
   when using an explicit context copy. Finish a scope before a generator
   yields control to its caller. A scope spanning a yield can capture the
-  caller's work. Closing it under another active scope or owner raises
-  `RuntimeError` and discards the abandoned scope.
+  caller's work. An out-of-order exit in the opening context raises
+  `RuntimeError` and discards the abandoned scope. An exit attempted from
+  another owner or context raises before changing the active boundary.
+  The opening owner can still finish it normally.
 
 Reports with explicit source links use format v2. Reports without links
 retain format v1, and the reader accepts both versions. Artifact verification
