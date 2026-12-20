@@ -337,13 +337,15 @@ class GasChemistry(BoxProcess):
             raise NotImplementedError("gas budgets require native CPU execute")
 
     def validate(self, aerosol):
-        """Check bound layout, temperature and participating gas inventory."""
+        """Check bound layout, temperature and all reported gas densities."""
         if self._budget is not None and self.parameters != self.configuration():
             raise ValueError(
                 "gas budget configuration changed, rebuild the process"
             )
         self.bound.validate(aerosol.gas)
-        state = aerosol.gas.concentration[:, self.bound.indices]
+        state = aerosol.gas.concentration
+        if self._budget is None:
+            state = state[:, self.bound.indices]
         temp = aerosol.environment.temperature
         if not np.all(np.isfinite(state) & (state >= 0)):
             raise ValueError(

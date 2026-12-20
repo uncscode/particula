@@ -198,29 +198,55 @@ def test_resolved_uptake_writes_only_its_gas(index):
     assert row["other_processes"]["kg_m3"] < 0
 
 
-@pytest.mark.parametrize("wrapped", [True, False])
+class _AuditedTransfer(CPUTransfer):
+    """Delegate using the public execute signature."""
+
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        return super().execute(
+            aerosol, time_step, sub_steps, context=context, time=time
+        )
+
+
+@pytest.mark.parametrize("wrapped", ["none", "inner", "outer"])
 @pytest.mark.parametrize("first", [True, False])
 def test_standard_box_override(wrapped, first):
     """The public execute signature must work with or without CPUTransfer."""
     events = []
 
-    class AuditedProcess(BoxProcess):
+    class Observer(BoxProcess):
+        def advance(self, aerosol, *, time, time_step, context):
+            if context.box_id == "0":
+                events.append((time, time_step))
+
+    class AuditedProcess(Observer):
         def execute(
             self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
         ):
-            events.append((time, time_step))
             return super().execute(
                 aerosol, time_step, sub_steps, context=context, time=time
             )
 
-        def advance(self, aerosol, *, time, time_step, context):
-            pass
-
     state, gas, _ = _case(time=0.3)
-    audit = AuditedProcess(name="audit")
-    neighbor = CPUTransfer(audit) if wrapped else audit
+    neighbor = AuditedProcess(name="audit")
+    if wrapped == "inner":
+        neighbor = CPUTransfer(neighbor)
+    elif wrapped == "outer":
+        neighbor = _AuditedTransfer(Observer(name="audit"))
     sequence = gas | neighbor if first else neighbor | gas
     sequence.execute(state, time=0.3, time_step=1.2, sub_steps=2)
     middle = 0.3 + 0.6
     assert events == [(0.3, middle - 0.3), (middle, 1.5 - middle)]
     assert gas.report(state)["time_s"] == 1.5
+
+
+def test_budget_owner_requires_exact_stop_forwarding():
+    """Reject a wrapper that cannot pass the exact stop before any write."""
+    state, gas, neighbor = _case(time=0.3)
+    before = _cpu_batch.detached(state)
+    with pytest.raises(ValueError, match="exact stop"):
+        (neighbor | _AuditedTransfer(gas)).execute(state, 0.6, time=0.3)
+    _equal(state, before)
+    (neighbor | CPUTransfer(gas)).execute(state, 0.6, time=0.3)
+    assert gas.report(state)["time_s"] == 0.3 + 0.6
