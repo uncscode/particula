@@ -69,9 +69,10 @@ def _name(name: Record, *, bib: bool = False) -> str:
         fields[field] = _tex(value) if bib else value
     if bib and any(c.isspace() for c in name["family"]):
         fields["family"] = "{" + fields["family"] + "}"
-    family = " ".join(
-        fields[k] for k in ("non-dropping-particle", "family") if k in fields
-    )
+    family = fields["family"]
+    if particle := fields.get("non-dropping-particle"):
+        separator = "" if particle.endswith(("'", "’")) else " "
+        family = particle + separator + family
     if bib:
         given = fields.get("given", "{}")
         if "suffix" in fields:

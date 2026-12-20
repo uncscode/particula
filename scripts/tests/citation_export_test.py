@@ -29,6 +29,7 @@ def report():
         {"family": "Jones", "suffix": "Jr."},
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
+        {"family": "Alembert", "non-dropping-particle": "d'"},
     ]
     snapshot = capture(
         catalog,
@@ -131,6 +132,7 @@ def test_independent_reader(report, tmp_path):
         {"family": "Jones", "suffix": "Jr."},
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
+        {"family": "Alembert", "non-dropping-particle": "d’"},
     ]
     assert by_id["ExampleBook"]["ISBN"] == "0123456789"
     assert by_id["ExampleCode"]["type"] != "software"
