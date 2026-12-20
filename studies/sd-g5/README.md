@@ -1,7 +1,9 @@
 # Independent chamber references
 
 [CUDA growth checks](cuda_growth.md) cover standalone condensation. The
-CPU references below also cover event timing and coupled trajectories.
+[CUDA clock](cuda_clock.md) stops at the first event or observation.
+[CUDA paths](cuda_path.md) continue through individual mergers and
+subsequent growth. The independent CPU references follow below.
 
 Run all fixtures from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.

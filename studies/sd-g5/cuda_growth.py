@@ -65,11 +65,21 @@ def _valid(y: _State):
 
 
 @wp.func
+def _members(a: wp.vec4d, b: wp.vec4d):
+    # A merged box packs live cores at the front. Public growth and
+    # single-flight inputs still require all four cores.
+    for i in range(4):
+        if a[i] == _D(0) and b[i] == _D(0):
+            return i
+    return 4
+
+
+@wp.func
 def _rhs(a: wp.vec4d, b: wp.vec4d, law: int, t: _D, y: _State):
     rate = _State()
     if not _valid(y):
         return rate, False
-    for i in range(4):
+    for i in range(_members(a, b)):
         flux = _D(0)
         if law == 0:
             flux = _wet(a[i], b[i], y[i], y[4])
@@ -138,10 +148,10 @@ def _spacing(x: wp.float64) -> wp.float64: ...
 
 
 @wp.func
-def _audit(start: _State, end: _State, delta: _State):
+def _audit(start: _State, end: _State, delta: _State, members: int):
     rounding = wp.vec2d()
     gain = _D(0)
-    for i in range(4):
+    for i in range(members):
         gain += end[i] - start[i]
         rounding[0] += _spacing(end[i])
     rounding[0] *= _D(0.5)
@@ -186,7 +196,8 @@ def _solve(
     limit: int,
 ):
     inventory = _BOX * start[4]
-    for i in range(4):
+    members = _members(a, b)
+    for i in range(members):
         inventory += start[i]
     atol = _ATOL_SCALE * rtol * inventory + _ATOL_FLOOR
     y = start
@@ -206,7 +217,7 @@ def _solve(
         if ratio > _D(1):
             h *= _D(0.5)
             continue
-        allowance, balanced = _audit(y, end, delta)
+        allowance, balanced = _audit(y, end, delta, members)
         if not balanced:
             return y, rounding, accepted, attempt + 1, 4
         rounding += allowance

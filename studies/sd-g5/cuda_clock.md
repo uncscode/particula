@@ -4,9 +4,9 @@
 its first event or observation. Supply a positive threshold and a
 uniform in [0, 1). The returned films and gases precede any jump. No
 random draws, merges, multiple-event paths or cost estimates enter this
-check. A later path solver will need a common active prefix for growth,
-transport and pair enumeration after each jump, with no dummy reservoirs
-or self pairs. This implementation requires four active individuals.
+check. The single-flight interface requires four active individuals.
+[Complete paths](cuda_path.md) reuse the device functions with a common
+active prefix for growth, transport and pair enumeration after each jump.
 
 ## Method and limits fixed before the device checks
 
