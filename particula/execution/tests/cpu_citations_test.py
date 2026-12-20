@@ -444,3 +444,100 @@ def test_production_composite_stays_unqualified(monkeypatch):
     record = owner.cite().snapshots()[0].data()
     assert record["observed"] == ["particula"]
     assert "Composite child execution coverage is unqualified" in record["gaps"]
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_replaced_discrete_rate_functions_do_not_consume_kernel(
+    monkeypatch, mode
+):
+    """A native rate method can delegate to a substituted numerical function."""
+    import numpy as np
+
+    from particula.dynamics.coagulation import coagulation_rate
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy([brownian])
+    initial = state.__wrapped__()
+    owner = CPUSimulation(
+        initial,
+        dynamics.Coagulation(combined, algorithm_mode=mode),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brownian), type(brownian).kernel._coagulation_material_kernel),
+        "fixture.discarded",
+    )
+    calls = []
+
+    def discard(concentration, **kwargs):
+        calls.append(True)
+        return np.zeros_like(concentration)
+
+    for name in (
+        "get_coagulation_gain_rate_discrete",
+        "get_coagulation_loss_rate_discrete",
+    ):
+        monkeypatch.setattr(coagulation_rate, name, discard)
+    owner.step(0.1)
+    assert len(calls) == 2
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population, initial.particles.population
+    )
+    data = owner.cite().snapshots()[0].data()
+    assert data["observed"] == ["particula"]
+    assert "Custom discrete gain or loss function dispatch" in data["gaps"]
+
+
+@pytest.mark.parametrize("inherited", [False, True])
+def test_strategy_descriptor_observation_is_passive(
+    monkeypatch, tmp_path, inherited
+):
+    """Forwarding and unused descriptors have identical read counts in both modes."""
+    from particula.runnable import RunnableABC
+
+    initial, process, dt = scenario("coagulation")
+    owners = [
+        CPUSimulation(initial, process, time_step=dt, capture_citations=enabled)
+        for enabled in (False, True)
+    ]
+    calls = []
+
+    def get_strategy(self):
+        calls.append(True)
+        if inherited:
+            pytest.fail("unused descriptor accessed")
+        return vars(self)["coagulation_strategy"]
+
+    def set_strategy(self, value):
+        vars(self)["coagulation_strategy"] = value
+
+    monkeypatch.setattr(
+        type(process),
+        "coagulation_strategy",
+        property(get_strategy, set_strategy),
+        raising=False,
+    )
+    if inherited:
+        monkeypatch.setattr(
+            RunnableABC, "execute", lambda self, state, *a, **kw: state
+        )
+    counts = []
+    for owner in owners:
+        calls.clear()
+        owner.step(dt)
+        counts.append(len(calls))
+    assert counts[0] == counts[1]
+    assert (counts[0] == 0) is inherited
+    assert _archive(owners[0], tmp_path / "off") == _archive(
+        owners[1], tmp_path / "on"
+    )
+    data = owners[1].cite().snapshots()[0].data()
+    assert data["observed"] == ["particula"]
+    assert any(
+        ("execute dispatch" if inherited else "strategy descriptor") in gap
+        for gap in data["gaps"]
+    )
