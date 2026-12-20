@@ -275,3 +275,19 @@ require refusal for both. Check interior panel edges with starts
 0.3, 0.1 and 0 s, including the wet growth mesh, and two arrivals
 starting at 0.999 s. Keep the 2e-13 relative plus 2e-15 s absolute
 timing tolerance and the zero-rate selection veto.
+
+### Low rates just before the last panel
+
+Restricting reverse inversion to the last panel missed the original
+timing tolerance when a very short panel followed a low-rate crossing.
+Replace that restriction with a conditioning check. For the falling
+fixture with smaller unspent area, compare 64 eps × threshold with the
+right-hand panel rate times the timing allowance at the panel start
+(elapsed seconds, a conservative scale). If the former is larger, use
+the compensated reverse estimate to check time as well as hazard.
+Invert backward only if that estimate lies inside the panel by more
+than eight flight-duration spacings at both edges. Otherwise keep local
+forward inversion. Refuse disagreement beyond the timing allowance.
+Keep the bracket and 96-iteration cap. Check a 1e-12 hazard gap with
+flight duration 0.524287 s plus 1e-12, 1e-8, 1e-6 or 1e-4 s, ending
+at 1 s. Use the same high-precision time reference and tolerances.
