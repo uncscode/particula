@@ -41,7 +41,39 @@ GUIDANCE = {
 }
 
 
-def _check_record(record, snapshots):
+def _check_photolysis_link(record, manifest, selected):
+    """Check the header link even when the primary row was not selected."""
+    meta = record["metadata"]
+    link = meta["photolysis_link"]
+    if (
+        record["source"] not in {"camx", "pmcamx"}
+        or meta.get("deck_photolysis") != "secondary"
+        or not isinstance(link, dict)
+        or link.keys() != {"primary", "scale"}
+    ):
+        raise ValueError("invalid secondary photolysis link")
+    scale = link["scale"]
+    if type(scale) not in (int, float) or not isfinite(scale):
+        raise ValueError("invalid secondary photolysis scale")
+    primary = link["primary"]
+    count = manifest.get("count")
+    if (
+        type(count) is not int
+        or primary == record["label"]
+        or any(
+            not isinstance(label, str)
+            or not re.fullmatch(r"[1-9][0-9]*", label)
+            or int(label) > count
+            for label in (primary, record["label"])
+        )
+    ):
+        raise ValueError("invalid primary or secondary photolysis ID")
+    parent = selected.get(f"{record['snapshot']}/{primary}")
+    if parent and parent["metadata"].get("deck_photolysis") != "primary":
+        raise ValueError("photolysis link does not reference a primary row")
+
+
+def _check_record(record, snapshots, selected):
     sid = record["snapshot"]
     manifest = snapshots[sid]
     if (
@@ -54,6 +86,8 @@ def _check_record(record, snapshots):
         or not isinstance(record["products"], dict)
     ):
         raise ValueError("invalid selection record")
+    if "photolysis_link" in record["metadata"]:
+        _check_photolysis_link(record, manifest, selected)
     if "mechanism" in record:
         if type(record["requires_closed_oxygen"]) is not bool:
             raise ValueError("invalid record oxygen policy")
@@ -78,12 +112,14 @@ def _check_selection(lock):
         or not records
         or (lock["format"] == NATIVE_LOCK_FORMAT)
         != any("mechanism" in r for r in records)
-        or [r["id"] for r in records] != sorted({r["id"] for r in records})
         or {r["snapshot"] for r in records} != set(lock["snapshots"])
     ):
         raise ValueError("invalid catalog selection")
+    selected = {r["id"]: r for r in records}
+    if [r["id"] for r in records] != sorted(selected):
+        raise ValueError("invalid catalog selection")
     for record in records:
-        _check_record(record, lock["snapshots"])
+        _check_record(record, lock["snapshots"], selected)
 
 
 def _bin_blockers(meta):
@@ -143,15 +179,17 @@ def _blockers(row):
     blockers = {}
     if row["export_issue"]:
         blockers["native_conversion"] = row["export_issue"]
+    if "heterogeneous" in row["dependencies"]:
+        blockers["heterogeneous_uptake"] = (
+            "verify whether the native gas rate represents host uptake"
+            if row["native_reaction"]
+            else "resolve particle uptake or document an external host rate"
+        )
     if row["native_reaction"]:
         return blockers
     signals = row["signals"]
     if "bin_yield" in signals:
         return blockers | _bin_blockers(row["metadata"])
-    if "heterogeneous" in row["dependencies"]:
-        blockers["heterogeneous_uptake"] = (
-            "resolve particle uptake or document an external host rate"
-        )
     blockers.update(_operator_blockers(row))
     checks = {
         "missing_side": "recover source stoichiometry or boundary",
@@ -274,10 +312,8 @@ def _source_dependencies(row, digest):
         row["dependencies"]["deck_photolysis"] = meta.get(
             "deck_photolysis", "unknown, header designation not retained"
         )
-    if (
-        not row["native_reaction"]
-        and row["source"] in {"waccm", "e3sm"}
-        and re.fullmatch(r"usr_\w+_aer", row["label"], re.I)
+    if row["source"] in {"waccm", "e3sm"} and re.fullmatch(
+        r"usr_\w+_aer", row["label"], re.I
     ):
         row["dependencies"]["heterogeneous"] = "provisional routine name"
     if row["source"] == "cmaq" and re.search(
