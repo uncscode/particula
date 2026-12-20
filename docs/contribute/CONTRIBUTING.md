@@ -293,6 +293,9 @@ a comment. Escape a literal percent as `\%` before Pandoc conversion. Expand mac
 including bare month names such as `jan`, replace quoted strings with braced literals and resolve concatenations
 before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
+may convert unprotected English titles to sentence case, lowercasing proper
+nouns. Protect names such as `{Svalbard}` with braces in the BibTeX title or
+restore their capitalization in the draft. Pandoc also
 can normalize names and punctuation, omit unsupported fields or TeX commands,
 and lose the type of a generic entry. A Pandoc result containing fields outside the closed CSL profile
 (such as `editor`) is rejected. Confirm provisional document types and correct unsupported fields in
