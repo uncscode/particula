@@ -102,8 +102,17 @@ def local(
     if available < F(0.0):
         available = F(wp.nan)
     gain = F(0.0)
+    remaining = available
     if population > F(0.0):
-        gain = available * (F(1.0) - wp.exp(-uptake[cell] * dt))
+        depth = uptake[cell] * dt
+        remaining = available * wp.exp(-depth)
+        # Resolve the smaller reservoir directly. Warp lacks expm1, and
+        # 2 sinh(x/2) exp(-x/2) = 1 - exp(-x) avoids cancellation near zero.
+        if depth < F(1.0):
+            half = F(0.5) * depth
+            gain = available * (F(2.0) * wp.sinh(half) * wp.exp(-half))
+        else:
+            gain = available - remaining
     change = F(0.0)
     for j in range(dry.shape[1]):
         start = FIRST_BIN + 3 * j
@@ -125,7 +134,7 @@ def local(
         result[cell, start] = n
         result[cell, start + 1] = water
         result[cell, start + 2] = organic
-    result[cell, GAS] = available - gain + forcing[cell, 5]
+    result[cell, GAS] = remaining + forcing[cell, 5]
     result[cell, ADDED] = (
         previous[cell, ADDED] + forcing[cell, 4] * dt + forcing[cell, 5]
     )
