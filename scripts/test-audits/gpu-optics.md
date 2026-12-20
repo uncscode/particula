@@ -76,8 +76,11 @@ with the revised ones. These are local comparisons within that selection.
 | Return input fp64 masses for the absolute fp32 candidate | mass_precision_metrics with -k candidate_precision |
 | Zero raw Mueller S12 below 1e-20 in magnitude | angular, weak dipole case |
 
-Two further checks against `92934eb04aa` caught corrupt all-zero
-pair reports on Warp CPU and CUDA and an omitted wait on overflow.
+Further checks against `92934eb04aa` caught all-zero pair reports,
+distinct pairs containing an inactive slot on Warp CPU and CUDA,
+and an omitted wait on overflow. Separate local subprocess probes with
+a 4 KiB cap and a two-second timeout verified closed pipes and reaped
+children on both overflow and timeout.
 All 109 cases in the two affected modules then passed on each Python
 version without the perturbations.
 
@@ -624,14 +627,12 @@ test_p1_full_gas_and_environment_transfer_characterization[mask1-4.0-cpu]
 test_p1_full_gas_and_environment_transfer_characterization[mask1-4.0-cuda]
 ```
 
-Strengthen particle and gas conversions with exact transfer comparisons. Dimensionality, one-slot axes, explicit and default vapor pressure, binary masks and copy modes can fail independently. A successful copy=False call alone does not prove shared storage.
+Keep the one- and multi-box shape, default, mask and vapor pressure checks. Verify independence separately from value equality.
 
 ```text
 TestToWarpParticleData::test_to_warp_particle_data_default
 TestToWarpParticleData::test_particle_data_shapes_preserved
-TestToWarpParticleData::test_particle_data_values_preserved
 TestToWarpParticleData::test_particle_data_copy_true_independence
-TestToWarpParticleData::test_particle_data_copy_false_behavior
 TestToWarpGasData::test_to_warp_gas_data_default
 TestToWarpGasData::test_to_warp_gas_data_preserves_shapes_and_dtypes
 TestToWarpGasData::test_to_warp_gas_data_converts_partitioning_bool_to_int32
@@ -641,11 +642,18 @@ TestToWarpGasData::test_to_warp_gas_data_accepts_array_like_vapor_pressure
 TestToWarpGasData::test_to_warp_gas_data_rejects_invalid_vapor_pressure_values[vapor_pressure0-finite values]
 TestToWarpGasData::test_to_warp_gas_data_rejects_invalid_vapor_pressure_values[vapor_pressure1-finite values]
 TestToWarpGasData::test_to_warp_gas_data_rejects_invalid_vapor_pressure_values[vapor_pressure2-nonnegative values]
-TestToWarpGasData::test_gas_data_copy_false_behavior
 TestMultiBoxScenarios::test_multi_box_particle_data
 TestMultiBoxScenarios::test_multi_box_gas_data
 TestMultiBoxScenarios::test_single_box_particle_data
 TestMultiBoxScenarios::test_single_box_gas_data
+```
+
+Strengthen raw transfers with exact value comparisons across copy modes, slot counts and box layouts. Matching values with copy=False alone does not prove shared storage.
+
+```text
+TestToWarpParticleData::test_particle_data_values_preserved
+TestToWarpParticleData::test_particle_data_copy_false_behavior
+TestToWarpGasData::test_gas_data_copy_false_behavior
 TestMultiBoxScenarios::test_multi_box_particle_data_round_trip
 TestMultiBoxScenarios::test_multi_box_gas_data_round_trip
 TestMultiBoxScenarios::test_single_box_round_trip
@@ -683,20 +691,26 @@ TestFromNumpyZeroCopy::test_from_numpy_zero_copy_falls_back_when_copy_keyword_un
 TestFromNumpyZeroCopy::test_from_numpy_zero_copy_reraises_unrelated_type_errors
 ```
 
-Strengthen direct and context-managed restores with exact masses. Decimal rounding can accept zero for a nonzero particle. Default and manual synchronization check results, without measuring synchronization counts.
+Keep type, rank, automatic synchronization and context entry checks. A correctly shaped array alone does not establish a correct transfer.
 
 ```text
 TestFromWarpParticleData::test_from_warp_particle_data_basic
-TestFromWarpParticleData::test_particle_data_round_trip
 TestFromWarpParticleData::test_particle_data_shapes_preserved_roundtrip
 TestFromWarpParticleData::test_sync_true_default
-TestFromWarpParticleData::test_sync_false_manual
 TestGpuContext::test_gpu_context_basic
 TestGpuContext::test_gpu_context_yields_warp_data
+TestGpuContext::test_gpu_context_default_device
+```
+
+Strengthen direct and context-managed restores with exact masses and manual gas readback with exact molar masses. Decimal rounding can accept zero for a nonzero particle.
+
+```text
+TestFromWarpParticleData::test_particle_data_round_trip
+TestFromWarpParticleData::test_sync_false_manual
 TestGpuContext::test_gpu_context_transfer_inside
 TestGpuContext::test_gpu_context_transfer_after
 TestGpuContext::test_gpu_context_simulation_loop
-TestGpuContext::test_gpu_context_default_device
+TestFromWarpGasData::test_gas_data_sync_false
 ```
 
 Keep gas restore against explicit names, placeholder order and a shared binary mask. Reject malformed metadata before constructing state and preserve the option to retry without the device-only field.
@@ -726,14 +740,18 @@ TestFromWarpGasData::test_from_warp_gas_data_raises_value_error_for_name_length_
 TestFromWarpGasData::test_from_warp_gas_data_rejects_name_length_mismatch_before_sync
 TestFromWarpGasData::test_from_warp_gas_data_allows_retry_after_name_length_failure
 TestFromWarpGasData::test_from_warp_gas_data_raises_value_error_for_empty_name_list
-TestFromWarpGasData::test_gas_data_sync_false
+```
+
+Keep ordinary rejection of nonbinary mask values before conversion to booleans.
+
+```text
+TestFromWarpGasData::test_from_warp_gas_data_rejects_non_binary_partitioning_values
 ```
 
 Strengthen mask rejection with the checkpoint-only inspection exception. Require box zero for the lossy shared view, preserve both device rows and reject a corrupt second row even when inspection is enabled.
 
 ```text
 TestFromWarpGasData::test_from_warp_gas_data_rejects_partitioning_that_differs_by_box
-TestFromWarpGasData::test_from_warp_gas_data_rejects_non_binary_partitioning_values
 ```
 
 Keep temperature, pressure and saturation restoration on single and multiple boxes. Explicit shape errors and manual synchronization protect the leading axis and readback boundary.
