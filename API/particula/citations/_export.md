@@ -14,7 +14,7 @@ Offline presentation of selected, frozen citation records.
 _ACCENTS = dict(zip('̧̀́̂̃̈̊', '`\'^~"rc', strict=True))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L37-L39)
 
 ## particula.citations._export._FIELDS
 
@@ -24,7 +24,7 @@ _ACCENTS = dict(zip('̧̀́̂̃̈̊', '`\'^~"rc', strict=True))
 _FIELDS = {'container-title': 'journal', 'volume': 'volume', 'issue': 'number', 'page': 'pages', 'publisher': 'publisher', 'publisher-place': 'address', 'edition': 'edition', 'DOI': 'doi', 'ISBN': 'isbn', 'URL': 'url', 'note': 'note'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L12-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L13-L25)
 
 ## particula.citations._export._SPECIAL
 
@@ -34,7 +34,7 @@ _FIELDS = {'container-title': 'journal', 'volume': 'volume', 'issue': 'number', 
 _SPECIAL = {c: '\\' + c for c in '&%$#_{}'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L27-L27)
 
 ## particula.citations._export._TYPES
 
@@ -44,7 +44,7 @@ _SPECIAL = {c: '\\' + c for c in '&%$#_{}'}
 _TYPES = {'article-journal': 'article', 'book': 'book'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L26-L26)
 
 ## particula.citations._export._bib
 
@@ -54,7 +54,7 @@ _TYPES = {'article-journal': 'article', 'book': 'book'}
 def _bib(work: Record) -> tuple[str, list[str]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L126-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L127-L160)
 
 ## particula.citations._export._field
 
@@ -64,7 +64,7 @@ def _bib(work: Record) -> tuple[str, list[str]]
 def _field(key: str, value: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L113-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L114-L124)
 
 ## particula.citations._export._name
 
@@ -74,7 +74,7 @@ def _field(key: str, value: str) -> str
 def _name(name: Record, *, bib: bool = False) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L79-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L80-L111)
 
 ## particula.citations._export._single_group
 
@@ -86,7 +86,7 @@ def _single_group(text: str) -> bool
 
 Recognize one outer group in the balanced output of the TeX encoder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L64-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L65-L77)
 
 ## particula.citations._export._tex
 
@@ -96,7 +96,7 @@ Recognize one outer group in the balanced output of the TeX encoder.
 def _tex(text: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L41-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L42-L62)
 
 ## particula.citations._export.explain
 
@@ -108,7 +108,7 @@ def explain(data: Record, key: str) -> str
 
 Show every recorded association, including its original priority.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L162-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L163-L185)
 
 ## particula.citations._export.export
 
@@ -120,7 +120,7 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]
 
 Write UTF-8 output and return per-work conversion losses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L228-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L246-L304)
 
 ## particula.citations._export.render
 
@@ -132,4 +132,4 @@ def render(data: Record, *, markdown: bool = False) -> str
 
 Group selected references and disclose coverage for each execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L187-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L188-L243)

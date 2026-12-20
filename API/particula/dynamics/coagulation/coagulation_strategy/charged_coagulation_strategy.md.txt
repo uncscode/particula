@@ -16,6 +16,36 @@ _CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {HardSphereKerne
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L39-L45)
 
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_DIMENSIONLESS_KERNEL
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L287-L287)
+
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_KERNEL
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L286-L286)
+
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_MODEL_DIMENSIONLESS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_MODEL_DIMENSIONLESS = {cls: cls.dimensionless for cls in _CHARGED_MODEL_IDS}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L283-L285)
+
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.logger
 
 *attribute* · *module attribute*

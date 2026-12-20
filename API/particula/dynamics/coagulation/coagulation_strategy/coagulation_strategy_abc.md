@@ -9,6 +9,16 @@ coagulation processes in aerosol simulations.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._NATIVE_STEP
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_STEP = CoagulationStrategyABC.step
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L761-L761)
+
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_GAIN_DISCRETE
 
 *attribute* · *module attribute*

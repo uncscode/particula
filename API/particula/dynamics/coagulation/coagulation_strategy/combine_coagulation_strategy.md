@@ -14,15 +14,25 @@ and aggregates multiple strategies.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy._NATIVE_COMBINE_KERNEL
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_COMBINE_KERNEL = CombineCoagulationStrategy.kernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L216-L216)
+
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy._NATIVE_COMBINE_LAW
 
 *attribute* · *module attribute*
 
 ```python
-_NATIVE_COMBINE_LAW = vars(CombineCoagulationStrategy.kernel)['_coagulation_material_kernel']
+_NATIVE_COMBINE_LAW = vars(_NATIVE_COMBINE_KERNEL)['_coagulation_material_kernel']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L216-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/combine_coagulation_strategy.py#L217-L219)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.logger
 
