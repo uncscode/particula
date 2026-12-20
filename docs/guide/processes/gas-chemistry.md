@@ -761,14 +761,25 @@ sampling assumptions in the study record.
 - Give each exact gas name a `source` of `measurement` or `model`, a
   `provenance` string, point `values` and `qc` flags. Zero means usable.
   Translate the provider's flags explicitly. Every value must be finite
-  and nonnegative. The first must match the initial column. Use lists or
-  one-dimensional unmasked NumPy arrays. Resolve missing or flagged
-  samples before running and retain the original data.
+  and nonnegative. The first must match the initial column at binary64
+  precision. Use lists or one-dimensional unmasked NumPy arrays.
+  Resolve missing or flagged samples before running and retain the
+  original data.
+- Exact zeros are valid. At each knot and requested stop, a positive
+  target must convert to normal binary64 values in both mol/m³ and kg/m³
+  (at least about 2.2251 × 10⁻³⁰⁸ in each). Preflight rejects smaller
+  targets because rounding through mass density could erase part of a
+  ramp on restart. This restriction applies to prescribed histories.
 - Choose `max_gap_s` from the support of that source. Larger intervals
-  fail preflight even beyond a requested early stop. There is no
-  extrapolation or automatic filling. Choose `interpolation` explicitly.
-  With `linear`, adjacent points define a straight line. With `previous`,
-  sample i holds from its timestamp up to the next timestamp, exclusive.
+  fail preflight even beyond a requested early stop. For this check only,
+  the runner compares the shortest round-trip decimal representations
+  of the binary64 times and limit exactly. From 0.3 to 0.4 s the gap
+  meets a 0.1 s limit. Ending at 0.4000000000000001 s exceeds it.
+  Integration uses the original timestamps.
+- There is no extrapolation or automatic filling. Choose `interpolation`
+  explicitly. With `linear`, adjacent points define a straight line.
+  With `previous`, sample i holds from its timestamp up to the next
+  timestamp, exclusive.
   Check the time convention before using interval means as point values.
 
 Compare the histories at the same elapsed times. The pulse uses the
@@ -795,7 +806,7 @@ def trajectory(source):
     for t in times:
         run = run_gas_box(**options, forcing=source, until_s=t, checkpoint=saved)
         runs.append(run)
-        saved = run["checkpoint"]
+        saved = json.loads(json.dumps(run["checkpoint"]))
     return runs
 
 def number(run, name):
@@ -851,8 +862,11 @@ target. It does not measure the total material moved in both directions.
 Keep the original inputs, lock and entire forcing with the JSON checkpoint.
 Use the same implementation, volume, owners, solver settings and trajectory
 including provenance. The runner checks their identity and the checkpoint
-checksum. Resume at its `time_s` and provide a later absolute `until_s` or
-omit it to finish. Never shorten the inputs or reset the origin.
+checksum. Preserve the checkpoint intact with Python's `json.dumps` and
+`json.loads`, as in the loop above. A tool that rewrites `17.0` as `17`
+changes the checksum. Resume at the saved `time_s` and provide a later
+absolute `until_s` or omit it to finish. You can use a NumPy float64
+timestamp directly. Never shorten the inputs or reset the origin.
 Concentrations, reaction extents and rounding errors survive continuation.
 A fresh adaptive controller starts at each knot and restart. An extra stop
 between knots can change step sizes, so compare within numerical tolerances.

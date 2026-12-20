@@ -9,9 +9,11 @@ import json
 from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import datetime
+from fractions import Fraction
 from itertools import pairwise
 from math import fsum, isfinite
 from pathlib import Path
+from sys import float_info
 
 import numpy as np
 
@@ -54,10 +56,14 @@ def _time_axis(data, duration):
     for left, right in pairwise(times):
         if right <= left:
             raise IncompatibleBoxInputError("times_s", "must increase strictly")
-    return times
+    # Compare the shortest round-trip decimals exactly, without subtracting
+    # binary floats or relaxing the limit by an absolute or relative epsilon.
+    decimal_times = (Fraction(str(t)) for t in times)
+    longest = max(b - a for a, b in pairwise(decimal_times))
+    return times, longest
 
 
-def _series(row, times, column):
+def _series(row, times, longest, column):
     name = column["name"]
     _fields(
         row,
@@ -75,7 +81,7 @@ def _series(row, times, column):
     if not isinstance(row["provenance"], str) or not row["provenance"].strip():
         raise IncompatibleBoxInputError(name, "identify the target source")
     gap = _number(row["max_gap_s"], "max_gap_s", positive=True)
-    if any(b - a > gap for a, b in pairwise(times)):
+    if longest > Fraction(str(gap)):
         raise IncompatibleBoxInputError(name, "interval exceeds max_gap_s")
     values = _vector(row["values"], name)
     flags = _vector(row["qc"], "qc")
@@ -83,7 +89,7 @@ def _series(row, times, column):
         raise IncompatibleBoxInputError(
             name, "need a value and QC 0 at every time"
         )
-    if values[0] != column["initial"]:
+    if values[0] != _number(column["initial"], f"{name}.initial"):
         raise IncompatibleBoxInputError(name, "target disagrees with initial")
     return dict(row, values=values, qc=flags, max_gap_s=gap)
 
@@ -106,6 +112,25 @@ class _Target:
         )
         return density / self.mass, density
 
+    def change(self, delta):
+        """Preserve the supplied basis even for a subnormal change in kg/m³."""
+        molar, density = self.native(delta)
+        if self.scale is not None and abs(density) < float_info.min:
+            # Two normal samples can differ by a subnormal density. Derive
+            # box mass directly from molar change in the ledger in this case.
+            return delta * self.scale, None
+        return molar, density
+
+    def sample(self, value):
+        """Require a resolved conversion at knots and requested stops."""
+        molar, density = self.native(value)
+        if value and (molar < float_info.min or density < float_info.min):
+            raise IncompatibleBoxInputError(
+                "target",
+                "positive concentrations require normal mol/m³ and kg/m³",
+            )
+        return molar, density
+
     def value(self, i, time):
         """Evaluate inside interval i, using its incoming limit at the end."""
         left = self.values[i]
@@ -114,9 +139,14 @@ class _Target:
         right = self.values[i + 1]
         if time == self.times[i + 1]:
             return right
-        return _interpolate(
+        value = _interpolate(
             left, right, time - self.times[i], self.times[i + 1] - self.times[i]
         )
+        if not value and (left or right):
+            raise IncompatibleBoxInputError(
+                "target", "positive interior concentration underflows"
+            )
+        return value
 
     def exposure(self, stop):
         """Integrate the target alone in mol s/m³ through the report time."""
@@ -125,8 +155,8 @@ class _Target:
             if start >= stop:
                 break
             end = min(stop, self.times[i + 1])
-            a = self.native(self.values[i])[0]
-            b = self.native(self.value(i, end))[0]
+            a = self.sample(self.values[i])[0]
+            b = self.sample(self.value(i, end))[0]
             mean = min(a, b) + abs(b - a) / 2
             areas.append(mean * (end - start))
         return fsum(areas)
@@ -155,7 +185,7 @@ class _Forcing:
         for target in self.targets.values():
             value = target.value(index, time)
             shift = value - target.values[0]
-            yield target.index, target.native(value), target.native(shift)
+            yield target.index, target.sample(value), target.change(shift)
 
     def segments(self, start, stop):
         """Split at every knot and express stage offsets in local seconds."""
@@ -166,8 +196,8 @@ class _Forcing:
                 endpoints = [
                     (
                         t.index,
-                        t.native(t.value(i, begin))[0],
-                        t.native(t.value(i, end))[0],
+                        t.sample(t.value(i, begin))[0],
+                        t.sample(t.value(i, end))[0],
                     )
                     for t in self.targets.values()
                 ]
@@ -210,7 +240,7 @@ def _read_forcing(data, box, names, volume):
         raise IncompatibleBoxInputError(
             "units", "match absolute box concentrations"
         )
-    times = _time_axis(data, box.duration_s)
+    times, longest = _time_axis(data, box.duration_s)
     scale = (
         None
         if units == "kg/m^3"
@@ -227,7 +257,7 @@ def _read_forcing(data, box, names, volume):
             raise IncompatibleBoxInputError("targets", "expected a bound gas")
         index = names.index(name)
         column = inputs["columns"][box.bound.indices[index]]
-        row = rows[name] = _series(spec, times, column)
+        row = rows[name] = _series(spec, times, longest, column)
         mass = column["molar_mass_kg_per_mol"]
         target = targets[name] = _Target(
             index,
@@ -238,7 +268,7 @@ def _read_forcing(data, box, names, volume):
             scale,
         )
         for value in row["values"]:
-            concentration, density = target.native(value)
+            concentration, density = target.sample(value)
             if value and not all(
                 isfinite(x) and x > 0
                 for x in (

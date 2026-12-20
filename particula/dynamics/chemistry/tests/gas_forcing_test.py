@@ -78,7 +78,10 @@ def case(tmp_path):
         ("times_s", [0, 2, 7, 9]),
         ("times_s", [0, 2, 7, 11]),
         ("times_s", [0, 2, np.nan, 10]),
-        ("times_s", np.ma.array([0, 2, 7, 10], mask=[0, 0, 1, 0])),
+        (
+            "times_s",
+            np.ma.array([0, 2, 7, 10], mask=[False, False, True, False]),
+        ),
         ("targets", {}),
         ("targets", {"inert": {}}),
         ("source", "flux"),
@@ -100,7 +103,10 @@ def case(tmp_path):
         ("values", [1e-6, 0, 0, "0"]),
         ("values", [1e-6, 0, 0, True]),
         ("values", [1e-6, 0, 0, 5e-324]),
-        ("values", np.ma.array([1e-6, 0, 0, 1], mask=[0, 0, 0, 1])),
+        (
+            "values",
+            np.ma.array([1e-6, 0, 0, 1], mask=[False, False, False, True]),
+        ),
         ("values", np.ones((4, 1))),
         ("values", [1e-6, 0, 0, np.ma.masked]),
         ("values", [1e-6, 0, 0, 1e308]),
@@ -143,6 +149,10 @@ def test_missing_fields(case, key):
         dict(until_s=0),
         dict(until_s=11),
         dict(until_s=np.ma.masked),
+        dict(until_s=np.bool_(True)),
+        dict(until_s=np.float64(np.nan)),
+        dict(until_s=np.float64(np.inf)),
+        dict(until_s=np.timedelta64(2, "ns")),
         dict(forcing=None, until_s=5),
         dict(forcing=None, checkpoint={}),
     ],
@@ -280,3 +290,146 @@ def test_fractional_stage_endpoint(case, first, monkeypatch):
     assert len(seen) == 8
     index = sorted(run["species"]).index("NO")
     assert seen[-1][index] == 0
+
+
+@pytest.mark.parametrize(
+    ("times", "gap"),
+    [
+        ([0, 0.1, 0.2, 0.3, 0.4], 0.1),
+        ([0, 0.3, 0.6, 0.9], 0.3),
+    ],
+)
+def test_decimal_gap(case, times, gap):
+    """Accept a decimal grid at its gap limit, preserving every timestamp."""
+    case["inputs"]["duration_s"] = times[-1]
+    forcing = case["forcing"]
+    forcing["times_s"] = times
+    forcing["targets"]["NO"].update(
+        qc=[0] * len(times), values=[1e-6] * len(times), max_gap_s=gap
+    )
+    result = run_gas_box(**case)
+    assert result["forcing"]["times_s"] == times
+    assert result["time_s"] == times[-1]
+
+
+@pytest.mark.parametrize("last", [0.400001, 0.4000000000000001])
+def test_gap_excess_after_stop(case, last):
+    """Even one decimal successor beyond the limit fails before a short run."""
+    case["inputs"]["duration_s"] = last
+    forcing = case["forcing"]
+    forcing["times_s"] = [0, 0.1, 0.2, 0.3, last]
+    forcing["targets"]["NO"].update(
+        qc=[0] * 5, values=[1e-6] * 5, max_gap_s=0.1
+    )
+    with pytest.raises(BoxInputError, match="max_gap_s"):
+        run_gas_box(**case, until_s=0.1)
+
+
+@pytest.mark.parametrize(
+    ("duration", "volume", "peak", "stop"),
+    [
+        (4.0, 1e300, 3e-322, 1.0),
+        (1e307, 1.0, 3e-322, None),
+        (4.0, 1e300, 1e-306, 1.0),
+    ],
+)
+def test_unresolved_ramp(case, duration, volume, peak, stop, monkeypatch):
+    """A positive knot or cut cannot silently vanish via mass conversion."""
+    case["inputs"]["duration_s"] = duration
+    case["inputs"]["columns"][1]["initial"] = 0
+    case["volume_m3"] = volume
+    forcing = case["forcing"]
+    forcing["times_s"] = [0, duration]
+    forcing["targets"]["NO"].update(
+        qc=[0, 0], values=[0, peak], interpolation="linear", max_gap_s=duration
+    )
+    monkeypatch.setattr(
+        gas_box,
+        "_integrate_gas_extents",
+        lambda *args, **kwargs: pytest.fail("started trials"),
+    )
+    with pytest.raises(BoxInputError, match="target"):
+        run_gas_box(**case, until_s=stop)
+
+
+def test_resolvable_trace_and_zero(case):
+    """Keep small normal ramps, their exact zero endpoints and restart."""
+    case["inputs"]["columns"][1]["initial"] = 0
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["volume_m3"] = 1e300
+    case["forcing"]["targets"]["NO"].update(
+        values=[0, 2e-305, 0, 0], interpolation="linear"
+    )
+    partial = run_gas_box(**case, until_s=1)
+    no = partial["species"]["NO"]
+    for field in ("target_change", "final"):
+        np.testing.assert_allclose(no[field]["mol"], 1e-5, rtol=1e-14, atol=0)
+    np.testing.assert_allclose(
+        partial["exposure_mol_s_m3"]["NO"], 5e-306, rtol=1e-14, atol=0
+    )
+    end = run_gas_box(**case, checkpoint=partial["checkpoint"])
+    assert end["species"]["NO"]["final"]["mol"] == 0
+    assert end["species"]["NO"]["target_change"]["mol"] == 0
+    assert end["checkpoint"] == run_gas_box(**case)["checkpoint"]
+
+
+def test_forcing_file_errors(case, tmp_path):
+    """File system errors preserve the actual cause and filename."""
+    for path, error in [
+        (tmp_path, IsADirectoryError),
+        (tmp_path / "absent", FileNotFoundError),
+    ]:
+        with pytest.raises(error):
+            run_gas_box(**(case | {"forcing": path}))
+
+
+def test_numpy_stop_and_intact_checkpoint(case):
+    """A time from the axis works directly. Changed JSON numbers fail."""
+    times = np.array(case["forcing"]["times_s"], dtype=np.float64)
+    case["forcing"]["times_s"] = times
+    result = run_gas_box(**case, until_s=times[1])
+    assert result == run_gas_box(**case, until_s=np.int64(2))
+    wire = json.dumps(result["checkpoint"])
+    intact = json.loads(wire)
+    assert run_gas_box(**case, checkpoint=intact)["start_s"] == 2
+    rewritten = intact | dict(time_s=2)
+    assert intact == rewritten
+    with pytest.raises(BoxInputError, match="checksum"):
+        run_gas_box(**case, checkpoint=rewritten)
+
+
+def test_integer_target_matches_box_precision(case):
+    """Compare both initial amounts at the precision used by the binder."""
+    amount = 2**53 + 1
+    case["inputs"]["units"] = case["forcing"]["units"] = "molecule/cm^3"
+    case["inputs"]["columns"][1]["initial"] = amount
+    case["inputs"]["columns"][2]["initial"] = 0
+    row = case["forcing"]["targets"]["NO"]
+    row["values"] = [amount] * 4
+    result = run_gas_box(**case)
+    no = result["species"]["NO"]
+    assert no["initial"] == no["final"]
+    assert no["target_change"]["mol"] == 0
+    row["values"][0] += 4
+    with pytest.raises(BoxInputError, match="disagrees with initial"):
+        run_gas_box(**case)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_tiny_shift_between_normal_targets(case, sign):
+    """Keep signed box amounts when only the change has subnormal kg/m³."""
+    import math
+
+    start = 1e-306
+    end = math.nextafter(start, math.inf if sign > 0 else 0.0)
+    case["inputs"]["columns"][1]["initial"] = start
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["forcing"]["targets"]["NO"]["values"] = [start, end, end, end]
+    case["volume_m3"] = 1e300
+    result = run_gas_box(**case)
+    change = result["species"]["NO"]["target_change"]
+    assert change["mol_m3"] == end - start
+    assert change["mol"] == (end - start) * 1e300
+    np.testing.assert_allclose(
+        change["kg"], (end - start) * 1e300 * 0.030006, rtol=1e-14, atol=0
+    )
