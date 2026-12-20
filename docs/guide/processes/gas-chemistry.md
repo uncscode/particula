@@ -369,7 +369,11 @@ Use the evidence for each channel to decide what to supply.
   the M order uses the deck concentration basis in molecules/cm³.
   Effective host rate units still require verification.
 - WACCM `usr_NO2_aer` suggests heterogeneous uptake by name. The same
-  naming pattern in a local E3SM file is also provisional. CMAQ
+  naming pattern in a local E3SM file is also provisional. Even if a
+  numeric rate permits native gas export, check whether it represents
+  the host uptake process. The gas law itself needs no particle state.
+  The `heterogeneous_uptake` blocker then concerns reproducing the host
+  process and can appear alongside an empty `network_issue`. CMAQ
   `HET_HO2` references a host operator. Resolve `heterogeneous_uptake`
   by checking particle surface area, composition and uptake physics or
   documenting an external rate and its provenance. Check the material

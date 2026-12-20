@@ -464,8 +464,8 @@ def _environment(row, tokens):
         if aerosol
         else "box, particle, material",
         range=None,
-        status="optional" if native else "conditional",
-        evidence=NATIVE if native else PROVISIONAL,
+        status="optional" if native and not aerosol else "conditional",
+        evidence=NATIVE if native and not aerosol else PROVISIONAL,
     )
     if aerosol:
         yield Input(
@@ -476,6 +476,7 @@ def _environment(row, tokens):
             "external",
             dimensions="box, channel",
             range=None,
+            status="conditional" if native else "required",
             evidence=aerosol,
         )
 

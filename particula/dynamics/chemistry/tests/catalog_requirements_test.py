@@ -330,6 +330,60 @@ def test_secondary_frequency_range(tmp_path, scale):
     assert derived["status"] == ("unknown" if factor < 0 else "required")
 
 
+def test_malformed_locked_photolysis_link(tmp_path, capsys):
+    """Validate link fields even when a lock's checksum is consistent."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import_deck(
+        catalog,
+        tmp_path / "deck",
+        "Number of Prim Photo Reactions | 1 1\n"
+        "Number of Sec Photo Reactions | 1\n"
+        "ID, Prim ID, Scale | 2 1 0.1\n",
+    )
+    lock = tmp_path / "network.lock"
+    catalog.export([sid], lock, target="lock")
+    original = lock.read_text()
+    for field, value in (
+        ("photolysis_link", None),
+        ("photolysis_link", {"primary": "1"}),
+        ("photolysis_link", {"scale": 1}),
+        ("photolysis_link", {"primary": "1", "scale": 1, "snapshot": "x"}),
+        ("deck_photolysis", "primary"),
+        ("deck_photolysis", True),
+        ("scale", True),
+        ("scale", False),
+        ("scale", "0.1"),
+        ("scale", None),
+        ("primary", True),
+        ("primary", 1),
+        ("primary", ""),
+        ("primary", "0"),
+        ("primary", "01"),
+        ("primary", "2"),  # self
+        ("primary", "3"),  # selected but not designated
+        ("primary", "4"),  # outside this deck
+    ):
+        data = json.loads(original)
+        del data["sha256"]
+        meta = data["reactions"][1]["metadata"]
+        if field in {"scale", "primary"}:
+            meta["photolysis_link"][field] = value
+        else:
+            meta[field] = value
+        data["sha256"] = store._fingerprint(data)
+        lock.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match="photolysis"):
+            catalog.requirements(lock_path=lock)
+        with pytest.raises(SystemExit) as exc:
+            main(["chem", "requirements", "--lock", str(lock), "--json"])
+        assert exc.value.code == 2
+        output = capsys.readouterr()
+        assert (
+            not output.out and "photolysis" in json.loads(output.err)["error"]
+        )
+        assert lock.read_text() == json.dumps(data)
+
+
 def test_old_deck_lock_has_no_header_evidence(tmp_path, monkeypatch):
     """A reimport carrying header facts cannot replace a v5 snapshot."""
     catalog = ChemistryCatalog(tmp_path / "db")
@@ -616,6 +670,62 @@ def test_local_mozart_uptake_clue(tmp_path, source):
     assert specs["particle state"]["status"] == "conditional"
     assert "uptake or external host rate" in specs
     assert "photolysis frequency" not in specs
+
+
+@pytest.mark.parametrize("source", ["e3sm", "waccm"])
+def test_mozart_uptake_survives_native_conversion(tmp_path, source):
+    """A numeric rate or oxygen choice cannot verify host uptake."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    file = tmp_path / "case"
+    lock = tmp_path / "case.lock"
+    native = tmp_path / "native.json"
+    balanced = "N2O5 + H2O -> 2*HNO3"
+    titration = "NO + O3 -> NO2 ; 1e-12"
+    for label, equation, close, converts in (
+        ("usr_N2O5_aer", balanced, False, False),
+        ("usr_N2O5_aer", balanced + " ; 1e-12", False, True),
+        ("usr_NO2_aer", titration, False, False),
+        ("usr_NO2_aer", titration, True, True),
+        ("control", balanced + " ; 1e-12", False, True),
+    ):
+        file.write_text(f"Reactions\n[{label}] {equation}\nEnd Reactions\n")
+        sid = catalog.import_file(source, file, release="1", mechanism="case")
+        rid = sid + "/" + label
+        original = catalog.show(rid)
+        catalog.export([rid], lock, target="lock", close_oxygen=close)
+        report = catalog.requirements(rid, close_oxygen=close)
+        assert report == catalog.requirements(lock_path=lock)
+        assert catalog.show(rid) == original
+        row = report["channels"][rid]
+        assert bool(row["native_reaction"]) == converts
+        assert bool(report["network_issue"]) != converts
+        assert bool(row["export_issue"]) != converts
+        if converts:
+            catalog.export([], native, lock_path=lock)
+            assert len(json.loads(native.read_text())["reactions"]) == 1
+        else:
+            with pytest.raises(ValueError):
+                catalog.export([], native, lock_path=lock)
+        specs = {i["quantity"]: i for i in report["inputs"]}
+        if label == "control":
+            assert not row["blockers"]
+            assert "heterogeneous" not in row["dependencies"]
+            assert "uptake or external host rate" not in specs
+            assert specs["particle state"]["status"] == "optional"
+            continue
+        assert (
+            row["dependencies"]["heterogeneous"] == "provisional routine name"
+        )
+        assert "heterogeneous_uptake" in row["blockers"]
+        assert specs["particle state"]["status"] == "conditional"
+        assert "provisional" in specs["particle state"]["evidence"]
+        uptake = specs["uptake or external host rate"]
+        assert uptake["status"] == ("conditional" if converts else "required")
+        if converts:
+            assert set(row["blockers"]) == {"heterogeneous_uptake"}
+            assert (
+                specs["rate coefficient"]["evidence"] == "native gas contract"
+            )
 
 
 def test_unknown_laws_and_local_rate_units(tmp_path):
