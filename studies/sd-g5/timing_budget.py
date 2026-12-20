@@ -1,6 +1,6 @@
 """Frozen G5d6 timing matrix and conservative screen, never a score."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil, isfinite
 from statistics import median, stdev
 
@@ -61,6 +61,15 @@ B2 = Protocol(
     0x47354257,
     0x47354246,
     0x47354252,
+)
+QUIET = replace(
+    B2,
+    version="g5d6-b2-quiet",
+    first_wet=81_000_000,
+    first_fixture=82_000_000,
+    wet=0x47355157,
+    fixture=0x47355146,
+    resample=0x47355152,
 )
 
 
@@ -125,7 +134,7 @@ def _wet(rows, protocol):
             prediction=2 * bound,
             valid=stats[protocol.ramp[-1]]["slow"] <= 2 * bound,
         )
-        if protocol == B2:
+        if protocol.mode == "optimized":
             for offset, name in ((0, "full"), (256, "tail")):
                 part = _summary(
                     [
@@ -198,7 +207,7 @@ def budget(wet, score, elapsed, admission, protocol=ORIGINAL):
         rejected = (levels["base"]["valid"] and base > 3600) or (
             valid and paired > 3600
         )
-        if protocol == B2:
+        if protocol.mode == "optimized":
             # Even a subset of validated, mandatory schedules can rule out N.
             necessary = sum(v["bound"] for v in levels.values() if v["valid"])
             rejected = batches * necessary > 3600
