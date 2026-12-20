@@ -194,14 +194,14 @@ def capture(
     )
 
 
-def _matches(data: Record) -> tuple[list[Record], list[Record]]:
-    catalog = _embedded(data["catalog"])
-    project = next(
-        s["id"] for s in catalog.scopes.values() if s["kind"] == "project"
-    )
-    ancestry = {k: _ancestors(catalog, k) for k in data["observed"]}
-    matched: list[Record] = []
+def _pending(
+    catalog: Catalog, project: str, ancestry: dict[str, set[str]]
+) -> list[Record]:
     unresolved: list[Record] = []
+    if "pending" in catalog.scopes[project] and not any(ancestry.values()):
+        unresolved.append(
+            dict(scope=project, reason=catalog.scopes[project]["pending"])
+        )
     for leaf, scopes in ancestry.items():
         if not scopes:
             unresolved.append(
@@ -216,6 +216,17 @@ def _matches(data: Record) -> tuple[list[Record], list[Record]]:
                         reason=catalog.scopes[key]["pending"],
                     )
                 )
+    return unresolved
+
+
+def _matches(data: Record) -> tuple[list[Record], list[Record]]:
+    catalog = _embedded(data["catalog"])
+    project = next(
+        s["id"] for s in catalog.scopes.values() if s["kind"] == "project"
+    )
+    ancestry = {k: _ancestors(catalog, k) for k in data["observed"]}
+    matched: list[Record] = []
+    unresolved = _pending(catalog, project, ancestry)
     for rule in catalog.rules:
         leaves = sorted(
             k for k, scopes in ancestry.items() if rule["scope"] in scopes
@@ -342,6 +353,11 @@ def _comparison(work: Record, doi_aliases: dict[str, str]) -> Record:
     if "DOI" in work:
         doi = _records.doi_key(work["DOI"])
         result["DOI"] = doi_aliases.get(doi, doi)
+        if (
+            "URL" in work
+            and _records.doi_resolver_path(work["URL"]) is not None
+        ):
+            result["URL"] = result["DOI"]
     if "ISBN" in work:
         result["ISBN"] = _records.isbn_identity(work["ISBN"])
     return result
@@ -521,11 +537,12 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
             or source.get("simulation_sha256") != data["recipe"]
         ):
             raise ValueError("Artifact identity mismatch")
-        if data["artifact_digest"] is not None:
-            stream.seek(0)
-            if (
-                hashlib.file_digest(stream, "sha256").hexdigest()
-                != data["artifact_digest"]
-            ):
-                raise ValueError("Artifact digest mismatch")
+        if data["artifact_digest"] is None:
+            return "unverified"
+        stream.seek(0)
+        if (
+            hashlib.file_digest(stream, "sha256").hexdigest()
+            != data["artifact_digest"]
+        ):
+            raise ValueError("Artifact digest mismatch")
     return "verified"

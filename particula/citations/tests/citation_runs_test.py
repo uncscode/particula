@@ -282,7 +282,14 @@ def test_conflicts_and_binding(catalog_dir, tmp_path):
         )
         with pytest.raises(ValueError, match="identity"):
             binding_status(stale, artifact=artifact)
-    write(A, "recipe", 2)
+    digestless = tmp_path / "digestless"
+    save(digestless, combine([run(cat, A, "family", recipe="recipe")]))
+    with pytest.raises(ValueError, match="identity"):
+        load(digestless, artifact=artifact)
+    for step in (1, 2):
+        write(A, "recipe", step)
+        assert load(digestless, artifact=artifact).binding == "unverified"
+
     with pytest.raises(ValueError, match="digest"):
         binding_status(a, artifact=artifact)
     with pytest.raises(ValueError, match="one snapshot"):
@@ -348,10 +355,22 @@ def test_doi_alias_across_selected_catalogs(catalog_dir):
     path = catalog_dir / "works.csl.json"
     works = json.loads(path.read_text())
     paper = next(w for w in works if w["id"] == "Transport")
-    paper["DOI"] = "10.0000/EARLY"
+    paper.update(DOI="10.0000/EARLY", URL="https://doi.org/10.0000/EARLY")
     path.write_text(json.dumps(works))
     old = run(load_catalog(catalog_dir), A, "brown")
-    paper.update(id="Source", DOI="10.0000/new")
+    paper["URL"] = "https://dx.doi.org/10.0000/early"
+    path.write_text(json.dumps(works))
+    assert (
+        len(
+            combine([old, run(load_catalog(catalog_dir), B, "charged")]).data()[
+                "works"
+            ]["Transport"]["uses"]
+        )
+        == 3
+    )
+    paper.update(
+        id="Source", DOI="10.0000/new", URL="https://doi.org/10.0000/new"
+    )
     path.write_text(json.dumps(works))
     methods = catalog_dir / "methods.json"
     mappings = json.loads(
@@ -364,7 +383,44 @@ def test_doi_alias_across_selected_catalogs(catalog_dir):
     new = run(load_catalog(catalog_dir), B, "charged")
     groups = combine([old, new]).data()["works"]
     assert len(groups["Source"]["uses"]) == 3 and "Transport" not in groups
+    paper["URL"] = "https://example.org/publication"
+    path.write_text(json.dumps(works))
+    with pytest.raises(ValueError, match="Conflicting frozen metadata"):
+        combine([old, run(load_catalog(catalog_dir), B, "charged")])
+    paper["URL"] = "https://doi.org/10.0000/new"
     paper["title"] = "Conflicting frozen title"
     path.write_text(json.dumps(works))
     with pytest.raises(ValueError, match="Conflicting frozen metadata"):
         combine([old, run(load_catalog(catalog_dir), B, "charged")])
+
+
+@pytest.mark.parametrize("observed", [[], ["unknown"], ["brown"]])
+def test_pending_project_replay(catalog_dir, tmp_path, observed):
+    """Retain the implicit project reason even without known observations."""
+    path = catalog_dir / "methods.json"
+    data = json.loads(path.read_text())
+    data["rules"] = [r for r in data["rules"] if r["scope"] != "project"]
+    next(s for s in data["scopes"] if s["id"] == "project")["pending"] = (
+        "Awaiting project reference"
+    )
+    path.write_text(json.dumps(data))
+    snapshot = capture(
+        load_catalog(catalog_dir),
+        execution=A,
+        boundary="archive",
+        backend="numpy",
+        coverage="partial" if observed else "legacy",
+        gaps=["unknown history"],
+        observed=observed,
+    )
+    out = tmp_path / "report"
+    save(out, combine([snapshot]))
+    replay = load(out)
+    assert replay.snapshots()[0].data()["observed"] == observed
+    project = [
+        r for r in replay.data()["unresolved"][A] if r["scope"] == "project"
+    ]
+    expected = dict(scope="project", reason="Awaiting project reference")
+    if observed == ["brown"]:
+        expected["leaf"] = "brown"
+    assert project == [expected]

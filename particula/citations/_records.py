@@ -133,10 +133,16 @@ def _host_and_path(url: str) -> tuple[str, str]:
     return host, parsed.path
 
 
+def doi_resolver_path(url: str) -> str | None:
+    """Identify a catalog DOI resolver using the validated host."""
+    host, path = _host_and_path(url)
+    return path if host in {"doi.org", "dx.doi.org", "www.doi.org"} else None
+
+
 def _url(work: Record) -> None:
     url = work["URL"]
-    host, path = _host_and_path(url)
-    if host not in {"doi.org", "dx.doi.org", "www.doi.org"}:
+    path = doi_resolver_path(url)
+    if path is None:
         return
     # Split before decoding. An encoded slash is DOI data, so /..%2F
     # remains a single segment while /%2e%2e/ could change the target.
