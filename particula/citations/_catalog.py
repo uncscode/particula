@@ -87,7 +87,7 @@ def _identities(
     metadata: dict[str, str] = {}
     for key, work in works.items():
         if "DOI" in work:
-            _claim(dois, work["DOI"].casefold(), key)
+            _claim(dois, _records.doi_key(work["DOI"]), key)
         if "ISBN" in work:
             _claim(isbns, _records.isbn_identity(work["ISBN"]), key)
         fields = {k: v for k, v in work.items() if k != "id"}
@@ -103,7 +103,7 @@ def _identities(
         else:
             if "DOI" not in works[target]:
                 raise ValueError(f"No canonical DOI for {target}")
-            doi = alias["DOI"].casefold()
+            doi = _records.doi_key(alias["DOI"])
             _claim(dois, doi, target)
             keys[doi] = alias
     return keys, dois

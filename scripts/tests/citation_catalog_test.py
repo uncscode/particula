@@ -211,6 +211,9 @@ def test_duplicate_fields(tmp_path, name, content):
         (("works", 0, "URL"), "ftp://example.org"),
         (("works", 0, "URL"), "https://example.org/\x00test"),
         (("works", 0, "URL"), "https://example.org/test\n"),
+        (("works", 0, "URL"), r"https://doi.org\10.0000/different"),
+        (("works", 0, "URL"), r"https://doi.org\@example.org/test"),
+        (("works", 0, "URL"), "https://doi.org/10.0000/bad%2"),
         (("works", 0, "id"), "Article\n"),
         (("works", 0, "author", 0, "literal"), "mixed"),
         (("works", 0, "author", 0, "family"), " "),
@@ -319,6 +322,14 @@ def test_required_fields(examples, name, path, key):
         lambda w, m: w[0].update(URL="https://example.org:65536/test"),
         lambda w, m: w[0].update(URL="https://example.org:0/test"),
         lambda w, m: w[0].update(URL="https://doi%2Eorg/10.0000/other"),
+        lambda w, m: w[0].update(URL="https://doi。org/10.0000/different"),
+        lambda w, m: w[0].update(URL="https://ｄｏｉ.org/10.0000/different"),
+        lambda w, m: w[0].update(URL="https://doi.org。/10.0000/different"),
+        lambda w, m: w[0].update(URL="https://doi%E3%80%82org/10.0000/other"),
+        lambda w, m: w[0].update(URL="https://doi%FF.org/10.0000/other"),
+        lambda w, m: w[0].update(URL="https://doi.org%2Fother/test"),
+        lambda w, m: w[0].update(URL="https://doi.org@example.org/test"),
+        lambda w, m: w[0].update(URL="https://doi.org../test"),
         lambda w, m: w[0].update(URL="https://example.org:invalid/test"),
         lambda w, m: w[0].update(URL="https://example.org:/test"),
         lambda w, m: w[1].update(ISBN="0123456780"),
@@ -362,12 +373,70 @@ def test_conflicts(tmp_path, examples, mutate):
         load_catalog(tmp_path)
 
 
-def test_matching_resolver(tmp_path, examples):
-    """An absolute DNS name and explicit port preserve the DOI identity."""
+@pytest.mark.parametrize("alias", [False, True])
+@pytest.mark.parametrize(
+    ("first", "expected", "second"),
+    [("Straße", "straße", "strasse"), ("é", "é", "e\u0301"), ("Å", "Å", "å")],
+)
+def test_distinct_dois(tmp_path, examples, first, expected, second, alias):
+    """Canonical and alternate keys preserve non-ASCII spelling exactly."""
     works, methods = examples
-    works[0]["URL"] = "https://DOI.ORG.:443/10.0000/example"
+    works[0].update(
+        DOI=f"10.0000/{first}", URL=f"https://doi.org/10.0000/{first}"
+    )
+    target = methods["aliases"][1] if alias else works[3]
+    target["DOI"] = f"10.0000/{second}"
     _write(tmp_path, works, methods)
-    assert load_catalog(tmp_path).dois["10.0000/example"] == "ExampleArticle"
+    catalog = load_catalog(tmp_path)
+    assert catalog.dois[f"10.0000/{expected}"] == "ExampleArticle"
+    key = f"10.0000/{second}"
+    assert catalog.dois[key] == ("ExampleArticle" if alias else "ExampleData")
+    if alias:
+        assert catalog.aliases[key]["DOI"] == key
+
+
+@pytest.mark.parametrize(
+    ("suffix", "path"),
+    [
+        ("Straße", "strasse"),
+        ("é", "e%CC%81"),
+        ("\ufffd", "%FF"),
+        ("a/./b", "a/./b"),
+        ("a/../b", "a/%2E./b"),
+        ("a/..", "a/%2e%2e"),
+        ("a/.", "a/%2e"),
+    ],
+)
+def test_resolver_identity_conflicts(examples, suffix, path):
+    """Reject DOI mismatches and ambiguous paths even if decoded strings agree."""
+    works, _ = examples
+    works[0].update(
+        DOI=f"10.0000/{suffix}", URL=f"https://doi.org/10.0000/{path}"
+    )
+    Draft202012Validator(_schema("works")).validate(works)
+    with pytest.raises(ValueError):
+        _records.works(works)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "path"),
+    [
+        ("Example", "example"),
+        ("Straße", "STRA%C3%9Fe"),
+        ("a/./b", "a/.%2Fb"),
+        ("a/../b", "a%2F../b"),
+        ("a#b%2F", "a%23b%252F"),
+    ],
+)
+def test_matching_resolver(tmp_path, examples, suffix, path):
+    """Decoded path data preserves encoded slashes and ASCII equivalence."""
+    works, methods = examples
+    works[0].update(
+        DOI=f"10.0000/{suffix}", URL=f"https://DOI.ORG.:443/10.0000/{path}"
+    )
+    Draft202012Validator(_schema("works")).validate(works)
+    _write(tmp_path, works, methods)
+    assert load_catalog(tmp_path).works["ExampleArticle"] == works[0]
 
 
 def test_adjacent_ranges(tmp_path, examples):
