@@ -71,6 +71,15 @@ QUIET = replace(
     fixture=0x47355146,
     resample=0x47355152,
 )
+IDLE = replace(
+    B2,
+    version="g5d6-b2-idle",
+    first_wet=91_000_000,
+    first_fixture=92_000_000,
+    wet=0x47354957,
+    fixture=0x47354946,
+    resample=0x47354952,
+)
 
 
 def reference(protocol=ORIGINAL):
