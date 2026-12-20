@@ -276,7 +276,7 @@ class _Forcing:
                 )
                 for t in self.targets.values()
             ]
-            yield end - begin, _stage_targets(endpoints, end - begin)
+            yield end - begin, _stage_targets(endpoints, end - begin), None
 
 
 def _stage_targets(endpoints, span):

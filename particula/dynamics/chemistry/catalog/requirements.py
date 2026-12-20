@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict
 from math import isfinite
 
+from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.catalog.evidence import (
     E3SM_MECHANISM,
     FAMILY_INPUTS,
@@ -107,6 +108,7 @@ def _check_record(record, snapshots, selected):
             if (
                 len(mechanism.reactions) != 1
                 or mechanism.version != 1
+                or mechanism.reactions[0].law == "photolysis"
                 or mechanism.reactions[0].name != record["source_id"]
                 or record["native_issue"]
             ):
@@ -533,6 +535,14 @@ def report(lock):
     for record in lock["reactions"]:
         channels[record["id"]] = _channel(
             record, snapshots[record["snapshot"]], oxygen
+        )
+    if lock["sha256"] == NO2_PHOTOLYSIS_LOCK:
+        (photo,) = channels.values()
+        photo["blockers"]["photolysis"] = (
+            "supply branch J in inputs.photolysis to chem bind"
+        )
+        photo["blockers"]["zero_deck_prefactor"] = (
+            "primary CAMx row 1 placeholder, never use as J"
         )
     # A product consumed elsewhere shares a single evolving gas column.
     consumed = {

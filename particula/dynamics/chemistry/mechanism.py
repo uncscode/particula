@@ -92,7 +92,7 @@ class Reaction:
     products: tuple
     orders: tuple
     law: str
-    coefficient: float
+    coefficient: float | None
     exponent: float
     energy: float
     reference_temperature: float
@@ -115,7 +115,11 @@ class Reaction:
         rate = record["rate"]
         law = rate.get("type") if isinstance(rate, dict) else None
         exponent, energy, reference = 0.0, 0.0, 1.0
-        if law == "constant":
+        coefficient: float | None
+        if law == "photolysis":
+            _fields(rate, ("type", "units"))
+            coefficient = None
+        elif law == "constant":
             _fields(rate, ("type", "k", "units"))
             coefficient = _number(rate["k"], "k")
         elif law == "reactive_uptake":
@@ -133,7 +137,7 @@ class Reaction:
             reference = _number(rate["T_ref_K"], "T_ref_K")
         else:
             raise ValueError(f"unsupported rate type {law!r}")
-        if coefficient < 0 or reference <= 0:
+        if (coefficient is not None and coefficient < 0) or reference <= 0:
             raise ValueError(
                 "rate coefficient must be nonnegative and T_ref_K positive"
             )
@@ -181,7 +185,7 @@ class Reaction:
             rate = {"type": self.law, "gamma": self.coefficient}
         elif self.law == "constant":
             rate["k"] = self.coefficient
-        else:
+        elif self.law == "arrhenius":
             rate.update(
                 A=self.coefficient,
                 b=self.exponent,
@@ -195,6 +199,16 @@ class Reaction:
             "orders": dict(self.orders),
             "rate": rate,
         }
+
+
+def _check_photolysis(reaction, version, count):
+    if version != 1 or count != 1:
+        raise ValueError("photolysis requires an isolated gas channel")
+    if (
+        reaction.orders != reaction.reactants
+        or sum(n for _, n in reaction.orders) != 1
+    ):
+        raise ValueError("photolysis requires one first-order reactant")
 
 
 def _check_phases(reaction):
@@ -305,6 +319,10 @@ class ReactionMechanism:
                 reaction.validate_masses(
                     reaction.signed_coefficients(), known_masses
                 )
+                if reaction.law == "photolysis":
+                    _check_photolysis(
+                        reaction, version, len(record["reactions"])
+                    )
                 if version == 2:
                     _check_phases(reaction)
                 elif reaction.law == "reactive_uptake":
@@ -361,6 +379,8 @@ class ReactionMechanism:
 
         if self.version != 1:
             raise ValueError("use bind_resolved for a version 2 mechanism")
+        if self.reactions[0].law == "photolysis":
+            raise ValueError("use bind_closed_box with the lock and supplied J")
         return BoundMechanism.from_gas(self, gas, overrides)
 
     def bind_resolved(self, aerosol, particle_columns, gas_overrides=None):

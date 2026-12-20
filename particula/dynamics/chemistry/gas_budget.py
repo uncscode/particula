@@ -12,6 +12,7 @@ from math import isfinite
 import numpy as np
 
 from particula.aerosol import Aerosol
+from particula.dynamics.chemistry.binding import _PhotolysisKinetics
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
     IncompatibleBoxInputError,
@@ -22,6 +23,7 @@ from particula.dynamics.chemistry.catalog.gas_box import (
     _signed_sum,
 )
 from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
+from particula.dynamics.chemistry.catalog.photolysis import _Photolysis
 from particula.dynamics.chemistry.catalog.store import _fingerprint, _json
 from particula.execution.ode import StepStatistics
 from particula.extension_fields import FieldSpec
@@ -163,6 +165,11 @@ class _GasBudget:
             raise
         except (ArithmeticError, TypeError, ValueError) as exc:
             raise IncompatibleBoxInputError("forcing", str(exc)) from exc
+        self.photolysis = (
+            _Photolysis.from_binding(bound)
+            if bound.requires_photolysis
+            else None
+        )
         self.fixed = _ownership(bound, names, prescribed, self.schedule)
         self.indices = list(bound.indices)
         self.columns = [
@@ -237,6 +244,10 @@ class _GasBudget:
             or (self.schedule and time > self.schedule.times[-1])
         ):
             raise IncompatibleBoxInputError("time", "outside target interval")
+        if self.photolysis and time > self.photolysis.times[-1]:
+            raise IncompatibleBoxInputError(
+                "time", "outside photolysis interval"
+            )
 
     def check_interval(self, start, stop, dt, count):
         """Reject collapsed substeps before even the first writer runs."""
@@ -334,8 +345,15 @@ class _GasBudget:
         if self.schedule:
             targets = list(self.schedule.at(stop, origin))
             segments = self.schedule.segments(start, stop)
+        if self.photolysis:
+            segments = self.photolysis.segments(start, stop)
+            kinetics = _PhotolysisKinetics(
+                np.asarray(bound.stoichiometry).T, bound.orders[0].index(1)
+            )
+        else:
+            kinetics = bound.kinetics(aerosol.environment.temperature[0])
         final, extents, stats, errors = _integrate_gas_extents(
-            bound.kinetics(aerosol.environment.temperature[0]),
+            kinetics,
             initial,
             np.asarray(self.fixed),
             stop - start,

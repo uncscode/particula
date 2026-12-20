@@ -208,7 +208,8 @@ source equation and rate alongside the export diagnostic. Catalog 1.0.0
 matches the letters `hv` inside `HVMK` in MCM full reaction 16371 even
 though the equation lists no photon. A zero in a CAMx or PMCAMx deck
 can stand for a host-supplied rate. Check the host before treating a
-reaction as inactive.
+reaction as inactive. For CAMx CB6r5 row 1, see the
+[isolated NO₂ experiment](#run-an-isolated-photolysis-box).
 
 A volatility class needs a partitioning model to predict particle mass.
 A hidden oxygen
@@ -571,6 +572,129 @@ and oxygen separately against 1 and 4 µmol of atoms per m³ and gas mass
 against 7.8003 × 10⁻⁸ kg/m³. These checks test unit conversion and
 isolated kinetics. For a constant reservoir, see the
 [paired OH runs](#compare-evolving-and-maintained-oh).
+
+## Run an isolated photolysis box
+
+If you already have a frequency $J(t)$ for NO₂ → NO + O, you can ask
+how much NO₂ dissociates over a given interval. This experiment keeps
+atomic O as a product. It omits ozone formation, recycling and every
+other reaction. Use it to check a supplied rate and the numerical solve.
+It cannot predict atmospheric concentrations.
+
+Use catalog 1.0.0 and select only CAMx 7.20 CB6r5 row 1 with the default
+oxygen policy. The [EPA parameter file](https://epa-2022-modeling-platform.s3.amazonaws.com/Model_jobs_v2/2022he_CAMx_base_12US2/CAMx7.2.chemparam.CB6r5_CF2E_NH3Rscale0)
+lists 1 as a primary photolysis reaction on line 10. The zero on line 150
+is a placeholder. The secondary scales on lines 12–22 apply to other
+reactions. In the [CAMx 7.20 source](https://www.camx.com/download/source/),
+`CMC/lsrxn1.f` line 30 multiplies the rate by NO₂ once. The corresponding
+loss and gains in `CMC/lsrate1.f` lines 55, 90 and 98 give one NO and one
+O per NO₂. Supply the frequency for this branch after accounting for
+branching. Particula applies no additional yield or scaling.
+
+Create the lock in an empty directory. The full identifier pins the
+source snapshot and the released conversion record. The selection digest
+should be `4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0`.
+The requirements report still identifies missing J. Standalone native
+export has no forcing input and remains blocked.
+
+```bash
+particula chem fetch --catalog-version 1.0.0
+channel='camx:CB6r5@f1954108b1fc6ad31e0cee504af09d6e79e87ecf4b3446dee86f18d1e1bf08a6:catalog@5c406f091c63fb4c42ef103b73c0efd3800a5c0d06e5886eca0c93dfdc7a0fb9/1'
+particula chem export "$channel" --target lock --output no2.lock
+particula chem requirements --lock no2.lock --json
+```
+
+Save the following as `no2.json`. The synthetic frequency rises from
+darkness to 0.01 s⁻¹ over 40 seconds and returns to zero by 100 seconds.
+The box starts at 20 ppb NO₂ on a wet air basis, so its initial molar
+concentration is $c_0 = 20 \times 10^{-9} P/(RT)$.
+
+```json
+{
+  "format": "particula.closed-gas-inputs/1",
+  "provenance": "Synthetic isolated NO2 loss, CIAAW 2024 abridged masses",
+  "temperature_K": 298,
+  "pressure_Pa": 101325,
+  "duration_s": 120,
+  "units": "ppb",
+  "air_basis": "wet",
+  "columns": [
+    {"name": "NO2", "molar_mass_kg_per_mol": 0.046005, "initial": 20, "saturation_ratio": 0},
+    {"name": "NO", "molar_mass_kg_per_mol": 0.030006, "initial": 0, "saturation_ratio": 0},
+    {"name": "O", "molar_mass_kg_per_mol": 0.015999, "initial": 0, "saturation_ratio": 0}
+  ],
+  "photolysis": {
+    "format": "particula.photolysis/1",
+    "channel": "camx:CB6r5@f1954108b1fc6ad31e0cee504af09d6e79e87ecf4b3446dee86f18d1e1bf08a6:catalog@5c406f091c63fb4c42ef103b73c0efd3800a5c0d06e5886eca0c93dfdc7a0fb9/1",
+    "branching_included": true,
+    "units": "1/s",
+    "times_s": [0, 40, 100, 120],
+    "series": {
+      "source": "model",
+      "provenance": "Synthetic triangular J pulse for a solver check",
+      "interpolation": "linear",
+      "max_gap_s": 60,
+      "values": [0, 0.01, 0, 0],
+      "qc": [0, 0, 0, 0]
+    }
+  }
+}
+```
+
+Use `measurement` or `model` and identify your data and time alignment
+in `provenance`. Supply a finite nonnegative J and a passing QC flag
+(`0`) at each sample. Times in seconds must increase strictly from zero to
+`duration_s`. No gap may exceed `max_gap_s`. Optional `origin_utc` inside
+`photolysis` labels zero in `YYYY-MM-DDTHH:MM:SSZ` form. It does not
+shift the clock. For a constant use two equal values at the endpoints,
+two zero flags and a gap limit covering the interval. Explicit zero means
+darkness. Positive frequencies must be normal binary64 values. Choose
+`previous` for a stepped history. The new value applies
+from its knot onward. RK23 finishes each incoming interval using its
+left limit and samples linear histories at each solver stage.
+
+Bind and save the inputs before integrating. Supplying a different
+channel, an unbranched rate, light intensity, a failed quality flag or
+an incomplete series raises a box input error. A missing product column
+also fails, even in darkness. Keep the saved record with the original
+lock for offline replay.
+
+```bash
+particula chem bind --lock no2.lock --inputs no2.json --output no2-box.json --json
+```
+
+Use the native CPU solver with scalar absolute tolerance in mol/m³.
+Photolysis enables the budget automatically. Initialize it once on a fresh
+state. Leave all three gases free to evolve. Prescribed gases, concentration
+targets, statistical particles, ROS3 and prepared execution are unsupported
+for this channel.
+
+```python
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+box = bind_closed_box(lock_path="no2.lock", inputs="no2-box.json")
+state = box.aerosol(volume_m3=0.25)
+gas = GasChemistry(box.bound, ChemistrySolver(rtol=1e-9, atol=1e-20))
+gas.initialize_budget(state)
+run = CPUSimulation(state, gas, time_step=120)
+run.step(55)
+run = CPUSimulation.resume(run.checkpoint(), gas)
+run.step(120)
+result = gas.report(run.snapshot())
+no2 = result["species"]["NO2"]
+print(no2["final"]["mol"] / no2["initial"]["mol"])
+```
+
+At fixed temperature and volume the remaining fraction is
+$\exp(-\int_0^t J(s)\,ds)$. The triangle has area 0.5, giving
+about 0.60653066 at 120 s. Each product gains $c_0(1-\exp(-0.5))$
+mol/m³. Check `atoms_mol`, `mass_kg` and the channel extent in the
+report. The saved box retains J and its source. Changing the series or
+its provenance requires a fresh run. With direct `execute` or a
+`RunnableSequence`, pass the accepted elapsed seconds as `time` on
+each call. The native simulation owner does this automatically.
 
 ## Rates, units and temperature
 
