@@ -313,17 +313,21 @@ def _temperature_evidence(row, tokens):
 
 def _cmaq_temperature(expr):
     """Check standard thermal terms, without assigning a host rate law."""
-    # CHEMMECH types 2–5 and 10. Falloff has two thermal expressions
-    # followed by up to two numeric factors. Only B and C introduce T.
-    compact = "".join(expr.split())
-    term = rf"{NUMBER}(?:\^{NUMBER})?(?:@{NUMBER})?"
-    falloff = rf"{term}&{term}(?:&{NUMBER}){{0,2}}"
-    reverse = rf"{NUMBER}@{NUMBER}\*E<\w+>"
-    if not any(
-        re.fullmatch(p, compact, re.I) for p in (term, falloff, reverse)
-    ):
-        return None
-    if any(number(t) for t in re.findall(rf"[@^]({NUMBER})", compact)):
+    # CHEMMECH GETCHAR skips inline comments. GETLABEL accepts up to
+    # 81 nonblank characters, including punctuation such as @ and ^.
+    text = re.sub(r"\{[^}]*\}|\([^)]*\)", " ", expr).strip()
+    label = r"(?:\s*[^<>{}()\s]){1,81}\s*"
+    # Only capture B and C in types 2–5 and 10. Neither a reference
+    # label nor the optional falloff factors establish a thermal term.
+    term = rf"{NUMBER}(?:\s*\^\s*({NUMBER}))?(?:\s*@\s*({NUMBER}))?"
+    falloff = rf"{term}\s*&\s*{term}(?:\s*&\s*{NUMBER}){{0,2}}"
+    reverse = rf"{NUMBER}\s*@\s*({NUMBER})\s*\*\s*E\s*<{label}>"
+    match = (
+        re.fullmatch(term, text)
+        or re.fullmatch(falloff, text)
+        or re.fullmatch(reverse, text, re.I)
+    )
+    if match and any(number(t) for t in match.groups() if t is not None):
         return "CMAQ temperature operator"
     return None
 

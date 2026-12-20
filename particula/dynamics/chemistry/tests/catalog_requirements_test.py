@@ -946,6 +946,61 @@ def test_local_cmaq_thermal_terms(tmp_path):
             assert temperature["evidence"] == "CMAQ temperature operator"
 
 
+def test_cmaq_comments_and_reference_labels(tmp_path, capsys):
+    """Only thermal parameter fields supply evidence, including on replay."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "source"
+    required = {
+        "F-1": "1.80E-30 ^ -3.0 & {falloff} 2.80E-11 ^ 0.0",
+        "F:2": "1.80E-30^0 & (falloff) 2.80E-11^-3",
+        "R1": "5.80E-27 @ -10840 *E<F-1>",
+        "R2": "5.80E-27 @ -10840 *E<F:2>",
+        "R3": "5.8E-27 @ -10840 * E < F {label} @4 >",
+    }
+    conditional = {
+        "F@4": "1^0 & {ignore ^2@3} 2@0 & 0.6 & 1",
+        "F^5": "1@0 & (ignore @4^5) 2^0",
+        "R4": "1@0 *E<F@4>",
+        "R5": "1@0 *E<F^5>",
+        "R6": "1@0 *E<F (ignore ^3) @4>",
+        "empty": "1@-4 *E<{comment}>",
+        "broken": "1@-4 *E<F<1>>",
+        "unclosed": "1^-4 & (falloff 2@0",
+        "split": "1^0{comment}4 & 2@0",
+        "opaque": "1^-4 & UNKNOWN(comment)",
+    }
+    cases = required | conditional
+    source.write_text(
+        "REACTIONS[CM] =\n"
+        + "".join(f"<{k}> X = Y # {v};\n" for k, v in cases.items())
+        + "END MECH\n"
+    )
+    sid = catalog.import_file("cmaq", source, release="test", mechanism="case")
+    report = catalog.requirements(sid)
+    lock = tmp_path / "cmaq.lock"
+    catalog.export([sid], lock, target="lock")
+    before = lock.read_bytes()
+    assert report == catalog.requirements(lock_path=lock)
+    main(["chem", "requirements", "--lock", str(lock), "--json"])
+    assert json.loads(capsys.readouterr().out) == report
+    assert lock.read_bytes() == before
+    for label, expr in cases.items():
+        rid = sid + "/" + label
+        row = report["channels"][rid]
+        shown = catalog.show(rid)
+        assert row["raw_expression"] == shown["expression"] == expr
+        assert row["export_issue"] == shown["export_issue"]
+        assert "operator" not in row["dependencies"]
+        single = catalog.requirements(rid)
+        assert single["channels"][rid] == row
+        (temp,) = [
+            i for i in single["inputs"] if i["quantity"] == "temperature"
+        ]
+        assert temp["status"] == (
+            "required" if label in required else "conditional"
+        )
+
+
 def test_unknown_local_operators(tmp_path):
     """Names and numbers cannot establish a pinned host operator."""
     catalog = ChemistryCatalog(tmp_path / "db")
