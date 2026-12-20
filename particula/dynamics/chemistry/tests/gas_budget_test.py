@@ -267,6 +267,10 @@ def test_prepared_rejection():
     from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 
     state, gas, _ = _case()
+    # Even before initialization the adapter must reject these options.
+    state = type(state)(
+        particles=state.particles, gas=state.gas, environment=state.environment
+    )
     registry = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
     for process in (gas, CPUTransfer(gas)):
@@ -274,3 +278,204 @@ def test_prepared_rejection():
             process.prepare(
                 state, time_step=1, device="cpu", process_registry=registry
             )
+
+
+def _tracers(densities, mass=0.02):
+    """Four equal-mass gases with independent first-order conversions."""
+    state, _ = state_and_process("arrhenius", "rk23")
+    state.gas.molar_mass[:] = mass
+    state.gas.concentration[:] = densities
+
+    def decay(source, product, k, *, budget=False):
+        left, right = "gas:" + source, "gas:" + product
+        mechanism = ReactionMechanism(
+            dict(
+                version=1,
+                basis="mol/m^3-air",
+                species={
+                    name: dict(elements={"X": 1}) for name in (left, right)
+                },
+                reactions=[
+                    dict(
+                        id="decay",
+                        reactants={left: 1},
+                        products={right: 1},
+                        rate=dict(type="constant", k=k, units="1/s"),
+                    )
+                ],
+            )
+        )
+        return GasChemistry(
+            mechanism.bind(state.gas),
+            ChemistrySolver(rtol=1e-10, atol=1e-32),
+            track_budget=budget,
+            name=source,
+        )
+
+    return state, decay
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_shared_representable_interval(first):
+    """Resolve every leaf against the same endpoints at large elapsed time."""
+    state, decay = _tracers([0.02, 0, 0.02, 0])
+    gas = decay("A", "B", 1e6, budget=True)
+    neighbor = decay("C", "inert", 1e6)
+    sequence = gas | neighbor if first else neighbor | gas
+    start, step = 1e9, 1.5e-7
+    end = start + step
+    assert end - start != step
+    # Without a budget the original duration contract still applies.
+    ordinary = CPUSimulation(state, neighbor, time=start, time_step=step)
+    ordinary.step(start + 1)
+    np.testing.assert_allclose(
+        ordinary.snapshot().gas.concentration[:, 2] / 0.02,
+        exp(-1e6 * step),
+        rtol=2e-8,
+        atol=0,
+    )
+    gas.initialize_budget(state, time=start)
+    owner = CPUSimulation(state, sequence, time=start, time_step=step)
+    assert owner.step(start + 1) == end
+    resumed = CPUSimulation.resume(owner.checkpoint(), sequence)
+    cut = np.nextafter(end, np.inf)
+    assert resumed.step(cut) == cut
+    for sim in (owner, resumed):
+        np.testing.assert_allclose(
+            sim.snapshot().gas.concentration[:, ::2] / 0.02,
+            exp(-1e6 * (sim.time - start)),
+            rtol=2e-8,
+            atol=0,
+        )
+    gas_only = _cpu_batch.detached(state)
+    gas.execute(gas_only, 3 * step, time=start, sub_steps=3)
+    sequence.execute(state, 3 * step, time=start, sub_steps=3)
+    stop = start + 3 * step
+    assert gas.report(state)["time_s"] == stop
+    np.testing.assert_allclose(
+        state.gas.concentration[:, ::2] / 0.02,
+        exp(-1e6 * (stop - start)),
+        rtol=2e-8,
+        atol=0,
+    )
+    np.testing.assert_array_equal(
+        gas_only.gas.concentration[:, :2], state.gas.concentration[:, :2]
+    )
+
+
+def test_unrepresentable_substeps_precede_writes():
+    """Even a collapsed second substep fails before a first neighbor writes."""
+    state, decay = _tracers([0.02, 0, 0.02, 0])
+    gas = decay("A", "B", 1e6, budget=True)
+    neighbor = decay("C", "inert", 1e6)
+    start = 1e9
+    gas.initialize_budget(state, time=start)
+    before = _cpu_batch.detached(state)
+    for process in (neighbor | gas, gas):
+        for step, count in [(1e-8, 1), (1.4e-7, 2)]:
+            with pytest.raises(ValueError, match="cannot advance"):
+                process.execute(state, step, time=start, sub_steps=count)
+            _equal(state, before)
+    owner = CPUSimulation(state, neighbor | gas, time=start, time_step=1e-8)
+    with pytest.raises(RuntimeError, match="cannot advance"):
+        owner.step(start + 1)
+    assert owner.time == start
+    _equal(owner.snapshot(), before)
+
+
+def test_registered_budget_needs_its_owner():
+    """A direct density edit is valid, an independent scheduler is not."""
+    from particula.execution.splitting import SplitSimulation, dilution_flow
+    from particula.runnable import RunnableSequence
+
+    state, gas, neighbor = _case()
+    before = _cpu_batch.detached(state)
+    sequence = RunnableSequence()
+    sequence.add_process(neighbor)
+    with pytest.raises(ValueError, match="gas budget"):
+        CPUSimulation(state, neighbor, time_step=0.25)
+    with pytest.raises(ValueError, match="gas budget"):
+        sequence.execute(state, 0.25)
+    with pytest.raises(ValueError, match="gas budget"):
+        SplitSimulation(state, dilution_flow("loss", 0.1), time_step=0.25)
+    wrong = GasChemistry(gas.bound, track_budget=True)
+    with pytest.raises(ValueError, match="incompatible gas budget"):
+        (neighbor | wrong).execute(state, 0.25)
+    _, altered, _ = _case()
+    altered.solver = ChemistrySolver(max_step=0.1)
+    with pytest.raises(ValueError, match="configuration changed"):
+        (neighbor | altered).execute(state, 0.25)
+    with pytest.raises(ValueError, match="configuration changed"):
+        CPUSimulation(state, altered, time_step=0.25)
+    _equal(state, before)
+    neighbor.execute(state, 0.25)
+    assert gas.report(state)["species"]["B"]["other_processes"]["mol"] < 0
+
+
+def test_unsupported_budget_schedulers():
+    """Reject a budget even when the selected solver never calls chemistry."""
+    from particula.execution.condensation_ode import CondensationODE
+    from particula.execution.tests.condensation_ode_test import case
+
+    state, _, neighbor = _case()
+    _, strategy = case()
+    with pytest.raises(ValueError, match="gas budget"):
+        CondensationODE(state, strategy)
+    pytest.importorskip("warp")
+    from particula.execution.gpu_condensation_ode import GPUCondensationODE
+
+    with pytest.raises(ValueError, match="gas budget"):
+        GPUCondensationODE(state, strategy, device="cpu")
+    with pytest.raises(NotImplementedError, match="native CPU"):
+        neighbor.prepare(state, time_step=0.25, device="cpu")
+
+
+def test_later_writer_overflows_second_box():
+    """Keep every accepted cycle reportable, including its last gas write."""
+    state, decay = _tracers([0, 0, 0, 1])
+    state.particles.volume[1] = 1e308
+    gas = decay("B", "C", 0.1, budget=True)
+    neighbor = decay("inert", "B", 0.1)
+    gas.initialize_budget(state)
+    sequence = gas | neighbor
+    owner = CPUSimulation(state, sequence, time_step=1)
+    checkpoint = owner.checkpoint()
+    with pytest.raises(ValueError, match="numeric range"):
+        owner.step(1)
+    assert (owner.time, owner.completed_steps) == (0, 0)
+    assert owner.checkpoint().rng == checkpoint.rng
+    _equal(owner.snapshot(), state)
+    retry = CPUSimulation.resume(checkpoint, sequence)
+    for sim in (owner, retry):
+        assert sim.step(0.1) == 0.1
+        assert gas.report(sim.snapshot(), box=1)["time_s"] == 0.1
+    _equal(owner.snapshot(), retry.snapshot())
+
+
+def test_trace_exchange_survives_cancellation_and_restart(tmp_path):
+    """Keep both the small addition and the small part of a large difference."""
+    state, decay = _tracers([1, 0, 0, 0], mass=1)
+    gas = decay("A", "B", 1, budget=True)
+    gas.initialize_budget(state)
+    state.gas.concentration[:, 0] = 0
+    gas.execute(state, 1)
+    state.gas.concentration[:, 0] = 1e-20
+    owner = CPUSimulation(state, gas, time=1, time_step=1)
+    owner.step(2)
+    path = tmp_path / "trace.npz"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    resumed = CPUSimulation.resume(load_cpu_checkpoint(path), gas)
+    for sim in (owner, resumed):
+        candidate = sim.snapshot()
+        candidate.gas.concentration[:, 0] = 1
+        for i, volume in enumerate((1, 2)):
+            report = gas.report(candidate, box=i)
+            row = report["species"]["A"]
+            loss = volume * 1e-20 * (1 - exp(-1))
+            assert row["chemistry"]["kg"] == pytest.approx(
+                -loss, rel=2e-8, abs=0
+            )
+            assert row["other_processes"]["kg"] == pytest.approx(
+                loss, rel=2e-8, abs=0
+            )
+            assert abs(report["mass_kg"]["per_box"]["residual"]) < 1e-12 * loss

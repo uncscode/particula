@@ -39,6 +39,19 @@ def duration(time_step, sub_steps):
     return result
 
 
+def require_no_gas_budget(aerosol, *, prepared=False):
+    """Exclude schedulers that cannot advance a registered chemistry clock."""
+    if (
+        isinstance(aerosol, Aerosol)
+        and "gas_chemistry.time" in aerosol.fields.specs
+    ):
+        if prepared:
+            raise NotImplementedError("gas budgets require native CPU execute")
+        raise ValueError(
+            "registered gas budget requires its GasChemistry owner"
+        )
+
+
 def arrays(aerosol):
     """List stored numeric arrays in a stable ownership order."""
     p, g, e = aerosol.particles, aerosol.gas, aerosol.environment

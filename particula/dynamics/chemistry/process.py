@@ -424,11 +424,11 @@ class GasChemistry(BoxProcess):
 
                 start = validate_time(time)
                 self._budget.check(aerosol, start)
-                self._budget.check_time(
-                    start + duration(time_step, 1)
-                    if _end_time is None
-                    else _end_time
+                dt = duration(time_step, sub_steps)
+                end = (
+                    start + float(time_step) if _end_time is None else _end_time
                 )
+                self._budget.check_interval(start, end, dt, sub_steps)
             return super().execute(
                 aerosol,
                 time_step,

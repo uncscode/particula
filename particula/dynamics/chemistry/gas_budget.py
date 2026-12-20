@@ -6,7 +6,6 @@ an intervening writer from a continuation of the same compensated sum.
 """
 
 import json
-from copy import deepcopy
 from dataclasses import asdict
 from math import isfinite
 
@@ -19,6 +18,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
 from particula.dynamics.chemistry.catalog.gas_box import (
     _initial_inventory,
     _ledger,
+    _signed_sum,
 )
 from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
 from particula.dynamics.chemistry.catalog.store import _fingerprint, _json
@@ -59,7 +59,14 @@ def _specs(identity, count):
     for key in ("origin", "start", "time"):
         yield FieldSpec(_PREFIX + key, ("box",), "s", minimum=0)
     yield FieldSpec(_PREFIX + "volume", ("box",), "m³", minimum=0)
-    for key in ("initial", "published", "other", "conversion", "carry"):
+    for key in (
+        "initial",
+        "published",
+        "other",
+        "other_carry",
+        "conversion",
+        "carry",
+    ):
         yield FieldSpec(
             _PREFIX + key,
             ("box", "gas_species"),
@@ -106,9 +113,9 @@ class _GasBudget:
         ]
         self.channels = range(len(bound.mechanism.reactions))
         self.identity = (
-            "gas-budget/1",
+            "gas-budget/2",
             self.fixed,
-            _json(self.schedule.record) if self.schedule else None,
+            self.schedule.record if self.schedule else None,
             bound.catalog_record,
             bound.catalog_channels,
             bound.evolving_oxygen,
@@ -154,9 +161,23 @@ class _GasBudget:
         if (
             time < 0
             or not isfinite(time)
-            or (self.schedule and time > self.schedule.record["times_s"][-1])
+            or (self.schedule and time > self.schedule.times[-1])
         ):
             raise IncompatibleBoxInputError("time", "outside target interval")
+
+    def check_interval(self, start, stop, dt, count):
+        """Reject collapsed substeps before even the first writer runs."""
+        self.check_time(stop)
+        if dt == 0:
+            return
+        previous = start
+        for i in range(1, int(count) + 1):
+            end = stop if i == count else start + i * dt
+            if end <= previous:
+                raise ValueError(
+                    "gas chemistry cannot advance floating-point time"
+                )
+            previous = end
 
     def check(self, aerosol, time=None):
         """Reject resets, changed sample volume and competing gas writers."""
@@ -202,14 +223,21 @@ class _GasBudget:
         """Rebase only columns written since the previous chemistry step."""
         fields = aerosol.fields
         gas = aerosol.gas.concentration[box, self.indices]
-        change = gas - fields[_PREFIX + "published"][box, self.indices]
-        other = fields[_PREFIX + "other"][box, self.indices] + change
+        published = fields[_PREFIX + "published"][box, self.indices]
+        other = fields[_PREFIX + "other"][box, self.indices]
+        correction = fields[_PREFIX + "other_carry"][box, self.indices]
+        same = gas == published
+        for i in np.flatnonzero(~same):
+            # Sum both endpoints separately. Rounding gas - published first
+            # can erase the entire trace when a large withdrawal is reversed.
+            terms = [other[i], correction[i], gas[i], -published[i]]
+            other[i] = _signed_sum(terms)
+            correction[i] = _signed_sum([*terms, -other[i]])
         molar = gas / masses
-        same = change == 0
         molar[same] += fields[_PREFIX + "conversion"][box, self.indices][same]
         carry = fields[_PREFIX + "carry"][box, self.indices]
         carry[~same] = 0
-        return molar, carry, other
+        return molar, carry, other, correction
 
     def extents(self, fields, box):
         """Return cumulative mol/m³ in bound reaction order."""
@@ -226,7 +254,7 @@ class _GasBudget:
         fields = aerosol.fields
         bound = process.bound
         masses = np.asarray(bound.molar_masses)
-        initial, carry, other = self.inventory(aerosol, 0, masses)
+        initial, carry, other, correction = self.inventory(aerosol, 0, masses)
         origin = float(fields[_PREFIX + "origin"][0])
         self._exposure(bound, initial, origin, stop)
         segments = None
@@ -258,6 +286,7 @@ class _GasBudget:
         gas[self.indices] = density
         fields[_PREFIX + "published"][0] = gas
         fields[_PREFIX + "other"][0, self.indices] = other
+        fields[_PREFIX + "other_carry"][0, self.indices] = correction
         fields[_PREFIX + "conversion"][0, self.indices] = (
             final - density / masses
         )
@@ -277,7 +306,7 @@ class _GasBudget:
         volume = float(aerosol.particles.volume[box])
         origin = float(fields[_PREFIX + "origin"][box])
         stop = float(fields[_PREFIX + "time"][box])
-        final, _, other = self.inventory(aerosol, box, bound.molar_masses)
+        final, _, other, _ = self.inventory(aerosol, box, bound.molar_masses)
         initial = _initial_inventory(
             bound, fields[_PREFIX + "initial"][box, self.indices], volume
         )
@@ -319,6 +348,17 @@ class _GasBudget:
             )
         return exposure
 
+    def validate_boundary(self, process, aerosol, time):
+        """Verify every detached report before committing an entire cycle."""
+        self.check(aerosol, time)
+        process.validate(aerosol)
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            for box in range(aerosol.particles.n_boxes):
+                # The exposure was checked by advance. Only the ledger can
+                # change after another writer. Avoid copying or serializing
+                # the full immutable forcing history on every CPU cycle.
+                _json(self._ledger(process.bound, aerosol, box))
+
     def report(self, process, aerosol, box):
         """Reconstruct detached diagnostics from accepted native arrays."""
         fields = aerosol.fields
@@ -340,7 +380,7 @@ class _GasBudget:
             time_s=stop,
             origin_s=origin,
             exposure_mol_s_m3=exposure,
-            forcing=deepcopy(self.schedule.record) if self.schedule else None,
+            forcing=json.loads(self.schedule.record) if self.schedule else None,
         )
         result["sha256"] = _fingerprint(result)
         return result

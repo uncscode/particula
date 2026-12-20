@@ -342,11 +342,15 @@ def _gas_budget(processes, aerosol, time):
         if isinstance(process, GasChemistry) and process._budget is not None:
             owners.append(process)
     if not owners:
+        from particula._cpu_batch import require_no_gas_budget
+
+        require_no_gas_budget(aerosol)
         return None
     if len(owners) > 1:
         raise ValueError("only one gas budget may own an aerosol")
     owner = owners[0]
     owner._budget.check(aerosol, time)
+    owner.validate(aerosol)
     for process in processes:
         if isinstance(process, CPUTransfer):
             process = process.process
@@ -362,7 +366,7 @@ def _cycle_options(process, owner, start, stop):
 
     if isinstance(process, CPUTransfer):
         process = process.process
-    if process is owner:
+    if owner is not None and isinstance(process, BoxProcess):
         # start + (stop - start) can differ from stop by one ulp at a jump.
         return {"time": start, "_end_time": stop}
     if isinstance(process, BoxProcess):
@@ -472,7 +476,9 @@ class RunnableSequence:
         end = validate_time(time + float(time_step))
         owner = _gas_budget(processes, aerosol, time)
         if owner is not None:
-            owner._budget.check_time(end)
+            owner._budget.check_interval(
+                time, end, sub_step_time_step, sub_steps
+            )
         # If tqdm is available, wrap the process loop in a progress bar
         loop_iterator = range(sub_steps)
         if AVAILABLE_TQDM and tqdm is not None:
@@ -491,7 +497,7 @@ class RunnableSequence:
             for process in processes:
                 aerosol = process.execute(
                     aerosol,
-                    sub_step_time_step,
+                    stop - start if owner is not None else sub_step_time_step,
                     sub_steps=1,
                     **_cycle_options(process, owner, start, stop),
                     **({"context": context} if context is not None else {}),

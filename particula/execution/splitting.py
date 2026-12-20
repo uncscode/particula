@@ -121,6 +121,7 @@ class SplitSimulation:
         if not isinstance(group, (Flow, SplitGroup)):
             raise TypeError("group must be an explicit Flow or SplitGroup")
         _cpu_batch.validate(aerosol)
+        _cpu_batch.require_no_gas_budget(aerosol)
         self._state = _cpu_batch.detached(aerosol)
         self.group = group
         self.time_step = _cpu_batch.duration(time_step, 1)
