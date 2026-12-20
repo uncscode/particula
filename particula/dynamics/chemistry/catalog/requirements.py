@@ -1,9 +1,12 @@
 """Build a detached, read-only requirements report for a catalog selection."""
 
+import re
 from collections import Counter, defaultdict
 from dataclasses import asdict
+from math import isfinite
 
 from particula.dynamics.chemistry.catalog.evidence import (
+    E3SM_MECHANISM,
     FAMILY_INPUTS,
     ROUTES,
     _screen,
@@ -99,6 +102,10 @@ def _blockers(row):
         blockers["reservoir"] = "resolve prescribed inventory and exchange"
     if row["dependencies"]["photolysis"] == "source diagnostic":
         blockers["photolysis"] = "obtain branch J and implement forcing"
+    if row["dependencies"]["photolysis"] == "conflicting evidence":
+        blockers.setdefault(
+            "photolysis_conflict", "verify the source diagnostic"
+        )
     units = row["metadata"].get("source_rate_units")
     if units and not units["concentration_unit"]:
         blockers["rate_units"] = "verify source concentration and time units"
@@ -107,21 +114,89 @@ def _blockers(row):
     return blockers
 
 
-def _photolysis(issue, screen, native, label):
+def _host_routine(record, digest):
+    """Cite conditional chemUCI dependencies separately from the source deck."""
+    if record["source"] != "e3sm" or digest != E3SM_MECHANISM["sha256"]:
+        return None
+    label = record["label"]
+    if label in {"uci1", "uci2", "uci3"}:
+        lines = "139-164"
+        condition = f"jo1dU and {label} indices positive"
+        caution = (
+            "N2 and O2 quenching coefficients are interchanged relative "
+            "to the mechanism comments. Check the uci1 temperature sign."
+        )
+    elif label in {"uci4", "uci5"}:
+        lines = "139-141, 166-173"
+        condition = "uci4 and H2O indices positive for both adjustments"
+        caution = "verify the water enhancement and invariant mapping"
+    elif label == "uci6":
+        lines = "139-141, 175-181"
+        condition = "uci6 index positive"
+        caution = (
+            "The routine uses m once in the low-pressure term. "
+            "The mechanism comment appears to include M twice."
+        )
+    elif label in {"uci7", "uci8", "uci9"}:
+        lines = "183-200"
+        condition = f"{label} and corresponding forward indices positive"
+        caution = "verify forward and divisor units and collider handling"
+    else:
+        return None
+    return dict(
+        url=(
+            "https://raw.githubusercontent.com/E3SM-Project/E3SM/v3.0.0/"
+            "components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90"
+        ),
+        sha256="a0e6c14909126b80969e8fa25392f1f48a8c7d00868fb82fdae0ac1ca047c24b",
+        lines=f"49-61, 93-96, {lines}",
+        condition=condition,
+        caution=caution,
+        forward_rate={"uci7": "HO2NO2f", "uci8": "N2O5f", "uci9": "PANf"}.get(
+            label
+        ),
+    )
+
+
+def _photolysis(record, issue, routine, native):
+    meta = record["metadata"]
+    expressions = [
+        record["expression"],
+        *meta.get("rate_definitions", {}).values(),
+    ]
+    if routine and record["label"] in {"uci1", "uci2", "uci3"}:
+        return "host adjustment"
+    if (
+        meta.get("deck_photolysis")
+        or any(n.lower() == "hv" for n in record["reactants"])
+        or any(re.search(r"\bJ\s*\(", expr, re.I) for expr in expressions)
+        or "/<" in record["expression"]
+    ):
+        return "source diagnostic"
+    if "photolysis" in issue:
+        # KPP's historical substring match also finds HVMK and NOTJ(...).
+        if record["source"] in {"mcm", "wrf-chem", "cmaq"}:
+            return "conflicting evidence"
+        return "source diagnostic"
     if native:
         return "absent from native law"
-    review = screen["rate_review"]
-    if "photolysis_conflict" in review:
-        return "conflicting evidence"
-    if "host_adjustment" in review and label in {"uci1", "uci2", "uci3"}:
-        return "host adjustment"
-    if "photolysis" in issue:
-        return "source diagnostic"
     return "unknown"
 
 
-def _channel(record, manifest, close_oxygen):
+def _conversion(record, close_oxygen):
     native, issue = channel_diagnostic(record, close_oxygen=close_oxygen)
+    if native and "mechanism" not in record:
+        # Converting a finite source tuple to SI can overflow. Apply the
+        # same singleton validation as export before exposing any numbers.
+        try:
+            native_mechanism([record], close_oxygen=close_oxygen)
+        except ValueError as exc:
+            return None, str(exc)
+    return native, issue
+
+
+def _channel(record, manifest, close_oxygen):
+    native, issue = _conversion(record, close_oxygen)
     oxygen = "unchanged"
     if "--close-oxygen" in issue:
         oxygen = "explicit choice required"
@@ -132,10 +207,9 @@ def _channel(record, manifest, close_oxygen):
     ):
         oxygen = "explicit evolving O2"
 
-    screen = _screen(
-        dict(record, native_issue=issue),
-        digest=manifest["files"][0]["sha256"],
-    )
+    digest = manifest["files"][0]["sha256"]
+    screen = _screen(dict(record, native_issue=issue), digest=digest)
+    routine = _host_routine(record, digest)
     key = (
         "unmapped molecular identity"
         if issue.startswith("unmapped molecular identity ")
@@ -155,6 +229,7 @@ def _channel(record, manifest, close_oxygen):
         products=record["products"],
         metadata=record["metadata"],
         raw_kinetics=record["kinetics"],
+        host_routine=routine,
         dependencies={
             "gas_inventory": "native"
             if native
@@ -163,7 +238,7 @@ def _channel(record, manifest, close_oxygen):
             else "host bins"
             if "bin_yield" in screen["signals"]
             else "provisional",
-            "photolysis": _photolysis(issue, screen, native, record["label"]),
+            "photolysis": _photolysis(record, issue, routine, native),
         },
         aliases={
             name: ALIASES[name]
@@ -179,7 +254,15 @@ def _channel(record, manifest, close_oxygen):
         family=family,
         **screen,
     )
+    if "rate_type" in record["metadata"]:
+        row["dependencies"]["deck_photolysis"] = record["metadata"].get(
+            "deck_photolysis", "unknown, header designation not retained"
+        )
     row["blockers"] = _blockers(row)
+    delta = row["source_atom_delta"]
+    if delta and not all(map(isfinite, delta.values())):
+        row["source_atom_delta"] = None
+        row["blockers"]["atom_residual"] = "listed atom difference overflowed"
     return row
 
 
@@ -193,7 +276,25 @@ def _signature(row):
             name = name.removeprefix("gas:")
             terms[ALIASES.get(name, name)] += count
         sides.append(tuple(sorted(terms.items())))
-    bins = tuple(sorted(row["metadata"].get("product_bins", ())))
+    meta = row["metadata"]
+    if meta.get("kind") == "aging":
+        # Compare the same source-to-target bin transfer across variants,
+        # even when its yield changes. Other targets are separate branches.
+        return (
+            "aging",
+            sides[0],
+            tuple(sorted(row["products"])),
+            meta["oxidant"],
+            meta["host_rate"],
+        )
+    bins = tuple(sorted(meta.get("product_bins", ())))
+    if not bins and "yield_bins" in meta:
+        return (
+            "zero yields",
+            row["label"],
+            sides[0],
+            tuple(meta["yield_bins"]),
+        )
     # Track potential double counting even before the oxygen decision.
     # This key never changes the source, inputs or native conversion.
     if _is_titration(row["reactants"], row["products"]):
@@ -236,10 +337,15 @@ def _conflicts(channels, inputs):
     for ids in pathways.values():
         if len(ids) > 1:
             owners = {channels[rid]["snapshot"] for rid in ids}
-            yield dict(
+            conflict = dict(
                 kind="overlap" if len(owners) > 1 else "parallel",
                 channels=ids,
             )
+            if channels[ids[0]]["metadata"].get("kind") == "aging":
+                conflict["yields"] = {
+                    rid: channels[rid]["products"] for rid in ids
+                }
+            yield conflict
     for kind, groups in sorted(variants.items()):
         for name, choices in sorted(groups.items()):
             if len(choices) > 1:

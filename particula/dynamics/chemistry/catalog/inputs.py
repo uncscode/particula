@@ -43,7 +43,9 @@ def _inventory(row, consumed):
             for side in ("reactants", "products")
         )
     for name in sorted(set(lhs) | set(rhs)):
-        if name == "hv" or (not native and name in fixed):
+        if name.lower() == "hv" or (
+            not native and name in fixed and name not in row["unknown"]
+        ):
             continue
         if not native and (name in row["unknown"] or name == "M"):
             yield Input(
@@ -190,20 +192,29 @@ def _reservoirs(row, tokens):
     orders = meta.get("orders", {})
     extra = orders.keys() - row["reactants"].keys()
     fixed = set(row["fixed"])
-    candidates = set(row["provisional_fixed"])
+    # Brace annotations remain leads in provisional_fixed. Only active
+    # concentration references, orders or terms can require a modifier.
+    references = {
+        name
+        for name in meta.get("fixed_species", ())
+        if name != "H2O" and f"C_{name}" in tokens
+    }
+    units = meta.get("source_rate_units", {}).get("concentration_unit")
     if row["oxygen"] == "explicit evolving O2":
         fixed.discard("O2")
-        candidates.discard("O2")
-    for name in sorted((fixed | candidates | extra) - {"M"}):
+        references.discard("O2")
+    for name in sorted((fixed | references | extra) - {"M"}):
         yield Input(
             "reservoir concentration" if name in fixed else "kinetic modifier",
-            None,
-            "verify host concentration basis and ownership",
+            units if name in extra else None,
+            "source order only, verify host units"
+            if name in extra
+            else "verify host concentration basis and ownership",
             "host",
             "prescribed",
             species=name,
-            status="required" if name in fixed | extra else "conditional",
-            evidence=SOURCE if name in fixed else PROVISIONAL,
+            status="required",
+            evidence=SOURCE if name in fixed | extra else PROVISIONAL,
         )
         if name in fixed and row["reactants"].get(name, 0) != row[
             "products"
@@ -218,19 +229,21 @@ def _reservoirs(row, tokens):
                 range="finite signed",
             )
     if (
-        "M" in fixed | candidates | extra | tokens
+        "M" in extra | tokens
         or "C_M" in tokens
-        or "M" in row["unknown"]
+        or "paired_fixed_M" in row["signals"]
+        or ("M" in row["reactants"] and "M" in fixed and not row["annotations"])
     ):
         yield Input(
             "collider concentration",
-            None,
-            "host number density and efficiencies",
+            units if "M" in extra else None,
+            "source order only, verify host units"
+            if "M" in extra
+            else "host number density and efficiencies",
             "host",
             "prescribed",
             species="M",
-            evidence=PROVISIONAL,
-            status="required" if "M" in fixed | extra else "conditional",
+            evidence=SOURCE if "M" in extra else PROVISIONAL,
         )
     if "RO2" in row["signals"]:
         yield Input(
@@ -251,6 +264,8 @@ def _environment(row, tokens):
     )
     soap = "yield_basis" in meta
     verified = soap and bool(meta.get("unit_evidence"))
+    routine = row["host_routine"]
+    adjusted = routine and not routine["forward_rate"]
     yield Input(
         "temperature",
         "K",
@@ -259,9 +274,13 @@ def _environment(row, tokens):
         "prescribed",
         range=POSITIVE,
         status="required"
-        if native or verified or tokens & {"T", "TEMP"}
+        if native or verified or adjusted or tokens & {"T", "TEMP"}
         else "conditional",
-        evidence=NATIVE if native else SOURCE,
+        evidence="host_routine when active"
+        if adjusted
+        else NATIVE
+        if native
+        else SOURCE,
     )
     yield Input(
         "elapsed time",
@@ -317,9 +336,8 @@ def _environment(row, tokens):
 
 
 def _forcing(row, tokens):
-    adjustment = (
-        row["label"] if "host_adjustment" in row["rate_review"] else None
-    )
+    routine = row["host_routine"]
+    adjustment = row["label"] if routine else None
     if row["dependencies"]["photolysis"] in {
         "source diagnostic",
         "host adjustment",
@@ -331,20 +349,42 @@ def _forcing(row, tokens):
             "measurement",
             "prescribed",
             dimensions="box, branch",
-            evidence=PROVISIONAL,
+            evidence="host_routine jo1dU when active"
+            if routine
+            else PROVISIONAL,
         )
     if adjustment in {"uci1", "uci2", "uci3", "uci4", "uci5"}:
         quenching = row["dependencies"]["photolysis"] == "host adjustment"
         for name in ("N2", "O2", "H2O") if quenching else ("H2O",):
             yield Input(
                 "host adjustment concentration",
-                None,
-                "verify host rate correction",
+                "#/cm^3",
+                "host invariant number density",
                 "host",
                 "prescribed",
                 species=name,
-                evidence=PROVISIONAL,
+                evidence="host_routine when active",
             )
+    elif adjustment == "uci6":
+        yield Input(
+            "collider concentration",
+            "#/cm^3",
+            "air number density m",
+            "host",
+            "prescribed",
+            species="M",
+            evidence="host_routine when active",
+        )
+    elif routine and routine["forward_rate"]:
+        yield Input(
+            "forward rate",
+            None,
+            f"host rxt field {routine['forward_rate']}",
+            "host",
+            "external",
+            range=None,
+            evidence="host_routine when active",
+        )
     if tokens & {"H2O", "C_H2O"} and "H2O" not in row["fixed"]:
         yield Input(
             "water concentration",

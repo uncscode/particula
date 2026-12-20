@@ -171,7 +171,7 @@ def test_conflicting_compositions_and_parallel_paths(tmp_path):
     } == {"X", "Y"}
 
 
-def test_local_units_are_not_invented(tmp_path):
+def test_local_units_are_not_invented(tmp_path, monkeypatch):
     """A parsed coefficient with an unrecognized unit header stays unresolved."""
     catalog = ChemistryCatalog(tmp_path / "db")
     source, companion = tmp_path / "deck", tmp_path / "listing"
@@ -192,3 +192,196 @@ def test_local_units_are_not_invented(tmp_path):
         ]
         is None
     )
+    monkeypatch.setattr(
+        store.cmc,
+        "read_cmc",
+        lambda *_: {"1": ({"O1D": 1}, {"O": 1}, {"O1D": 1, "M": 1})},
+    )
+    sid = catalog.import_file("camx", source, release="1", mechanism="orders")
+    (collider,) = [
+        i
+        for i in catalog.requirements(sid)["inputs"]
+        if i["quantity"] == "collider concentration"
+    ]
+    assert collider["units"] is None
+
+
+def test_deck_header_survives_missing_listing(tmp_path):
+    """Neither an absent listing nor a zero decides the J requirement."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    file = tmp_path / "camx"
+    file.write_text(
+        "Description | molecular units\nNum Reactions | 3\n"
+        "Number of Prim Photo Reactions | 1 1\n"
+        "Number of Sec Photo Reactions | 1\nID, Prim ID, Scale | 2 1 0.1\n"
+        "Reaction Records\nRxn Typ Order\n1 1 1 0.0\n2 1 1 0.1\n3 1 1 0.0\n"
+    )
+    companion = tmp_path / "mech"
+    companion.write_text(
+        "1 NO2 = 1 NO 1 O\n2 NO2 = 1 NO 1 O\n3 NO2 = 1 NO 1 O\n"
+    )
+    for companions in ([], [companion]):
+        sid = catalog.import_file(
+            "camx", file, release="1", mechanism="case", companions=companions
+        )
+        lock = tmp_path / "lock"
+        catalog.export([sid], lock, target="lock")
+        report = catalog.requirements(sid)
+        assert report == ChemistryCatalog(read_only=True).requirements(
+            lock_path=lock
+        )
+        for n, kind in enumerate(("primary", "secondary"), 1):
+            rid = f"{sid}/{n}"
+            row = report["channels"][rid]
+            assert row["metadata"]["deck_photolysis"] == kind
+            assert "photolysis" in row["blockers"]
+            assert ("missing_side" in row["blockers"]) == (not companions)
+            assert row["export_issue"] == catalog.show(rid)["export_issue"]
+            assert ("listing" in row["export_issue"]) == (not companions)
+        (photo,) = [
+            i
+            for i in report["inputs"]
+            if i["quantity"] == "photolysis frequency"
+        ]
+        assert photo["channels"] == [sid + "/1", sid + "/2"]
+        assert "photolysis" not in report["channels"][sid + "/3"]["blockers"]
+
+
+def test_old_deck_lock_has_no_header_evidence(tmp_path, monkeypatch):
+    """A reimport carrying header facts cannot replace a v5 snapshot."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    file = tmp_path / "deck"
+    file.write_text(
+        "Description | molecular units\nNum Reactions | 1\n"
+        "Number of Prim Photo Reactions | 1 1\n"
+        "Reaction Records\nRxn Typ Order\n1 1 1 0.0\n"
+    )
+    with monkeypatch.context() as patch:
+        original = store.camx.rate_deck
+
+        def legacy(*args, **kwargs):
+            return original(*args, retain_photo=False)
+
+        patch.setattr(store.camx, "rate_deck", legacy)
+        patch.setattr(store, "LOCAL_DECK_VERSION", 5)
+        old = catalog.import_file("camx", file, release="1", mechanism="case")
+    lock = tmp_path / "old.lock"
+    catalog.export([old], lock, target="lock")
+    before = lock.read_bytes()
+    fresh = catalog.import_file("camx", file, release="1", mechanism="case")
+    assert old != fresh
+    assert catalog.search()[0]["id"] == fresh + "/1"
+    report = catalog.requirements(lock_path=lock)
+    assert report == catalog.requirements(old)
+    assert report["channels"][old + "/1"]["dependencies"][
+        "deck_photolysis"
+    ].startswith("unknown")
+    assert "photolysis" not in report["channels"][old + "/1"]["blockers"]
+    assert (
+        "photolysis"
+        in catalog.requirements(fresh)["channels"][fresh + "/1"]["blockers"]
+    )
+    assert lock.read_bytes() == before
+
+
+def test_active_j_call(tmp_path, monkeypatch):
+    """Inspect independent J operators without adopting substring matches."""
+    from particula.dynamics.chemistry.catalog import readers
+
+    monkeypatch.setattr(
+        readers, "_mcm_rates", lambda _: {"KPHOTO": "0.3*j (1)"}
+    )
+    catalog = ChemistryCatalog(tmp_path / "db")
+    file = tmp_path / "source"
+    rates = [
+        "J(1)",
+        "J (1)",
+        "j  (1)",
+        "0.3*J (1)",
+        "KPHOTO",
+        "NOTJ(1)",
+        "1e-4",
+    ]
+    file.write_text(
+        "#EQUATIONS\n"
+        + "".join(f"<{i}> NO2 = NO : {rate};\n" for i, rate in enumerate(rates))
+        + "<balanced> NO2 = NO + O : J (1);\n"
+        + "<photon> NO2 + hv = NO + O : NOTJ(1);\n"
+    )
+    sid = catalog.import_file("mcm", file, release="1", mechanism="case")
+    lock = tmp_path / "mcm.lock"
+    catalog.export([sid], lock, target="lock")
+    report = catalog.requirements(sid)
+    assert report == catalog.requirements(lock_path=lock)
+    (photo,) = [
+        i for i in report["inputs"] if i["quantity"] == "photolysis frequency"
+    ]
+    assert photo["units"] == "1/s"
+    assert photo["channels"] == [f"{sid}/{i}" for i in range(5)] + [
+        sid + "/balanced",
+        sid + "/photon",
+    ]
+    for i in range(len(rates)):
+        rid = f"{sid}/{i}"
+        row = report["channels"][rid]
+        assert row["export_issue"] == catalog.show(rid)["export_issue"]
+        assert "atom_residual" in row["blockers"]
+        assert ("photolysis" in row["blockers"]) == (i < 5)
+    assert "expression" in report["channels"][sid + "/1"]["export_issue"]
+    assert "photolysis_conflict" in report["channels"][sid + "/5"]["blockers"]
+
+
+def test_finite_raw_overflow_and_canonical_replay(
+    tmp_path, monkeypatch, capsys
+):
+    """Reject nonfinite converted A per channel and canonicalize nested keys."""
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
+    catalog = ChemistryCatalog()
+    source = tmp_path / "case"
+    source.write_text(
+        "Reactions\n[big] O + O -> O2 ; 1e292\n"
+        "[ok] O + O -> O2 ; 1e-12\n[bad] O3 -> O\n"
+        "[huge] 1e308*O3 -> O\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="case")
+    report = catalog.requirements(sid)
+    rows = report["channels"]
+    assert rows[sid + "/big"]["native_reaction"] is None
+    assert "finite" in rows[sid + "/big"]["blockers"]["native_conversion"]
+    assert rows[sid + "/ok"]["native_reaction"]
+    assert "atom_residual" in rows[sid + "/bad"]["blockers"]
+    assert rows[sid + "/huge"]["source_atom_delta"] is None
+    assert "overflowed" in rows[sid + "/huge"]["blockers"]["atom_residual"]
+    assert "finite" in catalog.requirements(sid + "/big")["network_issue"]
+    lock = tmp_path / "lock"
+    catalog.export([sid], lock, target="lock")
+    expected = json.dumps(report, allow_nan=False)
+    main(["chem", "requirements", sid, "--json"])
+    assert capsys.readouterr().out == expected + "\n"
+    for reverse in (False, True):
+        data = json.loads(
+            lock.read_text(),
+            object_pairs_hook=lambda pairs, reverse=reverse: dict(
+                sorted(pairs, reverse=reverse)
+            ),
+        )
+        lock.write_text(json.dumps(data))
+        assert (
+            json.dumps(catalog.requirements(lock_path=lock), allow_nan=False)
+            == expected
+        )
+        main(["chem", "requirements", "--lock", str(lock), "--json"])
+        assert capsys.readouterr().out == expected + "\n"
+
+
+def test_local_uci_label_is_not_host_evidence(tmp_path):
+    """A matching label alone cannot activate the pinned E3SM mapping."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "local"
+    source.write_text(
+        "Reactions\n[uci6] HNO3 + OH -> NO3 + H2O ; 2.400E-14, 460\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("e3sm", source, release="1", mechanism="case")
+    report = catalog.requirements(sid)
+    assert report["channels"][sid + "/uci6"]["host_routine"] is None
+    assert not any(i["species"] == "M" for i in report["inputs"])

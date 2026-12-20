@@ -20,9 +20,13 @@ from particula.dynamics.chemistry.catalog.readers import (
     mozart,
     ro2_members,
 )
+from particula.dynamics.chemistry.catalog.sources import recipes
 from particula.dynamics.chemistry.mechanism import _unique
 
 IMPORT_VERSION = 5
+# Version 5 owns the released bytes. Custom gas decks can retain additional
+# header evidence under fresh IDs without reinterpreting cached selections.
+LOCAL_DECK_VERSION = 6
 LOCK_FORMAT = "particula.chemical-selection/1"
 NATIVE_LOCK_FORMAT = "particula.chemical-selection/2"
 
@@ -41,14 +45,18 @@ def _fingerprint(data):
     return _digest(_json(data).encode())
 
 
-def _read_entries(source, text, digest, companions):
+def _soap_source(source, text):
+    return source == "pmcamx" and re.search(
+        r"^\s*subroutine\s+soachem\(", text, re.I | re.M
+    )
+
+
+def _read_entries(source, text, digest, companions, *, local_deck):
     if source in {"waccm", "e3sm"}:
         return mozart(text)
     if source in {"mcm", "wrf-chem", "cmaq"}:
         return labeled(text, source, companions)
-    if source == "pmcamx" and re.search(
-        r"^\s*subroutine\s+soachem\(", text, re.I | re.M
-    ):
+    if _soap_source(source, text):
         return camx.soap(text, digest)
     texts = [data.decode("utf-8-sig") for data in companions]
     maps = [m for content in texts if (m := camx.equations(content))]
@@ -60,7 +68,14 @@ def _read_entries(source, text, digest, companions):
     tables = cmc.read_cmc(texts, expected)
     if len(maps) > 1 or (maps and tables):
         raise ValueError("provide one matching CAMx mechanism listing")
-    return camx.rate_deck(text, source, digest, maps[0] if maps else {}, tables)
+    return camx.rate_deck(
+        text,
+        source,
+        digest,
+        maps[0] if maps else {},
+        tables,
+        retain_photo=local_deck,
+    )
 
 
 def _revision(entry, record, files, manifest):
@@ -217,13 +232,21 @@ class ChemistryCatalog:
                 "numbers, dots, underscores or hyphens"
             )
         paths, payloads, files = _inputs(path, companions, origins)
+        text = payloads[0].decode("utf-8-sig")
+        local_deck = (
+            source in camx.TITRATION_DECKS
+            and not _soap_source(source, text)
+            and files != recipes()[source]["files"]
+        )
         manifest = dict(
             source=source,
             release=release,
             mechanism=mechanism,
             aerosol=aerosol,
             files=files,
-            importer_version=IMPORT_VERSION,
+            importer_version=LOCAL_DECK_VERSION
+            if local_deck
+            else IMPORT_VERSION,
         )
         snap = f"{source}:{mechanism}@{_fingerprint(manifest)}"
         with self._db() as db:
@@ -232,7 +255,6 @@ class ChemistryCatalog:
                 "SELECT 1 FROM snapshots WHERE id=?", (snap,)
             ).fetchone():
                 return snap
-            text = payloads[0].decode("utf-8-sig")
             if source == "mcm":
                 manifest["RO2"] = ro2_members(text)
             for f, data in zip(files, payloads, strict=True):
@@ -242,7 +264,11 @@ class ChemistryCatalog:
                 )
             count = 0
             for entry in _read_entries(
-                source, text, files[0]["sha256"], payloads[1:]
+                source,
+                text,
+                files[0]["sha256"],
+                payloads[1:],
+                local_deck=local_deck,
             ):
                 record = entry.record()
                 rid = f"{snap}/{entry.label}"
@@ -459,7 +485,9 @@ class ChemistryCatalog:
         if lock_path is not None and not lock_path:
             raise ValueError("expected a lock path")
         try:
-            return report(self._selection(ids, lock_path, close_oxygen))
+            lock = self._selection(ids, lock_path, close_oxygen)
+            # Use the same nested key order as the selection fingerprint.
+            return report(json.loads(_json(lock)))
         except (
             KeyError,
             TypeError,
