@@ -151,8 +151,9 @@ def test_synthetic():
         timing._verify(samples, result, 200, 10, [1, 1])
 
 
-def test_ordered_report(tmp_path):
-    """Reject missing headers, swapped events and delayed or double charges."""
+@pytest.fixture
+def ledger():
+    """Construct an ordered ledger without dispatching any work."""
     wet, score = _matrix()
     records = [
         dict(
@@ -176,7 +177,17 @@ def test_ordered_report(tmp_path):
             draws=draws,
             chunks=(6 + ceil(n / 4096)) * ceil(draws / 128),
             indices=(n + 768) * draws,
+            paths=4096,
+            rows=128,
+            workspace_bytes=timing.gpu.workspace_bytes(
+                [n] + [128] * 6, 128, 4096, 1201
+            ),
             inference=False,
+            rank_bound=None,
+            rank_bracket=None,
+            rank_sensitive=None,
+            small=[False] * 7,
+            collapsed=np.zeros((7, 4, 32), dtype=bool).tolist(),
         )
         records.extend(
             [
@@ -193,13 +204,25 @@ def test_ordered_report(tmp_path):
             ]
         )
     records.append(dict(completed=98))
+    return records
+
+
+@pytest.fixture
+def read(tmp_path):
+    """Exercise JSON types through the offline entry point."""
     path = tmp_path / "ledger"
 
-    def read(items):
+    def replay(items, elapsed=100, admission=1):
         path.write_text("\n".join(map(json.dumps, items)))
-        return timing.report(path, 100, 1)
+        return timing.report(path, elapsed, admission)
 
-    assert read(records) == plan.budget(wet, score, 100, 1)
+    return replay
+
+
+def test_ordered_report(ledger, read):
+    """Reject missing headers, swapped events and delayed or double charges."""
+    records = ledger
+    assert read(records) == plan.budget(*_matrix(), 100, 1)
     for altered in (
         records[1:],
         records[:1] + records[2:3] + records[1:2] + records[3:],
@@ -208,6 +231,7 @@ def test_ordered_report(tmp_path):
     ):
         with pytest.raises(ValueError):
             read(altered)
+    counters = records[-3]["result"]
     counters["indices"] -= 1
     with pytest.raises(ValueError):
         read(records)
@@ -215,3 +239,56 @@ def test_ordered_report(tmp_path):
     records[-2]["score"]["finish"] += 0.1
     with pytest.raises(ValueError):
         read(records)
+
+
+def test_timer_scopes(ledger, read):
+    """Only call totals must fit. The final guard precedes completion."""
+    wet, score = _matrix()
+    total = sum(r["total"] for r in wet + score)
+    ledger[-1]["completed"] = total
+    assert read(ledger) == plan.budget(wet, score, 100, 1)
+    ledger[-1]["completed"] = 220.01
+    read(ledger, elapsed=222)
+    for invalid in (1, total - 0.01, 99.1, np.inf, np.nan, True):
+        ledger[-1]["completed"] = invalid
+        with pytest.raises(ValueError):
+            read(ledger)
+
+
+@pytest.mark.parametrize("field", ["admission", "wet", "score", "tile"])
+def test_boolean_seconds(ledger, read, field):
+    """True must not silently add one second to a duration."""
+    if field == "wet":
+        ledger[2]["wet"]["total"] = True
+    if field == "score":
+        ledger[-2]["score"]["total"] = True
+    if field == "tile":
+        row = ledger[-2]["score"]
+        row["total"] += 0.99
+        row["workload"] += 0.99
+        row["tiles"][0] = True
+    with pytest.raises(ValueError):
+        read(ledger, admission=True if field == "admission" else 1)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("paths", 1),
+        ("rows", 1),
+        ("workspace_bytes", 0),
+        ("rank_bound", 0.1),
+        ("rank_bracket", []),
+        ("rank_sensitive", False),
+        ("inference", True),
+        ("small", [True] + [False] * 6),
+        ("small", [0] * 7),
+        ("collapsed", []),
+        ("collapsed", np.ones((7, 4, 32), dtype=bool).tolist()),
+    ],
+)
+def test_returned_metadata(ledger, read, key, value):
+    """Reject altered layout, rank claims and unsupported diagnoses."""
+    ledger[-3]["result"][key] = value
+    with pytest.raises(ValueError):
+        read(ledger)

@@ -281,9 +281,42 @@ def run(stream, start):
     _log(stream, memory=_guard(start), completed=perf_counter() - start)
 
 
+def _seconds(value):
+    """Exclude JSON booleans even where True would equal one second."""
+    return type(value) in (int, float) and 0 < value < float("inf")
+
+
+def _check_metadata(result, n):
+    """Verify the recorded short-run layout and diagnostic flags."""
+    workspace = gpu.workspace_bytes(
+        [n] + [128] * 6, plan.ROWS, plan.PATHS, 1201
+    )
+    if (
+        result.get("rows") != plan.ROWS
+        or result.get("paths") != plan.PATHS
+        or result.get("workspace_bytes") != workspace
+        or result.get("inference") is not False
+        or any(
+            result.get(k, False) is not None
+            for k in ("rank_bound", "rank_bracket", "rank_sensitive")
+        )
+    ):
+        raise ValueError("Inconsistent scoring metadata")
+    for name, shape in (("small", (7,)), ("collapsed", (7, 4, 32))):
+        flags = np.asarray(result.get(name))
+        if flags.shape != shape or flags.dtype != bool or flags.any():
+            raise ValueError(f"Invalid scoring flags: {name}")
+
+
 def _check_time(row, result, key):
     """Cross-check independent counters and synchronized subdivisions."""
     n, draws, _, _, first = key
+    _check_metadata(result, n)
+    if not all(
+        _seconds(t)
+        for t in (row["setup"], row["finish"], row["workload"], *row["tiles"])
+    ):
+        raise ValueError("Invalid scoring time")
     chunks = (ceil(n / plan.PATHS) + 6) * ceil(draws / plan.ROWS)
     accounted = row["setup"] + sum(row["tiles"]) + row["finish"]
     if (
@@ -292,7 +325,7 @@ def _check_time(row, result, key):
         or result.get("prefix") != plan.RESAMPLE
         or result.get("draws") != draws
         or result.get("first") != first
-        or result.get("inference") is not False
+        or not _seconds(row["total"])
         or not 0 < row["workload"] <= row["total"]
         or not 0 < row["setup"] < row["workload"]
         or not 0 < row["finish"] < row["workload"]
@@ -307,8 +340,10 @@ def report(path, elapsed, admission):
         records = [json.loads(line) for line in stream]
     if (
         len(records) < 2
-        or "completed" not in records[-1]
+        or not _seconds(records[-1].get("completed"))
         or any("failure" in r for r in records)
+        or not _seconds(elapsed)
+        or not _seconds(admission)
         or not 0 < elapsed - admission < elapsed < 300
         or not 0 < records[-1]["completed"] <= elapsed - admission
     ):
@@ -335,6 +370,7 @@ def report(path, elapsed, admission):
             attempt, result = next(lines, {}), next(lines, {})
             if (
                 "wet" not in result
+                or not _seconds(result["wet"].get("total"))
                 or attempt.get("wet_attempt") != result["wet"]["key"]
             ):
                 raise ValueError("Unmatched wet attempt")
@@ -350,12 +386,17 @@ def report(path, elapsed, admission):
             or returned.get("returned") != list(key)
             or "score" not in result
             or returned.get("tile_s") != result["score"]["tiles"]
+            or not all(map(_seconds, returned["tile_s"]))
         ):
             raise ValueError("Unmatched scoring attempt")
         _check_time(result["score"], returned.get("result", {}), key)
         score.append(result["score"])
     if next(lines, None) is not None:
         raise ValueError("Extra timing records")
+    # The process timer encloses all calls. Their inner stages overlap
+    # those totals, and admission precedes the process timer.
+    if sum(r["total"] for r in wet + score) > records[-1]["completed"]:
+        raise ValueError("Timed calls exceed completed duration")
     return plan.budget(wet, score, elapsed, admission)
 
 
