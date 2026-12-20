@@ -120,7 +120,7 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]
 
 Write UTF-8 output and return per-work conversion losses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L224-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L228-L260)
 
 ## particula.citations._export.render
 
@@ -132,4 +132,4 @@ def render(data: Record, *, markdown: bool = False) -> str
 
 Group selected references and disclose coverage for each execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L187-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_export.py#L187-L225)

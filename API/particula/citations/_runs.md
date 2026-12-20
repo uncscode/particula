@@ -14,7 +14,7 @@ Internal offline citation snapshots and selected-run reports.
 _Identifier = tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L464-L464)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L496-L496)
 
 ## particula.citations._runs._UseKey
 
@@ -24,7 +24,7 @@ _Identifier = tuple[str, str]
 _UseKey = tuple[str, str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L451-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L483-L483)
 
 ## particula.citations._runs.Report
 
@@ -36,7 +36,7 @@ class Report
 
 A portable selection containing every referenced snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L269-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L282-L312)
 
 ### particula.citations._runs.Report.binding
 
@@ -46,7 +46,7 @@ A portable selection containing every referenced snapshot.
 binding: str = dataclasses.field(default='unverified', compare=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L275-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L288-L288)
 
 ### particula.citations._runs.Report.payload
 
@@ -56,7 +56,7 @@ binding: str = dataclasses.field(default='unverified', compare=False)
 payload: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L273-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L286-L286)
 
 ### particula.citations._runs.Report.__init__
 
@@ -76,7 +76,7 @@ def __init__(payload: str, binding: str = 'unverified') -> None
 def __str__() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L280-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L293-L294)
 
 ### particula.citations._runs.Report.data
 
@@ -86,7 +86,7 @@ def __str__() -> str
 def data() -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L277-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L290-L291)
 
 ### particula.citations._runs.Report.explain
 
@@ -98,7 +98,7 @@ def explain(key: str) -> str
 
 Explain one selected work by its stable report key.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L283-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L296-L298)
 
 ### particula.citations._runs.Report.export
 
@@ -110,7 +110,19 @@ def export(path: str | Path, *, format: str) -> tuple[str, ...]
 
 Write the selected format and return any conversion losses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L287-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L300-L302)
+
+### particula.citations._runs.Report.save
+
+*method*
+
+```python
+def save(path: str | Path) -> None
+```
+
+Save this report atomically, retaining its labels and evidence.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L304-L306)
 
 ### particula.citations._runs.Report.snapshots
 
@@ -122,7 +134,7 @@ def snapshots() -> tuple[Snapshot, ...]
 
 Recover the selected snapshots for offline combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L291-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L308-L312)
 
 ## particula.citations._runs.Snapshot
 
@@ -134,7 +146,7 @@ class Snapshot
 
 Canonical immutable payload. The display label is stored separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L102-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L101-L112)
 
 ### particula.citations._runs.Snapshot.payload
 
@@ -144,7 +156,7 @@ Canonical immutable payload. The display label is stored separately.
 payload: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L105-L105)
 
 ### particula.citations._runs.Snapshot.id
 
@@ -154,7 +166,7 @@ payload: str
 id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L109-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L108-L109)
 
 ### particula.citations._runs.Snapshot.__init__
 
@@ -174,7 +186,7 @@ def __init__(payload: str) -> None
 def data() -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L112-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L111-L112)
 
 ## particula.citations._runs._aggregate
 
@@ -184,7 +196,7 @@ def data() -> Record
 def _aggregate(records: Iterable[Record]) -> tuple[Record, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L391-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L408-L430)
 
 ## particula.citations._runs._ancestors
 
@@ -194,7 +206,7 @@ def _aggregate(records: Iterable[Record]) -> tuple[Record, Record]
 def _ancestors(catalog: Catalog, leaf: str) -> set[str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L91-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L90-L98)
 
 ## particula.citations._runs._catalog_data
 
@@ -204,7 +216,7 @@ def _ancestors(catalog: Catalog, leaf: str) -> set[str]
 def _catalog_data(catalog: Catalog, scopes: set[str] | None = None) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L42-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L41-L61)
 
 ## particula.citations._runs._changes
 
@@ -214,7 +226,7 @@ def _catalog_data(catalog: Catalog, scopes: set[str] | None = None) -> Record
 def _changes(original: Record, revised: Record) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L547-L563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L579-L595)
 
 ## particula.citations._runs._comparison
 
@@ -226,7 +238,7 @@ def _comparison(work: Record, doi_aliases: dict[str, str]) -> Record
 
 Compare bibliographic payloads using reviewed identifier equivalences.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L361-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L378-L391)
 
 ## particula.citations._runs._digest
 
@@ -236,7 +248,7 @@ Compare bibliographic payloads using reviewed identifier equivalences.
 def _digest(value: object) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L26-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L25-L26)
 
 ## particula.citations._runs._doi_aliases
 
@@ -246,7 +258,7 @@ def _digest(value: object) -> str
 def _doi_aliases(records: list[Record]) -> dict[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L377-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L394-L405)
 
 ## particula.citations._runs._embedded
 
@@ -256,7 +268,7 @@ def _doi_aliases(records: list[Record]) -> dict[str, str]
 def _embedded(data: Record) -> Catalog
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L65-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L64-L87)
 
 ## particula.citations._runs._identities
 
@@ -268,7 +280,7 @@ def _identities(records: Iterable[Record]) -> dict[str, str]
 
 Collect reviewed key changes and persistent identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L298-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L315-L342)
 
 ## particula.citations._runs._json
 
@@ -278,7 +290,7 @@ Collect reviewed key changes and persistent identifiers.
 def _json(value: object) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L20-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L19-L22)
 
 ## particula.citations._runs._keyed_matches
 
@@ -288,7 +300,7 @@ def _json(value: object) -> str
 def _keyed_matches(data: Record) -> dict[_UseKey, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L454-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L486-L493)
 
 ## particula.citations._runs._matches
 
@@ -298,7 +310,7 @@ def _keyed_matches(data: Record) -> dict[_UseKey, Record]
 def _matches(data: Record) -> tuple[list[Record], list[Record]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L222-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L235-L265)
 
 ## particula.citations._runs._merged_keys
 
@@ -310,7 +322,7 @@ def _merged_keys(aliases: dict[str, set[str]], ids: dict[tuple[str, str], set[st
 
 Resolve directed aliases before joining shared identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L328-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L345-L375)
 
 ## particula.citations._runs._pending
 
@@ -320,7 +332,7 @@ Resolve directed aliases before joining shared identifiers.
 def _pending(catalog: Catalog, project: str, ancestry: dict[str, set[str]]) -> list[Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L197-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L210-L232)
 
 ## particula.citations._runs._read_report
 
@@ -330,7 +342,7 @@ def _pending(catalog: Catalog, project: str, ancestry: dict[str, set[str]]) -> l
 def _read_report(data: Record) -> Report
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L612-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L655-L672)
 
 ## particula.citations._runs._refresh_evidence
 
@@ -342,7 +354,7 @@ def _refresh_evidence(data: Record) -> dict[str, dict[_Identifier, bool]]
 
 Record whether each reviewed identifier is primary in this snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L467-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L499-L517)
 
 ## particula.citations._runs._rename_pairs
 
@@ -352,7 +364,7 @@ Record whether each reviewed identifier is primary in this snapshot.
 def _rename_pairs(before: dict[_UseKey, Record], after: dict[_UseKey, Record], original: Record, revised: Record) -> list[tuple[_UseKey, _UseKey]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L512-L544)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L544-L576)
 
 ## particula.citations._runs._sha256
 
@@ -362,7 +374,7 @@ def _rename_pairs(before: dict[_UseKey, Record], after: dict[_UseKey, Record], o
 def _sha256(value: object) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L30-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L29-L34)
 
 ## particula.citations._runs._sorted
 
@@ -372,7 +384,17 @@ def _sha256(value: object) -> bool
 def _sorted(records: Iterable[Record]) -> list[Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L38-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L37-L38)
+
+## particula.citations._runs._source_snapshots
+
+*function*
+
+```python
+def _source_snapshots(inherited_from: dict[str, str] | None) -> dict[str, str]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L115-L123)
 
 ## particula.citations._runs._supports_rename
 
@@ -384,7 +406,7 @@ def _supports_rename(identifier: _Identifier, old_primary: bool, old_work: Recor
 
 Assess a shared identifier in the direction of an explicit refresh.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L488-L509)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L520-L541)
 
 ## particula.citations._runs._validate
 
@@ -394,7 +416,7 @@ Assess a shared identifier in the direction of an explicit refresh.
 def _validate(snapshot: Snapshot) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L255-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L268-L279)
 
 ## particula.citations._runs.binding_status
 
@@ -406,19 +428,19 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str
 
 Read identity and optional digest from the same open analysis file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L633-L657)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L675-L701)
 
 ## particula.citations._runs.capture
 
 *function*
 
 ```python
-def capture(catalog: Catalog, *, execution: str, boundary: str, backend: str, observed: Iterable[str], coverage: str, gaps: Iterable[str], version: str | None = None, revision: str | None = None, recipe: str | None = None, artifact_digest: str | None = None, refresh_of: str | None = None) -> Snapshot
+def capture(catalog: Catalog, *, execution: str, boundary: str, backend: str, observed: Iterable[str], coverage: str, gaps: Iterable[str], version: str | None = None, revision: str | None = None, recipe: str | None = None, artifact_digest: str | None = None, refresh_of: str | None = None, inherited_from: dict[str, str] | None = None) -> Snapshot
 ```
 
 Freeze recorded leaves, ancestry and catalog evidence at one boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L116-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L126-L207)
 
 ## particula.citations._runs.combine
 
@@ -430,7 +452,7 @@ def combine(selected: Iterable[Snapshot], *, labels: dict[str, str] | None = Non
 
 Combine the explicitly supplied snapshots once per execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L416-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L433-L480)
 
 ## particula.citations._runs.load
 
@@ -442,7 +464,7 @@ def load(path: Path, *, artifact: Path | None = None) -> Report
 
 Verify every embedded reference and derived field without a catalog.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L599-L609)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L642-L652)
 
 ## particula.citations._runs.refresh
 
@@ -454,7 +476,7 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]
 
 Re-evaluate only historical observations and compare evidence per run.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L566-L580)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L598-L623)
 
 ## particula.citations._runs.save
 
@@ -466,4 +488,4 @@ def save(path: Path, report: Report) -> None
 
 Publish a complete report atomically, without replacing another file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L583-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L626-L639)
