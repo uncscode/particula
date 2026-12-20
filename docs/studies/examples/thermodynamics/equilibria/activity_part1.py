@@ -15,7 +15,8 @@
 # %% [markdown]
 # # Follow water–organic mixing from composition to water activity
 #
-# Can one water activity correspond to different liquid compositions? The Binary
+# How can the amount of water in a liquid change while the fraction of
+# organics assigned to that liquid stays fixed? The Binary
 # Activity Thermodynamics (BAT) model provides a reduced description of nonideal
 # water–organic mixing. We first inspect composition-dependent activities, then
 # ask for phase properties at prescribed water activities. This connects a
@@ -29,8 +30,7 @@
 # phase-separation kinetics.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
+# From the repository root, install with python -m pip install -e ".[plot]"
 import matplotlib.pyplot as plt  # For plotting graphs
 import numpy as np  # For numerical operations
 from particula import plotting
@@ -175,15 +175,12 @@ plt.show()
 # flat-interface equilibrium at a common temperature, $a_w=\mathrm{RH}/100$.
 # Curvature and finite equilibration rates would change that connection.
 #
-# The first two returned objects hold phase properties; row 2 contains each
-# phase's water mass fraction. The beta object may be `None` when only one branch
-# is used. Plot water fractions alongside $q^\alpha$ to distinguish phase
-# composition from phase weighting. The endpoint near unit activity is limited
-# by the internal composition interpolation, not a pure-water measurement.
-# In the low-O:C panel, the alpha water fraction sits near one while its
-# weight is near zero over most of the plotted range. The helper clamps
-# out-of-branch interpolation to endpoint compositions. Do not read that
-# unweighted branch or the sharp final jump as a resolved physical transition.
+# At O:C = 0.25 the helper returns one branch. The dashed line stays
+# at one because all organic material is assigned to alpha. The solid
+# line gives the water mass fraction within that liquid, `alpha[2]`.
+# At index 59, water activity is about 0.798 and water makes up only
+# 8% of the liquid mass. The steep rise farther right occurs without a
+# beta branch. Check `beta_raw is None` before interpreting the bend.
 
 # %%
 # select the water activity desired
@@ -236,10 +233,11 @@ plt.show()
 # %% [markdown]
 # ## Increase oxygenation while holding other descriptors fixed
 #
-# Repeat at O:C=0.6 with the same molar mass, density, and activity grid. In this
-# parameter comparison the higher-oxygenation case uses a single branch, with
-# $q^\alpha=1$ and no beta curve. Compare that with the lower-O:C panel rather
-# than interpreting the second panel as a later stage of chemical aging.
+# At O:C = 0.6 the water mass fraction at the same index rises to about
+# 36%. The molar mass, density and activity grid are unchanged. Both
+# cases have $q^\alpha=1$ throughout, so the difference comes from the
+# composition of a single liquid. To check how closely the interpolation
+# recovers the target, compare `alpha[0, 59]` with `water_activity_desired[59]`.
 #
 # Real oxidation can change molar mass, density, volatility, and functionality
 # together. This controlled descriptor change does not represent those coupled
@@ -297,13 +295,12 @@ plt.show()
 # %% [markdown]
 # ## Carry the phase information into a research question
 #
-# The model can associate prescribed water activity with different phase
-# compositions and a transition weight. Those are distinct outputs: the amount
-# of water within a phase is not the weight assigned to that phase. The comparison
-# also shows why molecular descriptors matter when selecting a phase treatment.
+# The more oxygenated case contains more water near 80% RH even though
+# both cases allocate all the organic material to one branch. Report the
+# water fraction and branch allocation separately when comparing mixtures.
 #
-# A next investigation could vary O:C and molar mass together, record the water
-# activity at which the beta branch disappears, and compare that map with measured
-# phase-separation humidity. Include density sensitivity and the model's
-# calibration domain. To predict condensed organic mass rather than phase
-# properties alone, continue with [liquid–vapor partitioning](equilibria_part1.py).
+# The helper selects branches once for each set of molecular descriptors.
+# To explore that choice, vary O:C and molar mass together and record which
+# pairs return a beta branch. For those pairs, compare the modeled separation
+# activity with measurements. Before using the phase properties to predict
+# condensed mass, see how to [check the returned water activity](equilibria_part1.py).

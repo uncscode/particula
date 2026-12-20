@@ -251,7 +251,10 @@ condensed_organic = inventory * result.partition_coefficients
 print(condensed_organic, result.water_content, result.error)
 ```
 
-The concrete `particula.equilibria.partitioning.liquid_vapor_partitioning` function also returns the underlying optimizer result for diagnostics. [Worked equilibrium examples](../../studies/examples/thermodynamics/equilibria/index.md)
+The three species supply 6 µg/m³ of organics. About 5.135 µg/m³
+condense, leaving 0.865 µg/m³ in the gas. The humidity reservoir supplies
+another 1.039 µg/m³ of water. That is why the total liquid concentration
+can reach 6.174 µg/m³ without exceeding the organic inventory.
 
 For a species-by-species mass balance and optimizer status, request the individual organic and aqueous arrays from the functional solver at the same conditions.
 
@@ -274,6 +277,28 @@ alpha, beta, system, optimizer = liquid_vapor_partitioning(
 )
 print(optimizer.success, alpha[0] + beta[0])
 ```
+
+Compare `alpha[0] + beta[0]` with `condensed_organic` species by species.
+The functional solver separates organic mass (index 0) from associated
+water (index 1). The strategy's `species_concentrations` combines both.
+Adding water to those entries again would count it twice.
+
+### Why a small residual can accompany excessive water
+
+For a branch containing organic mass $m_o$ and water mass fraction $w$,
+the definition $w=m_w/(m_o+m_w)$ gives
+
+$$m_w=m_o\frac{w}{1-w}, \qquad 0\leq w<1.$$
+
+At $w=0.9$, each unit of organic mass carries nine units of water.
+At $w=0.99$ it carries 99. Close to one, a small error in $w$ can
+dominate the water budget even for a branch with little organic mass.
+
+The [five-species sweep](../../studies/examples/thermodynamics/equilibria/equilibria_part1.py)
+shows this sensitivity at a target water activity of 0.8. Check the
+activity returned for the branch that contributes most of the water.
+An interpolated endpoint at unit activity fails that check, even if the
+optimizer terminates successfully and the organic inventory balances.
 
 ## Key Equations Summary
 

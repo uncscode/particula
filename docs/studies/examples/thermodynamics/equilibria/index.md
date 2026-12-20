@@ -2,12 +2,34 @@
 
 <a id="from-phase-properties-to-equilibrium-aerosol-mass"></a>
 
-A prescribed humidity does not uniquely specify aerosol composition without a
-thermodynamic model and an inventory of available material. These examples show
-the two parts of that calculation: how water and an organic component mix, and
-how a volatility distribution partitions between gas and condensed phases.
+## Choose what the surroundings control
 
-Begin with phase properties and activities, then use those properties to calculate how much organic material resides in the particle phase. An equilibrium endpoint alone gives no growth timescale. The [equilibrium derivation](../../../../theory/thermodynamics/equilibria-theory.md) gives the assumptions behind the mass balance.
+If you know the relative humidity, start with the
+[alcohol and salt sweep](aiomfac_humidity_sweep.py). The air supplies or
+removes water while the droplet retains its alcohol and salt. Each point
+is a separate equilibrium. Two adjacent humidities bracket the appearance
+of the second liquid, but they give no elapsed time.
+
+If you know the total water in a sealed chamber, use the
+[evaporating droplet](aiomfac_evaporating_droplet.py). In its first run,
+the same dry ingredients stay in the particle and evaporated water raises
+the gas humidity. Compare the final particle water with an equilibrium
+calculation that uses the same finite supply. For a population exposed
+to stepwise reductions in humidity, use the
+[mixing-state ramp](aiomfac_mixing_state_ramp.py) on an NVIDIA GPU.
+It tracks which droplets separate first as water moves between the
+particles and the gas.
+
+## Check a partitioning result
+
+For organic vapors that can move between gas and liquid, begin with the
+[phase properties](activity_part1.py). Then use the
+[three-species calculation](equilibria_example.py) to recover the
+condensed organic mass from both liquids. The
+[five-species calculation](equilibria_part1.py) shows why an organic
+balance can pass even when the predicted water mass is implausible.
+The [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md)
+show how the water fraction enters that calculation.
 
 <!-- STUDY_LIST_START -->
 - [Follow water–organic mixing from composition to water activity](activity_part1.py)

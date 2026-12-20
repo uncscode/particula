@@ -32,9 +32,7 @@
 # focuses separately on strategies, builders, and factories.
 
 # %%
-# Install particula if needed (uncomment for Colab)
-# Install from the repository root: `python -m pip install -e ".[extra]"`
-
+# From the repository root, install with python -m pip install -e ".[plot]"
 import matplotlib.pyplot as plt
 import numpy as np
 import particula as par
@@ -192,10 +190,13 @@ print(f"\n  Organic activity coefficient: gamma={gamma_organic:.4f}")
 # %% [markdown]
 # ### Compare organic activity across composition
 #
-# Both curves below now represent organic activity for the same prescribed
-# mass fractions. Their separation isolates the activity-model difference within
-# the stated descriptor assumptions. Both curves describe the organic component,
-# so the difference reflects the activity model at a matched composition.
+# BAT gives a higher organic activity than ideal mixing at equal masses.
+# Use the single calculation above for that comparison (0.1340 versus
+# 0.0826). The first ideal plot samples water mass fractions 0.49 and 0.51
+# on either side of equal masses. This plot uses 40 samples over a narrower
+# range. At indices 19 and 20 the water fractions are about 0.4897 and
+# 0.5103, with BAT activities of 0.1350 and 0.1330. The line joins those
+# samples across 0.50.
 
 # %%
 # Calculate activities across composition range
@@ -242,9 +243,10 @@ plt.show()
 # %% [markdown]
 # ### Test O:C sensitivity without changing molecular mass
 #
-# The next panel varies O:C from 0.1 to 0.7 while keeping the other supplied
-# descriptors fixed. All lines represent organic activity. Compare deviations
-# from the ideal reference as a function of composition, rather than assuming
+# The O:C comparison reuses that same 40-point grid but omits O:C = 0.4.
+# Use the preceding plot for that organic. Here each colored line changes
+# only O:C relative to that case. Compare each with the dashed ideal line
+# at the same water fraction, without assuming
 # one O:C value must be closer to ideal everywhere. Nonideal activity can exceed
 # one in the chosen reference convention.
 
@@ -434,12 +436,18 @@ print(f"Optimization error: {result.error:.2e}")
 # %% [markdown]
 # ### Separate changes in water from changes in organic mass
 #
-# The left panel shows an unweighted mean of species partition coefficients;
-# it is not the loading-weighted condensed organic fraction. The right panel
-# shows alpha-phase water only. Because organic partitioning is already near
-# one, a small vertical range on the left can exaggerate its visual importance
-# relative to the water change. These prescribed-activity endpoints are not a
-# single time-dependent humidification experiment.
+# The right panel is a warning about the water calculation. Its scale
+# reaches 10¹⁴ µg/m³ for just 16 µg/m³ of available organics. When a branch
+# is almost pure water, converting its composition to water mass can
+# amplify even a tiny organic allocation. Treat the spike as a reason to
+# [inspect the phase fractions](../equilibria/equilibria_part1.py) before
+# using either curve to predict humidity sensitivity.
+#
+# The left panel averages the three condensed fractions equally. To find
+# condensed organic mass, multiply each fraction by its own loading and
+# sum. The right panel includes only alpha water. The
+# [two-phase inventory](../equilibria/equilibria_example.py) shows how to
+# include beta water at 75% RH.
 
 # %%
 # Calculate partitioning at different RH values
@@ -492,11 +500,11 @@ plt.show()
 # %% [markdown]
 # ## Build a comparison that answers your question
 #
-# This sequence shows why activity-model choice, composition coordinate, and
-# output species must be explicit. Ideal mole fractions provide a checkable
-# reference; BAT and κ encode additional assumptions for different applications.
-# The partitioning example demonstrates that substantial water changes can
-# coexist with nearly unchanged condensed organic fractions.
+# At equal masses the ideal and BAT calculations give different organic
+# pressures for the same pure-component pressure. The κ calculation answers
+# a separate question about water. In a partitioning calculation, check the
+# water associated with each phase even when the organic fractions look
+# reasonable.
 #
 # For your study, choose one observable—equilibrium pressure, water growth factor,
 # or condensed organic mass—and compare models with matched inputs. Check the

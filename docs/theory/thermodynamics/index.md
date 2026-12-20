@@ -2,12 +2,22 @@
 
 Activity and phase equilibrium determine how water and organic vapors partition into particles. In a rising air parcel, cooling changes saturation while condensation releases heat. Follow the derivation for the quantity you want to predict.
 
-Activity calculations determine how chemical species behave in mixtures, accounting for non-ideal interactions between molecules. In aerosol science, accurate activity models are critical for predicting:
+## Match the equation to the observation
 
-- Water uptake by organic aerosols
-- Phase separation in mixed organic-water systems
-- Gas-particle partitioning of semi-volatile compounds
-- Cloud droplet activation
+- **Vapor pressure above a solution.** For a flat surface at equilibrium,
+  divide the measured partial pressure by the pure-component vapor
+  pressure at the same temperature to obtain
+  [activity](activity-theory.md). To infer an activity coefficient you
+  also need the component's liquid mole fraction.
+- **Fraction of an organic compound in particles.** Use the
+  [gas and liquid balance](equilibria-theory.md). A vapor measurement
+  alone gives no fraction until you know the total amount of that
+  compound per volume of air. Exclude particle water from the organic total.
+- **Number of particles that can activate.** At a specified
+  supersaturation, [κ-Köhler theory](kappa-kohler-activation.md) gives
+  a critical dry diameter for each hygroscopicity. Count eligible dry
+  particles within each composition class. To follow changing
+  supersaturation during ascent, use the [parcel budget](parcel-dynamics.md).
 
 ## Topics
 
@@ -51,5 +61,7 @@ Activity calculations determine how chemical species behave in mixtures, account
 
 ## Related Resources
 
-- **Examples**: See the [Equilibria How-To Guide](../../studies/examples/thermodynamics/equilibria/index.md) for practical tutorials
-- **API Reference**: The `particula.activity` and `particula.equilibria` modules implement these concepts
+Try the [phase equilibrium examples](../../studies/examples/thermodynamics/equilibria/index.md)
+to compare imposed humidity with a closed water inventory, or use the
+[activity examples](../../studies/examples/thermodynamics/activity/index.md)
+to choose a mixing model for a known composition.
