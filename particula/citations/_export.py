@@ -5,7 +5,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from uuid import uuid4
 
 from particula.citations._records import Record
 
@@ -246,10 +246,11 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         result = "\n\n".join(filter(None, [result, *entries])) + "\n"
     else:
         raise ValueError(f"Unknown citation export format: {format}")
-    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
-        staged = Path(tmp.name)
+    staged = path.parent / f".particula-export-{uuid4().hex}.tmp"
+    stream = staged.open("xb")
     try:
-        staged.write_bytes(result.encode("utf-8"))
+        with stream:
+            stream.write(result.encode("utf-8"))
         os.link(staged, path)
     finally:
         staged.unlink(missing_ok=True)
