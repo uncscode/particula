@@ -1466,6 +1466,7 @@ def _run_resident_sequence_on_device(
         collision_dt = (
             float(positive.min()) * (1 - 1e-8) if positive.size else 0.0
         )
+        active_before = state.particles.population.numpy() > 0
         returned = coagulation_step_gpu(
             state.particles,
             None,
@@ -1488,6 +1489,8 @@ def _run_resident_sequence_on_device(
             assert np.all(
                 (active_pairs >= 0) & (active_pairs < population.shape[1])
             )
+            assert np.all(active_pairs[:, 0] != active_pairs[:, 1])
+            assert np.all(active_before[box, active_pairs])
             assert np.all(population[box, active_pairs] >= 0.0)
         collision_totals += counts
         if np.all(np.count_nonzero(population, axis=1) < 2):

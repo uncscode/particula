@@ -76,6 +76,11 @@ with the revised ones. These are local comparisons within that selection.
 | Return input fp64 masses for the absolute fp32 candidate | mass_precision_metrics with -k candidate_precision |
 | Zero raw Mueller S12 below 1e-20 in magnitude | angular, weak dipole case |
 
+Two further checks against `92934eb04aa` caught corrupt all-zero
+pair reports on Warp CPU and CUDA and an omitted wait on overflow.
+All 109 cases in the two affected modules then passed on each Python
+version without the perturbations.
+
 A separate density alias fault already failed on main. The completed-child
 and overflow pipe checks both failed against the old runner. Keep the
 output cap and exact version checks in place even when a tool is unavailable.
@@ -263,7 +268,7 @@ test_sequence_equal_weight_derivative_preserves_particle_inventories[one_box_spa
 test_sequence_equal_weight_derivative_preserves_particle_inventories[multi_box_sparse]
 ```
 
-Strengthen the five-process sequence on each device. Compare each collision prefix with its own launch count and survivors with original multiplicities. Unweighted per-slot sums alone miss count changes.
+Strengthen the five-process sequence on each device. Check each launch prefix against the previously active slots, reject self-pairs and compare surviving multiplicities. Unweighted per-slot sums alone miss count changes.
 
 ```text
 test_resident_sequence_composes_five_direct_boundaries[one_box_sparse]
@@ -1206,7 +1211,7 @@ test_collect_nsight_normalizes_documented_worker_unavailable
 test_collect_nsight_rejects_unsafe_report_before_worker
 ```
 
-Strengthen run_profile_command with a real child and bounded in-memory streams. Both readers must close on normal output and overflow. Holding references exposes leaks before garbage collection.
+Strengthen run_profile_command with a real child and bounded in-memory streams. Both readers must close on normal output and overflow. The parent must wait for the process. Holding references exposes leaks before garbage collection.
 
 ```text
 test_profile_runner_closes_completed_pipes

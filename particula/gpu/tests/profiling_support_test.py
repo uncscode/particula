@@ -558,12 +558,14 @@ def test_profile_runner_terminates_when_one_stream_exceeds_cap(
             )
             self.returncode = -15
             self.terminated = False
+            self.waited = False
 
         def terminate(self) -> None:
             self.terminated = True
 
         def wait(self, timeout: int | None = None) -> int:
             del timeout
+            self.waited = True
             return self.returncode
 
         def kill(self) -> None:
@@ -578,6 +580,7 @@ def test_profile_runner_terminates_when_one_stream_exceeds_cap(
         support.run_profile_command(("nsys", "--version"))
 
     assert process.terminated
+    assert process.waited
     assert process.stdout.closed and process.stderr.closed
 
 
