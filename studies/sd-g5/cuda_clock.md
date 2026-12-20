@@ -234,3 +234,19 @@ caps and forward residual check. Supersede the affine area override above.
   boundary and both adjacent binary64 values at uniform 0.75. Refuse
   an inherited interval overlapping the boundary both at 0.55 s and
   with a later observation at 0.65 s.
+
+### Restart and shifted endpoint results
+
+On the RTX 5060, all four wet tickets selected (0, 2) both fresh and
+resumed. Each resumed time agreed across horizons, including
+0.12000083587512987 s for 3.624314. The largest difference from the
+tight CPU times was below 7.4e-11 s. The changing shares selected
+(0, 1) immediately below 0.25 s and (2, 3) at and above it. Both
+ambiguous split selections and both uncertain falling times were refused.
+
+Adding a separate product correction failed three shifted CUDA checks
+despite passing on CPU. Fusing the product and subtraction once kept
+all four timing errors within 1.12e-16 s of the rounded high-precision
+values. As a sensitivity check on Warp CPU, perturbing the adaptive
+hazard by 32 eps relative changed the unit-rate carry beyond tolerance.
+A 128 eps perturbation triggered the falling-rate cross-check.
