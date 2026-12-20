@@ -1,7 +1,10 @@
 """Local, opt-in citation evidence for an accepted recipe execution."""
 
+import errno
 import hashlib
 import os
+import sys
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from shutil import copy2
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -11,6 +14,101 @@ from particula.citations import _runs
 from particula.citations._catalog import load_catalog
 from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.analysis_io import load_analysis
+
+
+@contextmanager
+def reserve_outputs(output, companion):
+    """Claim both names through analysis save, verification and rollback."""
+    if companion is None:
+        yield
+    else:
+        with _reserve(Path(output)), _reserve(Path(companion)):
+            yield
+
+
+@contextmanager
+def _reserve(destination: Path):
+    # Claim the directory entry replaced by rename. The leaf can itself be a
+    # symlink which ceases to exist as soon as the first writer replaces it.
+    root = destination.parent / ".particula-citation-locks"
+    # Let the filesystem determine whether two leaf names are equivalent.
+    # Keeping the leaf separate also supports maximum-length output names.
+    try:
+        with ExitStack() as stack:
+            while True:
+                root.mkdir(mode=0o700, exist_ok=True)
+                if root.is_symlink():
+                    raise ValueError("Citation lock directory is a symlink")
+                try:
+                    stack.enter_context(_lock(root / destination.name))
+                except FileNotFoundError:
+                    # Another owner removed the empty directory during entry.
+                    continue
+                break
+            yield
+    finally:
+        try:
+            if not root.is_symlink():
+                root.rmdir()
+        except OSError as error:
+            if error.errno not in {errno.ENOENT, errno.ENOTEMPTY, errno.EEXIST}:
+                raise
+
+
+@contextmanager
+def _lock(guard: Path):
+    if sys.platform == "win32":
+        # Windows releases the name on final handle close, including on exit
+        # after process termination. Exclusive creation leaves collisions alone.
+        try:
+            fd = os.open(
+                guard,
+                os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_TEMPORARY,
+                0o600,
+            )
+        except FileExistsError as exc:
+            raise BlockingIOError(
+                f"Citation output is busy: {guard.name}"
+            ) from exc
+        try:
+            yield
+        finally:
+            os.close(fd)
+        return
+
+    import fcntl
+
+    # flock is released by the kernel if a publisher dies. The next writer
+    # can reclaim the empty directory it left. Different names use different
+    # locks, even when all sweep cases share one output directory.
+    while True:
+        guard.mkdir(mode=0o700, exist_ok=True)
+        try:
+            fd = os.open(guard, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            continue
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise BlockingIOError(
+                    f"Citation output is busy: {guard.name}"
+                ) from exc
+            # A previous holder may have unlinked this inode between open
+            # and flock. Only the lock at the *current* name grants ownership.
+            try:
+                current = guard.lstat()
+            except FileNotFoundError:
+                continue
+            if not os.path.samestat(os.fstat(fd), current):
+                continue
+            try:
+                yield
+            finally:
+                guard.rmdir()
+            return
+        finally:
+            os.close(fd)
 
 
 class RecipeEvidence:

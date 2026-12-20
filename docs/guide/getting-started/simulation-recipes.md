@@ -433,7 +433,10 @@ print(selected)
 Each companion records the recipe digest, a fresh execution UUID and the
 SHA-256 of the reopened analysis bytes. Repeating an identical recipe gives
 a new execution UUID. Keep both files for each run and use distinct paths
-for concurrent cases. An interrupted companion write raises an error and
+for concurrent cases. If two local citation writers try to publish to a
+shared destination at once, the competing writer raises `BlockingIOError`
+before replacing either file. It can retry after the first writer finishes.
+An interrupted companion write raises an error and
 can leave the new analysis available by itself. A bound load rejects a
 companion left over from the previous execution. Without the analysis,
 `citations.load(path)` still reads the frozen bibliography offline and

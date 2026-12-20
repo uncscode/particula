@@ -432,3 +432,147 @@ def test_in_place_edit_during_publication(
     assert load_analysis(output).arrays["time"][-1] == 10
     with pytest.raises(ValueError, match="identity"):
         citations.load(companion, analysis=output)
+
+
+def test_external_legacy_simulation_label(binding, tmp_path):
+    """An external generator can use a digest for its own recipe encoding."""
+    output, companion = tmp_path / "history", tmp_path / "generic"
+    result = run_simulation(RECIPE, aerosol=binding, output=output)
+    execution = str(UUID(int=123))
+    external = hashlib.sha256(b"external recipe encoding").hexdigest()
+    result.metadata["configuration"] = {
+        "kind": "simulation",
+        "schema_version": "1",
+        "initial_state": "aerosol",
+        "model": "external",
+    }
+    result.metadata["source_identity"].update(
+        execution_id=execution, simulation_sha256=external
+    )
+    write_archive(
+        output, kind="analysis", metadata=result.metadata, arrays=result.arrays
+    )
+    snapshot = _runs.capture(
+        _citations.load_catalog(),
+        execution=execution,
+        observed=["particula"],
+        coverage="partial",
+        gaps=["external"],
+        boundary="finished",
+        backend="external",
+        recipe=external,
+        artifact_digest=hashlib.sha256(output.read_bytes()).hexdigest(),
+    )
+    _runs.combine([snapshot]).save(companion)
+    assert citations.load(companion, analysis=output).binding == "verified"
+
+
+@pytest.mark.parametrize("fail_after_replace", [False, True])
+def test_overlapping_writers(
+    binding, tmp_path, monkeypatch, fail_after_replace
+):
+    """A paused writer protects both names, including through rollback."""
+    output, companion = tmp_path / "A", tmp_path / "A.json"
+    other, other_companion = tmp_path / "B", tmp_path / "B.json"
+    original = run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    saved = companion.read_bytes()
+    check = _citations._check_saved_bytes
+    calls = []
+
+    def interleave(path, digest):
+        check(path, digest)
+        if path != output:
+            return
+        calls.append(1)
+        if len(calls) >= 2:
+            if len(calls) == 2 and fail_after_replace:
+                raise ValueError("forced rollback")
+            return
+        # A is suspended immediately after its pre-publication byte check.
+        for archive, record in (
+            (output, companion),
+            (output, other_companion),
+            (other, companion),
+        ):
+            with pytest.raises(BlockingIOError, match="busy"):
+                run_simulation(
+                    RECIPE,
+                    aerosol=binding,
+                    output=archive,
+                    citations_path=record,
+                )
+        # Disjoint outputs in the same directory are independent.
+        run_simulation(
+            RECIPE,
+            aerosol=binding,
+            output=other,
+            citations_path=other_companion,
+        )
+        assert (
+            citations.load(other_companion, analysis=other).binding
+            == "verified"
+        )
+
+    monkeypatch.setattr(_citations, "_check_saved_bytes", interleave)
+    if fail_after_replace:
+        with pytest.raises(ValueError, match="forced rollback"):
+            run_simulation(
+                RECIPE, aerosol=binding, output=output, citations_path=companion
+            )
+        assert companion.read_bytes() == saved
+    else:
+        run_simulation(
+            RECIPE, aerosol=binding, output=output, citations_path=companion
+        )
+        assert citations.load(companion, analysis=output).binding == "verified"
+    assert len(calls) == 2
+    monkeypatch.undo()
+    latest = run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    assert (
+        original.metadata["source_identity"]
+        != latest.metadata["source_identity"]
+    )
+    assert citations.load(companion, analysis=output).binding == "verified"
+    assert citations.load(other_companion, analysis=other).binding == "verified"
+    assert set(tmp_path.iterdir()) == {
+        binding,
+        output,
+        companion,
+        other,
+        other_companion,
+    }
+
+
+def test_cross_process_reservations_and_recovery(tmp_path):
+    """Another interpreter honors the claim and releases it on process death."""
+    outputs = [tmp_path / name for name in ("A", "A.json", "B", "B.json")]
+    code = """
+import os, sys
+from particula.recipes._citations import reserve_outputs
+a, ca, b, cb = sys.argv[1:]
+try:
+    with reserve_outputs(a, ca):
+        raise AssertionError("acquired the parent publisher's names")
+except BlockingIOError:
+    pass
+with reserve_outputs(b, cb):
+    os._exit(42)
+"""
+    with _citations.reserve_outputs(*outputs[:2]):
+        child = subprocess.run(  # noqa: S603
+            [sys.executable, "-c", code, *outputs],
+            env={
+                **os.environ,
+                "PYTHONPATH": str(Path(__file__).resolve().parents[3]),
+            },
+            cwd=tmp_path,
+            check=False,
+        )
+        assert child.returncode == 42
+        with _citations.reserve_outputs(*outputs[2:]):
+            pass
+    assert list(tmp_path.iterdir()) == []
