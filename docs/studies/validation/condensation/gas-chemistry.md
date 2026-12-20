@@ -191,9 +191,12 @@ with no J call or standalone photon in the equation. The report preserves
 the rejection and flags `photolysis_conflict` for importer and host review.
 The listed products also gain two O atoms per event.
 
-`raw_expression` and `raw_rate_model` preserve catalog fields. A zero
-prefactor alone establishes neither inactivity nor a usable rate. Of 70
-zeros in the two gas decks, 57 accompany a photolysis diagnostic.
+`raw_expression` and `raw_rate_model` preserve catalog fields. Parsed
+tuples and units reflect the importer's interpretation. Verify the
+effective rates and units against host code even when `rate_review` is
+empty. A zero prefactor alone establishes neither inactivity nor a usable
+rate. Of 70 zeros in the two gas decks, 57 accompany a photolysis
+diagnostic.
 `rate_review` distinguishes these placeholders from the 13 zeros whose
 host meaning remains unresolved, including PMCAMx 157.
 
@@ -201,6 +204,27 @@ For WRF-Chem, `provisional_fixed` collects clues from annotations and
 concentration references. T015 mentions M in braces and `C_M` in the rate.
 J002 mentions O₂ in braces. These clues add no active species to the
 listed budget, so J002 still shows a deficit of two O atoms per event.
+
+#### Check host adjustments before using a rate
+
+For E3SM v3.0.0, `rate_review.host_adjustment` points to comments in
+[the pinned mechanism](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in#L173-L225)
+(SHA-256 `88b6ede893374e17da718e56d1cc8f2a0b20e1dec1e6c0a611d184bab6e37514`).
+The offline assessment uses these curated references without fetching
+the file. They identify questions for the host developer.
+
+| Entries | Comment lines | What to verify in the matching host code |
+| --- | --- | --- |
+| `uci1`–`uci3` | 177–182 | Check J(jo1d) scaling and quenching by N₂, O₂ and H₂O. Resolve the conflicting temperature signs for `uci1` on lines 174 and 180. |
+| `uci4`, `uci5` | 199, 201 | Check water enhancement, including the H₂O concentration basis. |
+| `uci6` | 213–215 | Trace the custom coefficients and collider dependence in the named routine. The comments describe a build requirement for the populated field. |
+| `uci7`–`uci9` | 221, 223, 225 | The comments describe dividing a forward rate by the listed quantity. Check the forward reaction mapping, dimensions and collider treatment. |
+
+For example, multiplying the parsed `uci8` coefficient by [M] cannot
+establish the N₂O₅ decomposition rate. The comments alone establish
+neither solver behavior nor the units of the divisor.
+
+#### Other selected cases
 
 | Selection | Last result and what the researcher still needs |
 | --- | --- |
@@ -215,8 +239,12 @@ listed budget, so J002 still shows a deficit of two O atoms per event.
 #### Find the missing inputs
 
 Look up each row's `family` in `assessment.json` under `family_inputs`.
-Check the row's `unit_evidence`, `rate_review` and `action` before applying
-general guidance. Of 7,063 entries without a `raw_rate_model`, 216 retain
+Check `rate_review` and `action` before applying general guidance. Each
+row's top-level `unit_evidence` lists locations (`raw_rate_model`,
+`input_metadata` or both) or marks the units unknown. The nested
+`input_metadata.unit_evidence`, where present, records provenance such
+as the archived SOAP routine. Of 7,063 entries without a `raw_rate_model`,
+216 retain
 units in `input_metadata` (142 SOAP records and 74 gas deck entries).
 The other 6,847 need source verification. Even explicit deck units do
 not settle the meaning of a placeholder or a host rate parameter.
@@ -224,15 +252,20 @@ not settle the meaning of a placeholder or a host rate parameter.
 | Family | Input, basis and provider |
 | --- | --- |
 | `default`, `oxygen_only` | Supply measured or prescribed gas columns in kg/m³, masses in kg/mol and temperature in K. Justify evolving O₂ for the second group. |
-| `budget`, `open` | Recover missing sides and signed boundary exchanges from host tendencies in mol/m³/s or the documented pool basis. |
+| `budget`, `open` | Recover missing sides and signed boundary exchanges from the host equations. Verify source units before converting tendencies. |
 | `expression`, `routine` | Trace referenced rates, member concentrations and forcing through companion definitions or the host routine. Verify each argument's units. |
 | `photolysis` | Resolve conflicts such as HVMK first. For confirmed branches obtain channel J in s⁻¹ from measurements or a radiation model. |
 | `identity`, `annotation` | Use the source species table and active code to establish kg/mol or lumped pool definitions. For paired M check the collider law and remaining unknowns. |
-| `orders`, `reservoir` | Check kinetic orders against the host. Supply measured or modeled fixed concentrations in host units and account for replenishment. |
-| `falloff` | Recover the pressure law, collider units and efficiencies. Derive density from temperature (K) and pressure (Pa) only with an appropriate equation of state. |
+| `orders`, `reservoir` | Check kinetic orders against the host. Supply measured or modeled fixed concentrations in verified host units and account for signed replenishment or removal. |
+| `falloff` | Recover the host pressure law, collider number density [M] in source units and efficiencies. Derive density from temperature (K) and pressure (Pa) only with an appropriate equation of state. |
 | `CAMx rate`, `CMAQ rate`, `listing` | Match the deck type, special operator or numbered listing to the host driver. Verify concentration, time and parameter units there. |
 | `yield`, `SOAP` | Check molecular, mass or carbon basis against source tables. For SOAP supply precursor and oxidant profiles and apply host interpolation and density scaling to ppm/ppm yields. |
 | `aging` | Obtain the host bin inventory, OH in ppm, elapsed time in hours and aging coefficient in ppm⁻¹ h⁻¹. |
+
+For material budgets and reservoirs, convert signed molecular tendencies
+from verified host units to mol/m³/s using the appropriate density and
+dry or moist air basis when needed. Preserve explicit lumped pool bases.
+Native gas columns store mass concentrations in kg/m³.
 
 ### Unit evidence for CAMx and PMCAMx imports
 

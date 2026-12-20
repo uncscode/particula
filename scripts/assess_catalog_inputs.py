@@ -103,8 +103,11 @@ ROUTES = {
         "resolve implicit species against host",
     ),
 }
-# Starting points for source review. These do not establish units or rates
-# for a particular row. Read its evidence and conflicts before using them.
+EXCHANGE = (
+    "Convert signed molecular tendencies from verified host units to "
+    "mol/m³/s using density and the dry or moist air basis as needed. "
+    "Preserve explicit lumped bases. Native gas columns use kg/m³."
+)
 FAMILY_INPUTS = {
     "default": (
         "Box owner supplies gas kg/m³, masses kg/mol and measured or "
@@ -114,14 +117,8 @@ FAMILY_INPUTS = {
         "Box owner justifies closure and supplies evolving O2 (kg/m³) "
         "with the other gas columns."
     ),
-    "budget": (
-        "Host scientist traces source tendencies and signed exchanges "
-        "(mol/m³/s or documented pool basis)."
-    ),
-    "open": (
-        "Curator recovers missing sides and boundary flux units from host "
-        "equations."
-    ),
+    "budget": "Host scientist traces source and boundary terms. " + EXCHANGE,
+    "open": "Curator recovers missing sides from host equations. " + EXCHANGE,
     "expression": (
         "Kineticist checks companion definitions and pool concentrations "
         "in the source rate basis."
@@ -147,15 +144,17 @@ FAMILY_INPUTS = {
         "mechanism and driver."
     ),
     "reservoir": (
-        "Box owner supplies measured or modeled concentration histories "
-        "and signed exchange in host units."
-    ),
+        "Box owner supplies measured or modeled fixed concentrations in "
+        "verified host units and tracks replenishment or removal. "
+    )
+    + EXCHANGE,
     "yield": (
         "Host scientist checks product coefficients against source "
         "molecular, carbon or mass yields."
     ),
     "falloff": (
-        "Recover source pressure law, efficiencies and collider units. "
+        "Recover the host pressure law, efficiencies and collider number "
+        "density [M] in source units. "
         "Derive density from measured T (K) and pressure (Pa) where "
         "justified."
     ),
@@ -179,6 +178,36 @@ FAMILY_INPUTS = {
         "Curator verifies KPP comments against active equations, fixed "
         "fields and host concentration units."
     ),
+}
+
+# Curated comments apply only to this catalog snapshot. The assessment
+# neither downloads the mechanism nor evaluates the adjustments.
+E3SM_SNAPSHOT = (
+    "e3sm:chemUCI-Linoz-v3@"
+    "79287857e06646c5359ef65103296085845bd1c1e44a291627508dbee24e2b23"
+    ":catalog@22157d9d64456a6f279f4bcd39f4680724fa2a9436ffa3839d3bafd32f04e018"
+)
+E3SM_MECHANISM = {
+    "url": (
+        "https://raw.githubusercontent.com/E3SM-Project/E3SM/v3.0.0/"
+        "components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in"
+    ),
+    "sha256": (
+        "88b6ede893374e17da718e56d1cc8f2a0b20e1dec1e6c0a611d184bab6e37514"
+    ),
+}
+QUENCHING = "J(jo1d) scaling and quenching by N2, O2 and H2O"
+DIVISION = "forward rate divided by the listed quantity"
+E3SM_COMMENTS = {
+    "uci1": ("174, 177-182", QUENCHING + " with conflicting temperature signs"),
+    "uci2": ("177-182", QUENCHING),
+    "uci3": ("177-182", QUENCHING),
+    "uci4": ("199", "water enhancement"),
+    "uci5": ("201", "water enhancement"),
+    "uci6": ("213-215", "custom coefficients in llnl_O1D_to_2OH_adj.F90"),
+    "uci7": ("221", DIVISION),
+    "uci8": ("223", DIVISION),
+    "uci9": ("225", DIVISION),
 }
 CASES = {
     ("waccm", "CH2O_OH"),
@@ -277,6 +306,17 @@ def _input_evidence(record):
 
 def _rate_review(record, text):
     """Flag ambiguous source evidence without changing the pinned denial."""
+    if (
+        record["source"] == "e3sm"
+        and record.get("snapshot") == E3SM_SNAPSHOT
+        and record["label"] in E3SM_COMMENTS
+    ):
+        lines, note = E3SM_COMMENTS[record["label"]]
+        return {
+            "host_adjustment": dict(
+                **E3SM_MECHANISM, comment_lines=lines, comment=note
+            )
+        }
     kinetics = record["kinetics"]
     if not kinetics:
         return {}
@@ -428,6 +468,8 @@ def _assess_snapshot(catalog, reader, work, key, sid, rows, stream, probes):
             record.update(id=ident, snapshot=sid, source=sid.split(":")[0])
             screen = _screen(record)
             family, owner, action = _route(row, screen["signals"])
+            if "host_adjustment" in screen["rate_review"]:
+                action += " and verify rate adjustments and units in host code"
             signals.update(screen["signals"])
             routes[family] += 1
             path = dict(
@@ -542,6 +584,13 @@ def _assess(work, output):
             ),
             binding_only_kg_mol=boxes.FORMALDEHYDE,
             configurations=results,
+            rate_guidance=(
+                "Parsed tuples and units are importer interpretations. "
+                "Verify effective rates, adjustments and units in host code "
+                "even without a rate_review warning. Row unit_evidence "
+                "lists field locations or unknown status. Nested "
+                "input_metadata.unit_evidence records provenance."
+            ),
             family_inputs=FAMILY_INPUTS,
             probes=probes,
             inventory=inventory,
