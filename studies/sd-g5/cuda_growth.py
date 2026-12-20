@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import pi, sqrt
+from numbers import Real
 
 import numpy as np
 import warp as wp
@@ -9,7 +10,7 @@ from scipy.constants import R
 
 VOLUME = 4e-16
 MAX_ATTEMPTS = 16384
-_LAWS = {"wet": 0, "zero": 1, "sink": 2, "reversal": 3}
+_LAWS = {"wet": 0, "zero": 1, "sink": 2, "reversal": 3, "lost_debit": 4}
 _FAILURE = {
     0: "missing launch",
     2: "invalid trial",
@@ -72,7 +73,7 @@ def _rhs(a: wp.vec4d, b: wp.vec4d, law: int, t: _D, y: _State):
         flux = _D(0)
         if law == 0:
             flux = _wet(a[i], b[i], y[i], y[4])
-        elif law == 2:
+        elif law == 2 or law == 4:
             flux = _D(5 * (i + 1)) * _BOX * y[4]
         elif law == 3:
             if i == 0:
@@ -83,6 +84,9 @@ def _rhs(a: wp.vec4d, b: wp.vec4d, law: int, t: _D, y: _State):
         rate[4] -= flux / _BOX
         rate[5] += wp.max(flux, _D(0))
         rate[6] += wp.max(-flux, _D(0))
+    if law == 4:
+        # Manufactured sink with a missing debit to exercise the device audit.
+        rate[4] = _D(0)
     return rate, wp.isfinite(rate)
 
 
@@ -117,12 +121,18 @@ def _error(y: _State, end: _State, error: _State, atol: _D, rtol: _D):
 
 
 @wp.func_native("""
-    // Positive binary64 encodings are ordered. Advance one spacing,
-    // including zero and exact powers of two.
-    union { double value; unsigned long long bits; } u;
-    u.value = x;
-    ++u.bits;
-    return u.value - x;
+    // Nonnegative binary64 encodings are ordered. Clear the sign of -0.
+    #if defined(__CUDA_ARCH__)
+    long long bits = __double_as_longlong(x) & 0x7fffffffffffffffLL;
+    return __longlong_as_double(bits + 1) - x;
+    #else
+    unsigned long long bits;
+    __builtin_memcpy(&bits, &x, sizeof(bits));
+    bits = (bits & 0x7fffffffffffffffULL) + 1;
+    double next;
+    __builtin_memcpy(&next, &bits, sizeof(next));
+    return next - x;
+    #endif
 """)
 def _spacing(x: wp.float64) -> wp.float64: ...
 
@@ -151,6 +161,21 @@ def _audit(start: _State, end: _State, delta: _State):
 
 
 @wp.func
+def _step_size(t: _D, h: _D, duration: _D):
+    remaining = duration - t
+    step = wp.min(h, remaining)
+    if t + step <= t:
+        return _D(0)
+    if step < remaining and t + step >= duration:
+        # Addition rounded up to the endpoint. Integrate the full remainder
+        # unless we just halved a rejected final trial and cannot subdivide.
+        if step <= _D(0.5) * remaining:
+            return _D(0)
+        return remaining
+    return step
+
+
+@wp.func
 def _solve(
     a: wp.vec4d,
     b: wp.vec4d,
@@ -170,12 +195,13 @@ def _solve(
     rounding = wp.vec2d()
     accepted = int(0)
     for attempt in range(limit):
-        remaining = duration - t
-        h = wp.min(h, remaining)
+        h = _step_size(t, h, duration)
+        if h <= _D(0):
+            return y, rounding, accepted, attempt + 1, 2
         delta, error, _, _, valid = _trial(a, b, law, t, y, h)
         end = y + delta
         ratio = _error(y, end, error, atol, rtol)
-        if not valid or ratio < _D(0) or t + h <= t:
+        if not valid or ratio < _D(0):
             return y, rounding, accepted, attempt + 1, 2
         if ratio > _D(1):
             h *= _D(0.5)
@@ -186,7 +212,7 @@ def _solve(
         rounding += allowance
         accepted += 1
         y = end
-        if h == remaining:
+        if h == duration - t:
             return y, rounding, accepted, attempt + 1, 1
         t += h
         if ratio < _D(0.125):
@@ -277,6 +303,13 @@ def _checked(output, counts, film, gas, lane, limit):
     return Result(output[:, :8], output[:, 8:], counts[:, 0], counts[:, 1])
 
 
+def _scalar(value):
+    """Accept real scalar controls only, excluding Python and NumPy booleans."""
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real):
+        raise ValueError("Expected a real scalar interval or tolerance")
+    return float(value)
+
+
 def grow(
     cores_kg,
     film_kg,
@@ -323,6 +356,8 @@ def grow(
         raise ValueError("Missing core")
     if type(vapor_lane) is not int or vapor_lane not in (0, 1):
         raise ValueError("Invalid vapor lane")
+    duration_s = _scalar(duration_s)
+    rtol = _scalar(rtol)
     if not np.isfinite(duration_s) or duration_s <= 0 or not 0 < rtol < 1:
         raise ValueError("Invalid interval or tolerance")
     if type(max_attempts) is not int or not 1 <= max_attempts <= MAX_ATTEMPTS:
