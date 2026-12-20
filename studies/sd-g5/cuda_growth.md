@@ -22,8 +22,9 @@ of **individual** fluxes at each stage.
 
 Require finite nonnegative trial reservoirs, forward progress, monotone
 gross totals, exact inert gas and completion for every path. Check each
-accepted exchange and the full interval against the [two phase budgets](
-README.md#illustrative-flux-law). Each phase allows 1e-9 × (U + E) plus
+accepted exchange and the full interval against the
+[two phase budgets](README.md#illustrative-flux-law).
+Each phase allows 1e-9 × (U + E) plus
 half a spacing per updated reservoir in kg. Require the direction of
 each phase over the interval when |U − E| exceeds that relative allowance.
 No film additions occur. Reject partial launches, exhaustion, lost debits,
@@ -46,13 +47,33 @@ and detect stale vapor, swapped composition and net-only accounting.
   ≤ 2e-6 × CPU (U + E) per quantity. Check a second asymmetric chamber.
   These are fixture limits, without a global integration error guarantee.
 
+## Read an accepted step
+
+`grow` returns four films, both gases in input order and U, E as in
+`growth.py`. It also returns separate film and gas rounding allowances
+in kg and counts of accepted and attempted steps. Each call starts U and
+E at zero. For a restart, pass the endpoint films and gases with their
+original cores and add gross totals across completed calls.
+
+On device, `_trial` returns the proposed increment, embedded error,
+start and end derivatives and validity flag. The device state omits
+inert gas. Use the derivatives for cubic Hermite interpolation of films
+and vapor only after acceptance. For a shorter interval solve again
+to its endpoint and discard the provisional tail, including its U and E.
+
 ## Reproduce
 
 With Warp installed, run from the repository root on CUDA device 0.
 
 ```sh
-G5_REQUIRE_CUDA=1 python -m pytest -q -Werror --no-cov studies/sd-g5/cuda_growth_test.py
+G5_REQUIRE_CUDA=1 python -m pytest -q -s -Werror --no-cov \
+    studies/sd-g5/cuda_growth_test.py
 ```
 
 Without the flag CUDA tests may skip on hosts without a device.
-Growth alone cannot establish a collision trajectory or its GPU cost.
+The same fixtures also run explicitly on Warp CPU. On a GeForce RTX 5060
+with Warp 1.11.1 and CUDA Toolkit 12.9 the largest wet endpoint difference
+across the two boxes was 3.70e-9 of CPU gross exchange at baseline and
+4.22e-10 or less with tighter growth. After 12 e-folds relative vapor
+error fell from 1.28e-7 or less to below 1.58e-8. Growth alone cannot
+establish a collision trajectory or its GPU cost.
