@@ -148,11 +148,13 @@ class MolarKinetics:
     orders: np.ndarray
     coefficients: np.ndarray
 
+    def extent_rates(self, state):
+        """Return mol/m³/s per reaction for concentrations in mol/m³."""
+        return self.coefficients * np.prod(state**self.orders, axis=1)
+
     def rate(self, time, state):
         """Evaluate all reaction extents before summing species tendencies."""
-        return self.net @ (
-            self.coefficients * np.prod(state**self.orders, axis=1)
-        )
+        return self.net @ self.extent_rates(state)
 
     def jacobian(self, time, state):
         """Evaluate the rate derivative even at zero concentration."""

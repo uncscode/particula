@@ -85,6 +85,34 @@ def _integrate_problem(problem, state, duration, settings, label):
     return ode.state, ode.statistics
 
 
+def _integrate_gas_extents(kinetics, initial, fixed, duration, solver):
+    """Co-integrate mol/m³ and reaction extents for one constant gas box.
+
+    Keep prescribed concentrations in the mass-action law at every stage.
+    Only their tendencies vanish. Extents are solver state, so a rejected
+    trial cannot contribute to the exchange or leak out of a failed run.
+    """
+    if solver.method != "rk23" or isinstance(solver.atol, tuple):
+        raise ValueError("gas box extents require rk23 with scalar atol")
+    net = kinetics.net.copy()
+    net[fixed] = 0
+    width = initial.size
+
+    def rate(time, state):
+        flux = kinetics.extent_rates(state[:width])
+        return np.concatenate((net @ flux, flux))
+
+    problem = ODEProblem(rate, lambda y: bool(np.all(y >= 0)))
+    state, stats = _integrate_problem(
+        problem,
+        np.concatenate((initial, np.zeros(net.shape[1]))),
+        duration,
+        solver,
+        "gas box",
+    )
+    return state[:width], state[width:], stats
+
+
 class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 

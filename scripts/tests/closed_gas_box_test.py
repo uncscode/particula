@@ -13,6 +13,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
     bind_closed_box,
 )
+from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.particles import ParticleData
 from scripts import audit_chemistry_catalog as audit
@@ -199,3 +200,318 @@ def test_blocked(select, inputs, channels, reason):
     with pytest.raises(IncompatibleBoxInputError, match=reason):
         bind_closed_box(lock_path=lock, inputs=inputs)
     assert lock.read_bytes() == before
+
+
+@pytest.fixture
+def formaldehyde():
+    """Synthetic molecular exposure with an unrelated background lane."""
+    return dict(
+        format="particula.closed-gas-inputs/1",
+        provenance="Synthetic exposure, CIAAW 2024 abridged masses",
+        temperature_K=298,
+        pressure_Pa=95000,
+        duration_s=120,
+        units="molecule/cm^3",
+        columns=[
+            dict(
+                name=name,
+                molar_mass_kg_per_mol=mass,
+                initial=amount,
+                saturation_ratio=0,
+            )
+            for name, mass, amount in [
+                ("OH", 0.017007, 1e9),
+                ("N2", 0.028014, 2e19),
+                ("H2O", 0.018015, 0),
+                ("CH2O", 0.030026, 1e9),
+                ("H", 0.001008, 0),
+                ("CO", 0.028010, 0),
+            ]
+        ],
+    )
+
+
+_EXPOSURE = ChemistrySolver(rtol=1e-9, atol=1e-22, first_step=120, max_step=120)
+
+
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+@pytest.mark.parametrize("fixed", [(), ("OH",), ("OH", "H")])
+def test_formaldehyde(select, formaldehyde, volume, fixed):
+    """Check source kinetics, all five inventories and signed exchanges."""
+    lock = select(("waccm", "CH2O_OH"))
+    before = lock.read_bytes(), json.dumps(formaldehyde)
+    (source,) = json.loads(before[0])["reactions"]
+    assert source["line"] == 893
+    assert source["reactants"] == {"OH": 1, "CH2O": 1}
+    assert source["products"] == {"CO": 1, "H2O": 1, "H": 1}
+    model = source["rate_model"]
+    assert model["concentration_unit"] == "molecule/cm^3"
+    assert model["time_unit"] == "s" and model["order"] == 2
+    assert source["kinetics"] == [5.5e-12, 125, 0, 300]
+    k = 5.5e-12 * math.exp(125 / 298)
+    box = bind_closed_box(lock_path=lock, inputs=formaldehyde)
+    np.testing.assert_allclose(
+        box.bound.kinetics(298).coefficients,
+        [k * 6.02214076e17],
+        rtol=1e-14,
+        atol=0,
+    )
+    result = run_gas_box(
+        lock_path=lock,
+        inputs=box.to_dict(),
+        volume_m3=volume,
+        solver=_EXPOSURE,
+        prescribed=fixed,
+    )
+    assert before == (lock.read_bytes(), json.dumps(formaldehyde))
+    assert result["box"] == box.to_dict()
+    assert result["statistics"]["rejected"] > 0
+    assert result["final_kg_m3"][1] == box.gas.concentration[0, 1]
+    rows = result["species"]
+    dose = 1e9
+    exposure = k * dose * 120
+    remaining = dose * (math.exp(-exposure) if fixed else 1 / (1 + exposure))
+    # Evaluate in molecule/cm³ first, converting only the answers to SI.
+    extent = (dose - remaining) / 6.02214076e17
+    channel = result["channels"][source["id"]]
+    np.testing.assert_allclose(
+        [channel["extent_mol_m3"], channel["extent_mol"]],
+        [extent, extent * volume],
+        rtol=2e-8,
+        atol=0,
+    )
+    assert set(rows) == {"CH2O", "OH", "CO", "H2O", "H"}
+    mass = dict(
+        CH2O=0.030026, OH=0.017007, CO=0.028010, H2O=0.018015, H=0.001008
+    )
+    atoms = dict(
+        CH2O=[1, 2, 1], OH=[0, 1, 1], CO=[1, 0, 1], H2O=[0, 2, 1], H=[0, 1, 0]
+    )
+    budget = np.zeros(4)
+    for name, row in rows.items():
+        reactant = name in ("CH2O", "OH")
+        start = dose / 6.02214076e17 if reactant else 0
+        delta = -extent if reactant else extent
+        supply = -delta if name in fixed else 0
+        end = start if name in fixed else start + delta
+        assert row["prescribed"] == (name in fixed)
+        for key, amount in [
+            ("initial", start),
+            ("chemistry", delta),
+            ("final", end),
+            ("replacement", supply),
+            ("target_change", 0),
+        ]:
+            data = row[key]
+            np.testing.assert_allclose(
+                [data["mol_m3"], data["mol"], data["kg_m3"], data["kg"]],
+                [
+                    amount,
+                    amount * volume,
+                    amount * mass[name],
+                    amount * mass[name] * volume,
+                ],
+                rtol=1e-14 if key == "initial" else 2e-8,
+                atol=0,
+            )
+        col = box.gas.name.index(name)
+        assert result["final_kg_m3"][col] == row["final"]["kg_m3"]
+        if name in fixed:
+            assert row["initial"] == row["final"]
+        budget += np.array([mass[name], *atoms[name]]) * (
+            row["final"]["mol"]
+            - row["initial"]["mol"]
+            - row["replacement"]["mol"]
+        )
+    initial = np.array([0.047033, 1, 3, 2]) * dose / 6.02214076e17 * volume
+    assert np.all(abs(budget) <= initial * 1e-12)
+    for i, check in enumerate(
+        [result["mass_kg"], *(result["atoms_mol"][a] for a in "CHO")]
+    ):
+        totals = check["per_box"]
+        assert abs(totals["residual"]) <= initial[i] * 1e-12
+        np.testing.assert_allclose(
+            totals["initial"], initial[i], rtol=1e-14, atol=0
+        )
+        np.testing.assert_allclose(
+            totals["initial"] + totals["external"],
+            totals["final"],
+            rtol=1e-12,
+            atol=0,
+        )
+
+
+@pytest.mark.parametrize(
+    ("source", "label", "prefactor", "activation"),
+    [
+        ("mcm", "7", 1.4e-12, 1310),
+        ("mcm-full", "7", 1.4e-12, 1310),
+        ("camx", "3", 2.07e-12, 1400),
+        ("pmcamx", "3", 3e-12, 1500),
+        ("wrf-chem", "T019", 3e-12, 1500),
+        ("cmaq", "R036", 3e-12, 1500),
+        ("e3sm", "lo3_no", 3e-12, 1500),
+    ],
+)
+def test_evolving_oxygen(select, inputs, source, label, prefactor, activation):
+    """All seven closure choices reserve O2 for evolving inventory."""
+    channel = source, label
+    with pytest.raises(IncompatibleBoxInputError, match="close-oxygen"):
+        run_gas_box(lock_path=select(channel), inputs=inputs, volume_m3=3)
+    lock = select(channel, close=True)
+    with pytest.raises(IncompatibleBoxInputError, match="explicit evolving O2"):
+        run_gas_box(
+            lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["O2"]
+        )
+    result = run_gas_box(
+        lock_path=lock, inputs=inputs, volume_m3=3, solver=_EXPOSURE
+    )
+    k = prefactor * math.exp(-activation / 298) * 6.02214076e17
+    left = 1e-6 / (1 + k * 1e-6 * 60)
+    for name, row in result["species"].items():
+        assert row["replacement"]["mol"] == 0
+        np.testing.assert_allclose(
+            row["final"]["mol_m3"],
+            left if name in ("NO", "O3") else 1e-6 - left,
+            atol=0,
+            rtol=2e-8,
+        )
+    for check in [result["mass_kg"], *result["atoms_mol"].values()]:
+        totals = check["per_m3"]
+        assert abs(totals["residual"]) <= totals["initial"] * 1e-12
+
+
+def test_unassigned_atoms(select, inputs):
+    """An O deficit is insufficient evidence for naming an O2 reservoir."""
+    lock = select(("camx", "12"), close=True)
+    with pytest.raises(IncompatibleBoxInputError, match=r"atoms.*'O': -2"):
+        run_gas_box(
+            lock_path=lock, inputs=inputs, volume_m3=1, prescribed=["O2"]
+        )
+
+
+def test_shared_reservoir(select, inputs):
+    """Track both signs of a shared NO2 column with one external owner."""
+    lock = select(("waccm", "NO_O3"), ("waccm", "NO2_O3"))
+    inputs["columns"][2]["initial"] = 1e-6
+    inputs["columns"].append(
+        dict(
+            name="NO3",
+            initial=0,
+            molar_mass_kg_per_mol=0.062004,
+            saturation_ratio=0,
+        )
+    )
+    result = run_gas_box(
+        lock_path=lock,
+        inputs=inputs,
+        volume_m3=3,
+        prescribed=["NO2"],
+        solver=_EXPOSURE,
+    )
+    rows = result["species"]
+    dioxide = rows["NO2"]
+    assert dioxide["role"] == "shared reservoir"
+    assert dioxide["initial"] == dioxide["final"]
+    made = 3e-6 - rows["NO"]["final"]["mol"]
+    consumed = rows["NO3"]["final"]["mol"]
+    assert made > consumed > 0
+    np.testing.assert_allclose(
+        dioxide["replacement"]["mol"], consumed - made, rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        rows["O2"]["final"]["mol"], consumed + made, rtol=1e-12, atol=0
+    )
+
+
+def test_double_reactant(select, formaldehyde):
+    """Two OH are supplied per event even if every column is held."""
+    lock = select(("waccm", "OH_OH"))
+    formaldehyde["columns"].append(
+        dict(
+            name="O",
+            initial=0,
+            molar_mass_kg_per_mol=0.015999,
+            saturation_ratio=0,
+        )
+    )
+    result = run_gas_box(
+        lock_path=lock,
+        inputs=formaldehyde,
+        volume_m3=0.25,
+        prescribed=["OH", "O", "H2O"],
+    )
+    extent = 1.8e-12 * 1e9**2 * 120 / 6.02214076e17
+    for name, count in [("OH", 2), ("O", -1), ("H2O", -1)]:
+        row = result["species"][name]
+        assert row["role"] == (
+            "buffered reactant" if count > 0 else "product sink"
+        )
+        np.testing.assert_allclose(
+            row["replacement"]["mol_m3"], count * extent, rtol=1e-12, atol=0
+        )
+
+
+def test_zero_and_depletion(select, formaldehyde):
+    """Check zero exposure, many OH turnovers, domain retries and depletion."""
+    lock = select(("waccm", "CH2O_OH"))
+    args = dict(
+        lock_path=lock, inputs=formaldehyde, volume_m3=1, prescribed=["OH"]
+    )
+    formaldehyde["columns"][0]["initial"] = 0
+    zero = run_gas_box(**args, solver=_EXPOSURE)
+    assert zero["final_kg_m3"] == zero["box"]["initial_kg_m3"]
+    assert all(
+        row["replacement"]["mol"] == 0 for row in zero["species"].values()
+    )
+    formaldehyde["columns"][0]["initial"] = 1e9
+    formaldehyde["columns"][3]["initial"] = 1e10
+    formaldehyde["duration_s"] = 4000
+    result = run_gas_box(
+        **args,
+        solver=ChemistrySolver(
+            rtol=1e-9, atol=1e-22, first_step=4000, max_step=4000
+        ),
+    )
+    assert result["statistics"]["domain_rejected"] > 0
+    rows = result["species"]
+    assert 0 <= rows["CH2O"]["final"]["mol_m3"] < 1e-20
+    np.testing.assert_allclose(
+        rows["OH"]["replacement"]["mol_m3"],
+        1e10 / 6.02214076e17,
+        rtol=1e-12,
+        atol=0,
+    )
+
+
+def test_kinetic_modifier(select, inputs):
+    """O2 controls quenching without needing any make-up flux."""
+    lock = select(("waccm", "O1D_O2b"))
+    inputs["duration_s"] = 0.1
+    inputs["columns"] = [
+        dict(
+            name=name,
+            initial=amount,
+            molar_mass_kg_per_mol=mass,
+            saturation_ratio=0,
+        )
+        for name, amount, mass in [
+            ("O1D", 1e-6, 0.015999),
+            ("O", 0, 0.015999),
+            ("O2", 1e-6, 0.031998),
+        ]
+    ]
+    result = run_gas_box(
+        lock_path=lock, inputs=inputs, volume_m3=1, solver=_EXPOSURE
+    )
+    oxygen = result["species"]["O2"]
+    assert oxygen["role"] == "kinetic modifier"
+    assert oxygen["initial"] == oxygen["final"]
+    assert oxygen["replacement"]["mol"] == 0
+    k = 6.6e-12 * math.exp(55 / 298) * 6.02214076e17
+    np.testing.assert_allclose(
+        result["species"]["O1D"]["final"]["mol_m3"],
+        1e-6 * math.exp(-k * 1e-6 * 0.1),
+        rtol=2e-8,
+        atol=0,
+    )
