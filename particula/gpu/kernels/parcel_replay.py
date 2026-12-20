@@ -105,10 +105,19 @@ def local(
     remaining = available
     if population > F(0.0):
         depth = uptake[cell] * dt
-        remaining = available * wp.exp(-depth)
-        # Resolve the smaller reservoir directly. Warp lacks expm1, and
-        # 2 sinh(x/2) exp(-x/2) = 1 - exp(-x) avoids cancellation near zero.
-        if depth < F(1.0):
+        if depth > F(700.0):
+            # Apply four equal decay factors so the fraction cannot
+            # underflow before the surviving mass does.
+            factor = wp.exp(-F(0.25) * depth)
+            remaining = available * factor * factor * factor * factor
+        else:
+            remaining = available * wp.exp(-depth)
+        # Warp lacks expm1. Below half an ulp at unity, the linear limit
+        # also avoids halving a subnormal depth before scaling by mass.
+        if depth < F(1e-16):
+            gain = available * depth
+        elif depth < F(1.0):
+            # 2 sinh(x/2) exp(-x/2) = 1 - exp(-x) without cancellation.
             half = F(0.5) * depth
             gain = available * (F(2.0) * wp.sinh(half) * wp.exp(-half))
         else:
