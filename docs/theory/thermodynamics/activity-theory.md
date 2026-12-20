@@ -109,9 +109,16 @@ print(f"Organic activity coefficient: {gamma_organic:.3f}")
 The calculation returns a water mass fraction of 0.174 and a water activity
 of 0.815. At 80% RH and the same temperature, the ambient water pressure
 is $0.80 p_w^{sat}$, below the flat-surface equilibrium pressure
-$0.815 p_w^{sat}$. Water initially evaporates. At 90% RH the sign reverses
-in the flat-surface limit. For a small curved particle, include the Kelvin
-factor before deciding the direction of transfer.
+$0.815 p_w^{sat}$. Water initially evaporates.
+
+At 90% RH, water would initially condense on the flat liquid. Curvature
+reverses this prediction if it raises the equilibrium pressure by more
+than about 10.4%. Using the rounded activity, zero net water flux occurs
+at $K_w = 0.90/0.815 \approx 1.104$. For example, $K_w = 1.12$ gives
+$a_w K_w \approx 0.913$, above the ambient saturation ratio of 0.90,
+so water evaporates. To evaluate the [Kelvin factor](../../studies/examples/thermodynamics/particle-properties/particle_surface_tutorial.py)
+for this droplet, use its wet radius and the surface tension of the
+solution together with water’s molar mass and liquid density.
 
 ## Reference implementation
 

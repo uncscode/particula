@@ -397,11 +397,21 @@ plt.show()
 # %% [markdown]
 # ## What survives a change of mixing rule?
 #
-# The composition path and its mole-fraction coordinate stay fixed, while the
-# predicted activities change. Thus interpreting a condensation calculation
-# requires naming its activity approximation as well as its composition.
-# Agreement at an endpoint or the fact that fractions sum to one does not choose
-# the physically appropriate rule.
+# The binary curves stop short of pure water. At the right edge, 100 mass
+# units of water still share the particle with 30 units of component 2.
+# Dividing each mass by its molar mass and normalizing gives a water mole
+# fraction of 0.974. Read all four upper panels at that horizontal position.
+#
+# | Rule | How to recover the final water activity | Activity |
+# | --- | --- | --- |
+# | Molar | Use the water mole fraction directly | 0.974 |
+# | Volume | The denser solute occupies the same volume as 15 mass units of water, giving 100 / (100 + 15) | 0.870 |
+# | Mass | Divide water mass by total mass, 100 / (100 + 30) | 0.769 |
+# | κ | Weight the solute volume by 0.6, giving 100 / (100 + 0.6 × 15) | 0.917 |
+#
+# The lower panels end at a different mole fraction because 10 mass units
+# of component 3 also remain. Compare the four upper panels for the binary
+# mixture, then the four lower panels for the ternary mixture.
 #
 # For a research comparison, hold the dry solute ratio fixed, vary only water,
 # and compare predicted $a_w$ with measured water activity at one temperature.
