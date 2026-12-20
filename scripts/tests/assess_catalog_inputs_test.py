@@ -119,7 +119,6 @@ def test_overlapping_requirements(evidence):
     falloff = rows["e3sm", "HO2NO2f"]
     assert falloff["fixed"] == ["M"] and "HO2NO2" in falloff["unknown"]
     assert falloff["source_atom_delta"] is None
-    assert "inactive_prefactor" in rows["pmcamx", "157"]["signals"]
     for key in ("pmcamx-soap", "pmcamx-soap-alt"):
         assert rows[key, "SOAP1"]["source_atom_delta"] is None
         meta = report["probes"][key + "/SOAP1"]["metadata"]
@@ -133,6 +132,61 @@ def test_overlapping_requirements(evidence):
             result["binding"] == "passed"
             and result["integration"] == "untested"
         )
+
+
+def test_photolysis_diagnostic_conflict(evidence):
+    """Keep the original denial but refer embedded hv for importer review."""
+    _, rows = evidence
+    conflicts = {
+        key for key, r in rows.items() if "photolysis_conflict" in r["signals"]
+    }
+    assert conflicts == {("mcm-full", "16371")}
+    row = rows["mcm-full", "16371"]
+    assert row["family"] == "photolysis"
+    assert row["first_diagnostic"] == "requires a source photolysis frequency"
+    assert "HVMK" in row["source_species"] and "hv" not in row["source_species"]
+    assert row["raw_expression"] == "7.04E-11"
+    assert row["source_atom_delta"] == {"O": 2}
+    assert row["owner"] == "importer and host maintainers"
+    assert "map branch J" not in row["action"]
+    assert "unresolved" in row["rate_review"]["photolysis_conflict"]
+    assert "map branch J" in rows["mcm", "101"]["action"]
+
+
+def test_deck_zero_is_raw_evidence(evidence):
+    """Distinguish J placeholders from zeros needing host interpretation."""
+    _, rows = evidence
+    zeros = [r for r in rows.values() if "zero_deck_prefactor" in r["signals"]]
+    assert len(zeros) == 70
+    assert sum(r["family"] == "photolysis" for r in zeros) == 57
+    for row in zeros:
+        assert row["raw_rate_model"]["A"] == 0 and "source_rate" not in row
+        assert "inactive_prefactor" not in row["signals"]
+        assert row["conversion"] == "rejected"
+    assert rows["camx", "1"]["rate_review"] == {
+        "zero_deck_prefactor": "photolysis placeholder"
+    }
+    assert rows["pmcamx", "157"]["rate_review"] == {
+        "zero_deck_prefactor": "unresolved host meaning"
+    }
+
+
+def test_kpp_leads_stay_outside_listed_balance(evidence):
+    """Keep annotation and C_M evidence distinct from active terms."""
+    _, rows = evidence
+    thermal = rows["wrf-chem", "T015"]
+    photo = rows["wrf-chem", "J002"]
+    assert thermal["fixed"] == photo["fixed"] == []
+    assert thermal["annotations"] == ["{ + M}", "{ + M}"]
+    assert thermal["concentration_references"] == ["C_M"]
+    assert thermal["provisional_fixed"] == ["M"]
+    assert "M" not in thermal["source_species"]
+    assert thermal["source_atom_delta"] == {}
+    assert photo["annotations"] == ["{ + O2}"]
+    assert photo["concentration_references"] == []
+    assert photo["provisional_fixed"] == ["O2"]
+    assert "O2" not in photo["source_species"]
+    assert photo["source_atom_delta"] == {"O": -2}
 
 
 @pytest.mark.parametrize(

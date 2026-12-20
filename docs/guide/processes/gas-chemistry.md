@@ -198,8 +198,15 @@ The analytical bimolecular solution is $c(t)=c_0/(1+k c_0 t)$ with $k$ in
 m³ mol⁻¹ s⁻¹. [Original WACCM rate](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L785)
 
 Inspect dependencies before expanding a single reaction into a pathway.
-A photolysis rate needs a channel-specific frequency in s⁻¹. A volatility
-class needs a partitioning model to predict particle mass. A hidden oxygen
+A photolysis rate needs a channel-specific frequency in s⁻¹. Check the
+source equation and rate alongside the export diagnostic. Catalog 1.0.0
+matches the letters `hv` inside `HVMK` in MCM full reaction 16371 even
+though the equation lists no photon. A zero in a CAMx or PMCAMx deck
+can stand for a host-supplied rate. Check the host before treating a
+reaction as inactive.
+
+A volatility class needs a partitioning model to predict particle mass.
+A hidden oxygen
 reservoir can supply atoms that a closed native mechanism must account for.
 For the reviewed NO + O₃ channel, `--close-oxygen` at lock creation or direct native export explicitly
 includes O₂ in the closed gas inventory when the host treats it implicitly

@@ -166,11 +166,30 @@ and reports products minus reactants before oxygen closure.
 composition, sides or a molecular interpretation are missing. Expression
 tokens and annotations are leads for review. They cannot resolve host code.
 
+The catalog reports missing photolysis first for 3,086 entries. Of these,
+1,431 have a nonzero listed atom residual. These counts describe diagnostics.
+They do not establish how many reactions require J. For example, the reader
+matches `hv` inside `HVMK` in MCM full 16371. The expression is `7.04E-11`
+with no J call or standalone photon in the equation. The report preserves
+the rejection and flags `photolysis_conflict` for importer and host review.
+The listed products also gain two O atoms per event.
+
+`raw_expression` and `raw_rate_model` preserve catalog fields. A zero
+prefactor alone establishes neither inactivity nor a usable rate. Of 70
+zeros in the two gas decks, 57 accompany a photolysis diagnostic.
+`rate_review` distinguishes these placeholders from the 13 zeros whose
+host meaning remains unresolved, including PMCAMx 157.
+
+For WRF-Chem, `provisional_fixed` collects clues from annotations and
+concentration references. T015 mentions M in braces and `C_M` in the rate.
+J002 mentions O₂ in braces. These clues add no active species to the
+listed budget, so J002 still shows a deficit of two O atoms per event.
+
 | Selection | Last result and what the researcher still needs |
 | --- | --- |
 | WACCM `CH2O_OH` | Binds CH₂O, OH, CO, H₂O and H. No exposure was specified. Supply initial inventories and decide whether OH evolves or is replenished externally. |
 | CAMx 1 and 12 | Both reject. Row 1 needs a channel photolysis frequency in s⁻¹. Row 12 has kinetics but loses two listed O atoms per event. The titration option cannot close that budget. |
-| MCM α-pinene 101 | Of 3,086 photolysis-first rejections, 1,431 have a nonzero listed atom residual. Here BIACETOH supplies three O atoms and the products contain seven. Even a known frequency leaves four O atoms to account for per event. |
+| MCM α-pinene 101 | The rate references J. BIACETOH supplies three O atoms and the products contain seven. Even a known frequency leaves four O atoms to account for per event. |
 | E3SM `HO2NO2f` | Recover the source falloff law, collider M concentration and HO₂NO₂ identity. A coefficient tuple alone does not specify the host calculation. |
 | MCM full 1000 | The [RO₂ pool](https://mcm.york.ac.uk/MCM/reaction_category?category=The+permutation+reactions+of+RO2&reactionid=507) needs member concentrations. The listed C66O2 → C66O also loses one O atom per event. |
 | PMCAMx 157 | Obtain matching numbered stoichiometry and resolve the zero prefactor with the host. No species can be assigned from this row alone. |
