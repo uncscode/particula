@@ -1511,13 +1511,14 @@ def run_profile_command(
         """Read a stream and terminate at the output cap."""
         chunks: list[bytes] = []
         size = 0
-        while chunk := stream.read(4096):
-            size += len(chunk)
-            if size > MAX_PROCESS_OUTPUT_BYTES:
-                overflowed.set()
-                process.terminate()
-                break
-            chunks.append(chunk)
+        with stream:
+            while chunk := stream.read(4096):
+                size += len(chunk)
+                if size > MAX_PROCESS_OUTPUT_BYTES:
+                    overflowed.set()
+                    process.terminate()
+                    break
+                chunks.append(chunk)
         outputs[name] = b"".join(chunks)
 
     threads = [

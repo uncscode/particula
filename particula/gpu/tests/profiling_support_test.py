@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import subprocess
 import sys
@@ -517,27 +518,42 @@ def test_command_outcome_normalizes_launch_os_errors(error: OSError) -> None:
     )
 
 
+def test_profile_runner_closes_completed_pipes(monkeypatch):
+    """Keep the real pipes alive so their closure is independent of GC."""
+    launch = subprocess.Popen
+    streams = []
+
+    def capture_pipes(*args, **kwargs):
+        process = launch(*args, **kwargs)
+        streams.extend((process.stdout, process.stderr))
+        return process
+
+    monkeypatch.setattr(support.subprocess, "Popen", capture_pipes)
+    result = support.run_profile_command(
+        (
+            sys.executable,
+            "-c",
+            "import sys; print('ok'); print('err', file=sys.stderr)",
+        )
+    )
+    assert result.returncode == 0
+    assert result.stdout.splitlines() == ["ok"]
+    assert result.stderr.splitlines() == ["err"]
+    assert len(streams) == 2
+    assert all(stream.closed for stream in streams)
+
+
 def test_profile_runner_terminates_when_one_stream_exceeds_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Test streaming diagnostics terminate and reap an overflowing process."""
-
-    class FakeStream:
-        """Return one fixed payload and then EOF."""
-
-        def __init__(self, payload: bytes) -> None:
-            self.payload = payload
-
-        def read(self, _: int) -> bytes:
-            payload, self.payload = self.payload, b""
-            return payload
+    """Terminate and reap an overflowing process and close both pipes."""
 
     class FakeProcess:
         """Expose the minimal process API used by the streaming runner."""
 
         def __init__(self) -> None:
-            self.stdout = FakeStream(b"ok")
-            self.stderr = FakeStream(
+            self.stdout = io.BytesIO(b"ok")
+            self.stderr = io.BytesIO(
                 b"x" * (support.MAX_PROCESS_OUTPUT_BYTES + 1)
             )
             self.returncode = -15
@@ -562,6 +578,7 @@ def test_profile_runner_terminates_when_one_stream_exceeds_cap(
         support.run_profile_command(("nsys", "--version"))
 
     assert process.terminated
+    assert process.stdout.closed and process.stderr.closed
 
 
 def test_collect_nsight_evidence_uses_closed_commands_and_parser(

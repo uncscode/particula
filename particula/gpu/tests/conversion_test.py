@@ -94,6 +94,48 @@ def test_p1_raw_particle_transfer_characterization(
 
 
 @pytest.mark.parametrize("device", _available_warp_devices())
+def test_sparse_unequal_volumes_preserve_copied_slot_state(device):
+    """Check raw upload before restore and distinguish counts from density."""
+    from particula.particles import ParticleData
+
+    fields = {
+        "masses": np.array([[[1, 2], [0, 0], [3, 4]], [[0, 0], [5, 6], [0, 0]]])
+        * 1e-18,
+        "population": np.array([[2.0, 0, 0.5], [0, 3.0, 0]]),
+        "charge": np.array([[-1.0, 0, 3], [0, 2.0, 0]]),
+        "density": np.array([900.0, 1500.0]),
+        "volume": np.array([0.25, 4.0]),
+    }
+    source = ParticleData(
+        **{key: value.copy() for key, value in fields.items()},
+        distribution_type="particle_resolved",
+    )
+    mirror = to_warp_particle_data(source, device=device, copy=True)
+    assert mirror.distribution_kind == 3
+    for name, expected in fields.items():
+        host = getattr(source, name)
+        np.testing.assert_array_equal(host, expected)
+        host.fill(0)
+        array = getattr(mirror, name)
+        assert array.device == wp.get_device(device)
+        assert array.dtype == wp.float64
+        np.testing.assert_array_equal(array.numpy(), expected)
+
+    restored = from_warp_particle_data(mirror)
+    assert restored.distribution_type == "particle_resolved"
+    for name, expected in fields.items():
+        np.testing.assert_array_equal(getattr(restored, name), expected)
+    np.testing.assert_array_equal(restored.number_density, [10.0, 0.75])
+    # Per-species kg/m³ from weighted slot masses divided by box volume.
+    np.testing.assert_allclose(
+        restored.species_mass_density,
+        np.array([[14.0, 24.0], [3.75, 4.5]]) * 1e-18,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+@pytest.mark.parametrize("device", _available_warp_devices())
 @pytest.mark.parametrize("volume", [0.25, 1.0, 4.0])
 @pytest.mark.parametrize("mask", [[True, False, True], [False] * 3])
 def test_p1_full_gas_and_environment_transfer_characterization(
@@ -119,6 +161,8 @@ def test_p1_full_gas_and_environment_transfer_characterization(
         source, device=device, copy=True, vapor_pressure=vapor
     )
     env_mirror = to_warp_environment_data(environment, device=device, copy=True)
+    _assert_gas_gpu_mirror_matches(source, mirror, vapor)
+    _assert_environment_gpu_mirror_matches(environment, env_mirror)
     restored = from_warp_gas_data(mirror, name=list(source.name))
     env_restored = from_warp_environment_data(env_mirror)
     np.testing.assert_array_equal(
@@ -143,8 +187,8 @@ def test_p1_full_gas_and_environment_transfer_characterization(
             getattr(env_restored, field), getattr(environment, field)
         )
     np.testing.assert_allclose(
-        source.concentration[0] * volume,
-        np.array([1e-6, 2e-6, 3e-6]) * volume,
+        restored.concentration * volume,
+        np.array([[1e-6, 2e-6, 3e-6], [4e-6, 5e-6, 6e-6]]) * volume,
         rtol=1e-12,
         atol=1e-30,
     )
@@ -153,6 +197,16 @@ def test_p1_full_gas_and_environment_transfer_characterization(
         "species_1",
         "species_2",
     ]
+
+    # A copied upload must survive reuse of every host input, including
+    # the vapor pressure sidecar that never appears on restored GasData.
+    original = source.copy()
+    original_vapor = vapor.copy()
+    source.molar_mass.fill(0)
+    source.concentration.fill(0)
+    source.partitioning[:] = ~source.partitioning
+    vapor.fill(0)
+    _assert_gas_gpu_mirror_matches(original, mirror, original_vapor)
 
 
 def _assert_environment_gpu_mirror_matches(source, gpu_data) -> None:
@@ -355,23 +409,23 @@ class TestToWarpParticleData:
         gpu_data = to_warp_particle_data(sample_particle_data, device="cpu")
 
         # Verify values match
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.masses.numpy(),
             sample_particle_data.masses,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.population.numpy(),
             sample_particle_data.population,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.charge.numpy(),
             sample_particle_data.charge,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.density.numpy(),
             sample_particle_data.density,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.volume.numpy(),
             sample_particle_data.volume,
         )
@@ -416,7 +470,7 @@ class TestToWarpParticleData:
         )
 
         # Verify values match (basic functionality)
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.masses.numpy(),
             sample_particle_data.masses,
         )
@@ -569,11 +623,11 @@ class TestToWarpGasData:
         gpu_data = to_warp_gas_data(sample_gas_data, device="cpu", copy=False)
 
         # Verify values match (basic functionality)
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.molar_mass.numpy(),
             sample_gas_data.molar_mass,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             gpu_data.concentration.numpy(),
             sample_gas_data.concentration,
         )
@@ -992,7 +1046,7 @@ class TestMultiBoxScenarios:
         assert result.volume.shape == (5,)
 
         # Verify values match
-        np.testing.assert_array_almost_equal(result.masses, data.masses)
+        np.testing.assert_array_equal(result.masses, data.masses)
 
     def test_multi_box_gas_data_round_trip(self) -> None:
         """Test n_boxes > 1 round-trip for GasData."""
@@ -1016,10 +1070,8 @@ class TestMultiBoxScenarios:
         assert result.concentration.shape == (5, 4)
 
         # Verify values
-        np.testing.assert_array_almost_equal(result.molar_mass, data.molar_mass)
-        np.testing.assert_array_almost_equal(
-            result.concentration, data.concentration
-        )
+        np.testing.assert_array_equal(result.molar_mass, data.molar_mass)
+        np.testing.assert_array_equal(result.concentration, data.concentration)
 
     def test_single_box_round_trip(self) -> None:
         """Test edge case with n_boxes=1."""
@@ -1038,7 +1090,7 @@ class TestMultiBoxScenarios:
         result = from_warp_particle_data(gpu_data)
 
         assert result.masses.shape == (1, 10, 2)
-        np.testing.assert_array_almost_equal(result.masses, data.masses)
+        np.testing.assert_array_equal(result.masses, data.masses)
 
     def test_single_particle_round_trip(self) -> None:
         """Test edge case with n_particles=1, n_species=1."""
@@ -1057,7 +1109,7 @@ class TestMultiBoxScenarios:
         result = from_warp_particle_data(gpu_data)
 
         assert result.masses.shape == (1, 1, 1)
-        np.testing.assert_array_almost_equal(result.masses, data.masses)
+        np.testing.assert_array_equal(result.masses, data.masses)
 
 
 class TestErrorHandling:
@@ -1325,23 +1377,23 @@ class TestFromWarpParticleData:
         result = from_warp_particle_data(gpu_data)
 
         # Verify all fields match original
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.masses,
             sample_particle_data.masses,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.population,
             sample_particle_data.population,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.charge,
             sample_particle_data.charge,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.density,
             sample_particle_data.density,
         )
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.volume,
             sample_particle_data.volume,
         )
@@ -1375,7 +1427,7 @@ class TestFromWarpParticleData:
         result = from_warp_particle_data(gpu_data, sync=False)
 
         # Verify round-trip still works
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.masses,
             sample_particle_data.masses,
         )
@@ -1557,6 +1609,23 @@ class TestFromWarpGasData:
 
         with pytest.raises(ValueError, match="identical binary"):
             from_warp_gas_data(gpu_data, name=sample_gas_data.name)
+
+        # Only internal checkpoint inspection may collapse to the
+        # first box. It must leave the authoritative device mask intact.
+        inspection = from_warp_gas_data(
+            gpu_data, name=sample_gas_data.name, allow_per_box_partitioning=True
+        )
+        np.testing.assert_array_equal(
+            inspection.partitioning, [True, True, False]
+        )
+        np.testing.assert_array_equal(
+            gpu_data.partitioning.numpy(), [[1, 1, 0], [1, 0, 0]]
+        )
+        gpu_data.partitioning.assign(
+            np.array([[1, 1, 0], [1, 2, 0]], dtype=np.int32)
+        )
+        with pytest.raises(ValueError, match="binary"):
+            from_warp_gas_data(gpu_data, allow_per_box_partitioning=True)
 
     def test_from_warp_gas_data_rejects_non_binary_partitioning_values(
         self,
@@ -1791,7 +1860,7 @@ class TestFromWarpGasData:
             sync=False,
         )
 
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.molar_mass,
             sample_gas_data.molar_mass,
         )
@@ -1936,7 +2005,7 @@ class TestGpuContext:
             result = from_warp_particle_data(gpu_data)
 
         # Verify round-trip
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.masses,
             sample_particle_data.masses,
         )
@@ -1948,7 +2017,7 @@ class TestGpuContext:
 
         # GPU data should still be valid after context
         result = from_warp_particle_data(gpu_data)
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.masses, sample_particle_data.masses
         )
 
@@ -1963,7 +2032,7 @@ class TestGpuContext:
             result = from_warp_particle_data(gpu_data)
 
         # Data should be unchanged (no actual modifications)
-        np.testing.assert_array_almost_equal(
+        np.testing.assert_array_equal(
             result.masses, sample_particle_data.masses
         )
 

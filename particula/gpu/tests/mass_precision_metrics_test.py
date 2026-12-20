@@ -398,6 +398,29 @@ def _assert_reconstruction(result: _CandidateStudyResult) -> None:
     case, candidate_id = result.case, result.candidate_id
     _assert_projected_schema(result.projected, case, candidate_id)
 
+    # An unchanged fp64 baseline would pass every upper error bound.
+    # Decode the recorded payload and require actual rounding in these
+    # nonzero, non-binary-exact sphere fixtures.
+    payload = result.projected
+    if candidate_id == "fp32_total_mass_fp32_mass_fraction":
+        total = case.masses.sum(axis=-1)
+        fractions = case.masses / total[..., None]
+        npt.assert_array_equal(payload["total_mass"], total.astype(np.float32))
+        npt.assert_array_equal(
+            payload["mass_fractions"], fractions.astype(np.float32)
+        )
+        decoded = (
+            payload["total_mass"].astype(np.float64)[..., None]
+            * payload["mass_fractions"]
+        )
+    else:
+        npt.assert_array_equal(
+            payload["masses"], case.masses.astype(np.float32)
+        )
+        decoded = payload["masses"].astype(np.float64)
+    npt.assert_array_equal(result.reconstructed_masses, decoded)
+    assert np.any(decoded != case.masses)
+
     npt.assert_allclose(
         result.reconstructed_masses,
         case.masses,

@@ -467,6 +467,49 @@ def test_open_boundary_accounting_matches_independent_oracle(
 
 
 @pytest.mark.parametrize("device", _device_parameters())
+def test_simultaneous_boundary_and_internal_fluxes(device: str) -> None:
+    """Account for gross source and sink even when their net flux is zero."""
+    wp = _warp()
+    from particula.execution.communication import CommunicationTransportMode
+    from particula.gpu.kernels.communication import (
+        GasCommunicationBuffers,
+        gas_communication_step_gpu,
+    )
+
+    particles, gas = _containers(device)
+    buffers = GasCommunicationBuffers(
+        *(wp.empty((3, 2), dtype=wp.float64, device=device) for _ in range(5))
+    )
+    # In 0.5 s, box 2 gains and loses 1/4 of its initial [4, 32] kg.
+    # Box 0 sends 1/8 of [20, 4] kg to box 2, which sends 1/2 of
+    # its initial inventory to box 1. Incoming mass cannot be re-exported.
+    config = _configuration(
+        device,
+        CommunicationTransportMode.GAS,
+        np.array([0, -1, 2, 2], dtype=np.int32),
+        np.array([2, 2, 1, -1], dtype=np.int32),
+        np.array([0.25, 0.5, 1.0, 0.5]),
+    )
+    gas_communication_step_gpu(particles, gas, config, 0.5, buffers)
+    wp.synchronize()
+
+    assert buffers.source_amounts is not None
+    assert buffers.sink_amounts is not None
+    for ledger in (buffers.source_amounts, buffers.sink_amounts):
+        npt.assert_array_equal(ledger.numpy(), [[0, 0], [0, 0], [1, 8]])
+    npt.assert_array_equal(
+        buffers.outbound_amounts.numpy(), [[2.5, 0.5], [0, 0], [3, 24]]
+    )
+    npt.assert_array_equal(
+        buffers.amount_deltas.numpy(), [[-2.5, -0.5], [2, 16], [0.5, -15.5]]
+    )
+    npt.assert_array_equal(particles.volume.numpy(), [2, 1, 4])
+    npt.assert_array_equal(
+        gas.concentration.numpy(), [[8.75, 1.75], [5, 20], [1.125, 4.125]]
+    )
+
+
+@pytest.mark.parametrize("device", _device_parameters())
 @pytest.mark.parametrize(
     "order",
     [np.array([0, 1], dtype=np.int32), np.array([1, 0], dtype=np.int32)],

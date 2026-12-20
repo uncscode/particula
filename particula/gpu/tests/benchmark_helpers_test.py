@@ -533,29 +533,35 @@ def test_timing_helpers_run_expected_iterations(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """CPU and GPU timing helpers execute warmup and timed steps."""
-    gpu_calls: list[str] = []
-    cpu_calls: list[str] = []
-    sync_calls: list[str] = []
+    events: list[str] = []
+    ticks = iter([10.0, 12.0, 30.0, 37.0])
+
+    def clock() -> float:
+        events.append("clock")
+        return next(ticks)
+
+    monkeypatch.setattr(
+        benchmark_module, "time", types.SimpleNamespace(perf_counter=clock)
+    )
     monkeypatch.setattr(
         benchmark_module,
         "wp",
-        types.SimpleNamespace(synchronize=lambda: sync_calls.append("sync")),
+        types.SimpleNamespace(synchronize=lambda: events.append("sync")),
     )
-
-    def gpu_step() -> None:
-        gpu_calls.append("step")
-
-    def cpu_step() -> None:
-        cpu_calls.append("step")
-
-    gpu_elapsed = benchmark_module._time_gpu_loop(gpu_step, steps=3, warmup=2)
-    cpu_elapsed = benchmark_module._time_cpu_loop(cpu_step, steps=4, warmup=1)
-
-    assert gpu_elapsed >= 0.0
-    assert cpu_elapsed >= 0.0
-    assert gpu_calls == ["step"] * 5
-    assert cpu_calls == ["step"] * 5
-    assert sync_calls == ["sync", "sync"]
+    gpu_elapsed = benchmark_module._time_gpu_loop(
+        lambda: events.append("gpu"), steps=3, warmup=2
+    )
+    assert events == ["gpu"] * 2 + ["sync", "clock"] + ["gpu"] * 3 + [
+        "sync",
+        "clock",
+    ]
+    assert gpu_elapsed == 2.0
+    events.clear()
+    cpu_elapsed = benchmark_module._time_cpu_loop(
+        lambda: events.append("cpu"), steps=4, warmup=1
+    )
+    assert events == ["cpu", "clock"] + ["cpu"] * 4 + ["clock"]
+    assert cpu_elapsed == 7.0
 
 
 def test_compute_speedup_returns_ratio_and_skips_invalid_data(
@@ -839,6 +845,28 @@ def test_mass_precision_projection_benchmark_records_bounded_result(
     label, case_index, candidate_id = (
         benchmark_module._MASS_PRECISION_BENCHMARK_CONFIGS[0]
     )
+    # Run the real projection. Count completed calls at both clock reads
+    # so an empty timed region cannot report a plausible mean.
+    completed = 0
+    reads: list[int] = []
+    ticks = iter([11.0, 11.25])
+
+    def project(case, candidate):
+        nonlocal completed
+        assert case.case_name == label
+        assert candidate == candidate_id
+        payload = _project_candidate(case, candidate)
+        completed += 1
+        return payload
+
+    def clock() -> float:
+        reads.append(completed)
+        return next(ticks)
+
+    monkeypatch.setattr(benchmark_module, "_project_candidate", project)
+    monkeypatch.setattr(
+        benchmark_module, "time", types.SimpleNamespace(perf_counter=clock)
+    )
     benchmark_module.test_mass_precision_projection_benchmark(
         label,
         case_index,
@@ -851,8 +879,10 @@ def test_mass_precision_projection_benchmark_records_bounded_result(
     assert result["case_name"] == label
     assert result["candidate_id"] == candidate_id
     assert result["repeats"] == 5_000
-    assert result["elapsed_s"] >= 0.0
-    assert result["mean_us"] >= 0.0
+    assert reads == [0, 5_000]
+    assert completed == 5_000
+    assert result["elapsed_s"] == 0.25
+    assert result["mean_us"] == 50.0
 
 
 def test_preflight_condensation_case_allocations_checks_largest_buffers(
@@ -1264,12 +1294,14 @@ def test_profile_row_keeps_host_launch_synchronization_outside_clocks(
         for count in workload.replay_counts
         for _ in range(workload.sample_count)
     ]
-    for index, event in enumerate(events):
-        if event == "clock":
-            assert (
-                events[index + 1] == "operation"
-                or events[index - 1] == "operation"
-            )
+    expected = ["reset", "validate", "operation"] * workload.warmup
+    expected.append("synchronize")
+    for count in workload.replay_counts:
+        sample = ["reset", "validate", "clock"] + ["operation"] * count
+        expected.extend(
+            (sample + ["clock", "synchronize"]) * workload.sample_count
+        )
+    assert events == expected
 
 
 def test_profile_row_synchronizes_once_inside_elapsed_interval(
@@ -1300,10 +1332,14 @@ def test_profile_row_synchronizes_once_inside_elapsed_interval(
         clock=clock,
     )
 
-    assert any(
-        events[index : index + 3] == ["replay", "synchronize", "clock"]
-        for index in range(len(events) - 2)
-    )
+    expected = ["reset", "validate", "replay"] * workload.warmup
+    expected.append("synchronize")
+    for count in workload.replay_counts:
+        sample = ["reset", "validate", "clock"] + ["replay"] * count
+        expected.extend(
+            (sample + ["synchronize", "clock"]) * workload.sample_count
+        )
+    assert events == expected
 
 
 def test_profile_row_retains_replay_major_order_and_normalized_durations(

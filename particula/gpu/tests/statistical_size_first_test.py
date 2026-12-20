@@ -74,15 +74,22 @@ def test_resident_size_first_common_tickets_and_restart(device):
             actual.boxes, reference.particles.boxes, strict=True
         ):
             np.testing.assert_array_equal(current.rng, expected.rng)
+        # Slot counts may be regrouped. Extensive fields already have
+        # one value per box (and dry species) and must retain those axes.
+        np.testing.assert_allclose(
+            actual.population.sum(axis=1),
+            reference.particles.population.sum(axis=1),
+            rtol=2e-13,
+            atol=0,
+        )
         for name in (
-            "population",
             "species_mass_inventory",
             "water_mass_inventory",
             "charge_inventory",
         ):
             np.testing.assert_allclose(
-                getattr(actual, name).sum(axis=-1),
-                getattr(reference.particles, name).sum(axis=-1),
+                getattr(actual, name),
+                getattr(reference.particles, name),
                 rtol=2e-13,
                 atol=0,
             )

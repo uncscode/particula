@@ -97,6 +97,53 @@ def test_angular_energy_and_asymmetry(x):
     )
 
 
+def test_weak_dipole_polarization_and_radar_area_in_water():
+    """Resolve absolute differential areas and the normalized dipole phase."""
+    medium, wavelength = 1.33, 550e-9
+    index = 1.55 + 0.01j
+    x = 1e-4
+    k = 2 * np.pi * medium / wavelength
+    radius = x / k
+    mu = np.array([1.0, 0.5, 0.0, -0.5, -1.0])
+    coefficients = get_mie_coefficients(index / medium, x)
+    s1, s2 = get_scattering_amplitudes(coefficients, np.arccos(mu))
+    differential = get_differential_mueller_matrix(
+        get_mueller_matrix(s1, s2), wavelength, medium
+    )
+    cross = get_cross_sections(
+        get_mie_efficiencies(radius, wavelength, index, medium), radius
+    )
+    phase, valid = get_phase_matrix(differential, cross.scattering)
+    assert valid
+
+    # Electric dipole limit. The perpendicular area is k^4 r^6 |L|^2
+    # and the parallel area carries another cos²(theta). The first
+    # relative corrections are O(x²). Never apply an absolute area floor.
+    contrast = (index**2 - medium**2) / (index**2 + 2 * medium**2)
+    area = k**4 * radius**6 * abs(contrast) ** 2
+    np.testing.assert_allclose(
+        differential[:, 0, 0], area * (1 + mu**2) / 2, rtol=1e-7, atol=0
+    )
+    np.testing.assert_allclose(
+        differential[:, 0, 1], area * (mu**2 - 1) / 2, rtol=1e-7, atol=0
+    )
+    np.testing.assert_allclose(
+        cross.backscatter, 4 * np.pi * area, rtol=1e-7, atol=0
+    )
+    np.testing.assert_allclose(
+        phase[:, 0, 0], 3 * (1 + mu**2) / (16 * np.pi), rtol=1e-7, atol=0
+    )
+    np.testing.assert_allclose(
+        phase[:, 0, 1], 3 * (mu**2 - 1) / (16 * np.pi), rtol=1e-7, atol=0
+    )
+    # The leading cosine term vanishes at 90 degrees. Higher multipoles
+    # can still contribute there, so compare signs away from that null.
+    nonzero = mu != 0
+    np.testing.assert_allclose(
+        phase[nonzero, 2, 2], 3 * mu[nonzero] / (8 * np.pi), rtol=1e-7, atol=0
+    )
+
+
 def test_jones_stokes_equivalence():
     """Independent complex-field propagation fixes circular sign convention."""
     field = np.array([0.7 + 0.2j, -0.3 + 0.5j])
