@@ -313,15 +313,23 @@ including water and air concentrations for `usr9`. Check CMAQ reverse
 references against forward rates and CAMx table references against the
 separate CMC orders. See [input specifications](../../../guide/processes/gas-chemistry.md#interpret-input-specifications).
 
-One TSMLT1 channel has an `adjusted` tag even though the
-[deck supplies a constant](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L1148).
-CAM initializes [reaction 528](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/mo_setrxt.F90#L141)
-(`usr_NH4_strat_tau`) at 6.34 × 10⁻⁸ s⁻¹. For each column and time,
-compare the one-based model level `k` with the
-[chemistry boundary `troplevchem(i)`](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L770-L772).
-The [host adjustment](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L1397-L1407)
-keeps the base rate through that level and sets it to zero at larger
-indices through `pver`. NH4 and NHDEP remain unmapped and block export.
+The inventory tags two traced TSMLT1 level adjustments as `adjusted`.
+For each column `i` and time, compare the one-based model level `k`
+with the [boundary index for that reaction](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L351-L352).
+
+- [Reaction 528](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/mo_setrxt.F90#L141)
+  (`usr_NH4_strat_tau`) retains 6.34 × 10⁻⁸ s⁻¹ for `k <= troplevchem(i)`.
+  CAM [passes the chemistry boundary](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L770-L772)
+  as `tropchemlev(i)` and [zeros the rate at larger indices](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L1397-L1407).
+  NH4 and NHDEP remain unmapped and block export.
+- [Reaction 583](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/mo_setrxt.F90#L159)
+  (`ST80_25_tau`) has [zero loss for `k <= troplev(i)`](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L899-L905)
+  and retains 4.63 × 10⁻⁷ s⁻¹ for `k > troplev(i)`. Separately, CAM
+  [resets the tracer volume mixing ratio](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L555-L561)
+  to 200 ppbv only when midpoint pressure `pmid < 8000 Pa`. At 8000 Pa
+  this reset does not apply. ST80_25 remains unmapped and the
+  [deck omits the product side](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L1215).
+  Both issues block export.
 
 In WACCM the `review` field also records dependencies hidden by blank
 expressions. These channels remain blocked. Use neutral temperature in K
