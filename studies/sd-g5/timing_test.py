@@ -9,7 +9,7 @@ import pytest
 import timing_budget as plan
 import timing_cuda as timing
 from pilot import LEVELS
-from timing_budget import B2, QUIET
+from timing_budget import B2, IDLE, QUIET
 
 
 def _matrix(protocol=plan.ORIGINAL):
@@ -334,27 +334,28 @@ def test_b2_allocation():
     assert (path, draw) == (76_025_792, 38_861)
 
 
-def test_quiet_allocation(read):
+@pytest.mark.parametrize(("previous", "current"), [(B2, QUIET), (QUIET, IDLE)])
+def test_new_allocation(read, previous, current):
     """Shift the entire allocation, including unlaunched checks and fixtures."""
     for layout in (plan.reference, plan.scoring):
-        for old, new in zip(layout(B2), layout(QUIET), strict=True):
+        for old, new in zip(layout(previous), layout(current), strict=True):
             assert old[:3] == new[:3]
             if layout is plan.reference:
                 assert tuple(i + 10_000_000 for i in old[3]) == new[3]
             else:
                 assert (old[3] + 10_000_000, old[4]) == new[3:]
     prefixes = {0x47354231}
-    for experiment in (plan.ORIGINAL, B2, QUIET):
+    for experiment in (plan.ORIGINAL, B2, QUIET, IDLE):
         prefixes.update(
             (experiment.wet, experiment.fixture, experiment.resample)
         )
-    assert len(prefixes) == 10
-    records = _ledger(QUIET)
+    assert len(prefixes) == 13
+    records = _ledger(current)
     with pytest.raises(ValueError):
-        read(records, protocol=B2)
-    records[0]["protocol"] = B2.version
+        read(records, protocol=previous)
+    records[0]["protocol"] = previous.version
     with pytest.raises(ValueError):
-        read(records, protocol=QUIET)
+        read(records, protocol=current)
 
 
 @pytest.mark.parametrize("size", [1, 13, 256])
@@ -401,7 +402,7 @@ def test_b2_cross_check():
         timing._equal([a], [b], [row], [row])
 
 
-@pytest.mark.parametrize("protocol", [B2, QUIET])
+@pytest.mark.parametrize("protocol", [B2, QUIET, IDLE])
 def test_b2_report(read, protocol):
     """Count the matched replay once in residual and never in the fit."""
     records = _ledger(protocol)
@@ -423,7 +424,7 @@ def test_b2_report(read, protocol):
     "fault",
     ["mode", "match", "ids", "total", "missing", "order", "prefix", "overlap"],
 )
-@pytest.mark.parametrize("protocol", [B2, QUIET])
+@pytest.mark.parametrize("protocol", [B2, QUIET, IDLE])
 def test_b2_faults(fault, read, protocol):
     """Fail closed on the wrong mode, stream, timing or matched subset."""
     records = _ledger(protocol)
@@ -449,7 +450,7 @@ def test_b2_faults(fault, read, protocol):
 
 
 @pytest.mark.parametrize("offset", [0, 256])
-@pytest.mark.parametrize("protocol", [B2, QUIET])
+@pytest.mark.parametrize("protocol", [B2, QUIET, IDLE])
 def test_b2_prediction(offset, protocol):
     """A cheap neighbor must not mask a failed full or partial check."""
     wet, score = _matrix(protocol)
