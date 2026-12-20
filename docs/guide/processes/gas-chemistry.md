@@ -738,11 +738,26 @@ Call `initialize_budget` once per fresh aerosol. It registers native
 act in order. Every sequence or simulation that advances this state must
 include its budget owner. A standalone split or condensation solver cannot
 advance that clock. A direct call to a neighbor may change evolving gases.
-The next chemistry step uses the new densities and retains rounding
-corrections only for unchanged columns. Reserve prescribed columns
-exclusively for this gas process. Dilution writes all gases and conflicts
-with any such target.
-Changing a prescribed density or the volume invalidates continuation.
+The next chemistry step treats each changed density as a replacement.
+The new value may come from a measurement or a model that replaced the
+entire concentration. Carrying the previous rounding correction into
+that value could add mass the writer never supplied. Chemistry retains
+concentration corrections only for unchanged columns.
+
+Repeated replacements can discard a chemical gain smaller than the spacing
+between representable concentrations on every cycle. For trace production
+on a large background, read the species `chemistry` term and the channel
+`extent_mol_m3`. Compare the mass and element `residual` values with the
+trace signal as well as the total inventory.
+
+Reserve prescribed columns for this gas process. Dilution writes every
+gas. Nucleation consumes gases with positive counts in its injection
+composition. A precursor used only to set the rate may be prescribed.
+Condensation with gas updates enabled owns its mapped, partitioning gases
+except those explicitly skipped. A zero instantaneous flux still counts
+as a potential write. The scheduler checks these conflicts before either
+process runs. Changing a prescribed density or the volume invalidates
+continuation.
 For simultaneous gas reactions, particle bulk reactions and irreversible
 reactive uptake, use [ResolvedChemistry](resolved-chemistry.md).
 
