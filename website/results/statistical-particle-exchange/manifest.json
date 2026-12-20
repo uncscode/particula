@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.728703926084563,
-  "package_source_sha256": "5b2739f97f84c127df6c1bd704393bf2c2803a4695dec47b7ec3422033fe7472",
-  "scientific_source_sha256": "53a6f5985522b0d1487c7459f1986f7111a095cdc5b913c95339d1bf27a8ff99",
+  "elapsed_seconds": 3.8497377089224756,
+  "package_source_sha256": "f27942a09a0fcc45adb868faa41638e6fdd1dc1819d7c989283f80f091bc3d93",
+  "scientific_source_sha256": "dd353b15e253ca43ef6ff8e6245abe32e264f4e4161863b3d16b0631f6a7077f",
   "input_sha256": {
     "particula/particles/statistical_exchange.py": "7b71ce3d49f479d66c3e1d0b3262d8fd5cbbf70d9bd4f05bf9c5721a6c5cae9c",
     "particula/execution/statistical_coupling.py": "1aac20f25bba003411e79bf2b13909048d137008300dc0b3d6a0ea72e5cf10ad",
@@ -12,9 +12,9 @@
   "example": "statistical-particle-exchange",
   "fingerprint": "abd6efd160ab3e704b4d76d69abedf89ef203a2b253e416014b56d186b9460b4",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "171343378ae852b2697a1823654d6619d977164c",
+  "revision": "dc8bcb04b0c159e3a7aa66cac832654e30626b69",
   "package_dirty": true,
-  "executed_at": "2026-12-20T23:41:37.581401+00:00",
+  "executed_at": "2026-12-20T23:45:22.050211+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
