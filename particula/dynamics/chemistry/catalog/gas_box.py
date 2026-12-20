@@ -183,10 +183,11 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
         mass = bound.molar_masses[i]
         column = bound.indices[i]
         coefficients = [row[i] for row in bound.stoichiometry]
-        change = fsum(
+        terms = [
             _scaled(x, coeff)
             for x, coeff in zip(extents, coefficients, strict=True)
-        )
+        ]
+        change = _signed_sum(terms)
         exchange = -change if fixed[i] else 0.0
         # Avoid round-tripping an unchanged kg/m³ input through molar units.
         end = (
