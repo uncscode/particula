@@ -13,7 +13,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
     bind_closed_box,
 )
-from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
+from particula.dynamics.chemistry.catalog.gas_box import _amount, run_gas_box
 from particula.dynamics.chemistry.process import ChemistrySolver, _GasBoxSolver
 from particula.execution.ode import ODEProblem
 
@@ -519,3 +519,85 @@ def test_rejected_roundoff():
     # The accepted half step contributes 0.2 ulp. Reusing the rejected
     # carry would round 0.6 ulp up and publish an erroneous gain.
     assert solver.state[0] == 1.0
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "1e-12",
+        np.datetime64("2026-12-19"),
+        np.timedelta64(1, "D"),
+        np.complex128(1e-15 + 1j),
+        np.complex64(1e-15),
+    ],
+)
+def test_real_tolerance_domain(invalid):
+    """Validate individual entries before conversion discards their type."""
+    for value in (invalid, [1e-12, invalid], (invalid, 1e-12)):
+        with pytest.raises(ValueError, match="atol"):
+            ChemistrySolver(atol=value)
+
+
+def test_tolerance_sequences():
+    """Keep integer and floating point controls and exact zero rtol."""
+    for values in ([1, np.float32(0.5)], (1, 0.5), np.array([1, 0.5])):
+        solver = ChemistrySolver(rtol=0, atol=values)
+        assert solver.rtol == 0.0 and solver.atol == (1.0, 0.5)
+    with pytest.raises(ValueError, match="atol"):
+        ChemistrySolver(atol=np.array([1], dtype="timedelta64[ns]"))
+
+
+def test_wide_scalar_underflow():
+    """Reject values lost when a wider-than-double control is normalized."""
+    tiny = np.finfo(np.longdouble).tiny
+    if float(tiny) != 0:
+        pytest.skip("long double has no wider normal exponent range")
+    for value in (tiny, -tiny):
+        with pytest.raises(ValueError, match="rtol"):
+            ChemistrySolver(rtol=value)
+        with pytest.raises(ValueError, match="atol"):
+            ChemistrySolver(atol=(1e-12, value))
+
+
+@pytest.mark.parametrize(
+    ("amount", "volume"),
+    [(1e-6, 5e-324), (1, 5e-324), (5e-324, 1), (2, 1e308)],
+)
+def test_unrepresentable_start_before_trials(lock, inputs, amount, volume):
+    """Even a doomed solver budget must not mask invalid initial amounts."""
+    del inputs["air_basis"], inputs["water_pressure_Pa"]
+    inputs["units"] = "mol/m^3"
+    for column in inputs["columns"]:
+        column["initial"] = amount
+    with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
+        run_gas_box(
+            lock_path=lock,
+            inputs=inputs,
+            volume_m3=volume,
+            solver=ChemistrySolver(max_trials=1),
+        )
+
+
+def test_subnormal_amounts():
+    """A negligible density may still represent material in a large volume."""
+    tiny = math.ulp(0.0)
+    small = _amount(tiny, 0.015999, 0.25)
+    assert small == dict(mol_m3=tiny, mol=0, kg_m3=0, kg=0)
+    large = _amount(tiny, 0.015999, 1000)
+    assert large["kg_m3"] == 0
+    assert large["kg"] == large["mol"] * 0.015999 > 0
+    with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
+        _amount(1e308, 0.015999, 2)
+
+
+def test_subnormal_box_and_residual(lock, inputs):
+    """Report nonzero tiny inventories even when the residual rounds away."""
+    inputs["columns"][0]["initial"] = 1
+    result = run_gas_box(
+        lock_path=lock, inputs=inputs, volume_m3=1e-300, prescribed=["NO2"]
+    )
+    mass = result["mass_kg"]
+    assert mass["per_box"]["initial"] > 0
+    assert mass["per_box"]["residual"] == mass["per_m3"]["residual"] * 1e-300
+    row = result["species"]["NO"]
+    assert 0 < row["final"]["kg"] == row["final"]["kg_m3"] * 1e-300

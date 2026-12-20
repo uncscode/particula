@@ -51,21 +51,52 @@ def _ownership(names, prescribed, report):
 
 
 def _scaled(value, factor):
+    """Round derived outputs in binary64, including subnormals and zero."""
     result = float(value) * float(factor)
-    if not isfinite(result) or (value != 0 and factor != 0 and result == 0):
+    if not isfinite(result):
         raise IncompatibleBoxInputError(
             "inventory", "amount outside numeric range"
         )
     return result
 
 
-def _amount(molar, density, volume):
+def _amount(molar, mass, volume, *, density=None):
+    if density is None:
+        density = _scaled(molar, mass)
+    mol = _scaled(molar, volume)
+    # A vanishing mass density may still represent mass in a larger box.
+    kg = _scaled(density, volume) if density else _scaled(mol, mass)
     return dict(
         mol_m3=float(molar),
-        mol=_scaled(molar, volume),
+        mol=mol,
         kg_m3=float(density),
-        kg=_scaled(density, volume),
+        kg=kg,
     )
+
+
+def _initial_inventory(box, initial, volume):
+    """Require representable starting species and totals before any trial."""
+    amounts = []
+    atoms: dict[str, list[float]] = {}
+    for i, (name, composition) in enumerate(box.bound.mechanism.species):
+        column = box.bound.indices[i]
+        amount = _amount(
+            initial[i],
+            box.bound.molar_masses[i],
+            volume,
+            density=box.gas.concentration[0, column],
+        )
+        if initial[i] and (not amount["mol"] or not amount["kg"]):
+            raise IncompatibleBoxInputError(
+                name, "initial box inventory outside numeric range"
+            )
+        amounts.append(amount)
+        for atom, count in composition:
+            atoms.setdefault(atom, []).append(_scaled(initial[i], count))
+    _scaled(fsum(row["kg_m3"] for row in amounts), volume)
+    for terms in atoms.values():
+        _scaled(fsum(terms), volume)
+    return amounts
 
 
 def _budget(rows, unit, weights, volume):
@@ -128,17 +159,19 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
         )
         exchange = -change if fixed[i] else 0.0
         # Avoid round-tripping an unchanged kg/m³ input through molar units.
-        if final[i] != initial[i]:
-            final_mass[column] = _scaled(final[i], mass)
+        end = (
+            initial[i].copy()
+            if final[i] == initial[i]["mol_m3"]
+            else _amount(final[i], mass, volume)
+        )
+        final_mass[column] = end["kg_m3"]
         rows[name[4:]] = dict(
             prescribed=bool(fixed[i]),
             role=_role(coefficients, fixed[i]),
-            initial=_amount(
-                initial[i], box.gas.concentration[0, column], volume
-            ),
-            final=_amount(final[i], final_mass[column], volume),
-            chemistry=_amount(change, _scaled(change, mass), volume),
-            replacement=_amount(exchange, _scaled(exchange, mass), volume),
+            initial=initial[i],
+            final=end,
+            chemistry=_amount(change, mass, volume),
+            replacement=_amount(exchange, mass, volume),
             target_change=_amount(0, 0, volume),
         )
     elements = sorted({atom for _, atoms in species for atom, _ in atoms})
@@ -187,7 +220,8 @@ def run_gas_box(
         Detached JSON-compatible report. Species amounts use mol and kg
         per m³ air and per box. Replacement is positive into the gas.
         Target change is zero. Mass and atom budgets cover bound gases
-        only. The full final kg/m³ row retains unrelated columns.
+        only. The full final kg/m³ row retains unrelated columns. Derived
+        amounts may round to zero at the binary64 underflow limit.
 
     Raises:
         BoxInputError: Invalid preflight, ownership, volume or controls.
@@ -210,6 +244,7 @@ def run_gas_box(
         initial = (
             box.gas.concentration[0, list(bound.indices)] / bound.molar_masses
         )
+        inventory = _initial_inventory(box, initial, volume)
         final, extents, stats = _integrate_gas_extents(
             bound.kinetics(box.environment.temperature[0]),
             initial,
@@ -217,7 +252,7 @@ def run_gas_box(
             box.duration_s,
             solver,
         )
-        result = _ledger(box, report, fixed, volume, initial, final, extents)
+        result = _ledger(box, report, fixed, volume, inventory, final, extents)
         result.update(
             format="particula.gas-box-run/1",
             backend=backend,
