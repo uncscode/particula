@@ -842,7 +842,7 @@ box has no chemical source of NO₂ and no sink for NO or O.
 
 Use 1 July 2025 in Los Alamos, New Mexico (America/Denver, MDT, UTC−6).
 Local midnight to midnight spans 86,400 s from 06:00 UTC on July 1 to
-06:00 UTC on July 2. Use [Los Alamos Airport, KLAM](https://forecast.weather.gov/MapClick.php?FcstType=text&lat=36.08&lon=-106.4743&unit=0)
+06:00 UTC on July 2. Use [Los Alamos Airport, KLAM](https://api.weather.gov/stations/KLAM)
 at 35.88° N, 106.27° W. Round the station elevation (7,171 ft, about
 2.19 km) to the nearest model interface, **2 km** above sea level.
 Put both ground and sample there. Hold the 0.25 m³ box at the standard
@@ -932,7 +932,9 @@ done
 
 #### Check the loss and both products
 
-Run this block with the saved boxes and lock. Each CSV pairs J with
+To check offline reuse, copy only `no2.lock` and the four `*-box.json`
+files for this day to an empty directory. Run this block there without
+the catalog, original inputs or network access. Each CSV pairs J with
 dimensionless cumulative exposure $D$, concentrations and signed errors
 (numerical minus analytical) at every knot. The trapezoid rule integrates
 the specified linear segments exactly up to roundoff. Compare RK23 with
@@ -1156,9 +1158,15 @@ As an independent scale check, [Saunders et al., Table 2, J4](https://acp.copern
 gives $0.01165\mu^{0.244}\exp(-0.267/\mu)$ s⁻¹ for positive solar
 zenith cosine $\mu$. With the same 150 s geometry and night cutoff,
 this gives peak 0.008805 s⁻¹ and daily exposure 311.34. That clear-sky
-fit used 45° N and 0.5 km on July 1. The comparison checks scale with
-shared angles and different atmospheric assumptions. It cannot establish
-local accuracy.
+fit used 45° N and 0.5 km on July 1.
+
+The daily totals hide a large difference in morning loss. By 06:30 MDT,
+the 150 s MCM series gives $D=0.2211$, compared with $D=1.1526$ for
+aerosol-free TUV-x. Applying $20\exp(-D)$ leaves **16.03 ppb** NO₂
+with MCM and **6.32 ppb** with TUV-x. The two calculations share solar
+angles but assume different atmospheres. The daily comparison checks
+the scale of J. It cannot validate the morning profile or establish
+accuracy at the site without independent observations.
 
 ### Choose a light source for a field experiment
 

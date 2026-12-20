@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import shlex
+import socket
 from pathlib import Path
 
 import numpy as np
@@ -57,7 +58,6 @@ def _check_day(name, daylight):
     )
     assert saved["close_oxygen"] is False
     inputs = saved["inputs"]
-    assert inputs == json.loads(Path(f"{name}.json").read_text())
     assert inputs["air_basis"] == "wet" and inputs["units"] == "ppb"
     history = inputs["photolysis"]
     assert history["origin_utc"] == "2025-07-01T06:00:00Z"
@@ -119,8 +119,27 @@ def test_los_alamos_day(tmp_path, monkeypatch):
     assert hashlib.sha256(data.encode()).hexdigest() in section
     Path("daylight.txt").write_text(data)
     exec(compile(prepare, str(guide), "exec"), {})  # noqa: S102
+    offline = tmp_path / "offline"
+    offline.mkdir()
     for name in _CASES:
+        inputs = json.loads(Path(f"{name}.json").read_text())
         main(shlex.split(command.replace("$name", name))[1:])
+        saved = Path(f"{name}-box.json")
+        assert json.loads(saved.read_text())["inputs"] == inputs
+        saved.replace(offline / saved.name)
+
+    # Only the lock and four bound boxes travel to the offline machine.
+    Path("no2.lock").replace(offline / "no2.lock")
+    monkeypatch.chdir(offline)
+    absent = tmp_path / "missing.db"
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(absent))
+
+    def no_network(*args, **kwargs):
+        pytest.fail("Saved-box replay attempted network access")
+
+    monkeypatch.setattr(socket, "getaddrinfo", no_network)
+    monkeypatch.setattr(socket.socket, "connect", no_network)
+    monkeypatch.setattr(socket.socket, "connect_ex", no_network)
 
     original = GasChemistry.report
 
@@ -131,5 +150,7 @@ def test_los_alamos_day(tmp_path, monkeypatch):
 
     monkeypatch.setattr(GasChemistry, "report", checked_report)
     exec(compile(replay, str(guide), "exec"), {})  # noqa: S102
+    assert not absent.exists()
+    daylight = np.loadtxt(_DAYLIGHT)
     for name in _CASES:
-        _check_day(name, np.loadtxt(_DAYLIGHT))
+        _check_day(name, daylight)
