@@ -37,8 +37,10 @@ _ACCENTS = dict(
 
 
 def _tex(text: str) -> str:
-    if re.search(r"</?[A-Za-z][^>]*>", text):
-        raise ValueError("Unsupported CSL markup in classic BibTeX export")
+    if any(c in text for c in "|<>{}"):
+        raise ValueError(
+            "Unsupported classic BibTeX text containing |, <, > or braces"
+        )
     parts = []
     for c in unicodedata.normalize("NFC", text):
         decomp = unicodedata.normalize("NFD", c)
@@ -65,11 +67,16 @@ def _name(name: Record, *, bib: bool = False) -> str:
                 "Unsupported BibTeX name separator inside personal name"
             )
         fields[field] = _tex(value) if bib else value
+    if bib and any(c.isspace() for c in name["family"]):
+        fields["family"] = "{" + fields["family"] + "}"
     family = " ".join(
         fields[k] for k in ("non-dropping-particle", "family") if k in fields
     )
-    if bib and "suffix" in fields:
-        return f"{family}, {fields['suffix']}, {fields.get('given', '')}"
+    if bib:
+        given = fields.get("given", "{}")
+        if "suffix" in fields:
+            return f"{family}, {fields['suffix']}, {given}"
+        return f"{family}, {given}"
     return ", ".join(
         [family] + [fields[k] for k in ("given", "suffix") if k in fields]
     )
@@ -191,6 +198,9 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
             + "\n"
         )
     elif format == "bibtex":
+        keys = [w["id"].casefold() for w in works]
+        if len(set(keys)) != len(keys):
+            raise ValueError("Ambiguous case-insensitive BibTeX keys")
         entries = []
         for work in works:
             entry, losses = _bib(work)

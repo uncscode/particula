@@ -25,6 +25,11 @@ def report():
     article = catalog.works["ExampleArticle"]
     article["DOI"] = "10.0000/Example_a"
     article["URL"] = "https://example.org/a%20b?one=x&two=y"
+    catalog.works["ExampleBook"]["author"] = [
+        {"family": "Jones", "suffix": "Jr."},
+        {"family": "García Márquez"},
+        {"literal": "García Márquez"},
+    ]
     snapshot = capture(
         catalog,
         execution="00000000-0000-4000-8000-000000000001",
@@ -62,15 +67,32 @@ def test_reports(report, tmp_path):
     assert rows[1]["ISBN"] == "0123456789"
 
 
-def test_unsupported_bibtex_preserves_destination(report, tmp_path):
+@pytest.mark.parametrize("title", ["測定", "NASA |", "<3", ">2", "{P1}"])
+def test_unsupported_bibtex_preserves_destination(report, tmp_path, title):
     """Reject unsupported script before writing a partial bibliography."""
     from particula.citations._export import export
 
     data = report.data()
-    data["works"]["ExampleCode"]["work"]["title"] = "測定"
+    data["works"]["ExampleCode"]["work"]["title"] = title
     out = tmp_path / "out.bib"
     out.write_text("original")
     with pytest.raises(ValueError, match="Unsupported classic BibTeX"):
+        export(data, out, "bibtex")
+    assert out.read_text() == "original"
+
+
+def test_case_colliding_bibtex_keys(report, tmp_path):
+    """Reject an ambiguous bibliography before overwriting a destination."""
+    from particula.citations._export import export
+
+    data = report.data()
+    row = data["works"]["ExampleArticle"]
+    data["works"]["examplearticle"] = dict(
+        row, work=dict(row["work"], id="examplearticle")
+    )
+    out = tmp_path / "refs.bib"
+    out.write_text("original")
+    with pytest.raises(ValueError, match="Ambiguous"):
         export(data, out, "bibtex")
     assert out.read_text() == "original"
 
@@ -105,6 +127,11 @@ def test_independent_reader(report, tmp_path):
         "03",
         "101-109",
     )
+    assert by_id["ExampleBook"]["author"] == [
+        {"family": "Jones", "suffix": "Jr."},
+        {"family": "García Márquez"},
+        {"literal": "García Márquez"},
+    ]
     assert by_id["ExampleBook"]["ISBN"] == "0123456789"
     assert by_id["ExampleCode"]["type"] != "software"
 
@@ -128,6 +155,7 @@ def test_classic_bibtex(report, tmp_path):
         subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True)
     bbl = (tmp_path / "demo.bbl").read_text()
     assert bbl.count(r"\bibitem") == 5
+    assert "Jones" in bbl and "Jr." in bbl
     assert "NASA" in bbl and "101--109" in bbl
 
 
@@ -137,7 +165,13 @@ def test_new_review_draft(tmp_path):
     source = tmp_path / "refs.bib"
     dest = tmp_path / "refs.draft.json"
     valid = "@misc{Fixture, author={{Example Group}}, title={Example}}"
-    for invalid in ("not an entry", "@article{Broken,", valid + "\n" + valid):
+    for invalid in (
+        "not an entry",
+        "@article{Broken,",
+        valid + "\n" + valid,
+        valid[:-1] + ", TITLE={Conflict}}",
+        valid.replace("title={Example}", "title=undefined"),
+    ):
         source.write_text(invalid)
         with pytest.raises(ValueError):
             import_draft(source, dest)
