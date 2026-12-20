@@ -80,6 +80,10 @@ def _open(*, masked: bool = False) -> _Scope:
     return key
 
 
+class _DiscardedScopeError(RuntimeError):
+    """The opening context consumed an out-of-order scope."""
+
+
 def _close(key: _Scope) -> _Frame:
     frame = _top()
     if key.owner != _owner():
@@ -94,7 +98,7 @@ def _close(key: _Scope) -> _Frame:
         ) from exc
     key.closed = True
     if frame is None or frame.key is not key:
-        raise RuntimeError(
+        raise _DiscardedScopeError(
             "Citation scopes must exit in order on their opening owner"
         )
     parent = key.parent
@@ -137,7 +141,11 @@ class _Boundary:
             raise RuntimeError("Citation scope is not active")
         if self._key is None:
             return
-        frame = _close(self._key)
+        try:
+            frame = _close(self._key)
+        except _DiscardedScopeError:
+            self._key = None
+            raise
         self._key = None
         if exc_type is None:
             self._commit(frame)
@@ -268,11 +276,14 @@ class Collection:
 class _Collector(_Boundary):
     def __init__(self, label: str | None):
         super().__init__()
-        self._run = Collection(label)
+        self._label = label
+        self._run: Collection
 
     def __enter__(self) -> Collection:
+        run = Collection(self._label)
         self._enter()
-        return self._run
+        self._run = run
+        return run
 
     def _commit(self, frame: _Frame) -> None:
         self._run._completion = _Completion(frame.uses, frame.sources)
