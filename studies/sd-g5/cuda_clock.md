@@ -294,7 +294,29 @@ at 1 s. Use the same high-precision time reference and tolerances.
 
 On the RTX 5060 the tie selected (0, 1) at 0.99999999 s. The later
 ticket retained 2.2499749999626157e-12 and uniform 0.3. The residual
-error was within its 6.48e-26 allowance. Both corrupted scans were
-refused. Across the nine added arrival cases the largest error against
+error was within its 6.48e-26 allowance. The committed fault tests shift
+the first panel over 0 to 0.5 s. Separate Warp CPU and RTX 5060 checks
+perturbed the scan directly over 0.999997 to 0.99999999 s. Both checks
+refused the corrupted tie and carry. Across the nine added arrival
+cases the largest error against
 rounded high-precision times was below 4.45e-16 s. These tests use a
 prescribed linear rate even when growth supplies the wet mesh.
+
+## Amendment for rounded interior crossings
+
+At an interior edge the accumulated hazard can round to the threshold
+before the actual crossing. Only for the falling fixture within 64 eps
+times the accumulated hazard, determine the side from a compensated
+trapezoid up to the represented elapsed edge. Decide once per edge.
+Use this comparison only to locate the first bracket. Keep the adaptive
+integral for its local debit, residual check, observation decision and
+carry. Keep all vetoes, tolerances and work limits.
+
+Check starts 0.47571158579000006 and 0.4757127000000001 s at thresholds
+0.13743917063641825 and 0.13743858647059995, plus adjacent thresholds.
+End at 1 s with uniform 0.3. Compare with high-precision times to
+2e-13 relative plus 2e-15 s absolute. In a separate 96-case check,
+follow the 0.524287 s edge with tails of 1 through 32 times 1e-7 s.
+Use the nearest threshold at the edge and both binary64 neighbors.
+Require (0, 1) for the 93 interior events. The shortest tail gives
+three observation ties with zero total rate and must refuse selection.
