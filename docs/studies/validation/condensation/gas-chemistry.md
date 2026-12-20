@@ -313,6 +313,16 @@ including water and air concentrations for `usr9`. Check CMAQ reverse
 references against forward rates and CAMx table references against the
 separate CMC orders. See [input specifications](../../../guide/processes/gas-chemistry.md#interpret-input-specifications).
 
+One TSMLT1 channel has an `adjusted` tag even though the
+[deck supplies a constant](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L1148).
+CAM initializes [reaction 528](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/mo_setrxt.F90#L141)
+(`usr_NH4_strat_tau`) at 6.34 × 10⁻⁸ s⁻¹. For each column and time,
+compare the one-based model level `k` with the
+[chemistry boundary `troplevchem(i)`](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_gas_phase_chemdr.F90#L770-L772).
+The [host adjustment](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/mozart/mo_usrrxt.F90#L1397-L1407)
+keeps the base rate through that level and sets it to zero at larger
+indices through `pver`. NH4 and NHDEP remain unmapped and block export.
+
 In WACCM the `review` field also records dependencies hidden by blank
 expressions. These channels remain blocked. Use neutral temperature in K
 and total air density M in molecules/cm³.
@@ -378,7 +388,7 @@ Particula's SI gas constant. Use number densities for direct comparison.
 [Generated limits](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_setrxt.F90#L128-L148)
 are $k_0=1.90\times10^{-31}(300/T)^{3.4}$ cm⁶ molecule⁻² s⁻¹ and
 $k_\infty=4.00\times10^{-12}(300/T)^{0.3}$ cm³ molecule⁻¹ s⁻¹.
-With $x=k_0M/k_\infty$, [mo_jpl](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_jpl.F90#L32-L36)
+With $x=k_0M/k_\infty$, [mo_jpl](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/mo_jpl.F90#L33-L37)
 returns $b=k_0\,0.6^{1/(1+\log_{10}^2 x)}/(1+x)$.
 [mo_adjrxt](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_adjrxt.F90#L50-L97)
 multiplies by invariant 1 (M) and again by air density for the

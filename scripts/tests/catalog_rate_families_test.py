@@ -64,7 +64,7 @@ def case(release, tmp_path):
 def _reference(temp, pressure):
     """Reproduce the two adjrxt multipliers in mixing-ratio coordinates.
 
-    E3SM v3.0.0 mo_setinv:109, mo_setrxt:146-148, mo_jpl:32-36,
+    E3SM v3.0.0 mo_setinv:109, mo_setrxt:146-148, mo_jpl:33-37,
     mo_adjrxt:50,97, mo_rxt_rates_conv:64. Use cgs, Decimal, unequal
     reactants and a nonzero product for instantaneous rate and Jacobian.
     """
@@ -367,6 +367,7 @@ def test_inventory(tmp_path):
     assert len(seen) == 19655
     assert snapshots["e3sm"]["counts"]["paired_fixed_M"] == 10
     assert snapshots["waccm"]["counts"]["paired_fixed_M"] == 32
+    assert snapshots["waccm"]["counts"]["adjusted"] == 1
     _check_cam_routines(cam)
     assert snapshots["mcm-full"]["counts"]["named"] > 6000
     assert snapshots["camx"]["counts"]["orders"] == 13
@@ -375,6 +376,16 @@ def test_inventory(tmp_path):
 
 def _check_cam_routines(cam):
     """Pin host-only dependencies that are absent from the deck expression."""
+    row = cam["usr_NH4_strat_tau"]
+    assert row["line"] == 1148 and row["raw_expression"] == "6.34e-08"
+    assert row["tags"] == ["adjusted"]
+    assert row["unknown"] == ["NH4", "NHDEP"]
+    assert row["blockers"]["unmapped"] and row["export_issue"]
+    note = " ".join(row["review"])
+    assert "6.34e-08 1/s" in note and "troplevchem(i)" in note
+    assert "zero for k = tropchemlev(i)+1:pver" in note
+    assert "mo_usrrxt.F90:265,455,1397-1407" in note
+
     for label, line, source, tags in (
         ("usr_CO_OH_b", 911, "730-743", {"third_body", "falloff"}),
         ("usr_HNO3_OH", 792, "690-697", {"third_body", "falloff"}),
