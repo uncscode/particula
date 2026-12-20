@@ -68,12 +68,16 @@ def _normalize(side, declared):
     return dict(sorted(terms.items()))
 
 
-def _reservoirs(record, lhs, rhs, close_oxygen):
-    fixed = set(record["metadata"].get("fixed_species", []))
-    titration = lhs == {"NO": 1, "O3": 1} and rhs in (
+def _is_titration(lhs, rhs):
+    return lhs == {"NO": 1, "O3": 1} and rhs in (
         {"NO2": 1},
         {"NO2": 1, "O2": 1},
     )
+
+
+def _reservoirs(record, lhs, rhs, close_oxygen):
+    fixed = set(record["metadata"].get("fixed_species", []))
+    titration = _is_titration(lhs, rhs)
     if titration and ("O2" not in rhs or "O2" in fixed):
         if not close_oxygen:
             raise ValueError("requires explicit closed-box O2 (--close-oxygen)")
@@ -151,6 +155,15 @@ def selected_channel(record, *, close_oxygen=False):
     mechanism = record["mechanism"]
     (reaction,) = mechanism["reactions"]
     return reaction, mechanism["species"]
+
+
+def channel_diagnostic(record, *, close_oxygen=False):
+    """Inspect the selected conversion without assembling a network."""
+    try:
+        reaction, _ = selected_channel(record, close_oxygen=close_oxygen)
+    except ValueError as exc:
+        return None, str(exc)
+    return reaction, ""
 
 
 def native_mechanism(records, *, close_oxygen=False):

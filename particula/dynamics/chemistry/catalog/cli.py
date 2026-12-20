@@ -45,14 +45,18 @@ def main(argv=None):
     export = commands.add_parser(
         "export", help="export selected IDs or replay a selection lock"
     )
-    export.add_argument("ids", nargs="*")
-    export.add_argument("--lock")
+    requirements = commands.add_parser(
+        "requirements", help="inspect box inputs and blockers before export"
+    )
+    for command in (export, requirements):
+        command.add_argument("ids", nargs="*")
+        command.add_argument("--lock")
+        command.add_argument("--close-oxygen", action="store_true")
     export.add_argument("--output", required=True)
     export.add_argument(
         "--target", choices=["lock", "native"], default="native"
     )
-    export.add_argument("--close-oxygen", action="store_true")
-    for p in (fetch, ingest, search, show, export):
+    for p in (fetch, ingest, search, show, export, requirements):
         p.add_argument(
             "--json", action="store_true", help="write machine-readable JSON"
         )
@@ -66,7 +70,7 @@ def main(argv=None):
 
 def _chem(args, parser):
     try:
-        catalog = ChemistryCatalog()
+        catalog = ChemistryCatalog(read_only=args.command == "requirements")
         if args.command == "fetch":
             result = catalog.fetch(
                 args.recipe, catalog_version=args.catalog_version
@@ -92,6 +96,10 @@ def _chem(args, parser):
             )
         elif args.command == "show":
             result = catalog.show(args.id)
+        elif args.command == "requirements":
+            result = catalog.requirements(
+                args.ids, lock_path=args.lock, close_oxygen=args.close_oxygen
+            )
         else:
             catalog.export(
                 args.ids,
