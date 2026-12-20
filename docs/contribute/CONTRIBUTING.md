@@ -170,6 +170,11 @@ ancestor rules, evidence and work metadata. An explicit refresh uses the new
 catalog and the original observations and software version. Unknown versions
 leave restricted rules unresolved. Execution tracking is a separate feature.
 
+The fixed synthetic report in `particula/citations/tests/fixtures/report-v1.json`
+is the compatibility fixture for report format v1. Changes incompatible with
+frozen v1 reports require a new format version and a retained v1 reader.
+Keep the fixture intact when updating how new reports are derived.
+
 1. Search all of `particula/citations/catalog/` for the work and its identifiers.
    Reuse its key across topics. For a new work, edit a topic's `*.csl.json`
    array. Topic folders can nest. Moving a file must preserve its IDs.

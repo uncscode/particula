@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -250,7 +251,9 @@ def test_conflicts_and_binding(catalog_dir, tmp_path):
             configuration={},
             numerical_settings={"step": step},
             source_identity={
-                "execution_id": execution,
+                **(
+                    {"execution_id": execution} if execution is not None else {}
+                ),
                 "simulation_sha256": recipe,
             },
         )
@@ -271,7 +274,21 @@ def test_conflicts_and_binding(catalog_dir, tmp_path):
     verified = load(companion, artifact=artifact)
     assert verified.binding == "verified"
     assert verified.snapshots() == (a,)
-    for execution, recipe in ((B, "recipe"), (A, "other")):
+    write(UUID(A).hex, "recipe", 1)
+    compact = run(
+        cat,
+        A,
+        "family",
+        recipe="recipe",
+        artifact_digest=hashlib.sha256(artifact.read_bytes()).hexdigest(),
+    )
+    assert binding_status(compact, artifact=artifact) == "verified"
+    for execution, recipe in (
+        (B, "recipe"),
+        (None, "recipe"),
+        ("invalid", "recipe"),
+        (A, "other"),
+    ):
         write(execution, recipe, 1)
         stale = run(
             cat,
@@ -506,3 +523,53 @@ def test_refresh_consolidated_works(catalog_dir, keep_exact):
         updated,
         differences,
     )
+
+
+def test_frozen_v1_report_replay(tmp_path):
+    """Read fixed historical bytes and reproduce them without a live catalog."""
+    golden = Path(__file__).with_name("fixtures") / "report-v1.json"
+    output = tmp_path / "saved.json"
+    code = """
+from pathlib import Path
+import sys
+from particula.citations import _catalog
+def unavailable(*args, **kwargs):
+    raise AssertionError("Replay requested the installed catalog")
+_catalog.load_catalog = unavailable
+from particula.citations._runs import load, save
+save(Path(sys.argv[2]), load(Path(sys.argv[1])))
+"""
+    subprocess.run(  # noqa: S603 -- current interpreter and fixed test code
+        [sys.executable, "-c", code, str(golden), str(output)], check=True
+    )
+    assert output.read_bytes() == golden.read_bytes()
+    data = json.loads(output.read_bytes())
+    execution = "00000000-0000-4000-8000-000000000001"
+    assert data["schema_version"] == 1
+    assert data["labels"] == {execution: "Fixture run"}
+    snapshot = data["snapshots"][data["runs"][execution]]
+    assert snapshot["observed"] == ["transport"]
+    assert data["unresolved"] == {
+        execution: [
+            dict(
+                leaf="transport",
+                scope="transport",
+                reason="Awaiting a reviewed transport reference",
+            )
+        ]
+    }
+    assert set(data["works"]) == {"FixtureSoftware"}
+    work = data["works"]["FixtureSoftware"]
+    assert work["priority"] == "P1"
+    assert work["uses"] == [
+        dict(
+            scope="model",
+            work="FixtureSoftware",
+            category="Software",
+            priority="P1",
+            locator="Model description",
+            evidence="The recorded run used this model.",
+            execution=execution,
+            leaves=["transport"],
+        )
+    ]
