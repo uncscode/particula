@@ -761,3 +761,56 @@ def test_cancelling_box_terms(tmp_path, inputs):
         assert (external == 0) == (volume == 1e308)
     with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
         run_gas_box(**options, volume_m3=1.5e308)
+
+
+@pytest.mark.parametrize("order", ["abcd", "acbd", "ab"])
+def test_shared_reservoir_cancellation(tmp_path, inputs, order):
+    """Grouped losses must cancel as reliably as alternating losses and gains."""
+    # Synthetic rates give 1e308 mol/m³ per channel after 10 s at unit
+    # concentrations. The bimolecular rate includes the source conversion.
+    channels = {
+        "a": "O -> O1D ; 1e307",
+        "b": "O + NO -> NO2 ; 1.6605390671738467e289",
+        "c": "O1D -> O ; 1e307",
+        "d": "NO2 -> NO + O ; 1e307",
+    }
+    catalog = ChemistryCatalog(tmp_path / "catalog")
+    source = tmp_path / "source"
+    lines = [f"[r{i}] {channels[key]}" for i, key in enumerate(order)]
+    source.write_text("\n".join(["Reactions", *lines, "End Reactions", ""]))
+    sid = catalog.import_file("waccm", source, release="1", mechanism="test")
+    path = tmp_path / "study.lock"
+    catalog.export([sid], path, target="lock")
+    masses = {"O": 0.015999, "O1D": 0.015999, "NO": 0.030006, "NO2": 0.046005}
+    del inputs["air_basis"], inputs["water_pressure_Pa"]
+    inputs.update(units="mol/m^3", duration_s=10)
+    inputs["columns"] = [
+        dict(
+            name=name, initial=1, molar_mass_kg_per_mol=mass, saturation_ratio=0
+        )
+        for name, mass in masses.items()
+    ]
+    options = dict(
+        lock_path=path,
+        inputs=inputs,
+        prescribed=list(masses),
+        volume_m3=0.5,
+        solver=ChemistrySolver(first_step=0.5, max_step=0.5),
+    )
+    if order == "ab":
+        # Without the two gains the true loss of 2e308 cannot be reported.
+        with pytest.raises(IncompatibleBoxInputError) as exc:
+            run_gas_box(**options)
+        assert isinstance(exc.value.__cause__, OverflowError)
+        return
+    for o1d, expected in [(1, 0.0), (0.5, -5e307)]:
+        inputs["columns"][1]["initial"] = o1d
+        run = run_gas_box(**options)
+        assert [row["extent_mol_m3"] for row in run["channels"].values()] == [
+            1e308 * o1d if key == "c" else 1e308 for key in order
+        ]
+        oxygen = run["species"]["O"]
+        assert oxygen["chemistry"]["mol_m3"] == expected
+        assert oxygen["replacement"]["mol_m3"] == -expected
+        assert oxygen["replacement"]["mol"] == -expected * 0.5
+        assert run["atoms_mol"]["O"]["per_box"]["residual"] == 0
