@@ -1,14 +1,17 @@
 """Accepted CPU execution evidence, independent of checkpoint state."""
 
 from collections.abc import Callable
+from contextvars import ContextVar
 from functools import lru_cache
 from inspect import getattr_static
 from types import GetSetDescriptorType, MethodType
 from uuid import uuid4
+from weakref import ref
 
 import numpy as np
 
 from particula import citations
+from particula._citation_guard import transport_witness
 from particula.aerosol import Aerosol
 from particula.citations import _collection, _runs
 from particula.citations._catalog import load_catalog
@@ -20,7 +23,6 @@ from particula.dynamics import (
 from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
 from particula.dynamics.coagulation.coagulation_strategy import (
     _native_step,
-    _native_validation,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
     brownian_coagulation_strategy as brownian,
@@ -38,7 +40,6 @@ from particula.particles.properties.knudsen_number_module import (
     _native_quotient,
 )
 
-_ADMITTED_MATERIAL = _native_validation.native_kernel(brownian._NATIVE_MATERIAL)
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -143,9 +144,24 @@ def run_rate_query(func, process, aerosol):
         )
         if not qualified:
             return func(process, aerosol)
-        proof = _TransportUse()
-        result = func(process, aerosol, proof.box)
-    proof.publish(result)
+        observed = False
+
+        def box(worker, state):
+            nonlocal observed
+            method = worker._rate_box
+            if (
+                observed
+                or not native_brownian_transport(worker)
+                or not _bound_to(
+                    method, worker, _NATIVE_COAGULATION_RATE_HOOKS["_rate_box"]
+                )
+            ):
+                return method(state)
+            result, observed = _observe_return("box", method, state)
+            return result
+
+        result = func(process, aerosol, box)
+    _publish_transport(observed, result)
     return result
 
 
@@ -156,23 +172,38 @@ def _native_transport_hooks():
     )
 
 
+def _numeric(value):
+    cls = type(value)
+    return (
+        cls is float
+        or cls is int
+        or cls is np.float64
+        or cls is np.int64
+        or (cls is np.ndarray and value.dtype.kind in "fibu")
+    )
+
+
 def run_transport_query(func, *args, **kwargs):
     parent = _collection._current()
     if parent is None:
         return func(*args, **kwargs)
     with _collection.suppress():
-        if _PARTICLE_KNUDSEN in parent.uses or not _native_transport_hooks():
+        if (
+            _PARTICLE_KNUDSEN in parent.uses
+            or type(kwargs.get("algorithm_mode")) is not str
+            or not all(_numeric(arg) for arg in args)
+            or not _native_transport_hooks()
+        ):
             return func(*args, **kwargs)
-        proof = _TransportUse()
-        result = proof.system_kernel(*args, **kwargs)
-    proof.publish(result)
+        result, observed = _observe_return("system", func, *args, **kwargs)
+    _publish_transport(observed, result)
     return result
 
 
 def run_strategy_query(
     func, strategy, particle, temperature, pressure, **options
 ):
-    """Admit only the consumed quotient on the native numerical path."""
+    """Run the original strategy and certify its actual numerical return."""
     args = (strategy, particle, temperature, pressure)
     parent = _collection._current()
     if parent is None:
@@ -181,88 +212,169 @@ def run_strategy_query(
         if (
             _PARTICLE_KNUDSEN in parent.uses
             or type(particle) is not ParticleData
+            or not _numeric(temperature)
+            or not _numeric(pressure)
+            or type(options.get("algorithm_mode", "optimized")) is not str
             or not _native_brownian_strategy(strategy)
         ):
             return func(*args, **options)
-        proof = _TransportUse()
-        if func is brownian._NATIVE_KERNEL.__wrapped__:
-            result = proof.kernel(*args, **options)
-        else:
-            result = proof.net_rate(*args, **options)
-    proof.publish(result)
+        kind = (
+            "kernel" if func is brownian._NATIVE_KERNEL.__wrapped__ else "net"
+        )
+        result, observed = _observe_return(kind, func, *args, **options)
+    _publish_transport(observed, result)
     return result
 
 
+def _publish_transport(observed, result):
+    if observed and np.size(result):
+        if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
+            _collection.mark(_PARTICLE_KNUDSEN)
+
+
+def _bound_to(method, obj, function):
+    return (
+        type(method) is MethodType
+        and method.__self__ is obj
+        and method.__func__ is function
+    )
+
+
+# Keep only the numerical returns awaiting their next consumer. Context copies
+# cannot mutate the opening call's receipt or retain its particle arrays.
+_receipt: ContextVar[tuple] = ContextVar(
+    "brownian_transport_receipt", default=()
+)
+
+
+def _remember(stage, *values):
+    refs = []
+    for value in values:
+        if type(value) is np.ndarray:
+            refs.append(ref(value))
+        elif type(value) is float or type(value) is np.float64:
+            refs.append(lambda value=value: value)
+        else:
+            _receipt.set(())
+            return
+    _receipt.set((stage, *refs))
+
+
+def _matches(stage, *values):
+    saved = _receipt.get()
+    return (
+        len(saved) == len(values) + 1
+        and saved[0] == stage
+        and all(
+            r() is value for r, value in zip(saved[1:], values, strict=True)
+        )
+    )
+
+
+def _observe_return(stage, func, *args, **kwargs):
+    receipt = _receipt.set(())
+    token = transport_witness.set(_TransportUse)
+    try:
+        result = func(*args, **kwargs)
+        return result, _matches(stage, result)
+    finally:
+        transport_witness.reset(token)
+        _receipt.reset(receipt)
+
+
 class _TransportUse:
-    """A stack-local witness passed only to the native material calculation.
+    """Follow actual native returns from diffusivity to a kernel or net rate."""
 
-    The collector is masked while setup, validation and the numerical query
-    run. One callback receives the exact quotient consumed in transport.
-    """
-
-    def __init__(self):
-        self.observed = False
-
-    def quotient(self, path, radius, result):
-        if not self.observed:
-            self.observed = _native_quotient(path, radius, result)
-
-    def system_kernel(self, *args, **kwargs):
-        return brownian_kernel._system_state_kernel(
-            *args, **kwargs, observe=self.quotient
-        )
-
-    def kernel(self, *args, **kwargs):
-        return _ADMITTED_MATERIAL(
-            *args, **kwargs, system_kernel=self.material_system_kernel
-        )
-
-    def material_system_kernel(self, *args, **kwargs):
-        target = brownian.get_brownian_kernel_via_system_state
+    @staticmethod
+    def transport(path, radius, quotient, diffusivity):
         if (
-            target is brownian._NATIVE_SYSTEM_KERNEL
+            _native_quotient(path, radius, quotient)
             and _native_transport_hooks()
         ):
-            return self.system_kernel(*args, **kwargs)
-        return target(*args, **kwargs)
+            _remember("diffusivity", diffusivity)
+        else:
+            _receipt.set(())
 
-    def selected_kernel(self, method, *args, **kwargs):
+    @staticmethod
+    def pair(transport, pair, diffusivity, result):
         if (
-            type(method) is MethodType
-            and method.__func__ is brownian._NATIVE_KERNEL
-            and _native_brownian_strategy(method.__self__)
+            transport is brownian_kernel._NATIVE_TRANSPORT
+            and pair is brownian_kernel._NATIVE_PAIR
+            and _matches("diffusivity", diffusivity)
         ):
-            return self.kernel(method.__self__, *args, **kwargs)
-        return method(*args, **kwargs)
+            _remember("system", result)
+        else:
+            _receipt.set(())
 
-    def net_rate(self, *args, **kwargs):
-        return _native_step.net_rate_native(
-            *args, **kwargs, _evaluate_kernel=self.selected_kernel
-        )
-
-    def box(self, worker, state):
+    @staticmethod
+    def material(law, system, result):
         if (
-            not self.observed
-            and native_brownian_transport(worker)
-            and _unchanged_hooks(worker, _NATIVE_COAGULATION_RATE_HOOKS)
+            law is brownian._NATIVE_MATERIAL
+            and system is brownian._NATIVE_SYSTEM_KERNEL
+            and _matches("system", result)
         ):
-            return worker._rate_box(state, _evaluate_native=self.net_rate)
-        return worker._rate_box(state)
+            _remember("material", result)
+        else:
+            _receipt.set(())
 
-    def publish(self, result):
-        if not self.observed:
-            return
+    @staticmethod
+    def kernel(method, material, matrix):
+        if method is brownian._NATIVE_LAW and _matches("material", material):
+            _remember("kernel", matrix)
+        else:
+            _receipt.set(())
+
+    @staticmethod
+    def selected_kernel(strategy, method, matrix):
         if (
-            type(result) is np.ndarray
-            and result.dtype.kind in "fibu"
-            and result.size
+            type(strategy) is brownian.BrownianCoagulationStrategy
+            and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
+            and _matches("kernel", matrix)
         ):
-            if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
-                _collection.mark(_PARTICLE_KNUDSEN)
-        elif (
-            type(result) is float or type(result) is np.float64
-        ) and np.isfinite(result):
-            _collection.mark(_PARTICLE_KNUDSEN)
+            _remember("selected", matrix)
+        else:
+            _receipt.set(())
+
+    @staticmethod
+    def rate_return(role, function, kernel, result):
+        if role == "loss":
+            if function is rate_strategy._ORIG_LOSS_DISCRETE and _matches(
+                "selected", kernel
+            ):
+                _remember("loss", kernel, result)
+        else:
+            pending = _receipt.get()
+            if (
+                function is rate_strategy._ORIG_GAIN_DISCRETE
+                and pending
+                and pending[0] == "loss"
+                and pending[1]() is kernel
+            ):
+                _remember("gain", kernel, pending[2](), result)
+
+    @staticmethod
+    def net(strategy, kernel, loss_method, loss, gain_method, gain, net):
+        if (
+            _matches("gain", kernel, loss, gain)
+            and _bound_to(
+                loss_method, strategy, brownian._NATIVE_RATE_HOOKS["loss_rate"]
+            )
+            and _bound_to(
+                gain_method, strategy, brownian._NATIVE_RATE_HOOKS["gain_rate"]
+            )
+        ):
+            _remember("net", net)
+        else:
+            _receipt.set(())
+
+    @staticmethod
+    def box(evaluate, result):
+        if evaluate is _native_step._NATIVE_NET_RATE and _matches(
+            "net", result
+        ):
+            _remember("box", result)
+        else:
+            _receipt.set(())
 
 
 def _hook_inventory(cls, names):

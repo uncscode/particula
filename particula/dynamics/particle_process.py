@@ -12,7 +12,7 @@ from typing import Any, Protocol, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import unqualified
+from particula._citation_guard import current_witness, unqualified
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics.dilution import (
@@ -1035,7 +1035,7 @@ class Coagulation(_NativeBatchRunnable):
                 )
         return aerosol
 
-    def _rate_box(self, aerosol: Aerosol, *, _evaluate_native=None) -> Any:
+    def _rate_box(self, aerosol: Aerosol) -> Any:
         """Compute the coagulation rate for each particle in the aerosol.
 
         Args:
@@ -1061,18 +1061,18 @@ class Coagulation(_NativeBatchRunnable):
         ):
             from .coagulation.coagulation_strategy import _native_step
 
-            evaluate = (
-                _native_step.net_rate_native
-                if _evaluate_native is None
-                else _evaluate_native
-            )
-            return evaluate(
+            evaluate = _native_step.net_rate_native
+            result = evaluate(
                 self.coagulation_strategy,
                 particles,
                 temperature,
                 pressure,
                 algorithm_mode=self.algorithm_mode,
             )
+            witness = current_witness()
+            if witness is not None:
+                witness.box(evaluate, result)
+            return result
         return self.coagulation_strategy.net_rate(
             particle=particles,
             temperature=temperature,

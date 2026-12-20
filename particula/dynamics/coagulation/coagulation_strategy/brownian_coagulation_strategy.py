@@ -6,7 +6,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import strategy_query
+from particula._citation_guard import current_witness, strategy_query
 from particula.dynamics.coagulation.brownian_kernel import (
     get_brownian_kernel_via_system_state,
 )
@@ -132,14 +132,20 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
             kernel_matrix = brownian_strat.kernel(particle_rep, 300, 101325)
             ```
         """
-        return _material_kernel(
+        law = _material_kernel
+        system_kernel = get_brownian_kernel_via_system_state
+        result = law(
             self,
             particle,
             temperature,
             pressure,
             algorithm_mode=algorithm_mode,
-            system_kernel=get_brownian_kernel_via_system_state,
+            system_kernel=system_kernel,
         )
+        witness = current_witness()
+        if witness is not None:
+            witness.material(law, system_kernel, result)
+        return result
 
 
 def _material_kernel(

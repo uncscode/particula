@@ -12,7 +12,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
-from particula._citation_guard import strategy_query, unqualified
+from particula._citation_guard import (
+    current_witness,
+    strategy_query,
+    unqualified,
+)
 from particula.dynamics.coagulation import (
     coagulation_rate,
 )
@@ -427,6 +431,9 @@ class CoagulationStrategyABC(ABC):
             observer = _sum_observer.get()
             if observer is not None:
                 observer.rate_return("loss", discrete_loss_fn, kernel, result)
+            witness = current_witness()
+            if witness is not None:
+                witness.rate_return("loss", discrete_loss_fn, kernel, result)
             return result
         if self.distribution_type == "continuous_pdf":
             continuous_loss_fn = (
@@ -508,6 +515,9 @@ class CoagulationStrategyABC(ABC):
             observer = _sum_observer.get()
             if observer is not None:
                 observer.rate_return("gain", discrete_gain_fn, kernel, result)
+            witness = current_witness()
+            if witness is not None:
+                witness.rate_return("gain", discrete_gain_fn, kernel, result)
             return result
         if self.distribution_type == "continuous_pdf":
             return coagulation_rate.get_coagulation_gain_rate_continuous(

@@ -11,7 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
-from particula._citation_guard import seen_marks
+from particula._citation_guard import current_witness, seen_marks
 from particula.dynamics.coagulation._optimized_cpu import (
     brownian_kernel_optimized,
     validate_algorithm_mode,
@@ -190,29 +190,17 @@ def _system_state_kernel(
     alpha_collision_efficiency=1.0,
     *,
     algorithm_mode="optimized",
-    observe=None,
 ):
-    """Evaluate the pair kernel with the optional native quotient observer."""
+    """Evaluate the pair kernel from the selected transport coefficients."""
     mode = validate_algorithm_mode(algorithm_mode)
+    transport = _get_brownian_transport
     (
         particle_diffusivity,
         g_collection_term_particle,
         mean_thermal_speed_particle,
-    ) = (
-        _get_brownian_transport(
-            particle_radius, particle_mass, temperature, pressure
-        )
-        if observe is None
-        else _get_brownian_transport(
-            particle_radius,
-            particle_mass,
-            temperature,
-            pressure,
-            observe=observe,
-        )
-    )
-    # get the coagulation kernel
-    return get_brownian_kernel(
+    ) = transport(particle_radius, particle_mass, temperature, pressure)
+    pair_kernel = get_brownian_kernel
+    result = pair_kernel(
         particle_radius=particle_radius,
         diffusivity_particle=particle_diffusivity,
         g_collection_term_particle=g_collection_term_particle,
@@ -220,10 +208,14 @@ def _system_state_kernel(
         alpha_collision_efficiency=alpha_collision_efficiency,
         algorithm_mode=mode,
     )
+    witness = current_witness()
+    if witness is not None:
+        witness.pair(transport, pair_kernel, particle_diffusivity, result)
+    return result
 
 
 def _get_brownian_transport(
-    particle_radius, particle_mass, temperature, pressure, *, observe=None
+    particle_radius, particle_mass, temperature, pressure
 ):
     """Calculate the Fuchs transport coefficients independently for each member.
 
@@ -248,8 +240,6 @@ def _get_brownian_transport(
         air_mean_free_path,
         particle_radius,
     )
-    if observe is not None:
-        observe(air_mean_free_path, particle_radius, knudsen_number)
     slip_correction = particles.get_cunningham_slip_correction(
         knudsen_number=knudsen_number
     )
@@ -273,6 +263,14 @@ def _get_brownian_transport(
     g_collection_term_particle = _g_collection_term(
         mean_free_path_particle, particle_radius
     )
+    witness = current_witness()
+    if witness is not None:
+        witness.transport(
+            air_mean_free_path,
+            particle_radius,
+            knudsen_number,
+            particle_diffusivity,
+        )
     return (
         particle_diffusivity,
         g_collection_term_particle,
@@ -406,3 +404,6 @@ _NATIVE_TRANSPORT_HOOKS = (
         particles.get_aerodynamic_mobility,
     ),
 )
+
+_NATIVE_TRANSPORT = _get_brownian_transport
+_NATIVE_PAIR = get_brownian_kernel

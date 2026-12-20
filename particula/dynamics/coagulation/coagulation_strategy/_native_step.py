@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness
 from particula.dynamics.coagulation import charged_dimensional_kernel as laws
 from particula.dynamics.coagulation import charged_kernel_strategy as models
 from particula.dynamics.coagulation._optimized_cpu import (
@@ -209,7 +210,6 @@ def _call_strategy_kernel(
     pressure: float,
     *,
     algorithm_mode: str = "optimized",
-    _evaluate_kernel=None,
     **options: Any,
 ) -> Any:
     """Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported."""
@@ -219,28 +219,24 @@ def _call_strategy_kernel(
     if observer is not None:
         observer.check_kernel(strategy, kernel)
     if supports_mode:
-        if _evaluate_kernel is not None:
-            return _evaluate_kernel(
-                kernel,
-                particle,
-                temperature,
-                pressure,
-                algorithm_mode=algorithm_mode,
-                **options,
-            )
-        return kernel(
+        result = kernel(
             particle=particle,
             temperature=temperature,
             pressure=pressure,
             algorithm_mode=algorithm_mode,
             **options,
         )
-    return kernel(
-        particle=particle,
-        temperature=temperature,
-        pressure=pressure,
-        **options,
-    )
+    else:
+        result = kernel(
+            particle=particle,
+            temperature=temperature,
+            pressure=pressure,
+            **options,
+        )
+    witness = current_witness()
+    if witness is not None:
+        witness.selected_kernel(strategy, kernel, result)
+    return result
 
 
 def net_rate_native(
@@ -250,29 +246,19 @@ def net_rate_native(
     pressure: float,
     *,
     algorithm_mode: str = "optimized",
-    _evaluate_kernel=None,
 ) -> Any:
     """Evaluate net coagulation rate (gain - loss) for ``algorithm_mode``."""
     from .coagulation_strategy_abc import CoagulationStrategyABC
 
     mode = validate_algorithm_mode(algorithm_mode)
     validate_particle(particle, strategy.distribution_type)
-    if (
-        _evaluate_kernel is not None
-        and _call_strategy_kernel is _NATIVE_CALL_KERNEL
-    ):
-        kernel = _call_strategy_kernel(
-            strategy,
-            particle,
-            temperature,
-            pressure,
-            algorithm_mode=mode,
-            _evaluate_kernel=_evaluate_kernel,
-        )
-    else:
-        kernel = _call_strategy_kernel(
-            strategy, particle, temperature, pressure, algorithm_mode=mode
-        )
+    kernel = _call_strategy_kernel(
+        strategy,
+        particle,
+        temperature,
+        pressure,
+        algorithm_mode=mode,
+    )
     kernel_arr = np.atleast_1d(kernel)
     if (
         "loss_rate" not in vars(strategy)
@@ -291,6 +277,17 @@ def net_rate_native(
     observer = _sum_observer.get()
     if observer is not None:
         observer.consume(
+            strategy,
+            kernel_arr,
+            loss_method,
+            loss_rate,
+            gain_method,
+            gain_rate,
+            net,
+        )
+    witness = current_witness()
+    if witness is not None:
+        witness.net(
             strategy,
             kernel_arr,
             loss_method,
