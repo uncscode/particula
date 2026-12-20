@@ -67,7 +67,8 @@ def get_brownian_kernel(
     """
     mode = validate_algorithm_mode(algorithm_mode)
     if mode == "optimized":
-        optimized = brownian_kernel_optimized(
+        backend = brownian_kernel_optimized
+        optimized = backend(
             particle_radius=particle_radius,
             diffusivity_particle=diffusivity_particle,
             g_collection_term_particle=g_collection_term_particle,
@@ -75,6 +76,10 @@ def get_brownian_kernel(
             alpha_collision_efficiency=alpha_collision_efficiency,
         )
         if optimized is not None:
+            if backend is not _NATIVE_OPTIMIZED:
+                witness = current_witness()
+                if witness is not None:
+                    witness.discard()
             return optimized
     # Reference textbook implementation
     # Convert 1D arrays to 2D square matrices
@@ -236,19 +241,19 @@ def _get_brownian_transport(
         pressure=pressure,
         dynamic_viscosity=dynamic_viscosity,
     )
-    knudsen_number = particles.get_knudsen_number(
+    quotient = particles.get_knudsen_number
+    knudsen_number = quotient(
         air_mean_free_path,
         particle_radius,
     )
-    slip_correction = particles.get_cunningham_slip_correction(
-        knudsen_number=knudsen_number
-    )
-    aerodyanmic_mobility = particles.get_aerodynamic_mobility(
+    slip = particles.get_cunningham_slip_correction
+    slip_correction = slip(knudsen_number=knudsen_number)
+    mobility = particles.get_aerodynamic_mobility
+    aerodynamic_mobility = mobility(
         particle_radius, slip_correction, dynamic_viscosity
     )
-    particle_diffusivity = _brownian_diffusivity(
-        temperature, aerodyanmic_mobility
-    )
+    diffusion = _brownian_diffusivity
+    particle_diffusivity = diffusion(temperature, aerodynamic_mobility)
 
     # get thermal speed
     mean_thermal_speed_particle = particles.get_mean_thermal_speed(
@@ -256,11 +261,13 @@ def _get_brownian_transport(
     )
 
     # get g collection term
-    mean_free_path_particle = _mean_free_path_l(
+    path = _mean_free_path_l
+    mean_free_path_particle = path(
         diffusivity_particle=particle_diffusivity,
         mean_thermal_speed_particle=mean_thermal_speed_particle,
     )
-    g_collection_term_particle = _g_collection_term(
+    collection = _g_collection_term
+    g_collection_term_particle = collection(
         mean_free_path_particle, particle_radius
     )
     witness = current_witness()
@@ -270,6 +277,7 @@ def _get_brownian_transport(
             particle_radius,
             knudsen_number,
             particle_diffusivity,
+            (quotient, slip, mobility, diffusion, path, collection),
         )
     return (
         particle_diffusivity,
@@ -407,3 +415,13 @@ _NATIVE_TRANSPORT_HOOKS = (
 
 _NATIVE_TRANSPORT = _get_brownian_transport
 _NATIVE_PAIR = get_brownian_kernel
+
+_NATIVE_OPTIMIZED = brownian_kernel_optimized
+_NATIVE_TRANSPORT_FUNCTIONS = (
+    particles.get_knudsen_number,
+    particles.get_cunningham_slip_correction,
+    particles.get_aerodynamic_mobility,
+    _brownian_diffusivity,
+    _mean_free_path_l,
+    _g_collection_term,
+)

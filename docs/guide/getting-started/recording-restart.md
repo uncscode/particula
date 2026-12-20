@@ -445,8 +445,10 @@ Brownian process records the helper when a completed box rate uses its
 transport and the returned rate is finite. Direct native discrete Brownian
 strategy `kernel` and `net_rate` queries follow the same rule. Net-rate
 credit requires the native gain and loss functions to consume the computed
-kernel. Custom temperature or pressure conversions, replaced laws, setup-only
-work, and nonfinite or failed queries contribute no new evidence.
+kernel. Supported native NumPy scalar controls can receive the same credit.
+A calculation invoked during validation has its own boundary. Custom scalar
+conversions, replaced transport laws, object-valued results, and nonfinite or
+failed queries contribute no new evidence.
 Statistical rates, steps and coupling cycles remain outside observed coverage.
 
 Project software receives P1 credit. Mailler et al. receive P3 Definition

@@ -18,6 +18,17 @@ transport_witness: ContextVar = ContextVar(
 current_witness = transport_witness.get
 
 
+def call_unobserved(func, *args, **kwargs):
+    """Isolate an opaque call made during a native query."""
+    if current_witness() is None:
+        return func(*args, **kwargs)
+    token = transport_witness.set(None)
+    try:
+        return func(*args, **kwargs)
+    finally:
+        transport_witness.reset(token)
+
+
 def unqualified(func):
     """Keep nested calls from an unaudited native owner out of an open scope."""
 
@@ -28,7 +39,7 @@ def unqualified(func):
         from particula.citations._collection import suppress
 
         with suppress():
-            return func(*args, **kwargs)
+            return call_unobserved(func, *args, **kwargs)
 
     return wrapped
 

@@ -1,6 +1,7 @@
 """Accepted CPU execution evidence, independent of checkpoint state."""
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from contextvars import ContextVar
 from functools import lru_cache
 from inspect import getattr_static
@@ -11,7 +12,11 @@ from weakref import ref
 import numpy as np
 
 from particula import citations
-from particula._citation_guard import transport_witness
+from particula._citation_guard import (
+    call_unobserved,
+    current_witness,
+    transport_witness,
+)
 from particula.aerosol import Aerosol
 from particula.citations import _collection, _runs
 from particula.citations._catalog import load_catalog
@@ -133,7 +138,7 @@ def run_rate_query(func, process, aerosol):
     """Admit actual helper returns only after the whole query succeeds."""
     parent = _collection._current()
     if parent is None:
-        return func(process, aerosol)
+        return call_unobserved(func, process, aerosol)
     with _collection.suppress():
         qualified = (
             _PARTICLE_KNUDSEN not in parent.uses
@@ -172,64 +177,92 @@ def _native_transport_hooks():
     )
 
 
+_REAL_SCALARS = frozenset(
+    np.dtype(code).type
+    for code in np.typecodes["AllInteger"] + np.typecodes["Float"]
+)
+
+
 def _numeric(value):
     cls = type(value)
+    if cls is np.ndarray:
+        return value.dtype.kind in "fibu"
+    # A custom scalar metaclass can override hashing and equality.
     return (
         cls is float
         or cls is int
-        or cls is np.float64
-        or cls is np.int64
-        or (cls is np.ndarray and value.dtype.kind in "fibu")
+        or (type(cls) is type and cls in _REAL_SCALARS)
     )
 
 
 def run_transport_query(func, *args, **kwargs):
-    parent = _collection._current()
-    if parent is None:
-        return func(*args, **kwargs)
-    with _collection.suppress():
-        if (
-            _PARTICLE_KNUDSEN in parent.uses
-            or type(kwargs.get("algorithm_mode")) is not str
-            or not all(_numeric(arg) for arg in args)
-            or not _native_transport_hooks()
-        ):
-            return func(*args, **kwargs)
-        result, observed = _observe_return("system", func, *args, **kwargs)
-    _publish_transport(observed, result)
-    return result
+    def eligible():
+        return (
+            type(kwargs.get("algorithm_mode")) is str
+            and all(_numeric(arg) for arg in args)
+            and _native_transport_hooks()
+        )
+
+    return _run_query("system", func, args, kwargs, eligible)
 
 
 def run_strategy_query(
     func, strategy, particle, temperature, pressure, **options
 ):
     """Run the original strategy and certify its actual numerical return."""
-    args = (strategy, particle, temperature, pressure)
-    parent = _collection._current()
-    if parent is None:
-        return func(*args, **options)
-    with _collection.suppress():
-        if (
-            _PARTICLE_KNUDSEN in parent.uses
-            or type(particle) is not ParticleData
-            or not _numeric(temperature)
-            or not _numeric(pressure)
-            or type(options.get("algorithm_mode", "optimized")) is not str
-            or not _native_brownian_strategy(strategy)
-        ):
-            return func(*args, **options)
-        kind = (
-            "kernel" if func is brownian._NATIVE_KERNEL.__wrapped__ else "net"
+
+    def eligible():
+        return (
+            type(particle) is ParticleData
+            and _numeric(temperature)
+            and _numeric(pressure)
+            and type(options.get("algorithm_mode", "optimized")) is str
+            and _native_brownian_strategy(strategy)
         )
-        result, observed = _observe_return(kind, func, *args, **options)
-    _publish_transport(observed, result)
+
+    stage = "kernel" if func is brownian._NATIVE_KERNEL.__wrapped__ else "net"
+    return _run_query(
+        stage,
+        func,
+        (strategy, particle, temperature, pressure),
+        options,
+        eligible,
+    )
+
+
+def _run_query(stage, func, args, options, eligible):
+    parent = _collection._current()
+    nested = parent is None and current_witness() is not None
+    if parent is None and not nested:
+        return func(*args, **options)
+    with nullcontext() if nested else _collection.suppress():
+        if (
+            parent is not None and _PARTICLE_KNUDSEN in parent.uses
+        ) or not eligible():
+            if nested:
+                _child_return.set(())
+            return call_unobserved(func, *args, **options)
+        result, observed = _observe_return(stage, func, *args, **options)
+    if nested:
+        if observed:
+            _remember(stage, result, target=_child_return)
+        else:
+            _child_return.set(())
+    else:
+        _publish_transport(observed, result)
     return result
 
 
 def _publish_transport(observed, result):
-    if observed and np.size(result):
-        if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
-            _collection.mark(_PARTICLE_KNUDSEN)
+    if not observed:
+        return
+    if type(result) is np.ndarray:
+        if result.dtype.kind not in "fibu" or not result.size:
+            return
+    elif type(result) is not float and type(result) is not np.float64:
+        return
+    if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
+        _collection.mark(_PARTICLE_KNUDSEN)
 
 
 def _bound_to(method, obj, function):
@@ -247,7 +280,14 @@ _receipt: ContextVar[tuple] = ContextVar(
 )
 
 
-def _remember(stage, *values):
+# A nested public query returns one weak witness to its immediate caller.
+# Its intermediate transport, gain and loss values stay in its own frame.
+_child_return: ContextVar[tuple] = ContextVar(
+    "brownian_child_return", default=()
+)
+
+
+def _remember(stage, *values, target=_receipt):
     refs = []
     for value in values:
         if type(value) is np.ndarray:
@@ -255,13 +295,13 @@ def _remember(stage, *values):
         elif type(value) is float or type(value) is np.float64:
             refs.append(lambda value=value: value)
         else:
-            _receipt.set(())
+            target.set(())
             return
-    _receipt.set((stage, *refs))
+    target.set((stage, *refs))
 
 
-def _matches(stage, *values):
-    saved = _receipt.get()
+def _matches(stage, *values, target=_receipt):
+    saved = target.get()
     return (
         len(saved) == len(values) + 1
         and saved[0] == stage
@@ -272,6 +312,7 @@ def _matches(stage, *values):
 
 
 def _observe_return(stage, func, *args, **kwargs):
+    child = _child_return.set(())
     receipt = _receipt.set(())
     token = transport_witness.set(_TransportUse)
     try:
@@ -280,16 +321,25 @@ def _observe_return(stage, func, *args, **kwargs):
     finally:
         transport_witness.reset(token)
         _receipt.reset(receipt)
+        _child_return.reset(child)
 
 
 class _TransportUse:
     """Follow actual native returns from diffusivity to a kernel or net rate."""
 
     @staticmethod
-    def transport(path, radius, quotient, diffusivity):
-        if (
-            _native_quotient(path, radius, quotient)
-            and _native_transport_hooks()
+    def discard():
+        _receipt.set(())
+
+    @staticmethod
+    def transport(path, radius, quotient, diffusivity, selected):
+        if _native_quotient(path, radius, quotient) and all(
+            actual is native
+            for actual, native in zip(
+                selected,
+                brownian_kernel._NATIVE_TRANSPORT_FUNCTIONS,
+                strict=True,
+            )
         ):
             _remember("diffusivity", diffusivity)
         else:
@@ -311,7 +361,7 @@ class _TransportUse:
         if (
             law is brownian._NATIVE_MATERIAL
             and system is brownian._NATIVE_SYSTEM_KERNEL
-            and _matches("system", result)
+            and _matches("system", result, target=_child_return)
         ):
             _remember("material", result)
         else:
@@ -329,7 +379,7 @@ class _TransportUse:
         if (
             type(strategy) is brownian.BrownianCoagulationStrategy
             and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
-            and _matches("kernel", matrix)
+            and _matches("kernel", matrix, target=_child_return)
         ):
             _remember("selected", matrix)
         else:
