@@ -372,7 +372,7 @@ def _check_output_paths(aerosol, output, citations_path):
             left.exists() and right.exists() and left.samefile(right)
         ):
             raise ValueError(
-                "aerosol, analysis and citation companion paths must differ"
+                "aerosol, analysis output and citation companion must differ"
             )
 
 
