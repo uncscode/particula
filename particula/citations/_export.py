@@ -1,9 +1,11 @@
 """Offline presentation of selected, frozen citation records."""
 
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from particula.citations._records import Record
 
@@ -37,6 +39,8 @@ _ACCENTS = dict(
 
 
 def _tex(text: str) -> str:
+    if "--" in text:
+        raise ValueError("Unsupported classic BibTeX literal dash sequence")
     if any(c in text for c in "|<>{}"):
         raise ValueError(
             "Unsupported classic BibTeX text containing |, <, > or braces"
@@ -77,6 +81,8 @@ def _name(name: Record, *, bib: bool = False) -> str:
         given = fields.get("given", "{}")
         if "suffix" in fields:
             return f"{family}, {fields['suffix']}, {given}"
+        if "given" not in fields and not any(c.isspace() for c in family):
+            return family
         return f"{family}, {given}"
     return ", ".join(
         [family] + [fields[k] for k in ("given", "suffix") if k in fields]
@@ -91,7 +97,8 @@ def _field(key: str, value: str) -> str:
             raise ValueError(f"Unsupported literal BibTeX {key}: {value}")
         return value
     if key == "page":
-        value = re.sub(r"(?<=\d)[–-](?=\d)", "--", value)
+        parts = re.split(r"(?<=\d)(?:--|–|-)(?=\d)", value)
+        return "--".join(_tex(part) for part in parts)
     return _tex(value)
 
 
@@ -101,6 +108,15 @@ def _bib(work: Record) -> tuple[str, list[str]]:
     if any("non-dropping-particle" in n for n in work["author"]):
         warnings.append(
             "name particle retained without CSL dropping distinction"
+        )
+    if any(
+        "family" in n
+        and "given" not in n
+        and ("suffix" in n or any(c.isspace() for c in _name(n)))
+        for n in work["author"]
+    ):
+        warnings.append(
+            "abbrv may print a stray period for an empty given name"
         )
     if kind == "misc":
         warnings.append(f"{work['type']} exported as generic @misc")
@@ -211,5 +227,11 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         result = "\n\n".join(filter(None, [result, *entries])) + "\n"
     else:
         raise ValueError(f"Unknown citation export format: {format}")
-    path.write_bytes(result.encode("utf-8"))
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        staged = Path(tmp.name)
+    try:
+        staged.write_bytes(result.encode("utf-8"))
+        os.link(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
     return tuple(warnings)
