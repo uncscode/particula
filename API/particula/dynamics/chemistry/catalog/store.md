@@ -56,7 +56,7 @@ class ChemistryCatalog
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L583)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._read_only
 
@@ -100,6 +100,18 @@ def _db()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L172-L192)
 
+### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._inspect
+
+*method*
+
+```python
+def _inspect(identifiers, lock_path, close_oxygen)
+```
+
+Inspect and retain the same selection for offline binding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L490-L520)
+
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._selection
 
 *method*
@@ -133,7 +145,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L517-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L522-L583)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.fetch
 
@@ -197,7 +209,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L515)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L488)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.search
 

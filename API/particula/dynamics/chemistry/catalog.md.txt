@@ -18,7 +18,7 @@ Re-exported from: `particula.dynamics.chemistry.catalog.store`
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L137-L583)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._read_only
 
@@ -62,6 +62,18 @@ def _db()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L172-L192)
 
+### particula.dynamics.chemistry.catalog.ChemistryCatalog._inspect
+
+*method*
+
+```python
+def _inspect(identifiers, lock_path, close_oxygen)
+```
+
+Inspect and retain the same selection for offline binding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L490-L520)
+
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._selection
 
 *method*
@@ -95,7 +107,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L517-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L522-L583)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.fetch
 
@@ -159,7 +171,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L515)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L465-L488)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.search
 
@@ -214,6 +226,7 @@ Read a cached upstream file by its SHA-256 digest.
 - `particula.dynamics.chemistry.catalog.bundle`
 - `particula.dynamics.chemistry.catalog.camx`
 - `particula.dynamics.chemistry.catalog.cli`
+- `particula.dynamics.chemistry.catalog.closed_box`
 - `particula.dynamics.chemistry.catalog.cmc`
 - `particula.dynamics.chemistry.catalog.evidence`
 - `particula.dynamics.chemistry.catalog.inputs`
