@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from particula.dynamics.chemistry.catalog.native import ALIASES
+from particula.dynamics.chemistry.catalog.readers import NUMBER, number
 
 NONNEGATIVE = "finite >= 0"
 POSITIVE = "finite > 0"
@@ -102,14 +103,27 @@ def _inventory(row, consumed):
         )
 
 
-def _source_parameters(model):
+def _prefactor(model, routine):
+    """Resolve the raw source convention only for a supported order."""
+    if routine and routine["forward_rate"]:
+        return None, "host divisor, verify units against the forward rate"
+    order = model["order"]
+    basis = f"raw_rate_model order {order:g}, verify host interpretation"
+    units = {
+        ("molecule/cm^3", "s"): {
+            1: "1/s",
+            2: "cm^3/molecule/s",
+            3: "cm^6/molecule^2/s",
+        },
+        ("ppm", "min"): {1: "1/min", 2: "1/ppm/min", 3: "1/ppm^2/min"},
+    }
+    key = model["concentration_unit"], model["time_unit"]
+    return units.get(key, {}).get(order), basis
+
+
+def _source_parameters(model, routine):
     """Keep the imported convention separate from any effective host law."""
-    concentration, time = model["concentration_unit"], model["time_unit"]
-    units = (
-        f"({concentration})^(1-order)/{time}"
-        if concentration and time
-        else None
-    )
+    units, basis = _prefactor(model, routine)
     for parameter, unit in (
         ("A", units),
         ("C", "K"),
@@ -119,7 +133,7 @@ def _source_parameters(model):
         yield Input(
             "source " + parameter,
             unit,
-            "raw_rate_model only, verify order and sign",
+            basis if parameter == "A" else "raw_rate_model only, verify sign",
             "host",
             "external",
             dimensions="channel",
@@ -132,7 +146,9 @@ def _source_parameters(model):
 
 def _rates(row):
     if row["raw_rate_model"]:
-        yield from _source_parameters(row["raw_rate_model"])
+        yield from _source_parameters(
+            row["raw_rate_model"], row["host_routine"]
+        )
     native = row["native_reaction"]
     if native:
         rate = native["rate"]
@@ -159,6 +175,7 @@ def _rates(row):
             "native molar mass action",
             "derivation",
             "diagnostic",
+            dimensions="box, channel",
             evidence=NATIVE,
         )
     else:
@@ -181,6 +198,7 @@ def _rates(row):
         "extent per air volume" if native else "verify host extent or pool",
         "derivation" if native else "host",
         "diagnostic",
+        dimensions="box, channel",
         range=NONNEGATIVE if native else None,
         status="required" if native else "unknown",
         evidence=NATIVE if native else PROVISIONAL,
@@ -225,6 +243,7 @@ def _reservoirs(row, tokens):
                 "signed make-up or removal in host basis",
                 "host",
                 "external",
+                dimensions="box, channel",
                 species=name,
                 range="finite signed",
             )
@@ -256,31 +275,65 @@ def _reservoirs(row, tokens):
         )
 
 
+def _temperature_evidence(row, tokens):
+    """Identify a required temperature without treating a denial as a law."""
+    if row["native_reaction"]:
+        return NATIVE
+    routine = row["host_routine"]
+    if routine and not routine["forward_rate"]:
+        return "host_routine when active"
+    model = row["raw_rate_model"]
+    if model and (model["C"] or model["b"]):
+        return "nonzero C or b in raw_rate_model"
+    if tokens & {"T", "TEMP"}:
+        return "explicit source temperature"
+    return _operator_temperature(row)
+
+
+def _operator_temperature(row):
+    """Recognize temperature terms in supported source dialects."""
+    expr = row["raw_expression"]
+    if row["source"] == "cmaq" and any(
+        number(term) for term in re.findall(rf"[@^]\s*({NUMBER})", expr)
+    ):
+        return "CMAQ temperature operator"
+    if row["family"] == "falloff" and "M" in row["reactants"]:
+        parts = [p.strip() for p in expr.split(",")]
+        if len(parts) == 5 and all(re.fullmatch(NUMBER, p) for p in parts):
+            return "five-parameter falloff with reactant M"
+    meta = row["metadata"]
+    if (
+        meta.get("source_rate_units", {}).get("evidence")
+        == "verified source deck SHA-256"
+    ):
+        kind = meta["rate_type"]
+        if kind in {"4", "6"}:
+            return "pinned deck falloff law"
+        if kind == "7":
+            values = expr.split()[3:]
+            if any(number(values[i]) for i in (1, 2, 5, 6)):
+                return "pinned deck temperature parameters"
+    return None
+
+
 def _environment(row, tokens):
     meta = row["metadata"]
     native = row["native_reaction"]
-    aerosol = row["label"].lower().endswith("_aer") or any(
-        t.startswith("HETERO_") for t in tokens
-    )
+    aerosol = row["dependencies"].get("heterogeneous")
     soap = "yield_basis" in meta
     verified = soap and bool(meta.get("unit_evidence"))
-    routine = row["host_routine"]
-    adjusted = routine and not routine["forward_rate"]
+    temperature = _temperature_evidence(row, tokens)
     yield Input(
         "temperature",
         "K",
-        "absolute, fixed per native chemistry interval",
+        "absolute, fixed per native chemistry interval"
+        if native
+        else "absolute",
         "user",
         "prescribed",
         range=POSITIVE,
-        status="required"
-        if native or verified or adjusted or tokens & {"T", "TEMP"}
-        else "conditional",
-        evidence="host_routine when active"
-        if adjusted
-        else NATIVE
-        if native
-        else SOURCE,
+        status="required" if temperature else "conditional",
+        evidence=temperature or "verify temperature dependence with host",
     )
     yield Input(
         "elapsed time",
@@ -328,11 +381,24 @@ def _environment(row, tokens):
         else "verify host coupling",
         "host",
         "external",
-        dimensions="box, particle, material",
+        dimensions="box, host-defined"
+        if aerosol
+        else "box, particle, material",
         range=None,
         status="optional" if native else "conditional",
         evidence=NATIVE if native else PROVISIONAL,
     )
+    if aerosol:
+        yield Input(
+            "uptake or external host rate",
+            None,
+            "verify particle surface and material or supply rate provenance",
+            "host",
+            "external",
+            dimensions="box, channel",
+            range=None,
+            evidence=aerosol,
+        )
 
 
 def _forcing(row, tokens):
@@ -345,10 +411,10 @@ def _forcing(row, tokens):
         yield Input(
             "photolysis frequency",
             "1/s",
-            "verify radiation, branch and time mapping",
+            "measured or radiation-model J, verify branch and time mapping",
             "measurement",
             "prescribed",
-            dimensions="box, branch",
+            dimensions="box, channel, branch",
             evidence="host_routine jo1dU when active"
             if routine
             else PROVISIONAL,
@@ -382,6 +448,7 @@ def _forcing(row, tokens):
             f"host rxt field {routine['forward_rate']}",
             "host",
             "external",
+            dimensions="box, channel",
             range=None,
             evidence="host_routine when active",
         )
@@ -402,6 +469,7 @@ def _forcing(row, tokens):
             "resolve listed atom residual or correct equation",
             "host",
             "external",
+            dimensions="box, channel",
             range="finite signed",
             status="conditional",
             evidence="source_atom_delta, atoms per listed extent",
@@ -444,7 +512,7 @@ def _soap(row):
         meta["yield_basis"],
         "host",
         "prescribed",
-        dimensions="bin",
+        dimensions="channel, bin",
         time_support=STATIC,
     )
     if aging:
@@ -454,6 +522,7 @@ def _soap(row):
             meta["host_rate"],
             "host",
             "prescribed",
+            dimensions="box, channel",
         )
     else:
         yield Input(
@@ -475,23 +544,25 @@ def _soap(row):
             time_support=STATIC,
             range="finite",
         )
-        yield Input(
-            "NOx regime",
-            None,
-            "host interpolation between low and high yields",
-            "host",
-            "prescribed",
-            range=None,
-        )
-        yield Input(
-            "density scaling",
-            None,
-            "host production per bin",
-            "host",
-            "external",
-            dimensions="bin",
-            range=None,
-        )
+        if "nox_interpolation" in row["blockers"]:
+            yield Input(
+                "NOx regime",
+                None,
+                "host interpolation between low and high yields",
+                "host",
+                "prescribed",
+                range=None,
+            )
+        if "density_scaling" in row["blockers"]:
+            yield Input(
+                "density scaling",
+                None,
+                "host production per bin",
+                "host",
+                "external",
+                dimensions="bin",
+                range=None,
+            )
 
 
 def channel_inputs(row, consumed):

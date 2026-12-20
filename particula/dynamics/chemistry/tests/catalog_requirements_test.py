@@ -385,3 +385,111 @@ def test_local_uci_label_is_not_host_evidence(tmp_path):
     report = catalog.requirements(sid)
     assert report["channels"][sid + "/uci6"]["host_routine"] is None
     assert not any(i["species"] == "M" for i in report["inputs"])
+
+
+def test_photon_and_exact_atom_ledger(tmp_path):
+    """Keep small residuals through cancellation, independent of precision."""
+    from decimal import localcontext
+
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "case"
+    source.write_text(
+        "#EQUATIONS\n"
+        "<upper> NO2 + HV = NO : J(1);\n"
+        "<mixed> NO2 + hV = NO : J(1);\n"
+        "<large> 1e30*O + O2 = 1e30*O : J(1);\n"
+        "<small> O3 + O2 = 1.66666667*O3 : J(1);\n"
+        "<closed> NO2 + hv = NO + O : J(1);\n"
+    )
+    sid = catalog.import_file("mcm", source, release="1", mechanism="case")
+    lock = tmp_path / "case.lock"
+    catalog.export([sid], lock, target="lock")
+    expected = catalog.requirements(sid)
+    for precision in (4, 8, 28, 55):
+        with localcontext() as ctx:
+            ctx.prec = precision
+            assert expected == catalog.requirements(lock_path=lock)
+            assert expected == catalog.requirements(sid)
+    rows = expected["channels"]
+    for label, delta in [
+        ("upper", -1),
+        ("mixed", -1),
+        ("large", -2),
+        ("small", 1e-8),
+    ]:
+        row = rows[f"{sid}/{label}"]
+        assert row["source_atom_delta"] == {"O": delta}
+        assert {"atom_residual", "photolysis"} <= row["blockers"].keys()
+    assert rows[sid + "/closed"]["source_atom_delta"] == {}
+    assert "atom_residual" not in rows[sid + "/closed"]["blockers"]
+
+
+def test_ambiguous_lock_and_absent_cache(local, tmp_path, capsys, monkeypatch):
+    """Even a duplicate yielding the original checksum is ambiguous."""
+    catalog, first, _ = local
+    lock, dest = tmp_path / "study.lock", tmp_path / "dest"
+    catalog.export([first], lock, target="lock")
+    data = lock.read_text().replace(
+        '"close_oxygen": false', '"close_oxygen": true, "close_oxygen": false'
+    )
+    lock.write_text(data)
+    for args in (["requirements"], ["export", "--output", str(dest)]):
+        with pytest.raises(SystemExit) as exc:
+            main(["chem", *args, "--lock", str(lock), "--json"])
+        assert exc.value.code == 2
+        output = capsys.readouterr()
+        assert (
+            not output.out
+            and "duplicate key" in json.loads(output.err)["error"]
+        )
+        assert not dest.exists() and lock.read_text() == data
+    absent = tmp_path / "absent" / "db"
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(absent))
+    with pytest.raises(SystemExit):
+        main(["chem", "requirements", first, "--json"])
+    message = json.loads(capsys.readouterr().err)["error"]
+    assert str(absent) in message and "fetch" in message and "--lock" in message
+    assert not absent.parent.exists()
+
+
+def test_unknown_laws_and_local_rate_units(tmp_path):
+    """Unknown compound routines and unrelated labels provide no T or uptake."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "case"
+    source.write_text(
+        "Fixed\nM\nEnd Fixed\nReactions\n"
+        "[other_aer] NO2 + M -> NO + O + M ; UNKNOWN\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="case")
+    report = catalog.requirements(sid)
+    row = report["channels"][sid + "/other_aer"]
+    assert "heterogeneous_uptake" not in row["blockers"]
+    assert (
+        next(i for i in report["inputs"] if i["quantity"] == "temperature")[
+            "status"
+        ]
+        == "conditional"
+    )
+    source.write_text(
+        "Description | ppm units\nNum Reactions | 2\nReaction Records\n"
+        "Rxn Typ Order\n1 1 1 2.0\n2 1 2 2.0\n"
+    )
+    sid = catalog.import_file("camx", source, release="1", mechanism="case")
+    specs = catalog.requirements(sid)["inputs"]
+    assert {
+        i["units"]: i["channels"] for i in specs if i["quantity"] == "source A"
+    } == {"1/min": [sid + "/1"], "1/ppm/min": [sid + "/2"]}
+
+
+def test_internal_errors_are_not_selection_errors(local, monkeypatch):
+    """A report defect on a stored selection must retain its original type."""
+    from particula.dynamics.chemistry.catalog import requirements
+
+    catalog, first, _ = local
+
+    def broken(_):
+        raise KeyError("internal field")
+
+    monkeypatch.setattr(requirements, "report", broken)
+    with pytest.raises(KeyError, match="internal field"):
+        catalog.requirements(first)

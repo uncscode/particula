@@ -334,3 +334,215 @@ def test_alternative_bin_transfers(release):
         len(p) == 2 and p[0].split("/")[-1] == p[1].split("/")[-1]
         for p in pairs
     )
+
+
+def test_temperature_before_conversion(release):
+    """Read raw C, b, pressure laws and operators independently of closure."""
+    catalog, ids = release
+    closure = [
+        ids[k] + name
+        for k, name in (
+            ("camx", "3"),
+            ("pmcamx", "3"),
+            ("cmaq", "R036"),
+            ("e3sm", "lo3_no"),
+        )
+    ]
+    other = [
+        ids[k] + name
+        for k, name in (
+            ("e3sm", "HO2NO2f"),
+            ("e3sm", "lc2h4_oh"),
+            ("e3sm", "uci8"),
+            ("waccm", "BRO_NO2_M"),
+            ("camx", "2"),
+            ("camx", "17"),
+            ("camx", "19"),
+            ("camx", "46"),
+            ("cmaq", "R038"),
+            ("cmaq", "R057"),
+        )
+    ]
+    for close in (True, False):
+        report = catalog.requirements(closure + other, close_oxygen=close)
+        for rid in closure + other:
+            assert (
+                _inputs(report, rid)["temperature", None]["status"]
+                == "required"
+            )
+        for rid in closure:
+            assert bool(report["channels"][rid]["native_reaction"]) == close
+    for rid in (
+        ids["camx"] + "1",
+        ids["cmaq"] + "R070",
+        ids["waccm"] + "usr_NO2_aer",
+    ):
+        assert (
+            _inputs(catalog.requirements(rid), rid)["temperature", None][
+                "status"
+            ]
+            == "conditional"
+        )
+
+
+def test_order_units_and_channel_dimensions(release):
+    """Raw order distinguishes A units, including unresolved host divisors."""
+    catalog, ids = release
+    expected = {
+        ids["camx"] + "2": "cm^6/molecule^2/s",
+        ids["camx"] + "10": "cm^3/molecule/s",
+        ids["waccm"] + "NO_O3": "cm^3/molecule/s",
+        ids["waccm"] + "E90_tau": "1/s",
+    }
+    divisors = [ids["e3sm"] + f"uci{i}" for i in (7, 8, 9)]
+    report = catalog.requirements(
+        [
+            *expected,
+            *divisors,
+            ids["camx"] + "1",
+            ids["mcm"] + "101",
+            ids["mcm"] + "7",
+        ]
+    )
+    for rid, unit in expected.items():
+        item = _inputs(report, rid)["source A", None]
+        assert item["units"] == unit and not set(item["channels"]) & set(
+            divisors
+        )
+    for rid in divisors:
+        item = _inputs(report, rid)["source A", None]
+        assert item["units"] is None and "divisor" in item["basis"]
+        assert report["channels"][rid]["raw_rate_model"]["A"] > 0
+    for item in report["inputs"]:
+        if item["quantity"] in {
+            "reaction flux",
+            "rate coefficient",
+            "photolysis frequency",
+            "material exchange",
+            "reservoir exchange",
+            "forward rate",
+            "source A",
+        }:
+            assert "channel" in item["dimensions"]
+        if item["quantity"] == "photolysis frequency":
+            assert "radiation-model" in item["basis"]
+        if item["quantity"] == "temperature":
+            assert item["dimensions"] == "box"
+
+
+def test_heterogeneous_host_resolution(release):
+    """A provisional name or operator needs resolution before choosing bins."""
+    catalog, ids = release
+    report = catalog.requirements([ids[k][:-1] for k in ("waccm", "cmaq")])
+    rows = report["channels"]
+    names = [rid for rid, r in rows.items() if r["label"].endswith("_aer")]
+    operators = [
+        rid for rid, r in rows.items() if "HETERO_" in r["raw_expression"]
+    ]
+    assert (len(names), len(operators)) == (13, 11)
+    for rid in names + operators:
+        row = rows[rid]
+        assert "heterogeneous_uptake" in row["blockers"]
+        inputs = _inputs(report, rid)
+        resolution = inputs["uptake or external host rate", None]
+        assert (
+            resolution["status"] == "required" and resolution["units"] is None
+        )
+        assert ("provisional" in resolution["evidence"]) == (rid in names)
+        assert inputs["particle state", None]["status"] == "conditional"
+        assert ("photolysis frequency", None) not in inputs
+    assert "atom_residual" in rows[ids["waccm"] + "usr_NO2_aer"]["blockers"]
+    assert "missing_side" in rows[ids["cmaq"] + "HET_HO2"]["blockers"]
+    assert (
+        "heterogeneous_uptake" not in rows[ids["waccm"] + "NO_O3"]["blockers"]
+    )
+
+
+def test_bin_blockers_and_zero_support(release):
+    """Zero endpoints represent declared bins and do not need a gas closure."""
+    catalog, ids = release
+    report = catalog.requirements(
+        [ids[k][:-1] for k in ("pmcamx-soap", "pmcamx-soap-alt")]
+    )
+    zeros = []
+    for rid, row in report["channels"].items():
+        blockers = row["blockers"]
+        assert {
+            "rate_law",
+            "bin_mapping",
+            "yield_basis",
+            "oxidant_exposure",
+        } <= blockers.keys()
+        assert (
+            not {"atom_residual", "missing_side", "unmapped"} & blockers.keys()
+        )
+        assert row["source_atom_delta"] is None
+        if row["family"] == "aging":
+            assert (
+                not {"density_scaling", "nox_interpolation"} & blockers.keys()
+            )
+            assert "gas-bin" in blockers["yield_basis"]
+        elif row["label"] in ("SOAP13", "SOAP16"):
+            zeros.append(rid)
+            assert "zero" in row["dependencies"]["yield_table"]
+            assert "missing_side" not in row["signals"]
+            assert (
+                not {"density_scaling", "nox_interpolation"} & blockers.keys()
+            )
+            assert (
+                row["metadata"]["yield_bins"]
+                and not row["metadata"]["product_bins"]
+            )
+        else:
+            assert "density_scaling" in blockers
+            assert ("nox_interpolation" in blockers) == (
+                row["metadata"]["low_nox_yields"]
+                != row["metadata"]["high_nox_yields"]
+            )
+    assert len(zeros) == 4
+    assert len([c for c in report["conflicts"] if c["kind"] == "overlap"]) == 71
+
+
+def test_local_soap_units_and_overlap(release, tmp_path):
+    """A change to a single endpoint does not change table identity."""
+    catalog, ids = release
+    template = """      subroutine soachem()
+      data rkpar / 8.1d-13,0.0 / ! rxn 1: PAR + OH
+      data lnoxval / 0.0,0.0046,VALUE,0.0 / ! rxn 1
+      data hnoxval / 0.0,0.0023,0.,0.0 / ! rxn 1
+      data idCG / 2,3,4,5 / ! rxn 1
+      dcCG(19) = 0
+c-----Calculate and Apply Gain and Loss
+      do iorg = 19,19
+        cCG(iorg) = cCG(iorg) - dcCG(iorg) + (1.075) * dcCG(iorg+1)
+      enddo
+"""
+    source = tmp_path / "soachem.f"
+    local = []
+    for value in ["0.0", "0.10", "0.20"]:
+        source.write_text(template.replace("VALUE", value))
+        local.append(
+            catalog.import_file(
+                "pmcamx", source, release="local", mechanism="SOAP"
+            )
+        )
+    for a, b in zip(local[:-1], local[1:], strict=True):
+        pairs = sorted([a + "/SOAP1", b + "/SOAP1"])
+        assert catalog.requirements(pairs)["conflicts"] == [
+            {"kind": "overlap", "channels": pairs}
+        ]
+    pinned = ids["pmcamx-soap"] + "SOAP1"
+    report = catalog.requirements([local[0], pinned])
+    assert "ppm" not in str(report["guidance"])
+    assert _inputs(report, pinned)["yield", None]["units"] == "ppm/ppm"
+    for label in ["SOAP1", "aging-20-19"]:
+        rid = local[0] + "/" + label
+        assert "rate_units" in report["channels"][rid]["blockers"]
+        for (quantity, _), item in _inputs(report, rid).items():
+            if quantity in {
+                "oxidant",
+                "yield",
+                "elapsed time",
+                "aging coefficient",
+            }:
+                assert item["units"] is None
