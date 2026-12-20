@@ -59,6 +59,9 @@ def test_pubchem_index_loads_on_search(monkeypatch):
         ("abc", ["ab", "ac"], "ac"),
         ("abc", ["abcdefgh", "a"], "No Match"),
         ("", [""], ""),
+        ("aaaaaaa", ["bbb", "aaa"], "aaa"),
+        ("abc", ["aaaaaaa", "abç"], "abç"),
+        ("αβγ", ["αβ", "ab"], "αβ"),
     ],
 )
 def test_fuzzy_search_keeps_cutoff_endpoints_and_ties(
@@ -74,3 +77,13 @@ def test_fuzzy_search_keeps_cutoff_endpoints_and_ties(
     monkeypatch.setattr(chemical_search, "CAS_from_any", None)
     monkeypatch.setattr(chemical_search, "get_pubchem_db", lambda: database)
     assert get_chemical_search(query) == expected
+
+
+def test_no_fuzzy_match_without_a_name_index(monkeypatch):
+    """A missing database must not turn an unresolved name into a match."""
+    from particula.util.chemical import chemical_search
+
+    monkeypatch.setattr(chemical_search, "CHEMICALS_AVAILABLE", True)
+    monkeypatch.setattr(chemical_search, "CAS_from_any", None)
+    monkeypatch.setattr(chemical_search, "get_pubchem_db", None)
+    assert get_chemical_search("watr") == "No Match"

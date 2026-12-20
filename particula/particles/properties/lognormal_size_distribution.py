@@ -5,7 +5,6 @@
 # from typing import Union
 import numpy as np
 from numpy.typing import NDArray
-from scipy.stats import lognorm
 
 from particula.particles.properties.convert_size_distribution import (
     get_pdf_distribution_in_pmf,
@@ -75,7 +74,9 @@ def get_lognormal_pdf_distribution(
             "mode, and number_of_particles must match."
         )
 
-    # Calculate PDF for each set of parameters
+    # Keep scipy.stats out of processes that never use a distribution.
+    from scipy.stats import lognorm
+
     distribution = lognorm.pdf(
         x=x_values[:, np.newaxis],
         s=np.log(geometric_standard_deviation),
@@ -216,7 +217,8 @@ def get_lognormal_sample_distribution(
         - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    # Calculate PDF for each set of parameters
+    from scipy.stats import lognorm
+
     distribution = lognorm.rvs(
         s=np.log(geometric_standard_deviation),
         scale=mode,

@@ -67,7 +67,8 @@ def get_scattering_amplitudes(
     previous = np.zeros_like(mu)
     current = np.ones_like(mu)
     for n in range(1, a.shape[-1] + 1):
-        tau = n * mu * current - (n + 1) * previous
+        scaled_previous = (n + 1) * previous
+        tau = n * mu * current - scaled_previous
         weight = (2 * n + 1) / (n * (n + 1))
         an = np.where(counts >= n, a[..., n - 1], 0)[..., None]
         bn = np.where(counts >= n, b[..., n - 1], 0)[..., None]
@@ -75,6 +76,6 @@ def get_scattering_amplitudes(
         s2 += weight * (an * tau + bn * current)
         previous, current = (
             current,
-            ((2 * n + 1) * mu * current - (n + 1) * previous) / n,
+            ((2 * n + 1) * mu * current - scaled_previous) / n,
         )
     return ScatteringAmplitudes(s1, s2)

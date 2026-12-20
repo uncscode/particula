@@ -150,6 +150,16 @@ def test_invalid_angles(angle):
         get_scattering_amplitudes(get_mie_coefficients(1.5, 1.0), angle)
 
 
+def test_angular_recurrence_rejects_missing_orders():
+    """A truncated series cannot satisfy a larger declared order count."""
+    coeff = get_mie_coefficients(1.5, 1.0)
+    truncated = coeff._replace(
+        electric=coeff.electric[..., :-1], magnetic=coeff.magnetic[..., :-1]
+    )
+    with pytest.raises(ValueError, match="Invalid Mie coefficient arrays"):
+        get_scattering_amplitudes(truncated, [0.0, np.pi])
+
+
 def _independent_amplitudes(m, x, theta):
     """Direct Bessel functions and Legendre derivatives avoid both recurrences."""
     n = np.arange(1, int(np.ceil(x + 4.05 * np.cbrt(x) + 2)) + 1)

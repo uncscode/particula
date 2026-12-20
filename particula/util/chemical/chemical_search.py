@@ -82,10 +82,21 @@ def get_chemical_search(identifier: str) -> str:
         # Keep both endpoints and let difflib score and break ties as usual.
         size = len(identifier)
         shortest, longest = (3 * size + 6) // 7, 7 * size // 3
+        # A matched character must occur in the query. Count every such
+        # occurrence in the name, even repeats, as an upper bound on matches.
+        # Use fast byte deletion only when bytes and characters coincide.
+        query = identifier.encode("ascii") if identifier.isascii() else None
         candidate_names = [
             name
             for name in database.name_index
             if shortest <= len(name) <= longest
+            and (
+                query is None
+                or not name.isascii()
+                or 10
+                * (len(name) - len(name.encode("ascii").translate(None, query)))
+                >= 3 * (size + len(name))
+            )
         ]
         matches = get_close_matches(
             identifier, candidate_names, n=1, cutoff=0.6

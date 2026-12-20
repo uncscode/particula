@@ -1,6 +1,7 @@
 """Independent number, size, and species-mass checks for populations."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from particula.particles import (
     ParticleData,
@@ -11,7 +12,6 @@ from particula.particles.distribution_strategies import (
     RadiiBasedMovingBin,
     SpeciatedMassMovingBin,
 )
-from particula.particles.properties import lognormal_size_distribution
 from particula.particles.properties.convert_size_distribution import (
     DNdlogDPtoPDFConversionStrategy,
     get_distribution_in_dn,
@@ -44,6 +44,17 @@ def test_lognormal_pdf_normalizes_each_mode_on_the_sampled_radius_interval():
     assert_allclose(actual, expected, rtol=_ROUNDOFF, atol=0.0)
 
 
+def test_lognormal_pdf_rejects_mismatched_mode_counts():
+    """One count cannot silently broadcast over two modes."""
+    with pytest.raises(ValueError, match="number_of_particles must match"):
+        get_lognormal_pdf_distribution(
+            np.array([1e-8, 1e-7]),
+            np.array([3e-8, 6e-8]),
+            np.array([1.2, 1.5]),
+            np.array([100.0]),
+        )
+
+
 def test_lognormal_pmf_matches_log_radius_weights_on_a_geometric_grid():
     """Equal log-radius steps cancel the radial Jacobian in each bin weight."""
     radii = 50 * _NANOMETRE * 1.5 ** np.arange(5)
@@ -70,9 +81,7 @@ def test_lognormal_sample_allocates_number_weights_independent_of_mode_order(
     def labeled_radii(*, s, scale, size):
         return np.broadcast_to(scale, size).copy()
 
-    monkeypatch.setattr(
-        lognormal_size_distribution.lognorm, "rvs", labeled_radii
-    )
+    monkeypatch.setattr("scipy.stats.lognorm.rvs", labeled_radii)
     for order in (np.array([0, 1, 2]), np.array([2, 0, 1])):
         sampled = get_lognormal_sample_distribution(
             scales[order], deviations[order], counts[order], 11

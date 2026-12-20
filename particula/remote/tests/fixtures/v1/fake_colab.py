@@ -78,14 +78,14 @@ print("particula-setup-v1", args[0], "ready", pin)
 def ssh():
     """Exercise the real installed supervisor with synthetic dependencies."""
     import json
-    import platform
-    import subprocess
 
     command = args[3:]
     if command[0] == "python3":
         action = command[4]
         base = remote(command[5])
         if action == "probe":
+            import platform
+
             if mode == "lost_probe":
                 print("token=unprintable", file=sys.stderr)
                 sys.exit(255)
@@ -123,6 +123,8 @@ def ssh():
         return
     if mode == "lost_launch":
         sys.exit(255)
+    import subprocess
+
     interpreter = remote(command[0])
     request = json.loads((remote(command[-3]) / "request.json").read_bytes())
     if "parent" in request and not interpreter.is_file():
