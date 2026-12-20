@@ -121,3 +121,18 @@ the earlier side too. Refuse ambiguous wet tickets on both sides of
 the 0.24 s boundary, including 7.246178856, across the three original
 tolerance combinations. Keep the one-iteration root veto and reject
 exhaustion during refinement.
+
+### Revised fixture results
+
+Each clock step uses the width actually traversed in the growth segment.
+Weighting by the proposed width instead accumulated enough rounding
+error to miss the 5e-14 carry check at the tighter tolerance.
+
+With Warp 1.11.1 on the RTX 5060, both curved checks kept a residual of
+9.99867e-13 and uniform 0.2 for the later ticket. The exact ticket won
+at 1 s. The two passes took 8,274 and 32,884 trials at clock tolerances
+1e-8 and 1e-9 respectively. Both wet edge cases selected (0, 3) in two
+root iterations at approximately 0.0986603125 and 3.75e-7 s. The last
+bits can differ on Warp CPU. Both 7.246178854 and 7.246178856 were
+refused across all three schedules. The clock cannot resolve those
+physical near ties from a single growth trajectory.
