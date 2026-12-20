@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from functools import wraps
 from inspect import isasyncgenfunction, iscoroutinefunction, isgeneratorfunction
 from uuid import uuid4
+from weakref import ReferenceType, ref
 
 from . import _records, _runs
 from ._catalog import load_catalog
@@ -32,6 +33,7 @@ class _Scope:
     owner: tuple
     parent: "_Frame | None"
     context_token: Token[None]
+    boundary: ReferenceType["_Boundary"]
     closed: bool = False
 
 
@@ -50,14 +52,22 @@ class _Frame:
 _active: ContextVar[dict[tuple, _Frame]] = ContextVar("citation_frames")
 
 
+def _live(frame: _Frame | None) -> _Frame | None:
+    # Contexts retain evidence, but must not keep an abandoned manager alive.
+    while frame is not None and (
+        frame.key.closed or frame.key.boundary() is None
+    ):
+        frame = frame.key.parent
+    return frame
+
+
 def _top() -> _Frame | None:
     frames = _active.get(None)
     frame = frames.get(_owner()) if frames else None
-    # A generator may have been finalized out of order. Skip its abandoned
-    # frame when the intervening scopes finally unwind.
-    while frame is not None and frame.key.closed:
-        frame = frame.key.parent
-    return frame
+    current = _live(frame)
+    if current is not frame:
+        _bind(current)
+    return current
 
 
 def _current() -> _Frame | None:
@@ -74,8 +84,8 @@ def _bind(frame: _Frame | None) -> None:
     _active.set(frames)
 
 
-def _open(*, masked: bool = False) -> _Scope:
-    key = _Scope(_owner(), _top(), _context_check.set(None))
+def _open(boundary: "_Boundary", *, masked: bool = False) -> _Scope:
+    key = _Scope(_owner(), _top(), _context_check.set(None), ref(boundary))
     _bind(_Frame(key.owner, key, masked=masked))
     return key
 
@@ -106,10 +116,7 @@ def _close(key: _Scope) -> _Frame:
         raise _DiscardedScopeError(
             "Citation scopes must exit in order on their opening owner"
         )
-    parent = key.parent
-    while parent is not None and parent.key.closed:
-        parent = parent.key.parent
-    _bind(parent)
+    _bind(_live(key.parent))
     return frame
 
 
@@ -139,12 +146,17 @@ class _Boundary:
             raise RuntimeError("Citation scope already entered")
         self._entered = True
         if not optional or _current() is not None:
-            self._key = _open(masked=masked)
+            self._key = _open(self, masked=masked)
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         if not self._entered:
             raise RuntimeError("Citation scope is not active")
         if self._key is None:
+            return
+        # A generator can receive GeneratorExit in a finalizer task/thread.
+        # Leave the opener untouched. Once the generator releases the manager,
+        # its weakly held frame is skipped without committing staged evidence.
+        if exc_type is GeneratorExit and self._key.owner != _owner():
             return
         if self._key.closed:
             self._finish_discard(self._key, exc_type)
@@ -158,7 +170,7 @@ class _Boundary:
         # A caught manual exit can leave the lexical body running against
         # its parent. Restore the immutable entry checkpoint on actual exit.
         _check_exit_owner(key)
-        parent = key.parent
+        parent = _live(key.parent)
         current = _top()
         if current is not None and (
             parent is None or current.key is not parent.key
@@ -202,7 +214,7 @@ class _Attempt(_Boundary):
 
     def _commit(self, frame: _Frame) -> None:
         parent = frame.key.parent
-        if parent is not None and not parent.key.closed and frame.accepted:
+        if parent is not None and _live(parent) is parent and frame.accepted:
             _bind(
                 replace(
                     parent,

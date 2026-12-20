@@ -602,3 +602,81 @@ def test_caught_discard_rolls_back_remaining_body(factory, body_fails):
         mark("after")
     assert len(owner.cite().snapshots()) == 1
     assert leaves(owner) == ["after", "before"]
+
+
+def test_multiple_discarded_ancestors_restore_live_checkpoint():
+    """An exception through two discards retains its identity and prior source."""
+    source = worker("prior")
+    unwanted = worker("unwanted")
+    error = LookupError("original")
+    with citations.collect() as owner:
+        mark("before")
+        inherit(source)
+        first, second = attempt(), attempt()
+        with pytest.raises(LookupError) as caught, first, second:
+            with citations.collect():
+                for manager in (first, second):
+                    with pytest.raises(RuntimeError, match="exit in order"):
+                        manager.__exit__(None, None, None)
+            mark("discarded")
+            inherit(unwanted)
+            raise error
+        assert caught.value is error
+        mark("after")
+    report = owner.cite()
+    assert len(report.snapshots()) == 2
+    snap = next(
+        s.data() for s in report.snapshots() if "inherited_from" in s.data()
+    )
+    assert snap["observed"] == ["after", "before"]
+    assert snap["inherited_from"] == source.data()["runs"]
+
+
+def test_foreign_async_generator_finalization():
+    """Event-loop cleanup drops the generator attempt without credit."""
+    from particula.citations._collection import _current
+
+    async def scenario():
+        finalized = asyncio.Event()
+
+        async def generator():
+            try:
+                with attempt() as accept:
+                    mark("abandoned")
+                    accept()
+                    yield 1
+            finally:
+                finalized.set()
+
+        with citations.collect() as run:
+            mark("before")
+            async for _ in generator():
+                break
+            await asyncio.wait_for(finalized.wait(), timeout=5)
+            mark("after")
+        assert _current() is None
+        assert leaves(run) == ["after", "before"]
+        assert worker("fresh").snapshots()[0].data()["observed"] == ["fresh"]
+
+    asyncio.run(scenario())
+
+
+def test_generator_last_reference_dropped_in_thread():
+    """Finalization in another thread leaves the opening thread usable."""
+    from particula.citations._collection import _current
+
+    def generator():
+        with attempt() as accept:
+            mark("abandoned")
+            accept()
+            yield
+
+    with citations.collect() as run:
+        mark("before")
+        refs = [generator()]
+        next(refs[0])
+        with ThreadPoolExecutor() as pool:
+            pool.submit(refs.clear).result(timeout=5)
+        mark("after")
+    assert leaves(run) == ["after", "before"]
+    assert _current() is None
