@@ -509,13 +509,13 @@ _ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 @wp.func_native("""
     #if defined(__CUDA_ARCH__)
-    return __fma_rn(a, b, -product);
+    return __fma_rn(a, b, -c);
     #else
-    return __builtin_fma(a, b, -product);
+    return __builtin_fma(a, b, -c);
     #endif
 """)
-def _product_error(
-    a: wp.float64, b: wp.float64, product: wp.float64
+def _product_minus(
+    a: wp.float64, b: wp.float64, c: wp.float64
 ) -> wp.float64: ...
 
 
@@ -528,14 +528,12 @@ def _falling_reverse(start: _D, end: _D, threshold: _D, hazard: _D):
     width, dw = _sum_parts(end, -start)
     total, dt = _sum_parts(left, right)
     mean = _D(0.5) * total
-    area = width * mean
-    error = _product_error(width, mean, area)
-    error += dw * mean + width * (_D(0.5) * (dt + dl + dr))
-    excess = (area - threshold) + error
-    if (
-        not wp.isfinite(excess)
-        or wp.abs((area - hazard) + error) > _ROUND * hazard
-    ):
+    # Fuse subtraction directly. CUDA can otherwise contract the product
+    # into this difference even if we also add its rounding correction.
+    error = dw * mean + width * (_D(0.5) * (dt + dl + dr))
+    excess = _product_minus(width, mean, threshold) + error
+    discrepancy = _product_minus(width, mean, hazard) + error
+    if not wp.isfinite(excess) or wp.abs(discrepancy) > _ROUND * hazard:
         return wp.vec4d(), False
     if excess > _D(0) and excess < threshold:
         return wp.vec4d(width, right, left, excess), True
