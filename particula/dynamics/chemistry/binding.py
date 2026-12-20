@@ -98,6 +98,11 @@ class BoundMechanism:
     catalog_channels: tuple[str, ...] = ()
     evolving_oxygen: bool = False
 
+    @property
+    def requires_photolysis(self):
+        """Whether this isolated channel needs the locked study history."""
+        return self.mechanism.reactions[0].law == "photolysis"
+
     @classmethod
     def from_gas(cls, mechanism, gas, overrides):
         """Compile layout indices, balance checks and rate parameters."""
@@ -132,6 +137,8 @@ class BoundMechanism:
         """Build per-box molar rate and Jacobian evaluators at fixed kelvin."""
         if not np.isfinite(temperature) or temperature <= 0:
             raise ValueError("chemistry requires a finite positive temperature")
+        if self.requires_photolysis:
+            raise ValueError("photolysis requires native CPU stage times")
         coefficient, exponent, energy, reference = np.array(self.parameters).T
         rates = (
             coefficient
@@ -143,6 +150,21 @@ class BoundMechanism:
         return MolarKinetics(
             np.array(self.stoichiometry).T, np.array(self.orders), rates
         )
+
+
+@dataclass(frozen=True)
+class _PhotolysisKinetics:
+    """First-order flux for the single reviewed channel in mol/m³/s."""
+
+    net: np.ndarray
+    reactant: int
+
+    def extent_rates(self, state, frequency):
+        """Apply a branch frequency in 1/s exactly once to mol/m³."""
+        flux = state[self.reactant] * frequency
+        if not flux and frequency and state[self.reactant]:
+            raise ValueError("positive photolysis flux underflows")
+        return np.array([flux])
 
 
 @dataclass(frozen=True)

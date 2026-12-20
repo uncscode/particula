@@ -165,10 +165,10 @@ def _integrate_gas_extents(
     state = np.concatenate((initial, extents))
     stats = StepStatistics()
     if segments is None:
-        segments = [(duration, None)]
+        segments = [(duration, None, None)]
 
-    for span, targets in segments:
-        problem = _extent_problem(kinetics, net, width, targets)
+    for span, targets, frequency in segments:
+        problem = _extent_problem(kinetics, net, width, targets, frequency)
         ode = _solver(_GasBoxSolver, problem, state, solver)
         ode.statistics = stats
         ode._carry = carry
@@ -177,15 +177,18 @@ def _integrate_gas_extents(
     return state[:width], state[width:], stats, carry
 
 
-def _extent_problem(kinetics, net, width, targets):
-    """Apply prescribed concentrations to a private stage copy only."""
+def _extent_problem(kinetics, net, width, targets, frequency):
+    """Evaluate the rate at the RK stage, keeping targets off the inventory."""
 
     def rate(time, trial):
         concentrations = trial[:width]
         if targets is not None:
             concentrations = concentrations.copy()
             targets(time, concentrations)
-        flux = kinetics.extent_rates(concentrations)
+        if frequency is None:
+            flux = kinetics.extent_rates(concentrations)
+        else:
+            flux = kinetics.extent_rates(concentrations, frequency(time))
         return np.concatenate((net @ flux, flux))
 
     return ODEProblem(rate, lambda y: bool(np.all(y >= 0)))
@@ -195,7 +198,8 @@ class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 
     Temperature is prescribed and constant within each process interval.
-    Prescribed gases and optional closed budgets use scalar-atol CPU RK23.
+    Supplied photolysis, prescribed gases and optional closed budgets use
+    scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
     Call initialize_budget once on the native aerosol for those modes. Its
     fields carry accepted extents and roundoff across calls and checkpoints.
     """
@@ -223,8 +227,9 @@ class GasChemistry(BoxProcess):
             forcing: Absolute concentrations as a particula.gas-targets/1
                 mapping or JSON path. Targets use elapsed simulation seconds.
                 Optional origin_utc labels time zero and must match on resume.
-            track_budget: Track closed chemistry too. Either kind of prescribed
-                gas always enables accounting. Requires complete compositions.
+            track_budget: Track closed chemistry too. Prescribed gases and
+                supplied photolysis always enable accounting. Requires complete
+                elemental compositions.
         """
         if not isinstance(bound, BoundMechanism) or not isinstance(
             solver, ChemistrySolver
@@ -239,12 +244,16 @@ class GasChemistry(BoxProcess):
         self._budget = None
         if type(track_budget) is not bool:
             raise TypeError("track_budget must be boolean")
-        if (
-            track_budget
-            or forcing is not None
+        maintained = (
+            forcing is not None
             or not isinstance(prescribed, (list, tuple))
-            or prescribed
-        ):
+            or bool(prescribed)
+        )
+        if bound.requires_photolysis:
+            if maintained:
+                raise ValueError("photolysis requires freely evolving gases")
+            track_budget = True
+        if track_budget or maintained:
             from particula.dynamics.chemistry.gas_budget import _GasBudget
 
             if solver.method != "rk23" or isinstance(solver.atol, tuple):

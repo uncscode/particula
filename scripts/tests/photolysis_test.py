@@ -1,0 +1,406 @@
+"""Replay the isolated CAMx NO2 channel against analytical integrated J."""
+
+import json
+from math import exp, inf, nan, nextafter
+from pathlib import Path
+
+import numpy as np
+import pytest
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.cli import main
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    bind_closed_box,
+)
+from particula.dynamics.chemistry.catalog.store import _fingerprint
+from particula.dynamics.chemistry.mechanism import ReactionMechanism
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.dynamics.chemistry.tests.budget_cases import continuation
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
+from particula.execution.cpu_simulation import CPUSimulation
+from particula.runnable import RunnableSequence
+from scripts import audit_chemistry_catalog as audit
+
+_TIGHT = ChemistrySolver(rtol=1e-9, atol=1e-20, first_step=100, max_step=120)
+_INITIAL = 20e-9 * 101325 / (8.31446261815324 * 298)
+
+
+@pytest.fixture(scope="module")
+def release(tmp_path_factory):
+    """Install the checksum-pinned release without network access."""
+    work = tmp_path_factory.mktemp("catalog")
+    catalog = ChemistryCatalog(work / "db")
+    return catalog, audit._install(catalog, work / "assets")
+
+
+@pytest.fixture
+def case(release, tmp_path):
+    """Select the real row and read the public JSON verbatim."""
+    catalog, snapshots = release
+    lock = tmp_path / "no2.lock"
+    catalog.export([snapshots["camx"]["id"] + "/1"], lock, target="lock")
+    guide = (
+        Path(__file__).resolve().parents[2]
+        / "docs/guide/processes/gas-chemistry.md"
+    )
+    section = guide.read_text().split("## Run an isolated photolysis box")[1]
+    inputs = json.loads(section.split("```json")[1].split("```")[0])
+    return dict(lock_path=lock, inputs=inputs)
+
+
+def _setup(case, *, start=0, volume=0.25, solver=_TIGHT):
+    box = bind_closed_box(**case)
+    state = box.aerosol(volume)
+    gas = GasChemistry(box.bound, solver)
+    gas.initialize_budget(state, time=start)
+    return state, gas
+
+
+def _check(result, dose):
+    """Check all species, extent and both balances at one accepted time."""
+    left = _INITIAL * exp(-dose)
+    gain = _INITIAL - left
+    expected = [left, gain, gain, gain]
+    actual = [
+        result["species"][name]["final"]["mol_m3"]
+        for name in ("NO2", "NO", "O")
+    ]
+    (channel,) = result["channels"].values()
+    actual.append(channel["extent_mol_m3"])
+    np.testing.assert_allclose(actual, expected, rtol=0, atol=_INITIAL * 2e-8)
+    if dose == 0:
+        assert actual[1:] == [0, 0, 0]
+    assert set(result["atoms_mol"]) == {"N", "O"}
+    for budget in [*result["atoms_mol"].values(), result["mass_kg"]]:
+        for row in budget.values():
+            assert abs(row["residual"]) <= row["initial"] * 1e-12
+            assert row["external"] == row["other_processes"] == 0
+
+
+def _triangle(t):
+    if t <= 40:
+        return 0.01 * t**2 / 80
+    return 0.5 - 0.01 * max(100 - t, 0) ** 2 / 120
+
+
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+@pytest.mark.parametrize("mode", ["dark", "constant", "pulse", "linear"])
+def test_trajectory(case, volume, mode):
+    """Start the controller beyond knots and sample on both sides."""
+    series = case["inputs"]["photolysis"]["series"]
+    if mode in ("constant", "dark"):
+        series["values"] = [0.008 if mode == "constant" else 0] * 4
+    if mode == "pulse":
+        series.update(
+            source="measurement",
+            interpolation="previous",
+            values=[0, 0.01, 0, 0.08],
+        )
+    state, gas = _setup(case, volume=volume)
+    owner = CPUSimulation(state, gas, time_step=120)
+    for t in (20, 40, 55, 103, 120):
+        owner.step(t)
+        dose = dict(
+            dark=0,
+            constant=0.008 * t,
+            pulse=0.01 * max(0, min(t, 100) - 40),
+            linear=_triangle(t),
+        )[mode]
+        _check(gas.report(owner.snapshot()), dose)
+
+
+def test_restart(case, tmp_path):
+    """Disk continuation retains the clock, compensation and J identity."""
+    state, gas = _setup(case)
+    run = CPUSimulation(state, gas, time_step=120)
+    run.step(55)
+    path = tmp_path / "run.npz"
+    save_cpu_checkpoint(run.checkpoint(), path)
+    saved = load_cpu_checkpoint(path)
+    history = case["inputs"]["photolysis"]
+    for obj, key, value in [
+        (history, "origin_utc", "2025-01-01T00:00:00Z"),
+        (history, "times_s", [0, 41, 100, 120]),
+        (history["series"], "provenance", "Different model"),
+        (history["series"], "source", "measurement"),
+        (history["series"], "interpolation", "previous"),
+        (history["series"], "values", [0, 0.01, 0.002, 0]),
+    ]:
+        original = obj.copy()
+        obj[key] = value
+        _, changed = _setup(case)
+        with pytest.raises(ValueError, match="configuration|incompatible"):
+            CPUSimulation.resume(saved, changed)
+        obj.clear()
+        obj.update(original)
+    _, fresh = _setup(case)
+    other = CPUSimulation.resume(saved, fresh)
+    history["series"]["values"][1] = 0
+    for t in (70, 100, 120):
+        run.step(t)
+        other.step(t)
+        assert continuation(run) == continuation(other)
+        assert gas.report(run.snapshot()) == fresh.report(other.snapshot())
+        _check(gas.report(run.snapshot()), _triangle(t))
+
+
+def test_native_steps(case):
+    """No prior dose on a late start, no reset on the next substep."""
+    state, gas = _setup(case, start=11.5)
+    gas.execute(state, 17, time=11.5, sub_steps=3)
+    _check(gas.report(state), _triangle(28.5) - _triangle(11.5))
+    seq = RunnableSequence()
+    seq.add_process(gas)
+    with pytest.raises(ValueError, match="clock"):
+        seq.execute(state, 1)
+    seq.execute(state, 85, time=28.5, sub_steps=4)
+    _check(gas.report(state), _triangle(113.5) - _triangle(11.5))
+    before = gas.report(state)
+    with pytest.raises(ValueError, match="interval"):
+        seq.execute(state, 7, time=113.5, sub_steps=7)
+    assert gas.report(state) == before
+
+
+def test_atomic_failure(case):
+    """Exhaust a shared budget after a successful dark segment."""
+    case["inputs"]["photolysis"]["series"]["interpolation"] = "previous"
+    state, gas = _setup(
+        case, solver=ChemistrySolver(max_trials=1, first_step=120, max_step=120)
+    )
+    before = gas.report(state)
+    with pytest.raises(RuntimeError, match="trial budget"):
+        gas.execute(state, 120)
+    assert gas.report(state) == before
+
+
+@pytest.mark.parametrize(
+    ("key", "bad"),
+    [
+        ("format", "particula.gas-targets/1"),
+        ("units", "W/m^2"),
+        ("units", "1/min"),
+        ("channel", "1"),
+        ("branching_included", False),
+        ("branching_included", 1),
+        ("origin_utc", "today"),
+        ("times_s", [1, 40, 100, 120]),
+        ("times_s", [0, 40, 100, 121]),
+        ("times_s", [0, 40, 40, 120]),
+        ("series.max_gap_s", 59),
+        ("series.qc", [0, 0, 0, 1]),
+        ("series.source", "irradiance"),
+        ("series.provenance", ""),
+        ("series.interpolation", "nearest"),
+        ("series.scale", 1),
+        ("series.values", [0, 1, 0]),
+        *(
+            ("series.values", [0, 0, 0, value])
+            for value in (True, None, nextafter(0, 1), -1, inf, nan)
+        ),
+    ],
+)
+def test_bad_frequency(case, key, bad):
+    """Validate the complete branch and time history before integration."""
+    data = case["inputs"]["photolysis"]
+    if key.startswith("series."):
+        data = data["series"]
+    data[key.split(".")[-1]] = bad
+    with pytest.raises(BoxInputError):
+        bind_closed_box(**case)
+
+
+@pytest.mark.parametrize(
+    ("source", "label"),
+    [("waccm", "usr_NO2_aer"), ("camx", "12"), ("camx", "156"), ("camx", "3")],
+)
+def test_unreviewed_channel(case, release, source, label):
+    """Matching the requested ID cannot activate a host or secondary row."""
+    catalog, snapshots = release
+    channel = snapshots[source]["id"] + "/" + label
+    case["inputs"]["photolysis"]["channel"] = channel
+    catalog.export([channel], case["lock_path"], target="lock")
+    with pytest.raises(BoxInputError, match="isolated CAMx"):
+        bind_closed_box(**case)
+
+
+def test_source_and_inventory(case):
+    """Rehashing a changed lock or changing the product budget must fail."""
+    path = case["lock_path"]
+    original = path.read_bytes()
+    record = json.loads(original)
+    del record["sha256"]
+    record["reactions"][0]["products"] = {"NO": 1, "O1D": 1}
+    record["sha256"] = _fingerprint(record)
+    path.write_text(json.dumps(record))
+    with pytest.raises(BoxInputError, match="isolated CAMx"):
+        bind_closed_box(**case)
+    path.write_bytes(original)
+    columns = case["inputs"]["columns"]
+    columns[-1]["molar_mass_kg_per_mol"] = 0.031998
+    with pytest.raises(BoxInputError, match="molar mass"):
+        bind_closed_box(**case)
+    columns.pop()
+    with pytest.raises(BoxInputError, match="gas:O"):
+        bind_closed_box(**case)
+
+
+def test_no_unforced_execution(case):
+    """A detached mechanism cannot retain or invent a time history."""
+    box = bind_closed_box(**case)
+    mechanism = ReactionMechanism.from_dict(box.bound.mechanism.to_dict())
+    assert mechanism == box.bound.mechanism
+    with pytest.raises(ValueError, match="supplied J"):
+        mechanism.bind(box.gas)
+    with pytest.raises(ValueError, match="stage times"):
+        box.bound.kinetics(298)
+    with pytest.raises(ValueError, match="evolving"):
+        GasChemistry(box.bound, prescribed=["NO2"])
+    with pytest.raises(ValueError, match="evolving"):
+        GasChemistry(box.bound, forcing=case["inputs"]["photolysis"])
+    with pytest.raises(ValueError, match="rk23"):
+        GasChemistry(box.bound, ChemistrySolver(method="ros3"))
+    gas = GasChemistry(box.bound)
+    with pytest.raises(NotImplementedError, match="CPU"):
+        gas.integrate(box.gas.concentration[0], 298, 1)
+
+
+def test_cli(case, tmp_path, capsys):
+    """Preserve the zero-rate rejection and replay separate supplied inputs."""
+    lock = case["lock_path"]
+    before = lock.read_bytes()
+    path = tmp_path / "inputs.json"
+    saved = tmp_path / "saved.json"
+    args = ["chem", "bind", "--lock", str(lock), "--json", "--inputs"]
+    data = case["inputs"]
+    history = data.pop("photolysis")
+    path.write_text(json.dumps(data))
+    with pytest.raises(SystemExit, match="2"):
+        main([*args, str(path), "--output", str(saved)])
+    assert (
+        "photolysis frequency" in json.loads(capsys.readouterr().err)["error"]
+    )
+    assert not saved.exists()
+    data["photolysis"] = history
+    path.write_text(json.dumps(data))
+    main([*args, str(path), "--output", str(saved)])
+    result = json.loads(capsys.readouterr().out)
+    assert result["inputs"] == data
+    main([*args, str(saved)])
+    assert json.loads(capsys.readouterr().out) == result
+    assert lock.read_bytes() == before
+
+
+@pytest.mark.parametrize("method", ["previous", "linear"])
+def test_stage_frequencies(case, monkeypatch, method):
+    """A single trial on each side of a knot sees the physical stage J."""
+    from particula.dynamics.chemistry.binding import _PhotolysisKinetics
+
+    seen = []
+    original = _PhotolysisKinetics.extent_rates
+
+    def record(self, state, frequency):
+        seen.append(frequency)
+        return original(self, state, frequency)
+
+    monkeypatch.setattr(_PhotolysisKinetics, "extent_rates", record)
+    case["inputs"]["photolysis"]["series"]["interpolation"] = method
+    state, gas = _setup(
+        case, start=36, solver=ChemistrySolver(first_step=8, max_step=8, atol=1)
+    )
+    gas.execute(state, 8, time=36)
+    if method == "previous":
+        assert seen == [0] * 4 + [0.01] * 4
+    else:
+        expected = [0.01 * t / 40 for t in (36, 38, 39, 40)]
+        expected.extend(0.01 * (100 - t) / 60 for t in (40, 42, 43, 44))
+        np.testing.assert_allclose(seen, expected, rtol=1e-14, atol=0)
+
+
+def test_duplicate_owner(case):
+    """A second J process fails before the first can advance."""
+    state, gas = _setup(case)
+    sequence = RunnableSequence()
+    sequence.add_process(gas)
+    sequence.add_process(GasChemistry(gas.bound, name="duplicate"))
+    before = gas.report(state)
+    with pytest.raises(ValueError, match="only one gas budget"):
+        sequence.execute(state, 40)
+    assert gas.report(state) == before
+
+
+def test_prepared_rejection(case):
+    """Reject device execution and CPU transfer before preparation."""
+    pytest.importorskip("warp")
+    from particula import ProcessRegistry
+    from particula.cpu_transfer import CPUTransfer
+    from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+
+    box = bind_closed_box(**case)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(1)
+    before = state.gas.concentration.copy()
+    registry = ProcessRegistry()
+    registry.register(GasChemistry, GasChemistryAdapter())
+    for process in (gas, CPUTransfer(gas)):
+        with pytest.raises(NotImplementedError, match="native CPU"):
+            process.prepare(
+                state, time_step=1, device="cpu", process_registry=registry
+            )
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    assert not state.fields.specs
+
+
+def test_statistical_rejection(case):
+    """The statistical route cannot discard the clock or the stage rates."""
+    from particula.particles import StatisticalParticleData
+
+    box = bind_closed_box(**case)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(1)
+    state.particles = StatisticalParticleData.from_resolved(
+        state.particles,
+        species=("core",),
+        capacity=2,
+        buffer_capacity=0,
+        attempts=0,
+    )
+    before = state.gas.concentration.copy()
+    with pytest.raises(NotImplementedError, match="native CPU"):
+        gas.execute(state, 1)
+    with pytest.raises(NotImplementedError, match="native CPU"):
+        CPUSimulation(state, gas, time_step=1)
+    np.testing.assert_array_equal(state.gas.concentration, before)
+    assert not state.fields.specs
+
+
+def test_unrepresentable_frequency(case):
+    """A positive ramp cut cannot silently underflow to darkness."""
+    state, gas = _setup(case)
+    owner = CPUSimulation(state, gas, time_step=120)
+    before = continuation(owner)
+    with pytest.raises(BoxInputError, match="underflows"):
+        owner.step(nextafter(0, 1))
+    assert owner.time == 0
+    assert before == continuation(owner)
+
+
+def test_refinement(case):
+    """Check both step and tolerance refinement on a smooth ramp."""
+    history = case["inputs"]["photolysis"]
+    history["times_s"] = [0, 120]
+    history["series"].update(values=[0.001, 0.012], qc=[0, 0], max_gap_s=120)
+
+    def error(step, tolerance):
+        solver = ChemistrySolver(
+            first_step=step, max_step=step, rtol=tolerance, atol=1e-20
+        )
+        state, gas = _setup(case, solver=solver)
+        gas.execute(state, 120)
+        final = gas.report(state)["species"]["NO2"]["final"]["mol_m3"]
+        return abs(final / _INITIAL - exp(-0.78))
+
+    assert error(5, 1) < error(10, 1) < error(20, 1)
+    assert error(120, 1e-9) < error(120, 1e-7) < error(120, 1e-5)

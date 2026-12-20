@@ -19,6 +19,15 @@ CB6R5 = "8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25"
 SR_CB05 = "d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9"
 TITRATION_DECKS = {"camx": {CB6R5}, "pmcamx": {SR_CB05}}
 
+# Catalog 1.0.0, CB6r5 /1 alone, default oxygen policy. This canonical
+# selection digest pins the entire manifest, CMC tables, source record and
+# orders. The release predates retention of the deck header. Line 10 of
+# CB6R5 lists 1 as primary. CMC/lsrxn1.f:30 and lsrate1.f:55,90,98 give
+# unit NO2 loss and NO and O gains. No secondary scale applies to row 1.
+NO2_PHOTOLYSIS_LOCK = (
+    "4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0"
+)
+
 
 def equations(text):
     """Read a CAMx mech.* stoichiometry listing and continuation lines."""

@@ -16,6 +16,7 @@ import numpy as np
 from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
+    _photolysis_mechanism,
     native_mechanism,
 )
 from particula.dynamics.chemistry.catalog.store import (
@@ -150,7 +151,7 @@ def _conditions(data):
         fields.append("air_basis")
         if data.get("air_basis") == "dry":
             fields.append("water_pressure_Pa")
-    _fields(data, "inputs", fields)
+    _fields(data, "inputs", fields, optional=("photolysis",))
     if (
         not isinstance(data["provenance"], str)
         or not data["provenance"].strip()
@@ -379,6 +380,8 @@ def bind_closed_box(
         inputs: JSON path or mapping of explicit initial inputs or a saved
             box record. Columns follow storage order. Use kg/mol for masses,
             K for temperature, Pa for pressure and seconds for duration.
+            For the isolated catalog 1.0.0 CAMx CB6r5 /1 lock include a
+            particula.photolysis/1 series in photolysis (branch J in 1/s).
 
     Returns:
         Detached GasData (kg/m³ air), EnvironmentData, binding and duration.
@@ -397,19 +400,34 @@ def bind_closed_box(
         lock, report = catalog._inspect((), lock_path, False)
     except ValueError as exc:
         raise IncompatibleBoxInputError("lock", str(exc)) from exc
-    mechanism = _network(lock, report)
     try:
         data, replay = _read_inputs(inputs, lock["sha256"])
+        supplied = isinstance(data, dict) and "photolysis" in data
+        mechanism = (
+            _photolysis_mechanism(lock) if supplied else _network(lock, report)
+        )
         temperature, pressure, duration = _conditions(data)
+        if supplied:
+            from particula.dynamics.chemistry.catalog.photolysis import (
+                _read_photolysis,
+            )
+
+            history = _read_photolysis(
+                data["photolysis"], mechanism.reactions[0].name, duration
+            )
+            data = dict(data, photolysis=history)
         scale = _molar_scale(data, temperature, pressure)
         _number(scale, "molar conversion factor", positive=True)
         gas, saturation = _columns(data, scale)
         _check_fractions(data)
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
-        bound = mechanism.bind(gas)
-        with np.errstate(over="raise", invalid="raise", divide="raise"):
-            bound.kinetics(temperature)
+        if supplied:
+            bound = BoundMechanism.from_gas(mechanism, gas, None)
+        else:
+            bound = mechanism.bind(gas)
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                bound.kinetics(temperature)
         record = dict(
             format=BOX_FORMAT,
             selection_sha256=lock["sha256"],

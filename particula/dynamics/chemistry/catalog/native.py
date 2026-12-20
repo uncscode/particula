@@ -4,6 +4,7 @@ import math
 import re
 from collections import Counter
 
+from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
 from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
@@ -101,6 +102,23 @@ def compile_channel(record, *, close_oxygen=False):
         raise ValueError(record["reason"])
     if record["kinetics"] is None:
         raise ValueError("requires a source rate implementation")
+    reaction, species, order = _stoichiometry(record, close_oxygen)
+    a, c, b, tref = record["kinetics"]
+    if not all(map(math.isfinite, (a, c, b, tref))) or a <= 0 or tref <= 0:
+        raise ValueError("invalid or inactive kinetic coefficient")
+    reaction["rate"] = dict(
+        type="arrhenius",
+        A=a * (AVOGADRO_NUMBER * 1e-6) ** (order - 1),
+        b=b,
+        Ea_J_per_mol=-GAS_CONSTANT * c,
+        T_ref_K=tref,
+        units=_units(order),
+    )
+    return reaction, species
+
+
+def _stoichiometry(record, close_oxygen):
+    """Check the material budget independently of how the rate is supplied."""
     declared = record["metadata"].get("elements", {})
     lhs = _normalize(record["reactants"], declared)
     rhs = _normalize(record["products"], declared)
@@ -125,23 +143,29 @@ def compile_channel(record, *, close_oxygen=False):
                 delta[elem] += sign * n * count
     if any(delta.values()):
         raise ValueError("source equation requires an external material budget")
-    a, c, b, tref = record["kinetics"]
-    if not all(map(math.isfinite, (a, c, b, tref))) or a <= 0 or tref <= 0:
-        raise ValueError("invalid or inactive kinetic coefficient")
-    rate = dict(
-        type="arrhenius",
-        A=a * (AVOGADRO_NUMBER * 1e-6) ** (order - 1),
-        b=b,
-        Ea_J_per_mol=-GAS_CONSTANT * c,
-        T_ref_K=tref,
-        units=_units(order),
-    )
-    return dict(
+    reaction = dict(
         id=record["id"],
         reactants={"gas:" + k: v for k, v in lhs.items()},
         products={"gas:" + k: v for k, v in rhs.items()},
-        rate=rate,
-    ), species
+    )
+    return reaction, species, order
+
+
+def _photolysis_mechanism(lock):
+    """Resolve only the reviewed primary branch from an inspected lock."""
+    if lock["sha256"] != NO2_PHOTOLYSIS_LOCK:
+        raise ValueError("photolysis requires the isolated CAMx CB6r5 /1 lock")
+    (record,) = lock["reactions"]
+    reaction, species, order = _stoichiometry(record, False)
+    reaction["rate"] = dict(type="photolysis", units=_units(order))
+    return ReactionMechanism.from_dict(
+        dict(
+            version=1,
+            basis="mol/m^3-air",
+            species=species,
+            reactions=[reaction],
+        )
+    )
 
 
 def selected_channel(record, *, close_oxygen=False):
