@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.14583217096515,
+  "package_source_sha256": "b14ba8c1938960af62050fc6bd29344309156f91c0110ecd3df70fb4bd295688",
+  "scientific_source_sha256": "a5de0deba7bbed24d1e9b127fe2a08e1640178c521af5fc6350d88b393606341",
+  "input_sha256": {
+    "website/public/study-data/helmos-activation/figure-data.zip": "cb97f1670a5d6b33bee919c333880a991e607dfba5c157ab1b2107f0d68b6f58"
+  },
+  "example": "helmos-activation-bound",
+  "fingerprint": "b4c4f7e1e62c872468e4841daac8fbd487384305a8948887488dbacb5f940d9c",
+  "source": "docs/studies/literature/helmos-activation/bound.py",
+  "revision": "414b56b123f4b20ea4e10102f3793d724b512927",
+  "package_dirty": false,
+  "executed_at": "2026-12-20T13:53:09.820703+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.11.0",
+    "jupytext": "1.19.8"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "22 Nov 01:53 UTC   29.6%   116.27/cm\u00b3 short\n22 Nov 03:05 UTC   32.5%   79.36/cm\u00b3 short\n22 Nov 04:17 UTC   40.7%   39.39/cm\u00b3 short\n22 Nov 05:29 UTC   35.5%   69.69/cm\u00b3 short\n22 Nov 06:41 UTC   32.0%   96.45/cm\u00b3 short\n23 Nov 01:53 UTC   41.6%   30.38/cm\u00b3 short\n"
+      }
+    ],
+    [
+      {
+        "text": "plateau: 6 of 6 windows short\ntop: 6 of 6 windows short\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "7a384554386f6eaa0dbd780c43f7c6a83c9b02acadb8afaae5b0c3a49119b340"
+  }
+}
