@@ -51,17 +51,22 @@ def _bound_to(method, obj, function):
 _net_result: ContextVar[tuple | None] = ContextVar("net_result", default=None)
 
 
+_custom_net_rate: ContextVar[bool] = ContextVar(
+    "custom_net_rate", default=False
+)
+
+
 class KernelScope:
     """Observe one qualified process on its opening task, thread and process."""
 
     def __init__(self, children, *, nested=False):
-        self.custom_net_rate = False
         self.nested = nested
         self.children = children
         self.owner = _owner()
         self.open = False
 
     def __enter__(self):
+        self._custom_token = _custom_net_rate.set(False)
         self._net_token = _net_result.set(None)
         self._pending_token = _pending.set(None)
         self._unqualified_token = _unqualified.set(False)
@@ -72,10 +77,16 @@ class KernelScope:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.open = False
-        results = self.results = _results.get()
+        custom_net_rate = _custom_net_rate.get()
+        _custom_net_rate.reset(self._custom_token)
+        pending = _pending.get()
+        self.witness = pending.kernel if self.nested and pending else None
+        results = self.results = (
+            pending.results if self.nested and pending else _results.get()
+        )
         unqualified = (
             _unqualified.get()
-            or _pending.get() is not None
+            or (not self.nested and pending is not None)
             or _net_result.get() is not None
         )
         self.qualified = not unqualified
@@ -86,7 +97,7 @@ class KernelScope:
         _results.reset(self._results_token)
         self.uses, self.gaps = set(), set()
         if exc_type is None:
-            if self.custom_net_rate:
+            if custom_net_rate:
                 self.gaps.add("Custom net_rate dispatch in density update")
             if unqualified:
                 self.gaps.add(
@@ -135,16 +146,13 @@ class KernelScope:
             )
         finally:
             composite._sum_observer.reset(token)
-        if self.nested:
-            _results.set(_results.get() | results)
+        if _pending.get() is not None:
+            _unqualified.set(True)
+        if type(result) is np.ndarray:
+            _pending.set(_PendingRates(ref(result), frozenset(results)))
         else:
-            if _pending.get() is not None:
-                _unqualified.set(True)
-            if type(result) is np.ndarray:
-                _pending.set(_PendingRates(ref(result), frozenset(results)))
-            else:
-                _pending.set(None)
-                _unqualified.set(True)
+            _pending.set(None)
+            _unqualified.set(True)
         return result
 
     def rate_return(self, role, function, kernel, result):
@@ -199,7 +207,7 @@ class KernelScope:
         receipt = _net_result.get()
         _net_result.set(None)
         if not native_dispatch:
-            self.custom_net_rate = True
+            _custom_net_rate.set(True)
         if not native_dispatch or receipt is None or receipt[0]() is not rate:
             _unqualified.set(True)
         else:
@@ -231,10 +239,18 @@ def _execute_child(
         type(strategy) is composite.CombineCoagulationStrategy
         and law is composite._NATIVE_COMBINE_LAW
     ):
-        with KernelScope(strategy.strategies, nested=True) as nested:
+        from particula.execution._cpu_citations import _stored
+
+        children = _stored(strategy, "strategies")
+        if type(children) not in (tuple, list):
+            _unqualified.set(True)
+            return law(strategy, particle, temperature, pressure, **options)
+        with KernelScope(children, nested=True) as nested:
             result = law(strategy, particle, temperature, pressure, **options)
         if (
             not nested.qualified
+            or nested.witness is None
+            or nested.witness() is not result
             or not nested.results
             or type(result) is not np.ndarray
             or result.dtype != np.float64
