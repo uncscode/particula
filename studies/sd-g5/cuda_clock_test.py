@@ -836,6 +836,13 @@ def test_restart_tail(device, restart_oracle):
     )
 
 
+def _falling_arrival(start, threshold):
+    with localcontext() as context:
+        context.prec = 80
+        squared = (1 - Decimal(start)) ** 2 - 2 * Decimal(threshold)
+        return float(1 - squared.sqrt())
+
+
 @pytest.mark.parametrize(
     ("start", "end", "threshold", "law"),
     [
@@ -856,10 +863,7 @@ def test_restart_tail(device, restart_oracle):
 )
 def test_shifted_falling(device, start, end, threshold, law):
     """Use exact binary inputs even when a trapezoid product rounds down."""
-    with localcontext() as context:
-        context.prec = 80
-        squared = (1 - Decimal(start)) ** 2 - 2 * Decimal(threshold)
-        expected = float(1 - squared.sqrt())
+    expected = _falling_arrival(start, threshold)
     stop = _run(
         device,
         [(threshold, 0.3)],
@@ -871,6 +875,38 @@ def test_shifted_falling(device, start, end, threshold, law):
     assert stop.pair == ((0, 1),)
     print("shifted falling", start, end, expected, stop.time_s[0] - expected)
     assert_allclose(stop.time_s, expected, rtol=2e-13, atol=2e-15)
+
+
+@pytest.mark.parametrize(
+    ("start", "threshold"),
+    [
+        (0.47571158579000006, 0.13743917063641825),
+        (0.4757127000000001, 0.13743858647059995),
+        (0.47571130000000006, 0.13743932047239998),
+    ],
+)
+def test_falling_edge(device, start, threshold):
+    """Adjacent binary64 tickets straddle a rounded interior prefix."""
+    values = [np.nextafter(threshold, 0), threshold, np.nextafter(threshold, 1)]
+    expected = [_falling_arrival(start, float(z)) for z in values]
+    result = _run(
+        device, [(z, 0.3) for z in values], start_s=start, kernel="falling"
+    )
+    assert result.pair == ((0, 1),) * 3
+    assert np.all(np.diff(result.time_s) > 0)
+    assert_allclose(result.time_s, expected, rtol=2e-13, atol=2e-15)
+    print("falling edge", start, result.time_s.tolist(), result.root_iterations)
+
+
+def test_falling_edge_zero_rate(device):
+    """A tiny final tail can still tie at the zero-rate observation."""
+    with pytest.raises(ArithmeticError, match="selection"):
+        _run(
+            device,
+            [(0.13743848161319994, 0.3)],
+            start_s=0.4757129000000001,
+            kernel="falling",
+        )
 
 
 def test_split_falling(device):
