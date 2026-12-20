@@ -1,6 +1,7 @@
 """Analytic clocks, separate CPU flights and fault controls for cuda_clock."""
 
 import os
+from decimal import Decimal, localcontext
 from itertools import combinations
 from math import expm1, hypot, pi
 from pathlib import Path
@@ -772,3 +773,125 @@ def test_zero_share_at_observation(device):
     """Use the exact observation endpoint even when duration rounded down."""
     result = _run(device, [(0.7, 0.0)], start_s=0.3, kernel="shares")
     assert result.pair == ((2, 3),)
+
+
+@pytest.fixture(scope="module")
+def restart_oracle():
+    """Locate early wet arrivals independently of either observation mesh."""
+    box = Chamber(CORES, V, 1)
+    initial = coupled.Frame(0.0, TAGS, FILM, GAS, 0.0, 0.0)
+    thresholds = [3.624314] + [
+        3.6242887688225398 + extra for extra in (2.5e-5, 2.073e-4, 6.626e-3)
+    ]
+    tickets = [(z, 0.2) for z in thresholds]
+    expected = [
+        coupled._flight(
+            box, initial, 0.24, ticket, wet_flux, coupled.brownian, 1e-11, 1e-13
+        )
+        for ticket in tickets
+    ]
+    return (
+        tickets,
+        [row[0] for row in expected],
+        tuple(row[3] for row in expected),
+    )
+
+
+def test_restart_tail(device, restart_oracle):
+    """A long speculative tail cannot erase an early wet crossing."""
+    tickets, times, pairs = restart_oracle
+    fresh = _run(device, tickets, 0.24, kernel="brownian", law="wet")
+    first = _run(device, tickets, 0.12, kernel="brownian", law="wet")
+    assert first.pair == (None,) * 4
+    y = first.growth.state
+
+    def resume(rows, end):
+        return clock.flight(
+            [CORES] * len(rows),
+            y[rows, :4],
+            y[rows, 4:6],
+            end,
+            [first.carry[i] for i in rows],
+            start_s=0.12,
+            device=device,
+        )
+
+    short = [
+        resume([i], end)
+        for i, end in enumerate((0.120001, 0.120001, 0.120008, 0.12025))
+    ]
+    long = resume(list(range(4)), 0.24)
+    assert fresh.pair == long.pair == pairs == ((0, 2),) * 4
+    assert tuple(r.pair[0] for r in short) == pairs
+    short_times = [r.time_s[0] for r in short]
+    for actual in (short_times, fresh.time_s, long.time_s):
+        assert_allclose(actual, times, rtol=2e-7, atol=0)
+    assert_allclose(short_times, long.time_s, rtol=2e-13, atol=2e-15)
+    print(
+        "early wet",
+        times,
+        fresh.time_s.tolist(),
+        short_times,
+        long.time_s.tolist(),
+    )
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "threshold"),
+    [
+        (0.0, 1.0, 8e-7),
+        (0.3, 1.0, 0.244999999999),
+        (0.0, 0.99999999, 0.499999999999),
+        (0.5 + 2**-28, 1.0, 0.125 - 2**-29 - 2**-40),
+    ],
+)
+def test_shifted_falling(device, start, end, threshold):
+    """Use exact binary inputs even when a trapezoid product rounds down."""
+    with localcontext() as context:
+        context.prec = 80
+        squared = (1 - Decimal(start)) ** 2 - 2 * Decimal(threshold)
+        expected = float(1 - squared.sqrt())
+    stop = _run(
+        device, [(threshold, 0.3)], end, start_s=start, kernel="falling"
+    )
+    assert stop.pair == ((0, 1),)
+    print("shifted falling", start, end, expected, stop.time_s[0] - expected)
+    assert_allclose(stop.time_s, expected, rtol=2e-13, atol=2e-15)
+
+
+def test_split_falling(device):
+    """A small inherited area error can dominate low-rate arrival time."""
+    first = _run(
+        device, [(0.5 - 1e-12, 0.3), (0.4, 0.3)], 0.3, kernel="falling"
+    )
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        _run(device, first.carry[:1], start_s=0.3, kernel="falling")
+    stop = _run(device, first.carry[1:], start_s=0.3, kernel="falling")
+    assert_allclose(stop.time_s, 1 - np.sqrt(0.2), rtol=2e-13, atol=2e-15)
+
+
+def test_observation_shares(device):
+    """An exact observation uses the supplied time and a strict comparison."""
+    for end, pair in [
+        (np.nextafter(0.25, 0), (0, 1)),
+        (0.25, (2, 3)),
+        (np.nextafter(0.25, 1), (2, 3)),
+    ]:
+        stop = _run(device, [(end, 0.75)], end, kernel="shares")
+        assert stop.pair == (pair,)
+        assert stop.root_iterations[0] == 0
+
+
+@pytest.mark.parametrize("end", [0.55, 0.65])
+def test_split_observation_shares(device, end):
+    """Inherited ambiguity applies equally to observation and interior."""
+    first = _run(device, [(0.55, 0.45 - 1e-15)], 0.45, kernel="shares")
+    with pytest.raises(ArithmeticError, match="unresolved selection"):
+        _run(device, first.carry, end, start_s=0.45, kernel="shares")
+
+
+def test_split_falling_observation(device):
+    """A tie at a small positive rate can still have uncertain timing."""
+    first = _run(device, [(0.5, 0.3)], 0.3, kernel="falling")
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        _run(device, first.carry, 0.99999999, start_s=0.3, kernel="falling")
