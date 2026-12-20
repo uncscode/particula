@@ -9,7 +9,7 @@ import numpy as np
 
 from particula.box_process import BoxProcess
 from particula.dynamics.chemistry.binding import BoundMechanism
-from particula.execution.ode import AdaptiveSolver, ODEProblem
+from particula.execution.ode import AdaptiveSolver, ODEProblem, StepStatistics
 
 
 def _control(value, name):
@@ -91,11 +91,8 @@ class ChemistrySolver:
 _DEFAULT_SOLVER = ChemistrySolver()
 
 
-def _integrate_problem(
-    problem, state, duration, settings, label, *, solver_type=AdaptiveSolver
-):
-    """Apply one trial budget across the full interval."""
-    ode = solver_type(
+def _solver(solver_type, problem, state, settings):
+    return solver_type(
         problem,
         state,
         method=settings.method,
@@ -106,6 +103,17 @@ def _integrate_problem(
         max_step=settings.max_step,
         max_trials=settings.max_trials,
     )
+
+
+def _integrate_problem(problem, state, duration, settings, label):
+    """Apply one trial budget across the full interval."""
+    ode = _solver(AdaptiveSolver, problem, state, settings)
+    _advance(ode, duration, settings, label)
+    return ode.state, ode.statistics
+
+
+def _advance(ode, duration, settings, label):
+    """Count rejected and accepted trials across all segment boundaries."""
     while ode.time < duration:
         remaining = (
             settings.max_trials
@@ -116,7 +124,6 @@ def _integrate_problem(
             raise RuntimeError(f"{label} trial budget exceeded")
         ode.max_trials = remaining
         ode.step(duration)
-    return ode.state, ode.statistics
 
 
 class _GasBoxSolver(AdaptiveSolver):
@@ -142,33 +149,50 @@ class _GasBoxSolver(AdaptiveSolver):
         return end
 
 
-def _integrate_gas_extents(kinetics, initial, fixed, duration, solver):
-    """Co-integrate mol/m³ and reaction extents for one constant gas box.
+def _integrate_gas_extents(
+    kinetics, initial, fixed, duration, solver, *, segments=None, restart=None
+):
+    """Co-integrate gas and extents in mol/m³ with optional stage targets.
 
-    Keep prescribed concentrations in the mass-action law at every stage.
-    Only their tendencies vanish. Extents are solver state, so a rejected
-    trial cannot contribute to the exchange or leak out of a failed run.
+    Each segment starts a fresh controller. Cumulative extents and the
+    accepted rounding errors survive knots and checkpoint continuation.
+    Targets affect the rate only, never the trial inventory or its carry.
     """
     if solver.method != "rk23" or isinstance(solver.atol, tuple):
         raise ValueError("gas box extents require rk23 with scalar atol")
     net = kinetics.net.copy()
     net[fixed] = 0
     width = initial.size
+    state = np.concatenate((initial, np.zeros(net.shape[1])))
+    carry = np.zeros_like(state)
+    if restart is not None:
+        state, carry = restart
+    stats = StepStatistics()
+    if segments is None:
+        segments = [(duration, None)]
 
-    def rate(time, state):
-        flux = kinetics.extent_rates(state[:width])
+    for span, targets in segments:
+        problem = _extent_problem(kinetics, net, width, targets)
+        ode = _solver(_GasBoxSolver, problem, state, solver)
+        ode.statistics = stats
+        ode._carry = carry
+        _advance(ode, span, solver, "gas box")
+        state, carry = ode.state, ode._carry
+    return state[:width], state[width:], stats, carry
+
+
+def _extent_problem(kinetics, net, width, targets):
+    """Apply prescribed concentrations to a private stage copy only."""
+
+    def rate(time, trial):
+        concentrations = trial[:width]
+        if targets is not None:
+            concentrations = concentrations.copy()
+            targets(time, concentrations)
+        flux = kinetics.extent_rates(concentrations)
         return np.concatenate((net @ flux, flux))
 
-    problem = ODEProblem(rate, lambda y: bool(np.all(y >= 0)))
-    state, stats = _integrate_problem(
-        problem,
-        np.concatenate((initial, np.zeros(net.shape[1]))),
-        duration,
-        solver,
-        "gas box",
-        solver_type=_GasBoxSolver,
-    )
-    return state[:width], state[width:], stats
+    return ODEProblem(rate, lambda y: bool(np.all(y >= 0)))
 
 
 class GasChemistry(BoxProcess):
