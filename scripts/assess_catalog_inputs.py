@@ -103,6 +103,83 @@ ROUTES = {
         "resolve implicit species against host",
     ),
 }
+# Starting points for source review. These do not establish units or rates
+# for a particular row. Read its evidence and conflicts before using them.
+FAMILY_INPUTS = {
+    "default": (
+        "Box owner supplies gas kg/m³, masses kg/mol and measured or "
+        "prescribed T (K)."
+    ),
+    "oxygen_only": (
+        "Box owner justifies closure and supplies evolving O2 (kg/m³) "
+        "with the other gas columns."
+    ),
+    "budget": (
+        "Host scientist traces source tendencies and signed exchanges "
+        "(mol/m³/s or documented pool basis)."
+    ),
+    "open": (
+        "Curator recovers missing sides and boundary flux units from host "
+        "equations."
+    ),
+    "expression": (
+        "Kineticist checks companion definitions and pool concentrations "
+        "in the source rate basis."
+    ),
+    "photolysis": (
+        "Check for a diagnostic conflict first. For confirmed branches "
+        "obtain J (1/s) from a measurement or radiation model."
+    ),
+    "identity": (
+        "Curator checks species, kg/mol or host pool basis. For paired M "
+        "verify collider concentration and kinetics with the host."
+    ),
+    "CAMx rate": (
+        "Match deck type and concentration/time units to the host rate "
+        "routine. Check each parameter there."
+    ),
+    "orders": (
+        "Host scientist maps kinetic orders to the rate deck and supplies "
+        "fixed concentrations in its units."
+    ),
+    "CMAQ rate": (
+        "Recover operator, referenced rates and dimensions from the CMAQ "
+        "mechanism and driver."
+    ),
+    "reservoir": (
+        "Box owner supplies measured or modeled concentration histories "
+        "and signed exchange in host units."
+    ),
+    "yield": (
+        "Host scientist checks product coefficients against source "
+        "molecular, carbon or mass yields."
+    ),
+    "falloff": (
+        "Recover source pressure law, efficiencies and collider units. "
+        "Derive density from measured T (K) and pressure (Pa) where "
+        "justified."
+    ),
+    "routine": (
+        "Host developer verifies arguments, output units and reference "
+        "tendencies against the source routine."
+    ),
+    "listing": (
+        "Curator matches numbered stoichiometry and switches to the deck. "
+        "Deck units cannot identify species."
+    ),
+    "aging": (
+        "Host supplies bin inventory, OH (ppm), exposure (h) and aging "
+        "coefficient (1/ppm/h). Check yield basis."
+    ),
+    "SOAP": (
+        "Host supplies precursor and oxidant profiles, NOx interpolation "
+        "and density scaling for raw ppm/ppm yields."
+    ),
+    "annotation": (
+        "Curator verifies KPP comments against active equations, fixed "
+        "fields and host concentration units."
+    ),
+}
 CASES = {
     ("waccm", "CH2O_OH"),
     ("camx", "1"),
@@ -133,12 +210,31 @@ def _route(row, signals):
             "importer and host maintainers",
             "resolve embedded hv diagnostic, numeric rate and atom budget",
         )
+    if issue == "unmapped molecular identity M" and "paired_fixed_M" in signals:
+        return (
+            "identity",
+            "host kineticist",
+            "check source collider law, atom budget and remaining unknowns",
+        )
     if issue.startswith("unmapped molecular identity "):
         issue = "unmapped molecular identity"
     return ROUTES[issue]
 
 
-def _material(record):
+def _paired_collider(record):
+    """Only cancel an identical bare fixed M in the listed atom ledger."""
+    meta = record["metadata"]
+    return (
+        "M" in meta.get("fixed_species", [])
+        and "M" not in meta.get("elements", {})
+        and not meta.get("annotated_equation")
+        and "{" not in record["equation"]
+        and record["reactants"].get("M", 0) > 0
+        and record["reactants"]["M"] == record["products"].get("M")
+    )
+
+
+def _material(record, paired):
     """Signed atoms per source extent, excluding photons, before closure."""
     meta = record["metadata"]
     declared = meta.get("elements", {})
@@ -147,7 +243,7 @@ def _material(record):
     sides = record["reactants"], record["products"]
     for sign, side in zip((-1, 1), sides, strict=True):
         for name, n in side.items():
-            if name == "hv":
+            if name == "hv" or (name == "M" and paired):
                 continue
             atoms = declared.get(name)
             if atoms is None and name in FORMULAS:
@@ -161,6 +257,22 @@ def _material(record):
     if unknown or not all(sides) or "yield_basis" in meta:
         return sorted(unknown), None
     return [], {k: float(v) for k, v in delta.items() if v}
+
+
+def _input_evidence(record):
+    """Retain deck and SOAP inputs even without a simple rate model."""
+    meta = record["metadata"]
+    sources = []
+    if record.get("rate_model"):
+        sources.append("raw_rate_model")
+    inputs = {}
+    if "source_rate_units" in meta or "yield_unit" in meta:
+        inputs = meta
+        sources.append("input_metadata")
+    return dict(
+        input_metadata=inputs,
+        unit_evidence=sources or ["unknown, verify with host"],
+    )
 
 
 def _rate_review(record, text):
@@ -196,7 +308,8 @@ def _screen(record):
     meta = record["metadata"]
     lhs, rhs = record["reactants"], record["products"]
     orders = meta.get("orders")
-    unknown, delta = _material(record)
+    paired = _paired_collider(record)
+    unknown, delta = _material(record, paired)
     definitions = meta.get("rate_definitions", {})
     text = " ".join([record["expression"], *definitions.values()])
     tokens = set(re.findall(r"\b[A-Za-z_]\w*\b", text))
@@ -219,6 +332,7 @@ def _screen(record):
         "host_orders": orders is not None and orders != lhs,
         "RO2": "RO2" in tokens,
         "fixed": bool(fixed),
+        "paired_fixed_M": paired,
         "bin_yield": "yield_basis" in meta,
         "rate_definitions": bool(definitions),
         "no_simple_rate": record["kinetics"] is None,
@@ -236,6 +350,7 @@ def _screen(record):
         fixed=sorted(fixed),
         orders=orders,
         rate_definitions=sorted(definitions),
+        **_input_evidence(record),
     )
 
 
@@ -427,6 +542,7 @@ def _assess(work, output):
             ),
             binding_only_kg_mol=boxes.FORMALDEHYDE,
             configurations=results,
+            family_inputs=FAMILY_INPUTS,
             probes=probes,
             inventory=inventory,
             component_rtol=boxes.COMPONENT_RTOL,

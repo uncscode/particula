@@ -128,7 +128,7 @@ Floating-point endpoints can vary across platforms.
 | `pathways.jsonl` | Join by full `id`. Each row records source-side checks, the first diagnostic and a suggested next action. The 104 individual ID probes cover each configuration and diagnostic family, grouping unmapped names. Each probe uses separate default and oxygen locks. Of 208 exports, 25 succeeded and 183 rejected. |
 
 The underlying inventory stops at conversion. Read `singleton_attempts` in
-the second report for actual export, binding, integration and comparison
+`pathways.jsonl` for actual export, binding, integration and comparison
 results. An empty list means untested. A `filter_hit` records a positive match
 in a sampled public query. Removing all E3SM terms in a disposable test
 preserves snapshot listing and breaks species search.
@@ -142,13 +142,16 @@ respectively. Pressure and inert particles only complete the container.
 For a source rate $A\exp(-B/T)$ in cm³ molecule⁻¹ s⁻¹, multiply by
 $6.02214076\times10^{23}\times10^{-6}$ to get $k$ in m³ mol⁻¹ s⁻¹.
 Each reactant ends at $c_0/(1+k c_0 t)$ with $c_0=10^{-6}$ mol/m³.
-Each product gains the difference.
+Each product gains the difference. Compare this analytical prediction
+(`expected_umol_m3`) with the numerical endpoints below (`actual_umol_m3`).
 
-| Source | A | B (K) | Default lock | Explicit O₂ lock | Each reactant / each product (µmol/m³) |
+| Source | A | B (K) | Default lock | Explicit O₂ lock | RK23 endpoints, each reactant / each product (µmol/m³) |
 | --- | ---: | ---: | --- | --- | ---: |
 | WACCM `NO_O3` | 3.0 × 10⁻¹² | 1500 | passed | passed | 0.586070029 / 0.413929971 |
 | MCM α-pinene `7` | 1.4 × 10⁻¹² | 1310 | export rejected | passed | 0.615927669 / 0.384072331 |
 
+These are alternative sources. Native export rejects the combined WACCM
+and MCM selection because the closed reactions overlap across snapshots.
 The nine CPU runs cover eight titration records, counting WACCM under
 both policies. Every run rejected a missing O₂ column before the successful
 binding. RK23 used relative tolerance 10⁻⁸ and absolute tolerance 10⁻¹⁶
@@ -165,6 +168,20 @@ and reports products minus reactants before oxygen closure.
 `source_atom_delta` is empty for a balanced listed equation and null when
 composition, sides or a molecular interpretation are missing. Expression
 tokens and annotations are leads for review. They cannot resolve host code.
+
+In 42 unannotated equations the same declared fixed collider `M` occurs
+with equal coefficients on both sides. Its net contribution cancels for
+any composition. The report marks `paired_fixed_M` and retains M as a
+kinetic input. Thirteen of these equations balance and 26 still contain
+other unknowns. Three have listed differences per event — WACCM `CO_OH_M`
+gains two O atoms, E3SM `lco_ho2` loses one C and E3SM `uci4` loses two O.
+E3SM `uci8` balances but still requires collider review. Unpaired or
+annotated M remains unresolved, including WRF-Chem J001, T002 and T017
+and CMAQ R038. Fixed species can participate in material exchange.
+
+Across the catalog, 13,454 listed equations have a nonzero atom residual.
+Of 2,650 entries mentioning RO₂ in expressions or definitions, 2,647
+belong to this group. The other three balance as listed.
 
 The catalog reports missing photolysis first for 3,086 entries. Of these,
 1,431 have a nonzero listed atom residual. These counts describe diagnostics.
@@ -194,6 +211,28 @@ listed budget, so J002 still shows a deficit of two O atoms per event.
 | MCM full 1000 | The [RO₂ pool](https://mcm.york.ac.uk/MCM/reaction_category?category=The+permutation+reactions+of+RO2&reactionid=507) needs member concentrations. The listed C66O2 → C66O also loses one O atom per event. |
 | PMCAMx 157 | Obtain matching numbered stoichiometry and resolve the zero prefactor with the host. No species can be assigned from this row alone. |
 | Both PMCAMx `SOAP1` records | Supply PAR and OH, NOₓ interpolation and density scaling. Raw low/high CAS3 yields are 0.0046/0.0023 ppm/ppm. Predicting particle mass also requires partitioning. |
+
+#### Find the missing inputs
+
+Look up each row's `family` in `assessment.json` under `family_inputs`.
+Check the row's `unit_evidence`, `rate_review` and `action` before applying
+general guidance. Of 7,063 entries without a `raw_rate_model`, 216 retain
+units in `input_metadata` (142 SOAP records and 74 gas deck entries).
+The other 6,847 need source verification. Even explicit deck units do
+not settle the meaning of a placeholder or a host rate parameter.
+
+| Family | Input, basis and provider |
+| --- | --- |
+| `default`, `oxygen_only` | Supply measured or prescribed gas columns in kg/m³, masses in kg/mol and temperature in K. Justify evolving O₂ for the second group. |
+| `budget`, `open` | Recover missing sides and signed boundary exchanges from host tendencies in mol/m³/s or the documented pool basis. |
+| `expression`, `routine` | Trace referenced rates, member concentrations and forcing through companion definitions or the host routine. Verify each argument's units. |
+| `photolysis` | Resolve conflicts such as HVMK first. For confirmed branches obtain channel J in s⁻¹ from measurements or a radiation model. |
+| `identity`, `annotation` | Use the source species table and active code to establish kg/mol or lumped pool definitions. For paired M check the collider law and remaining unknowns. |
+| `orders`, `reservoir` | Check kinetic orders against the host. Supply measured or modeled fixed concentrations in host units and account for replenishment. |
+| `falloff` | Recover the pressure law, collider units and efficiencies. Derive density from temperature (K) and pressure (Pa) only with an appropriate equation of state. |
+| `CAMx rate`, `CMAQ rate`, `listing` | Match the deck type, special operator or numbered listing to the host driver. Verify concentration, time and parameter units there. |
+| `yield`, `SOAP` | Check molecular, mass or carbon basis against source tables. For SOAP supply precursor and oxidant profiles and apply host interpolation and density scaling to ppm/ppm yields. |
+| `aging` | Obtain the host bin inventory, OH in ppm, elapsed time in hours and aging coefficient in ppm⁻¹ h⁻¹. |
 
 ### Unit evidence for CAMx and PMCAMx imports
 

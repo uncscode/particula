@@ -221,6 +221,7 @@ For MCM v3.3.1 α-pinene reaction 7, create a new lock with
 This choice makes O₂ an evolving product. The same initial conditions
 give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
 this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
+Native export rejects this overlap across snapshots.
 
 From a source checkout, run
 `python -m scripts.assess_catalog_inputs --output .artifacts/catalog-inputs`
