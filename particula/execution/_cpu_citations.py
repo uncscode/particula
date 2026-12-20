@@ -15,7 +15,7 @@ from particula.dynamics import (
     Coagulation,
     CombineCoagulationStrategy,
 )
-from particula.dynamics.coagulation import coagulation_rate
+from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
 from particula.dynamics.coagulation.coagulation_strategy import (
     brownian_coagulation_strategy as brownian,
 )
@@ -25,6 +25,9 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.knudsen_number_module import (
+    _SCOPE as _PARTICLE_KNUDSEN,
+)
 
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
@@ -81,17 +84,26 @@ def native_brownian_transport(process):
     if type(process) is not Coagulation:
         return False
     obj = _stored(process, "coagulation_strategy")
+    mode = _stored(process, "algorithm_mode")
+    return (
+        type(mode) is str
+        and mode in ("optimized", "reference")
+        and _native_brownian_strategy(obj)
+    )
+
+
+def _native_brownian_strategy(obj):
     cls = brownian.BrownianCoagulationStrategy
     if type(obj) is not cls:
         return False
     distribution = _stored(obj, "distribution_type")
-    mode = _stored(process, "algorithm_mode")
     kernel = getattr_static(cls, "kernel", _MISSING)
     return (
         type(distribution) is str
         and distribution == "discrete"
-        and type(mode) is str
-        and mode in ("optimized", "reference")
+        and brownian.get_brownian_kernel_via_system_state
+        is brownian._NATIVE_SYSTEM_KERNEL
+        and _native_transport_hooks()
         and _native_rates()
         and _unchanged_hooks(obj, brownian._NATIVE_RATE_HOOKS)
         and "kernel" not in _fields(obj)
@@ -103,20 +115,81 @@ def native_brownian_transport(process):
 
 def run_rate_query(func, process, aerosol):
     """Admit actual helper returns only after the whole query succeeds."""
-    if _collection._current() is None:
+    parent = _collection._current()
+    if parent is None:
         return func(process, aerosol)
-    if (
-        type(aerosol) is Aerosol
-        and type(aerosol.particles) is ParticleData
-        and native_brownian_transport(process)
-        and _unchanged_hooks(process, _NATIVE_COAGULATION_RATE_HOOKS)
-    ):
-        with _collection.attempt() as accept:
-            result = func(process, aerosol)
-            accept()
-            return result
+    observed = False
+
+    def observe_box(worker, state):
+        nonlocal observed
+        if observed:
+            return worker._rate_box(state)
+        # Setup, detachment and box views run under the enclosing mask.
+        # Open an independent scope only around the reviewed numerical call.
+        with _collection.collect() as box:
+            value = worker._rate_box(state)
+        completed = box._completion
+        observed = completed is not None and _PARTICLE_KNUDSEN in completed.uses
+        return value
+
     with _collection.suppress():
-        return func(process, aerosol)
+        qualified = (
+            _PARTICLE_KNUDSEN not in parent.uses
+            and type(aerosol) is Aerosol
+            and type(aerosol.particles) is ParticleData
+            and native_brownian_transport(process)
+            and _unchanged_hooks(process, _NATIVE_COAGULATION_RATE_HOOKS)
+        )
+        result = func(process, aerosol, observe_box if qualified else None)
+    if observed:
+        _collection.mark(_PARTICLE_KNUDSEN)
+    return result
+
+
+def _native_transport_hooks():
+    return all(
+        ns.get(name) is expected
+        for ns, name, expected in brownian_kernel._NATIVE_TRANSPORT_HOOKS
+    )
+
+
+def run_transport_query(func, *args, **kwargs):
+    parent = _collection._current()
+    if parent is None:
+        return func(*args, **kwargs)
+    if _PARTICLE_KNUDSEN not in parent.uses and _native_transport_hooks():
+        return _knudsen_query(func, *args, **kwargs)
+    with _collection.suppress():
+        return func(*args, **kwargs)
+
+
+def run_strategy_query(
+    func, strategy, particle, temperature, pressure, **options
+):
+    """Publish only after the complete native strategy query succeeds."""
+    args = (strategy, particle, temperature, pressure)
+    parent = _collection._current()
+    if parent is None:
+        return func(*args, **options)
+    if (
+        _PARTICLE_KNUDSEN not in parent.uses
+        and type(particle) is ParticleData
+        and _native_brownian_strategy(strategy)
+    ):
+        return _knudsen_query(func, *args, **options)
+    with _collection.suppress():
+        return func(*args, **options)
+
+
+def _knudsen_query(func, *args, **kwargs):
+    # Discard the open set. Each additional property requires its own review.
+    with _collection.attempt():
+        result = func(*args, **kwargs)
+        frame = _collection._current()
+        observed = frame is not None and _PARTICLE_KNUDSEN in frame.uses
+    if observed:
+        _collection.mark(_PARTICLE_KNUDSEN)
+    return result
 
 
 def _hook_inventory(cls, names):

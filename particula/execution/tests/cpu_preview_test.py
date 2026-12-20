@@ -499,7 +499,7 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_particle_knudsen_candidate_and_observation(mode, monkeypatch):
     """The Brownian preview can name the definition before enrolling its owner."""
-    from particula import particles
+    from particula.particles.properties import knudsen_number_module as kn
 
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
@@ -507,7 +507,7 @@ def test_particle_knudsen_candidate_and_observation(mode, monkeypatch):
     )
     sim = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
     with monkeypatch.context() as patch:
-        patch.setattr(particles, "get_knudsen_number", forbidden)
+        patch.setattr(kn, "seen_marks", forbidden)
         patch.setattr(CPUSimulation, "step", forbidden)
         preview = sim.cite()
     assert set(preview.data()["works"]) == {"Mailler2023AerSett", "Particula"}
@@ -691,3 +691,162 @@ def test_statistical_cycle_masks_its_own_dispatch():
             _two_modes([3, 2]), [Query()], None, 0.01, 0.0
         )
     assert outer.cite().snapshots() == ()
+
+
+def test_direct_rate_admits_only_reviewed_helper(monkeypatch):
+    """A future standalone enrollment cannot silently enroll its rate owner."""
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete")
+    )
+    from particula.particles.properties import knudsen_number_module as kn
+
+    original = kn._record_native_result
+
+    def another_enrollment(*args):
+        original(*args)
+        _collection.mark("unreviewed.standalone")
+
+    monkeypatch.setattr(kn, "_record_native_result", another_enrollment)
+    state = discrete_state.__wrapped__()
+    with citations.collect() as run:
+        process.rate(state)
+        process.rate(state)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_public_brownian_queries_commit_only_successful_results(
+    monkeypatch, mode
+):
+    """A direct successful query requires the native downstream pair law."""
+    from particula.dynamics.coagulation import brownian_kernel
+    from particula.runnable import RunnableABC
+
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    options = dict(
+        particle=state.particles,
+        temperature=300.0,
+        pressure=101325.0,
+        algorithm_mode=mode,
+    )
+    for method in (strategy.kernel, strategy.net_rate):
+        with citations.collect() as successful:
+            method(**options)
+        assert successful.cite().snapshots()[0].data()["observed"] == [
+            "particle.transport.knudsen.numpy"
+        ]
+    with citations.collect() as successful:
+        RunnableABC.rate(self=process, aerosol=state)
+    assert successful.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+
+    def discard(**kwargs):
+        return np.zeros((len(kwargs["particle_radius"]),) * 2)
+
+    monkeypatch.setattr(brownian_kernel, "get_brownian_kernel", discard)
+    with citations.collect() as opaque:
+        strategy.kernel(**options)
+        strategy.net_rate(**options)
+        process.rate(state)
+        brownian_kernel.get_brownian_kernel_via_system_state(
+            state.particles.radii[0],
+            state.particles.masses[0, :, 0],
+            300.0,
+            101325.0,
+            algorithm_mode=mode,
+        )
+    assert opaque.cite().snapshots() == ()
+    sim = CPUSimulation(state, process, time_step=0.01)
+    assert set(sim.cite().data()["works"]) == {"Particula"}
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_failed_public_brownian_strategy_rolls_back(mode, monkeypatch):
+    """Overflows and later pair failures preserve the entry evidence."""
+    from particula.dynamics.coagulation import brownian_kernel
+
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    options = dict(
+        particle=state.particles,
+        temperature=300.0,
+        pressure=101325.0,
+        algorithm_mode=mode,
+    )
+    state.particles.population[:] = 1e170
+    with citations.collect() as query, np.errstate(over="raise"):
+        with pytest.raises((FloatingPointError, ValueError)):
+            strategy.net_rate(**options)
+    assert query.cite().snapshots() == ()
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    with citations.collect() as query, np.errstate(over="raise"):
+        with pytest.raises((FloatingPointError, ValueError)):
+            process.rate(state)
+    assert query.cite().snapshots() == ()
+
+    # A real pair overflow after transport must preserve earlier evidence.
+    from particula import particles
+
+    state.particles.population[:] = 1.0
+    with citations.collect() as earlier, np.errstate(over="raise"):
+        particles.get_knudsen_number(1.0, 2.0)
+        with pytest.raises((ValueError, FloatingPointError)):
+            strategy.kernel(**{**options, "pressure": 1e-120})
+    assert earlier.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+    with citations.collect() as empty, np.errstate(over="raise"):
+        with pytest.raises((ValueError, FloatingPointError)):
+            strategy.kernel(**{**options, "pressure": 1e-120})
+    assert empty.cite().snapshots() == ()
+
+    def reject(**kwargs):
+        raise ValueError("pair rejected")
+
+    monkeypatch.setattr(brownian_kernel, "get_brownian_kernel", reject)
+    with citations.collect() as query:
+        with pytest.raises(ValueError, match="pair rejected"):
+            strategy.kernel(**options)
+    assert query.cite().snapshots() == ()
+    with citations.collect() as query:
+        with pytest.raises(ValueError, match="pair rejected"):
+            brownian_kernel.get_brownian_kernel_via_system_state(
+                state.particles.radii[0],
+                state.particles.masses[0, :, 0],
+                300.0,
+                101325.0,
+                algorithm_mode=mode,
+            )
+    assert query.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_detached_gas_copy_does_not_supply_rate_evidence(mode):
+    """A zero rate cannot inherit an auxiliary quotient from detached setup."""
+    from particula import particles
+    from particula.gas.gas_data import GasData
+
+    state = discrete_state.__wrapped__()
+
+    class CopyQuery(GasData):
+        def copy(self):
+            assert particles.get_knudsen_number(1.0, 2.0) == 0.5
+            return super().copy()
+
+    gas = state.gas
+    state.gas = CopyQuery(
+        gas.name, gas.molar_mass, gas.concentration, gas.partitioning
+    )
+    state.particles.masses[:] = 0
+    state.particles.population[:] = 0
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
+    )
+    with citations.collect() as run:
+        assert not np.any(process.rate(state))
+    assert run.cite().snapshots() == ()

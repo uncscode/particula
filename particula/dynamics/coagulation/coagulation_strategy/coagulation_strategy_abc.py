@@ -12,7 +12,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
-from particula._citation_guard import unqualified
+from particula._citation_guard import strategy_query, unqualified
 from particula.dynamics.coagulation import (
     coagulation_rate,
 )
@@ -520,6 +520,7 @@ class CoagulationStrategyABC(ABC):
             "Must be either 'discrete' or 'continuous_pdf'."
         )
 
+    @strategy_query
     def net_rate(
         self,
         particle: ParticleData,
