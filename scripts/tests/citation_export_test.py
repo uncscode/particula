@@ -31,6 +31,13 @@ def report():
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d'"},
         {"family": "Khwarizmi", "non-dropping-particle": "al-"},
+        {
+            "family": "Hassan-Latif",
+            "non-dropping-particle": "el-",
+            "given": "Amin",
+        },
+        {"family": "Hassan", "non-dropping-particle": "abu-al-"},
+        {"family": "Berg", "non-dropping-particle": "von der"},
     ]
     snapshot = capture(
         catalog,
@@ -64,6 +71,15 @@ def test_reports(report, tmp_path):
     report.export(out, format="csl-json")
     rows = json.loads(out.read_text())
     assert len(rows) == 5
+    assert rows[1]["author"][-3:] == [
+        {
+            "family": "Hassan-Latif",
+            "non-dropping-particle": "el-",
+            "given": "Amin",
+        },
+        {"family": "Hassan", "non-dropping-particle": "abu-al-"},
+        {"family": "Berg", "non-dropping-particle": "von der"},
+    ]
     assert rows[0]["issue"] == "03"
     assert rows[0]["issued"]["date-parts"] == [[2024, 2, 29]]
     assert rows[1]["ISBN"] == "0123456789"
@@ -185,6 +201,9 @@ def test_independent_reader(report, tmp_path):
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d’"},
         {"family": "Khwarizmi", "non-dropping-particle": "al-"},
+        {"family": "el-Hassan-Latif", "given": "Amin"},
+        {"family": "abu-al-Hassan"},
+        {"family": "Berg", "dropping-particle": "von der"},
     ]
     assert by_id["ExampleBook"]["ISBN"] == "0123456789"
     assert by_id["ExampleCode"]["type"] != "software"
@@ -212,6 +231,8 @@ def test_classic_bibtex(report, tmp_path, style):
     bbl = (tmp_path / "demo.bbl").read_text()
     assert bbl.count(r"\bibitem") == 5
     assert "al{-}Khwarizmi" in bbl
+    assert "el{-}Hassan{-}Latif" in bbl
+    assert "abu{-}al{-}Hassan" in bbl
     assert "Jones" in bbl and "Jr." in bbl
     if style == "abbrv":
         assert ".~Jones" in bbl and ".~d'Alembert" not in bbl
