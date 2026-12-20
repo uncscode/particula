@@ -48,6 +48,9 @@ from particula.dynamics.nucleation.species_mapping import (
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
 from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 
 # Particula imports
 from particula.runnable import RunnableABC
@@ -1080,10 +1083,6 @@ class Coagulation(_NativeBatchRunnable):
 @unqualified
 def _is_statistical_coagulation(aerosol):
     """Mask particle-property access during population-type dispatch."""
-    from particula.particles.statistical_particle_data import (
-        StatisticalParticleData,
-    )
-
     return isinstance(aerosol, Aerosol) and isinstance(
         aerosol.particles, StatisticalParticleData
     )
