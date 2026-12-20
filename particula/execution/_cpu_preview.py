@@ -3,6 +3,8 @@
 from inspect import getattr_static
 from types import FunctionType
 
+import numpy as np
+
 from particula import __version__
 from particula.citations import Report
 from particula.citations._catalog import load_catalog
@@ -25,7 +27,14 @@ from particula.dynamics.condensation import condensation_strategies as cs
 from particula.dynamics.nucleation.nucleation_configuration import (
     NucleationSourceConfig,
 )
-from particula.execution._cpu_citations import _MISSING, _fields, _stored
+from particula.execution._cpu_citations import (
+    _MISSING,
+    _PROCESS_DISPATCH,
+    _PROCESS_HOOKS,
+    _fields,
+    _native_dispatch,
+    _stored,
+)
 from particula.execution.cpu_configuration import _CONFIGURATION_TYPES
 from particula.gas import vapor_pressure_strategies as vp
 
@@ -115,7 +124,37 @@ def _opaque_dispatch(obj: object) -> bool:
             hook is not _MISSING and type(hook) is not FunctionType
         ):
             return True
+    cls = type(obj)
+    if cls is Coagulation:
+        return not _native_dispatch(obj, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+    if cls is ChargedCoagulationStrategy:
+        return not _native_charged_hooks(cls)
+    if any(cls is model for model in charged._CHARGED_MODEL_IDS):
+        return getattr_static(cls, "kernel", _MISSING) is not getattr_static(
+            charged.ChargedKernelStrategyABC, "kernel", _MISSING
+        )
     return False
+
+
+def _native_charged_hooks(cls):
+    # Mirror native charged dispatch by comparing raw functions. Binding a
+    # descriptor just to identify it would execute arbitrary user code.
+    inherited = (
+        "step",
+        "diffusive_knudsen",
+        "coulomb_potential_ratio",
+        "friction_factor",
+    )
+    return (
+        all(
+            getattr_static(cls, name, _MISSING)
+            is getattr_static(CoagulationStrategyABC, name, _MISSING)
+            for name in inherited
+        )
+        and getattr_static(cls, "kernel", _MISSING) is charged._NATIVE_KERNEL
+        and getattr_static(cls, "dimensionless_kernel", _MISSING)
+        is charged._NATIVE_DIMENSIONLESS_KERNEL
+    )
 
 
 def _has_charged_candidate(obj: object, mode: object) -> bool:
@@ -127,7 +166,46 @@ def _has_charged_candidate(obj: object, mode: object) -> bool:
     ) and not _opaque_dispatch(kernel)
 
 
-def _visit(rows, obj, path, basis, ancestors, mode):
+def _resolved_pair_candidate(rows, process, path):
+    """Only the top-level resolved step selects a direct pair evaluator."""
+    obj = _stored(process, "coagulation_strategy")
+    if type(obj) is not ChargedCoagulationStrategy or _opaque_dispatch(obj):
+        return
+    distribution = _stored(obj, "distribution_type")
+    if type(distribution) is not str or distribution != "particle_resolved":
+        return
+    path += ".coagulation_strategy"
+    direct = _stored(obj, "use_direct_kernel")
+    if type(direct) is not bool and type(direct) is not np.bool_:
+        _opaque(
+            rows, f"{path}.use_direct_kernel", "use_direct_kernel", "configured"
+        )
+        return
+    _candidate(
+        rows,
+        f"{path}.use_direct_kernel",
+        type(obj),
+        f"use_direct_kernel={bool(direct)}",
+    )
+    if direct:
+        kernel = _stored(obj, "kernel_strategy")
+        if not any(type(kernel) is cls for cls in charged._CHARGED_MODEL_IDS):
+            _opaque(
+                rows,
+                f"{path}.pair_evaluator",
+                "direct pair evaluator selection",
+                "conditional",
+            )
+            return
+        evaluator = "direct pair evaluator"
+    else:
+        evaluator = "binned pair evaluator"
+    _candidate(
+        rows, f"{path}.pair_evaluator", type(obj), evaluator, "conditional"
+    )
+
+
+def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
     # An unrecognized metaclass may implement hashing, comparisons and even
     # name lookup. Compare identities before inspecting any component storage.
     cls = next(
@@ -159,6 +237,8 @@ def _visit(rows, obj, path, basis, ancestors, mode):
             "conditional" if basis == "conditional" else dependency_basis,
         )
     _children(rows, obj, cls, path, basis, ancestors | {id(obj)}, mode)
+    if cls is Coagulation and native_process:
+        _resolved_pair_candidate(rows, obj, path)
 
 
 def _selector(rows, path, cls, field, value, basis):
@@ -183,7 +263,15 @@ def configuration_report(processes: tuple, coupling: object | None) -> Report:
         )
     ]
     for i, process in enumerate(processes):
-        _visit(rows, process, f"processes[{i}]", "configured", set(), None)
+        _visit(
+            rows,
+            process,
+            f"processes[{i}]",
+            "configured",
+            set(),
+            None,
+            native_process=coupling is None,
+        )
     if coupling is not None:
         _opaque(
             rows,
