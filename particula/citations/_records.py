@@ -108,22 +108,24 @@ def doi_key(doi: str) -> str:
 
 
 def _host_and_path(url: str) -> tuple[str, str]:
-    """Accept HTTP(S) URLs with a DNS host and optional numeric port."""
+    """Accept HTTP(S) URLs with an ASCII DNS host and optional numeric port."""
     # Check raw input first. urlsplit silently removes some control characters.
     if not _URL.fullmatch(url):
         raise ValueError(f"Invalid URL: {url!r}")
     parsed = urlsplit(url)
+    # Check the original authority before .hostname lowercases Unicode.
     # Reading .port also rejects non-numeric and out-of-range ports.
     if (
-        not parsed.hostname
+        not parsed.netloc.isascii()
+        or not parsed.hostname
         or parsed.username is not None
         or "[" in parsed.netloc
         or parsed.netloc.endswith(":")
         or parsed.port == 0
     ):
         raise ValueError(f"Invalid URL: {url!r}")
-    decoded = unquote(parsed.hostname, errors="strict")
-    host = decoded.encode("idna").decode("ascii").lower().removesuffix(".")
+    decoded = unquote(parsed.hostname, encoding="ascii", errors="strict")
+    host = decoded.lower().removesuffix(".")
     if len(host) > 253 or not all(
         _DNS_LABEL.fullmatch(label) for label in host.split(".")
     ):
