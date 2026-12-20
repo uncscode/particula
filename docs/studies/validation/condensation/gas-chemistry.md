@@ -102,6 +102,80 @@ modeling before running SOAP as a particle chemistry process.
 [Reproduce the qualification](https://github.com/uncscode/particula/blob/7bb3ad29b2056aec1245c3ab3a5d8c6db60796ef/scripts/assess_chemical_catalog.py) ·
 [PMCAMx-SR source archives](https://doi.org/10.5281/zenodo.4071362)
 
+### Offline box checks
+
+Can a catalog entry drive a box? For catalog 1.0.0, the answer depends on
+the gas inventory and the source model's treatment of missing species.
+From a source checkout with the development dependencies, run the CPU
+assessment twice in new directories to check reproducibility.
+
+```bash
+python -m scripts.assess_catalog_inputs --output .artifacts/first
+python -m scripts.assess_catalog_inputs --output .artifacts/second
+diff -r .artifacts/first .artifacts/second
+```
+
+The script rebuilds the release archive from pinned JSONL, installs it in
+scratch and replays locks in an empty catalog. It leaves the user cache alone.
+The reference run used NumPy on Linux with Python 3.12 and the chemistry
+implementation at `8e7075ad5`. Expect identical files on a repeat there.
+Floating-point endpoints can vary across platforms.
+
+| Evidence | What the check establishes |
+| --- | --- |
+| `summary.json`, `records.jsonl` | All 19,655 identities in ten overlapping snapshots list and survive a snapshot lock round trip. Recompiling preserved fields and reading preconversions agree on 2,304 default successes, seven requiring O₂ closure and 17,344 rejections. Original upstream import remains untested. |
+| `assessment.json` | All 71,339 species and role terms match the union of source names, product bins and native names for 19,621 identities. Separately, 110 public filters match expected IDs, including empty results. PMCAMx 157–190 have no terms. Snapshot listing and individual ID lookup recover all 34. |
+| `pathways.jsonl` | Join by full `id`. Each row records source-side checks, the first diagnostic and a suggested next action. The 104 individual ID probes cover each configuration and diagnostic family, grouping unmapped names. Each probe uses separate default and oxygen locks. Of 208 exports, 25 succeeded and 183 rejected. |
+
+The underlying inventory stops at conversion. Read `singleton_attempts` in
+the second report for actual export, binding, integration and comparison
+results. An empty list means untested. A `filter_hit` records a positive match
+in a sampled public query. Removing all E3SM terms in a disposable test
+preserves snapshot listing and breaks species search.
+
+#### Compare one reaction at a time
+
+Use the [guide fixture](../../../guide/processes/gas-chemistry.md#export-a-selected-gas-reaction)
+at 298 K for 60 s with 1 µmol/m³ each of NO and O₃ and zero NO₂ and O₂.
+The gas columns use 0.030006, 0.047997, 0.046005 and 0.031998 kg/mol,
+respectively. Pressure and inert particles only complete the container.
+For a source rate $A\exp(-B/T)$ in cm³ molecule⁻¹ s⁻¹, multiply by
+$6.02214076\times10^{23}\times10^{-6}$ to get $k$ in m³ mol⁻¹ s⁻¹.
+Each reactant ends at $c_0/(1+k c_0 t)$ with $c_0=10^{-6}$ mol/m³.
+Each product gains the difference.
+
+| Source | A | B (K) | Default lock | Explicit O₂ lock | Each reactant / each product (µmol/m³) |
+| --- | ---: | ---: | --- | --- | ---: |
+| WACCM `NO_O3` | 3.0 × 10⁻¹² | 1500 | passed | passed | 0.586070029 / 0.413929971 |
+| MCM α-pinene `7` | 1.4 × 10⁻¹² | 1310 | export rejected | passed | 0.615927669 / 0.384072331 |
+
+The nine CPU runs cover eight titration records, counting WACCM under
+both policies. Every run rejected a missing O₂ column before the successful
+binding. RK23 used relative tolerance 10⁻⁸ and absolute tolerance 10⁻¹⁶
+mol/m³. The preselected relative bounds were 2 × 10⁻⁸ per endpoint and
+10⁻¹² for N, O and total gas mass separately, with zero absolute allowance.
+All passed. This tests the numerical solution for these coefficients.
+It does not establish which coefficient best describes observations.
+
+#### Where other attempts stop
+
+The first export diagnostic can hide a second dependency. The screen uses
+declared compositions or the converter's reviewed table, excludes photons
+and reports products minus reactants before oxygen closure.
+`source_atom_delta` is empty for a balanced listed equation and null when
+composition, sides or a molecular interpretation are missing. Expression
+tokens and annotations are leads for review. They cannot resolve host code.
+
+| Selection | Last result and what the researcher still needs |
+| --- | --- |
+| WACCM `CH2O_OH` | Binds CH₂O, OH, CO, H₂O and H. No exposure was specified. Supply initial inventories and decide whether OH evolves or is replenished externally. |
+| CAMx 1 and 12 | Both reject. Row 1 needs a channel photolysis frequency in s⁻¹. Row 12 has kinetics but loses two listed O atoms per event. The titration option cannot close that budget. |
+| MCM α-pinene 101 | Of 3,086 photolysis-first rejections, 1,431 have a nonzero listed atom residual. Here BIACETOH supplies three O atoms and the products contain seven. Even a known frequency leaves four O atoms to account for per event. |
+| E3SM `HO2NO2f` | Recover the source falloff law, collider M concentration and HO₂NO₂ identity. A coefficient tuple alone does not specify the host calculation. |
+| MCM full 1000 | The [RO₂ pool](https://mcm.york.ac.uk/MCM/reaction_category?category=The+permutation+reactions+of+RO2&reactionid=507) needs member concentrations. The listed C66O2 → C66O also loses one O atom per event. |
+| PMCAMx 157 | Obtain matching numbered stoichiometry and resolve the zero prefactor with the host. No species can be assigned from this row alone. |
+| Both PMCAMx `SOAP1` records | Supply PAR and OH, NOₓ interpolation and density scaling. Raw low/high CAS3 yields are 0.0046/0.0023 ppm/ppm. Predicting particle mass also requires partitioning. |
+
 ### Unit evidence for CAMx and PMCAMx imports
 
 Both model readers select one unit system for the entire gas rate deck.
