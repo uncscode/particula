@@ -630,3 +630,73 @@ def test_refresh_independent_catalog_identities(catalog_dir, correct_alias):
         assert [
             u["category"] for u in updated.data()["works"]["Transport"]["uses"]
         ] == ["Definition"]
+
+
+@pytest.mark.parametrize(
+    "scenario", ["reused_key", "shared_doi", "conflicting_title"]
+)
+def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
+    """Distinguish a reused historical key from a corroborated alternate DOI."""
+    works_path = catalog_dir / "works.csl.json"
+    methods_path = catalog_dir / "methods.json"
+    works = json.loads(works_path.read_text())
+    methods = json.loads(methods_path.read_text())
+    old_work = next(w for w in works if w["id"] == "Transport")
+    old_work["DOI"] = "10.0000/original"
+    if scenario == "reused_key":
+        alias = dict(id="NewWork", work="Transport", evidence="Former spelling")
+    else:
+        alias = dict(
+            DOI="10.0000/shared",
+            work="Transport",
+            evidence="Reviewed alternate DOI",
+        )
+    methods["aliases"].append(alias)
+    methods_path.write_text(json.dumps(methods))
+    works_path.write_text(json.dumps(works))
+    original = combine([run(load_catalog(catalog_dir), A, "brown")])
+
+    methods["aliases"].remove(alias)
+    replacement = dict(old_work, id="NewWork", DOI="10.0000/current")
+    methods["aliases"][0]["work"] = "NewWork"
+    if scenario == "reused_key":
+        replacement["title"] = "Independent source for parameters"
+    else:
+        works.remove(old_work)
+        methods["aliases"].append(dict(alias, work="NewWork"))
+        for rule_record in methods["rules"]:
+            if rule_record["work"] == "Transport":
+                rule_record["work"] = "NewWork"
+        if scenario == "conflicting_title":
+            replacement["title"] = "Different source"
+    works.append(replacement)
+    works_path.write_text(json.dumps(works))
+    methods_path.write_text(json.dumps(methods))
+    updated, changes = refresh(original, load_catalog(catalog_dir))
+    diff = changes[A]
+    if scenario == "shared_doi":
+        assert diff["added"] == diff["removed"] == []
+        assert [
+            (r["before"]["work"]["DOI"], r["after"]["work"]["DOI"])
+            for r in diff["changed"]
+        ] == [("10.0000/original", "10.0000/current")] * 2
+    else:
+        categories = (
+            {"Parameterization"}
+            if scenario == "reused_key"
+            else {"Definition", "Parameterization"}
+        )
+        assert diff["changed"] == []
+        assert {
+            (r["work"]["id"], r["use"]["category"]) for r in diff["removed"]
+        } == {("Transport", c) for c in categories}
+        assert {
+            (r["work"]["id"], r["use"]["category"]) for r in diff["added"]
+        } == {("NewWork", c) for c in categories}
+    assert (
+        updated.data()["works"]["NewWork"]["work"]["DOI"] == "10.0000/current"
+    )
+    assert (
+        original.data()["works"]["Transport"]["work"]["DOI"]
+        == "10.0000/original"
+    )

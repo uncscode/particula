@@ -474,6 +474,29 @@ def _refresh_evidence(data: Record) -> dict[str, dict[_Identifier, bool]]:
     return evidence
 
 
+def _supports_rename(
+    identifier: _Identifier,
+    old_primary: bool,
+    new_primary: bool,
+    old_work: Record,
+    new_work: Record,
+) -> bool:
+    """Assess a shared identifier in the direction of an explicit refresh."""
+    field, value = identifier
+    if field == "id":
+        # The current catalog must recognize the old canonical key.
+        return old_primary
+    if old_primary or new_primary:
+        return True
+    # A shared alternate DOI also needs matching bibliographic facts.
+    aliases = {
+        _records.doi_key(work["DOI"]): value for work in (old_work, new_work)
+    }
+    return _comparison(
+        dict(old_work, id=new_work["id"]), aliases
+    ) == _comparison(new_work, aliases)
+
+
 def _rename_pairs(
     before: dict[_UseKey, Record],
     after: dict[_UseKey, Record],
@@ -497,8 +520,13 @@ def _rename_pairs(
             for candidate, new_primary in index.get(
                 (scope, category, identifier), []
             ):
-                # A former alias can be reassigned between catalogs.
-                if primary or new_primary:
+                if _supports_rename(
+                    identifier,
+                    primary,
+                    new_primary,
+                    before[key]["work"],
+                    after[candidate]["work"],
+                ):
                     forward.setdefault(key, set()).add(candidate)
                     reverse.setdefault(candidate, set()).add(key)
     return [

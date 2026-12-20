@@ -179,7 +179,12 @@ When a contributor corrects an alias to point to a different paper, refresh
 preserves the earlier attribution as a removal and shows the corrected use as
 an addition. A shared former alias or a case-only key change alone cannot
 establish that two papers are the same. An unambiguous reviewed rename can
-still pair the earlier and later uses in the same scope and category.
+still pair the earlier and later uses in the same scope and category when the
+current catalog recognizes the old canonical key. A historical alias can be
+reused for a different paper. A shared primary DOI or ISBN, or a reviewed DOI
+alias matching a primary DOI, also supports pairing. When both records list
+the same DOI only as an alternate, their remaining bibliographic metadata
+must agree.
 
 1. Search all of `particula/citations/catalog/` for the work and its identifiers.
    Reuse its key across topics. For a new work, edit a topic's `*.csl.json`
