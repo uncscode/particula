@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:particula:citations:methods:v1",
+  "title": "Particula citation scopes and uses, version 1",
+  "description": "IDs are catalog-wide. Each rule documents one reviewed use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scopes", "rules"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scopes": {"type": "array", "items": {"$ref": "#/$defs/scope"}},
+    "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}},
+    "aliases": {"type": "array", "items": {"$ref": "#/$defs/alias"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "parents"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["project", "section", "family", "method", "implementation"]},
+        "parents": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "pending": {"$ref": "#/$defs/text", "description": "Reason this scope has no reviewed work."}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "work", "category", "priority", "locator", "evidence"],
+      "properties": {
+        "scope": {"$ref": "#/$defs/id"},
+        "work": {"$ref": "#/$defs/id"},
+        "category": {"enum": ["Software", "Process", "Implementation", "Theory", "Definition", "Parameterization", "Validation", "Dataset"]},
+        "priority": {"enum": ["P1", "P2", "P3"]},
+        "locator": {"$ref": "#/$defs/text", "description": "Page, equation, section or other precise source location."},
+        "evidence": {"$ref": "#/$defs/text", "description": "What this source supports for this use."},
+        "since": {"$ref": "#/$defs/version", "description": "First included Particula release."},
+        "until": {"$ref": "#/$defs/version", "description": "First excluded Particula release."}
+      }
+    },
+    "alias": {
+      "description": "Reviewed alternate work key or DOI pointing directly to a canonical work.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work", "evidence"],
+      "oneOf": [{"required": ["id"]}, {"required": ["DOI"]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "DOI": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[^\\s]+$"},
+        "work": {"$ref": "#/$defs/id"},
+        "evidence": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

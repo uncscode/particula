@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "demo", "kind": "project", "parents": []},
+    {"id": "group", "kind": "section", "parents": ["demo"]},
+    {"id": "shared", "kind": "family", "parents": ["demo"]},
+    {"id": "model", "kind": "method", "parents": ["group", "shared"]},
+    {"id": "variant", "kind": "implementation", "parents": ["model"]},
+    {"id": "new", "kind": "method", "parents": ["group"], "pending": "Source and authors unverified"}
+  ],
+  "rules": [
+    {
+      "scope": "demo", "work": "ExampleCode", "category": "Software", "priority": "P1",
+      "locator": "Release notes", "evidence": "Project attribution"
+    },
+    {
+      "scope": "group", "work": "ExampleGuide", "category": "Process", "priority": "P2",
+      "locator": "Section 2", "evidence": "Process description"
+    },
+    {
+      "scope": "shared", "work": "ExampleBook", "category": "Definition", "priority": "P3",
+      "locator": "Page 18", "evidence": "Shared terminology"
+    },
+    {
+      "scope": "model", "work": "OldKey", "category": "Theory", "priority": "P2",
+      "locator": "Equation 1", "evidence": "Model derivation"
+    },
+    {
+      "scope": "model", "work": "ExampleBook", "category": "Parameterization", "priority": "P2",
+      "locator": "Table 9", "evidence": "Parameter values"
+    },
+    {
+      "scope": "variant", "work": "ExampleArticle", "category": "Implementation", "priority": "P1",
+      "locator": "Appendix A", "evidence": "Specific algorithm",
+      "since": "2.0.0", "until": "2.10.0"
+    },
+    {
+      "scope": "variant", "work": "ExampleGuide", "category": "Validation", "priority": "P3",
+      "locator": "Section 7", "evidence": "Validation procedure"
+    },
+    {
+      "scope": "variant", "work": "ExampleData", "category": "Dataset", "priority": "P2",
+      "locator": "File 1", "evidence": "Benchmark inputs"
+    }
+  ],
+  "aliases": [
+    {"id": "OldKey", "work": "ExampleArticle", "evidence": "Former key for the same article"},
+    {"DOI": "10.0000/alternate", "work": "ExampleArticle", "evidence": "Same version and content"}
+  ]
+}

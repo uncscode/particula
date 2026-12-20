@@ -160,6 +160,66 @@ transition.
 | **Commit messages** | Imperative mood, ≤ 72 chars summary + context body if needed. |
 | **Large changes** | Open a **discussion** first and discuss design before implementation. |
 
+#### Edit the citation catalog
+
+The internal catalog separates bibliographic facts from the reasons to cite
+a work. The project software credit comes from the repository's `citation`
+file. The catalog does not yet track calculations or generate reports.
+
+1. Search all of `particula/citations/catalog/` for the work and its identifiers.
+   Reuse its key across topics. For a new work, edit a topic's `*.csl.json`
+   array. Topic folders can nest. Moving a file must preserve its IDs.
+2. Edit the topic's `methods.json` with `"schema_version": 1`, a `scopes` array
+   and a `rules` array. Either array can be empty. Keep scope IDs stable across
+   code renames. IDs are case-sensitive and start with an ASCII letter, followed
+   by letters, digits, periods, underscores or hyphens.
+3. Check the source itself. Explain the claim in `evidence` and give a
+   precise `locator` such as an equation or page. Review parent membership,
+   applicability and priority with the scientific change. Validation checks
+   consistency but cannot verify attribution.
+
+**Works.** The closed CSL JSON profile in
+`particula/citations/schemas/works-v1.schema.json` requires `id`, `type`,
+`title` and an ordered `author` array. Choose `article-journal`, `book`,
+`software`, `dataset` or `document`. Use `family` with optional `given`,
+`non-dropping-particle` and `suffix` for a person, or `literal` alone for a
+group. Omit unconfirmed fields. Use `"issued": {"date-parts": [[2024, 2]]}`
+for a known month, dropping the month or adding the day as appropriate.
+Keep page ranges, volumes, editions and versions as strings.
+
+Use a bare DOI and an ISBN without separators. A DOI resolver URL must match
+the DOI. The checks compare DOIs case-insensitively and recognize equivalent
+ISBN-10 and ISBN-13 forms. Different editions need distinct records and
+identifiers. For a verified alternate key or DOI, add an entry to the optional
+`aliases` array in `methods.json` with exactly one of `id` or `DOI`, the
+canonical `work` key and supporting `evidence`. Aliases point directly to the
+same work. Never infer equivalence from names and years.
+
+**Scopes and uses.** See `particula/citations/schemas/methods-v1.schema.json`.
+Each scope has an `id`, a `kind` and a `parents` array. The single `project`
+has no parents. A `section` or `family` belongs to the project, a `method`
+belongs to a section or family, and an `implementation` belongs to a method.
+List multiple parents only when every use warrants each relationship.
+If a scope lacks a verified work, give it a `pending` reason and no direct
+rules. Keep the scope ID when replacing that reason with a reviewed rule.
+
+Each rule pairs a `scope` with a `work`. Choose a `category` of Software,
+Process, Implementation, Theory, Definition, Parameterization, Validation or
+Dataset. Assign `priority` per use, from P1 (central) through P2 to P3
+(supporting). A contributor paper can add an Implementation rule alongside
+an existing Theory rule. Restrict a rule to known Particula releases with
+optional `since` (inclusive) and `until` (exclusive) in `major.minor.patch`
+form. Ranges for the same scope, work and category must be disjoint.
+
+For complete synthetic examples, see `scripts/tests/fixtures/citations/`.
+Edit UTF-8 JSON directly, without comments, duplicate fields, floating-point
+numbers or trailing commas. From a checkout with the `dev` and `data` extras,
+run the offline checks for packaged records, both schemas and the examples.
+
+```bash
+python -m pytest -q -Werror --no-cov particula/citations scripts/tests/citation_catalog_test.py
+```
+
 ---
 
 ### 5. Common Commands

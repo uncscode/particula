@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "particula", "kind": "project", "parents": []}
+  ],
+  "rules": [
+    {
+      "scope": "particula",
+      "work": "Particula",
+      "category": "Software",
+      "priority": "P1",
+      "locator": "Repository citation file",
+      "evidence": "The project requests software credit for using Particula."
+    }
+  ]
+}

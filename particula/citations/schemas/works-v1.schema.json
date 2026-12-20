@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:particula:citations:works:v1",
+  "title": "Particula CSL JSON works, version 1",
+  "description": "One canonical record per work. Omit unconfirmed fields.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "type", "title", "author"],
+    "properties": {
+      "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+      "type": {"enum": ["article-journal", "book", "software", "dataset", "document"]},
+      "title": {"$ref": "#/$defs/text"},
+      "author": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+      "issued": {"$ref": "#/$defs/date"},
+      "container-title": {"$ref": "#/$defs/text"},
+      "volume": {"$ref": "#/$defs/text"},
+      "issue": {"$ref": "#/$defs/text"},
+      "page": {"$ref": "#/$defs/text"},
+      "publisher": {"$ref": "#/$defs/text"},
+      "publisher-place": {"$ref": "#/$defs/text"},
+      "edition": {"$ref": "#/$defs/text"},
+      "version": {"$ref": "#/$defs/text"},
+      "DOI": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[^\\s]+$"},
+      "ISBN": {"type": "string", "pattern": "^(?:[0-9]{9}[0-9X]|97[89][0-9]{10})$"},
+      "URL": {"type": "string", "pattern": "^https?://[^\\s]+$"},
+      "source": {"$ref": "#/$defs/text"},
+      "note": {"$ref": "#/$defs/text"}
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "name": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["literal"],
+          "properties": {"literal": {"$ref": "#/$defs/text"}}
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["family"],
+          "properties": {
+            "family": {"$ref": "#/$defs/text"},
+            "given": {"$ref": "#/$defs/text"},
+            "suffix": {"$ref": "#/$defs/text"},
+            "non-dropping-particle": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "date": {
+      "description": "One Gregorian date to year, month or day precision.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date-parts"],
+      "properties": {
+        "date-parts": {
+          "type": "array", "minItems": 1, "maxItems": 1,
+          "items": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "prefixItems": [
+              {"type": "integer", "minimum": 1, "maximum": 9999},
+              {"type": "integer", "minimum": 1, "maximum": 12},
+              {"type": "integer", "minimum": 1, "maximum": 31}
+            ]
+          }
+        }
+      }
+    }
+  }
+}
