@@ -117,7 +117,7 @@ CASES = {
 }
 
 
-def _route(row):
+def _route(row, signals):
     if row["outcome"] == "oxygen_only":
         return (
             "oxygen_only",
@@ -127,6 +127,12 @@ def _route(row):
     if row["outcome"] == "default":
         return row["outcome"], "box owner", "choose inventory and reference"
     issue = row["first_diagnostic"]
+    if "photolysis_conflict" in signals:
+        return (
+            ROUTES[issue][0],
+            "importer and host maintainers",
+            "resolve embedded hv diagnostic, numeric rate and atom budget",
+        )
     if issue.startswith("unmapped molecular identity "):
         issue = "unmapped molecular identity"
     return ROUTES[issue]
@@ -157,6 +163,34 @@ def _material(record):
     return [], {k: float(v) for k, v in delta.items() if v}
 
 
+def _rate_review(record, text):
+    """Flag ambiguous source evidence without changing the pinned denial."""
+    kinetics = record["kinetics"]
+    if not kinetics:
+        return {}
+    photo = record["native_issue"] == "requires a source photolysis frequency"
+    if record["source"] in {"camx", "pmcamx"} and kinetics[0] == 0:
+        return {
+            "zero_deck_prefactor": (
+                "photolysis placeholder" if photo else "unresolved host meaning"
+            )
+        }
+    # The KPP reader also matches hv embedded in a species name (HVMK).
+    equation = record["equation"]
+    if (
+        photo
+        and record["source"] == "mcm"
+        and "hv" in equation.lower()
+        and not re.search(r"\bhv\b", equation, re.I)
+        and not re.search(r"\bJ\s*\(", text, re.I)
+        and kinetics[0] > 0
+    ):
+        return {
+            "photolysis_conflict": "unresolved numeric rate without hv or J"
+        }
+    return {}
+
+
 def _screen(record):
     """Scan explicit dependencies without evaluating or repairing a rate."""
     meta = record["metadata"]
@@ -166,9 +200,12 @@ def _screen(record):
     definitions = meta.get("rate_definitions", {})
     text = " ".join([record["expression"], *definitions.values()])
     tokens = set(re.findall(r"\b[A-Za-z_]\w*\b", text))
-    fixed = set(meta.get("fixed_species", [])) & (
-        lhs.keys() | rhs.keys() | tokens
-    )
+    declared = set(meta.get("fixed_species", []))
+    fixed = declared & (lhs.keys() | rhs.keys() | tokens)
+    annotations = re.findall(r"\{[^{}]*\}", record["equation"])
+    candidates = declared & set(re.findall(r"\b\w+\b", " ".join(annotations)))
+    references = {name for name in declared if f"C_{name}" in tokens}
+    review = _rate_review(record, text)
     flags = {
         "missing_side": not lhs or (not rhs and not meta.get("product_bins")),
         "unmapped": bool(unknown),
@@ -178,19 +215,22 @@ def _screen(record):
             for side in (lhs, rhs)
             for n in side.values()
         ),
-        "annotation": "{" in record["equation"],
+        "annotation": bool(annotations),
         "host_orders": orders is not None and orders != lhs,
         "RO2": "RO2" in tokens,
         "fixed": bool(fixed),
         "bin_yield": "yield_basis" in meta,
         "rate_definitions": bool(definitions),
         "no_simple_rate": record["kinetics"] is None,
-        "inactive_prefactor": bool(
-            record["kinetics"] and record["kinetics"][0] <= 0
-        ),
     }
     return dict(
-        signals=sorted(k for k, v in flags.items() if v),
+        signals=sorted({k for k, v in flags.items() if v} | review.keys()),
+        raw_rate_model=record.get("rate_model"),
+        rate_review=review,
+        raw_expression=record["expression"],
+        annotations=annotations,
+        provisional_fixed=sorted(candidates | references),
+        concentration_references=sorted(f"C_{name}" for name in references),
         unknown=unknown,
         source_atom_delta=delta,
         fixed=sorted(fixed),
@@ -271,8 +311,8 @@ def _assess_snapshot(catalog, reader, work, key, sid, rows, stream, probes):
             if row["id"] != ident or row["revision"] != record["revision"]:
                 raise ValueError(f"inventory join failed for {ident}")
             record.update(id=ident, snapshot=sid, source=sid.split(":")[0])
-            family, owner, action = _route(row)
             screen = _screen(record)
+            family, owner, action = _route(row, screen["signals"])
             signals.update(screen["signals"])
             routes[family] += 1
             path = dict(
@@ -292,7 +332,6 @@ def _assess_snapshot(catalog, reader, work, key, sid, rows, stream, probes):
                     else "listed equation only",
                     "action": "provisional",
                 },
-                source_rate=record.get("rate_model"),
                 product_bins=record["metadata"].get("product_bins", []),
                 source_species=sorted(
                     record["reactants"].keys() | record["products"].keys()
