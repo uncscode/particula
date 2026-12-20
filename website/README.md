@@ -28,6 +28,38 @@ Keep the terminal open while reviewing and press Ctrl+C there to stop the server
 production build served by `preview`. The Python launcher uses the repository's
 `.venv` when present; `PARTICULA_DOCS_PYTHON` selects another interpreter.
 
+### Disposable local checks
+
+For a one-off check or automated job on Linux or macOS, use a dedicated Git
+checkout with the docs Python environment active. From its root, wrap the
+entire job, including installation and inspection, in one foreground command.
+
+```bash
+python scripts/docs_disposable.py -- bash -ec '
+  npm --prefix website ci
+  npm --prefix website test
+  npm --prefix website run build
+  python scripts/check_docs_structure.py --site-dir website/dist
+'
+```
+
+Add any rendered-page checks or screenshot capture **inside** the quotes.
+Keep logs and evidence outside the disposable directories, for example in
+`.artifacts/`. Stop any preview before the command exits. For a persistent
+preview or an existing install, use the ordinary commands above.
+
+The wrapper reserves seven paths under `website/` for disposable output.
+On success or failure it removes only the directories the job created at
+`node_modules/`, `dist/`, `.astro/`, `src/content/docs/`, `public/downloads/`,
+`public/images/` and `public/results/`. It keeps saved `website/results/`
+and reports in `website/.cache/`.
+
+The wrapper refuses to start if any output already exists. It checks for
+tracked files and symlinks at the output paths or their parents before
+running and again before cleanup. Avoid concurrent builds in this checkout.
+The wrapper preserves the command's failure status and exits nonzero if
+cleanup fails. After a forced termination, inspect leftovers before retrying.
+
 ## Source and output ownership
 
 - `docs/`: canonical narrative, homepage, scientific Python and shared assets.
