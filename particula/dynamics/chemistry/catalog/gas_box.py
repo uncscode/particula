@@ -8,6 +8,7 @@ molar reaction extent per air volume. Only explicitly named gases exchange.
 from dataclasses import asdict
 from math import fsum, isfinite
 from pathlib import Path
+from sys import float_info
 
 import numpy as np
 
@@ -61,11 +62,16 @@ def _scaled(value, factor):
 
 
 def _amount(molar, mass, volume, *, density=None):
-    if density is None:
-        density = _scaled(molar, mass)
     mol = _scaled(molar, volume)
-    # A vanishing mass density may still represent mass in a larger box.
-    kg = _scaled(density, volume) if density else _scaled(mol, mass)
+    declared = density is not None
+    if not declared:
+        density = _scaled(molar, mass)
+    # A derived subnormal kg/m³ can lose most of its significant digits.
+    # Use the box moles in that case, preserving declared mass inputs.
+    if declared or abs(density) >= float_info.min:
+        kg = _scaled(density, volume)
+    else:
+        kg = _scaled(mol, mass)
     return dict(
         mol_m3=float(molar),
         mol=mol,
@@ -77,7 +83,7 @@ def _amount(molar, mass, volume, *, density=None):
 def _initial_inventory(box, initial, volume):
     """Require representable starting species and totals before any trial."""
     amounts = []
-    atoms: dict[str, list[float]] = {}
+    totals: dict[tuple[str, str], list[float]] = {}
     for i, (name, composition) in enumerate(box.bound.mechanism.species):
         column = box.bound.indices[i]
         amount = _amount(
@@ -91,15 +97,23 @@ def _initial_inventory(box, initial, volume):
                 name, "initial box inventory outside numeric range"
             )
         amounts.append(amount)
-        for atom, count in composition:
-            atoms.setdefault(atom, []).append(_scaled(initial[i], count))
-    _scaled(fsum(row["kg_m3"] for row in amounts), volume)
-    for terms in atoms.values():
-        _scaled(fsum(terms), volume)
+        for unit in ("mol_m3", "mol"):
+            for atom, count in composition:
+                terms = totals.setdefault((unit, atom), [])
+                terms.append(_scaled(amount[unit], count))
+    try:
+        for unit in ("kg_m3", "kg"):
+            fsum(row[unit] for row in amounts)
+        for terms in totals.values():
+            fsum(terms)
+    except OverflowError as exc:
+        raise IncompatibleBoxInputError(
+            "inventory", "total outside numeric range"
+        ) from exc
     return amounts
 
 
-def _budget(rows, unit, weights, volume):
+def _totals(rows, unit, weights):
     """Use the published inventories, retaining the signed residual."""
     start, end, supplied = (
         [
@@ -109,15 +123,19 @@ def _budget(rows, unit, weights, volume):
         for field in ("initial", "final", "replacement")
     )
     residual = fsum(end + [-v for v in start + supplied])
-    totals = dict(
+    return dict(
         initial=fsum(start),
         final=fsum(end),
         external=fsum(supplied),
         residual=residual,
     )
+
+
+def _budget(rows, unit, weights):
+    """Sum each scale independently so rounded densities cannot hide flux."""
     return {
-        "per_m3": totals,
-        "per_box": {k: _scaled(v, volume) for k, v in totals.items()},
+        "per_m3": _totals(rows, unit + "_m3", weights),
+        "per_box": _totals(rows, unit, weights),
     }
 
 
@@ -181,13 +199,12 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
         channels=channels,
         species=rows,
         final_kg_m3=final_mass.tolist(),
-        mass_kg=_budget(rows, "kg_m3", [1] * len(rows), volume),
+        mass_kg=_budget(rows, "kg", [1] * len(rows)),
         atoms_mol={
             atom: _budget(
                 rows,
-                "mol_m3",
+                "mol",
                 [dict(atoms).get(atom, 0) for _, atoms in species],
-                volume,
             )
             for atom in elements
         },
