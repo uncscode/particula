@@ -1,7 +1,7 @@
 """Forward peroxynitric acid formation in E3SM v3.0.0 EAM only.
 
 The pp_chemuci_linozv3_mam5_vbs generator assigns HO2NO2f to reaction 54.
-See mo_setrxt.F90:128-148, mozart/mo_jpl.F90:32-36 and mo_adjrxt.F90:50,97
+See mo_setrxt.F90:128-148, mozart/mo_jpl.F90:33-37 and mo_adjrxt.F90:50,97
 under https://github.com/E3SM-Project/E3SM/tree/v3.0.0/components/eam/src/chemistry
 and share/util/shr_const_mod.F90:24 in the same release.
 """

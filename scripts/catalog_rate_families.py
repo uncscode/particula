@@ -140,7 +140,9 @@ def _host_tags(row):
             yield "heterogeneous"
     if "heterogeneous" in row["dependencies"]:
         yield "heterogeneous"
-    if row["host_routine"]:
+    if row["host_routine"] or (
+        row["snapshot"] == _TSMLT1 and label == "usr_NH4_strat_tau"
+    ):
         yield "adjusted"
     if row["source"] == "wrf-chem" and re.search(
         r"\b(?:usr\w+|Keff|THERMAL_T2|(?:JPL_)?TROEE?)\(",
@@ -200,6 +202,16 @@ def _row(rid, row, inputs):
     needs = [_NEEDS[tag] for tag in tags if tag in _NEEDS]
     links = {}
     label = row["label"]
+    if rid == _TSMLT1 + "/usr_NH4_strat_tau":
+        needs = [
+            "Reaction 528 (m_rxt_id.F90:530, mo_setrxt.F90:141,287,355) "
+            "starts at 6.34e-08 1/s. Supply the 1-based model level k and "
+            "the chemistry boundary troplevchem(i) for the same column i "
+            "and time (dimensionless indices). mo_gas_phase_chemdr.F90:"
+            "352,770-772 passes it as tropchemlev(i). mo_usrrxt.F90:"
+            "265,455,1397-1407 retains the base at the boundary and sets "
+            "the rate to zero for k = tropchemlev(i)+1:pver."
+        ]
     if row["snapshot"] == _TSMLT1 and label in _CAM_LAWS:
         _, lines, action = _CAM_LAWS[label]
         units = (
