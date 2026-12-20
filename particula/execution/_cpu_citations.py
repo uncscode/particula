@@ -148,20 +148,19 @@ def _strategy_gaps(strategy, gaps, seen):
 
 
 def _record_coagulation(process, strategy, gaps):
+    if (
+        type(strategy) is CombineCoagulationStrategy
+        and not _cpu_kernel_citations._RULES
+    ):
+        # No child dispatch has been qualified. A single gap covers the
+        # whole subtree even if its configuration changes during execution.
+        gaps.add("Composite child execution coverage is unqualified")
+        return None
     distribution = _stored(strategy, "distribution_type")
     if type(distribution) is not str:
         gaps.add("Unqualified distribution_type descriptor")
         return None
     gaps.add(f"Unindexed distribution: {distribution}")
-    if (
-        type(strategy) is CombineCoagulationStrategy
-        and not _cpu_kernel_citations._RULES
-    ):
-        # No enrolled child can earn credit. Keep configured gaps without
-        # paying for admission to an observer that will never be entered.
-        gaps.add("Composite child execution coverage is unqualified")
-        _strategy_gaps(strategy, gaps, set())
-        return None
     if (
         type(strategy) is CombineCoagulationStrategy
         and distribution == "discrete"
