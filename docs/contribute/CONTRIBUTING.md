@@ -288,8 +288,9 @@ from the checkout with Pandoc installed. The importer accepts UTF-8
 unique case-insensitive field names, nested braced literals and decimal
 integers. Paired backslashes leave the following grouping brace structural.
 An odd backslash count before a brace denotes an unsupported literal brace.
-Percent comments may occur between entries. In TeX text, a bare `%` starts
-a comment. Escape a literal percent as `\%` before Pandoc conversion. Expand macros,
+Percent comments may occur between entries. In text fields such as `title`
+and `note`, escape a literal percent as `\%`. Leave `%` unescaped in `url`
+and `doi` fields because Pandoc reads these identifiers literally. Expand macros,
 including bare month names such as `jan`, replace quoted strings with braced literals and resolve concatenations
 before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
@@ -297,9 +298,11 @@ may convert unprotected English titles to sentence case, lowercasing proper
 nouns. Protect names such as `{Svalbard}` with braces in the BibTeX title or
 restore their capitalization in the draft. Pandoc also
 can normalize names and punctuation, omit unsupported fields or TeX commands,
-and lose the type of a generic entry. A Pandoc result containing fields outside the closed CSL profile
-(such as `editor`) is rejected. Confirm provisional document types and correct unsupported fields in
-the source before retrying. Review the catalog for equivalent works before
+and lose the type of a generic entry. The importer rejects fields outside
+the closed CSL profile, such as `editor` or a `title-short` that Pandoc
+generates for a subtitle. In that case, enter the work manually in the
+catalog’s CSL JSON using the supported fields and the verified full title.
+Confirm provisional document types before adding them. Review the catalog for equivalent works before
 copying a draft entry into its topic.
 
 **Scopes and uses.** See `particula/citations/schemas/methods-v1.schema.json`.
