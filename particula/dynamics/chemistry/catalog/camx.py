@@ -57,7 +57,7 @@ def equations(text):
 
 def _deck_header(lines):
     header = {}
-    photo = set()
+    photo = {}
     count_secondary = 0
     for i, line in enumerate(lines):
         if line.strip().lower() == "reaction records":
@@ -72,11 +72,11 @@ def _deck_header(lines):
             count, *ids = val.split()
             if len(ids) != int(count):
                 raise ValueError("invalid primary photolysis list")
-            photo.update(ids)
+            photo.update(dict.fromkeys(ids, "primary"))
         elif "sec photo" in key:
             count_secondary = int(val)
         elif count_secondary and key in {"id, prim id, scale", ""}:
-            photo.add(val.split()[0])
+            photo[val.split()[0]] = "secondary"
             count_secondary -= 1
     else:
         raise ValueError("missing CAMx Reaction Records")
@@ -160,7 +160,7 @@ def _deck_entry(raw, line_num, pinned, units, photo, listings, tables):
     return entry
 
 
-def rate_deck(text, source, digest, listings, tables):
+def rate_deck(text, source, digest, listings, tables, *, retain_photo=False):
     """Join numbered rate rows to an optional matching mechanism listing."""
     lines = text.splitlines()
     start, header, photo = _deck_header(lines)
@@ -178,7 +178,14 @@ def rate_deck(text, source, digest, listings, tables):
         if label in seen or label not in labels:
             raise ValueError(f"invalid CAMx rate ID {label}")
         seen.add(label)
-        yield _deck_entry(raw, line_num, pinned, units, photo, listings, tables)
+        entry = _deck_entry(
+            raw, line_num, pinned, units, photo, listings, tables
+        )
+        # A missing listing or conflicting orders can mask the header in
+        # the export diagnostic. Keep that priority and record both facts.
+        if retain_photo and label in photo:
+            entry.metadata["deck_photolysis"] = photo[label]
+        yield entry
     if seen != labels or not seen:
         raise ValueError("incomplete CAMx reaction deck")
 

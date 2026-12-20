@@ -223,3 +223,114 @@ def test_mixed_lock_and_shared_product(release, tmp_path):
     assert shared["role"] == "evolving" and shared["channels"] == sorted(
         report["channels"]
     )
+
+
+def test_collider_evidence(release):
+    """A symbol on the product side alone supplies no kinetic order."""
+    catalog, ids = release
+    wrf = ids["wrf-chem"]
+    pm = ids["camx"]
+    products = ["T002", "T017", "T126", "T216"]
+    calls = ["T015", "T134", "T152", "T153"]
+    report = catalog.requirements(
+        [wrf + t for t in products + calls]
+        + [pm + n for n in ("2", "10", "11")]
+        + [ids["mcm"] + "20", ids["e3sm"] + "HO2NO2f"]
+    )
+    for label in products:
+        row = report["channels"][wrf + label]
+        assert "M" in row["unknown"] and row["source_atom_delta"] is None
+        assert not {q for q, _ in _inputs(report, wrf + label)} & {
+            "kinetic modifier",
+            "collider concentration",
+        }
+    assert report["channels"][wrf + "T017"]["provisional_fixed"] == ["N2", "O2"]
+    for rid in [wrf + t for t in calls] + [
+        ids["mcm"] + "20",
+        ids["e3sm"] + "HO2NO2f",
+    ]:
+        assert (
+            _inputs(report, rid)["collider concentration", "M"]["status"]
+            == "required"
+        )
+    for label, name in (("2", "M"), ("2", "O2"), ("10", "M"), ("11", "H2O")):
+        quantity = (
+            "collider concentration" if name == "M" else "kinetic modifier"
+        )
+        item = _inputs(report, pm + label)[quantity, name]
+        assert item["units"] == "molecule/cm^3"
+        assert "source order only" in item["basis"]
+
+
+def test_conditional_host_inputs(release):
+    """Trace the active routine's guarded reads apart from the comments."""
+    catalog, ids = release
+    uci = [ids["e3sm"] + f"uci{i}" for i in range(1, 10)]
+    report = catalog.requirements(uci)
+    for i, rid in enumerate(uci, 1):
+        row = report["channels"][rid]
+        routine = row["host_routine"]
+        assert (
+            routine["sha256"]
+            == "a0e6c14909126b80969e8fa25392f1f48a8c7d00868fb82fdae0ac1ca047c24b"
+        )
+        assert routine["url"].endswith("/mozart/llnl_O1D_to_2OH_adj.F90")
+        assert routine["condition"] and "93-96" in routine["lines"]
+        inputs = _inputs(report, rid)
+        if i <= 6:
+            assert inputs["temperature", None]["status"] == "required"
+            assert inputs["temperature", None]["units"] == "K"
+            assert ("forward rate", None) not in inputs
+        else:
+            forward = ("HO2NO2f", "N2O5f", "PANf")[i - 7]
+            assert forward == routine["forward_rate"]
+            assert forward in inputs["forward rate", None]["basis"]
+            assert inputs["forward rate", None]["units"] is None
+        if i <= 3:
+            assert "interchanged" in routine["caution"]
+            for name in ("N2", "O2", "H2O"):
+                assert (
+                    inputs["host adjustment concentration", name]["units"]
+                    == "#/cm^3"
+                )
+        elif i <= 5:
+            assert ("host adjustment concentration", "H2O") in inputs
+            assert ("host adjustment concentration", "N2") not in inputs
+    assert (
+        _inputs(report, uci[5])["collider concentration", "M"]["units"]
+        == "#/cm^3"
+    )
+    assert "twice" in report["channels"][uci[5]]["host_routine"]["caution"]
+    assert "M" not in report["channels"][uci[5]]["reactants"]
+
+
+def test_alternative_bin_transfers(release):
+    """All twenty changed yields and both empty product rows retain both IDs."""
+    catalog, ids = release
+    a, b = ids["pmcamx-soap"], ids["pmcamx-soap-alt"]
+    report = catalog.requirements([a[:-1], b[:-1]])
+    pairs = {
+        tuple(c["channels"]): c
+        for c in report["conflicts"]
+        if c["kind"] == "overlap"
+    }
+    for label in ("SOAP1", "SOAP13", "SOAP16"):
+        assert tuple(sorted((a + label, b + label))) in pairs
+    divergent = [
+        p
+        for p in pairs.values()
+        if "yields" in p
+        and len({tuple(side.items()) for side in p["yields"].values()}) > 1
+    ]
+    assert len(divergent) == 20
+    label = "aging-20-19"
+    pair = pairs[tuple(sorted((a + label, b + label)))]
+    assert pair["yields"] == {
+        a + label: {"CG19": 1.075},
+        b + label: {"CG19": 1.0},
+    }
+    assert not catalog.requirements([a[:-1]])["conflicts"]
+    assert all(
+        len(p) == 2 and p[0].split("/")[-1] == p[1].split("/")[-1]
+        for p in pairs
+    )

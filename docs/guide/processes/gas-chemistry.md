@@ -265,8 +265,9 @@ needed by the surrounding box even when absent from that law.
 Read `particula.chemical-requirements/1` in three steps.
 
 1. Check `selection_sha256`, `close_oxygen` and `snapshots` against the
-   study. IDs are sorted and repeated selections count once. Replay uses
-   only the saved policy. For eligible titrations, compare a fresh selection
+   study. IDs are sorted and repeated selections count once. Reordering
+   keys inside the lock leaves the report unchanged. Replay uses only the
+   saved policy. For eligible titrations, compare a fresh selection
    with `close_oxygen=True` or `--close-oxygen`. The listed
    `source_atom_delta` always describes the original equation, in atoms
    per extent. An empty mapping means it balances as listed. Null means
@@ -277,7 +278,9 @@ Read `particula.chemical-requirements/1` in three steps.
    photolysis frequency J in s⁻¹ and gains four oxygen atoms per listed
    event. Supplying J leaves that discrepancy. A raw rate tuple or a
    `family` label alone cannot establish a host law. Review
-   `rate_review` and `guidance` before using source units.
+   `rate_review` and `guidance` before using source units. If conversion
+   overflows, the channel retains its source evidence and a blocker.
+   Its `native_reaction` is null.
 3. Each `inputs` entry links its specification to affected channels.
    Check its role, provider, dimensions, range, time support and evidence.
    A required quantity may be derived or host-supplied. Conditional and
@@ -287,9 +290,35 @@ Read `particula.chemical-requirements/1` in three steps.
    time alignment, averaging, interpolation and gaps. Track signed
    exchanges when holding a reservoir fixed.
 
+Use the evidence for each channel to decide what to supply.
+
+- A standalone `J (1)` in an active rate or its definition needs a
+  photolysis frequency. NO₂ loss, a zero prefactor and names such as
+  `HVMK` or `NOTJ` alone cannot establish that need. New local CAMx and
+  PMCAMx gas-deck imports use importer version 6 to retain primary and
+  secondary photolysis designations even when the listing is missing.
+  Older snapshots and locks keep their IDs and contents. If
+  `dependencies.deck_photolysis` is unknown, check the original header
+  or reimport the local deck under a fresh ID.
+- In WRF-Chem T017, product M and the brace annotation leave identities
+  to check. T134 explicitly references `C_M` in its rate. For CAMx 10,
+  the M order uses the deck concentration basis in molecules/cm³.
+  Effective host rate units still require verification.
+- On the pinned E3SM mechanism, read `host_routine.condition` before
+  interpreting required inputs from the
+  [E3SM v3 adjustment routine](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L139-L200).
+  Active uci1–6 adjustments use temperature, uci6 also reads air number
+  density, and uci7–9 use corresponding forward rates. Check the quenching
+  coefficients, temperature sign and collider factor against the mechanism
+  comments. The report cannot establish which host branches ran.
+
 Inspect `conflicts` for overlapping or parallel channels, aliases,
 composition differences and competing inventory owners. Matching equations
 suggest possible double counting even before choosing oxygen closure.
+For example, the two PMCAMx-SR `aging-20-19` alternatives transfer CG20
+to CG19 with yields of 1.075 and 1.000. Check the bin yield basis before
+choosing a variant. Even the matching zero-yield SOAP13 and SOAP16 rows
+are flagged for review across variants.
 Resolve each case against the source. An empty `network_issue` means the
 native mechanism could be constructed. The report neither binds a box
 nor integrates or validates its chemistry. No inputs are filled in.
