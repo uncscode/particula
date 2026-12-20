@@ -703,8 +703,9 @@ the accumulated loss nearly equals the starting inventory.
 Check the numeric range when choosing the air volume. Nonzero starting
 inventories must be representable in both mol and kg per box before
 integration. After deep depletion, a positive molar concentration can be
-too small to represent in kg/m³ or mol per box. For subnormal or zero
-derived kg/m³, the runner uses box moles times molar mass to compute kg.
+too small to represent in kg/m³ or mol per box. When a derived density
+is subnormal or rounds to zero, the runner computes kg by multiplying
+mol/m³, molar mass and volume with a single rounding of the product.
 Initial kg come from the supplied mass density and air volume. Near the
 binary64 limit, a nonzero box exchange can round to zero per m³. These
 trace values have limited precision. A rounded zero alone cannot
