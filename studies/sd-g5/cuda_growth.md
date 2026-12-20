@@ -51,15 +51,30 @@ and detect stale vapor, swapped composition and net-only accounting.
 
 `grow` returns four films, both gases in input order and U, E as in
 `growth.py`. It also returns separate film and gas rounding allowances
-in kg and counts of accepted and attempted steps. Each call starts U and
-E at zero. For a restart, pass the endpoint films and gases with their
-original cores and add gross totals across completed calls.
+in kg and counts of accepted and attempted steps. Each call starts time,
+U and E at zero. For autonomous wet, zero and sink laws, restart with the
+endpoint films and gases and the original cores. Add gross totals across
+completed calls. The reversal fixture depends on elapsed time. Two 0.5 s
+calls repeat its first half and therefore differ from one 1 s call.
 
 On device, `_trial` returns the proposed increment, embedded error,
 start and end derivatives and validity flag. The device state omits
 inert gas. Use the derivatives for cubic Hermite interpolation of films
 and vapor only after acceptance. For a shorter interval solve again
 to its endpoint and discard the provisional tail, including its U and E.
+
+## Endpoint and failure checks
+
+If adding a proposed step rounds to the endpoint, integrate the full
+remaining duration before testing the error. A rejected step still halves.
+Refuse a step that cannot advance time or whose halved remainder still
+rounds to the endpoint. Fixtures cover 3 and 5.25 µs intervals, signed
+zero, exact powers of two and four accumulated rounding allowances.
+
+Compare every row of a 33-box batch with its own isolated solve. Both
+truncated and skipped launches must fail. The manufactured `lost_debit`
+sink omits vapor loss and must fail the device budget on its first trial.
+A separate tiny sink checks the full-interval direction test on the host.
 
 ## Reproduce
 
