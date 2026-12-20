@@ -17,21 +17,26 @@ RTOL = 2e-13
 NM = 1e-9
 
 
-def test_phase_basis_reconstructs_quadrupole():
-    """Recover 5 P2 of the scattering cosine from three azimuth harmonics.
+def test_phase_basis_reconstructs_first_three_degrees():
+    """Recover (2l+1) Pl of the scattering cosine for degrees 0 through 2.
 
     NIST (2026), DLMF 14.18.2, https://dlmf.nist.gov/14.18.E2
     For synthetic directions with cosines 4/5 and -3/5, the dot product
     is 12(cos(phi) - 1)/25. Pairing orders +/-m doubles nonzero modes.
     """
     phi = np.array([0.0, np.pi / 3, np.pi])
-    modes = []
+    phase = np.zeros((3, phi.size))
     for order in range(3):
-        left, right = rt._phase_basis(np.array([0.8, -0.6]), order, 3)[-1]
-        modes.append(left * right)
-    phase = modes[0] + 2 * (modes[1] * np.cos(phi) + modes[2] * np.cos(2 * phi))
+        basis = rt._phase_basis(np.array([0.8, -0.6]), order, 3)
+        assert basis.shape == (3 - order, 2)
+        modes = basis[:, 0] * basis[:, 1]
+        factor = 1 if order == 0 else 2 * np.cos(order * phi)
+        phase[order:] += modes[:, None] * factor
     cosine = np.array([0.0, -6 / 25, -24 / 25])
-    assert_allclose(phase, 2.5 * (3 * cosine**2 - 1), rtol=RTOL, atol=0)
+    assert_allclose(phase[0], 1, rtol=RTOL, atol=0)
+    # The perpendicular pair cancels to zero at degree one.
+    assert_allclose(phase[1], 3 * cosine, rtol=RTOL, atol=2e-15)
+    assert_allclose(phase[2], 2.5 * (3 * cosine**2 - 1), rtol=RTOL, atol=0)
 
 
 def test_thin_exponential_coupled_attenuation():
@@ -60,17 +65,24 @@ def test_slab_transports_linear_isotropic_source():
     With signed cosine u positive downward, synthetic radiance I=4-t+u
     has isotropic scattering source J=4-t. Thus u dI/dt=J-I at every
     depth t. The two-point hemisphere rule integrates this linear field
-    exactly. Both faces are illuminated, with no direct beam.
+    exactly. Both faces are illuminated for this diffuse check.
+
+    For a separate unit direct-normal beam, integrating the same equation
+    gives constant downward flux F. Multiplying by u before integration
+    gives dK/dt=-F for the second angular moment K (including the beam).
+    Thus K(top)-K(bottom)=2F, which also distinguishes the two faces.
     """
     mu = (1 + np.array([-1, 1]) / np.sqrt(3)) / 2
-    reflection, transmission, *_ = rt._slab(
+    weight = np.full(2, 0.5)
+    mu0 = 0.5
+    reflection, transmission, up, down, beam = rt._slab(
         np.array([2.0]),
         np.ones(1),
         np.ones((1, 1)),
         np.ones((1, 5)),
         mu,
-        np.full(2, 0.5),
-        1.0,
+        weight,
+        mu0,
     )
     top, bottom = 4 + mu, 2 - mu
     assert_allclose(
@@ -86,24 +98,36 @@ def test_slab_transports_linear_isotropic_source():
         atol=0,
     )
 
+    transmitted = np.exp(-2 / mu0)
+    assert_allclose(beam, transmitted, rtol=RTOL, atol=0)
+    upward, downward = up[0, :, 0], down[0, :, 0]
+    projected = 2 * np.pi * weight * mu
+    flux = mu0 * transmitted + projected @ downward
+    assert_allclose(mu0 - projected @ upward, flux, rtol=RTOL, atol=0)
+    moment_drop = mu0**2 * (1 - transmitted) + (projected * mu) @ (
+        upward - downward
+    )
+    assert_allclose(moment_drop, 2 * flux, rtol=RTOL, atol=0)
 
-def test_surface_modes_project_first_harmonic(monkeypatch):
+
+def test_surface_modes_project_mean_and_first_harmonic(monkeypatch):
     """Project a synthetic reciprocal BRDF onto the propagation azimuth.
 
     Stamnes et al. (1988), Sec. II, https://doi.org/10.1364/AO.27.002502
-    For f=(1+cos(a)/2)/(4 pi) sr^-1, the source direction is opposite
-    the incident propagation direction, so a=pi-phi. The mean of cos²
-    is 1/2, giving a first cosine moment of -1/(16 pi). Diffuse rays
-    carry solid angle 2 pi times their weight, the beam only its projection.
+    For f=uv(1+cos(a)/2)/(4 pi) sr^-1 at incident and outgoing cosines
+    u and v, the source direction opposes incident propagation, so
+    a=pi-phi. The mean is uv/(4 pi). Since the mean of cos² is 1/2,
+    the first cosine moment is -1/4 of that mean. Project by u and
+    include the solid angle pi per diffuse node, absent for the beam.
     """
 
     def harmonic(self, mu_in, mu_out, relative_azimuth_rad):
-        angles = np.broadcast_arrays(mu_in, mu_out, relative_azimuth_rad)[2]
-        return (1 + 0.5 * np.cos(angles[None])) / (4 * np.pi)
+        angular = 1 + 0.5 * np.cos(relative_azimuth_rad)
+        return (mu_in * mu_out * angular)[None] / (4 * np.pi)
 
     monkeypatch.setattr(Surface, "brdf", harmonic)
     surface = ross_li_surface([550 * NM], 0.25, 0, 0)
-    _, (diffuse, direct) = rt._surface_modes(
+    mean, first = rt._surface_modes(
         surface,
         np.array([0.25, 0.75]),
         np.array([0.5, 0.5]),
@@ -111,32 +135,58 @@ def test_surface_modes_project_first_harmonic(monkeypatch):
         1,
         slice(0, 1),
     )
-    assert_allclose(diffuse[0], [[-1 / 64, -3 / 64]] * 2, rtol=RTOL, atol=0)
-    assert_allclose(direct, -0.6 / (16 * np.pi), rtol=RTOL, atol=0)
+    diffuse = np.array([[[1, 9], [3, 27]]]) / 256
+    direct = np.array([[[1], [3]]]) * 0.6**2 / (16 * np.pi)
+    for (sky, sun), factor in ((mean, 1), (first, -0.25)):
+        assert_allclose(sky, factor * diffuse, rtol=RTOL, atol=0)
+        assert_allclose(sun, factor * direct, rtol=RTOL, atol=0)
 
 
 def test_mode_interfaces_sum_repeated_surface_reflections():
-    """Solve the two scalar boundary balances for synthetic radiances.
+    """Solve a synthetic two-layer column with directional ground reflection.
 
     Stamnes et al. (1988), Sec. II, https://doi.org/10.1364/AO.27.002502
-    Isotropic input 2 pi W m^-2 m^-1 gives radiance 2. A conservative
-    slab reflects 1/4. At its base D=3/2+U/4 and U=D/2+3 (reflectance
-    1/2 plus independent surface emission), hence D=18/7 and U=30/7.
-    The top returns 1/2+3U/4. No incident beam is present.
+    Use radiances in W m^-2 sr^-1 m^-1. With cosine 1/2 and normal
+    irradiance 8 pi the beam delivers horizontal fluxes 4 pi, 2 pi and
+    pi/2. The first slab scatters the lost 2 pi into isotropic radiances
+    1.25 up and 0.75 down. The second absorbs and transmits without
+    scattering. Ground reflects 1/4 of its beam diffusely and emits 1.
+
+    Diffuse radiance 2 enters at the top. Both slabs transmit half of
+    diffuse light. The first reflects half with projected weights 1:3.
+    Thus the shared downward radiance D is common to both streams.
+    Ground returns G=(1/4, 3/4) D/2 + 9/8. Half of G reaches the upper
+    slab, so D = 1 + 3/4 + (G[0]+3G[1])/16, giving D=130/59.
     """
-    unit = np.ones((1, 1, 1))
+    unit = np.ones((1, 2, 1))
     zero = np.zeros_like(unit)
-    slab = (unit / 4, 3 * unit / 4, zero, zero, zero)
-    down, up = rt._mode_interfaces(
-        [slab],
-        (unit / 2, zero),
-        np.array([2 * np.pi]),
-        np.zeros(1),
-        3 * unit,
-        1,
+    half = np.eye(2)[None] / 2
+    upper = (
+        np.array([[[1, 3], [1, 3]]]) / 8,
+        half,
+        1.25 * unit / (8 * np.pi),
+        0.75 * unit / (8 * np.pi),
+        0.5,
     )
-    assert_allclose(down[:, 0, 0], [2, 18 / 7], rtol=RTOL, atol=0)
-    assert_allclose(up[:, 0, 0], [26 / 7, 30 / 7], rtol=RTOL, atol=0)
+    lower = (np.zeros_like(half), half, zero, zero, 0.25)
+    ground = (np.diag([0.25, 0.75])[None], unit / (8 * np.pi))
+    down, up = rt._mode_interfaces(
+        [upper, lower],
+        ground,
+        np.array([2 * np.pi]),
+        np.array([8 * np.pi]),
+        unit,
+        2,
+    )
+    middle = np.full(2, 130 / 59)
+    outgoing = np.array([0.25, 0.75]) * middle / 2 + 9 / 8
+    assert_allclose(down[:, 0], [[2, 2], middle, middle / 2], rtol=RTOL, atol=0)
+    assert_allclose(
+        up[:, 0],
+        [2.25 + outgoing / 4, outgoing / 2, outgoing],
+        rtol=RTOL,
+        atol=0,
+    )
 
 
 def test_transport_optics_removes_only_forward_scattering():
