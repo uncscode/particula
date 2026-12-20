@@ -168,6 +168,23 @@ def load_catalog(root: Traversable | None = None) -> Catalog:
                 _claim(scopes, scope["id"], scope)
             rules.extend(data["rules"])
             aliases.extend(data.get("aliases", []))
+    return assemble(works, scopes, rules, aliases)
+
+
+def assemble(
+    works: dict[str, Record],
+    scopes: dict[str, Record],
+    rules: list[Record],
+    aliases: list[Record],
+) -> Catalog:
+    """Check catalog relationships, including embedded snapshot subsets."""
+    folded: set[str] = set()
+    for key in [*works, *(alias["id"] for alias in aliases if "id" in alias)]:
+        if key.lower() in folded:
+            raise ValueError(
+                f"Duplicate catalog identity or alias shadows a work: {key}"
+            )
+        folded.add(key.lower())
     _parents(scopes)
     keys, dois = _identities(works, aliases)
     rules.sort(

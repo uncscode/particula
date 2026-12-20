@@ -164,7 +164,11 @@ transition.
 
 The internal catalog separates bibliographic facts from the reasons to cite
 a work. The project software credit comes from the repository's `citation`
-file. The catalog does not yet track calculations or generate reports.
+file. Contributors are responsible for the bibliographic facts and applicability
+of each paper they enter. Internal run records freeze the observed scopes,
+ancestor rules, evidence and work metadata. An explicit refresh uses the new
+catalog and the original observations and software version. Unknown versions
+leave restricted rules unresolved. Execution tracking is a separate feature.
 
 1. Search all of `particula/citations/catalog/` for the work and its identifiers.
    Reuse its key across topics. For a new work, edit a topic's `*.csl.json`
@@ -206,7 +210,9 @@ and ISBN-13 forms. Different editions need distinct records and
 identifiers. For a verified alternate key or DOI, add an entry to the optional
 `aliases` array in `methods.json` with exactly one of `id` or `DOI`, the
 canonical `work` key and supporting `evidence`. Aliases point directly to the
-same work. Never infer equivalence from names and years.
+same work. Choose work keys and aliases that also remain unique when
+compared without letter case, so bibliography tools can distinguish them.
+Never infer equivalence from names and years.
 
 **Scopes and uses.** See `particula/citations/schemas/methods-v1.schema.json`.
 Each scope has an `id`, a `kind` and a `parents` array. The single `project`
