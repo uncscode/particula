@@ -189,6 +189,8 @@ class CPUSimulation:
             )
         else:
             owner = _gas_budget(processes, candidate, self.time)
+            if owner is not None:
+                duration = stop - self.time
             for process in processes:
                 result = process.execute(
                     candidate,
@@ -203,6 +205,8 @@ class CPUSimulation:
                         "CPU process replaced native state unexpectedly"
                     )
             _cpu_batch.validate(candidate)
+            if owner is not None:
+                owner._budget.validate_boundary(owner, candidate, stop)
         self._state, self._context, self._processes = (
             candidate,
             context,

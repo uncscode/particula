@@ -6,14 +6,16 @@ limit at the far end, including for the fourth (error-estimating) stage.
 """
 
 import json
-from bisect import bisect_right
-from dataclasses import dataclass
+from bisect import bisect_left, bisect_right
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 from fractions import Fraction
-from itertools import pairwise
-from math import fsum, isfinite
+from itertools import accumulate, pairwise
+from math import isfinite
 from pathlib import Path
 from sys import float_info
+from types import MappingProxyType
 
 import numpy as np
 
@@ -23,6 +25,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     _number,
     _parse_float,
 )
+from particula.dynamics.chemistry.catalog.store import _json
 from particula.dynamics.chemistry.mechanism import _unique
 from particula.util.constants import AVOGADRO_NUMBER
 
@@ -64,7 +67,7 @@ def _time_axis(data, duration):
     # binary floats or relaxing the limit by an absolute or relative epsilon.
     decimal_times = (Fraction(str(t)) for t in times)
     longest = max(b - a for a, b in pairwise(decimal_times))
-    return times, longest
+    return tuple(times), longest
 
 
 def _series(row, times, longest, name, column):
@@ -104,11 +107,23 @@ class _Target:
     """One series, indexed in bound gas order, in its original units."""
 
     index: int
-    times: list[float]
-    values: list[float]
+    times: tuple[float, ...]
+    values: tuple[float, ...]
     linear: bool
     mass: float
     scale: float | None
+
+    prefix: tuple[Fraction, ...] = field(init=False, repr=False)
+
+    def __post_init__(self):
+        # Sum the original interval areas exactly. Subtracting rounded
+        # prefixes would lose a trace history after a large earlier dose.
+        areas = (
+            self._area(i, start, end)
+            for i, (start, end) in enumerate(pairwise(self.times))
+        )
+        prefix = tuple(accumulate(areas, initial=Fraction()))
+        object.__setattr__(self, "prefix", prefix)
 
     def native(self, value):
         """Match the box conversion, retaining supplied kg/m³ exactly."""
@@ -132,6 +147,8 @@ class _Target:
     def sample(self, value):
         """Require a resolved conversion at knots and requested stops."""
         molar, density = self.native(value)
+        if not isfinite(molar) or not isfinite(density):
+            raise IncompatibleBoxInputError("target", "outside numeric range")
         if value and (molar < float_info.min or density < float_info.min):
             raise IncompatibleBoxInputError(
                 "target",
@@ -155,30 +172,31 @@ class _Target:
             )
         return value
 
+    def _area(self, i, start, end):
+        """Preserve the original trapezoid, including extreme partial areas."""
+        a = self.sample(self.value(i, start))[0]
+        b = self.sample(self.value(i, end))[0]
+        mean = min(a, b) + abs(b - a) / 2
+        area = mean * (end - start)
+        if mean and (area < float_info.min or not isfinite(area)):
+            width = Fraction(end) - Fraction(start)
+            return (Fraction(a) + Fraction(b)) * width / 2
+        return Fraction(area)
+
     def exposure(self, origin, stop):
-        """Integrate the target alone in mol s/m³ from initialization."""
-        areas = []
-        tiny = Fraction()
-        for i, left in enumerate(self.times[:-1]):
-            if left >= stop:
-                break
-            end = min(stop, self.times[i + 1])
-            start = max(left, origin)
-            if start >= end:
-                continue
-            a = self.sample(self.value(i, start))[0]
-            b = self.sample(self.value(i, end))[0]
-            mean = min(a, b) + abs(b - a) / 2
-            area = mean * (end - start)
-            if mean and area < float_info.min:
-                # Several individually unrepresentable areas can add up.
-                width = Fraction(end) - Fraction(start)
-                tiny += (Fraction(a) + Fraction(b)) * width / 2
-            else:
-                areas.append(area)
-        if tiny:
-            areas.append(float(tiny))
-        return fsum(areas)
+        """Sum full intervals and up to two partial intervals in mol s/m³."""
+        if stop == origin:
+            return 0.0
+        first = bisect_left(self.times, origin)
+        last = bisect_right(self.times, stop) - 1
+        if first > last:
+            return float(self._area(last, origin, stop))
+        total = self.prefix[last] - self.prefix[first]
+        if origin < self.times[first]:
+            total += self._area(first - 1, origin, self.times[first])
+        if stop > self.times[last]:
+            total += self._area(last, self.times[last], stop)
+        return float(total)
 
 
 def _interpolate(a, b, time, start, end):
@@ -211,12 +229,18 @@ def _interpolate(a, b, time, start, end):
 
 @dataclass(frozen=True)
 class _Forcing:
-    record: dict
-    targets: dict[str, _Target]
+    """Immutable input shared by staged CPU cycles and process copies."""
+
+    record: str
+    times: tuple[float, ...]
+    targets: Mapping[str, _Target]
+
+    def __deepcopy__(self, memo):
+        return self
 
     def at(self, time, origin):
         """Yield right-continuous amounts and signed baseline shifts."""
-        times = self.record["times_s"]
+        times = self.times
         index = bisect_right(times, time) - 1
         initial = bisect_right(times, origin) - 1
         for target in self.targets.values():
@@ -239,19 +263,20 @@ class _Forcing:
 
     def segments(self, start, stop):
         """Split at every knot and express stage offsets in local seconds."""
-        times = self.record["times_s"]
-        for i, (left, right) in enumerate(pairwise(times)):
-            begin, end = max(left, start), min(right, stop)
-            if begin < end:
-                endpoints = [
-                    (
-                        t.index,
-                        t.sample(t.value(i, begin))[0],
-                        t.sample(t.value(i, end))[0],
-                    )
-                    for t in self.targets.values()
-                ]
-                yield end - begin, _stage_targets(endpoints, end - begin)
+        times = self.times
+        first = bisect_right(times, start) - 1
+        last = bisect_left(times, stop)
+        for i in range(first, last):
+            begin, end = max(times[i], start), min(times[i + 1], stop)
+            endpoints = [
+                (
+                    t.index,
+                    t.sample(t.value(i, begin))[0],
+                    t.sample(t.value(i, end))[0],
+                )
+                for t in self.targets.values()
+            ]
+            yield end - begin, _stage_targets(endpoints, end - begin)
 
 
 def _stage_targets(endpoints, span):
@@ -314,9 +339,10 @@ def _read_forcing(data, bound, names):
         targets[name] = _Target(
             index,
             times,
-            row["values"],
+            tuple(row["values"]),
             row["interpolation"] == "linear",
             mass,
             scale,
         )
-    return _Forcing(dict(data, times_s=times, targets=rows), targets)
+    record = _json(dict(data, times_s=times, targets=rows))
+    return _Forcing(record, times, MappingProxyType(targets))

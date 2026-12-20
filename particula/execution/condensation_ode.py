@@ -117,6 +117,7 @@ class CondensationODE:
                 )
             )
         _cpu_batch.validate(aerosol)
+        _cpu_batch.require_no_gas_budget(aerosol)
         self._base = _cpu_batch.detached(aerosol)
         self._strategy = deepcopy(strategy)
 

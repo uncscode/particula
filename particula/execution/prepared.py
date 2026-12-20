@@ -1073,9 +1073,10 @@ def prepare_simulation(
     | PreparedStatisticalSourceLoss
 ):
     """Validate the ordered process plan before uploading native state."""
-    from particula._cpu_batch import duration
+    from particula._cpu_batch import duration, require_no_gas_budget
     from particula.execution._warp_runtime import require_warp
 
+    require_no_gas_budget(aerosol, prepared=True)
     if backend is not Backend.WARP:
         raise ValueError("prepared execution requires Backend.WARP")
     require_warp()

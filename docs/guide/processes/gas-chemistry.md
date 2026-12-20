@@ -735,10 +735,13 @@ represented air volume. Unbound gases stay outside the budget.
 Call `initialize_budget` once per fresh aerosol. It registers native
 `gas_chemistry.*` fields for a single budget. Build a sequence with
 `gas | next_process` and pass it to `CPUSimulation` when the processes
-act in order. A neighbor may change evolving gases. The next chemistry
-step uses the new densities and retains rounding corrections only for
-unchanged columns. Reserve prescribed columns exclusively for this gas
-process. Dilution writes all gases and conflicts with any such target.
+act in order. Every sequence or simulation that advances this state must
+include its budget owner. A standalone split or condensation solver cannot
+advance that clock. A direct call to a neighbor may change evolving gases.
+The next chemistry step uses the new densities and retains rounding
+corrections only for unchanged columns. Reserve prescribed columns
+exclusively for this gas process. Dilution writes all gases and conflicts
+with any such target.
 Changing a prescribed density or the volume invalidates continuation.
 For simultaneous gas reactions, particle bulk reactions and irreversible
 reactive uptake, use [ResolvedChemistry](resolved-chemistry.md).
@@ -752,7 +755,9 @@ A rejected trial discards its changes and rounding errors. Direct execution
 commits one successful substep across all boxes at a time. Earlier processes
 in a direct sequence can already have committed when a later process fails.
 `CPUSimulation.step` commits the entire cycle together, including the clock
-and budget. Use that owner when a failure must roll back the whole cycle.
+and budget. It checks that every box can still produce a report after
+the last writer. Use that owner when a failure must roll back the whole
+cycle.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
@@ -902,10 +907,15 @@ By 120 s the net target change is zero and replacement is about
 both contributions. The baseline is the signed difference from the original
 target. It does not measure the total material moved in both directions.
 
-The CPU owner advances by at most `time_step` seconds toward each absolute
+The CPU owner requests up to `time_step` seconds toward each absolute
 bound. Here every requested stop is within one step. For shorter cycles,
 repeat `step(t)` until the accepted time reaches `t`. Direct process and
 sequence calls instead take a duration and the current `time` in seconds.
+At large elapsed times, rounding can change the interval between two
+representable times. In a budgeted cycle every process advances by the
+difference between those endpoints. A positive substep that would leave
+the clock unchanged fails before any process runs.
+
 For a fresh start at a nonzero time, pass that time to both
 `initialize_budget` and the simulation. The supplied state must already
 match each target at that instant. Exposure and exchange begin there.

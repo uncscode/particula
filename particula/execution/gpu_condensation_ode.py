@@ -130,6 +130,7 @@ class GPUCondensationODE:
                 flank_intervals=statistical_flank_intervals,
             )
         _cpu_batch.validate(aerosol)
+        _cpu_batch.require_no_gas_budget(aerosol)
         if aerosol.particles.distribution_type not in (
             "discrete",
             "particle_resolved",

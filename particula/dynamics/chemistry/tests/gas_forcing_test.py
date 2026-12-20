@@ -594,3 +594,76 @@ def test_finite_upper_endpoint(case):
     assert result["exposure_mol_s_m3"]["NO"] == pytest.approx(
         float(area), rel=2e-15, abs=0
     )
+
+
+def test_short_cycles_only_visit_local_knots(case, monkeypatch):
+    """Count samples and traversed pairs across a dense native trajectory."""
+    from particula.dynamics.chemistry.catalog import gas_forcing
+
+    n = 64
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["inputs"]["duration_s"] = n
+    case["forcing"]["times_s"] = list(range(n + 1))
+    case["forcing"]["targets"]["NO"].update(
+        values=[1e-6] * (n + 1), qc=[0] * (n + 1)
+    )
+    owner, gas = simulation(**case)
+    samples = pairs = 0
+    sample = gas_forcing._Target.sample
+    pairwise = gas_forcing.pairwise
+
+    def counted_sample(target, value):
+        nonlocal samples
+        samples += 1
+        return sample(target, value)
+
+    def counted_pairs(times):
+        nonlocal pairs
+        for pair in pairwise(times):
+            pairs += 1
+            yield pair
+
+    monkeypatch.setattr(gas_forcing._Target, "sample", counted_sample)
+    monkeypatch.setattr(gas_forcing, "pairwise", counted_pairs)
+    for end in range(1, n + 1):
+        owner.step(end)
+    report = gas.report(owner.snapshot())
+    assert report["exposure_mol_s_m3"]["NO"] == pytest.approx(n * 1e-6)
+    assert samples <= 10 * n
+    assert pairs <= 2 * n
+    schedule = gas._budget.schedule
+    assert copy.deepcopy(schedule) is schedule
+
+
+@pytest.mark.parametrize("mode", ["linear", "previous"])
+def test_trace_exposure_after_large_prefix(case, mode):
+    """Start inside a small tail even when its preceding dose exceeds float."""
+    from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+
+    case["volume_m3"] = 0.25
+    case["inputs"]["columns"][1]["initial"] = 1e308
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["forcing"]["times_s"] = [0, 2, 3, 4, 6, 7, 10]
+    case["forcing"]["targets"]["NO"].update(
+        values=[1e308, 1e308, 1e-100, 1e-100, 3e-100, 1e-100, 1e-100],
+        qc=[0] * 7,
+        interpolation=mode,
+    )
+    box = bind_closed_box(lock_path=case["lock_path"], inputs=case["inputs"])
+    state = box.aerosol(case["volume_m3"])
+    state.gas.concentration[:, 1] = 1e-100 * state.gas.molar_mass[1]
+    gas = process.GasChemistry(box.bound, forcing=case["forcing"])
+    gas.initialize_budget(state, time=3.5)
+    owner = CPUSimulation(state, gas, time=3.5, time_step=10)
+    owner.step(3.75)
+    assert gas.report(owner.snapshot())["exposure_mol_s_m3"][
+        "NO"
+    ] == pytest.approx(0.25e-100, rel=2e-15, abs=0)
+    owner.step(5.25)
+    resumed = CPUSimulation.resume(owner.checkpoint(), gas)
+    resumed.step(8.25)
+    gas.execute(state, 4.75, time=3.5)
+    area = gas.report(resumed.snapshot())["exposure_mol_s_m3"]["NO"]
+    assert area == gas.report(state)["exposure_mol_s_m3"]["NO"]
+    expected = (7.75 if mode == "linear" else 6.75) * 1e-100
+    assert area == pytest.approx(expected, rel=2e-15, abs=0)
