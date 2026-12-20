@@ -67,3 +67,11 @@ Run from the repository root with Warp installed.
 G5_REQUIRE_CUDA=1 python -m pytest -q -s -Werror --no-cov \
     studies/sd-g5/cuda_clock_test.py
 ```
+
+On a GeForce RTX 5060 with Warp 1.11.1, the first two baseline stops
+were (0, 1) at 0.08606910 s and (0, 2) at 0.15563849 s. The third box
+retained (2.75382114, 0.5) at 0.24 s. The classifications held across
+the refinements above. The largest checked mass difference was below
+3.21e-9 of CPU gross exchange. Tightening only the clock reduced the
+exp(t) timing error from 2.77e-9 to 1.73e-10 s (rounded). These small
+fixtures do not establish accuracy near an unresolved physical tie.
