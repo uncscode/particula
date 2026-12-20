@@ -5,7 +5,9 @@
 [CUDA paths](cuda_path.md) continue through individual mergers and
 subsequent growth. The [CUDA precision study](precision_results.md) compares
 32 such paths with growth alone. The [CUDA scoring comparison](scoring_modes.md)
-covers synthetic resampling. The independent CPU references follow below.
+covers synthetic resampling. The [one-hour budget](timing_s2_results.md)
+combines measured wet work and optimized scoring estimates. The
+independent CPU references follow below.
 
 Run all fixtures from the repository root with the development
 dependencies. Default pytest and Ruff discovery omit this study.
