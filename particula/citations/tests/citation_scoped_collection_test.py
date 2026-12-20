@@ -525,3 +525,53 @@ def test_opening_owner_continues_after_foreign_exit(mode):
 
     expected = ["after", "before", "outer"] if mode == "accepted" else ["outer"]
     assert asyncio.run(scenario()) == expected
+
+
+@pytest.mark.skipif(
+    "fork" not in multiprocessing.get_all_start_methods(),
+    reason="requires fork",
+)
+def test_preconstructed_collector_entered_after_fork():
+    """Independent entries on either side of a fork identify distinct runs."""
+    ctx = multiprocessing.get_context("fork")
+    manager = citations.collect(label="worker")
+    reader, writer = ctx.Pipe(duplex=False)
+
+    def child():
+        with manager as run:
+            mark("child")
+        writer.send(run.cite())
+
+    process = ctx.Process(target=child)
+    with reader, writer:
+        process.start()
+        try:
+            with manager as parent:
+                mark("parent")
+            assert reader.poll(10)
+            combined = citations.combine(parent.cite(), reader.recv())
+            assert sorted(
+                s.data()["observed"] for s in combined.snapshots()
+            ) == [["child"], ["parent"]]
+        finally:
+            process.join(10)
+            if process.is_alive():
+                process.kill()
+                process.join()
+            process.close()
+
+
+@pytest.mark.parametrize("factory", [citations.collect, attempt, suppress])
+def test_discarded_boundary_preserves_body_exception(factory):
+    """Automatic unwinding after a discarded exit leaves the original error."""
+    error = LookupError("body failure")
+    with citations.collect() as owner:
+        boundary = factory()
+        with pytest.raises(LookupError) as caught, boundary:
+            with citations.collect():
+                with pytest.raises(RuntimeError, match="exit in order"):
+                    boundary.__exit__(None, None, None)
+                raise error
+        assert caught.value is error
+        mark("owner")
+    assert leaves(owner) == ["owner"]
