@@ -1,11 +1,15 @@
 """Exercise disposable docs checks in isolated Git checkouts."""
 
 import os
+import runpy
+import select
 import shutil
+import signal
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -201,3 +205,71 @@ def test_combined_failure(checkout):
     assert result.returncode == 42
     assert "unsafe directory" in result.stderr
     assert (checkout / "website/dist").is_symlink()
+
+
+def test_interrupt_waits_for_foreground_child(checkout):
+    """A shell's slow child must retain the site until it finishes exiting."""
+    worker = checkout / "inspect.py"
+    worker.write_text(
+        textwrap.dedent("""
+        import signal
+        import time
+        from pathlib import Path
+
+        site = Path("website/dist")
+        site.mkdir()
+
+        def stop(signum, frame):
+            time.sleep(0.75)
+            Path("inspection").write_text("present" if site.exists() else "gone")
+            site.mkdir(exist_ok=True)
+            raise SystemExit(130)
+
+        signal.signal(signal.SIGINT, stop)
+        print("ready", flush=True)
+        time.sleep(10)
+    """)
+    )
+    with subprocess.Popen(  # noqa: S603
+        [
+            sys.executable,
+            SCRIPT,
+            "--",
+            shutil.which("bash"),
+            "-c",
+            '"$@"\nexit $?',
+            "check",
+            sys.executable,
+            worker,
+        ],
+        cwd=checkout,
+        start_new_session=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as wrapper:
+        assert select.select([wrapper.stdout], [], [], 5)[0]
+        assert wrapper.stdout.readline().strip() == "ready"
+        os.killpg(wrapper.pid, signal.SIGINT)
+        _, errors = wrapper.communicate(timeout=15)
+    assert (checkout / "inspection").read_text() == "present"
+    assert wrapper.returncode == 130, errors
+    assert not (checkout / "website/dist").exists()
+
+
+def test_live_group_prevents_cleanup(checkout, monkeypatch, capsys):
+    """Simulate a worker outliving the shell without orphaning a process."""
+    monkeypatch.chdir(checkout)
+    main = runpy.run_path(str(SCRIPT))["main"]
+    command = "from pathlib import Path; Path('website/dist').mkdir()"
+    monkeypatch.setattr(
+        sys, "argv", [str(SCRIPT), "--", sys.executable, "-c", command]
+    )
+    with (
+        patch("os.killpg", return_value=None) as probe,
+        patch("time.monotonic", side_effect=[0, 6]),
+    ):
+        assert main() == 1
+    assert probe.call_args.args[1] == 0
+    assert "still active" in capsys.readouterr().err
+    assert (checkout / "website/dist").is_dir()
