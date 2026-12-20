@@ -36,6 +36,7 @@ _pending: ContextVar[_PendingRates | None] = ContextVar(
 _unqualified: ContextVar[bool] = ContextVar(
     "unqualified_composite_rates", default=False
 )
+_NATIVE_KERNEL = composite.CombineCoagulationStrategy.kernel
 _NATIVE_LOSS = rates.CoagulationStrategyABC.loss_rate
 _NATIVE_GAIN = rates.CoagulationStrategyABC.gain_rate
 
@@ -116,6 +117,11 @@ class KernelScope:
                     self.gaps.add(f"Unindexed child result: {name}")
                 else:
                     self.uses.add(key)
+
+    def check_kernel(self, strategy, method):
+        """Require the actual outer kernel callable to be native."""
+        if not _bound_to(method, strategy, _NATIVE_KERNEL):
+            _unqualified.set(True)
 
     def admits(self, children):
         return (

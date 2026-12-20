@@ -212,15 +212,20 @@ def _call_strategy_kernel(
     **options: Any,
 ) -> Any:
     """Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported."""
-    if _supports_algorithm_mode(strategy):
-        return strategy.kernel(
+    supports_mode = _supports_algorithm_mode(strategy)
+    kernel = strategy.kernel
+    observer = _sum_observer.get()
+    if observer is not None:
+        observer.check_kernel(strategy, kernel)
+    if supports_mode:
+        return kernel(
             particle=particle,
             temperature=temperature,
             pressure=pressure,
             algorithm_mode=algorithm_mode,
             **options,
         )
-    return strategy.kernel(
+    return kernel(
         particle=particle,
         temperature=temperature,
         pressure=pressure,
