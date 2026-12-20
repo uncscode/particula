@@ -84,8 +84,7 @@ class _DiscardedScopeError(RuntimeError):
     """The opening context consumed an out-of-order scope."""
 
 
-def _close(key: _Scope) -> _Frame:
-    frame = _top()
+def _check_exit_owner(key: _Scope) -> None:
     if key.owner != _owner():
         raise RuntimeError(
             "Citation scopes must exit in order on their opening owner"
@@ -96,8 +95,14 @@ def _close(key: _Scope) -> _Frame:
         raise RuntimeError(
             "Citation scopes must exit in their opening Context"
         ) from exc
+
+
+def _close(key: _Scope) -> _Frame:
+    _check_exit_owner(key)
+    frame = _top()
     key.closed = True
     if frame is None or frame.key is not key:
+        key.context_token = _context_check.set(None)
         raise _DiscardedScopeError(
             "Citation scopes must exit in order on their opening owner"
         )
@@ -141,14 +146,34 @@ class _Boundary:
             raise RuntimeError("Citation scope is not active")
         if self._key is None:
             return
-        try:
-            frame = _close(self._key)
-        except _DiscardedScopeError:
-            self._key = None
-            raise
+        if self._key.closed:
+            self._finish_discard(self._key, exc_type)
+            return
+        frame = _close(self._key)
         self._key = None
         if exc_type is None:
             self._commit(frame)
+
+    def _finish_discard(self, key: _Scope, exc_type) -> None:
+        # A caught manual exit can leave the lexical body running against
+        # its parent. Restore the immutable entry checkpoint on actual exit.
+        _check_exit_owner(key)
+        parent = key.parent
+        current = _top()
+        if current is not None and (
+            parent is None or current.key is not parent.key
+        ):
+            key.context_token = _context_check.set(None)
+            raise _DiscardedScopeError(
+                "Citation scopes must exit in order on their opening owner"
+            )
+        if current is not None:
+            _bind(parent)
+        self._key = None
+        if exc_type is None:
+            raise _DiscardedScopeError(
+                "Citation scope was discarded before its body finished"
+            )
 
     def _commit(self, frame: _Frame) -> None:
         pass
