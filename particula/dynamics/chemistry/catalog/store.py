@@ -26,7 +26,8 @@ from particula.dynamics.chemistry.mechanism import _unique
 IMPORT_VERSION = 5
 # Version 5 owns the released bytes. Custom gas decks can retain additional
 # header evidence under fresh IDs without reinterpreting cached selections.
-LOCAL_DECK_VERSION = 6
+# Reserve the previous local encoding (6) that omitted secondary links.
+LOCAL_DECK_VERSION = IMPORT_VERSION + 2
 LOCK_FORMAT = "particula.chemical-selection/1"
 NATIVE_LOCK_FORMAT = "particula.chemical-selection/2"
 
@@ -49,6 +50,11 @@ def _soap_source(source, text):
     return source == "pmcamx" and re.search(
         r"^\s*subroutine\s+soachem\(", text, re.I | re.M
     )
+
+
+def _recipe_files(source):
+    primary, *companions = recipes()[source]["files"]
+    return [primary, *sorted(companions, key=lambda f: f["name"])]
 
 
 def _read_entries(source, text, digest, companions, *, local_deck):
@@ -241,7 +247,7 @@ class ChemistryCatalog:
         local_deck = (
             source in camx.TITRATION_DECKS
             and not _soap_source(source, text)
-            and files != recipes()[source]["files"]
+            and files != _recipe_files(source)
         )
         manifest = dict(
             source=source,

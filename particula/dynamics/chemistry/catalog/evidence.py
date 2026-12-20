@@ -288,10 +288,13 @@ def _rate_review(record, text, digest=None):
     kinetics = record["kinetics"]
     if not kinetics:
         return {}
-    photo = (
-        record["native_issue"] == "requires a source photolysis frequency"
-        or "deck_photolysis" in record["metadata"]
-    )
+    designation = record["metadata"].get("deck_photolysis")
+    photo = record[
+        "native_issue"
+    ] == "requires a source photolysis frequency" or designation in {
+        "primary",
+        "secondary",
+    }
     if record["source"] in {"camx", "pmcamx"} and kinetics[0] == 0:
         return {
             "zero_deck_prefactor": (

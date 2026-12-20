@@ -279,6 +279,12 @@ def _temperature_evidence(row, tokens):
     """Identify a required temperature without treating a denial as a law."""
     if row["native_reaction"]:
         return NATIVE
+    operator = row["dependencies"].get("operator")
+    if operator:
+        return operator["temperature"]
+    if row["source"] == "cmaq" and "%" in row["equation"]:
+        # An unverified special operator can repurpose @, e.g. pressure.
+        return None
     routine = row["host_routine"]
     if routine and not routine["forward_rate"]:
         return "host_routine when active"
@@ -293,27 +299,77 @@ def _temperature_evidence(row, tokens):
 def _operator_temperature(row):
     """Recognize temperature terms in supported source dialects."""
     expr = row["raw_expression"]
-    if row["source"] == "cmaq" and any(
-        number(term) for term in re.findall(rf"[@^]\s*({NUMBER})", expr)
+    if (
+        row["source"] == "cmaq"
+        and re.fullmatch(rf"{NUMBER}\s*\^\s*{NUMBER}(?:\s*@\s*{NUMBER})?", expr)
+        and any(number(t) for t in re.findall(rf"[@^]\s*({NUMBER})", expr))
     ):
         return "CMAQ temperature operator"
     if row["family"] == "falloff" and "M" in row["reactants"]:
         parts = [p.strip() for p in expr.split(",")]
         if len(parts) == 5 and all(re.fullmatch(NUMBER, p) for p in parts):
             return "five-parameter falloff with reactant M"
-    meta = row["metadata"]
-    if (
-        meta.get("source_rate_units", {}).get("evidence")
-        == "verified source deck SHA-256"
-    ):
-        kind = meta["rate_type"]
-        if kind in {"4", "6"}:
-            return "pinned deck falloff law"
-        if kind == "7":
-            values = expr.split()[3:]
-            if any(number(values[i]) for i in (1, 2, 5, 6)):
-                return "pinned deck temperature parameters"
     return None
+
+
+def _operator_inputs(operator):
+    """Trace conditional conversions separately from intrinsic rate terms."""
+    direct = operator["direct_pressure"]
+    yield Input(
+        "pressure",
+        operator["pressure_unit"],
+        "active marine branch"
+        if "condition" in operator
+        else "additional ppmpres factor in PMCAMx type 6"
+        if direct
+        else "if deriving density or reproducing the host conversion",
+        "host",
+        "prescribed",
+        range=POSITIVE,
+        status="required" if direct else "conditional",
+        evidence="dependencies.operator",
+    )
+    if operator["density"]:
+        yield Input(
+            "collider concentration",
+            "molecule/cm^3",
+            operator["density"] + ", verify P and T when deriving",
+            "host",
+            "prescribed",
+            species="M",
+            range=POSITIVE,
+            evidence="dependencies.operator",
+        )
+    if operator["references"]:
+        yield Input(
+            "referenced rate",
+            operator["reference_unit"],
+            "host rate path " + " -> ".join(operator["references"]),
+            "host",
+            "external",
+            dimensions="box, channel",
+            range=None,
+            evidence="dependencies.operator",
+        )
+    if "condition" in operator:
+        yield Input(
+            "daylight",
+            "1",
+            "LSUNLIGHT",
+            "host",
+            "prescribed",
+            range="boolean",
+            evidence=operator["condition"],
+        )
+        yield Input(
+            "marine surface fraction",
+            "1",
+            "SEAWATER, open water plus surf",
+            "host",
+            "prescribed",
+            range="finite 0 to 1",
+            evidence=operator["condition"],
+        )
 
 
 def _environment(row, tokens):
@@ -323,6 +379,7 @@ def _environment(row, tokens):
     soap = "yield_basis" in meta
     verified = soap and bool(meta.get("unit_evidence"))
     temperature = _temperature_evidence(row, tokens)
+    operator = row["dependencies"].get("operator")
     yield Input(
         "temperature",
         "K",
@@ -333,7 +390,14 @@ def _environment(row, tokens):
         "prescribed",
         range=POSITIVE,
         status="required" if temperature else "conditional",
-        evidence=temperature or "verify temperature dependence with host",
+        evidence=temperature
+        or (
+            "if deriving density or reproducing the host table"
+            if operator and operator["density"]
+            else "verify surrounding box needs"
+            if operator
+            else "verify temperature dependence with host"
+        ),
     )
     yield Input(
         "elapsed time",
@@ -345,20 +409,23 @@ def _environment(row, tokens):
         time_support="interval",
         evidence=SOURCE if soap else "box scenario",
     )
-    yield Input(
-        "pressure",
-        "mb" if verified else "Pa",
-        "SOAP conversion" if verified else "box or air density conversion",
-        "measurement",
-        "prescribed",
-        range=POSITIVE,
-        status="required"
-        if verified and "yield_bins" in meta
-        else "conditional",
-        evidence=SOURCE
-        if verified
-        else "if required by container, conversion or host law",
-    )
+    if operator:
+        yield from _operator_inputs(operator)
+    else:
+        yield Input(
+            "pressure",
+            "mb" if verified else "Pa",
+            "SOAP conversion" if verified else "box or air density conversion",
+            "measurement",
+            "prescribed",
+            range=POSITIVE,
+            status="required"
+            if verified and "yield_bins" in meta
+            else "conditional",
+            evidence=SOURCE
+            if verified
+            else "if required by container, conversion or host law",
+        )
     if not native:
         yield Input(
             "humidity",
@@ -404,7 +471,28 @@ def _environment(row, tokens):
 def _forcing(row, tokens):
     routine = row["host_routine"]
     adjustment = row["label"] if routine else None
-    if row["dependencies"]["photolysis"] in {
+    link = row["dependencies"].get("primary_photolysis")
+    if link:
+        parent = link["primary"]
+        yield Input(
+            "primary photolysis frequency",
+            "1/s",
+            f"measured or modeled J for primary deck row {parent}",
+            "measurement",
+            "prescribed",
+            dimensions="box, channel, branch",
+            evidence="metadata.photolysis_link",
+        )
+        yield Input(
+            "photolysis frequency",
+            "1/s",
+            f"primary J({parent}) times header scale {link['scale']!r}",
+            "derivation",
+            "diagnostic",
+            dimensions="box, channel, branch",
+            evidence="metadata.photolysis_link, verify scale and branch",
+        )
+    elif row["dependencies"]["photolysis"] in {
         "source diagnostic",
         "host adjustment",
     }:

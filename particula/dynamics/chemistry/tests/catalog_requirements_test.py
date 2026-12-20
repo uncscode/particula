@@ -238,13 +238,44 @@ def test_deck_header_survives_missing_listing(tmp_path):
             assert ("missing_side" in row["blockers"]) == (not companions)
             assert row["export_issue"] == catalog.show(rid)["export_issue"]
             assert ("listing" in row["export_issue"]) == (not companions)
-        (photo,) = [
-            i
+        photo = {
+            i["provider"]: i["channels"]
             for i in report["inputs"]
             if i["quantity"] == "photolysis frequency"
-        ]
-        assert photo["channels"] == [sid + "/1", sid + "/2"]
+        }
+        assert photo == {
+            "measurement": [sid + "/1"],
+            "derivation": [sid + "/2"],
+        }
+        assert (
+            report["channels"][sid + "/3"]["dependencies"]["deck_photolysis"]
+            == "not designated"
+        )
         assert "photolysis" not in report["channels"][sid + "/3"]["blockers"]
+        assert report["channels"][sid + "/3"]["rate_review"] == {
+            "zero_deck_prefactor": "unresolved host meaning"
+        }
+        rid = sid + "/2"
+        secondary = catalog.requirements(rid)
+        catalog.export([rid], lock, target="lock")
+        assert secondary == ChemistryCatalog(read_only=True).requirements(
+            lock_path=lock
+        )
+        assert secondary["channels"] == {rid: report["channels"][rid]}
+        assert secondary["channels"][rid]["dependencies"][
+            "primary_photolysis"
+        ] == {
+            "primary": "1",
+            "scale": 0.1,
+            "snapshot": sid,
+        }
+        specs = {i["quantity"]: i for i in secondary["inputs"]}
+        assert (
+            specs["primary photolysis frequency"]["provider"] == "measurement"
+        )
+        derived = specs["photolysis frequency"]
+        assert derived["provider"] == "derivation" and "0.1" in derived["basis"]
+        assert derived["units"] == "1/s" and "value" not in derived
 
 
 def test_old_deck_lock_has_no_header_evidence(tmp_path, monkeypatch):
@@ -348,6 +379,12 @@ def test_finite_raw_overflow_and_canonical_replay(
     rows = report["channels"]
     assert rows[sid + "/big"]["native_reaction"] is None
     assert "finite" in rows[sid + "/big"]["blockers"]["native_conversion"]
+    assert catalog.show(sid + "/big")["native_reaction"] is None
+    main(["chem", "show", sid + "/big", "--json"])
+    assert (
+        json.loads(capsys.readouterr().out)["export_issue"]
+        == rows[sid + "/big"]["export_issue"]
+    )
     assert rows[sid + "/ok"]["native_reaction"]
     assert "atom_residual" in rows[sid + "/bad"]["blockers"]
     assert rows[sid + "/huge"]["source_atom_delta"] is None
@@ -493,3 +530,119 @@ def test_internal_errors_are_not_selection_errors(local, monkeypatch):
     monkeypatch.setattr(requirements, "report", broken)
     with pytest.raises(KeyError, match="internal field"):
         catalog.requirements(first)
+
+
+def _import_deck(catalog, source, header):
+    source.write_text(
+        "Description | molecular units\nNum Reactions | 3\n"
+        + header
+        + "Reaction Records\nRxn Typ Order\n"
+        "1 1 1 0.0\n2 1 1 0.25\n3 1 1 0.0\n"
+    )
+    return catalog.import_file("camx", source, release="1", mechanism="case")
+
+
+def test_header_evidence_and_reader_versions(tmp_path, monkeypatch):
+    """Complete lists establish non-designation. Older locks stay incomplete."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "deck"
+    primary = "Number of Prim Photo Reactions | 0\n"
+    secondary = "Number of Sec Photo Reactions | 0\n"
+    for header in ("", primary, secondary, primary + secondary):
+        sid = _import_deck(catalog, source, header)
+        row = catalog.requirements(sid + "/3")["channels"][sid + "/3"]
+        state = row["dependencies"]["deck_photolysis"]
+        assert (state == "not designated") == (header == primary + secondary)
+        assert state.startswith("unknown") == (header != primary + secondary)
+        assert "photolysis" not in row["blockers"]
+    header = (
+        "Number of Prim Photo Reactions | 1 1\n"
+        "Number of Sec Photo Reactions | 1\n"
+        "ID, Prim ID, Scale | 2 1 -1.2D-1\n"
+    )
+    with monkeypatch.context() as patch:
+
+        def version_six(label, primary, links, complete):
+            if label in links:
+                return {"deck_photolysis": "secondary"}
+            if label in primary:
+                return {"deck_photolysis": "primary"}
+            return {}
+
+        patch.setattr(store.camx, "_photo_metadata", version_six)
+        patch.setattr(store, "LOCAL_DECK_VERSION", 6)
+        old = _import_deck(catalog, source, header)
+    lock = tmp_path / "old.lock"
+    catalog.export([old], lock, target="lock")
+    before = lock.read_bytes()
+    fresh = _import_deck(catalog, source, header)
+    assert store.LOCAL_DECK_VERSION > max(6, store.IMPORT_VERSION)
+    assert old != fresh
+    rows = catalog.requirements(lock_path=lock)["channels"]
+    assert rows[old + "/3"]["dependencies"]["deck_photolysis"].startswith(
+        "unknown"
+    )
+    assert "photolysis_link" in rows[old + "/2"]["blockers"]
+    assert lock.read_bytes() == before
+    assert catalog.show(fresh + "/2")["metadata"]["photolysis_link"] == {
+        "primary": "1",
+        "scale": -0.12,
+    }
+
+
+@pytest.mark.parametrize(
+    "primary,secondary,link",
+    [
+        ("1 1", "1", "2 1"),
+        ("1 1", "1", "2 3 0.1"),
+        ("1 1", "1", "2 2 0.1"),
+        ("1 1", "1", "1 1 0.1"),
+        ("1 1", "1", "4 1 0.1"),
+        ("1 4", "1", "2 4 0.1"),
+        ("2 1 1", "1", "2 1 0.1"),
+        ("1 1", "1", "2 1 nan"),
+        ("1 1", "1", "2 1 1e999"),
+        ("1 1", "0", "2 1 0.1"),
+        ("1 1", "2", "2 1 0.1"),
+        ("1 1", "2", "2 1 0.1\n | 2 1 0.2"),
+        ("1 1", "1", "2 1 0.1\n | 3 1 0.2"),
+    ],
+)
+def test_invalid_photolysis_link(tmp_path, primary, secondary, link):
+    """Invalid IDs, counts and scales cannot create a partial snapshot."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    header = (
+        f"Number of Prim Photo Reactions | {primary}\n"
+        f"Number of Sec Photo Reactions | {secondary}\n"
+        f"ID, Prim ID, Scale | {link}\n"
+    )
+    with pytest.raises(ValueError):
+        _import_deck(catalog, tmp_path / "deck", header)
+    assert not catalog.search()
+
+
+def test_unknown_local_operators(tmp_path):
+    """Names and numbers cannot establish a pinned host operator."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "source"
+    source.write_text(
+        "REACTIONS[CM] =\n<HAL_Ozone> O3 = %H # 1@-4 & 2@3 & 4;\n"
+        "<R045> X = Y %9 # 1@-4 & 2@3;\nEND MECH\n"
+    )
+    a = catalog.import_file("cmaq", source, release="test", mechanism="case")
+    source.write_text(
+        "Description | molecular units\nNum Reactions | 2\nReaction Records\n"
+        "Rxn Typ Order\n1 5 2 1 2 3 4 5\n2 7 2 1 2 3 4 5 6 7 8\n"
+    )
+    b = catalog.import_file("camx", source, release="test", mechanism="case")
+    report = catalog.requirements([a, b])
+    for row in report["channels"].values():
+        assert "operator" not in row["dependencies"]
+    for i in report["inputs"]:
+        assert i["quantity"] not in {
+            "daylight",
+            "referenced rate",
+            "collider concentration",
+        }
+        if i["quantity"] in {"temperature", "pressure"}:
+            assert i["status"] == "conditional"

@@ -546,3 +546,167 @@ c-----Calculate and Apply Gain and Loss
                 "aging coefficient",
             }:
                 assert item["units"] is None
+
+
+def test_pinned_operators(release, tmp_path):
+    """Check host reads separately from raw powers and activation terms."""
+    catalog, ids = release
+    report = catalog.requirements(
+        [ids[k][:-1] for k in ("camx", "pmcamx", "cmaq")]
+    )
+    rows = report["channels"]
+    hal = ids["cmaq"] + "HAL_Ozone"
+    marine = _inputs(report, hal)
+    operator = rows[hal]["dependencies"]["operator"]
+    assert operator["condition"] == "LSUNLIGHT and SEAWATER > 0.001"
+    assert marine["pressure", None]["units"] == "atm"
+    for quantity in ("pressure", "daylight", "marine surface fraction"):
+        assert marine[quantity, None]["status"] == "required"
+    assert marine["temperature", None]["status"] == "conditional"
+    assert ("photolysis frequency", None) not in marine
+    assert ("collider concentration", "M") not in marine
+    assert {"host_condition", "missing_side"} <= rows[hal]["blockers"].keys()
+    air = [
+        rid
+        for rid, r in rows.items()
+        if r["source"] == "cmaq" and "&" in r["raw_expression"] and rid != hal
+    ]
+    assert len(air) == 17
+    for rid in air:
+        inputs = _inputs(report, rid)
+        density = inputs["collider concentration", "M"]
+        assert (
+            density["units"] == "molecule/cm^3" and "CAIR" in density["basis"]
+        )
+        assert (
+            density["status"] == "required"
+            and inputs["pressure", None]["status"] == "conditional"
+        )
+        assert (inputs["temperature", None]["status"] == "conditional") == (
+            rid == ids["cmaq"] + "R070"
+        )
+    for rev, fwd in [
+        ("R064", "R063"),
+        ("R067", "R066"),
+        ("R167", "R166"),
+        ("R169", "R168"),
+    ]:
+        rid = ids["cmaq"] + rev
+        assert rows[rid]["dependencies"]["operator"]["references"] == [fwd]
+        assert "air_density" in rows[rid]["blockers"]
+    for key, count in (("camx", 23), ("pmcamx", 17)):
+        compound = [
+            rid
+            for rid, row in rows.items()
+            if row["source"] == key
+            and row["metadata"].get("rate_type") in {"4", "6", "7"}
+        ]
+        assert len(compound) == count
+        for rid in compound:
+            operator = rows[rid]["dependencies"]["operator"]
+            assert ("member" in operator) == (key == "pmcamx")
+            inputs = _inputs(report, rid)
+            assert inputs["collider concentration", "M"]["status"] == "required"
+            assert (inputs["temperature", None]["status"] == "conditional") == (
+                rid in {ids["camx"] + "120", ids["pmcamx"] + "66"}
+            )
+            assert (inputs["pressure", None]["status"] == "required") == (
+                rid == ids["pmcamx"] + "29"
+            )
+    references = [
+        rid for rid, r in rows.items() if r["metadata"].get("rate_type") == "5"
+    ]
+    assert len(references) == 34
+    for rid in references:
+        row = rows[rid]
+        path = row["dependencies"]["operator"]["references"]
+        inputs = _inputs(report, rid)
+        assert inputs["temperature", None]["status"] == "required"
+        assert inputs["referenced rate", None]["status"] == "required"
+        # Independently follow the actual selected source rows.
+        for label in path:
+            assert row["metadata"]["rate_type"] == "5"
+            assert float(row["raw_expression"].split()[3]) == int(label)
+            row = rows[ids["camx"] + label]
+        assert row["metadata"]["rate_type"] in {"3", "4"}
+        assert (("collider concentration", "M") in inputs) == (
+            row["metadata"]["rate_type"] == "4"
+        )
+    for rid in (
+        hal,
+        ids["camx"] + "200",
+        ids["camx"] + "112",
+        ids["pmcamx"] + "66",
+    ):
+        only = catalog.requirements(rid)
+        assert only["channels"] == {rid: rows[rid]}
+        assert (
+            only["channels"][rid]["export_issue"]
+            == catalog.show(rid)["export_issue"]
+        )
+        lock = tmp_path / "one.lock"
+        catalog.export([rid], lock, target="lock")
+        assert only == catalog.requirements(lock_path=lock)
+
+
+def test_soap_table_and_active_support(tmp_path):
+    """Use both bin screens, keeping roles and ignoring row positions."""
+    from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "soachem.f"
+
+    def alternative(roles="PAR + OH", bins="2,3,4,5", value="0.", second=False):
+        rows = [
+            (
+                roles,
+                "8.1d-13,0.0",
+                f"0.,0.0046,{value},0.",
+                "0.,0.0023,0.,0.",
+                bins,
+            )
+        ]
+        if second:
+            rows.insert(
+                0,
+                (
+                    "ISOP + NO3",
+                    "7.1d-13,0.",
+                    "0.,0.,0.1,0.",
+                    "0.,0.,0.1,0.",
+                    "2,3,4,5",
+                ),
+            )
+        data = "      subroutine soachem()\n"
+        for i, key in enumerate(("rkpar", "lnoxval", "hnoxval", "idCG"), 1):
+            data += f"      data {key} / "
+            for j, row in enumerate(rows, 1):
+                end = "/" if j == len(rows) else ","
+                data += f"{row[i]} {end} ! rxn {j}: {row[0]}\n"
+                if j < len(rows):
+                    data += "     & "
+        source.write_text(data)
+        sid = catalog.import_file(
+            "pmcamx", source, release="local", mechanism="case"
+        )
+        return f"{sid}/SOAP{len(rows)}"
+
+    first = alternative()
+    for other in (
+        alternative(second=True),
+        alternative(bins="1,3,4,5"),
+        alternative(bins="2,3,4,6"),
+        alternative(value="0.1", second=True),
+    ):
+        assert catalog.requirements([first, other])["conflicts"] == [
+            {"kind": "overlap", "channels": sorted([first, other])}
+        ]
+    for other in (
+        alternative(roles="OH + PAR"),
+        alternative(roles="PAR + NO3"),
+        alternative(bins="2,1,4,5"),
+    ):
+        assert not any(
+            c["kind"] == "overlap"
+            for c in catalog.requirements([first, other])["conflicts"]
+        )
