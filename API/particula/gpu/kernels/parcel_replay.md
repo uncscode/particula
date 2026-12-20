@@ -70,7 +70,7 @@ def local(previous: Matrix, forcing: Matrix, dry: Matrix, kappa: Vector, uptake:
 
 Advance water growth, organic uptake and source ledgers in each cell.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_replay.py#L77-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_replay.py#L77-L151)
 
 ## particula.gpu.kernels.parcel_replay.observe
 
@@ -82,7 +82,7 @@ def observe(state: Matrix, cell: int, lane: int, result: Vector)
 
 Reduce the selected terminal inventory to a scalar Warp loss.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_replay.py#L136-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_replay.py#L154-L163)
 
 ## particula.gpu.kernels.parcel_replay.population_count
 
