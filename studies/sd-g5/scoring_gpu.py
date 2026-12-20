@@ -5,7 +5,7 @@ from math import ceil
 
 import numpy as np
 import warp as wp
-from metrics_gpu import DEVICE, METRICS
+from metrics_gpu import DEVICE, METRICS, valid_fractions
 from scipy.stats import binom
 
 GROUPS = (
@@ -58,6 +58,8 @@ def _index(
 
 @wp.kernel(enable_backward=False)
 def _indices(
+    rows: int,
+    size: int,
     prefix: wp.uint32,
     group: int,
     first: int,
@@ -72,12 +74,15 @@ def _indices(
         index[r, i] = fixed[first + r, start + i]
     else:
         index[r, i] = _index(prefix, group, first + r, start + i, n)
-    if r == 0 and i == 0:
+    # Only the expected far corner credits a launch. Dimensions come
+    # from the intended active tile, independent of the submitted grid.
+    if r == rows - 1 and i == size - 1:
         wp.atomic_add(stages, 0, 1)
 
 
 @wp.kernel(enable_backward=False)
 def _partials(
+    rows: int,
     data: wp.array3d(dtype=_D),
     index: wp.array2d(dtype=int),
     size: int,
@@ -98,12 +103,17 @@ def _partials(
             x -= data[p, 0, metric]
         total += x
     work[r, block, col] = total
-    if r == 0 and block == 0 and col == 0:
+    if (
+        r == rows - 1
+        and block == (size - 1) // 128
+        and col == work.shape[2] - 1
+    ):
         wp.atomic_add(stages, 1, 1)
 
 
 @wp.kernel(enable_backward=False)
 def _accumulate(
+    rows: int,
     work: wp.array3d(dtype=_D),
     blocks: int,
     start: int,
@@ -118,7 +128,7 @@ def _accumulate(
     for i in range(blocks):
         total += work[r, i, col]
     means[r, group, col] = total
-    if r == 0 and col == 0:
+    if r == rows - 1 and col == means.shape[2] - 1:
         wp.atomic_add(stages, 2, 1)
 
 
@@ -155,7 +165,7 @@ def _summaries(
     work[block, col, 2] = hi
     work[block, col, 3] = _D(nonzero)
     work[block, col, 4] = _D(nonunit)
-    if block == 0 and col == 0:
+    if block == work.shape[0] - 1 and col == work.shape[1] - 1:
         wp.atomic_add(stages, 3, 1)
 
 
@@ -189,12 +199,13 @@ def _point(
         means[0, group, col] = total
     elif col >= 128:
         means[0, group, col - 96] = total
-    if col == 0:
+    if col == work.shape[1] - 1:
         wp.atomic_add(stages, 4, 1)
 
 
 @wp.kernel(enable_backward=False)
 def _contrasts(
+    rows: int,
     sums: wp.array3d(dtype=_D),
     sizes: wp.array(dtype=int),
     stats: wp.array3d(dtype=_D),
@@ -225,7 +236,7 @@ def _contrasts(
     else:
         wp.atomic_max(stages, 8, 1)
     out[r, entry] = value
-    if r == 0 and entry == 0:
+    if r == rows - 1 and entry == out.shape[1] - 1:
         wp.atomic_add(stages, 5, 1)
 
 
@@ -261,7 +272,7 @@ def _retain(
             x = -x
         if x < heap[j, 0]:
             _sift(heap, j, heap.shape[1], x)
-    if j == 0:
+    if j == heap.shape[0] - 1:
         wp.atomic_add(stages, 6, 1)
 
 
@@ -288,7 +299,7 @@ def _select(
     result[j, 0] = sign * (a + fraction * (b - a))
     result[j, 1] = sign * heap[j, outer]
     result[j, 2] = sign * heap[j, inner]
-    if j == 0:
+    if j == heap.shape[0] - 1:
         wp.atomic_add(stages, 7, 1)
 
 
@@ -309,9 +320,15 @@ class Sample:
 
     def validate(self, g):
         """Bind every row to a complete, strictly ordered ledger."""
+        arrays = self.manifest, self.ids, self.success, self.values
+        if any(type(a) is not np.ndarray for a in arrays):
+            raise ValueError("Expected plain arrays for every path field")
         n = len(self.manifest)
         if (
-            self.group != GROUPS[g]
+            not isinstance(self.group, str)
+            or not isinstance(self.variants, tuple)
+            or not all(isinstance(v, str) for v in self.variants)
+            or self.group != GROUPS[g]
             or self.variants != (CELL if g else REFERENCE)
             or not 2 <= n <= 350_000
             or self.manifest.shape != (n,)
@@ -334,6 +351,7 @@ class Sample:
             or not np.isfinite(x).all()
             or (x[:, :, :3] <= 0).any()
             or (x[:, :, 6:8] < 0).any()
+            or not valid_fractions(x)
         ):
             raise ValueError("Invalid path metrics")
         return n
@@ -356,7 +374,8 @@ def workspace_bytes(sizes, rows, paths, capacity):
 
 def _validate(samples, fixed, first, draws, prefix, rows, paths):
     if (
-        len(samples) != 7
+        not isinstance(samples, (list, tuple))
+        or len(samples) != 7
         or any(type(v) is not int for v in (first, draws, prefix, rows, paths))
         or not 0 <= first
         or not 2 <= draws <= DRAWS - first
@@ -371,11 +390,18 @@ def _validate(samples, fixed, first, draws, prefix, rows, paths):
     ):
         raise ValueError("Independent groups reuse IDs")
     if fixed is not None:
-        if first or draws > 256 or len(fixed) != 7 or max(sizes) > 512:
+        if (
+            not isinstance(fixed, (list, tuple))
+            or first
+            or draws > 256
+            or len(fixed) != 7
+            or max(sizes) > 512
+        ):
             raise ValueError("Fixed indices are tiny fixtures only")
         for x, n in zip(fixed, sizes, strict=True):
             if (
-                x.shape != (draws, n)
+                type(x) is not np.ndarray
+                or x.shape != (draws, n)
                 or x.dtype != np.int32
                 or (x < 0).any()
                 or (x >= n).any()
@@ -406,7 +432,7 @@ def _points(data, sizes, stats, sums, values, stages):
         _launch(_summaries, (blocks, 224), x, work, stages)
         _launch(_point, 224, work, n, g, stats, sums, stages)
         del work
-    _launch(_contrasts, (1, FAMILY), sums, sizes, stats, values, stages)
+    _launch(_contrasts, (1, FAMILY), 1, sums, sizes, stats, values, stages)
     _check(stages, [0, 0, 0, 7, 7, 1, 0, 0, 0])
     point = values[0].numpy().reshape(7, 4, 32)
     summary = stats.numpy().reshape(7, 7, 32, 5)
@@ -447,6 +473,8 @@ def _tiles(
                 _launch(
                     _indices,
                     (batch, size),
+                    batch,
+                    size,
                     prefix,
                     g,
                     begin,
@@ -459,6 +487,7 @@ def _tiles(
                 _launch(
                     _partials,
                     (batch, blocks, 128),
+                    batch,
                     x,
                     index,
                     size,
@@ -468,6 +497,7 @@ def _tiles(
                 _launch(
                     _accumulate,
                     (batch, 128),
+                    batch,
                     work,
                     blocks,
                     start,
@@ -476,7 +506,16 @@ def _tiles(
                     stages,
                 )
                 chunks += 1
-        _launch(_contrasts, (batch, FAMILY), sums, sizes, stats, values, stages)
+        _launch(
+            _contrasts,
+            (batch, FAMILY),
+            batch,
+            sums,
+            sizes,
+            stats,
+            values,
+            stages,
+        )
         _launch(_retain, 2 * FAMILY, values, batch, heap, stages)
         _check(stages, [chunks, chunks, chunks, 0, 0, 1, 1, 0, 0])
         count += chunks
@@ -490,6 +529,17 @@ def _diagnostics(point, summary, tails, sizes, resolved):
     low, high = tails[..., 0, 0], tails[..., 1, 0]
     if not np.isfinite(tails).all() or (low > high).any():
         raise ArithmeticError("Incomplete quantiles")
+    if resolved:
+        low_outer, high_outer = tails[..., 0, 1], tails[..., 1, 1]
+        low_inner, high_inner = tails[..., 0, 2], tails[..., 1, 2]
+        if not (
+            (low_outer <= low).all()
+            and (low <= low_inner).all()
+            and (low_inner <= high_inner).all()
+            and (high_inner <= high).all()
+            and (high <= high_outer).all()
+        ):
+            raise ArithmeticError("Inconsistent tail rank ordering")
     outer = np.max(abs(tails[..., 1 if resolved else 0]), axis=-1)
     inner = np.max(abs(tails[..., 2]), axis=-1)
     with np.errstate(over="raise", invalid="raise"):

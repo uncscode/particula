@@ -110,7 +110,10 @@ to zero and one, for four raw columns and then three paired differences.
 point minus lower and upper minus point. Compare the whole interval and
 point with ±1 for the six baseline discrepancies and ±¼ for every other
 term. `outside` uses the outer rank limits at B. Short runs have no rank
-bracket or Monte Carlo bound. At B, hold on any rank sensitivity. Also
+bracket or Monte Carlo bound. At B, require ordered brackets.
+`rank_sensitive` indicates whether the interval check alone changes between
+the inner and outer ranks. A point outside its limit remains outside
+regardless of this flag. Hold on any rank sensitivity. Also
 hold on fewer than 128 paths, collapsed intervals, unexplained constant
 columns, absent or sparse support or any other unresolved uncertainty.
 The sparse flag screens for fewer than ten values different from zero
@@ -126,12 +129,64 @@ paths per group). A 17-draw counter check agreed with the direct oracle
 at two tile shapes. A separate counter exercised rejection. Both heap
 tails matched sorted ranks on 3,203 synthetic values per column with ties.
 The analytical binomial bound was 7.42e-7 and a looser Chernoff check
-gave 1.11e-5. Reproduce from the repository root on the designated GPU
-with `G5_REQUIRE_CUDA=1 python -m pytest -q -s -x -Werror --no-cov
-studies/sd-g5/scoring_gpu_test.py` under the resource limits above.
+gave a bound of less than 1.11e-5.
 
-The edge test uses binary64 radii immediately below, at and above each
-cut. If volume arithmetic or cube root rounding changes a bin assignment
-between implementations, retain the mismatch and stop for investigation.
+### Additional guard checks
+
+Review found that lane zero could credit a shortened launch. In a Warp
+CPU probe, reducing the first index grid from (2, 3) to (2, 2) changed
+350 of 896 percentile pairs. Each scoring stage now credits the last
+expected coordinate in every dimension, using the intended active
+tile sizes and buffer shapes independently of the submitted launch.
+Check totals after synchronization per replicate tile. Observation
+status remains per path. On the RTX 5060, all 15 shortened scoring
+grids and a shortened endpoint grid were refused, including a reused
+partial tile. Full omissions still fail. These checks do not detect
+arbitrary interior corruption or compensating duplicate launches.
+
+A pure A monomer with film `0x1.147dae3fc7035p-68` kg and the next larger
+film gave count shares through 12 nm of 1 and 0.75 in `pilot.observe`,
+reversed in a Warp CPU probe. The other A, B and B monomers each
+carry a third of the remaining initial film. For the same two binary64
+cube arguments, NumPy and
+Python math cube roots differed by one spacing in opposite directions.
+That difference alone can reverse the inclusive comparison. On the RTX
+5060 before the guard, both counts agreed with the pilot. This is
+device-specific evidence.
+
+These supplemental checks were declared before validation under the
+original literal namespace. Invert the additive-volume relation at
+12, 15 and 16 nm for A, AAB and AABB respectively. Check the resulting
+film and both adjacent films. Check separate flanks at relative radius
+offsets ±128 machine epsilons. Preserve the inclusive predicate. Refuse
+the entire batch if a computed radius is within 16 binary64 spacings of
+any cut. This conservative screen allows room for intermediate rounding
+and the observed cube root variation. It gives no universal error bound.
+Never discard an ambiguous row or shift a cut. All nine near-cut cases
+were refused and all six flank cases matched all 32 pilot metrics under
+the original criteria.
+
+Use plain NumPy arrays throughout. Reject masked records before reductions,
+and fractions outside [0, 1]. Require binary64 for both control arrays.
+Direct checks covered raw and paired means, extrema and support counts,
+including a mostly-one fraction. Synthetic resampling also checked
+replicates 211–227 against counter arithmetic on variable paths.
+
+### Reproduction
+
+From the repository root, use an idle RTX 5060 on cuda:0 and the same
+Python environment as above. The host command includes admission time.
+
+```sh
+dev-run status
+timeout -k 5s 300s dev-run heavy --wait 30 -- bash -ec '
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  export NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 G5_REQUIRE_CUDA=1
+  export WARP_CACHE_PATH="$TMPDIR/warp" CUDA_CACHE_PATH="$TMPDIR/cuda"
+  python -m pytest -q -s -x -Werror --no-cov studies/sd-g5/scoring_gpu_test.py
+'
+```
+
+Retain any classification mismatch and stop for investigation.
 The complete B-draw workload has not run. GPU cost, sampling coverage,
 rare-bin precision, candidate accuracy and feasibility remain unknown.
