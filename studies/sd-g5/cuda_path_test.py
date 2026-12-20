@@ -1,6 +1,7 @@
 """Deterministic chamber checks. See cuda_path.md for the fixed gates."""
 
 import os
+from fractions import Fraction
 from math import fsum, ulp
 from pathlib import Path
 
@@ -515,3 +516,136 @@ def test_final_debit(device, kernel, law, dry):
                 law,
                 kernel,
             )
+
+
+@pytest.mark.parametrize(
+    "second,third,horizon,split",
+    [
+        (10000.5, 1.75, 10002, False),
+        (10001.5, 1.25, 10003, False),
+        (10000, 2, 10002, False),
+        (10002, 1, 10003, False),
+        *((10000.5, x, 10002, False) for x in (0.75, 1.5, 2.25)),
+        *((10000.5, x, 10002, True) for x in (1.25, 1.5, 1.75, 2.25)),
+    ],
+)
+def test_absolute_time(device, second, third, horizon, split):
+    """Recover exact quarter-spacing count decisions and signed residuals."""
+    t = 0.125
+    u = ulp(t)
+    draws = ((t, 0.5), (second * u, 0.5), (third * u, 0.5))
+    times = [t + horizon * u]
+    if split:
+        times.insert(0, t + 10001 * u)
+    (result,) = path.paths(
+        [0], times, [draws], device=device, kernel="constant", law="zero"
+    )
+    arrivals = [sum(Fraction(z) for z, _ in draws[:i]) for i in range(1, 4)]
+    jumps = [row["box"] for row in result.flights if row["pair"][0] >= 0]
+    expected = [a for a in arrivals if a <= times[-1]]
+    for box, exact in zip(jumps, expected, strict=True):
+        assert Fraction(box["time"]) + Fraction(box["time_low"]) == exact
+    observed = [f for f in result.frames if f.pair is None]
+    for frame, end in zip(observed, times, strict=True):
+        assert frame.time_s == end
+        assert 4 - len(frame.tags) == sum(a <= end for a in arrivals)
+    print(device, "absolute time", second, third, times, len(jumps))
+    if second == 10000.5:
+        corrupt = result.flights.copy()
+        corrupt[1]["box"]["time_low"] = 0
+        with pytest.raises(ArithmeticError, match="absolute time residual"):
+            _replay(corrupt, times, draws, kernel="constant", law="zero")
+
+
+def test_rounded_no_progress(device):
+    """A jump rounding back to an observation still fails."""
+    t = 0.125
+    u = ulp(t)
+    draws = ((t, 0.5), (10000.5 * u, 0.5), (0.75 * u, 0.5))
+    with pytest.raises(ArithmeticError, match="no time progress"):
+        path.paths(
+            [0],
+            [t + 10001 * u, t + 10002 * u],
+            [draws],
+            device=device,
+            kernel="constant",
+            law="zero",
+        )
+
+
+def _replay(
+    rows, times, draws, *, dry=False, gas=None, kernel="brownian", law="wet"
+):
+    initial = path._initial([0], dry, None, gas)[0]
+    return path._audit(
+        initial, rows, times, draws, (16384, 65536, 96), law, kernel
+    )
+
+
+def test_channel_replay(device):
+    """An identical dry product cannot authenticate the winning pair."""
+    (result,) = path.paths([0], [0.24], [WET], dry=True, device=device)
+    rows = result.flights
+    assert tuple(rows[0]["pair"]) == (0, 2)
+    assert_array_equal(rows[0]["rates"], rows[0]["rates"][0])
+    corrupt = rows.copy()
+    corrupt[0]["pair"] = (0, 1)
+    with pytest.raises(ArithmeticError, match="wrong winning pair"):
+        _replay(corrupt, [0.24], WET, dry=True)
+    for leg, channel, value, reason in [
+        (0, 1, 0, "missing Brownian rate"),
+        (0, 1, 1, "invalid event rate"),
+        (1, 2, 1, "invalid pair rates"),
+    ]:
+        corrupt = rows.copy()
+        corrupt[leg]["rates"][channel] = value
+        with pytest.raises(ArithmeticError, match=reason):
+            _replay(corrupt, [0.24], WET, dry=True)
+
+
+def test_tie_work(device):
+    """Reject both false rootless overshoot and roots at exact equality."""
+    times = [0.03125, 0.0625, 0.125]
+    (result,) = path.paths(
+        [0], times, [TIES], device=device, kernel="constant", law="zero"
+    )
+    rows = result.flights
+    assert rows[2]["clock_work"][1] == 0
+    assert rows[2]["hazard"] == rows[2]["ticket"][0]
+    corrupt = rows.copy()
+    corrupt[2]["hazard"] += 0.05
+    corrupt[2]["stop"][2] += 64 * np.finfo(float).eps * 0.05
+    with pytest.raises(ArithmeticError, match="rootless crossing outside tie"):
+        _replay(corrupt, times, TIES, kernel="constant", law="zero")
+    corrupt = rows.copy()
+    corrupt[2]["clock_work"][1] = 1
+    with pytest.raises(ArithmeticError, match="root without overshoot"):
+        _replay(corrupt, times, TIES, kernel="constant", law="zero")
+
+
+def test_subspacing_exchange(device):
+    """Positive accepted U and E witness motion even at unchanged films."""
+    gas = [[1e-6, 1.0893942369601153e-7]]
+    (result,) = path.paths(
+        [0], [1e-17], [WET], gas_kg_m3=gas, kernel="zero", device=device
+    )
+    rows = result.flights
+    assert_array_equal(rows[0]["accepted"][:4], FILM)
+    assert (rows[0]["accepted"][5:] > 0).all()
+    assert rows[0]["stop"][3] == 8e-8
+    corrupt = rows.copy()
+    corrupt[0]["stop"][3] = 0
+    with pytest.raises(ArithmeticError, match="lost growth allowance"):
+        _replay(corrupt, [1e-17], WET, gas=gas, kernel="zero")
+
+
+def test_survivor_clock(device):
+    """The single-member leg retains its origin without another race."""
+    (result,) = path.paths([0], [0.24], [WET], device=device)
+    assert result.flights[-2]["box"]["jumps"] == 3
+    for field in ["origin_s", "hazard", "event_rate", "end_rate", "rates"]:
+        corrupt = result.flights.copy()
+        target = corrupt[-1]["box"] if field == "origin_s" else corrupt[-1]
+        target[field] = 1e-3
+        with pytest.raises(ArithmeticError, match="invalid survivor clock"):
+            _replay(corrupt, [0.24], WET)

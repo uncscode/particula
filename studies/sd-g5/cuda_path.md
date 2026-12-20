@@ -151,8 +151,41 @@ crossing speed. It cannot bound nonlinear material errors or certify ties.
 The host checks those margins from the journal without solving the path
 again. Even at the final observation a positive-rate carry must debit H
 strictly and retain the roundoff and applicable film allowances. A zero
-kernel preserves the residual exactly. A measured change in individual
-films requires the growth allowance increment even at zero kernel.
+kernel preserves the residual exactly. A film change or positive gross
+exchange requires the growth allowance increment even at zero kernel.
+At 1e-17 s, opposing transfers can be positive while each stored film
+rounds back to its initial value.
+
+## Absolute time and journal replay
+
+The box stores absolute seconds as a rounded `time` and a signed
+`time_low`. On an interior event, use compensated addition of elapsed
+seconds to `time`. Combine its rounding remainder with the previous low
+part and renormalize. Subtract both parts from the next observation
+using a compensated difference. The resulting `duration` drives both
+growth and hazard in elapsed seconds. This is valid for the autonomous
+laws here. A non-event or an endpoint tie lands on the requested time
+and clears the low part.
+
+The signed correction and the wet uncertainty serve different purposes.
+The correction preserves the represented sum through subsequent jumps.
+It never changes a fresh ticket or its pair selection. The wet diagnostic
+still allows one spacing for absolute timing. A jump must advance the
+reported binary64 time. If an event rounds up to an observation while
+a negative low part remains, finish that positive tail before recording
+the observation. Consult the journal to distinguish such events from
+exact endpoint ties. Compensated addition cannot recover integration
+error or guarantee exact arithmetic for arbitrary inputs.
+
+The host replays the high and low parts from elapsed times. It checks
+the sign of the observation gap against the two-sided tie rule, requiring
+a root only for an overshoot outside the window. Each event records six
+instantaneous rates in s⁻¹ in the original lexicographic order. Check
+active channels, total and the first cumulative share strictly above
+the uniform, even if two mergers give identical products. This checks
+internal consistency of reported rates without recomputing transport.
+A sole survivor retains its finite start-time allowance and has zero
+hazard, rates and race work.
 
 ## Reproduce the checks
 
@@ -192,3 +225,21 @@ jumps respectively on both devices. A fresh threshold of 1e-9 still
 allowed three jumps through 0.24 s. Removing a final positive debit,
 its hazard uncertainty or a required film allowance failed the host
 audit. The idle and stationary controls passed.
+
+### Quarter-spacing decisions
+
+With a constant total of 1/s and zero flux, take t = 0.125 s and
+u = spacing(t). Supply t as the first threshold and 0.5 for each
+uniform. With subsequent thresholds 10000.5u and 1.75u, the third
+arrival is 0.25u after t + 10002u. With 10001.5u and 1.25u it is
+0.25u before t + 10003u. Dropping the signed remainder at the second
+jump reversed both decisions. Keeping it gave two and three events,
+respectively, on Warp CPU and CUDA. All 11 fixed schedules matched
+exact rational sums of the binary tickets, including observation
+splits and ties. A jump rounding back to its starting observation
+was refused.
+
+The journal checks rejected a swap between identical dry products,
+inactive rates, inconsistent root counts, lost motion allowances and
+corrupted survivor diagnostics. Rate totals and the CDF use the same
+left-to-right order. A compensated total can differ in the last bits.
