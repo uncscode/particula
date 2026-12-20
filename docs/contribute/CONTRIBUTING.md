@@ -167,9 +167,23 @@ after `from particula import citations`. After normal exit, `run.cite()`
 returns a frozen report. Save it with `report.save(path)`. In another
 session select saved results with
 `citations.combine(citations.load(path_a), citations.load(path_b))`.
-An empty scope selects no executions or works. Production methods and
-simulation owners currently have no enrollment. Open scopes record successful
+An empty scope selects no executions or works. An accepted native CPU cycle
+records project software in an enclosing scope. Open scopes record successful
 enrolled calls even if user code later ignores the returned value.
+
+For a report specific to one native CPU owner, pass
+`capture_citations=True` to `CPUSimulation`. Call `simulation.cite()` to
+freeze the latest accepted step and time. Before the first accepted cycle,
+the report is empty. An equal time bound or failed cycle preserves the last
+report. Reports list project software and identify gaps in scientific method
+coverage. Configured coagulation children can appear in the gap list even
+when their contribution could not be established. Statistical coupling and
+cache reuse are unqualified.
+
+Pass `capture_citations=True` again to `CPUSimulation.resume` for a new
+execution identity covering steps accepted since restart. Save a frozen
+report explicitly to keep the earlier history. CPU checkpoints contain
+scientific continuation state only.
 
 For reviewed extensions, the internal hooks in
 `particula.citations._collection` support these boundaries:

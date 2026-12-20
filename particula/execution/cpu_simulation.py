@@ -13,6 +13,8 @@ import numpy as np
 
 from particula import _cpu_batch
 from particula.aerosol import Aerosol
+from particula.citations._collection import _current, mark, suppress
+from particula.execution._cpu_citations import AcceptedEvidence
 from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_context import CPUExecutionContext
 from particula.execution.statistical_coupling import StatisticalCoupling
@@ -103,10 +105,12 @@ class CPUSimulation:
         root_seed=0,
         box_ids=None,
         statistical_coupling=None,
+        capture_citations=False,
     ):
         """Validate built-in processes and detach state/configuration.
 
         Args:
+            capture_citations: Track accepted cycles for offline reports.
             aerosol: Native CPU aerosol at the initial boundary.
             process: Native runnable or ordered sequence.
             time_step: Maximum duration per accepted cycle in seconds.
@@ -163,6 +167,7 @@ class CPUSimulation:
         self._context = CPUExecutionContext(root_seed, ids)
         self._context._begin(aerosol.particles.n_boxes)
         self.completed_steps = 0
+        self._citations = AcceptedEvidence() if capture_citations else None
 
     @property
     def time(self):
@@ -171,6 +176,23 @@ class CPUSimulation:
 
     def step(self, bound):
         """Accept a complete CPU cycle; retain state/RNG/clock on failure."""
+        if _current() is not None:
+            # Unknown scientific descendants cannot leak evidence to callers.
+            before = self.time
+            with suppress():
+                after = self._step(bound)
+            if after > before:
+                mark("particula")
+            return after
+        return self._step(bound)
+
+    def cite(self):
+        """Freeze the accepted boundary as an offline citation report."""
+        if self._citations is None:
+            raise RuntimeError("Create the owner with capture_citations=True")
+        return self._citations.report(self.completed_steps, self.time)
+
+    def _step(self, bound):
         bound = _cpu_batch.duration(bound, 1)
         if bound < self.time:
             raise ValueError("bound precedes accepted time")
@@ -180,6 +202,8 @@ class CPUSimulation:
         if self.time + duration == self.time:
             raise RuntimeError("cycle cannot advance floating-point time")
         stop = bound if duration == bound - self.time else self.time + duration
+        evidence = self._citations
+        stage = ({"particula"}, set()) if evidence is not None else None
         candidate = _cpu_batch.detached(self._state)
         context = deepcopy(self._context)
         processes = deepcopy(self._processes)
@@ -187,27 +211,14 @@ class CPUSimulation:
             self._coupling = self._coupling.advance(
                 candidate, processes, context, duration, self.time
             )
-        else:
-            owner = _gas_budget(processes, candidate, self.time)
-            if owner is not None:
-                owner._budget.check_time(stop)
-                duration = stop - self.time
-            for process in processes:
-                result = process.execute(
-                    candidate,
-                    duration,
-                    context=context,
-                    **_cycle_options(process, owner, self.time, stop),
+            if stage is not None:
+                stage[1].add(
+                    "StatisticalCoupling and cache reuse are unqualified"
                 )
-                if owner is not None:
-                    owner._budget.check(candidate)
-                if result is not candidate:
-                    raise ValueError(
-                        "CPU process replaced native state unexpectedly"
-                    )
-            _cpu_batch.validate(candidate)
-            if owner is not None:
-                owner._budget.validate_boundary(owner, candidate, stop)
+        else:
+            self._advance_native(
+                candidate, context, processes, duration, stop, stage
+            )
         self._state, self._context, self._processes = (
             candidate,
             context,
@@ -215,7 +226,35 @@ class CPUSimulation:
         )
         self._time = stop
         self.completed_steps += 1
+        if stage is not None:
+            evidence.accept(stage)
         return self.time
+
+    def _advance_native(
+        self, candidate, context, processes, duration, stop, stage
+    ):
+        owner = _gas_budget(processes, candidate, self.time)
+        if owner is not None:
+            owner._budget.check_time(stop)
+            duration = stop - self.time
+        for process in processes:
+            if stage is not None:
+                AcceptedEvidence.record_process(process, *stage)
+            result = process.execute(
+                candidate,
+                duration,
+                context=context,
+                **_cycle_options(process, owner, self.time, stop),
+            )
+            if owner is not None:
+                owner._budget.check(candidate)
+            if result is not candidate:
+                raise ValueError(
+                    "CPU process replaced native state unexpectedly"
+                )
+        _cpu_batch.validate(candidate)
+        if owner is not None:
+            owner._budget.validate_boundary(owner, candidate, stop)
 
     def update_statistical_forcing(
         self,
@@ -359,7 +398,7 @@ class CPUSimulation:
             strategy.last_latent_heat_energy = scalar
 
     @classmethod
-    def resume(cls, checkpoint, process):
+    def resume(cls, checkpoint, process, *, capture_citations=False):
         """Restore identical declared process configurations and CPU RNG."""
         if (
             type(checkpoint) is not CPUCheckpoint
@@ -389,6 +428,7 @@ class CPUSimulation:
             root_seed=checkpoint.root_seed,
             box_ids=checkpoint.box_ids,
             statistical_coupling=coupling,
+            capture_citations=capture_citations,
         )
         if owner._plans != checkpoint.processes:
             raise ValueError(
@@ -401,5 +441,8 @@ class CPUSimulation:
             namespaces={p._namespace for p in owner._processes},
         )
         owner._restore_auxiliary(checkpoint.auxiliary)
+        if owner._citations is not None:
+            owner._citations.resumed = True
+            owner._citations.gaps.add("Prior checkpoint history is unverified")
         owner.completed_steps = checkpoint.completed_steps
         return owner
