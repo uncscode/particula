@@ -364,8 +364,9 @@ def test_check_reopened_artifact(binding, tmp_path, monkeypatch, fault):
 
 
 @pytest.mark.parametrize("previous_format", [False, True])
+@pytest.mark.parametrize("remove_forcing", [False, True])
 def test_bound_load_recomputes_recipe_identity(
-    binding, tmp_path, previous_format
+    binding, tmp_path, previous_format, remove_forcing
 ):
     """Consistent archive bytes cannot confirm an inconsistent recipe ID."""
     output, companion = tmp_path / "history", tmp_path / "original"
@@ -373,7 +374,10 @@ def test_bound_load_recomputes_recipe_identity(
         RECIPE, aerosol=binding, output=output, citations_path=companion
     )
     snapshot = citations.load(companion).snapshots()[0].data()
-    result.metadata["configuration"]["integration"]["steps"] += 1
+    if remove_forcing:
+        del result.metadata["configuration"]["forcing"]
+    else:
+        result.metadata["configuration"]["integration"]["steps"] += 1
     write_archive(
         output, kind="analysis", metadata=result.metadata, arrays=result.arrays
     )
@@ -434,18 +438,36 @@ def test_in_place_edit_during_publication(
         citations.load(companion, analysis=output)
 
 
-def test_external_legacy_simulation_label(binding, tmp_path):
+@pytest.mark.parametrize(
+    ("native_shape", "solver", "backend", "text_label"),
+    [
+        (False, "cpu_native", "external", False),
+        (True, "cpu_native", "external", False),
+        (True, "external", "native CPU", False),
+        (True, "cpu_native", "native CPU", True),
+        (True, "cpu_native", "native CPU", False),
+    ],
+)
+def test_external_legacy_simulation_label(
+    binding, tmp_path, native_shape, solver, backend, text_label
+):
     """An external generator can use a digest for its own recipe encoding."""
     output, companion = tmp_path / "history", tmp_path / "generic"
     result = run_simulation(RECIPE, aerosol=binding, output=output)
     execution = str(UUID(int=123))
-    external = hashlib.sha256(b"external recipe encoding").hexdigest()
-    result.metadata["configuration"] = {
-        "kind": "simulation",
-        "schema_version": "1",
-        "initial_state": "aerosol",
-        "model": "external",
-    }
+    external = (
+        "external-recipe-001"
+        if text_label
+        else hashlib.sha256(b"external recipe encoding").hexdigest()
+    )
+    if not native_shape:
+        result.metadata["configuration"] = {
+            "kind": "simulation",
+            "schema_version": "1",
+            "initial_state": "aerosol",
+            "model": "external",
+        }
+    result.metadata["numerical_settings"]["backend"] = solver
     result.metadata["source_identity"].update(
         execution_id=execution, simulation_sha256=external
     )
@@ -459,12 +481,17 @@ def test_external_legacy_simulation_label(binding, tmp_path):
         coverage="partial",
         gaps=["external"],
         boundary="finished",
-        backend="external",
+        backend=backend,
         recipe=external,
         artifact_digest=hashlib.sha256(output.read_bytes()).hexdigest(),
     )
     _runs.combine([snapshot]).save(companion)
-    assert citations.load(companion, analysis=output).binding == "verified"
+    if (solver, backend, text_label) == ("cpu_native", "native CPU", False):
+        # All persisted declarations match a pre-marker native producer.
+        with pytest.raises(ValueError, match="recipe identity"):
+            citations.load(companion, analysis=output)
+    else:
+        assert citations.load(companion, analysis=output).binding == "verified"
 
 
 @pytest.mark.parametrize("fail_after_replace", [False, True])
@@ -576,3 +603,26 @@ with reserve_outputs(b, cb):
         with _citations.reserve_outputs(*outputs[2:]):
             pass
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("ordinary_file", [False, True])
+def test_preserve_existing_lock_named_paths(binding, tmp_path, ordinary_file):
+    """A caller can use the old lock directory name for files of their own."""
+    output, companion = tmp_path / "history", tmp_path / "companion"
+    root = tmp_path / ".particula-citation-locks"
+    if ordinary_file:
+        root.write_bytes(b"caller's file")
+        owned = root
+    else:
+        owned = root / output.name
+        owned.mkdir(parents=True)
+    original = owned.stat()
+    run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    assert os.path.samestat(original, owned.stat())
+    if ordinary_file:
+        assert owned.read_bytes() == b"caller's file"
+    else:
+        assert list(owned.iterdir()) == []
+    assert citations.load(companion, analysis=output).binding == "verified"
