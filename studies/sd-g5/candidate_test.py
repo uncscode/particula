@@ -316,3 +316,107 @@ def test_closed_failure(tmp_path):
         t._verify_archive(tmp_path, dict(returned=0, sha256="0" * 64))
     with pytest.raises(ValueError):
         t._verify_archive(tmp_path, rows[1])
+
+
+def test_unequal_selected_rates(cuda):
+    """Only the second pair wins when its ticket lies between the rates."""
+    ticket = 0.028288023336068512
+    draws = np.array([[[2, 3, 0, 1, 0.99, ticket]]])
+    batch = c.Batch(draws)
+    batch.collision(H, 0, 0)
+    result = batch.finish(1)
+    initial = np.column_stack((UNIT * TAGS, FILM))
+    bb, aa = [
+        3 * brownian(0, initial[i], initial[i + 1]) * H / VOLUME for i in (2, 0)
+    ]
+    assert bb < ticket < aa
+    assert_allclose(result["record"][0, 0, 1:], [bb, aa], rtol=3e-14)
+    assert_array_equal(result["weight"], [[0, 1, 1, 1]])
+    initial[1] += initial[0]
+    initial[0] = 0
+    assert_array_equal(result["mass"][0], initial)
+    c.audit(**result)
+
+
+def test_io_schedule():
+    """Translate IDs without changing pass sharing or the 128+13 split."""
+    import candidate_io as io
+    import candidate_timing as t
+
+    assert len({io.FIT, io.CHECK, io.WARM, t.FIT, t.CHECK, t.WARM}) == 6
+    for old, new in zip(t.matrix(), io.matrix(), strict=True):
+        assert (new.cell, new.group, new.rep) == (old.cell, old.group, old.rep)
+        assert new.prefix == {"warm": io.WARM, "fit": io.FIT}.get(
+            new.group, io.CHECK
+        )
+        assert new.first == old.first + 20_000_000
+        assert new.size == old.size
+        assert io.CONTROL < new.first < new.ids.stop <= 140_000_000
+
+
+@pytest.mark.parametrize("done", [[], [5], [5, 5, 5], [[5], [5]], [4, 4]])
+def test_io_receipts(done):
+    """Even mutually consistent shortened arrays must fail the planned size."""
+    import candidate_io as io
+
+    result = dict(done=np.array(done), stages=np.array(5))
+    with pytest.raises(ArithmeticError, match="stage count"):
+        io.check_stages(result, 2, 5)
+    result.update(done=np.array([4, 4]), stages=np.array(4))
+    with pytest.raises(ArithmeticError, match="stage count"):
+        io.check_stages(result, 2, 5)
+
+
+@pytest.mark.parametrize("fault", [False, True])
+def test_io_stops(tmp_path, monkeypatch, fault):
+    """Retain all misses but never continue through a correctness fault."""
+    import json
+
+    import candidate_io as io
+
+    def dispatch(stream, index, call):
+        if index == 75 and fault:
+            raise ArithmeticError("injected")
+        return (40_000_000 if index in (74, 146) else 10_000_000), [1, 1, 0, 0]
+
+    monkeypatch.setenv("G5_REQUIRE_CUDA", "1")
+    monkeypatch.setattr(io, "_resources", lambda *args: {})
+    monkeypatch.setattr(io, "_dispatch", dispatch)
+    output = tmp_path / "new"
+    if fault:
+        with pytest.raises(ArithmeticError, match="injected"):
+            io.measure(output)
+    else:
+        io.measure(output)
+    rows = list(
+        map(json.loads, (output / "ledger.jsonl").read_text().splitlines())
+    )
+    if fault:
+        assert "injected" in rows[-2]["failure"]
+        assert not any("complete" in row for row in rows)
+    else:
+        assert rows[-2] == dict(
+            complete=True, misses=3, extrapolation_rejected=True
+        )
+        misses = [row for row in rows if row.get("miss")]
+        assert [row["group"] for row in misses] == ["full", "tail", "pair"]
+        assert [row["limit"] for row in misses] == [30_000_000] * 2 + [
+            60_000_000
+        ]
+    with pytest.raises(FileExistsError):
+        io.measure(output)
+
+
+def test_split_archive(tmp_path):
+    """Preserve archive contents, including scalar dtype and exclusive creation."""
+    from candidate_archive import archive
+    from candidate_timing import _archive
+
+    data = dict(ids=np.arange(4), stages=np.array(640))
+    path = tmp_path / "split.npz"
+    digest, ns = archive(path, data)
+    assert digest == _archive(tmp_path / "prior.npz", data)
+    assert set(ns) == {"write", "read", "digest", "decode", "compare"}
+    assert min(ns.values()) >= 0
+    with pytest.raises(FileExistsError):
+        archive(path, data)
