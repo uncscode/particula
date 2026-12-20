@@ -748,3 +748,44 @@ def test_refinement(case):
 
     assert error(5, 1) < error(10, 1) < error(20, 1)
     assert error(120, 1e-9) < error(120, 1e-7) < error(120, 1e-5)
+
+
+def test_spectral_pulse(case):
+    """Replay the guide spectrum through the released lock and elapsed solver."""
+    from ast import literal_eval
+
+    from particula.dynamics.chemistry.catalog.spectral_photolysis import (
+        synthetic_no2_photolysis,
+    )
+
+    guide = (
+        Path(__file__).resolve().parents[2]
+        / "docs/guide/processes/gas-chemistry.md"
+    )
+    section = guide.read_text().split(
+        "### Calculate a synthetic branch frequency"
+    )[1]
+    spectrum = literal_eval(
+        section.split("spectrum = ")[1].split("\ninputs[")[0]
+    )
+    inputs = case["inputs"]
+    supplied = inputs.pop("photolysis")
+    history = synthetic_no2_photolysis(inputs=inputs, spectrum=spectrum)
+    assert history["channel"] == supplied["channel"]
+    np.testing.assert_allclose(
+        history["series"]["values"],
+        supplied["series"]["values"],
+        rtol=1e-14,
+        atol=0,
+    )
+    inputs["photolysis"] = history
+    state, gas = _setup(case)
+    owner = CPUSimulation(state, gas, time_step=120)
+    owner.step(55)
+    _check(gas.report(owner.snapshot()), _triangle(55))
+    owner = CPUSimulation.resume(owner.checkpoint(), gas)
+    owner.step(120)
+    result = gas.report(owner.snapshot())
+    _check(result, 0.5)
+    saved = result["box"]["inputs"]["photolysis"]
+    assert json.loads(saved["series"]["provenance"]) == spectrum
