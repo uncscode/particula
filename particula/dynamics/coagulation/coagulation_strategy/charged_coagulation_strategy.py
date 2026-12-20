@@ -276,3 +276,9 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
             reduced_mass=reduced_mass,
             reduced_friction_factor=reduced_friction_factor,
         )
+
+
+# Retain the defining callables for passive inspection, including when a class
+# method is replaced before the first configuration preview.
+_NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
+_NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel

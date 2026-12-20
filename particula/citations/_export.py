@@ -5,7 +5,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
-from uuid import uuid4
+from tempfile import TemporaryDirectory
 
 from particula.citations._records import Record
 
@@ -266,31 +266,42 @@ def export(data: Record, path: Path, format: str) -> tuple[str, ...]:
         result = "\n\n".join(filter(None, [result, *entries])) + "\n"
     else:
         raise ValueError(f"Unknown citation export format: {format}")
-    companion = None
+    outputs = []
     if data.get("kind") == "configuration" and format in ("bibtex", "csl-json"):
         companion = path.with_name(path.name + ".provenance.json")
         if format == "bibtex":
             result = "% Configuration-derived candidate bibliography\n" + result
-        _publish(
-            companion,
-            json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
+        outputs.append(
+            (
+                companion,
+                json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
+            )
         )
-    try:
-        _publish(path, result)
-    except BaseException:
-        if companion is not None:
-            companion.unlink(missing_ok=True)
-        raise
+    outputs.append((path, result))
+    _publish(outputs)
     return tuple(warnings)
 
 
-def _publish(path: Path, result: str) -> None:
-    """Publish complete UTF-8 content exclusively at the requested path."""
-    staged = path.parent / f".particula-export-{uuid4().hex}.tmp"
-    stream = staged.open("xb")
-    try:
-        with stream:
-            stream.write(result.encode("utf-8"))
-        os.link(staged, path)
-    finally:
-        staged.unlink(missing_ok=True)
+def _publish(outputs: list[tuple[Path, str]]) -> None:
+    """Keep inode witnesses for every destination until all links succeed."""
+    with TemporaryDirectory(
+        dir=outputs[0][0].parent, prefix=".particula-export-"
+    ) as tmp:
+        links = []
+        for i, (destination, content) in enumerate(outputs):
+            staged = Path(tmp) / str(i)
+            staged.write_bytes(content.encode("utf-8"))
+            links.append((staged, destination))
+        try:
+            for staged, destination in links:
+                os.link(staged, destination)
+        except BaseException:
+            # A signal can arrive after link(2) succeeds but before os.link
+            # returns. Inspect the actual links, including the interrupted one.
+            for staged, destination in reversed(links):
+                try:
+                    if os.path.samestat(staged.stat(), destination.lstat()):
+                        destination.unlink()
+                except FileNotFoundError:
+                    pass
+            raise
