@@ -163,6 +163,7 @@ reservoir.
 ```bash
 REACTION_ID='replace-with-the-returned-ID'
 particula chem show "$REACTION_ID" --json
+particula chem requirements "$REACTION_ID" --json
 particula chem export "$REACTION_ID" --target lock --output ozone-loss.lock.json
 particula chem export --lock ozone-loss.lock.json --target native --output ozone-loss.json
 ```
@@ -222,6 +223,78 @@ This choice makes O₂ an evolving product. The same initial conditions
 give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
 this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
 Native export rejects this overlap across snapshots.
+
+### Inspect box inputs before export
+
+Which initial concentrations does a two-reaction box need? After fetching
+catalog 1.0.0, use the WACCM ID above to compare the channels offline.
+The report also works for a complete snapshot or a saved selection,
+including channels that cannot be exported.
+
+```bash
+SNAPSHOT="${REACTION_ID%/*}"
+particula chem requirements "$REACTION_ID" "$SNAPSHOT/NO2_O3" --json
+particula chem requirements --lock ozone-loss.lock.json --json
+```
+
+In Python, replay the same lock to find its snapshot. The following
+selection adds the reaction that consumes NO₂. It leaves the lock intact.
+
+```python
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog(read_only=True)
+saved = catalog.requirements(lock_path="ozone-loss.lock.json")
+snapshot, = saved["snapshots"]
+ids = [f"{snapshot}/NO_O3", f"{snapshot}/NO2_O3"]
+report = catalog.requirements(ids)
+for item in report["inputs"]:
+    if item["quantity"] == "initial concentration":
+        print(item["species"], item["units"], item["channels"])
+```
+
+Provide one gas column each for NO, O₃, NO₂, O₂ and NO₃. NO₂ now has a
+production and a loss term in the same inventory. Even a product-only column
+needs a stated initial concentration. Zero was a choice for the isolated
+kinetic check. Supply positive, mass-consistent molar masses in kg/mol.
+Dividing gas concentration in kg/m³ air by molar mass gives mol/m³ air.
+The native rate law uses these concentrations and temperature in K to give
+a reaction flux in mol/m³/s. Pressure and an inert particle state may be
+needed by the surrounding box even when absent from that law.
+
+Read `particula.chemical-requirements/1` in three steps.
+
+1. Check `selection_sha256`, `close_oxygen` and `snapshots` against the
+   study. IDs are sorted and repeated selections count once. Replay uses
+   only the saved policy. For eligible titrations, compare a fresh selection
+   with `close_oxygen=True` or `--close-oxygen`. The listed
+   `source_atom_delta` always describes the original equation, in atoms
+   per extent. An empty mapping means it balances as listed. Null means
+   that the balance could not be assessed.
+2. Look up each full ID in `channels`. Start with the equation, source line,
+   revision and metadata. Read all `blockers` alongside the first
+   `export_issue`. For example, MCM α-pinene 101 needs a branch-specific
+   photolysis frequency J in s⁻¹ and gains four oxygen atoms per listed
+   event. Supplying J leaves that discrepancy. A raw rate tuple or a
+   `family` label alone cannot establish a host law. Review
+   `rate_review` and `guidance` before using source units.
+3. Each `inputs` entry links its specification to affected channels.
+   Check its role, provider, dimensions, range, time support and evidence.
+   A required quantity may be derived or host-supplied. Conditional and
+   unknown inputs require checking the named assumption or host routine.
+   Null units or ranges are unresolved. Missing signals give no assurance
+   that a host dependency is absent. For histories document the air basis,
+   time alignment, averaging, interpolation and gaps. Track signed
+   exchanges when holding a reservoir fixed.
+
+Inspect `conflicts` for overlapping or parallel channels, aliases,
+composition differences and competing inventory owners. Matching equations
+suggest possible double counting even before choosing oxygen closure.
+Resolve each case against the source. An empty `network_issue` means the
+native mechanism could be constructed. The report neither binds a box
+nor integrates or validates its chemistry. No inputs are filled in.
+Use `--json` for compact output and select individual IDs first, since
+a whole snapshot can produce a large report.
 
 From a source checkout, run
 `python -m scripts.assess_catalog_inputs --output .artifacts/catalog-inputs`

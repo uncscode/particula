@@ -1,0 +1,225 @@
+"""Check the box requirements against pinned equations and host conventions."""
+
+import json
+
+import pytest
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.cli import main
+from scripts import audit_chemistry_catalog as audit
+
+
+@pytest.fixture(scope="module")
+def release(tmp_path_factory):
+    """Rebuild and install catalog 1.0.0 entirely offline."""
+    work = tmp_path_factory.mktemp("catalog")
+    catalog = ChemistryCatalog(work / "db")
+    snapshots = audit._install(catalog, work / "assets")
+    return catalog, {k: s["id"] + "/" for k, s in snapshots.items()}
+
+
+def _inputs(report, rid):
+    return {
+        (i["quantity"], i["species"]): i
+        for i in report["inputs"]
+        if rid in i["channels"]
+    }
+
+
+def test_titration(release, tmp_path, monkeypatch, capsys):
+    """Oxygen is always evolving for WACCM, opt-in for MCM, never implicit."""
+    catalog, ids = release
+    w = ids["waccm"] + "NO_O3"
+    m = ids["mcm"] + "7"
+    default = catalog.requirements([w, m])
+    assert default["channels"][m]["source_atom_delta"] == {"O": -2}
+    assert ("initial concentration", "O2") not in _inputs(default, m)
+    assert default["channels"][m]["native_reaction"] is None
+    assert default["channels"][w]["oxygen"] == "unchanged"
+    assert not default["channels"][w]["blockers"]
+    closed = catalog.requirements(m, close_oxygen=True)
+    assert closed["channels"][m]["oxygen"] == "explicit evolving O2"
+    assert closed["channels"][m]["source_atom_delta"] == {"O": -2}
+    assert not closed["channels"][m]["blockers"]
+    for report, rid, a, c in (
+        (default, w, 3e-12, -1500),
+        (closed, m, 1.4e-12, -1310),
+    ):
+        inputs = _inputs(report, rid)
+        raw = report["channels"][rid]["raw_rate_model"]
+        assert (raw["A"], raw["C"]) == (a, c)
+        assert inputs["A", None]["units"] == "m^3/mol/s"
+        assert inputs["temperature", None]["units"] == "K"
+        assert inputs["pressure", None]["status"] == "conditional"
+        assert inputs["particle state", None]["status"] == "optional"
+        assert inputs["reaction flux", None]["units"] == "mol/m^3/s"
+        assert ("photolysis frequency", None) not in inputs
+        for name in ("NO", "NO2", "O3", "O2"):
+            initial = inputs["initial concentration", name]
+            assert initial["role"] == (
+                "product" if name in ("NO2", "O2") else "evolving"
+            )
+            assert initial["time_support"] == "initial"
+            assert (
+                initial["units"] == "kg/m^3" and initial["status"] == "required"
+            )
+            assert inputs["molar mass", name]["units"] == "kg/mol"
+            assert inputs["molar concentration", name]["units"] == "mol/m^3"
+    lock = tmp_path / "closed.lock"
+    catalog.export([m], lock, target="lock", close_oxygen=True)
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "missing"))
+    main(["chem", "requirements", "--lock", str(lock), "--json"])
+    assert json.loads(capsys.readouterr().out) == closed
+
+
+def test_families(release):
+    """Expect one identified pathway per family plus independent warnings."""
+    catalog, ids = release
+    cases = {
+        ("waccm", "NO_O3"): "default",
+        ("mcm", "7"): "oxygen_only",
+        ("camx", "1"): "photolysis",
+        ("camx", "10"): "orders",
+        ("camx", "100"): "identity",
+        ("camx", "112"): "CAMx rate",
+        ("camx", "12"): "budget",
+        ("camx", "18"): "open",
+        ("cmaq", "HAL_Ozone"): "CMAQ rate",
+        ("cmaq", "R040"): "reservoir",
+        ("cmaq", "R059"): "yield",
+        ("e3sm", "HO2NO2f"): "falloff",
+        ("waccm", "usr_NO2_aer"): "routine",
+        ("wrf-chem", "T007"): "annotation",
+        ("pmcamx", "157"): "listing",
+        ("pmcamx-soap", "SOAP1"): "SOAP",
+        ("pmcamx-soap-alt", "aging-10-9"): "aging",
+        ("mcm-full", "1000"): "expression",
+    }
+    expected = {ids[k] + label: v for (k, label), v in cases.items()}
+    report = catalog.requirements(list(expected))
+    rows = report["channels"]
+    assert {k: r["family"] for k, r in rows.items()} == expected
+    assert all(r["blockers"] for r in rows.values() if r["family"] != "default")
+    photo = ids["camx"] + "1"
+    assert (
+        rows[photo]["rate_review"]["zero_deck_prefactor"]
+        == "photolysis placeholder"
+    )
+    assert rows[photo]["source_atom_delta"] == {}
+    assert (
+        _inputs(report, photo)["temperature", None]["status"] == "conditional"
+    )
+    assert (
+        _inputs(report, photo)["photolysis frequency", None]["units"] == "1/s"
+    )
+    routine = ids["waccm"] + "usr_NO2_aer"
+    assert ("photolysis frequency", None) not in _inputs(report, routine)
+    assert rows[routine]["source_atom_delta"] == {"H": 1, "O": 0.5}
+    assert (
+        "surface area"
+        in _inputs(report, routine)["particle state", None]["basis"]
+    )
+    assert ("collider concentration", "M") in _inputs(
+        report, ids["camx"] + "10"
+    )
+    pool = ids["mcm-full"] + "1000"
+    assert ("RO2 pool", None) in _inputs(report, pool)
+    assert rows[pool]["source_atom_delta"] == {"O": -1}
+    gap = ids["pmcamx"] + "157"
+    assert rows[gap]["source_atom_delta"] is None
+    assert (
+        rows[gap]["rate_review"]["zero_deck_prefactor"]
+        == "unresolved host meaning"
+    )
+    assert all(name is None for _, name in _inputs(report, gap))
+
+
+def test_host_evidence(release):
+    """Separate J and budget needs, comments, colliders and unknown terms."""
+    catalog, ids = release
+    uci = [ids["e3sm"] + f"uci{i}" for i in range(1, 10)]
+    hv = ids["mcm-full"] + "16371"
+    j = ids["mcm"] + "101"
+    wrf = ids["wrf-chem"] + "T015"
+    report = catalog.requirements([*uci, hv, j, wrf, ids["wrf-chem"] + "T033"])
+    rows = report["channels"]
+    assert "photolysis_conflict" in rows[hv]["blockers"]
+    assert ("photolysis frequency", None) not in _inputs(report, hv)
+    assert rows[hv]["source_atom_delta"] == {"O": 2}
+    assert rows[j]["source_atom_delta"] == {"O": 4}
+    assert {"photolysis", "atom_residual"} <= rows[j]["blockers"].keys()
+    assert rows[wrf]["provisional_fixed"] == ["M"]
+    assert rows[wrf]["concentration_references"] == ["C_M"]
+    assert (
+        _inputs(report, ids["wrf-chem"] + "T033")["humidity", None]["status"]
+        == "required"
+    )
+    for i, rid in enumerate(uci, 1):
+        assert "host_adjustment" in rows[rid]["blockers"]
+        assert (("photolysis frequency", None) in _inputs(report, rid)) == (
+            i <= 3
+        )
+        assert rows[rid]["native_reaction"] is None
+    assert rows[uci[3]]["source_atom_delta"] == {"O": -2}
+    assert rows[uci[7]]["source_atom_delta"] == {}
+    assert ("collider concentration", "M") in _inputs(report, uci[7])
+    assert rows[uci[8]]["unknown"] == ["CH3CO3", "PAN"]
+
+
+def test_soap(release):
+    """Keep alternative tables separate even when a precursor row matches."""
+    catalog, ids = release
+    precursor = [ids[k] + "SOAP1" for k in ("pmcamx-soap", "pmcamx-soap-alt")]
+    aging = ids["pmcamx-soap"] + "aging-10-9"
+    report = catalog.requirements([*precursor, aging])
+    assert {"kind": "overlap", "channels": sorted(precursor)} in report[
+        "conflicts"
+    ]
+    for rid in precursor:
+        inputs = _inputs(report, rid)
+        meta = report["channels"][rid]["metadata"]
+        assert meta["yield_bins"][1] == "CAS3"
+        assert (meta["low_nox_yields"][1], meta["high_nox_yields"][1]) == (
+            0.0046,
+            0.0023,
+        )
+        assert inputs["yield", None]["units"] == "ppm/ppm"
+        assert inputs["oxidant", "OH"]["role"] == "prescribed"
+        assert inputs["bin or precursor inventory", "CAS3"]["units"] == "ppm"
+        assert inputs["pressure", None]["units"] == "mb"
+        assert inputs["elapsed time", None]["units"] == "h"
+        assert ("molar mass", "CAS3") not in inputs
+    assert (
+        _inputs(report, aging)["aging coefficient", None]["units"] == "1/ppm/h"
+    )
+
+
+def test_mixed_lock_and_shared_product(release, tmp_path):
+    """A product and reactant share one initial state across the network."""
+    catalog, ids = release
+    source = tmp_path / "local"
+    source.write_text(
+        "Reactions\n[t] NO2 + O3 -> NO3 + O2 ; 1e-12\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="example")
+    network = [sid, ids["waccm"] + "NO_O3"]
+    report = catalog.requirements(network)
+    lock = tmp_path / "mixed.lock"
+    catalog.export(network, lock, target="lock")
+    assert report == ChemistryCatalog(read_only=True).requirements(
+        lock_path=lock
+    )
+    assert not report["network_issue"]
+    initial = [
+        i for i in report["inputs"] if i["quantity"] == "initial concentration"
+    ]
+    assert sorted(i["species"] for i in initial) == [
+        "NO",
+        "NO2",
+        "NO3",
+        "O2",
+        "O3",
+    ]
+    shared = next(i for i in initial if i["species"] == "NO2")
+    assert shared["role"] == "evolving" and shared["channels"] == sorted(
+        report["channels"]
+    )

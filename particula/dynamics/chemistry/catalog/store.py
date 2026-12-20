@@ -11,8 +11,8 @@ from tempfile import NamedTemporaryFile
 
 from particula.dynamics.chemistry.catalog import camx, cmc
 from particula.dynamics.chemistry.catalog.native import (
+    channel_diagnostic,
     native_mechanism,
-    selected_channel,
 )
 from particula.dynamics.chemistry.catalog.readers import (
     SOURCES,
@@ -20,6 +20,7 @@ from particula.dynamics.chemistry.catalog.readers import (
     mozart,
     ro2_members,
 )
+from particula.dynamics.chemistry.mechanism import _unique
 
 IMPORT_VERSION = 5
 LOCK_FORMAT = "particula.chemical-selection/1"
@@ -115,8 +116,8 @@ def _inputs(path, companions, origins):
 class ChemistryCatalog:
     """Import local files once and query the resulting persistent records."""
 
-    def __init__(self, path=None):
-        """Open or create the local SQLite catalog at path."""
+    def __init__(self, path=None, *, read_only=False):
+        """Use read_only=True to skip creation and open SQLite read-only."""
         default = (
             Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
             / "particula"
@@ -125,6 +126,9 @@ class ChemistryCatalog:
         self.path = Path(
             path or os.environ.get("PARTICULA_CHEM_CATALOG", default)
         )
+        self._read_only = read_only
+        if read_only:
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             db.executescript("""
@@ -146,7 +150,17 @@ class ChemistryCatalog:
 
     @contextmanager
     def _db(self):
-        with closing(sqlite3.connect(self.path, timeout=60)) as db, db:
+        path = (
+            self.path.resolve().as_uri() + "?mode=ro"
+            if self._read_only
+            else self.path
+        )
+        with (
+            closing(
+                sqlite3.connect(path, uri=self._read_only, timeout=60)
+            ) as db,
+            db,
+        ):
             yield db
 
     def source_bytes(self, digest):
@@ -337,12 +351,7 @@ class ChemistryCatalog:
         if not row:
             raise ValueError(f"unknown catalog ID: {identifier}")
         r = json.loads(row[0])
-        try:
-            native, _ = selected_channel(r)
-            issue = ""
-        except ValueError as exc:
-            native = None
-            issue = str(exc)
+        native, issue = channel_diagnostic(r)
         return dict(
             **r,
             provenance=json.loads(row[1]),
@@ -391,6 +400,75 @@ class ChemistryCatalog:
         )
         return dict(**lock, sha256=_fingerprint(lock))
 
+    def _selection(self, identifiers, lock_path, close_oxygen):
+        if lock_path:
+            if identifiers:
+                raise ValueError("select IDs or supply one lock")
+            lock = json.loads(
+                Path(lock_path).read_text(encoding="utf-8"),
+                object_pairs_hook=_unique,
+            )
+            if not isinstance(lock, dict) or lock.get("format") not in (
+                LOCK_FORMAT,
+                NATIVE_LOCK_FORMAT,
+            ):
+                raise ValueError("unsupported lock format")
+            checksum = lock.pop("sha256", None)
+            if checksum != _fingerprint(lock):
+                raise ValueError("selection lock checksum mismatch")
+            lock["sha256"] = checksum
+        else:
+            lock = self.selection(identifiers, close_oxygen=close_oxygen)
+        if lock_path and close_oxygen and not lock.get("close_oxygen"):
+            raise ValueError("select --close-oxygen when creating the lock")
+        return lock
+
+    def requirements(
+        self, identifiers=(), *, lock_path=None, close_oxygen=False
+    ) -> dict:
+        """Describe box inputs and unresolved science before native export.
+
+        Args:
+            identifiers: Reaction and/or snapshot IDs. Repetitions select
+                the same record once, as in export.
+            lock_path: Replay a saved selection instead of selecting IDs.
+                No database is needed with read_only=True.
+            close_oxygen: Request the explicit evolving O2 convention for
+                eligible titrations. Cannot change a saved assumption.
+
+        Returns:
+            A detached, versioned JSON-compatible mapping of source evidence,
+            input specifications, affected channels and network conflicts.
+            No binding, integration or scientific validation is performed.
+
+        Raises:
+            ValueError: For invalid IDs, lock contents or oxygen policy.
+        """
+        from particula.dynamics.chemistry.catalog.requirements import report
+
+        if isinstance(identifiers, str):
+            identifiers = [identifiers]
+        try:
+            ids = list(identifiers)
+        except TypeError as exc:
+            raise ValueError("expected reaction or snapshot IDs") from exc
+        if not all(isinstance(i, str) and i.strip() for i in ids):
+            raise ValueError("expected nonempty catalog IDs")
+        if type(close_oxygen) is not bool:
+            raise ValueError("close_oxygen must be a boolean")
+        if lock_path is not None and not lock_path:
+            raise ValueError("expected a lock path")
+        try:
+            return report(self._selection(ids, lock_path, close_oxygen))
+        except (
+            KeyError,
+            TypeError,
+            AttributeError,
+            IndexError,
+            OverflowError,
+        ) as exc:
+            raise ValueError("invalid catalog selection") from exc
+
     def export(
         self,
         identifiers,
@@ -430,23 +508,7 @@ class ChemistryCatalog:
             raise ValueError(
                 "destination must differ from the catalog and input lock"
             )
-        if lock_path:
-            if identifiers:
-                raise ValueError("select IDs or supply one lock")
-            lock = json.loads(Path(lock_path).read_text(encoding="utf-8"))
-            if not isinstance(lock, dict) or lock.get("format") not in {
-                LOCK_FORMAT,
-                NATIVE_LOCK_FORMAT,
-            }:
-                raise ValueError("unsupported lock format")
-            checksum = lock.pop("sha256", None)
-            if checksum != _fingerprint(lock):
-                raise ValueError("selection lock checksum mismatch")
-            lock["sha256"] = checksum
-        else:
-            lock = self.selection(identifiers, close_oxygen=close_oxygen)
-        if lock_path and close_oxygen and not lock.get("close_oxygen"):
-            raise ValueError("select --close-oxygen when creating the lock")
+        lock = self._selection(identifiers, lock_path, close_oxygen)
         mechanism = (
             native_mechanism(
                 lock["reactions"], close_oxygen=lock.get("close_oxygen", False)
