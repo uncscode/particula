@@ -98,6 +98,20 @@ def _metrics(state, film, gas):
     return np.r_[state[:4], V * state[5], gain, loss, state[6:]]
 
 
+def test_wet_precision(device):
+    """Rounding molar masses or transition coefficients to fp32 fails here."""
+    rhs = Chamber(CORES, V, 1).rhs
+    start = np.r_[FILM[0], GAS[0], 0, 0]
+    h = 1e-8
+    k1 = rhs(0, start)
+    k2 = rhs(h / 2, start + h * k1 / 2)
+    k3 = rhs(3 * h / 4, start + 3 * h * k2 / 4)
+    expected = h * (2 * k1 + 3 * k2 + 4 * k3) / 9
+    result = grow(CORES[None], FILM, GAS, h, device=device)
+    assert_array_equal(result.accepted, [1])
+    assert_allclose(result.state[0, 6:], expected[6:], rtol=2e-13, atol=0)
+
+
 def test_wet_endpoints(device):
     """Compare both schedules and tighter growth against a tiny CPU oracle."""
     cores = np.stack((CORES, CORES[::-1]))
@@ -174,6 +188,10 @@ def test_refuse_partial_batch(device, monkeypatch):
         )
     with pytest.raises(ArithmeticError, match="invalid trial"):
         grow(CORES[None] * 1e-30, FILM * 0, GAS, 0.24, device=device)
+    with pytest.raises(ArithmeticError, match="invalid trial"):
+        grow(CORES[None], FILM, GAS * 0, 0.24, law="reversal", device=device)
+    with pytest.raises(ArithmeticError, match="budget"):
+        grow(CORES[None], FILM, GAS, 1e-21, law="sink", device=device)
     with pytest.raises(ArithmeticError, match="step limit"):
         grow(CORES[None], FILM, GAS, 0.24, max_attempts=1, device=device)
     monkeypatch.setattr(wp, "launch", lambda *args, **kwargs: None)
@@ -186,7 +204,13 @@ def test_faults():
     with pytest.raises(ValueError, match="lane"):
         grow(CORES[None], FILM, GAS, 0.24, vapor_lane=2)
     counts = np.array([[1, 1, 1]])
-    output = np.r_[FILM[0], GAS[0], 1e-38, 0, 4e-37, 1e-38][None]
+    gas_rounding = V * np.spacing(GAS[0, 1]) / 2
+    film_rounding = np.spacing(FILM).sum() / 2
+    output = np.r_[
+        FILM[0], GAS[0], gas_rounding, 0, film_rounding, gas_rounding
+    ][None]
+    with pytest.raises(ArithmeticError, match="Incomplete batch"):
+        _checked(output, counts[:0], FILM, GAS, 1, 1)
     for column in (0, 5):
         bad = output.copy()
         bad[0, column] += np.spacing(bad[0, column]) * (

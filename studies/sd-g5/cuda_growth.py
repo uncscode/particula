@@ -21,6 +21,18 @@ _FAILURE = {
 # lane never participates in arithmetic, including the error controller.
 _State = wp.types.vector(length=7, dtype=wp.float64)
 _D = wp.float64
+# Warp first rounds untyped kernel literals to float32. Bind non-dyadic
+# inputs on the host so that the device receives binary64 constants.
+_M_A = wp.constant(_D(0.100))
+_M_B = wp.constant(_D(0.200))
+_M_C = wp.constant(_D(0.150))
+_TRANSITION = wp.constant(_D(1.283))
+_REVERSAL_RATE = wp.constant(_D(1e-22))
+_RELEASE_RATE = wp.constant(_D(-5e-23))
+_BALANCE_RTOL = wp.constant(_D(1e-9))
+_ATOL_SCALE = wp.constant(_D(1e-5))
+_ATOL_FLOOR = wp.constant(_D(1e-40))
+_FIRST_STEP = wp.constant(_D(1e-6))
 _BOX = wp.constant(_D(VOLUME))
 _SAT = wp.constant(_D(0.01 * 0.150 / (R * 293)))
 _KELVIN = wp.constant(_D(2 * 0.035 * 0.150 / (1200 * R * 293)))
@@ -35,11 +47,11 @@ _DIFFUSION = wp.constant(_D(4 * pi * 7e-6))
 def _wet(a: _D, b: _D, film: _D, vapor: _D):
     volume = a / _D(1400) + b / _D(1800) + film / _D(1200)
     radius = wp.cbrt(_VOLUME_FACTOR * volume)
-    moles = film / _D(0.150)
-    activity = moles / (a / _D(0.100) + b / _D(0.200) + moles)
+    moles = film / _M_C
+    activity = moles / (a / _M_A + b / _M_B + moles)
     surface = _SAT * activity * wp.exp(_KELVIN / radius)
     kn = _PATH / radius
-    beta = _D(0.75) * (_D(1) + kn) / (kn * (kn + _D(1.283)) + _D(0.75))
+    beta = _D(0.75) * (_D(1) + kn) / (kn * (kn + _TRANSITION) + _D(0.75))
     return _DIFFUSION * radius * beta * (vapor - surface)
 
 
@@ -64,9 +76,9 @@ def _rhs(a: wp.vec4d, b: wp.vec4d, law: int, t: _D, y: _State):
             flux = _D(5 * (i + 1)) * _BOX * y[4]
         elif law == 3:
             if i == 0:
-                flux = (_D(1) - _D(2) * t) * _D(1e-22)
+                flux = (_D(1) - _D(2) * t) * _REVERSAL_RATE
             elif i == 1:
-                flux = _D(-5e-23)
+                flux = _RELEASE_RATE
         rate[i] = flux
         rate[4] -= flux / _BOX
         rate[5] += wp.max(flux, _D(0))
@@ -106,14 +118,13 @@ def _error(y: _State, end: _State, error: _State, atol: _D, rtol: _D):
 
 @wp.func_native("""
     // Positive binary64 encodings are ordered. Advance one spacing,
-    // including at powers of two. Zero has no representable half spacing.
-    if (x == 0.0) return 0.0;
+    // including zero and exact powers of two.
     union { double value; unsigned long long bits; } u;
     u.value = x;
     ++u.bits;
-    return (u.value - x) * 0.5;
+    return u.value - x;
 """)
-def _rounding(x: _D) -> _D: ...
+def _spacing(x: wp.float64) -> wp.float64: ...
 
 
 @wp.func
@@ -122,11 +133,12 @@ def _audit(start: _State, end: _State, delta: _State):
     gain = _D(0)
     for i in range(4):
         gain += end[i] - start[i]
-        rounding[0] += _rounding(end[i])
-    rounding[1] = _BOX * _rounding(end[4])
+        rounding[0] += _spacing(end[i])
+    rounding[0] *= _D(0.5)
+    rounding[1] = _BOX * _D(0.5) * _spacing(end[4])
     loss = _BOX * (start[4] - end[4])
     net = delta[5] - delta[6]
-    tolerance = _D(1e-9) * (delta[5] + delta[6])
+    tolerance = _BALANCE_RTOL * (delta[5] + delta[6])
     valid = (
         wp.isfinite(rounding)
         and wp.isfinite(tolerance)
@@ -139,7 +151,7 @@ def _audit(start: _State, end: _State, delta: _State):
 
 
 @wp.func
-def _solve(  # noqa: C901
+def _solve(
     a: wp.vec4d,
     b: wp.vec4d,
     law: int,
@@ -151,10 +163,10 @@ def _solve(  # noqa: C901
     inventory = _BOX * start[4]
     for i in range(4):
         inventory += start[i]
-    atol = _D(1e-5) * rtol * inventory + _D(1e-40)
+    atol = _ATOL_SCALE * rtol * inventory + _ATOL_FLOOR
     y = start
     t = _D(0)
-    h = wp.min(duration, _D(1e-6))
+    h = wp.min(duration, _FIRST_STEP)
     rounding = wp.vec2d()
     accepted = int(0)
     for attempt in range(limit):
@@ -231,6 +243,8 @@ class Result:
 
 def _checked(output, counts, film, gas, lane, limit):
     """Require all completion markers and independently audit both phases."""
+    if counts.shape != (len(film), 3) or output.shape != (len(film), 10):
+        raise ArithmeticError("Incomplete batch")
     for i, (accepted, attempts, status) in enumerate(counts):
         if status != 1 or not 0 < accepted <= attempts <= limit:
             reason = _FAILURE.get(status, "invalid completion")
@@ -256,7 +270,9 @@ def _checked(output, counts, film, gas, lane, limit):
         ):
             raise ArithmeticError("Unresolved exchange budget")
     zero = gross == 0
-    if not np.array_equal(output[zero, :6], np.column_stack((film, gas))[zero]):
+    if not np.array_equal(output[zero, :4], film[zero]) or not np.array_equal(
+        output[zero, 4:6], gas[zero]
+    ):
         raise ArithmeticError("Nonzero exchange at zero flux")
     return Result(output[:, :8], output[:, 8:], counts[:, 0], counts[:, 1])
 
