@@ -442,9 +442,9 @@ print(report.explain("Mailler2023AerSett"))
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
 Brownian process records the helper when a completed box rate uses its
-transport. The same applies to direct native discrete Brownian strategy
+transport and the returned rate is finite. The same applies to direct native discrete Brownian strategy
 `kernel` and `net_rate` queries. Setup-only work, replaced transport laws
-and failed queries contribute no new evidence.
+and nonfinite or failed queries contribute no new evidence.
 Statistical rates, steps and coupling cycles remain outside observed coverage.
 
 Project software receives P1 credit. Mailler et al. receive P3 Definition

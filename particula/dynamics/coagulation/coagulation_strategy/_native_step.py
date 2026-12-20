@@ -209,6 +209,7 @@ def _call_strategy_kernel(
     pressure: float,
     *,
     algorithm_mode: str = "optimized",
+    _evaluate_kernel=None,
     **options: Any,
 ) -> Any:
     """Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported."""
@@ -218,6 +219,15 @@ def _call_strategy_kernel(
     if observer is not None:
         observer.check_kernel(strategy, kernel)
     if supports_mode:
+        if _evaluate_kernel is not None:
+            return _evaluate_kernel(
+                kernel,
+                particle,
+                temperature,
+                pressure,
+                algorithm_mode=algorithm_mode,
+                **options,
+            )
         return kernel(
             particle=particle,
             temperature=temperature,
@@ -240,19 +250,29 @@ def net_rate_native(
     pressure: float,
     *,
     algorithm_mode: str = "optimized",
+    _evaluate_kernel=None,
 ) -> Any:
     """Evaluate net coagulation rate (gain - loss) for ``algorithm_mode``."""
     from .coagulation_strategy_abc import CoagulationStrategyABC
 
     mode = validate_algorithm_mode(algorithm_mode)
     validate_particle(particle, strategy.distribution_type)
-    kernel = _call_strategy_kernel(
-        strategy,
-        particle,
-        temperature,
-        pressure,
-        algorithm_mode=mode,
-    )
+    if (
+        _evaluate_kernel is not None
+        and _call_strategy_kernel is _NATIVE_CALL_KERNEL
+    ):
+        kernel = _call_strategy_kernel(
+            strategy,
+            particle,
+            temperature,
+            pressure,
+            algorithm_mode=mode,
+            _evaluate_kernel=_evaluate_kernel,
+        )
+    else:
+        kernel = _call_strategy_kernel(
+            strategy, particle, temperature, pressure, algorithm_mode=mode
+        )
     kernel_arr = np.atleast_1d(kernel)
     if (
         "loss_rate" not in vars(strategy)
@@ -611,3 +631,7 @@ def step_native(  # noqa: C901
     )
     _merge(particle, active, pairs, extension_fields)
     return particle
+
+
+_NATIVE_CALL_KERNEL = _call_strategy_kernel
+_NATIVE_NET_RATE = net_rate_native

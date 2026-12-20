@@ -739,6 +739,20 @@ def test_public_brownian_queries_commit_only_successful_results(
         assert successful.cite().snapshots()[0].data()["observed"] == [
             "particle.transport.knudsen.numpy"
         ]
+    system_args = (
+        state.particles.radii[0],
+        state.particles.masses[0, :, 0],
+        300.0,
+        101325.0,
+    )
+    system_kernel = brownian_kernel.get_brownian_kernel_via_system_state
+    expected = system_kernel(*system_args, algorithm_mode=mode)
+    with citations.collect() as successful:
+        actual = system_kernel(*system_args, algorithm_mode=mode)
+    np.testing.assert_array_equal(actual, expected)
+    assert successful.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
     with citations.collect() as successful:
         RunnableABC.rate(self=process, aerosol=state)
     assert successful.cite().snapshots()[0].data()["observed"] == [
@@ -850,3 +864,183 @@ def test_detached_gas_copy_does_not_supply_rate_evidence(mode):
     with citations.collect() as run:
         assert not np.any(process.rate(state))
     assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "operation", ["system_kernel", "net_rate", "process_rate"]
+)
+def test_nonfinite_brownian_return_preserves_warnings_without_credit(
+    mode, operation
+):
+    """A warning-returning calculation retains its numeric result and no new use."""
+    import warnings
+
+    from particula.dynamics.coagulation import brownian_kernel
+
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    state.particles.population[:] = 1e170
+
+    def run():
+        if operation == "process_rate":
+            return process.rate(state)
+        if operation == "net_rate":
+            return strategy.net_rate(
+                state.particles, 300.0, 101325.0, algorithm_mode=mode
+            )
+        return brownian_kernel.get_brownian_kernel_via_system_state(
+            state.particles.radii[0],
+            state.particles.masses[0, :, 0],
+            300.0,
+            1e-120,
+            algorithm_mode=mode,
+        )
+
+    with (
+        np.errstate(divide="warn", over="warn", invalid="warn", under="ignore"),
+        warnings.catch_warnings(record=True) as expected,
+    ):
+        warnings.simplefilter("always")
+        baseline = run()
+    with (
+        citations.collect() as scope,
+        np.errstate(divide="warn", over="warn", invalid="warn", under="ignore"),
+        warnings.catch_warnings(record=True) as actual,
+    ):
+        warnings.simplefilter("always")
+        result = run()
+    assert expected
+    assert not np.all(np.isfinite(result))
+    np.testing.assert_equal(result, baseline)
+    assert [(w.category, str(w.message)) for w in actual] == [
+        (w.category, str(w.message)) for w in expected
+    ]
+    assert scope.cite().snapshots() == ()
+    earlier = CPUSimulation(
+        discrete_state.__wrapped__(),
+        dynamics.Coagulation(dynamics.BrownianCoagulationStrategy("discrete")),
+        time_step=0.1,
+    )
+    with citations.collect() as kept, np.errstate(all="ignore"):
+        earlier.step(0.1)
+        run()
+    assert kept.cite().snapshots()[0].data()["observed"] == ["particula"]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("operation", ["kernel", "net_rate", "process_rate"])
+def test_setup_quotient_is_not_brownian_transport(mode, operation):
+    """User conversion and dispatch can ask unrelated questions during a zero query."""
+    from particula import particles
+    from particula.aerosol import Aerosol
+
+    state = discrete_state.__wrapped__()
+    state.particles.masses[:] = 0
+    state.particles.population[:] = 0
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    calls = []
+
+    def auxiliary():
+        calls.append(particles.get_knudsen_number(1.0, 2.0))
+
+    class AuxiliaryTemperature(float):
+        def __float__(self):
+            auxiliary()
+            return super().__float__()
+
+    class AuxiliaryAerosol(Aerosol):
+        @property
+        def particles(self):
+            auxiliary()
+            return super().particles
+
+        @particles.setter
+        def particles(self, value):
+            Aerosol.particles.__set__(self, value)
+
+    aerosol = AuxiliaryAerosol(
+        particles=state.particles, gas=state.gas, environment=state.environment
+    )
+    calls.clear()
+    with citations.collect() as scope:
+        if operation == "process_rate":
+            result = process.rate(aerosol)
+        else:
+            result = getattr(strategy, operation)(
+                state.particles,
+                AuxiliaryTemperature(300.0),
+                101325.0,
+                algorithm_mode=mode,
+            )
+    assert calls and not np.any(result)
+    assert scope.cite().snapshots() == ()
+
+
+def test_replaced_kernel_selector_runs_and_cannot_supply_native_rate_credit(
+    monkeypatch,
+):
+    """An opt-in query still executes the replaced selector exactly once."""
+    from particula import particles
+
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    calls = []
+
+    def discard(strategy, particle, *args, **kwargs):
+        calls.append(particles.get_knudsen_number(1.0, 2.0))
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    monkeypatch.setattr(_native_step, "_call_strategy_kernel", discard)
+    with citations.collect() as scope:
+        value = strategy.net_rate(state.particles, 300.0, 101325.0)
+    assert calls == [0.5]
+    assert not np.any(value)
+    assert scope.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("layer", ["material", "system"])
+def test_custom_brownian_law_uses_its_ordinary_call_signature(
+    monkeypatch, layer
+):
+    """An opaque replacement receives the same arguments with capture enabled."""
+    from particula import particles
+    from particula.dynamics.coagulation import brownian_kernel
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        brownian_coagulation_strategy as brownian,
+    )
+
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    calls = []
+
+    def custom_material(
+        strategy,
+        particle,
+        temperature,
+        pressure,
+        *,
+        algorithm_mode,
+        system_kernel,
+    ):
+        calls.append(particles.get_knudsen_number(1.0, 2.0))
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    def custom_system(
+        radii, masses, temperature, pressure, efficiency, *, algorithm_mode
+    ):
+        calls.append(particles.get_knudsen_number(1.0, 2.0))
+        return np.zeros((len(radii), len(radii)))
+
+    if layer == "material":
+        monkeypatch.setattr(brownian, "_material_kernel", custom_material)
+    else:
+        monkeypatch.setattr(
+            brownian_kernel, "_system_state_kernel", custom_system
+        )
+    with citations.collect() as scope:
+        value = strategy.kernel(state.particles, 300.0, 101325.0)
+    assert calls == [0.5] and not np.any(value)
+    assert scope.cite().snapshots() == ()

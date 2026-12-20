@@ -12,6 +12,7 @@ from typing import Any, Protocol, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.dynamics.dilution import (
@@ -934,13 +935,7 @@ class Coagulation(_NativeBatchRunnable):
         Returns:
             The input aerosol with completed substeps committed.
         """
-        from particula.particles.statistical_particle_data import (
-            StatisticalParticleData,
-        )
-
-        if isinstance(aerosol, Aerosol) and isinstance(
-            aerosol.particles, StatisticalParticleData
-        ):
+        if _is_statistical_coagulation(aerosol):
             from particula.dynamics.coagulation.statistical_coagulation import (
                 execute_statistical_coagulation,
             )
@@ -963,13 +958,7 @@ class Coagulation(_NativeBatchRunnable):
             (m⁻³ s⁻¹), without consuming random tickets. Other representations
             use their existing per-particle or sectional rate conventions.
         """
-        from particula.particles.statistical_particle_data import (
-            StatisticalParticleData,
-        )
-
-        if isinstance(aerosol, Aerosol) and isinstance(
-            aerosol.particles, StatisticalParticleData
-        ):
+        if _is_statistical_coagulation(aerosol):
             from particula.dynamics.coagulation.statistical_coagulation import (
                 get_statistical_coagulation_rate,
             )
@@ -1043,7 +1032,7 @@ class Coagulation(_NativeBatchRunnable):
                 )
         return aerosol
 
-    def _rate_box(self, aerosol: Aerosol) -> Any:
+    def _rate_box(self, aerosol: Aerosol, *, _evaluate_native=None) -> Any:
         """Compute the coagulation rate for each particle in the aerosol.
 
         Args:
@@ -1069,7 +1058,12 @@ class Coagulation(_NativeBatchRunnable):
         ):
             from .coagulation.coagulation_strategy import _native_step
 
-            return _native_step.net_rate_native(
+            evaluate = (
+                _native_step.net_rate_native
+                if _evaluate_native is None
+                else _evaluate_native
+            )
+            return evaluate(
                 self.coagulation_strategy,
                 particles,
                 temperature,
@@ -1081,6 +1075,18 @@ class Coagulation(_NativeBatchRunnable):
             temperature=temperature,
             pressure=pressure,
         )
+
+
+@unqualified
+def _is_statistical_coagulation(aerosol):
+    """Mask particle-property access during population-type dispatch."""
+    from particula.particles.statistical_particle_data import (
+        StatisticalParticleData,
+    )
+
+    return isinstance(aerosol, Aerosol) and isinstance(
+        aerosol.particles, StatisticalParticleData
+    )
 
 
 # Native identities used to qualify a direct rate query without running it.

@@ -161,13 +161,44 @@ def get_brownian_kernel_via_system_state(
           physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
           Coefficient K12.
     """
+    return _system_state_kernel(
+        particle_radius,
+        particle_mass,
+        temperature,
+        pressure,
+        alpha_collision_efficiency,
+        algorithm_mode=algorithm_mode,
+    )
+
+
+def _system_state_kernel(
+    particle_radius,
+    particle_mass,
+    temperature,
+    pressure,
+    alpha_collision_efficiency=1.0,
+    *,
+    algorithm_mode="optimized",
+    observe=None,
+):
+    """Evaluate the pair kernel with the optional native quotient observer."""
     mode = validate_algorithm_mode(algorithm_mode)
     (
         particle_diffusivity,
         g_collection_term_particle,
         mean_thermal_speed_particle,
-    ) = _get_brownian_transport(
-        particle_radius, particle_mass, temperature, pressure
+    ) = (
+        _get_brownian_transport(
+            particle_radius, particle_mass, temperature, pressure
+        )
+        if observe is None
+        else _get_brownian_transport(
+            particle_radius,
+            particle_mass,
+            temperature,
+            pressure,
+            observe=observe,
+        )
     )
     # get the coagulation kernel
     return get_brownian_kernel(
@@ -181,7 +212,7 @@ def get_brownian_kernel_via_system_state(
 
 
 def _get_brownian_transport(
-    particle_radius, particle_mass, temperature, pressure
+    particle_radius, particle_mass, temperature, pressure, *, observe=None
 ):
     """Calculate the Fuchs transport coefficients independently for each member.
 
@@ -206,6 +237,8 @@ def _get_brownian_transport(
         air_mean_free_path,
         particle_radius,
     )
+    if observe is not None:
+        observe(air_mean_free_path, particle_radius, knudsen_number)
     slip_correction = particles.get_cunningham_slip_correction(
         knudsen_number=knudsen_number
     )
@@ -343,6 +376,7 @@ def _brownian_diffusivity(
 # Freeze the transport consumers at definition time. A replaced pair law or
 # slip function can return finite arrays while discarding the quotient.
 _NATIVE_TRANSPORT_HOOKS = (
+    (globals(), "_system_state_kernel", _system_state_kernel),
     (globals(), "_get_brownian_transport", _get_brownian_transport),
     (globals(), "get_brownian_kernel", get_brownian_kernel),
     (globals(), "brownian_kernel_optimized", brownian_kernel_optimized),
