@@ -175,6 +175,12 @@ is the compatibility fixture for report format v1. Changes incompatible with
 frozen v1 reports require a new format version and a retained v1 reader.
 Keep the fixture intact when updating how new reports are derived.
 
+When a contributor corrects an alias to point to a different paper, refresh
+preserves the earlier attribution as a removal and shows the corrected use as
+an addition. A shared former alias or a case-only key change alone cannot
+establish that two papers are the same. An unambiguous reviewed rename can
+still pair the earlier and later uses in the same scope and category.
+
 1. Search all of `particula/citations/catalog/` for the work and its identifiers.
    Reuse its key across topics. For a new work, edit a topic's `*.csl.json`
    array. Topic folders can nest. Moving a file must preserve its IDs.

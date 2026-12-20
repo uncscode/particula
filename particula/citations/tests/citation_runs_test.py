@@ -573,3 +573,60 @@ save(Path(sys.argv[2]), load(Path(sys.argv[1])))
             leaves=["transport"],
         )
     ]
+
+
+@pytest.mark.parametrize("correct_alias", [True, False])
+def test_refresh_independent_catalog_identities(catalog_dir, correct_alias):
+    """Retargeted aliases and case-only changes leave unmatched evidence."""
+    catalog = load_catalog(catalog_dir)
+    original = run(catalog, A, "brown")
+    methods_path = catalog_dir / "methods.json"
+    works_path = catalog_dir / "works.csl.json"
+    methods = json.loads(methods_path.read_text())
+    works = json.loads(works_path.read_text())
+    next(w for w in works if w["id"] == "Brownian")["id"] = "RevisedTheory"
+    next(r for r in methods["rules"] if r["work"] == "Brownian")["work"] = (
+        "RevisedTheory"
+    )
+    methods["aliases"].append(
+        dict(id="Brownian", work="RevisedTheory", evidence="Reviewed rename")
+    )
+    if correct_alias:
+        works.append(
+            dict(works[0], id="NewWork", title="Correct parameter source")
+        )
+        target = "NewWork"
+        categories = {"Parameterization"}
+    else:
+        target = "transport"
+        next(w for w in works if w["id"] == "Transport")["id"] = target
+        for r in methods["rules"]:
+            if r["work"] == "Transport":
+                r["work"] = target
+        categories = {"Definition", "Parameterization"}
+    methods["aliases"][0]["work"] = target
+    methods_path.write_text(json.dumps(methods))
+    works_path.write_text(json.dumps(works))
+    revised = load_catalog(catalog_dir)
+    with pytest.raises(
+        ValueError, match="Conflicting reviewed alias|Case collision"
+    ):
+        combine([original, run(revised, B, "brown")])
+    frozen = combine([original])
+    updated, changes = refresh(frozen, revised)
+    diff = changes[A]
+    assert {
+        (r["work"]["id"], r["use"]["category"]) for r in diff["removed"]
+    } == {("Transport", c) for c in categories}
+    assert {(r["work"]["id"], r["use"]["category"]) for r in diff["added"]} == {
+        (target, c) for c in categories
+    }
+    assert [
+        (r["before"]["work"]["id"], r["after"]["work"]["id"])
+        for r in diff["changed"]
+    ] == [("Brownian", "RevisedTheory")]
+    assert "Brownian" in frozen.data()["works"]
+    if correct_alias:
+        assert [
+            u["category"] for u in updated.data()["works"]["Transport"]["uses"]
+        ] == ["Definition"]
