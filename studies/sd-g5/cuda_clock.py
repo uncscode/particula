@@ -450,6 +450,25 @@ def _sum_parts(a: _D, b: _D):
 
 
 @wp.func
+def _reached(
+    kernel: int, start: _D, elapsed: _D, threshold: _D, hazard: _D, final: bool
+):
+    # Only resolve the side of an ambiguous interior edge. For a linear
+    # decline, the mean rate is the initial rate minus half the elapsed
+    # time. Retain its low bits through subtraction of the threshold.
+    if (
+        kernel == 6
+        and not final
+        and wp.abs(hazard - threshold) <= _ROUND * hazard
+    ):
+        left, dl = _sum_parts(_D(1), -start)
+        mean, dm = _sum_parts(left, -_D(0.5) * elapsed)
+        gap = _product_minus(elapsed, mean, threshold) + elapsed * (dl + dm)
+        return gap >= _D(0)
+    return hazard >= threshold
+
+
+@wp.func
 def _scan(
     a: wp.vec4d,
     b: wp.vec4d,
@@ -468,6 +487,7 @@ def _scan(
     # Finish the observation integral even after finding a bracket. A
     # provisional crossing can precede the last (possibly very short) step.
     bracket = _Bracket()
+    crossed = bool(False)
     index = int(0)
     x = _D(0)
     hazard = _D(0)
@@ -517,7 +537,11 @@ def _scan(
             or (final and updated > _D(0) and threshold - updated == threshold)
         ):
             return bracket, hazard, defect, moving, trial + 1, 6
-        if hazard < threshold and updated >= threshold:
+        # Decide each shared edge once. Keep the debit from the scan.
+        if not crossed and _reached(
+            kernel, start, s.t + (x + h), threshold, updated, final
+        ):
+            crossed = True
             scale = increment / area
             bracket.start = s.t + x
             bracket.width = h * _D(0.5)
