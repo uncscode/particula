@@ -6,7 +6,8 @@ offline catalog assessment shares the same screen and pinned source notes.
 
 import re
 from collections import defaultdict
-from decimal import Decimal
+from fractions import Fraction
+from math import inf
 
 from particula.dynamics.chemistry.catalog.native import FORMULAS, _elements
 
@@ -215,16 +216,27 @@ def _paired_collider(record):
     )
 
 
+def _residual(value):
+    """Preserve overflow for the per-channel diagnostic."""
+    try:
+        return float(value)
+    except OverflowError:
+        return inf if value > 0 else -inf
+
+
 def _material(record, paired):
     """Signed atoms per source extent, excluding photons, before closure."""
     meta = record["metadata"]
     declared = meta.get("elements", {})
     unknown = set()
-    delta: defaultdict[str, Decimal] = defaultdict(Decimal)
+    # Accumulate the parsed decimal strings exactly, even when large terms
+    # cancel around a much smaller residual. The caller's decimal context
+    # must not change the source ledger.
+    delta: defaultdict[str, Fraction] = defaultdict(Fraction)
     sides = record["reactants"], record["products"]
     for sign, side in zip((-1, 1), sides, strict=True):
         for name, n in side.items():
-            if name == "hv" or (name == "M" and paired):
+            if name.lower() == "hv" or (name == "M" and paired):
                 continue
             atoms = declared.get(name)
             if atoms is None and name in FORMULAS:
@@ -232,12 +244,13 @@ def _material(record, paired):
             if not atoms:
                 unknown.add(name)
                 continue
+            coefficient = sign * Fraction(str(n))
             for atom, count in atoms.items():
-                delta[atom] += sign * Decimal(str(n)) * count
+                delta[atom] += coefficient * count
     # Bin yields do not describe a closed molecular product side.
     if unknown or not all(sides) or "yield_basis" in meta:
         return sorted(unknown), None
-    return [], {k: float(v) for k, v in delta.items() if v}
+    return [], {k: _residual(v) for k, v in delta.items() if v}
 
 
 def _input_evidence(record):

@@ -165,6 +165,11 @@ class ChemistryCatalog:
 
     @contextmanager
     def _db(self):
+        if self._read_only and not self.path.is_file():
+            raise FileNotFoundError(
+                f"missing chemistry catalog at {self.path}. "
+                "Use particula chem fetch, chem import or supply --lock."
+            )
         path = (
             self.path.resolve().as_uri() + "?mode=ro"
             if self._read_only
@@ -469,6 +474,8 @@ class ChemistryCatalog:
 
         Raises:
             ValueError: For invalid IDs, lock contents or oxygen policy.
+            FileNotFoundError: If the requested lock or read-only catalog
+                does not exist.
         """
         from particula.dynamics.chemistry.catalog.requirements import report
 
@@ -495,7 +502,9 @@ class ChemistryCatalog:
             IndexError,
             OverflowError,
         ) as exc:
-            raise ValueError("invalid catalog selection") from exc
+            if lock_path is None:
+                raise
+            raise ValueError(f"cannot inspect selection lock: {exc}") from exc
 
     def export(
         self,

@@ -25,6 +25,20 @@ from particula.dynamics.chemistry.mechanism import ReactionMechanism
 
 FORMAT = "particula.chemical-requirements/1"
 
+# The offline assessment describes a pinned release. A selection can also
+# include unverified local tables with the same labels and different units.
+GUIDANCE = {
+    **FAMILY_INPUTS,
+    "SOAP": (
+        "Map precursors and oxidants to the declared yield bins. Check "
+        "each table's unit evidence, NOx endpoints and density scaling."
+    ),
+    "aging": (
+        "Map source and target gas bins. Verify OH exposure and the "
+        "aging coefficient against each host's unit evidence."
+    ),
+}
+
 
 def _check_record(record, snapshots):
     sid = record["snapshot"]
@@ -71,6 +85,35 @@ def _check_selection(lock):
         _check_record(record, lock["snapshots"])
 
 
+def _bin_blockers(meta):
+    """Distinguish precursor tables from aging transfers and molecular sides."""
+    aging = meta.get("kind") == "aging"
+    blockers = {
+        "bin_mapping": "map source and target gas bins"
+        if aging
+        else "map precursor and declared yield bins to host inventory",
+        "oxidant_exposure": "supply OH history and elapsed time"
+        if aging
+        else "supply oxidant history and elapsed time",
+        "rate_law": "implement the host aging law"
+        if aging
+        else "implement host precursor loss and production",
+        "yield_basis": "verify the gas-bin transfer factor"
+        if aging
+        else "verify the precursor yield basis before scaling",
+    }
+    if not meta.get("unit_evidence"):
+        blockers["rate_units"] = "verify rate, time and yield units with host"
+    if not aging:
+        if meta["low_nox_yields"] != meta["high_nox_yields"]:
+            blockers["nox_interpolation"] = (
+                "resolve NOx regime and interpolation"
+            )
+        if meta["product_bins"]:
+            blockers["density_scaling"] = "obtain host density scaling per bin"
+    return blockers
+
+
 def _blockers(row):
     """Keep unresolved work distinct from raw flags and the first denial."""
     blockers = {}
@@ -80,8 +123,11 @@ def _blockers(row):
         return blockers
     signals = row["signals"]
     if "bin_yield" in signals:
-        blockers["yield_basis"] = "implement host bin yields and exposure"
-        return blockers
+        return blockers | _bin_blockers(row["metadata"])
+    if "heterogeneous" in row["dependencies"]:
+        blockers["heterogeneous_uptake"] = (
+            "resolve particle uptake or document an external host rate"
+        )
     checks = {
         "missing_side": "recover source stoichiometry or boundary",
         "atom_residual": "reconcile listed material budget",
@@ -195,6 +241,37 @@ def _conversion(record, close_oxygen):
     return native, issue
 
 
+def _source_dependencies(row):
+    """Interpret deck, heterogeneous and bin evidence on the detached row."""
+    meta = row["metadata"]
+    if "rate_type" in meta:
+        row["dependencies"]["deck_photolysis"] = meta.get(
+            "deck_photolysis", "unknown, header designation not retained"
+        )
+    if (
+        not row["native_reaction"]
+        and row["source"] == "waccm"
+        and re.fullmatch(r"usr_\w+_aer", row["label"], re.I)
+    ):
+        row["dependencies"]["heterogeneous"] = "provisional routine name"
+    if row["source"] == "cmaq" and re.search(
+        r"\bHETERO_\w+", row["raw_expression"], re.I
+    ):
+        row["dependencies"]["heterogeneous"] = (
+            "source operator, verify host law"
+        )
+    if "yield_bins" in meta:
+        if meta["product_bins"]:
+            row["dependencies"]["yield_table"] = "low and high NOx endpoints"
+        else:
+            # The raw discovery screen sees an empty right side. The full
+            # table establishes zero yields for every declared bin.
+            row["dependencies"]["yield_table"] = "all declared bin yields zero"
+            row["signals"] = [
+                signal for signal in row["signals"] if signal != "missing_side"
+            ]
+
+
 def _channel(record, manifest, close_oxygen):
     native, issue = _conversion(record, close_oxygen)
     oxygen = "unchanged"
@@ -254,10 +331,7 @@ def _channel(record, manifest, close_oxygen):
         family=family,
         **screen,
     )
-    if "rate_type" in record["metadata"]:
-        row["dependencies"]["deck_photolysis"] = record["metadata"].get(
-            "deck_photolysis", "unknown, header designation not retained"
-        )
+    _source_dependencies(row)
     row["blockers"] = _blockers(row)
     delta = row["source_atom_delta"]
     if delta and not all(map(isfinite, delta.values())):
@@ -287,20 +361,20 @@ def _signature(row):
             meta["oxidant"],
             meta["host_rate"],
         )
-    bins = tuple(sorted(meta.get("product_bins", ())))
-    if not bins and "yield_bins" in meta:
+    if "yield_bins" in meta:
+        # A yield crossing zero changes active products, not table identity.
         return (
-            "zero yields",
+            "SOAP",
             row["label"],
-            sides[0],
-            tuple(meta["yield_bins"]),
+            row["equation"].split(" ->")[0],
+            tuple(sorted(meta["yield_bins"])),
         )
     # Track potential double counting even before the oxygen decision.
     # This key never changes the source, inputs or native conversion.
     if _is_titration(row["reactants"], row["products"]):
         return ("ozone titration",)
-    if sides[0] and (sides[1] or bins):
-        return (*sides, bins)
+    if sides[0] and sides[1]:
+        return tuple(sides)
     return None
 
 
@@ -400,7 +474,7 @@ def report(lock):
         snapshots=dict(sorted(snapshots.items())),
         channels=channels,
         guidance={
-            key: FAMILY_INPUTS.get(key, "verify source and host implementation")
+            key: GUIDANCE.get(key, "verify source and host implementation")
             for key in sorted({row["family"] for row in channels.values()})
         },
         inputs=[
