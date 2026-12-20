@@ -7,6 +7,7 @@ import platform
 import subprocess  # noqa: S404
 import sys
 from dataclasses import asdict
+from io import BytesIO
 from pathlib import Path
 from time import perf_counter
 
@@ -99,20 +100,47 @@ def _dispatch(stream, level, ids, tickets, control, start):
         raise
     seconds = perf_counter() - before
     np.savez(data, **{str(p.path_id): p.flights for p in paths})
+    payload = data.read_bytes()
     _log(
         stream,
         returned=key,
         seconds=seconds,
-        sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+        sha256=hashlib.sha256(payload).hexdigest(),
     )
     if tuple(p.path_id for p in paths) != ids or not seconds > 0:
         raise ArithmeticError("Incomplete or reordered path batch")
+    reopened = _reopen(payload, level, ids, tickets, control, paths)
     rows = []
-    # Bind the saved journals to the ticket ledger before analysis.
+    for path in reopened:
+        try:
+            row = precision.record(path, level, control)
+        except (ArithmeticError, ValueError) as error:
+            raise ArithmeticError(
+                f"{key} path {path.path_id}: {error}"
+            ) from error
+        _log(stream, accepted=key, **row)
+        rows.append(row)
+    return reopened, rows
+
+
+def _reopen(payload, level, ids, tickets, control, paths):
+    """Bind both scoring and oracle comparisons to the hashed archive."""
+    gr, cr, times = LEVELS[level]
     initial = cuda_path._initial(ids, False, None, None)
-    with np.load(data) as archive:
+    reopened = []
+    with np.load(BytesIO(payload), allow_pickle=False) as archive:
+        # Compare lists so duplicate ZIP entries cannot hide behind a set.
+        if sorted(archive.zip.namelist()) != sorted(f"{i}.npy" for i in ids):
+            raise ArithmeticError("Flight archive membership mismatch")
         for box, path, draws in zip(initial, paths, tickets, strict=True):
             raw = archive[str(path.path_id)]
+            # Compare named fields, never uninitialized struct padding.
+            if (
+                raw.dtype != path.flights.dtype
+                or raw.shape != path.flights.shape
+                or not np.array_equal(raw, path.flights)
+            ):
+                raise ArithmeticError(f"Changed flight journal {path.path_id}")
             replay = cuda_path._audit(
                 box,
                 raw,
@@ -124,15 +152,8 @@ def _dispatch(stream, level, ids, tickets, control, start):
                 gr,
                 cr,
             )
-            try:
-                row = precision.record(replay, level, control)
-            except (ArithmeticError, ValueError) as error:
-                raise ArithmeticError(
-                    f"{key} path {path.path_id}: {error}"
-                ) from error
-            _log(stream, accepted=key, **row)
-            rows.append(row)
-    return paths, rows
+            reopened.append(replay)
+    return tuple(reopened)
 
 
 def _oracle(stream, level, path, draws, control):

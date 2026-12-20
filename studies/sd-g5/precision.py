@@ -25,6 +25,8 @@ def margins(flights, clock_rtol):
     checks = []
     origin = 0.0
     for leg in flights:
+        if not isfinite(leg["box"]["origin_s"]):
+            raise ArithmeticError("Nonfinite origin")
         z, uniform, inherited, _ = leg["ticket"]
         if z == 0:  # sole survivor
             continue
