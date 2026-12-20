@@ -48,6 +48,9 @@ def _bound_to(method, obj, function):
     )
 
 
+_net_result: ContextVar[tuple | None] = ContextVar("net_result", default=None)
+
+
 class KernelScope:
     """Observe one qualified process on its opening task, thread and process."""
 
@@ -58,6 +61,7 @@ class KernelScope:
         self.open = False
 
     def __enter__(self):
+        self._net_token = _net_result.set(None)
         self._pending_token = _pending.set(None)
         self._unqualified_token = _unqualified.set(False)
         self._results_token = _results.set(frozenset())
@@ -68,7 +72,13 @@ class KernelScope:
     def __exit__(self, exc_type, exc_value, traceback):
         self.open = False
         results = self.results = _results.get()
-        unqualified = _unqualified.get() or _pending.get() is not None
+        unqualified = (
+            _unqualified.get()
+            or _pending.get() is not None
+            or _net_result.get() is not None
+        )
+        self.qualified = not unqualified
+        _net_result.reset(self._net_token)
         _pending.reset(self._pending_token)
         _unqualified.reset(self._unqualified_token)
         composite._sum_observer.reset(self._observer_token)
@@ -79,7 +89,7 @@ class KernelScope:
                 self.gaps.add(
                     "Native gain/loss use of the composite kernel is unverified"
                 )
-            for cls, target in results:
+            for cls, target in results if self.qualified else ():
                 if issubclass(cls, ChargedCoagulationStrategy):
                     self.gaps.add(
                         "Charged child dimensionless_kernel and "
@@ -156,7 +166,9 @@ class KernelScope:
             )
             _pending.set(pending._replace(gain=value))
 
-    def consume(self, strategy, kernel, loss_method, loss, gain_method, gain):
+    def consume(
+        self, strategy, kernel, loss_method, loss, gain_method, gain, net
+    ):
         """Commit only the exact gain and loss returns used by net rate."""
         pending = _pending.get()
         if pending is None:
@@ -175,9 +187,18 @@ class KernelScope:
             and _bound_to(loss_method, strategy, _NATIVE_LOSS)
             and _bound_to(gain_method, strategy, _NATIVE_GAIN)
         ):
-            _results.set(_results.get() | pending.results)
+            _net_result.set((ref(net), pending.results))
         else:
             _unqualified.set(True)
+
+    def updated(self, rate):
+        """Credit the net rate used in the accepted density write."""
+        receipt = _net_result.get()
+        _net_result.set(None)
+        if receipt is None or receipt[0]() is not rate:
+            _unqualified.set(True)
+        else:
+            _results.set(_results.get() | receipt[1])
 
 
 def _observed_sum(
@@ -207,6 +228,8 @@ def _execute_child(
     ):
         with KernelScope(strategy.strategies, nested=True) as nested:
             result = law(strategy, particle, temperature, pressure, **options)
+        if not nested.qualified:
+            _unqualified.set(True)
         results.update(nested.results)
         return result
     if law is None:
@@ -220,6 +243,8 @@ def _execute_child(
     else:
         result = law(strategy, particle, temperature, pressure, **options)
         target = law
+    if type(result) is not np.ndarray or result.dtype != np.float64:
+        _unqualified.set(True)
     results.add(
         (type(strategy), target if type(target) is FunctionType else None)
     )

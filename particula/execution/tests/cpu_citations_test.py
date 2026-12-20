@@ -544,8 +544,12 @@ def test_strategy_descriptor_observation_is_passive(
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
-@pytest.mark.parametrize("swap", ["functions", "methods"])
-def test_child_credit_requires_consumed_rate_results(monkeypatch, mode, swap):
+@pytest.mark.parametrize(
+    "swap", ["functions", "methods", "recursive", "subclass"]
+)
+def test_child_credit_requires_consumed_rate_results(  # noqa: C901
+    monkeypatch, mode, swap
+):
     """A sibling can replace and restore downstream consumers within one step."""
     import numpy as np
 
@@ -585,6 +589,12 @@ def test_child_credit_requires_consumed_rate_results(monkeypatch, mode, swap):
 
     def loss(*args, **kwargs):
         called.append("loss")
+        if swap == "recursive":
+            monkeypatch.setattr(target, loss_name, original_loss)
+            monkeypatch.setattr(target, gain_name, original_gain)
+            inner = combined.net_rate(kwargs["particle"], 298.0, 101325.0)
+            assert np.any(inner)
+            monkeypatch.setattr(target, gain_name, gain)
         if swap == "methods":
             original_loss(*args, **kwargs)
         return np.zeros(initial.particles.n_particles)
@@ -597,14 +607,25 @@ def test_child_credit_requires_consumed_rate_results(monkeypatch, mode, swap):
         monkeypatch.setattr(target, gain_name, original_gain)
         return np.zeros(initial.particles.n_particles)
 
+    class DiscardEarlierTerms(np.ndarray):
+        def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+            assert ufunc is np.add
+            called.append("add")
+            return np.zeros(self.shape)
+
     def substitute(self, *, particle, **kwargs):
+        zeros = np.zeros((particle.n_particles, particle.n_particles))
+        if swap == "subclass":
+            return zeros.view(DiscardEarlierTerms)
+        if swap == "recursive" and called:
+            return zeros
         monkeypatch.setattr(target, loss_name, loss)
         monkeypatch.setattr(target, gain_name, gain)
         return np.zeros((particle.n_particles, particle.n_particles))
 
     monkeypatch.setattr(type(shear), "kernel", substitute)
     owner.step(0.1)
-    assert called == ["loss", "gain"]
+    assert called == (["add"] if swap == "subclass" else ["loss", "gain"])
     assert getattr(target, gain_name) is original_gain
     assert getattr(target, loss_name) is original_loss
     np.testing.assert_array_equal(
