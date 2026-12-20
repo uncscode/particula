@@ -149,3 +149,69 @@ def test_synthetic():
     result["summary"][1, 1, 1, 1] = 1
     with pytest.raises(ArithmeticError):
         timing._verify(samples, result, 200, 10, [1, 1])
+
+
+def test_ordered_report(tmp_path):
+    """Reject missing headers, swapped events and delayed or double charges."""
+    wet, score = _matrix()
+    records = [
+        dict(
+            device="cuda:0",
+            name="NVIDIA GeForce RTX 5060",
+            wet_prefix=plan.WET,
+            fixture=plan.FIXTURE,
+            resample=plan.RESAMPLE,
+            levels=LEVELS,
+            reference=list(plan.reference()),
+            scoring=list(plan.scoring()),
+        )
+    ]
+    for row in wet:
+        records.extend([dict(wet_attempt=row["key"]), dict(wet=row)])
+    for row in score:
+        n, draws, _, _, first = row["key"]
+        counters = dict(
+            prefix=plan.RESAMPLE,
+            first=first,
+            draws=draws,
+            chunks=(6 + ceil(n / 4096)) * ceil(draws / 128),
+            indices=(n + 768) * draws,
+            inference=False,
+        )
+        records.extend(
+            [
+                dict(score_attempt=row["key"]),
+                dict(returned=row["key"], result=counters, tile_s=row["tiles"]),
+                dict(
+                    score=dict(
+                        **row,
+                        setup=0.25,
+                        finish=0.125,
+                        workload=row["total"] - 0.125,
+                    )
+                ),
+            ]
+        )
+    records.append(dict(completed=98))
+    path = tmp_path / "ledger"
+
+    def read(items):
+        path.write_text("\n".join(map(json.dumps, items)))
+        return timing.report(path, 100, 1)
+
+    assert read(records) == plan.budget(wet, score, 100, 1)
+    for altered in (
+        records[1:],
+        records[:1] + records[2:3] + records[1:2] + records[3:],
+        records[:-1] + records[-2:],
+        records[:-2] + records[-1:],
+    ):
+        with pytest.raises(ValueError):
+            read(altered)
+    counters["indices"] -= 1
+    with pytest.raises(ValueError):
+        read(records)
+    counters["indices"] += 1
+    records[-2]["score"]["finish"] += 0.1
+    with pytest.raises(ValueError):
+        read(records)
