@@ -192,7 +192,7 @@ def test_combined_kernel_reports_each_unindexed_sibling(monkeypatch, tmp_path):
         f"Unindexed child result: {type(shear).__module__}.{type(shear).__qualname__}"
         in record["gaps"]
     )
-    for child in (brownian, shear, combined):
+    for child in (shear, combined):
         assert any(type(child).__name__ in gap for gap in record["gaps"])
 
 
@@ -354,3 +354,93 @@ def test_custom_charged_dimensionless_dispatch(monkeypatch):
         "ChargedCoagulationStrategy.dimensionless_kernel dispatch" in gap
         for gap in record["gaps"]
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+@pytest.mark.parametrize(
+    "overrides", [("net_rate",), ("gain_rate", "loss_rate")]
+)
+def test_custom_rates_can_discard_composite_results(
+    monkeypatch, mode, overrides
+):
+    """A successful kernel query does not prove that custom rates used it."""
+    import numpy as np
+
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy([brownian])
+    initial = state.__wrapped__()
+    process = dynamics.Coagulation(combined, algorithm_mode=mode)
+    owner = CPUSimulation(
+        initial, process, time_step=0.1, capture_citations=True
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brownian), type(brownian).kernel._coagulation_material_kernel),
+        "fixture.unused",
+    )
+
+    def discard(self, particle, *args, **kwargs):
+        if "net_rate" in overrides:
+            self.kernel(particle, *args, **kwargs)
+        return np.zeros(particle.n_particles)
+
+    for hook in overrides:
+        monkeypatch.setattr(type(combined), hook, discard)
+    owner.step(0.1)
+    np.testing.assert_array_equal(
+        owner.snapshot().particles.population, initial.particles.population
+    )
+    data = owner.cite().snapshots()[0].data()
+    assert data["observed"] == ["particula"]
+    for hook in overrides:
+        assert any(f".{hook} dispatch" in gap for gap in data["gaps"])
+
+
+def test_opaque_execute_does_not_read_unused_strategy(monkeypatch):
+    """A dispatch replacement may accept work without any strategy access."""
+    initial, process, dt = scenario("coagulation")
+    owners = [
+        CPUSimulation(initial, process, time_step=dt, capture_citations=mode)
+        for mode in (False, True)
+    ]
+
+    def forbidden(self):
+        pytest.fail("unused coagulation strategy inspected")
+
+    monkeypatch.setattr(
+        type(process), "execute", lambda self, candidate, *a, **kw: candidate
+    )
+    monkeypatch.setattr(
+        type(process),
+        "coagulation_strategy",
+        property(forbidden),
+        raising=False,
+    )
+    for owner in owners:
+        assert owner.step(dt) == dt
+    record = owners[1].cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert any(".execute dispatch" in gap for gap in record["gaps"])
+
+
+def test_production_composite_stays_unqualified(monkeypatch):
+    """Production dispatch never enters the experimental child observer."""
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    def forbidden(*args):
+        pytest.fail("experimental observer activated without enrollment")
+
+    monkeypatch.setattr(_cpu_kernel_citations, "KernelScope", forbidden)
+    child = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(dynamics.CombineCoagulationStrategy([child]))
+    owner = CPUSimulation(
+        state.__wrapped__(), process, time_step=0.1, capture_citations=True
+    )
+    owner.step(0.1)
+    record = owner.cite().snapshots()[0].data()
+    assert record["observed"] == ["particula"]
+    assert "Composite child execution coverage is unqualified" in record["gaps"]

@@ -13,7 +13,7 @@ from particula.dynamics import (
     Coagulation,
     CombineCoagulationStrategy,
 )
-from particula.execution._cpu_kernel_citations import KernelScope
+from particula.execution import _cpu_kernel_citations
 
 _NATIVE_EXECUTE = Coagulation.execute
 
@@ -38,7 +38,7 @@ _PROCESS_HOOKS = (
     "_execute_box",
     "_prepare_commit",
 )
-_STRATEGY_HOOKS = ("step", "kernel", "net_rate")
+_STRATEGY_HOOKS = ("step", "kernel", "net_rate", "gain_rate", "loss_rate")
 _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 
@@ -108,7 +108,9 @@ class AcceptedEvidence:
             else None
         )
         rule = _PROCESS_RULES.get((type(process), execute))
-        if "execute" in vars(process):
+        if "execute" in vars(process) or (
+            type(process) is Coagulation and execute is not _NATIVE_EXECUTE
+        ):
             gaps.add(f"Custom {_name(process)}.execute dispatch")
             return
         if rule is not None:
@@ -119,7 +121,6 @@ class AcceptedEvidence:
         if type(process) is Coagulation:
             strategy = process.coagulation_strategy
             gaps.add(f"Unindexed distribution: {strategy.distribution_type}")
-            _strategy_gaps(strategy, gaps, set())
             if (
                 execute is _NATIVE_EXECUTE
                 and type(strategy) is CombineCoagulationStrategy
@@ -129,7 +130,27 @@ class AcceptedEvidence:
                     strategy, _STRATEGY_HOOKS, _COMBINE_DISPATCH
                 )
             ):
-                return KernelScope(strategy.strategies)
+                if _cpu_kernel_citations._RULES:
+                    gaps.add(
+                        f"Unindexed configured strategy: {_name(strategy)}"
+                    )
+                    return _cpu_kernel_citations.KernelScope(
+                        strategy.strategies
+                    )
+                gaps.add("Composite child execution coverage is unqualified")
+            elif type(strategy) is CombineCoagulationStrategy:
+                for hook in _STRATEGY_HOOKS:
+                    if not _native_dispatch(
+                        strategy,
+                        (hook,),
+                        tuple(
+                            entry
+                            for entry in _COMBINE_DISPATCH
+                            if entry[1] == hook
+                        ),
+                    ):
+                        gaps.add(f"Custom {_name(strategy)}.{hook} dispatch")
+            _strategy_gaps(strategy, gaps, set())
         return None
 
     def accept(self, stage):

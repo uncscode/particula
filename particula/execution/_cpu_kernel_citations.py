@@ -1,85 +1,123 @@
-"""Isolate successful native composite child returns within a CPU attempt."""
+"""Stage evidence at actual native composite returns, outside scalar kernels."""
 
-from dataclasses import replace
+from contextvars import ContextVar
+from functools import partial
 from types import FunctionType, MethodType
 
-from particula.citations._collection import _bind, _Boundary, _top
+from particula.citations._collection import _owner
 from particula.dynamics.coagulation.coagulation_strategy import (
-    _native_validation,
-    combine_coagulation_strategy,
+    combine_coagulation_strategy as composite,
 )
 
-# Exact child type and executed material law. No production laws enrolled yet.
 _RULES: dict[tuple[type, object], str] = {}
+# Each Context owns its accumulated evidence. No mutable log is exposed to
+# a child task or a copied Context. Each native sum uses a stack-local set.
+_results: ContextVar[frozenset] = ContextVar("native_composite_results")
 
 
-class KernelScope(_Boundary):
-    """A masked C04 frame admitting only the listed native child objects."""
+class KernelScope:
+    """Observe one qualified process on its opening task, thread and process."""
 
-    def __init__(self, children=(), child=None):
-        super().__init__()
-        self.child = child
-        self.children = frozenset(map(id, children))
-        self.uses = frozenset()
-        self.gaps = frozenset()
+    def __init__(self, children):
+        self.children = children
+        self.owner = _owner()
+        self.open = False
 
     def __enter__(self):
-        self._enter(masked=True)
-        if self.child is None:
-            self._observer_token = _native_validation._child_observer.set(
-                child_scope
-            )
+        self._results_token = _results.set(frozenset())
+        self._observer_token = composite._sum_observer.set(self)
+        self.open = True
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
-        try:
-            super().__exit__(exc_type, exc_value, traceback)
-        finally:
-            if self.child is None:
-                _native_validation._child_observer.reset(self._observer_token)
+        self.open = False
+        results = self.results = _results.get()
+        composite._sum_observer.reset(self._observer_token)
+        _results.reset(self._results_token)
+        self.uses, self.gaps = set(), set()
+        if exc_type is None:
+            for cls, target in results:
+                key = _RULES.get((cls, target))
+                if key is None:
+                    name = f"{cls.__module__}.{cls.__qualname__}"
+                    self.gaps.add(f"Unindexed child result: {name}")
+                else:
+                    self.uses.add(key)
 
-    def _commit(self, frame):
-        self.uses = frame.uses
-        self.gaps = frame.gaps
-        if self.child is not None:
-            record_child(*self.child, self)
-
-
-def child_scope(strategy, method, law):
-    """Look up only the immediate enclosing trusted dispatch."""
-    frame = _top()
-    if frame is None:
-        return None
-    scope = frame.key.boundary()
-    if isinstance(scope, KernelScope) and id(strategy) in scope.children:
-        children = (
-            strategy.strategies
-            if type(strategy)
-            is combine_coagulation_strategy.CombineCoagulationStrategy
-            and law is combine_coagulation_strategy._NATIVE_COMBINE_LAW
-            else ()
+    def admits(self, children):
+        return (
+            self.open and children is self.children and self.owner == _owner()
         )
-        return KernelScope(children, (strategy, method, law))
-    return None
+
+    def sum(
+        self,
+        children,
+        particle,
+        temperature,
+        pressure,
+        exclude_self_pairs,
+        mode,
+    ):
+        results = set()
+        # No opaque child or descriptor can see the enclosing observer.
+        token = composite._sum_observer.set(None)
+        try:
+            result = _observed_sum(
+                children,
+                particle,
+                temperature,
+                pressure,
+                exclude_self_pairs,
+                mode,
+                results,
+            )
+        finally:
+            composite._sum_observer.reset(token)
+        _results.set(_results.get() | results)
+        return result
 
 
-def record_child(strategy, method, law, nested):
-    """Record the callable that returned and its accepted descendants."""
-    target = law if law is not None else method
-    if type(target) is MethodType:
-        target = target.__func__
-    key = (
-        _RULES.get((type(strategy), target))
-        if type(target) is FunctionType
-        else None
+def _observed_sum(
+    children, particle, temperature, pressure, exclude_self_pairs, mode, results
+):
+    evaluator = partial(
+        composite._evaluate_material_kernel,
+        _dispatch=partial(_execute_child, results),
     )
-    frame = _top()
-    if frame is not None:
-        uses = nested.uses | ({key} if key is not None else set())
-        gaps = nested.gaps
-        if key is None and not nested.children:
-            cls = type(strategy)
-            gaps = gaps | {
-                f"Unindexed child result: {cls.__module__}.{cls.__qualname__}"
-            }
-        _bind(replace(frame, uses=frame.uses | uses, gaps=frame.gaps | gaps))
+    return composite._sum_children(
+        children,
+        particle,
+        temperature,
+        pressure,
+        exclude_self_pairs,
+        mode,
+        evaluator,
+    )
+
+
+def _execute_child(
+    results, strategy, method, law, particle, temperature, pressure, options
+):
+    if (
+        type(strategy) is composite.CombineCoagulationStrategy
+        and law is composite._NATIVE_COMBINE_LAW
+    ):
+        with KernelScope(strategy.strategies) as nested:
+            result = law(strategy, particle, temperature, pressure, **options)
+        results.update(nested.results)
+        return result
+    if law is None:
+        result = method(
+            particle=particle,
+            temperature=temperature,
+            pressure=pressure,
+            **options,
+        )
+        target = method.__func__ if type(method) is MethodType else method
+    else:
+        result = law(strategy, particle, temperature, pressure, **options)
+        target = law
+    results.add(
+        (type(strategy), target if type(target) is FunctionType else None)
+    )
+    return result

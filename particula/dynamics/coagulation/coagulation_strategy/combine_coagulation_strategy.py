@@ -10,6 +10,7 @@ Classes:
 """
 
 import logging
+from contextvars import ContextVar
 from typing import List, Union
 
 import numpy as np
@@ -164,21 +165,54 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
             # combined_strategy
             ```
         """
-        mode = validate_algorithm_mode(algorithm_mode)
-        # Type narrowing: initialize as Union type to match return signature
-        combined_kernel: Union[float, NDArray[np.float64]] = 0.0
-        for strategy in self.strategies:
-            options: dict[str, object] = {"algorithm_mode": mode}
-            if exclude_self_pairs and "van_der_waals" in _thermal_mechanisms(
-                strategy
-            ):
-                options["exclude_self_pairs"] = True
-            combined_kernel += _evaluate_material_kernel(
-                strategy, particle, temperature, pressure, **options
+        observer = _sum_observer.get()
+        if observer is not None and observer.admits(self.strategies):
+            return observer.sum(
+                self.strategies,
+                particle,
+                temperature,
+                pressure,
+                exclude_self_pairs,
+                algorithm_mode,
             )
-        if exclude_self_pairs and isinstance(combined_kernel, np.ndarray):
-            np.fill_diagonal(combined_kernel, 0.0)
-        return combined_kernel
+        return _sum_children(
+            self.strategies,
+            particle,
+            temperature,
+            pressure,
+            exclude_self_pairs,
+            algorithm_mode,
+            _evaluate_material_kernel,
+        )
+
+
+_sum_observer: ContextVar = ContextVar("native_composite_sum", default=None)
+
+
+def _sum_children(
+    strategies,
+    particle,
+    temperature,
+    pressure,
+    exclude_self_pairs,
+    algorithm_mode,
+    evaluate,
+):
+    mode = validate_algorithm_mode(algorithm_mode)
+    # Type narrowing: initialize as Union type to match return signature
+    combined_kernel: Union[float, NDArray[np.float64]] = 0.0
+    for strategy in strategies:
+        options: dict[str, object] = {"algorithm_mode": mode}
+        if exclude_self_pairs and "van_der_waals" in _thermal_mechanisms(
+            strategy
+        ):
+            options["exclude_self_pairs"] = True
+        combined_kernel += evaluate(
+            strategy, particle, temperature, pressure, **options
+        )
+    if exclude_self_pairs and isinstance(combined_kernel, np.ndarray):
+        np.fill_diagonal(combined_kernel, 0.0)
+    return combined_kernel
 
 
 _NATIVE_COMBINE_LAW = vars(CombineCoagulationStrategy.kernel)[
