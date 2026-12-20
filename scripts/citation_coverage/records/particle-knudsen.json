@@ -42,7 +42,13 @@
       ],
       "calls": {
         "_current": {"status": "reviewed", "reason": "Requires a live, unmasked frame on the current owner."},
-        "mark": {"status": "reviewed", "reason": "Records one distinct leaf after the result checks."},
+        "_native_quotient": {"status": "reviewed", "reason": "Checks the actual division return."},
+        "mark": {"status": "reviewed", "reason": "Records one distinct leaf after the result checks."}
+      }
+    },
+    "_native_quotient": {
+      "decisions": [{"branch": "native finite division", "status": "no-independent-claim", "reason": "Shared eligibility check for a standalone or consumed result. It performs no physical calculation."}],
+      "calls": {
         "np.isfinite": {"status": "reviewed", "reason": "Checks both scalar extrema."},
         "np.max": {"status": "reviewed", "reason": "Detects positive infinity and NaN without a vector mask."},
         "np.min": {"status": "reviewed", "reason": "Detects negative infinity from a signed-zero divisor."},

@@ -95,16 +95,21 @@ def _record_native_result(path, radius, result):
 
     if _current() is None:
         return
+    if _native_quotient(path, radius, result):
+        mark(_SCOPE)
+
+
+def _native_quotient(path, radius, result):
+    """Whether the returned quotient represents finite native arithmetic."""
     for value in (path, radius):
         if type(value) is float or type(value) is np.float64:
             continue
         if type(value) is not np.ndarray or value.dtype.kind not in "fibu":
-            return
+            return False
     # IEEE negative zero is a valid nonnegative input and can produce -inf.
     # Both extrema must be finite; neither reduction allocates a vector mask.
-    if (
+    return (
         np.size(result)
         and np.isfinite(np.max(result))
         and np.isfinite(np.min(result))
-    ):
-        mark(_SCOPE)
+    )

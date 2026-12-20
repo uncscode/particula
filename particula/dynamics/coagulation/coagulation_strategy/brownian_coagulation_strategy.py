@@ -132,13 +132,33 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
             kernel_matrix = brownian_strat.kernel(particle_rep, 300, 101325)
             ```
         """
-        return get_brownian_kernel_via_system_state(
-            particle_radius=_get_radius(particle),
-            particle_mass=_get_mass(particle),
-            temperature=temperature,
-            pressure=pressure,
+        return _material_kernel(
+            self,
+            particle,
+            temperature,
+            pressure,
             algorithm_mode=algorithm_mode,
+            system_kernel=get_brownian_kernel_via_system_state,
         )
+
+
+def _material_kernel(
+    self,
+    particle,
+    temperature,
+    pressure,
+    *,
+    algorithm_mode="optimized",
+    system_kernel,
+):
+    """Apply the supplied system kernel to the admitted material rows."""
+    return system_kernel(
+        particle_radius=_get_radius(particle),
+        particle_mass=_get_mass(particle),
+        temperature=temperature,
+        pressure=pressure,
+        algorithm_mode=algorithm_mode,
+    )
 
 
 # Raw identities for configuration inspection without descriptor execution.
@@ -150,3 +170,4 @@ _NATIVE_KERNEL = BrownianCoagulationStrategy.kernel
 _NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]
 
 _NATIVE_SYSTEM_KERNEL = get_brownian_kernel_via_system_state
+_NATIVE_MATERIAL = _material_kernel
