@@ -51,6 +51,12 @@ chemistry.execute(aerosol, time_step=1.0)
 The suffix selects the format. The reader rejects duplicate keys, unknown
 versions, unrecognized reaction fields and unsupported rate units.
 
+Version 1 can also parse `{"type":"photolysis","units":"1/s"}` on a single
+first-order reaction. This declaration carries no frequency. Direct
+`mechanism.bind` rejects it. To run it, use `bind_closed_box` with the
+[isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box), the
+default oxygen policy and a supplied branch frequency.
+
 A gas ID matches the exact name after `gas:` unless the study supplies an
 override. Each ID binds to one distinct existing column. Rebind after
 reordering columns or changing a bound molar mass, and prepare a new GPU
@@ -597,8 +603,11 @@ should be `4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0`.
 For this lock, the requirements report lists the inputs for `chem bind`.
 Supply the branch frequency in place of a host rate law, along with
 temperature, pressure, duration and all three gas columns and molar masses.
-The raw deck parameters remain in the channel record. Standalone native
-export has no forcing input and remains blocked. To change the frequency
+The raw deck parameters remain in the channel record. Catalog 1.0.0 omitted
+the header designation. The report identifies the primary branch from the
+pinned parameter deck and records that evidence in
+`dependencies.deck_photolysis_evidence`. Standalone native export has no
+forcing input and remains blocked. To change the frequency
 or gas layout, bind a new box and construct a new `GasChemistry` process.
 
 ```bash
@@ -700,11 +709,23 @@ its provenance requires a fresh run. With direct `execute` or a
 `RunnableSequence`, pass the accepted elapsed seconds as `time` on
 each call. The native simulation owner does this automatically.
 
-In a nearly depleted box, the product of J and the remaining NO₂ can
-round to zero. The solver leaves the residual concentration in place.
-For very long histories it rejects a subnormal flux if one spacing in
-flux over the full duration and the remaining NO₂ both exceed the smaller
-of `atol` and `rtol` times the starting NO₂ concentration.
+The two embedded RK23 estimates can agree even when the trial is
+inaccurate. For this isolated channel, each trial also checks its extent
+increment against $c_{\mathrm{NO_2}}(1-\exp(-D))$, where $D$ is the
+trial duration times the mean of its two endpoint frequencies. This
+integral is exact within a linear or constant segment. The larger error
+controls acceptance. Accepted states still come from the RK23 stages.
+
+Near depletion, J times the remaining NO₂ can round to zero. The solver
+keeps the residual concentration. It rejects a subnormal flux when one
+spacing in flux over the full history exceeds the tolerance and the
+remaining NO₂ reaches that tolerance. The reference concentration is
+the largest of the starting NO₂, NO₂ entering the current interval and
+the cumulative reaction extent, all in mol/m³. This accounts for NO₂
+supplied after a zero start. The tolerance is the smaller of `atol` and
+`rtol` times that reference. If the relative term vanishes, the solver
+uses `atol`. In either case it caps the tolerance at the reference so
+underflow cannot silently discard an entire initial inventory.
 
 ## Rates, units and temperature
 

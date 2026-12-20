@@ -545,6 +545,11 @@ def report(lock):
     if supplied:
         (photo,) = channels.values()
         photo["dependencies"]["gas_inventory"] = "native with supplied J"
+        photo["dependencies"]["deck_photolysis"] = "primary"
+        photo["dependencies"]["deck_photolysis_evidence"] = (
+            "verified in the pinned CB6r5 parameter deck, line 10. "
+            "Catalog 1.0.0 did not retain this header designation."
+        )
         photo["blockers"]["photolysis"] = (
             "supply branch J in inputs.photolysis to chem bind"
         )
