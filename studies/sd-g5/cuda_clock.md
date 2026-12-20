@@ -250,3 +250,28 @@ all four timing errors within 1.12e-16 s of the rounded high-precision
 values. As a sensitivity check on Warp CPU, perturbing the adaptive
 hazard by 32 eps relative changed the unit-rate carry beyond tolerance.
 A 128 eps perturbation triggered the falling-rate cross-check.
+
+## Amendment for late falling-rate observations
+
+Rounding absolute time before subtracting it from one can turn an
+observation tie into a carry. Also, a reverse solve over the full
+interval can miss an interior panel boundary by a few spacings.
+
+For the prescribed falling rate, subtract elapsed time from the initial
+remaining time at interior quadrature nodes. Keep the supplied end at
+the observation. Veto any completed scan differing from the compensated
+affine integral by more than 64 eps × H, including ties and carries.
+Keep the adaptive hazard for decisions and debits. Use local forward
+inversion before the last panel and reserve reverse inversion for its
+second half when the unspent area is smaller. Retain the original
+bracket, residual, work and timing checks. No Brownian rates change.
+
+At 0.999997 to 0.99999999 s, check thresholds 4.4999499999252315e-12
+and 6.749924999887847e-12 against high-precision integration of the
+binary inputs. Require the first to select (0, 1) at the observation
+and the second to keep uniform 0.3 with an uncertainty covering the
+residual error. Inject a 128 eps relative hazard discrepancy and
+require refusal for both. Check interior panel edges with starts
+0.3, 0.1 and 0 s, including the wet growth mesh, and two arrivals
+starting at 0.999 s. Keep the 2e-13 relative plus 2e-15 s absolute
+timing tolerance and the zero-rate selection veto.
