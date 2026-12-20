@@ -280,5 +280,8 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
 
 # Retain the defining callables for passive inspection, including when a class
 # method is replaced before the first configuration preview.
+_NATIVE_MODEL_DIMENSIONLESS = {
+    cls: cls.dimensionless for cls in _CHARGED_MODEL_IDS
+}
 _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel

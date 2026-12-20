@@ -23,14 +23,19 @@ from particula.dynamics import (
 from particula.dynamics.coagulation.coagulation_strategy import (
     charged_coagulation_strategy as charged,
 )
+from particula.dynamics.coagulation.coagulation_strategy import (
+    combine_coagulation_strategy as composite,
+)
 from particula.dynamics.condensation import condensation_strategies as cs
 from particula.dynamics.nucleation.nucleation_configuration import (
     NucleationSourceConfig,
 )
 from particula.execution._cpu_citations import (
+    _COMBINE_DISPATCH,
     _MISSING,
     _PROCESS_DISPATCH,
     _PROCESS_HOOKS,
+    _STRATEGY_HOOKS,
     _fields,
     _native_dispatch,
     _stored,
@@ -95,6 +100,16 @@ def _children(rows, obj, cls, path, basis, ancestors, mode):
             _visit(rows, child, location, basis, ancestors, mode)
 
 
+def _plain_storage(obj):
+    fields = _fields(obj)
+    return (
+        type(fields) is dict
+        and all(type(key) is str for key in fields)
+        and getattr_static(type(obj), "__getattribute__")
+        is object.__getattribute__
+    )
+
+
 def _opaque_dispatch(obj: object) -> bool:
     """Detect opaque hooks without binding their descriptors."""
     hooks = (
@@ -110,14 +125,9 @@ def _opaque_dispatch(obj: object) -> bool:
         "loss_rate",
         "net_rate",
     )
+    if not _plain_storage(obj):
+        return True
     fields = _fields(obj)
-    if type(fields) is not dict or any(type(key) is not str for key in fields):
-        return True
-    if (
-        getattr_static(type(obj), "__getattribute__")
-        is not object.__getattribute__
-    ):
-        return True
     for name in hooks:
         hook = getattr_static(type(obj), name, _MISSING)
         if name in fields or (
@@ -127,6 +137,14 @@ def _opaque_dispatch(obj: object) -> bool:
     cls = type(obj)
     if cls is Coagulation:
         return not _native_dispatch(obj, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+    if cls is CombineCoagulationStrategy:
+        kernel = getattr_static(cls, "kernel", _MISSING)
+        return not (
+            kernel is composite._NATIVE_COMBINE_KERNEL
+            and vars(kernel).get("_coagulation_material_kernel")
+            is composite._NATIVE_COMBINE_LAW
+            and _native_dispatch(obj, _STRATEGY_HOOKS, _COMBINE_DISPATCH)
+        )
     if cls is ChargedCoagulationStrategy:
         return not _native_charged_hooks(cls)
     if any(cls is model for model in charged._CHARGED_MODEL_IDS):
@@ -169,7 +187,13 @@ def _has_charged_candidate(obj: object, mode: object) -> bool:
 def _resolved_pair_candidate(rows, process, path):
     """Only the top-level resolved step selects a direct pair evaluator."""
     obj = _stored(process, "coagulation_strategy")
-    if type(obj) is not ChargedCoagulationStrategy or _opaque_dispatch(obj):
+    if (
+        type(obj) is not ChargedCoagulationStrategy
+        or not _plain_storage(obj)
+        or "step" in _fields(obj)
+        or getattr_static(type(obj), "step", _MISSING)
+        is not getattr_static(CoagulationStrategyABC, "step")
+    ):
         return
     distribution = _stored(obj, "distribution_type")
     if type(distribution) is not str or distribution != "particle_resolved":
@@ -211,7 +235,16 @@ def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
     cls = next(
         (known for known in _CONFIGURATION_TYPES if type(obj) is known), None
     )
-    if cls is None or id(obj) in ancestors or _opaque_dispatch(obj):
+    if (
+        cls is None
+        or id(obj) in ancestors
+        or _opaque_dispatch(obj)
+        or (
+            cls in charged._NATIVE_MODEL_DIMENSIONLESS
+            and getattr_static(cls, "dimensionless", _MISSING)
+            is not charged._NATIVE_MODEL_DIMENSIONLESS[cls]
+        )
+    ):
         name = type.__dict__["__name__"].__get__(type(obj))
         _opaque(rows, path, name, basis)
         return

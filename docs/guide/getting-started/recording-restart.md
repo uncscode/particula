@@ -395,7 +395,7 @@ save_analysis(history, "results.npz", configuration={}, numerical_settings={"ste
 
 preview = simulation.cite()
 print(preview)
-preview.export("configured.bib", format="bibtex")
+preview.export("configured.zip", format="bibtex")
 ```
 
 A preview derives candidate references from the retained configuration.
@@ -406,9 +406,12 @@ Current production coverage supplies the Particula software reference.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
 Text and Markdown exports include the configuration and explanations.
-BibTeX and CSL JSON exports also write a companion named, for example,
-`configured.bib.provenance.json`. Keep it with the bibliography to preserve
-the basis for each entry. Open it with `particula.citations.load(path)`.
+For BibTeX or CSL JSON, give the preview a new `.zip` path. The archive
+contains `references.bib` or `references.json` alongside `provenance.json`.
+Extract the bibliography for your reference manager. To reopen the frozen
+configuration and its explanations, extract the provenance file and call
+`particula.citations.load("provenance.json")`. The complete archive appears
+in one operation, and an existing destination is preserved.
 You can save the same frozen report directly with `preview.save(path)`.
 
 For evidence of accepted numerical work, construct the owner with

@@ -2,7 +2,12 @@
 
 import json
 import os
+import signal
+import subprocess
+import sys
+from zipfile import ZipFile
 
+import numpy as np
 import pytest
 
 from particula import _cpu_batch, citations, dynamics
@@ -150,18 +155,27 @@ def test_nested_candidates_and_observed_separation(monkeypatch, tmp_path):
     assert "unindexed" in str(report) and "opaque" in str(report)
 
     for fmt in ("text", "markdown", "csl-json", "bibtex"):
-        path = tmp_path / fmt
-        report.export(path, format=fmt)
         if fmt in ("text", "markdown"):
+            path = tmp_path / fmt
+            report.export(path, format=fmt)
             assert prefix + "[1]" in path.read_text()
             continue
-        if fmt == "csl-json":
-            assert {w["id"] for w in json.loads(path.read_bytes())} == set(
-                works
+        path = tmp_path / (fmt + ".zip")
+        report.export(path, format=fmt)
+        with ZipFile(path) as archive:
+            if fmt == "csl-json":
+                assert {
+                    w["id"] for w in json.loads(archive.read("references.json"))
+                } == set(works)
+            else:
+                assert (
+                    archive.read("references.bib").count(b"@book{Brownian,")
+                    == 1
+                )
+            assert (
+                citations.load(archive.extract("provenance.json", tmp_path))
+                == report
             )
-        else:
-            assert path.read_text().count("@book{Brownian,") == 1
-        assert citations.load(tmp_path / (fmt + ".provenance.json")) == report
 
     path = tmp_path / "preview.json"
     report.save(path)
@@ -219,74 +233,56 @@ def test_charged_choices_are_conditional(monkeypatch, mode):
     assert any(r["component"] == "HardSphereKernelStrategy" for r in rows)
 
 
-def test_preview_export_conflicts_preserve_files(tmp_path):
-    """A collision in either half of a bibliography export preserves prior files."""
+@pytest.mark.parametrize("committed", [False, True])
+def test_preview_bundle_process_stop(tmp_path, committed):
+    """SIGTERM on either side of publication exposes zero or one complete ZIP."""
     state, process, dt = scenario("coagulation")
     preview = CPUSimulation(state, process, time_step=dt).cite()
-    path = tmp_path / "sources.json"
-    companion = tmp_path / "sources.json.provenance.json"
-    for existing in (path, companion):
-        existing.write_text("previous contents")
+    source = tmp_path / "input.json"
+    preview.save(source)
+    path = tmp_path / "configured.zip"
+    script = """
+import os, signal, sys
+from particula import citations
+report = citations.load(sys.argv[1])
+link = os.link
+def stop(staged, destination):
+    if sys.argv[3] == "after":
+        link(staged, destination)
+    os.kill(os.getpid(), signal.SIGTERM)
+os.link = stop
+report.export(sys.argv[2], format="csl-json")
+"""
+    stopped = subprocess.run(  # noqa: S603 -- fixed child and local fixture
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(source),
+            str(path),
+            "after" if committed else "before",
+        ],
+        check=False,
+        timeout=30,
+    )
+    assert stopped.returncode == (
+        -signal.SIGTERM if os.name == "posix" else signal.SIGTERM
+    )
+    assert path.exists() == committed
+    if committed:
         with pytest.raises(FileExistsError):
             preview.export(path, format="csl-json")
-        assert list(tmp_path.iterdir()) == [existing]
-        assert existing.read_text() == "previous contents"
-        existing.unlink()
-
-
-@pytest.mark.parametrize("position", [1, 2])
-def test_export_interrupt_after_link_is_retryable(
-    monkeypatch, tmp_path, position
-):
-    """Recover both names when a successful hard link raises on return."""
-    state, process, dt = scenario("coagulation")
-    preview = CPUSimulation(state, process, time_step=dt).cite()
-    path = tmp_path / "methods.json"
-    link = os.link
-    count = 0
-
-    def interrupted(staged, target):
-        nonlocal count
-        link(staged, target)
-        count += 1
-        if count == position:
-            raise KeyboardInterrupt
-
-    with monkeypatch.context() as patch:
-        patch.setattr(os, "link", interrupted)
-        with pytest.raises(KeyboardInterrupt):
-            preview.export(path, format="csl-json")
-    assert not list(tmp_path.iterdir())
-    preview.export(path, format="csl-json")
-    assert citations.load(tmp_path / "methods.json.provenance.json") == preview
-    assert [work["id"] for work in json.loads(path.read_text())] == [
-        "Particula"
-    ]
-
-
-def test_export_rollback_preserves_concurrent_destination(
-    monkeypatch, tmp_path
-):
-    """A competing writer's replacement belongs to its own inode."""
-    state, process, dt = scenario("coagulation")
-    preview = CPUSimulation(state, process, time_step=dt).cite()
-    path = tmp_path / "methods.json"
-    companion = tmp_path / "methods.json.provenance.json"
-    link = os.link
-
-    def replaced(staged, target):
-        link(staged, target)
-        if target == path:
-            other = tmp_path / "replacement"
-            other.write_text("other writer")
-            other.replace(companion)
-            raise KeyboardInterrupt
-
-    monkeypatch.setattr(os, "link", replaced)
-    with pytest.raises(KeyboardInterrupt):
+    else:
         preview.export(path, format="csl-json")
-    assert list(tmp_path.iterdir()) == [companion]
-    assert companion.read_text() == "other writer"
+    with ZipFile(path) as archive:
+        assert set(archive.namelist()) == {"references.json", "provenance.json"}
+        assert (
+            json.loads(archive.read("references.json"))[0]["id"] == "Particula"
+        )
+        assert (
+            citations.load(archive.extract("provenance.json", tmp_path))
+            == preview
+        )
 
 
 @pytest.mark.parametrize(
@@ -318,8 +314,10 @@ def test_charged_override_stops_matrix_discovery(monkeypatch, hook):
     assert all(row["component"] != "optimized matrix" for row in rows)
 
 
-@pytest.mark.parametrize("direct", [False, True])
-def test_resolved_evaluator_matches_callback(monkeypatch, direct):
+@pytest.mark.parametrize(
+    "direct, override", [(False, False), (True, False), (True, True)]
+)
+def test_resolved_evaluator_matches_callback(monkeypatch, direct, override):
     """Verify the declared evaluator against the callback in a real CPU step."""
     state, _, dt = scenario("coagulation")
     strategy = dynamics.ChargedCoagulationStrategy(
@@ -330,12 +328,27 @@ def test_resolved_evaluator_matches_callback(monkeypatch, direct):
     simulation = CPUSimulation(
         state, dynamics.Coagulation(strategy), time_step=dt
     )
+    calls = []
+    if override:
+        original_diffusion = strategy.diffusive_knudsen.__func__
+
+        def custom_diffusion(*args, **kwargs):
+            calls.append(True)
+            return original_diffusion(*args, **kwargs)
+
+        monkeypatch.setattr(
+            type(strategy), "diffusive_knudsen", custom_diffusion
+        )
     with monkeypatch.context() as patch:
         patch.setattr(_native_step, "_direct_kernel", forbidden)
         patch.setattr(_native_step, "step_native", forbidden)
         rows = simulation.cite().data()["components"]
     components = {row["component"]: row for row in rows}
     assert components[f"use_direct_kernel={direct}"]["basis"] == "configured"
+    assert not calls
+    if override:
+        assert components[type(strategy).__name__]["gap"] == "opaque"
+        assert "optimized matrix" not in components
     expected = "direct pair evaluator" if direct else "binned pair evaluator"
     assert components[expected]["basis"] == "conditional"
     assert components[expected]["gap"] == "unindexed"
@@ -353,26 +366,27 @@ def test_resolved_evaluator_matches_callback(monkeypatch, direct):
     )
     simulation.step(dt)
     assert callbacks == [direct]
+    assert bool(calls) == override
 
 
 def test_competing_export_leaves_winner_intact(monkeypatch, tmp_path):
-    """Interleave another exclusive export between the two links."""
+    """A destination published by a competing writer always survives."""
     state, process, dt = scenario("coagulation")
     preview = CPUSimulation(state, process, time_step=dt).cite()
-    path = tmp_path / "sources.bib"
-    companion = tmp_path / "sources.bib.provenance.json"
+    path = tmp_path / "sources.zip"
     link = os.link
 
     def compete(staged, target):
+        target.write_bytes(b"other writer")
         link(staged, target)
-        if target == companion:
-            with pytest.raises(FileExistsError):
-                preview.export(path, format="bibtex")
 
     monkeypatch.setattr(os, "link", compete)
-    preview.export(path, format="bibtex")
-    assert "@misc{Particula," in path.read_text()
-    assert citations.load(companion) == preview
+    with pytest.raises(FileExistsError):
+        preview.export(path, format="bibtex")
+    assert list(tmp_path.iterdir()) == [path]
+    assert path.read_bytes() == b"other writer"
+    with pytest.raises(ValueError, match=".zip"):
+        preview.export(tmp_path / "mistyped.bib", format="bibtex")
 
 
 def test_matrix_rejects_custom_kernel_model_dispatch(monkeypatch):
@@ -390,3 +404,54 @@ def test_matrix_rejects_custom_kernel_model_dispatch(monkeypatch):
     assert all(row["component"] != "optimized matrix" for row in rows)
     assert rows[-1]["gap"] == "opaque"
     assert rows[-1]["component"] == "HardSphereKernelStrategy"
+
+
+def test_replaced_composite_kernel_hides_configured_children(monkeypatch):
+    """A successful substitute kernel can bypass every configured child."""
+    brown = dynamics.BrownianCoagulationStrategy("discrete")
+    composite = dynamics.CombineCoagulationStrategy([brown])
+    simulation = CPUSimulation(
+        discrete_state.__wrapped__(),
+        dynamics.Coagulation(composite),
+        time_step=0.1,
+    )
+    calls = []
+
+    def substitute(self, particle, **kwargs):
+        calls.append(True)
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    monkeypatch.setattr(type(composite), "kernel", substitute)
+    monkeypatch.setattr(type(brown), "kernel", forbidden)
+    rows = simulation.cite().data()["components"]
+    assert rows[-1]["component"] == type(composite).__name__
+    assert rows[-1]["gap"] == "opaque"
+    assert all(".strategies[" not in row["path"] for row in rows)
+    assert not calls
+    simulation.step(0.1)
+    assert simulation.time == 0.1 and calls
+
+
+def test_reference_model_dimensionless_override_is_opaque(monkeypatch):
+    """Reference evaluation selects the model's own dimensionless law."""
+    model = dynamics.HardSphereKernelStrategy()
+    strategy = dynamics.ChargedCoagulationStrategy("discrete", model)
+    simulation = CPUSimulation(
+        discrete_state.__wrapped__(),
+        dynamics.Coagulation(strategy, algorithm_mode="reference"),
+        time_step=0.1,
+    )
+    native = type(model).dimensionless
+    calls = []
+
+    def replacement(*args, **kwargs):
+        calls.append(True)
+        return native(*args, **kwargs)
+
+    monkeypatch.setattr(type(model), "dimensionless", replacement)
+    rows = simulation.cite().data()["components"]
+    assert rows[-1]["component"] == type(model).__name__
+    assert rows[-1]["gap"] == "opaque"
+    assert not calls
+    simulation.step(0.1)
+    assert calls
