@@ -633,7 +633,8 @@ def test_refresh_independent_catalog_identities(catalog_dir, correct_alias):
 
 
 @pytest.mark.parametrize(
-    "scenario", ["reused_key", "shared_doi", "conflicting_title"]
+    "scenario",
+    ["reused_key", "shared_doi", "conflicting_title", "historical_doi"],
 )
 def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
     """Distinguish a reused historical key from a corroborated alternate DOI."""
@@ -659,7 +660,9 @@ def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
     methods["aliases"].remove(alias)
     replacement = dict(old_work, id="NewWork", DOI="10.0000/current")
     methods["aliases"][0]["work"] = "NewWork"
-    if scenario == "reused_key":
+    if scenario == "historical_doi":
+        replacement["DOI"] = alias["DOI"]
+    if scenario in {"reused_key", "historical_doi"}:
         replacement["title"] = "Independent source for parameters"
     else:
         works.remove(old_work)
@@ -683,7 +686,7 @@ def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
     else:
         categories = (
             {"Parameterization"}
-            if scenario == "reused_key"
+            if scenario in {"reused_key", "historical_doi"}
             else {"Definition", "Parameterization"}
         )
         assert diff["changed"] == []
@@ -694,7 +697,7 @@ def test_refresh_reviewed_identity_evidence(catalog_dir, scenario):
             (r["work"]["id"], r["use"]["category"]) for r in diff["added"]
         } == {("NewWork", c) for c in categories}
     assert (
-        updated.data()["works"]["NewWork"]["work"]["DOI"] == "10.0000/current"
+        updated.data()["works"]["NewWork"]["work"]["DOI"] == replacement["DOI"]
     )
     assert (
         original.data()["works"]["Transport"]["work"]["DOI"]
