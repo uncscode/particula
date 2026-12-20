@@ -166,9 +166,10 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
             ```
         """
         observer = _sum_observer.get()
-        if observer is not None and observer.admits(self.strategies):
+        children = self.strategies
+        if observer is not None and observer.admits(children):
             return observer.sum(
-                self.strategies,
+                children,
                 particle,
                 temperature,
                 pressure,
@@ -176,7 +177,7 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
                 algorithm_mode,
             )
         return _sum_children(
-            self.strategies,
+            children,
             particle,
             temperature,
             pressure,

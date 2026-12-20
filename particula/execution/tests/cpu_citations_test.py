@@ -681,7 +681,8 @@ def test_charged_child_requires_own_hook_qualification(monkeypatch, hook):
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])
 @pytest.mark.parametrize("variant", ["copy", "inplace", "passthrough"])
-def test_midstep_custom_net_rate(monkeypatch, mode, variant):
+@pytest.mark.parametrize("hook", ["net_rate", "kernel"])
+def test_midstep_custom_rate_dispatch(monkeypatch, mode, variant, hook):
     """A child property installs a custom net_rate before _density_step."""
     import numpy as np
 
@@ -705,13 +706,14 @@ def test_midstep_custom_net_rate(monkeypatch, mode, variant):
     )
     calls = []
 
-    native_net_rate = type(combined).net_rate
+    native = getattr(type(combined), hook)
 
-    def custom_net_rate(self, particle, temperature, pressure, **kw):
-        monkeypatch.delattr(
-            dynamics.CombineCoagulationStrategy, "net_rate"
-        )  # restore inherited dispatch
-        net = native_net_rate(self, particle, temperature, pressure)
+    def altered(self, particle, temperature, pressure, **kw):
+        if hook == "net_rate":
+            monkeypatch.delattr(type(combined), hook)
+        else:
+            monkeypatch.setattr(type(combined), hook, native)
+        net = native(self, particle, temperature, pressure, **kw)
         calls.append(("native-net", bool(np.any(net))))
         if variant == "copy":
             return np.zeros_like(net)
@@ -724,8 +726,8 @@ def test_midstep_custom_net_rate(monkeypatch, mode, variant):
             calls.append("installed")
             monkeypatch.setattr(
                 dynamics.CombineCoagulationStrategy,
-                "net_rate",
-                custom_net_rate,
+                hook,
+                altered,
                 raising=False,
             )
         return vars(self)["fluid_density"]
@@ -740,7 +742,11 @@ def test_midstep_custom_net_rate(monkeypatch, mode, variant):
     assert calls == ["installed", ("native-net", True)]
     record = owner.cite().snapshots()[0].data()
     assert record["observed"] == ["particula"]
-    assert "Custom net_rate dispatch in density update" in record["gaps"]
+    assert (
+        "Custom net_rate dispatch in density update"
+        if hook == "net_rate"
+        else "Native gain/loss use of the composite kernel is unverified"
+    ) in record["gaps"]
     if variant != "passthrough":
         np.testing.assert_array_equal(
             owner.snapshot().particles.population, initial.particles.population
@@ -885,3 +891,57 @@ def test_nested_discarded_sum_with_plain_array(monkeypatch, mode):
         "Native gain/loss use of the composite kernel is unverified"
         in data["gaps"]
     )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_outer_composite_strategy_reads_match(monkeypatch, mode, tmp_path):
+    """Mid-cycle forwarding descriptors see identical scientific accesses."""
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    counts, archives = [], []
+    for capture in (False, True):
+        with monkeypatch.context() as patch:
+            brown = dynamics.BrownianCoagulationStrategy("discrete")
+            shear = dynamics.TurbulentShearCoagulationStrategy(
+                "discrete", 0.01, 1.2
+            )
+            group = dynamics.CombineCoagulationStrategy([brown, shear])
+            owner = CPUSimulation(
+                state.__wrapped__(),
+                dynamics.Coagulation(group, algorithm_mode=mode),
+                time_step=0.1,
+                root_seed=17,
+                capture_citations=capture,
+            )
+            patch.setitem(
+                _cpu_kernel_citations._RULES,
+                (type(brown), type(brown).kernel._coagulation_material_kernel),
+                "fixture.child",
+            )
+            reads = []
+
+            def strategies(self, reads=reads):
+                reads.append(True)
+                return vars(self)["strategies"]
+
+            def density(self):
+                if "strategies" not in vars(
+                    dynamics.CombineCoagulationStrategy
+                ):
+                    patch.setattr(
+                        dynamics.CombineCoagulationStrategy,
+                        "strategies",
+                        property(strategies),
+                        raising=False,
+                    )
+                return vars(self)["fluid_density"]
+
+            patch.setattr(
+                type(shear), "fluid_density", property(density), raising=False
+            )
+            owner.step(0.1)
+            counts.append(len(reads))
+            archives.append(_archive(owner, tmp_path / str(capture)))
+    assert counts[0] == counts[1] > 0
+    assert archives[0] == archives[1]
