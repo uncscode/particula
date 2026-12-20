@@ -508,7 +508,7 @@ def save(path: Path, report: Report) -> None:
     with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         staged = Path(tmp.name)
     try:
-        staged.write_text(report.payload + "\n", encoding="utf-8")
+        staged.write_bytes((report.payload + "\n").encode("utf-8"))
         try:
             os.link(staged, path)
         except FileExistsError:
