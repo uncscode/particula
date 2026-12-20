@@ -120,6 +120,11 @@ def _operator_blockers(row):
     if row["metadata"].get("deck_photolysis") == "secondary":
         if "photolysis_link" not in row["metadata"]:
             blockers["photolysis_link"] = "recover missing primary ID and scale"
+        elif row["metadata"]["photolysis_link"]["scale"] < 0:
+            blockers["photolysis_scale"] = (
+                "negative scale conflicts with nonnegative J for positive "
+                "primary forcing, resolve host convention before use"
+            )
     operator = row["dependencies"].get("operator")
     if operator:
         if operator["density"]:
@@ -271,7 +276,7 @@ def _source_dependencies(row, digest):
         )
     if (
         not row["native_reaction"]
-        and row["source"] == "waccm"
+        and row["source"] in {"waccm", "e3sm"}
         and re.fullmatch(r"usr_\w+_aer", row["label"], re.I)
     ):
         row["dependencies"]["heterogeneous"] = "provisional routine name"

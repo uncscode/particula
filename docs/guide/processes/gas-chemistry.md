@@ -314,13 +314,25 @@ within the stated evidence or host branch. Check the condition for a
 `conditional` item. An `optional` particle state may still be needed by a
 surrounding container. An `unknown` item needs further source review.
 
+The `role` describes how the box uses a quantity. An `evolving` inventory
+can change as reactions consume it. A `product` receives material and
+still needs an initial concentration when modeled as a gas. A
+`prescribed` quantity follows a specified value or history, such as
+temperature or branch J. An `external` quantity needs a separate model
+or source decision, such as the particle population for uptake. A
+`diagnostic` quantity, such as reaction flux, is calculated from other
+quantities.
+
 Use the evidence for each channel to decide what to supply.
 
 - For CAMx 3 the imported exponential requires temperature even before
   choosing oxygen closure. Nonzero temperature exponents and recognized
   falloff laws also require T. A compound rate with unknown semantics can
-  leave T conditional. Source A units follow the raw kinetic order when
-  resolved. The report checks
+  leave T conditional. Source A units follow an explicit kinetic order
+  when available. Otherwise the reader sums reactant coefficients. In
+  `NO2 + hv = NO + O` that sum is two, but the photon contributes no gas
+  concentration. The report gives A in s⁻¹ assuming first-order photolysis.
+  A number alone cannot establish a usable J. The report checks
   [CMAQ operators](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md#L291-L307)
   against the pinned mechanism. In CRACMM2, `HAL_Ozone` uses pressure
   in atm when the sun is up and open water plus surf cover more than
@@ -345,7 +357,9 @@ Use the evidence for each channel to decide what to supply.
   [CAMx header](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/readchm.f#L820-L855),
   a secondary row such as `2 1 0.1` identifies J₂ as 0.1 times J₁.
   Obtain primary J₁ separately. Verify the scale and source convention
-  before use. The report supplies no frequency. Complete lists can also
+  before use. A negative scale would turn a positive J₁ into a negative
+  frequency. Resolve the host convention before using that link. The
+  report supplies no frequency. Complete lists can also
   establish `not designated` for a row, which leaves external forcing
   open. Earlier snapshots and locks keep their IDs and contents. For
   missing header or scale evidence, check the original deck or reimport
@@ -354,7 +368,8 @@ Use the evidence for each channel to decide what to supply.
   to check. T134 explicitly references `C_M` in its rate. For CAMx 10,
   the M order uses the deck concentration basis in molecules/cm³.
   Effective host rate units still require verification.
-- WACCM `usr_NO2_aer` suggests heterogeneous uptake by name. CMAQ
+- WACCM `usr_NO2_aer` suggests heterogeneous uptake by name. The same
+  naming pattern in a local E3SM file is also provisional. CMAQ
   `HET_HO2` references a host operator. Resolve `heterogeneous_uptake`
   by checking particle surface area, composition and uptake physics or
   documenting an external rate and its provenance. Check the material

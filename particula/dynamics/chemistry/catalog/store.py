@@ -174,7 +174,9 @@ class ChemistryCatalog:
         if self._read_only and not self.path.is_file():
             raise FileNotFoundError(
                 f"missing chemistry catalog at {self.path}. "
-                "Use particula chem fetch, chem import or supply --lock."
+                "Use particula chem fetch or particula chem import. "
+                "For a saved selection use particula chem requirements "
+                "--lock PATH or requirements(lock_path=...) in Python."
             )
         path = (
             self.path.resolve().as_uri() + "?mode=ro"
