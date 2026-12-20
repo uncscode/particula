@@ -92,10 +92,9 @@ def _name(name: Record, *, bib: bool = False) -> str:
     if particle := fields.get("non-dropping-particle"):
         separator = "" if particle.endswith(("'", "’", "-")) else " "
         family = particle + separator + family
-        if bib and particle.endswith("-"):
-            # Classic name styles treat an unprotected hyphen as a separator.
-            family = family.replace("-", "{-}")
     if bib:
+        # Classic name styles treat an unprotected hyphen as a separator.
+        family = family.replace("-", "{-}")
         given = fields.get("given", "{}")
         if "suffix" in fields:
             return f"{family}, {fields['suffix']}, {given}"

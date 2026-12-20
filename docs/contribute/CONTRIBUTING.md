@@ -268,7 +268,7 @@ display text because classic styles and readers can change these glyphs.
 Numeric page ranges accept a hyphen, double hyphen or en dash. Styles that
 abbreviate given names, including classic `abbrv`, can print a stray period
 for an empty given name. The plain style may insert a leading space. The
-writer flags this for compound families, names encoded as one TeX group, multiword particles such as `von der`, and suffixes
+writer flags this for compound families, names encoded as one TeX group, space-separated particles such as `van` or `von der`, and suffixes
 when the given name is absent. Pandoc can read a joined hyphenated particle
 as part of the family name. CSL JSON preserves the separate fields. TeX styles apply typographic conventions
 to punctuation and spacing. Check the typeset bibliography against the source.
