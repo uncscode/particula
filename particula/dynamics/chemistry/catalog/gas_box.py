@@ -56,7 +56,11 @@ def _ownership(names, prescribed, report, targets):
 
 def _scaled(value, factor):
     """Round derived outputs in binary64, including subnormals and zero."""
-    result = float(value) * float(factor)
+    if isinstance(value, Fraction):
+        # A target shift can be subnormal per m³ but normal per box.
+        result = float(value * Fraction(float(factor)))
+    else:
+        result = float(value) * float(factor)
     if not isfinite(result):
         raise IncompatibleBoxInputError(
             "inventory", "amount outside numeric range"
