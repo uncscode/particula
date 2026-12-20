@@ -103,6 +103,42 @@ def selected():
     return snapshot, records
 
 
+def test_replay_preserves_numeric_types(selected, tmp_path, monkeypatch):
+    """Changing JSON 1 to 1.0 passes object equality but breaks lock reuse."""
+    snapshot, _ = selected
+    catalog = audit.ChemistryCatalog(tmp_path / "catalog.db")
+    with catalog._db() as db:
+        audit.bundle._install_snapshot(
+            db, snapshot, (audit.builder.DATA / "e3sm.jsonl").read_bytes()
+        )
+    export = audit.ChemistryCatalog.export
+
+    def alter_replay(self, identifiers, output, **kwargs):
+        export(self, identifiers, output, **kwargs)
+        payload = json.loads(output.read_bytes())
+        record = next(
+            r for r in payload["reactions"] if r["label"] == "lno3_no"
+        )
+        reactants = record["mechanism"]["reactions"][0]["reactants"]
+        reactants["gas:NO"] = 1.0
+        assert payload == json.loads(output.read_bytes())
+        output.write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(
+            ValueError, match="selection lock checksum mismatch"
+        ):
+            export(
+                self,
+                [],
+                tmp_path / "reuse.json",
+                target="lock",
+                lock_path=output,
+            )
+
+    monkeypatch.setattr(audit.ChemistryCatalog, "export", alter_replay)
+    with pytest.raises(ValueError, match="lock round trip failed"):
+        audit._selection(catalog, snapshot, tmp_path)
+
+
 def test_altered_record(selected):
     """Detect a changed coefficient even if counts and identities survive."""
     snapshot, records = selected
