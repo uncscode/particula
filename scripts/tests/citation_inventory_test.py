@@ -56,7 +56,9 @@ def test_discovery_does_not_execute_or_scan_other_modules(checkout, capsys):
     path.write_text(
         'raise RuntimeError("executed")\n'
         "class Query:\n"
-        "    async def apply(self):\n"
+        "    @wrap\n"
+        "    @configured(option)\n"
+        "    async def apply(self, value=make_default()):\n"
         "        def _helper():\n"
         "            return external()\n"
         "        return _helper()\n"
@@ -69,6 +71,11 @@ def test_discovery_does_not_execute_or_scan_other_modules(checkout, capsys):
         "Query.apply",
         "Query.apply._helper",
     }
+    assert symbols["Query.apply"]["calls"] == [
+        "_helper",
+        "configured",
+        "make_default",
+    ]
     assert symbols["Query.apply._helper"]["calls"] == ["external"]
     # An unenrolled sibling may even be unparsable.
     path.write_text("def broken(")
@@ -193,13 +200,25 @@ DOUBLED = {
 }
 
 
-def _check_pair(doubled, control):
-    assert [s.data()["observed"] for s in doubled.snapshots()] == [
-        ["demo.double"]
-    ], "doubled marker"
-    assert [s.data()["observed"] for s in control.snapshots()] == [
-        ["demo.identity"]
-    ], "control marker"
+def _check_pair(review_path, doubled, control):
+    decisions = json.loads(review_path.read_text())["symbols"]["evaluate"][
+        "decisions"
+    ]
+    cases = (
+        (doubled, "doubled is true", "demo.double", "mapped"),
+        (control, "doubled is false", "demo.identity", "pending"),
+    )
+    assert sorted(row["branch"] for row in decisions) == sorted(
+        branch for _, branch, _, _ in cases
+    ), "reviewed branches"
+    for report, branch, scope, status in cases:
+        assert [s.data()["observed"] for s in report.snapshots()] == [
+            [scope]
+        ], f"missing marker for {branch}"
+        decision = next(row for row in decisions if row["branch"] == branch)
+        assert (decision["scope"], decision["status"]) == (scope, status), (
+            f"reviewed branch {branch}"
+        )
     assert _uses(control) == {PROJECT}, "control works"
     assert _uses(doubled) == DOUBLED, "doubled works"
 
@@ -211,7 +230,7 @@ def test_contributor_and_later_family_paper(checkout, monkeypatch):
     monkeypatch.setattr(particula, "__version__", "0.5.0")
     root = checkout / FIXTURE
     doubled, control = _exercise(root, monkeypatch)
-    _check_pair(doubled, control)
+    _check_pair(checkout / "review.json", doubled, control)
     saved = checkout / "original.json"
     doubled.save(saved)
 
@@ -255,7 +274,7 @@ def test_contributor_and_later_family_paper(checkout, monkeypatch):
     assert citations.load(saved) == doubled
     monkeypatch.setattr(particula, "__version__", "0.6.0")
     outside, control = _exercise(root, monkeypatch)
-    _check_pair(outside, control)
+    _check_pair(checkout / "review.json", outside, control)
 
 
 @pytest.mark.parametrize(
@@ -264,7 +283,8 @@ def test_contributor_and_later_family_paper(checkout, monkeypatch):
         ("wrong-branch", "control works"),
         ("priority", "doubled works"),
         ("omitted-contributor", "doubled works"),
-        ("missing-tag", "doubled marker"),
+        ("missing-tag", "missing marker for doubled is true"),
+        ("swapped-review-branches", "reviewed branch"),
     ],
 )
 def test_attribution_oracle_rejects_valid_but_wrong_edits(
@@ -281,6 +301,12 @@ def test_attribution_oracle_rejects_valid_but_wrong_edits(
         rule["priority"] = "P1"
     elif mutation == "omitted-contributor":
         methods["rules"].remove(rule)
+    elif mutation == "swapped-review-branches":
+        review_path = checkout / "review.json"
+        review = json.loads(review_path.read_text())
+        first, second = review["symbols"]["evaluate"]["decisions"]
+        first["branch"], second["branch"] = second["branch"], first["branch"]
+        _write(review_path, review)
     else:
         module = root / "model.py"
         module.write_text(
@@ -289,4 +315,4 @@ def test_attribution_oracle_rejects_valid_but_wrong_edits(
     _write(path, methods)
     inventory.check_records([checkout / "review.json"], checkout)
     with pytest.raises(AssertionError, match=assertion):
-        _check_pair(*_exercise(root, monkeypatch))
+        _check_pair(checkout / "review.json", *_exercise(root, monkeypatch))

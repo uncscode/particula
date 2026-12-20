@@ -451,11 +451,12 @@ Classify each call spelling under its lexical owner. Record `reviewed` with
 the target and basis, or `unindexed` with the remaining uncertainty.
 The example lists `_magnitude → math.fabs` as an unindexed external
 implementation. The checked JSON lists these calls separately under
-`unindexed_dependencies`. A docstring
-reference, import, or call in the inventory earns no credit. Decorators and
-defaults appear with their definitions. Operators, opaque callbacks,
-dynamically loaded plugins, inlined equations and cache reuse need manual
-inspection. Trace callers and fallback paths, and describe additional gaps in
+`unindexed_dependencies`. A docstring reference, import, or call in the inventory
+earns no credit. Explicit calls in decorators and default values, such as
+`@wrap(option)` and `value=make_default()`, appear with their definitions.
+Review bare decorator targets such as `@wrap` manually. Operators, opaque
+callbacks, dynamically loaded plugins, inlined equations and cache reuse
+also need manual inspection. Trace callers and fallback paths, and describe additional gaps in
 the branch reason. A green inventory check establishes agreement on listed
 symbols, call spellings and reachable catalog scopes. Scientific review and
 tests establish what contributed to an accepted result.
@@ -477,8 +478,9 @@ Run its two cases in separate explicit collectors. For input −3 the doubled
 case returns 6 and observes only `demo.double`. The control returns 3 and
 observes only `demo.identity`. Expect P1 DemoSoftware in both, plus P2
 DemoTheory and P3 DemoContributor only in the doubled case. The identity
-scope keeps its disputed origin pending. Read the work sets and locators
-against hand-written expectations in `scripts/tests/citation_inventory_test.py`.
+scope keeps its disputed origin pending. Check each case’s observed scope,
+reviewed branch and disposition, work set, and locators against the
+hand-written expectations in `scripts/tests/citation_inventory_test.py`.
 Moving the contributor rule to the project also credits the control and fails
 that comparison.
 
