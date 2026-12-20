@@ -1083,6 +1083,19 @@ class Coagulation(_NativeBatchRunnable):
         )
 
 
+# Native identities used to qualify a direct rate query without running it.
+_NATIVE_COAGULATION_RATE_HOOKS = {
+    name: getattr(Coagulation, name)
+    for name in (
+        "rate",
+        "_rate_box",
+        "_box_worker",
+        "_validate_batch",
+        "_validate_gas_schema",
+    )
+}
+
+
 class WallLoss(_NativeBatchRunnable):
     """Apply wall loss strategy to aerosol particles.
 

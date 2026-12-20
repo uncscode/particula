@@ -100,7 +100,11 @@ def _record_native_result(path, radius, result):
             continue
         if type(value) is not np.ndarray or value.dtype.kind not in "fibu":
             return
-    # Input validation guarantees nonnegative operands. One maximum detects
-    # both infinite and NaN quotients without allocating a vector mask.
-    if np.size(result) and np.isfinite(np.max(result)):
+    # IEEE negative zero is a valid nonnegative input and can produce -inf.
+    # Both extrema must be finite; neither reduction allocates a vector mask.
+    if (
+        np.size(result)
+        and np.isfinite(np.max(result))
+        and np.isfinite(np.min(result))
+    ):
         mark(_SCOPE)

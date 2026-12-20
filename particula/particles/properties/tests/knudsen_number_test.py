@@ -150,3 +150,17 @@ def test_repeated_calls_in_independent_scopes():
         for snap in combined.snapshots()
     )
     assert len(combined.data()["works"]["Mailler2023AerSett"]["uses"]) == 2
+
+
+@pytest.mark.parametrize("radius", [[60e-9, -0.0], [0.0, -0.0]])
+def test_mixed_signed_zero_does_not_credit_nonfinite_vector(radius):
+    """A finite maximum cannot mask negative infinity at a zero radius."""
+    from particula import citations
+
+    with (
+        citations.collect() as run,
+        pytest.warns(RuntimeWarning, match="divide by zero"),
+    ):
+        kn = get_knudsen_number(60e-9, np.array(radius))
+    assert np.isneginf(kn[-1])
+    assert run.cite().snapshots() == ()

@@ -32,7 +32,7 @@ else:
     AVAILABLE_TQDM = True
 
 
-from particula._citation_guard import unqualified
+from particula._citation_guard import direct_rate, unqualified
 from particula.aerosol import Aerosol
 
 if TYPE_CHECKING:
@@ -93,7 +93,7 @@ class RunnableABC:
         - No references available yet.
     """
 
-    @unqualified
+    @direct_rate
     def rate(self, aerosol: Aerosol) -> Any:
         """Evaluate detached box hooks and retain a leading box axis."""
         from particula import _cpu_batch

@@ -4,6 +4,7 @@ from dataclasses import astuple, dataclass, replace
 
 import numpy as np
 
+from particula._citation_guard import unqualified
 from particula.aerosol import Aerosol
 from particula.dynamics.chemistry.process import GasChemistry
 from particula.dynamics.chemistry.statistical import (
@@ -250,6 +251,7 @@ class StatisticalCoupling:
             for box in particles.boxes:
                 box.packet = _get_condensation_shape(box.packet, max_ranks=None)
 
+    @unqualified
     def advance(self, state, processes, context, duration, time):
         """Advance a staged aerosol through one ordered split cycle.
 
