@@ -199,7 +199,10 @@ For reviewed extensions, the internal hooks in
   when using an explicit context copy. Finish a scope before a generator
   yields control to its caller. A scope spanning a yield can capture the
   caller's work. An out-of-order exit in the opening context raises
-  `RuntimeError` and discards the abandoned scope. An exit attempted from
+  `RuntimeError` and discards the abandoned scope. If the body catches this error and
+  continues, its final exit rolls back subsequent marks and source links
+  and reports the discard. An exception leaving the body propagates.
+  An exit attempted from
   another owner or context raises before changing the active boundary.
   The opening owner can still finish it normally.
 

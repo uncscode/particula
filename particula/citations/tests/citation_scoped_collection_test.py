@@ -575,3 +575,30 @@ def test_discarded_boundary_preserves_body_exception(factory):
         assert caught.value is error
         mark("owner")
     assert leaves(owner) == ["owner"]
+
+
+@pytest.mark.parametrize("factory", [citations.collect, attempt, suppress])
+@pytest.mark.parametrize("body_fails", [False, True])
+def test_caught_discard_rolls_back_remaining_body(factory, body_fails):
+    """Continued work after a caught invalid exit cannot credit the parent."""
+    source = worker("source")
+    with citations.collect() as owner:
+        mark("before")
+        boundary = factory()
+        error = LookupError("body failed")
+        expected = LookupError if body_fails else RuntimeError
+        with pytest.raises(expected) as caught, boundary:
+            with citations.collect():
+                with pytest.raises(RuntimeError, match="exit in order"):
+                    boundary.__exit__(None, None, None)
+            mark("leaked")
+            inherit(source)
+            if body_fails:
+                raise error
+        if body_fails:
+            assert caught.value is error
+        else:
+            assert "discarded" in str(caught.value)
+        mark("after")
+    assert len(owner.cite().snapshots()) == 1
+    assert leaves(owner) == ["after", "before"]
