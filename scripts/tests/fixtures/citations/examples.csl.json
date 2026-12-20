@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ExampleArticle",
+    "type": "article-journal",
+    "title": "Synthetic A&B study",
+    "author": [
+      {"family": "Test", "given": "Zoë", "suffix": "Jr.", "non-dropping-particle": "de"},
+      {"literal": "Example Group"}
+    ],
+    "issued": {"date-parts": [[2024, 2, 29]]},
+    "container-title": "Example Journal",
+    "volume": "07",
+    "issue": "03",
+    "page": "101-109",
+    "DOI": "10.0000/Example",
+    "URL": "https://doi.org/10.0000/example"
+  },
+  {
+    "id": "ExampleBook",
+    "type": "book",
+    "title": "A synthetic handbook",
+    "author": [{"family": "Example"}],
+    "publisher": "Example Press",
+    "publisher-place": "Example City",
+    "issued": {"date-parts": [[2020]]},
+    "edition": "2",
+    "ISBN": "0123456789"
+  },
+  {
+    "id": "ExampleCode",
+    "type": "software",
+    "title": "Example code",
+    "author": [{"literal": "Example Developers"}],
+    "source": "https://example.org/code",
+    "version": "2.0",
+    "note": "Synthetic fixture"
+  },
+  {
+    "id": "ExampleData",
+    "type": "dataset",
+    "title": "Example data",
+    "author": [{"literal": "Example Archive"}],
+    "issued": {"date-parts": [[2025, 4]]},
+    "DOI": "10.0000/data"
+  },
+  {
+    "id": "ExampleGuide",
+    "type": "document",
+    "title": "Example protocol",
+    "author": [{"literal": "Example Editors"}]
+  }
+]

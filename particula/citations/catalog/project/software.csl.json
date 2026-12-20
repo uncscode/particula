@@ -1,0 +1,12 @@
+[
+  {
+    "id": "Particula",
+    "type": "software",
+    "title": "Particula",
+    "author": [{"literal": "Particula Developers"}],
+    "DOI": "10.5281/zenodo.6634653",
+    "URL": "https://particula.science/",
+    "source": "https://github.com/uncscode/particula",
+    "note": "License: MIT"
+  }
+]

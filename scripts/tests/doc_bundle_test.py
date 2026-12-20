@@ -121,6 +121,22 @@ def artifacts(tmp_path_factory):
     return root, source, wheel, sdist
 
 
+def test_citation_resources(artifacts):
+    """Keep the entire catalog and schemas in both distribution formats."""
+    _, _, wheel, sdist = artifacts
+    resources = ROOT / "particula/citations"
+    expected = {
+        path.relative_to(ROOT).as_posix(): path.read_bytes()
+        for path in resources.rglob("*.json")
+    }
+    assert expected
+    with zipfile.ZipFile(wheel) as package, tarfile.open(sdist) as source:
+        prefix = source.getnames()[0].split("/")[0]
+        for name, content in expected.items():
+            assert package.read(name) == content
+            assert source.extractfile(f"{prefix}/{name}").read() == content
+
+
 def test_source_distribution_is_unambiguous_to_pip(artifacts):
     """A nested ZIP footer must not make pip ignore the source project."""
     _, _, _, sdist = artifacts
