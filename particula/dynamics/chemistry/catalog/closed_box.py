@@ -15,8 +15,10 @@ import numpy as np
 
 from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
+from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK, ho2no2_rate
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
+    _falloff_mechanism,
     _photolysis_mechanism,
     native_mechanism,
 )
@@ -135,7 +137,7 @@ def _number(value, field, *, positive=False):
     raise IncompatibleBoxInputError(field, f"expected a finite {domain} number")
 
 
-def _conditions(data):
+def _conditions(data, *, falloff=False):
     if not isinstance(data, dict) or data.get("format") != INPUT_FORMAT:
         raise IncompatibleBoxInputError("format", f"expected {INPUT_FORMAT}")
     fields = [
@@ -152,7 +154,9 @@ def _conditions(data):
         fields.append("air_basis")
         if data.get("air_basis") == "dry":
             fields.append("water_pressure_Pa")
-    _fields(data, "inputs", fields, optional=("photolysis",))
+    if falloff:
+        fields.append("falloff")
+    _fields(data, "inputs", fields, optional=() if falloff else ("photolysis",))
     if (
         not isinstance(data["provenance"], str)
         or not data["provenance"].strip()
@@ -362,13 +366,22 @@ def _read_inputs(inputs, selection_sha256):
         )
     if not isinstance(inputs, dict):
         raise IncompatibleBoxInputError("inputs", "expected an object")
-    if inputs.get("format") != BOX_FORMAT:
-        return inputs, None
-    if inputs.get("selection_sha256") != selection_sha256:
+    data, replay = inputs, None
+    if inputs.get("format") == BOX_FORMAT:
+        if inputs.get("selection_sha256") != selection_sha256:
+            raise IncompatibleBoxInputError(
+                "selection_sha256", "use the original lock"
+            )
+        data, replay = inputs.get("inputs"), inputs
+    if (
+        isinstance(data, dict)
+        and "falloff" in data
+        and selection_sha256 != HO2NO2_LOCK
+    ):
         raise IncompatibleBoxInputError(
-            "selection_sha256", "use the original lock"
+            "falloff", "requires isolated HO2NO2f lock"
         )
-    return inputs.get("inputs"), inputs
+    return data, replay
 
 
 def _box_gas(data, temperature, pressure):
@@ -395,6 +408,50 @@ def _box_record(selection, oxygen, mechanism, data, mapping, gas):
     return _json(dict(**record, sha256=_fingerprint(record)))
 
 
+def _falloff_box(data, replay=None):
+    """Rebuild this isolated box from the reviewed source interpretation."""
+    from dataclasses import asdict
+
+    from particula.dynamics.chemistry.catalog.inputs import falloff_inputs
+
+    temperature, pressure, duration = _conditions(data, falloff=True)
+    if data["falloff"] != "e3sm_ho2no2":
+        raise IncompatibleBoxInputError("inputs.falloff", "set e3sm_ho2no2")
+    ho2no2_rate(temperature_k=temperature, pressure_pa=pressure)
+    mechanism = _falloff_mechanism()
+    (reaction,) = mechanism.reactions
+    gas, saturation = _box_gas(data, temperature, pressure)
+    specs = [
+        dict(**asdict(item), channels=[reaction.name])
+        for item in falloff_inputs(reaction)
+        if item.quantity == "initial concentration"
+    ]
+    mapping = _species_map(mechanism, {"inputs": specs}, gas)
+    if len(gas.name) != len(mapping):
+        raise IncompatibleBoxInputError("columns", "use NO2, HO2, HO2NO2 only")
+    saved = _box_record(HO2NO2_LOCK, False, mechanism, data, mapping, gas)
+    bound = replace(
+        BoundMechanism.from_gas(mechanism, gas, None),
+        catalog_record=saved,
+        catalog_channels=(reaction.name,),
+    )
+    environment = EnvironmentData([temperature], [pressure], [saturation])
+    if replay is not None and _json(replay) != saved:
+        raise IncompatibleBoxInputError("record", "falloff replay differs")
+    return ClosedGasBox(gas, environment, bound, duration, saved)
+
+
+def _check_falloff_binding(bound):
+    """Reject detached or modified source bindings before native execution."""
+    if not bound.catalog_record:
+        raise ValueError("falloff requires a bound catalog record")
+    data = json.loads(bound.catalog_record)["inputs"]
+    if bound != _falloff_box(data).bound or any(
+        type(i) is not int for i in bound.indices
+    ):
+        raise ValueError("falloff binding differs from the locked box")
+
+
 def bind_closed_box(
     *, lock_path: str | Path, inputs: dict | str | Path
 ) -> ClosedGasBox:
@@ -407,6 +464,8 @@ def bind_closed_box(
             K for temperature, Pa for pressure and seconds for duration.
             For the isolated catalog 1.0.0 CAMx CB6r5 /1 lock include a
             particula.photolysis/1 series in photolysis (branch J in 1/s).
+            For the isolated E3SM v3.0.0 HO2NO2f selection in that release,
+            set falloff to e3sm_ho2no2 and supply total pressure in Pa.
 
     Returns:
         Detached GasData (kg/m³ air), EnvironmentData, binding and duration.
@@ -427,6 +486,8 @@ def bind_closed_box(
         raise IncompatibleBoxInputError("lock", str(exc)) from exc
     try:
         data, replay = _read_inputs(inputs, lock["sha256"])
+        if lock["sha256"] == HO2NO2_LOCK:
+            return _falloff_box(data, replay)
         supplied = isinstance(data, dict) and "photolysis" in data
         if (
             lock["sha256"] == NO2_PHOTOLYSIS_LOCK

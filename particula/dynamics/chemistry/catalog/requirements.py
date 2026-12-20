@@ -6,6 +6,7 @@ from dataclasses import asdict
 from math import isfinite
 
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
+from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
 from particula.dynamics.chemistry.catalog.evidence import (
     E3SM_MECHANISM,
     FAMILY_INPUTS,
@@ -15,12 +16,14 @@ from particula.dynamics.chemistry.catalog.evidence import (
 from particula.dynamics.chemistry.catalog.inputs import (
     Input,
     channel_inputs,
+    falloff_inputs,
     photolysis_inputs,
 )
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
     FORMULAS,
     _elements,
+    _falloff_mechanism,
     _is_titration,
     _photolysis_mechanism,
     channel_diagnostic,
@@ -113,7 +116,7 @@ def _check_record(record, snapshots, selected):
             if (
                 len(mechanism.reactions) != 1
                 or mechanism.version != 1
-                or mechanism.reactions[0].law == "photolysis"
+                or mechanism.reactions[0].law in ("photolysis", "e3sm_ho2no2")
                 or mechanism.reactions[0].name != record["source_id"]
                 or record["native_issue"]
             ):
@@ -556,6 +559,24 @@ def report(lock):
         photo["blockers"]["zero_deck_prefactor"] = (
             "primary CAMx row 1 placeholder, never use as J"
         )
+    falloff = lock["sha256"] == HO2NO2_LOCK
+    if falloff:
+        (row,) = channels.values()
+        row["dependencies"].update(
+            gas_inventory="NO2, HO2 and HO2NO2 with inputs.falloff=e3sm_ho2no2",
+            collider="total air from T and P, already in effective coefficient",
+            photolysis="absent from isolated forward law",
+            effective_orders={"HO2": 1, "NO2": 1},
+            product_elements={"HO2NO2": {"H": 1, "N": 1, "O": 4}},
+        )
+        row["unit_evidence"] = [
+            "E3SM v3.0.0 EAM reaction 54, mo_setrxt, mo_jpl and mo_adjrxt"
+        ]
+        # Preserve the generic export denial and raw identity screen.
+        row["blockers"] = {
+            "native_conversion": row["export_issue"],
+            "falloff": "set inputs.falloff=e3sm_ho2no2 for CPU binding",
+        }
     # A product consumed elsewhere shares a single evolving gas column.
     consumed = {
         name.removeprefix("gas:")
@@ -564,11 +585,14 @@ def report(lock):
         for name in row["native_reaction"]["reactants"]
     }
     for rid, row in channels.items():
-        quantities = (
-            photolysis_inputs(_photolysis_mechanism(lock).reactions[0])
-            if supplied
-            else channel_inputs(row, consumed)
-        )
+        if falloff:
+            quantities = falloff_inputs(_falloff_mechanism().reactions[0])
+        elif supplied:
+            quantities = photolysis_inputs(
+                _photolysis_mechanism(lock).reactions[0]
+            )
+        else:
+            quantities = channel_inputs(row, consumed)
         for item in dict.fromkeys(quantities):
             inputs[item].append(rid)
     try:
@@ -587,6 +611,11 @@ def report(lock):
         snapshots=dict(sorted(snapshots.items())),
         channels=channels,
         guidance={
+            "falloff": "Use inputs.falloff=e3sm_ho2no2, total pressure "
+            "in Pa and only the three specified gas columns."
+        }
+        if falloff
+        else {
             key: GUIDANCE.get(key, "verify source and host implementation")
             for key in sorted({row["family"] for row in channels.values()})
         },

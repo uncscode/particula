@@ -726,6 +726,40 @@ def photolysis_inputs(reaction):
     )
 
 
+def falloff_inputs(reaction):
+    """Describe the opt-in isolated EAM box separately from generic export."""
+    yield from _inventory({"native_reaction": reaction.to_dict()}, ())
+    for quantity, units, basis, domain in (
+        ("temperature", "K", "absolute", "220 to 320"),
+        ("pressure", "Pa", "total air", "100 to 1e7"),
+        ("elapsed time", "s", "box interval", POSITIVE),
+    ):
+        yield Input(
+            quantity,
+            units,
+            basis,
+            "user",
+            "prescribed",
+            range=domain,
+            dimensions="scalar" if quantity == "elapsed time" else "box",
+            time_support="interval",
+            evidence="inputs.falloff=e3sm_ho2no2",
+        )
+    for quantity, units, basis in (
+        ("air number density", "molecule/cm^3", "P/(kB T), host kB"),
+        ("effective coefficient", "m^3/mol/s", "includes collider once"),
+        ("reaction flux", "mol/m^3/s", "coefficient times [NO2][HO2]"),
+    ):
+        yield Input(
+            quantity,
+            units,
+            basis,
+            "derivation",
+            "diagnostic",
+            evidence="E3SM v3.0.0 EAM reaction 54",
+        )
+
+
 def channel_inputs(row, consumed):
     """Yield input and derived quantity contracts without supplying values."""
     text = " ".join(

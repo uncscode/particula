@@ -56,7 +56,9 @@ first-order reaction. Parsing a custom declaration does not make it
 executable. Direct `mechanism.bind` rejects it. Only the reviewed
 [isolated CAMx CB6r5 row 1 lock](#run-an-isolated-photolysis-box)
 accepts a supplied branch frequency through `bind_closed_box` with the
-default oxygen policy.
+default oxygen policy. Likewise, the version 1 `e3sm_ho2no2` declaration
+records a [specific catalog binding](#check-e3sm-peroxynitric-acid-formation).
+A standalone declaration cannot supply its source lock.
 
 A gas ID matches the exact name after `gas:` unless the study supplies an
 override. Each ID binds to one distinct existing column. Rebind after
@@ -389,7 +391,8 @@ Use the evidence for each channel to decide what to supply.
   to check. T134 explicitly references `C_M` in its rate. For CAMx 10,
   the M order uses the deck concentration basis in molecules/cm³.
   Effective host rate units still require verification.
-- WACCM `usr_NO2_aer` suggests heterogeneous uptake by name. The same
+- WACCM `usr_NO2_aer` needs [host aerosol inputs and a material budget](../../studies/validation/condensation/gas-chemistry.md#source-rate-families).
+  It remains blocked. The same
   naming pattern in a local E3SM file is also provisional. Even if a
   numeric rate permits native gas export, check whether it represents
   the host uptake process. The gas law itself needs no particle state.
@@ -1260,6 +1263,86 @@ record. For example, a second-order reaction may use
 `{"type":"arrhenius","A":2,"b":1,"Ea_J_per_mol":1000,"T_ref_K":298,"units":"m^3/mol/s"}`.
 The rate coefficient is $A(T/T_{ref})^b\exp[-E_a/(RT)]$. Each box supplies
 its own positive temperature in K, held fixed during its chemistry interval.
+
+## Check E3SM peroxynitric acid formation
+
+How much HO₂ disappears in 100 s when NO₂ starts at the same number
+density? Select only the forward association `HO2NO2f` from E3SM v3.0.0.
+Use the default oxygen policy. The source lists M on both sides. The
+[generated rate and tendencies](../../studies/validation/condensation/gas-chemistry.md#e3sm-forward-association)
+establish M as a prescribed air bath for this specific channel.
+
+Fetch catalog 1.0.0 once. Save the lock and inspect the isolated selection
+offline thereafter. The generic export denial and source-only composition
+screen remain visible. Look for the separate falloff binding in
+`dependencies` and the required pressure in `inputs`.
+
+```python
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog()
+release = catalog.fetch(catalog_version="1.0.0")
+channel = release["snapshots"]["e3sm"]["id"] + "/HO2NO2f"
+lock = "formation.lock.json"
+catalog.export([channel], lock, target="lock")
+requirements = catalog.requirements(lock_path=lock)
+print(requirements["channels"][channel]["dependencies"])
+```
+
+Opt in with `falloff="e3sm_ho2no2"`. Give exactly three gas columns.
+The masses use CIAAW abridged weights in kg/mol. The zero saturation
+ratios fill the environment fields and have no kinetic role. At 300 K
+and 100000 Pa the effective coefficient already includes the collider.
+Adding M as a column or a kinetic order would double count it.
+
+```python
+inputs = dict(
+    format="particula.closed-gas-inputs/1",
+    falloff="e3sm_ho2no2",
+    provenance="Synthetic equal doses, CIAAW 2024 abridged masses",
+    units="molecule/cm^3", temperature_K=300, pressure_Pa=100000,
+    duration_s=100,
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("NO2", 1e9, 0.046005), ("HO2", 1e9, 0.033006),
+            ("HO2NO2", 0, 0.079011),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path=lock, inputs=inputs)
+rate = ho2no2_rate(
+    temperature_k=inputs["temperature_K"], pressure_pa=inputs["pressure_Pa"]
+)
+print(rate.effective, rate.m3_per_mol_s)
+```
+
+Expect 1.28437 × 10⁻¹² cm³ molecule⁻¹ s⁻¹ or 773466 m³ mol⁻¹ s⁻¹.
+Advance the freely evolving gases using the native CPU RK23 budget.
+Read concentrations back in molecules/cm³ in the original column order.
+
+```python
+chemistry = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+state = box.aerosol(volume_m3=0.25)
+chemistry.initialize_budget(state)
+simulation = CPUSimulation(state, chemistry, time_step=box.duration_s)
+simulation.step(box.duration_s)
+gas = simulation.snapshot().gas
+print(gas.concentration[0] / gas.molar_mass * 6.02214076e17)
+```
+
+Each reactant falls to about 8.86182 × 10⁸ molecules/cm³. The product
+gains 1.13818 × 10⁸. To test pressure sensitivity, change total pressure
+and bind a new box. The process reads temperature and pressure at each
+interval and holds both fixed within it. The numerical domain is 220–320 K
+and 100–10⁷ Pa. The extremes probe the formula. This isolated test omits
+thermal decomposition, light, and other sinks. It cannot predict atmospheric
+persistence or establish the physical accuracy of the source fit.
 
 ## Compare evolving and maintained OH
 
