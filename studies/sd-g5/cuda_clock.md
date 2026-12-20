@@ -298,8 +298,8 @@ error was within its 6.48e-26 allowance. The committed fault tests shift
 the first panel over 0 to 0.5 s. Separate Warp CPU and RTX 5060 checks
 perturbed the scan directly over 0.999997 to 0.99999999 s. Both checks
 refused the corrupted tie and carry. Across the nine added arrival
-cases the largest error against
-rounded high-precision times was below 4.45e-16 s. These tests use a
+cases the largest error against rounded high-precision times was
+below 4.45e-16 s. These tests use a
 prescribed linear rate even when growth supplies the wet mesh.
 
 ## Amendment for rounded interior crossings
@@ -320,3 +320,10 @@ follow the 0.524287 s edge with tails of 1 through 32 times 1e-7 s.
 Use the nearest threshold at the edge and both binary64 neighbors.
 Require (0, 1) for the 93 interior events. The shortest tail gives
 three observation ties with zero total rate and must refuse selection.
+
+Warp CPU and the RTX 5060 both resolved the two arrivals at
+0.9999985857978432 and 0.9999997000048997 s. All 93 interior times
+matched the rounded high-precision values on both devices. The three
+zero-rate ties were refused. The earlier CPU solver also refused 16
+of those interior events. This check covers the prescribed falling
+rate on the zero-growth mesh.
