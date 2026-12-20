@@ -49,3 +49,83 @@ Repeat fixtures only for device, lane, schedule and fault checks.
   invalid provisional tail, incorrect merge, lost debit, changed inert
   gas, wrong ticket or incomplete observation. Retain work counts and
   the first failure. These fixtures give no ensemble or timing result.
+
+### Dry rounding check
+
+The first CUDA dry run refused the third jump. Its cumulative film
+allowance was 80 minimum binary64 spacings instead of 79, with all
+films still zero. Half a spacing at zero rounds to zero on its own,
+but can round an odd multiple up if fused into an addition. Apply the
+rounded half-spacing separately, explicitly adding zero for a minimum
+spacing. Require exact agreement after each addition on both devices.
+Keep all gates above, including exact zero gas changes and gross totals.
+
+## Run and inspect a path
+
+Run from this directory with Warp and the study dependencies installed.
+
+```python
+from cuda_path import paths
+
+tickets = [(2.6, .174), (.4, .8), (.15, .3)]
+path, = paths([0], [.03, .06, .12, .24], [tickets], device="cuda:0")
+for frame in path.frames:
+    print(frame.time_s, frame.pair, frame.tags, frame.gas_kg_m3)
+print(path.flights["clock_work"])
+```
+
+Keep IDs with their ticket rows, including when changing batch order.
+Each thread owns one box. The host schedules four separate kernels per
+round and synchronizes after the final round. A provisional growth solve
+must reach the next observation. The scalar hazard clock reads its dense
+trajectory. The accepted growth solve starts again at the last committed
+state and stops at the selected time. Finally, the collision stage reads
+instantaneous rates at that accepted state and combines the two selected
+individuals before marking any coincident observation.
+
+The product replaces the lower index. The higher row is removed and
+the unused suffix is cleared. Growth and Brownian transport use the
+same active prefix. Each new race starts from the next ticket with
+zero hazard uncertainty and retains the accumulated film allowance.
+A non-event keeps both allowances, residual and uniform. With one
+individual left, only accepted growth advances to each observation.
+
+Each row of `flights` records the input ticket (threshold, uniform,
+absolute hazard uncertainty and relative growth allowance), the stop
+(elapsed seconds, residual and both updated allowances), the accepted
+pre-jump films, vapor and interval U and E, and the resulting box.
+`provisional` and `growth_work` count accepted steps and total trials.
+`clock_work` counts quadrature trials and root iterations. The box
+records cumulative gross transfers and film and gas rounding bounds
+in kg. Gas order is inert then vapor in kg/m³. An event frame names the
+pre-jump pair and shows the product. An observation has no pair.
+
+Every scheduled round requires four ordered stage markers per lane,
+including idle rounds. Before returning any path the host checks the
+downloaded journal, including pre-jump exchange and exact replay of
+every merge. A refused path raises `ArithmeticError` with its ID and
+the batch journal in `records`. Host checks never steer a trajectory.
+The error margins screen this smooth chamber only. They cannot certify
+a physical tie or bound the error of a new law.
+
+## Reproduce the checks
+
+From the repository root, require CUDA explicitly. The same fixtures
+also run on Warp CPU.
+
+```sh
+G5_REQUIRE_CUDA=1 python -m pytest -q -s -Werror --no-cov studies/sd-g5/*_test.py
+ruff check --no-fix studies/sd-g5/*.py
+ruff format --check studies/sd-g5/*.py
+```
+
+With Warp 1.11.1 on a GeForce RTX 5060 and Warp CPU, each runtime
+matched all 27 CPU frames across both grids. The maximum relative
+event time difference was below 6.40e-10. The largest mass difference
+was below 3.07e-9 of CPU gross exchange. With just the final observation,
+the first wet path merged at 0.08606910, 0.11209262 and 0.14119845 s
+and continued to take up vapor through 0.24 s. The dry film allowance
+reached 79 minimum spacings on both devices. The 33-box checks matched
+isolated and reversed calls exactly on each device. Each runtime
+rejected all 12 skipped or truncated launches, both ambiguous tickets,
+three exhausted work limits and the inadmissible provisional tail.

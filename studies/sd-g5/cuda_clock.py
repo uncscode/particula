@@ -59,38 +59,50 @@ def _record(
     history: wp.array2d(dtype=_Segment),
     work: wp.array2d(dtype=int),
 ):
-    # Stream the same RK23 trials as growth._solve into accepted segments.
     p = wp.tid()
-    y = initial[p]
+    counts = _segments(
+        a[p], b[p], initial[p], duration, rtol, law, limit, history, p
+    )
+    for i in range(3):
+        work[p, i] = counts[i]
+
+
+@wp.func
+def _segments(
+    a: wp.vec4d,
+    b: wp.vec4d,
+    y: _State,
+    duration: _D,
+    rtol: _D,
+    law: int,
+    limit: int,
+    history: wp.array2d(dtype=_Segment),
+    p: int,
+):
+    # Stream the same RK23 trials as growth._solve into accepted segments.
     inventory = _BOX * y[4]
-    for i in range(4):
+    members = growth._members(a, b)
+    for i in range(members):
         inventory += y[i]
     atol = growth._ATOL_SCALE * rtol * inventory + growth._ATOL_FLOOR
     t = _D(0)
     h = wp.min(duration, growth._FIRST_STEP)
     count = int(0)
-    work[p, 2] = 3
     for attempt in range(limit):
-        work[p, 1] = attempt + 1
         h = growth._step_size(t, h, duration)
         if h <= _D(0):
-            work[p, 2] = 2
-            return
-        delta, error, left, right, valid = growth._trial(
-            a[p], b[p], law, t, y, h
-        )
+            return wp.vec3i(count, attempt + 1, 2)
+        delta, error, left, right, valid = growth._trial(a, b, law, t, y, h)
         end = y + delta
         ratio = growth._error(y, end, error, atol, rtol)
         if not valid or ratio < _D(0):
-            work[p, 2] = 2
-            return
+            return wp.vec3i(count, attempt + 1, 2)
         if ratio > _D(1):
             h *= _D(0.5)
             continue
-        _, balanced = growth._audit(y, end, delta)
+        _, balanced = growth._audit(y, end, delta, members)
         if not balanced:
-            work[p, 2] = 4
-            return
+            return wp.vec3i(count, attempt + 1, 4)
         segment = _Segment()
         segment.t = t
         # Clock coordinates use the actual represented endpoints. The
@@ -105,14 +117,13 @@ def _record(
         segment.right = right
         history[p, count] = segment
         count += 1
-        work[p, 0] = count
         if h == duration - t:
-            work[p, 2] = 1
-            return
+            return wp.vec3i(count, attempt + 1, 1)
         y = end
         t += h
         if ratio < _D(0.125):
             h *= _D(2)
+    return wp.vec3i(count, limit, 3)
 
 
 @wp.func
@@ -144,20 +155,35 @@ def _brownian(x: wp.vec4d, y: wp.vec4d):
 
 
 @wp.func
+def _pair_index(i: int, j: int):
+    # Lexicographic index in the full four-member triangle.
+    return i * (7 - i) // 2 + j - i - 1
+
+
+@wp.func
 def _rates(a: wp.vec4d, b: wp.vec4d, y: _State, time: _D, kernel: int):
     rates = _Rates()
+    members = growth._members(a, b)
     if kernel == 0:
         terms = wp.mat44d()
-        for i in range(4):
+        for i in range(members):
             terms[i] = _transport(a[i], b[i], y[i])
-        k = int(0)
-        for i in range(3):
-            for j in range(i + 1, 4):
+        # Keep fixed pair indices even with holes, e.g. (1,2) is
+        # channel 3 also when the active prefix has length three.
+        for i in range(members - 1):
+            for j in range(i + 1, members):
+                k = _pair_index(i, j)
                 rate = _brownian(terms[i], terms[j])
                 if not (rate > _D(0)):
                     rate = _D(-1)
                 rates[k] = rate
-                k += 1
+        return rates
+    if kernel == 2 and members < 4:
+        if members == 3:
+            rates[0] = _D(0.5)
+            rates[3] = _D(0.5)
+        elif members == 2:
+            rates[0] = _D(1)
         return rates
     return _manufactured(time, kernel)
 
@@ -824,6 +850,16 @@ def _shares(start: _D, elapsed: _D, uniform: _D, inherited: _D):
     return 5
 
 
+@wp.func
+def _channel(
+    rates: _Rates, ticket: wp.vec4d, stop: wp.vec4d, kernel: int, cr: _D
+):
+    margin = _D(0)
+    if kernel == 0 and stop[3] > _D(0):
+        margin = _ROUND + stop[3] + _D(4) * cr + ticket[2] / ticket[0]
+    return _select(rates, ticket[1], margin)
+
+
 @wp.kernel(enable_backward=False)
 def _choose(
     a: wp.array(dtype=wp.vec4d),
@@ -851,12 +887,7 @@ def _choose(
     if stops[p][0] == end - start:
         time = end
     rates = _rates(a[p], b[p], y, time, kernel)
-    margin = _D(0)
-    if kernel == 0 and stops[p][3] > _D(0):
-        margin = (
-            _ROUND + stops[p][3] + _D(4) * cr + tickets[p][2] / tickets[p][0]
-        )
-    choice = _select(rates, tickets[p][1], margin)
+    choice = _channel(rates, tickets[p], stops[p], kernel, cr)
     if kernel == 4 and choice >= 0:
         if stops[p][0] == end - start:
             choice = _shares(_D(0), end, tickets[p][1], tickets[p][2])
