@@ -837,22 +837,32 @@ def test_restart_tail(device, restart_oracle):
 
 
 @pytest.mark.parametrize(
-    ("start", "end", "threshold"),
+    ("start", "end", "threshold", "law"),
     [
-        (0.0, 1.0, 8e-7),
-        (0.3, 1.0, 0.244999999999),
-        (0.0, 0.99999999, 0.499999999999),
-        (0.5 + 2**-28, 1.0, 0.125 - 2**-29 - 2**-40),
+        (0.0, 1.0, 8e-7, "zero"),
+        (0.3, 1.0, 0.244999999999, "zero"),
+        (0.0, 0.99999999, 0.499999999999, "zero"),
+        (0.5 + 2**-28, 1.0, 0.125 - 2**-29 - 2**-40, "zero"),
+        (0.3, 0.99999999, 0.14914062377550003, "zero"),
+        (0.1, 1.0, 0.3344198708155, "zero"),
+        (0.0, 1.0, 0.4989981061407019, "wet"),
+        (0.999, 1.0, 1e-8, "zero"),
+        (0.999, 1.0, 4.95e-7, "zero"),
     ],
 )
-def test_shifted_falling(device, start, end, threshold):
+def test_shifted_falling(device, start, end, threshold, law):
     """Use exact binary inputs even when a trapezoid product rounds down."""
     with localcontext() as context:
         context.prec = 80
         squared = (1 - Decimal(start)) ** 2 - 2 * Decimal(threshold)
         expected = float(1 - squared.sqrt())
     stop = _run(
-        device, [(threshold, 0.3)], end, start_s=start, kernel="falling"
+        device,
+        [(threshold, 0.3)],
+        end,
+        start_s=start,
+        kernel="falling",
+        law=law,
     )
     assert stop.pair == ((0, 1),)
     print("shifted falling", start, end, expected, stop.time_s[0] - expected)
@@ -895,3 +905,59 @@ def test_split_falling_observation(device):
     first = _run(device, [(0.5, 0.3)], 0.3, kernel="falling")
     with pytest.raises(ArithmeticError, match="unresolved crossing"):
         _run(device, first.carry, 0.99999999, start_s=0.3, kernel="falling")
+
+
+@pytest.mark.parametrize(
+    "threshold", [4.4999499999252315e-12, 6.749924999887847e-12]
+)
+def test_late_falling_observation(device, threshold):
+    """Resolve tiny exposure without losing bits to the absolute clock."""
+    start, end = 0.999997, 0.99999999
+    with localcontext() as context:
+        context.prec = 90
+        a, b = Decimal(start), Decimal(end)
+        residual = Decimal(threshold) - (b - a) * (1 - (a + b) / 2)
+        tie = Decimal(threshold) * Decimal("1e-13")
+        result = _run(
+            device, [(threshold, 0.3)], end, start_s=start, kernel="falling"
+        )
+        assert result.time_s[0] == end
+        assert result.root_iterations[0] == 0
+        if abs(residual) <= tie:
+            assert result.pair == ((0, 1),)
+            assert result.carry == (None,)
+        else:
+            assert residual > tie
+            assert result.pair == (None,)
+            carry = result.carry[0]
+            assert carry.uniform == 0.3
+            error = abs(Decimal(float(carry.remaining)) - residual)
+            assert error <= Decimal(float(carry.uncertainty))
+        print("late falling", residual, result.pair, result.carry)
+
+
+@wp.kernel(enable_backward=False)
+def _delay_first_panel(
+    history: wp.array2d(dtype=clock._Segment), lost: wp.float64
+):
+    segment = history[0, 0]
+    segment.t += lost / segment.h
+    history[0, 0] = segment
+
+
+@pytest.mark.parametrize("threshold", [0.375, 0.5])
+def test_falling_scan_veto(device, monkeypatch, threshold):
+    """A perturbed adaptive exposure must veto a tie or a carry."""
+    # Moving the first panel later by dt reduces its integral by h * dt.
+    # The error exceeds 64 eps but stays inside the observation tie window.
+    launch = wp.launch
+
+    def corrupt(kernel, dim, inputs, outputs, **kwargs):
+        launch(kernel, dim, inputs, outputs, **kwargs)
+        if kernel is clock._record:
+            lost = 128 * np.finfo(float).eps * 0.375
+            launch(_delay_first_panel, 1, [outputs[0], lost], device=device)
+
+    monkeypatch.setattr(wp, "launch", corrupt)
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        _run(device, [(threshold, 0.3)], 0.5, kernel="falling")
