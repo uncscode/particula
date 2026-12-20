@@ -145,6 +145,25 @@ def test_invalid(local, tmp_path, capsys):
             catalog.requirements(lock_path=lock)
 
 
+@pytest.mark.parametrize("coefficient", ["x", True])
+def test_cli_invalid_lock_coefficient(local, tmp_path, capsys, coefficient):
+    """A valid checksum does not establish a numeric coefficient."""
+    catalog, first, _ = local
+    lock = tmp_path / "study.lock"
+    catalog.export([first + "/t"], lock, target="lock")
+    data = json.loads(lock.read_text())
+    del data["sha256"]
+    data["reactions"][0]["reactants"]["NO"] = coefficient
+    data["sha256"] = store._fingerprint(data)
+    lock.write_text(json.dumps(data))
+    with pytest.raises(SystemExit) as exc:
+        main(["chem", "requirements", "--lock", str(lock), "--json"])
+    assert exc.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and json.loads(output.err)["error"]
+    assert lock.read_text() == json.dumps(data)
+
+
 def test_conflicting_compositions_and_parallel_paths(tmp_path):
     """A failed pathway cannot hide distinct definitions of the same name."""
     catalog = ChemistryCatalog(tmp_path / "db")
@@ -276,6 +295,39 @@ def test_deck_header_survives_missing_listing(tmp_path):
         derived = specs["photolysis frequency"]
         assert derived["provider"] == "derivation" and "0.1" in derived["basis"]
         assert derived["units"] == "1/s" and "value" not in derived
+
+
+@pytest.mark.parametrize("scale", ["-1.2D-1", "0", "0.1"])
+def test_secondary_frequency_range(tmp_path, scale):
+    """The header preserves signed evidence without supplying either J."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import_deck(
+        catalog,
+        tmp_path / "deck",
+        "Number of Prim Photo Reactions | 1 1\n"
+        "Number of Sec Photo Reactions | 1\n"
+        f"ID, Prim ID, Scale | 2 1 {scale}\n",
+    )
+    rid = sid + "/2"
+    report = catalog.requirements(rid)
+    lock = tmp_path / "secondary.lock"
+    catalog.export([rid], lock, target="lock")
+    assert report == ChemistryCatalog(read_only=True).requirements(
+        lock_path=lock
+    )
+    row = report["channels"][rid]
+    assert row == catalog.requirements(sid)["channels"][rid]
+    factor = float(scale.replace("D", "E"))
+    assert row["dependencies"]["primary_photolysis"]["scale"] == factor
+    assert ("photolysis_scale" in row["blockers"]) == (factor < 0)
+    assert {"photolysis", "missing_side"} <= row["blockers"].keys()
+    specs = {i["quantity"]: i for i in report["inputs"]}
+    primary = specs["primary photolysis frequency"]
+    derived = specs["photolysis frequency"]
+    assert "value" not in primary and "value" not in derived
+    assert primary["range"] == "finite >= 0"
+    assert derived["range"] == (None if factor < 0 else "finite >= 0")
+    assert derived["status"] == ("unknown" if factor < 0 else "required")
 
 
 def test_old_deck_lock_has_no_header_evidence(tmp_path, monkeypatch):
@@ -486,7 +538,84 @@ def test_ambiguous_lock_and_absent_cache(local, tmp_path, capsys, monkeypatch):
         main(["chem", "requirements", first, "--json"])
     message = json.loads(capsys.readouterr().err)["error"]
     assert str(absent) in message and "fetch" in message and "--lock" in message
+    assert "chem requirements --lock" in message and "lock_path=" in message
     assert not absent.parent.exists()
+
+
+def test_photon_prefactor_units(tmp_path):
+    """Standalone photons do not contribute to a material rate order."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "case"
+    source.write_text(
+        "#EQUATIONS\n"
+        "<1> NO2 + hv = NO + O : 8.0E-3;\n"
+        "<2> NO2 + HV = NO + O : 8.0E-3;\n"
+        "<3> NO2 = NO + O : 8.0E-3;\n"
+        "<4> NO + O3 = NO2 + O2 : 1.0E-14;\n"
+        "<5> HVMK + OH = NO : 1.0E-14;\n"
+        "<6> NO2 + O3 + hv = NO + O : 8.0E-3;\n"
+    )
+    sid = catalog.import_file("mcm", source, release="1", mechanism="gas")
+    source.write_text(
+        "Description | molecular units\nNum Reactions | 1\n"
+        "Reaction Records\nRxn Typ Order\n1 1 2 0.008\n"
+    )
+    listing = tmp_path / "mech"
+    listing.write_text("1 NO2 hv = 1 NO 1 O\n")
+    deck = catalog.import_file(
+        "camx", source, release="1", mechanism="gas", companions=[listing]
+    )
+    report = catalog.requirements([sid, deck])
+    lock = tmp_path / "gas.lock"
+    catalog.export([sid, deck], lock, target="lock")
+    assert report == catalog.requirements(lock_path=lock)
+    specs = {
+        rid: i
+        for i in report["inputs"]
+        if i["quantity"] == "source A"
+        for rid in i["channels"]
+    }
+    assert specs[deck + "/1"]["units"] == "cm^3/molecule/s"
+    for label in ("1", "2"):
+        rid = sid + "/" + label
+        row = report["channels"][rid]
+        assert row["raw_rate_model"]["order"] == 2
+        assert specs[rid]["units"] == "1/s"
+        assert "assuming first-order photolysis" in specs[rid]["basis"]
+        assert row["export_issue"] == catalog.show(rid)["export_issue"]
+        assert "photolysis" in row["blockers"]
+    assert specs[sid + "/3"]["units"] == "1/s"
+    for label in ("4", "5"):
+        assert specs[sid + "/" + label]["units"] == "cm^3/molecule/s"
+    assert specs[sid + "/6"]["units"] is None
+    (photo,) = [
+        i for i in report["inputs"] if i["quantity"] == "photolysis frequency"
+    ]
+    assert photo["units"] == "1/s" and "value" not in photo
+    assert photo["channels"] == sorted(
+        [deck + "/1", sid + "/1", sid + "/2", sid + "/6"]
+    )
+
+
+@pytest.mark.parametrize("source", ["e3sm", "waccm"])
+def test_local_mozart_uptake_clue(tmp_path, source):
+    """The shared naming clue leaves both host physics and material open."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    file = tmp_path / "case"
+    file.write_text("Reactions\n[usr_N2O5_aer] N2O5 -> 2*HNO3\nEnd Reactions\n")
+    sid = catalog.import_file(source, file, release="1", mechanism="case")
+    report = catalog.requirements(sid)
+    lock = tmp_path / "case.lock"
+    catalog.export([sid], lock, target="lock")
+    assert report == catalog.requirements(lock_path=lock)
+    row = report["channels"][sid + "/usr_N2O5_aer"]
+    assert row["dependencies"]["heterogeneous"] == "provisional routine name"
+    assert row["host_routine"] is None
+    assert {"heterogeneous_uptake", "atom_residual"} <= row["blockers"].keys()
+    specs = {i["quantity"]: i for i in report["inputs"]}
+    assert specs["particle state"]["status"] == "conditional"
+    assert "uptake or external host rate" in specs
+    assert "photolysis frequency" not in specs
 
 
 def test_unknown_laws_and_local_rate_units(tmp_path):

@@ -103,12 +103,26 @@ def _inventory(row, consumed):
         )
 
 
-def _prefactor(model, routine):
+def _prefactor(row):
     """Resolve the raw source convention only for a supported order."""
+    model = row["raw_rate_model"]
+    routine = row["host_routine"]
     if routine and routine["forward_rate"]:
         return None, "host divisor, verify units against the forward rate"
     order = model["order"]
     basis = f"raw_rate_model order {order:g}, verify host interpretation"
+    reactants = row["reactants"]
+    photons = [name for name in reactants if name.lower() == "hv"]
+    if photons and "kinetic_order" not in row["metadata"]:
+        # Entry.record sums all terms, including photons, in this case.
+        if (
+            len(photons) != 1
+            or len(reactants) != 2
+            or any(value != 1 for value in reactants.values())
+        ):
+            return None, "hv is a photon, verify material kinetic order"
+        order = 1
+        basis = "assuming first-order photolysis with hv as a photon, verify A"
     units = {
         ("molecule/cm^3", "s"): {
             1: "1/s",
@@ -121,9 +135,9 @@ def _prefactor(model, routine):
     return units.get(key, {}).get(order), basis
 
 
-def _source_parameters(model, routine):
+def _source_parameters(row):
     """Keep the imported convention separate from any effective host law."""
-    units, basis = _prefactor(model, routine)
+    units, basis = _prefactor(row)
     for parameter, unit in (
         ("A", units),
         ("C", "K"),
@@ -146,9 +160,7 @@ def _source_parameters(model, routine):
 
 def _rates(row):
     if row["raw_rate_model"]:
-        yield from _source_parameters(
-            row["raw_rate_model"], row["host_routine"]
-        )
+        yield from _source_parameters(row)
     native = row["native_reaction"]
     if native:
         rate = native["rate"]
@@ -474,6 +486,7 @@ def _forcing(row, tokens):
     link = row["dependencies"].get("primary_photolysis")
     if link:
         parent = link["primary"]
+        conflict = "photolysis_scale" in row["blockers"]
         yield Input(
             "primary photolysis frequency",
             "1/s",
@@ -490,6 +503,8 @@ def _forcing(row, tokens):
             "derivation",
             "diagnostic",
             dimensions="box, channel, branch",
+            range=None if conflict else NONNEGATIVE,
+            status="unknown" if conflict else "required",
             evidence="metadata.photolysis_link, verify scale and branch",
         )
     elif row["dependencies"]["photolysis"] in {
