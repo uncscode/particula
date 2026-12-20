@@ -177,6 +177,7 @@ Return a detached, normalized representation for interchange.
 - `particula.dynamics.chemistry.catalog`
 - `particula.dynamics.chemistry.device`
 - `particula.dynamics.chemistry.discovery`
+- `particula.dynamics.chemistry.gas_budget`
 - `particula.dynamics.chemistry.inference`
 - `particula.dynamics.chemistry.mechanism`
 - `particula.dynamics.chemistry.ncar`

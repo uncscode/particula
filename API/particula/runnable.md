@@ -350,7 +350,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L398-L655)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -360,7 +360,7 @@ final_aerosol = sequence.execute(aerosol, time_step=2.0)
 processes: list[RunnableABC] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L427-L427)
 
 ### particula.runnable.RunnableSequence.__init__
 
@@ -374,7 +374,7 @@ Initialize the RunnableSequence.
 
 Sets up an empty list to hold the sequence of Runnable processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L357-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L422-L427)
 
 ### particula.runnable.RunnableSequence.__or__
 
@@ -403,7 +403,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L564-L582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L637-L655)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -415,7 +415,7 @@ def _leaf_processes()
 
 Yield grouped process leaves in execution order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L378-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L443-L449)
 
 ### particula.runnable.RunnableSequence.add_process
 
@@ -438,7 +438,7 @@ sequence = RunnableSequence()
 sequence.add_process(CustomProcess())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L364-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L429-L441)
 
 ### particula.runnable.RunnableSequence.execute
 
@@ -473,7 +473,7 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L386-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L451-L528)
 
 ### particula.runnable.RunnableSequence.prepare
 
@@ -511,7 +511,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L457-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L530-L595)
 
 ### particula.runnable.RunnableSequence.resume
 
@@ -542,4 +542,40 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L524-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L597-L635)
+
+## particula.runnable._accepts_end_time
+
+*function*
+
+```python
+def _accepts_end_time(process)
+```
+
+Only send the private endpoint through explicitly supporting methods.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L351)
+
+## particula.runnable._cycle_options
+
+*function*
+
+```python
+def _cycle_options(process, owner, start, stop)
+```
+
+Pass the scheduler's exact bounds without changing untimed APIs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L385-L395)
+
+## particula.runnable._gas_budget
+
+*function*
+
+```python
+def _gas_budget(processes, aerosol, time)
+```
+
+Admit one timed gas ledger on the native CPU state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L354-L382)

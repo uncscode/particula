@@ -75,7 +75,7 @@ extension_id = extension_id or name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.name
 
@@ -87,7 +87,7 @@ name = name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L98-L98)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.parameters
 
@@ -99,7 +99,7 @@ parameters = parameters
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L108-L108)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.reads
 
@@ -111,7 +111,7 @@ reads = tuple(reads)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.representations
 
@@ -123,7 +123,7 @@ representations = tuple(representations)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.stochastic
 
@@ -135,7 +135,7 @@ stochastic = stochastic
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.version
 
@@ -147,7 +147,7 @@ version = version
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.writes
 
@@ -159,7 +159,7 @@ writes = tuple(writes)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.__init__
 
@@ -214,14 +214,14 @@ Validate current representation, layout and inventories.
 *method*
 
 ```python
-def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
+def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0, _end_time=None)
 ```
 
 Inherited from: `particula.box_process.BoxProcess`
 
 Publish a successful process substep atomically across boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L115-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L118-L201)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.__or__
 

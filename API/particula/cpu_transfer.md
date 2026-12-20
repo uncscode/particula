@@ -23,7 +23,7 @@ arrays publish only after all boxes validate. Prepared sequences containing
 this wrapper cannot use CUDA capture. External callback side effects and
 hidden mutable closure state are not part of checkpoint continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L9-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L9-L42)
 
 ### particula.cpu_transfer.CPUTransfer.process
 
@@ -52,12 +52,12 @@ Retain the explicitly selected CPU process until preparation.
 *method*
 
 ```python
-def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
+def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0, _end_time=None)
 ```
 
 Delegate ordinary CPU execution without introducing any transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L24-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L24-L42)
 
 ### particula.cpu_transfer.CPUTransfer.__or__
 
@@ -300,7 +300,7 @@ class _CPUTransferAdapter
 
 Freeze an explicitly wrapped CPU implementation at preparation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L33-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L45-L79)
 
 ### particula.cpu_transfer._CPUTransferAdapter.plan
 
@@ -312,4 +312,4 @@ def plan(wrapper, aerosol)
 
 Check all callback requirements without advancing or drawing RNG.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L36-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/cpu_transfer.py#L48-L79)

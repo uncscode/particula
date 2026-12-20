@@ -290,7 +290,7 @@ extension_id = extension_id or name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L103-L103)
 
 ### particula.dynamics.optical_heating.OpticalHeating.name
 
@@ -302,7 +302,7 @@ name = name
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L98-L98)
 
 ### particula.dynamics.optical_heating.OpticalHeating.parameters
 
@@ -314,7 +314,7 @@ parameters = parameters
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L105-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L108-L108)
 
 ### particula.dynamics.optical_heating.OpticalHeating.reads
 
@@ -326,7 +326,7 @@ reads = tuple(reads)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
 
 ### particula.dynamics.optical_heating.OpticalHeating.representations
 
@@ -338,7 +338,7 @@ representations = tuple(representations)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L102-L102)
 
 ### particula.dynamics.optical_heating.OpticalHeating.stochastic
 
@@ -350,7 +350,7 @@ stochastic = stochastic
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L101-L101)
 
 ### particula.dynamics.optical_heating.OpticalHeating.version
 
@@ -362,7 +362,7 @@ version = version
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L109-L109)
 
 ### particula.dynamics.optical_heating.OpticalHeating.writes
 
@@ -374,7 +374,7 @@ writes = tuple(writes)
 
 Inherited from: `particula.box_process.BoxProcess`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L100-L100)
 
 ### particula.dynamics.optical_heating.OpticalHeating.__init__
 
@@ -461,14 +461,14 @@ Require resolved slots, two materials and mapped vapor.
 *method*
 
 ```python
-def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
+def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0, _end_time=None)
 ```
 
 Inherited from: `particula.box_process.BoxProcess`
 
 Publish a successful process substep atomically across boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L115-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L118-L201)
 
 ### particula.dynamics.optical_heating.OpticalHeating.__or__
 

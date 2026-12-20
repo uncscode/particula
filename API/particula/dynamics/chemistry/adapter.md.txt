@@ -20,7 +20,7 @@ workspace_bytes bounds chemistry scratch in bytes across all boxes.
 RK23 uses linear species workspace. ROS3 also owns two dense matrices
 and pivot indices per box. Mechanism inputs and counters are separate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L17-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L17-L143)
 
 ### particula.dynamics.chemistry.adapter.GasChemistryAdapter.workspace_bytes
 
@@ -52,7 +52,7 @@ def plan(process, aerosol)
 
 Check the species layout and all scratch sizes before allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L28-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L28-L71)
 
 ### particula.dynamics.chemistry.adapter.GasChemistryAdapter.prepare
 
@@ -64,4 +64,4 @@ def prepare(plan, context)
 
 Upload fixed chemistry data once and retain all work on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L72-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/adapter.py#L73-L143)

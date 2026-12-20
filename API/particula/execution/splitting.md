@@ -160,7 +160,7 @@ A component failure discards the full current cycle; earlier accepted cycles
 remain. Callbacks must obey Flow's pure-resource contract. Fixed outer steps
 limit splitting error independently of adaptive component error control.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L111-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L111-L171)
 
 ### particula.execution.splitting.SplitSimulation._state
 
@@ -170,7 +170,7 @@ limit splitting error independently of adaptive component error control.
 _state = _cpu_batch.detached(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L124-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L125-L125)
 
 ### particula.execution.splitting.SplitSimulation._time
 
@@ -180,7 +180,7 @@ _state = _cpu_batch.detached(aerosol)
 _time = _cpu_batch.duration(time, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L128-L128)
 
 ### particula.execution.splitting.SplitSimulation.completed_steps
 
@@ -190,7 +190,7 @@ _time = _cpu_batch.duration(time, 1)
 completed_steps = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L131-L131)
 
 ### particula.execution.splitting.SplitSimulation.group
 
@@ -200,7 +200,7 @@ completed_steps = 0
 group = group
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L125-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L126-L126)
 
 ### particula.execution.splitting.SplitSimulation.time_step
 
@@ -210,7 +210,7 @@ group = group
 time_step = _cpu_batch.duration(time_step, 1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L126-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L127-L127)
 
 ### particula.execution.splitting.SplitSimulation.time
 
@@ -222,7 +222,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L133-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L134-L136)
 
 ### particula.execution.splitting.SplitSimulation.__init__
 
@@ -234,7 +234,7 @@ def __init__(aerosol, group, *, time_step, time=0.0)
 
 Validate schedule and detach the initial accepted state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L119-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L119-L131)
 
 ### particula.execution.splitting.SplitSimulation.snapshot
 
@@ -246,7 +246,7 @@ def snapshot()
 
 Return detached state after a complete accepted cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L168-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L169-L171)
 
 ### particula.execution.splitting.SplitSimulation.step
 
@@ -258,7 +258,7 @@ def step(bound)
 
 Advance one complete cycle, shortened to land on bound [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L137-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L138-L167)
 
 ## particula.execution.splitting._CondensationAdvance
 
@@ -270,7 +270,7 @@ class _CondensationAdvance
 
 Retain a detached component for explicit restart identification.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L173-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L174-L190)
 
 ### particula.execution.splitting._CondensationAdvance._controls
 
@@ -280,7 +280,7 @@ Retain a detached component for explicit restart identification.
 _controls = deepcopy(controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L178-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L179-L179)
 
 ### particula.execution.splitting._CondensationAdvance._strategy
 
@@ -290,7 +290,7 @@ _controls = deepcopy(controls)
 _strategy = deepcopy(strategy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L178-L178)
 
 ### particula.execution.splitting._CondensationAdvance.__call__
 
@@ -300,7 +300,7 @@ _strategy = deepcopy(strategy)
 def __call__(state, time, duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L180-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L181-L190)
 
 ### particula.execution.splitting._CondensationAdvance.__init__
 
@@ -310,7 +310,7 @@ def __call__(state, time, duration)
 def __init__(strategy, controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L176-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L177-L179)
 
 ## particula.execution.splitting._DilutionAdvance
 
@@ -322,7 +322,7 @@ class _DilutionAdvance
 
 Retain exact dilution configuration independently of caller objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L192-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L193-L205)
 
 ### particula.execution.splitting._DilutionAdvance._strategy
 
@@ -332,7 +332,7 @@ Retain exact dilution configuration independently of caller objects.
 _strategy = DilutionStrategy(coefficient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L199-L199)
 
 ### particula.execution.splitting._DilutionAdvance.__call__
 
@@ -342,7 +342,7 @@ _strategy = DilutionStrategy(coefficient)
 def __call__(state, time, duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L200-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L201-L205)
 
 ### particula.execution.splitting._DilutionAdvance.__init__
 
@@ -352,7 +352,7 @@ def __call__(state, time, duration)
 def __init__(coefficient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L195-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L196-L199)
 
 ## particula.execution.splitting._advance
 
@@ -397,7 +397,7 @@ Construct continuous native condensation with explicit controls.
 Component controllers restart at split boundaries. The outer step and
 component tolerances must both be refined to establish trajectory accuracy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L207-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L208-L214)
 
 ## particula.execution.splitting.dilution_flow
 
@@ -409,4 +409,4 @@ def dilution_flow(name, coefficient)
 
 Construct exact native gas/particle dilution with hazard [s^-1].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L216-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/splitting.py#L217-L219)
