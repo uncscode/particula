@@ -515,3 +515,91 @@ def test_kinetic_modifier(select, inputs):
         rtol=2e-8,
         atol=0,
     )
+
+
+@pytest.mark.parametrize("step", [10.0, 1.0, 0.1, 0.05])
+@pytest.mark.parametrize(
+    ("name", "ch2o", "oh", "water", "sign"),
+    [
+        ("H2O", 1e8, 1e5, 3e17, 1),
+        ("CH2O", 3e17, 1e5 / 3e9, 0, -1),
+    ],
+)
+def test_trace_change_on_large_inventory(
+    select, formaldehyde, step, name, ch2o, oh, water, sign
+):
+    """Resolve both signs even when a step adds less than half an ulp."""
+    lock = select(("waccm", "CH2O_OH"))
+    doses = {"CH2O": ch2o, "OH": oh, "H2O": water}
+    for column in formaldehyde["columns"]:
+        column["initial"] = doses.get(column["name"], 0)
+    run = run_gas_box(
+        lock_path=lock,
+        inputs=formaldehyde,
+        volume_m3=3,
+        prescribed=["OH"],
+        solver=ChemistrySolver(rtol=1e-9, atol=1e-22, max_step=step),
+    )
+    k = 5.5e-12 * math.exp(125 / 298)
+    extent = -ch2o * math.expm1(-k * oh * 120) / 6.02214076e17
+    row = run["species"][name]
+    start = row["initial"]
+    end = row["final"]
+    mass = {"CH2O": 0.030026, "H2O": 0.018015}[name]
+    for key, factor in [("mol_m3", 1), ("kg_m3", mass)]:
+        expected = start[key] + sign * extent * factor
+        assert abs(end[key] - expected) <= math.ulp(expected)
+    index = run["box"]["species_map"]["gas:" + name]["column"]
+    assert end["kg_m3"] == run["final_kg_m3"][index]
+    assert end["kg"] == end["kg_m3"] * 3
+    assert end["mol"] == end["mol_m3"] * 3
+    fixed = run["species"]["OH"]
+    assert fixed["initial"] == fixed["final"]
+    np.testing.assert_allclose(
+        [row["chemistry"]["mol_m3"], fixed["replacement"]["mol_m3"]],
+        [sign * extent, extent],
+        rtol=1e-12,
+        atol=0,
+    )
+
+
+def test_default_trace_water(select, formaldehyde):
+    """Default step limits must preserve a thirty-ulp water increase."""
+    doses = {"CH2O": 1e8, "OH": 1e4, "H2O": 3e17}
+    for column in formaldehyde["columns"]:
+        column["initial"] = doses.get(column["name"], 0)
+    run = run_gas_box(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        prescribed=["OH"],
+    )
+    water = run["species"]["H2O"]
+    k = 5.5e-12 * math.exp(125 / 298)
+    extent = -1e8 * math.expm1(-k * 1e4 * 120) / 6.02214076e17
+    assert water["final"]["mol_m3"] == water["initial"]["mol_m3"] + extent
+    np.testing.assert_allclose(
+        water["chemistry"]["mol_m3"], extent, rtol=1e-12, atol=0
+    )
+
+
+def test_depleted_trace_remainder(select, formaldehyde):
+    """Resolve a tiny positive remainder without subtracting two large doses."""
+    formaldehyde["duration_s"] = 4000
+    run = run_gas_box(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        prescribed=["OH"],
+        solver=ChemistrySolver(
+            rtol=1e-9, atol=1e-32, first_step=4000, max_step=4000
+        ),
+    )
+    k = 5.5e-12 * math.exp(125 / 298)
+    expected = 1e9 * math.exp(-k * 1e9 * 4000) / 6.02214076e17
+    np.testing.assert_allclose(
+        run["species"]["CH2O"]["final"]["mol_m3"],
+        expected,
+        rtol=1e-6,
+        atol=0,
+    )

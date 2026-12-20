@@ -185,6 +185,10 @@ class AdaptiveSolver:
             raise TrialDomainError("trial derivative is nonfinite")
         return result.copy()
 
+    def _rk23_candidate(self, y, increment):
+        """Combine the accepted state and trial increment before stage four."""
+        return y + increment
+
     def _rk23(self, t, y, h):
         if self._fsal and self._fsal_k1 is not None:
             k1 = self._fsal_k1
@@ -194,7 +198,9 @@ class AdaptiveSolver:
                 self._fsal_k1 = k1
         k2 = self._rate(t + h / 2, y + h * k1 / 2)
         k3 = self._rate(t + 3 * h / 4, y + 3 * h * k2 / 4)
-        candidate = y + h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
+        candidate = self._rk23_candidate(
+            y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
+        )
         k4 = self._rate(t + h, candidate)
         self._trial_k4 = k4
         error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)

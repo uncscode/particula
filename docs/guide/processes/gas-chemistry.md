@@ -691,11 +691,19 @@ scoring separate from the prescribed inventory.
   that inventory. It is final minus initial minus signed external supply.
   Check individual species too. A large background can hide a small error.
 
+For a trace gain on a large background, read `chemistry` directly.
+Subtracting two rounded water concentrations can lose significant digits.
+The runner carries the rounding error from each accepted RK23 addition
+into the next step for both concentrations and extents. It advances a
+depleting gas directly, so it can resolve a small remainder even when
+the accumulated loss nearly equals the starting inventory.
+
 Use this standalone runner for a single constant-volume interval with
 CPU RK23 and a scalar absolute tolerance in mol/m³ shared by concentrations
-and extents. A rejected step discards both. Failure returns no partial
-inventory or exchange. The runner has no CUDA, ROS3, time series or restart
-support. Ordinary `GasChemistry` remains closed.
+and extents. Supply numeric tolerances and time steps. Boolean values
+are rejected. A rejected step discards its changes and rounding errors.
+Failure returns no partial inventory or exchange. The runner has no CUDA,
+ROS3, time series or restart support. Ordinary `GasChemistry` remains closed.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,

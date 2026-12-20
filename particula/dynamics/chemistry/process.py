@@ -30,10 +30,24 @@ class ChemistrySolver:
 
     def __post_init__(self):
         """Validate tolerances and positive finite timestep limits."""
-        if self.method not in ("rk23", "ros3"):
+        if not isinstance(self.method, str) or self.method not in (
+            "rk23",
+            "ros3",
+        ):
             raise ValueError("gas chemistry method must be rk23 or ros3")
+        for name in ("rtol", "first_step", "min_step", "max_step"):
+            value = np.asarray(getattr(self, name))
+            if value.ndim or value.dtype.kind not in "iuf":
+                raise ValueError(f"{name} must be a real scalar")
+            object.__setattr__(self, name, float(value))
         if not isfinite(self.rtol) or self.rtol < 0:
             raise ValueError("rtol must be finite and nonnegative")
+        # Inspect mixed tuples before NumPy promotes True to 1.0.
+        if any(
+            isinstance(v, (bool, np.bool_))
+            for v in np.asarray(self.atol, dtype=object).flat
+        ):
+            raise ValueError("atol must contain real numbers, not booleans")
         atol = np.asarray(self.atol, dtype=np.float64)
         if (
             atol.ndim > 1
@@ -59,9 +73,11 @@ class ChemistrySolver:
 _DEFAULT_SOLVER = ChemistrySolver()
 
 
-def _integrate_problem(problem, state, duration, settings, label):
+def _integrate_problem(
+    problem, state, duration, settings, label, *, solver_type=AdaptiveSolver
+):
     """Apply one trial budget across the full interval."""
-    ode = AdaptiveSolver(
+    ode = solver_type(
         problem,
         state,
         method=settings.method,
@@ -83,6 +99,29 @@ def _integrate_problem(problem, state, duration, settings, label):
         ode.max_trials = remaining
         ode.step(duration)
     return ode.state, ode.statistics
+
+
+class _GasBoxSolver(AdaptiveSolver):
+    """Keep sub-ulp changes in both gas inventories and reaction extents."""
+
+    _carry: float | np.ndarray = 0.0
+
+    def _rk23_candidate(self, y, increment):
+        # TwoSum (Knuth, TAOCP §4.2.2) recovers the signed rounding error
+        # even if a product increment is larger than the stored inventory.
+        delta = increment + self._carry
+        candidate = y + delta
+        added = candidate - y
+        self._trial_carry = (y - (candidate - added)) + (delta - added)
+        return candidate
+
+    def step(self, bound):
+        """Commit roundoff only for a successful, nonempty RK23 step."""
+        start = self.time
+        end = super().step(bound)
+        if end > start:
+            self._carry = self._trial_carry
+        return end
 
 
 def _integrate_gas_extents(kinetics, initial, fixed, duration, solver):
@@ -109,6 +148,7 @@ def _integrate_gas_extents(kinetics, initial, fixed, duration, solver):
         duration,
         solver,
         "gas box",
+        solver_type=_GasBoxSolver,
     )
     return state[:width], state[width:], stats
 
