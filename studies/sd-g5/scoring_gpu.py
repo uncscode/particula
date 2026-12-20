@@ -441,6 +441,14 @@ def _points(data, sizes, stats, sums, values, stages):
     return point, summary
 
 
+def _validate_mode(algorithm_mode):
+    if type(algorithm_mode) is not str or algorithm_mode not in (
+        "reference",
+        "optimized",
+    ):
+        raise ValueError("algorithm_mode must be 'reference' or 'optimized'")
+
+
 def _tiles(
     data,
     fixed,
@@ -455,6 +463,8 @@ def _tiles(
     values,
     heap,
     stages,
+    *,
+    partials,
 ):
     index = wp.zeros((rows, paths), dtype=int, device=DEVICE)
     work = wp.zeros((rows, ceil(paths / 128), 128), dtype=_D, device=DEVICE)
@@ -485,8 +495,10 @@ def _tiles(
                     stages,
                 )
                 _launch(
-                    _partials,
-                    (batch, blocks, 128),
+                    partials,
+                    (batch, blocks, 128)
+                    if partials is _partials
+                    else (4, batch, blocks, 32),
                     batch,
                     x,
                     index,
@@ -572,13 +584,21 @@ def workload(
     paths=4096,
     fixed=None,
     memory_limit=3 * 2**30,
+    algorithm_mode="reference",
 ):
     """Calculate diagnostics only, including device draws and rank selection.
 
     Supply seven Sample objects, a reserved 32-bit resampling prefix and
     a replicate range. Tile sizes bound live memory. Literal index matrices
     are restricted to tiny oracle cases. No scientific pass is returned.
+
+    ``algorithm_mode="reference"`` (default) keeps the original kernels and
+    launch geometry. ``algorithm_mode="optimized"`` lazily imports sibling
+    ``scoring_kernels``, subtracts each group's baseline in place on its
+    private CUDA copy after point summaries, and dispatches the variant-major
+    partial-sum kernel without changing workspace accounting or outputs.
     """
+    _validate_mode(algorithm_mode)
     counts = _validate(samples, fixed, first, draws, prefix, rows, paths)
     rank, remainder = divmod(draws - 1, DENOM)
     outer, inner = (799, 1200) if draws == DRAWS else (rank, rank + 1)
@@ -606,6 +626,16 @@ def workload(
     )
     result = wp.full((2 * FAMILY, 3), value=np.nan, dtype=_D, device=DEVICE)
     point, summary = _points(data, sizes, stats, sums, values, stages)
+    partials = _partials
+    if algorithm_mode == "optimized":
+        from scoring_kernels import _partials_fast, _prepare
+
+        # Only private device copies change. Check and reset the preparation
+        # count independently before reusing stages[1] for tile partials.
+        for x in data:
+            _launch(_prepare, (x.shape[0], 3, 32), x, stages)
+        _check(stages, [0, 7, 0, 0, 0, 0, 0, 0, 0])
+        partials = _partials_fast
     chunks = _tiles(
         data,
         fixed,
@@ -620,6 +650,7 @@ def workload(
         values,
         heap,
         stages,
+        partials=partials,
     )
     _launch(
         _select,
