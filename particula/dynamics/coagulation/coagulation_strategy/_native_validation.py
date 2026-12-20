@@ -14,6 +14,7 @@ from typing import Any, Callable, TypeVar, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness
 from particula.particles._population import slot_density
 from particula.particles.particle_data import ParticleData
 
@@ -211,12 +212,17 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 or np.shares_memory(values, particle.population)
                 or np.shares_memory(values, particle.charge)
             ):
-                return values.copy()
-            return values
-        matrix = np.zeros(
-            (particle.n_particles, particle.n_particles), dtype=np.float64
-        )
-        matrix[np.ix_(indices, indices)] = values
+                matrix = values.copy()
+            else:
+                matrix = values
+        else:
+            matrix = np.zeros(
+                (particle.n_particles, particle.n_particles), dtype=np.float64
+            )
+            matrix[np.ix_(indices, indices)] = values
+        witness = current_witness()
+        if witness is not None:
+            witness.kernel(method, values, matrix)
         return matrix
 
     # Private composition hook: outer admission has already validated the

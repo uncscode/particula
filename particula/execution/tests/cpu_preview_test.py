@@ -1044,3 +1044,105 @@ def test_custom_brownian_law_uses_its_ordinary_call_signature(
         value = strategy.kernel(state.particles, 300.0, 101325.0)
     assert calls == [0.5] and not np.any(value)
     assert scope.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("replacement", ["consumers", "material"])
+@pytest.mark.parametrize("hook", ["temperature", "particle_validation"])
+def test_validation_can_replace_actual_brownian_dispatch(
+    monkeypatch, mode, replacement, hook
+):
+    """Capture preserves call counts, warnings, and results after validation hooks."""
+    import warnings
+
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        brownian_coagulation_strategy as brownian,
+    )
+
+    state = discrete_state.__wrapped__()
+    particle = state.particles
+    method_name = {"material": "kernel", "consumers": "net_rate"}[replacement]
+    prior = CPUSimulation(
+        discrete_state.__wrapped__(),
+        dynamics.Coagulation(dynamics.BrownianCoagulationStrategy("discrete")),
+        time_step=0.1,
+    )
+
+    def evaluate():
+        strategy = dynamics.BrownianCoagulationStrategy("discrete")
+        calls = []
+
+        def zero(name, shape):
+            calls.append(name)
+            warnings.warn(name, UserWarning, stacklevel=2)
+            return np.zeros(shape)
+
+        def material(*args, **kwargs):
+            return zero("material", (particle.n_particles,) * 2)
+
+        def replace_dispatch():
+            calls.append("validate")
+            if replacement == "material":
+                patch.setattr(brownian, "_material_kernel", material)
+            else:
+                strategy.loss_rate = lambda **kw: zero(
+                    "loss", particle.n_particles
+                )
+                strategy.gain_rate = lambda **kw: zero(
+                    "gain", particle.n_particles
+                )
+
+        class Temperature(float):
+            def __float__(self):
+                replace_dispatch()
+                return super().__float__()
+
+        original_validate = particle.validate_representation
+
+        def validate():
+            replace_dispatch()
+            return original_validate()
+
+        method = getattr(strategy, method_name)
+        with (
+            monkeypatch.context() as patch,
+            warnings.catch_warnings(record=True) as emitted,
+        ):
+            warnings.simplefilter("always")
+            temperature = 300.0
+            if hook == "temperature":
+                temperature = Temperature(300.0)
+            else:
+                patch.setattr(particle, "validate_representation", validate)
+            result = method(
+                particle, temperature, 101325.0, algorithm_mode=mode
+            )
+        assert not np.any(result)
+        assert calls.count("validate") > 0
+        expected = {"material": ["material"], "consumers": ["loss", "gain"]}[
+            replacement
+        ]
+        assert [name for name in calls if name != "validate"] == expected
+        return (
+            calls,
+            result.dtype,
+            result.shape,
+            result.tobytes(),
+            [(w.category, str(w.message)) for w in emitted],
+        )
+
+    baseline = evaluate()
+    with citations.collect() as empty:
+        assert evaluate() == baseline
+    assert empty.cite().snapshots() == ()
+    with citations.collect() as kept:
+        prior.step(0.1)
+        assert evaluate() == baseline
+    assert kept.cite().snapshots()[0].data()["observed"] == ["particula"]
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    method = getattr(strategy, method_name)
+    with citations.collect() as native:
+        assert np.any(method(particle, 300.0, 101325.0, algorithm_mode=mode))
+    assert native.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]

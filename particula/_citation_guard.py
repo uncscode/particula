@@ -10,6 +10,13 @@ seen: ContextVar[frozenset[str] | None] = ContextVar(
 )
 seen_marks = seen.get
 
+# A direct native query may observe its numerical returns while the public
+# collection is masked during setup and evaluation.
+transport_witness: ContextVar = ContextVar(
+    "brownian_transport_witness", default=None
+)
+current_witness = transport_witness.get
+
 
 def unqualified(func):
     """Keep nested calls from an unaudited native owner out of an open scope."""
