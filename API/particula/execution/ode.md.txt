@@ -60,7 +60,7 @@ A failed call preserves the last accepted state/time, but retains work
 counters. Earlier accepted steps are never rolled back. Output/restart
 orchestration observes this owner only between successful step() calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L74-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L74-L429)
 
 ### particula.execution.ode.AdaptiveSolver._fsal
 
@@ -268,7 +268,7 @@ def _linearize(t, y, h, gamma)
 
 Factor the Rosenbrock matrix once for all stages of one trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L203-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L209-L293)
 
 ### particula.execution.ode.AdaptiveSolver._rate
 
@@ -288,7 +288,19 @@ def _rate(time, state)
 def _rk23(t, y, h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L188-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L192-L207)
+
+### particula.execution.ode.AdaptiveSolver._rk23_candidate
+
+*method*
+
+```python
+def _rk23_candidate(y, increment)
+```
+
+Combine the accepted state and trial increment before stage four.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L188-L190)
 
 ### particula.execution.ode.AdaptiveSolver._ros2
 
@@ -298,7 +310,7 @@ def _rk23(t, y, h)
 def _ros2(t, y, h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L289-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L295-L303)
 
 ### particula.execution.ode.AdaptiveSolver._ros3
 
@@ -316,7 +328,7 @@ Coefficients: KineticPreProcessor/KPP int/rosenbrock.f90, Ros3,
 Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665. The Jacobian
 convention here is df_i/dy_j, without KPP's storage transpose.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L299-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L305-L344)
 
 ### particula.execution.ode.AdaptiveSolver._scalar
 
@@ -352,7 +364,7 @@ At an already reached bound this is a no-op. Only explicit domain
 failures are retried; configuration errors and callback bugs propagate.
 Repeated rejection or unrepresentable time advance raises RuntimeError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L340-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L346-L429)
 
 ## particula.execution.ode.ODEProblem
 

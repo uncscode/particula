@@ -147,7 +147,7 @@ class MolarKinetics
 
 Rate of concentration change in mol/m³/s and its state derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L143-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L143-L170)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.coefficients
 
@@ -189,6 +189,18 @@ def __init__(net: np.ndarray, orders: np.ndarray, coefficients: np.ndarray) -> N
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L0-L0)
 
+### particula.dynamics.chemistry.binding.MolarKinetics.extent_rates
+
+*method*
+
+```python
+def extent_rates(state)
+```
+
+Return mol/m³/s per reaction for concentrations in mol/m³.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L151-L153)
+
 ### particula.dynamics.chemistry.binding.MolarKinetics.jacobian
 
 *method*
@@ -199,7 +211,7 @@ def jacobian(time, state)
 
 Evaluate the rate derivative even at zero concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L157-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L159-L170)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.rate
 
@@ -211,7 +223,7 @@ def rate(time, state)
 
 Evaluate all reaction extents before summing species tendencies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L151-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L155-L157)
 
 ## particula.dynamics.chemistry.binding._compile_network
 
