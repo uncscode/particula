@@ -469,7 +469,9 @@ NO uses (14.007 + 15.999)/1000 kg/mol. Supply other gas columns explicitly
 if needed. They remain outside the reaction network.
 
 Inspect the saved selection, bind once, then replay offline. Choose a new
-output filename. The CLI refuses to overwrite existing files.
+output filename. Both `--output` and Python's `save()` use a hard link to
+publish the complete record without overwriting existing files. On a
+filesystem without hard links, use `--json` or `to_dict()` instead.
 
 ```bash
 particula chem requirements --lock ozone-loss.lock.json --json
@@ -509,6 +511,10 @@ For `dry`, subtract the supplied water vapor partial pressure
 water-free air. The partial pressure must be nonnegative and below total
 pressure. If H₂O also evolves, its initial dry ratio must equal
 $P_{H_2O}/P_b$. Omit the basis and water fields for absolute concentrations.
+
+The mole fractions may sum to at most one, excluding water on a dry basis.
+To accommodate rounding during unit conversion, the check accepts the
+next representable float above one. It never renormalizes the columns.
 
 This Python example converts the same initial values to dry ppb at a
 chosen water vapor pressure of 1500 Pa, then compares the native arrays.

@@ -9,6 +9,7 @@ import math
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -78,9 +79,14 @@ class ClosedGasBox:
         return json.loads(self._record)
 
     def save(self, path: str | Path) -> None:
-        """Write the initial record to a new file, preserving existing files."""
-        with Path(path).open("x", encoding="utf-8") as stream:
-            stream.write(self._record + "\n")
+        """Publish a complete new record on a filesystem with hard links."""
+        dest = Path(path)
+        # Close the staged file before publishing. Unlike replace(), linking
+        # fails if another writer has already created the destination.
+        with TemporaryDirectory(dir=dest.parent) as directory:
+            staged = Path(directory) / "box.json"
+            staged.write_text(self._record + "\n", encoding="utf-8")
+            dest.hardlink_to(staged)
 
 
 def _fields(data, location, required):
@@ -224,7 +230,9 @@ def _check_fractions(data):
             raise IncompatibleBoxInputError(
                 "H2O", "dry ratio disagrees with water_pressure_Pa"
             )
-    if sum(fractions.values()) > 1:
+    # Scaling each column to mol/mol can put a complete inventory one
+    # representable step above unity. Allow only that step, without rescaling.
+    if math.fsum(fractions.values()) > math.nextafter(1.0, math.inf):
         raise IncompatibleBoxInputError(
             "initial", "total mole fraction exceeds one"
         )
