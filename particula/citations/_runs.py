@@ -450,29 +450,72 @@ def _keyed_matches(data: Record) -> dict[_UseKey, Record]:
     }
 
 
-def _reviewed_groups(
-    matches: dict[_UseKey, Record], identities: dict[str, str]
-) -> dict[_UseKey, list[_UseKey]]:
-    groups: dict[_UseKey, list[_UseKey]] = {}
-    for key in matches:
+_Identifier = tuple[str, str]
+
+
+def _refresh_evidence(data: Record) -> dict[str, dict[_Identifier, bool]]:
+    """Record whether each reviewed identifier is primary in this snapshot."""
+    evidence: dict[str, dict[_Identifier, bool]] = {}
+    for work in data["catalog"]["works"]:
+        key = work["id"]
+        primary = {("id", key): True}
+        if "DOI" in work:
+            primary["DOI", _records.doi_key(work["DOI"])] = True
+        if "ISBN" in work:
+            primary["ISBN", _records.isbn_identity(work["ISBN"])] = True
+        evidence[key] = primary
+    for alias in data["catalog"]["aliases"]:
+        identifier = (
+            ("id", alias["id"])
+            if "id" in alias
+            else ("DOI", _records.doi_key(alias["DOI"]))
+        )
+        evidence[alias["work"]][identifier] = False
+    return evidence
+
+
+def _rename_pairs(
+    before: dict[_UseKey, Record],
+    after: dict[_UseKey, Record],
+    original: Record,
+    revised: Record,
+) -> list[tuple[_UseKey, _UseKey]]:
+    old_evidence = _refresh_evidence(original)
+    new_evidence = _refresh_evidence(revised)
+    index: dict[tuple[str, str, _Identifier], list[tuple[_UseKey, bool]]] = {}
+    for key in after:
         scope, work, category = key
-        reviewed = scope, identities.get(work, work), category
-        groups.setdefault(reviewed, []).append(key)
-    return groups
+        for identifier, primary in new_evidence[work].items():
+            index.setdefault((scope, category, identifier), []).append(
+                (key, primary)
+            )
+    forward: dict[_UseKey, set[_UseKey]] = {}
+    reverse: dict[_UseKey, set[_UseKey]] = {}
+    for key in before:
+        scope, work, category = key
+        for identifier, primary in old_evidence[work].items():
+            for candidate, new_primary in index.get(
+                (scope, category, identifier), []
+            ):
+                # A former alias can be reassigned between catalogs.
+                if primary or new_primary:
+                    forward.setdefault(key, set()).add(candidate)
+                    reverse.setdefault(candidate, set()).add(key)
+    return [
+        (old, new)
+        for old, candidates in forward.items()
+        for new in candidates
+        if len(candidates) == len(reverse[new]) == 1
+    ]
 
 
 def _changes(original: Record, revised: Record) -> Record:
-    identities = _identities([original, revised])
     before, after = _keyed_matches(original), _keyed_matches(revised)
     pairs = [
         (before.pop(k), after.pop(k)) for k in before.keys() & after.keys()
     ]
-    old_groups = _reviewed_groups(before, identities)
-    new_groups = _reviewed_groups(after, identities)
-    for key in old_groups.keys() & new_groups.keys():
-        old, new = old_groups[key], new_groups[key]
-        if len(old) == len(new) == 1:
-            pairs.append((before.pop(old[0]), after.pop(new[0])))
+    for old, new in _rename_pairs(before, after, original, revised):
+        pairs.append((before.pop(old), after.pop(new)))
     return dict(
         added=_sorted(after.values()),
         removed=_sorted(before.values()),
