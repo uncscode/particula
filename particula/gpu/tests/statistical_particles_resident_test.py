@@ -212,20 +212,18 @@ def test_resident_inventory_reduction_and_in_place_buffer_activation(device):
         assert getattr(state, name).ptr == before_ptr
 
     updated = carrier.reduce_inventory()
-    assert updated["number"][1] == pytest.approx(
-        reduced["number"][1] + 2.0 * 1.5, rel=1e-14
-    )
-    assert updated["water"][1] == pytest.approx(
-        reduced["water"][1] + 2.0 * 0.75e-18, rel=1e-14
-    )
-    assert updated["charge"][1] == pytest.approx(
-        reduced["charge"][1] + 2.0 * 1.5 * (-2), rel=1e-14
-    )
-    np.testing.assert_allclose(
-        updated["species_mass"][1],
-        reduced["species_mass"][1] + 2.0 * added_dry,
-        rtol=1e-14,
-    )
+    # Number and charge include subgroup count. Water and dry mass
+    # already include it and scale only by row weight. Check every box
+    # against the pre-activation inventory, including the empty neighbor.
+    for field, addition in (
+        ("number", 2.0 * 1.5),
+        ("water", 2.0 * 0.75e-18),
+        ("charge", 2.0 * 1.5 * (-2)),
+        ("species_mass", 2.0 * added_dry),
+    ):
+        expected = reduced[field].copy()
+        expected[1] += addition
+        np.testing.assert_allclose(updated[field], expected, rtol=1e-14, atol=0)
 
     # Attempting to activate an already-occupied slot raises ValueError cleanly.
     with pytest.raises(ValueError, match="occupied or out-of-range"):
@@ -336,9 +334,32 @@ def test_transport_reuses_fixed_staging_buffers_without_reallocation(device):
     start_ptrs = {gpu_session._starts.ptr, gpu_session._staged_starts.ptr}
     status_ptr = gpu_session._status.ptr
 
+    # The partial row has weight 3.5 and mean node scale
+    # 1/3 * 1 + 2/3 * 2. The full parcel has multiplicities 1..4
+    # multiplying masses proportional to 1..4, hence sum(i**2) = 30.
+    # Columns are number, elementary charges, water, organic and sulfate
+    # (all masses in kg per parcel, independent of represented volume).
+    a = np.array([3.5, 7, 7 / 6 * 1e-18, 35 / 6 * 1e-18, 35 / 12 * 1e-18])
+    b = np.array([10, 7, 3e-18, 30e-18, 6e-18])
+
+    def check_parcels(left, right):
+        for index, expected in enumerate((left, right)):
+            carrier = gpu_session.to_resident_particles(index)
+            inventory = carrier.reduce_inventory()
+            actual = [
+                inventory["number"][0],
+                inventory["charge"][0],
+                inventory["water"][0],
+                *inventory["species_mass"][0],
+            ]
+            np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
+
     gpu_session.exchange(0, 0.25)
+    check_parcels(0.75 * a, b + 0.25 * a)
     gpu_session.regroup(1, target=0.5, threshold=5.0)
+    check_parcels(0.75 * a, b + 0.25 * a)
     gpu_session.exchange(1, 0.1)
+    check_parcels(0.775 * a + 0.1 * b, 0.9 * b + 0.225 * a)
 
     assert {
         gpu_session._weights.ptr,

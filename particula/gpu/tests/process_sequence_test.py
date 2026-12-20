@@ -1402,7 +1402,8 @@ def _run_resident_sequence_on_device(
     from particula.gpu.kernels.wall_loss import NeutralWallLossConfig
     from particula.util.constants import AVOGADRO_NUMBER
 
-    state = _resident_state(_resident_sequence_fixture(fixture), device)
+    sequence = _resident_sequence_fixture(fixture)
+    state = _resident_state(sequence, device)
     guard = _install_conversion_guard(monkeypatch)
     wp.synchronize()
     initial_inventory = _particle_plus_gas_inventory(
@@ -1477,10 +1478,19 @@ def _run_resident_sequence_on_device(
             initialize_rng=collision_step == 0,
             environment=state.environment,
         )
-        collision_totals += state.collision_counts.numpy()
-        if np.all(
-            np.count_nonzero(state.particles.population.numpy(), axis=1) < 2
-        ):
+        # Only this launch's prefix belongs to the current pair buffer.
+        counts = state.collision_counts.numpy()
+        pairs = state.collision_pairs.numpy()
+        population = state.particles.population.numpy()
+        for box, count in enumerate(counts):
+            assert 0 <= count <= pairs.shape[1]
+            active_pairs = pairs[box, :count]
+            assert np.all(
+                (active_pairs >= 0) & (active_pairs < population.shape[1])
+            )
+            assert np.all(population[box, active_pairs] >= 0.0)
+        collision_totals += counts
+        if np.all(np.count_nonzero(population, axis=1) < 2):
             break
     else:
         pytest.fail(
@@ -1501,13 +1511,18 @@ def _run_resident_sequence_on_device(
     npt.assert_allclose(
         mass_charge_after[1], mass_charge_before[1], rtol=1e-12, atol=1e-30
     )
-    collision_counts = collision_totals
-    collision_pairs = state.collision_pairs.numpy()
-    assert np.all((collision_counts > 0) & (collision_counts <= 4))
-    for box, count in enumerate(collision_counts):
-        pairs = collision_pairs[box, :count]
-        assert np.all((pairs >= 0) & (pairs < fixture.masses.shape[1]))
-        assert np.all(state.particles.population.numpy()[box, pairs] >= 0.0)
+    assert np.all((collision_totals > 0) & (collision_totals <= 4))
+    # The unweighted slot sums above cannot detect a changed survivor
+    # multiplicity. Require the original equal count in each active slot.
+    counts_before = sequence.particle_concentration * sequence.volume[:, None]
+    npt.assert_array_equal(
+        population,
+        np.where(population > 0, counts_before.max(axis=1)[:, None], 0),
+    )
+    npt.assert_array_equal(
+        np.count_nonzero(counts_before, axis=1) - collision_totals,
+        np.count_nonzero(population, axis=1),
+    )
 
     rng_after_first_call = state.coagulation_rng.numpy().copy()
     repeat = coagulation_step_gpu(
