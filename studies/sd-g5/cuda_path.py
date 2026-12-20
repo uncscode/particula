@@ -20,6 +20,7 @@ _FAILURE = {**clock._FAILURE, 9: "unresolved selection", 10: "invalid pair"}
 class _Box:
     path_id: wp.int64
     time: _D
+    origin_s: _D
     observed: int
     jumps: int
     a: wp.vec4i
@@ -38,6 +39,9 @@ class _Leg:
     horizon: _D
     ticket: wp.vec4d
     stop: wp.vec4d
+    hazard: _D
+    end_rate: _D
+    event_rate: _D
     provisional: wp.vec2i
     clock_work: wp.vec2i
     growth_work: wp.vec2i
@@ -85,6 +89,12 @@ def _propose(
     log[p, k] = leg
 
 
+@wp.func
+def _clock_budget(hazard: _D, threshold: _D, cr: _D):
+    atol = clock._ATOL * cr * wp.min(_D(1), threshold)
+    return _D(4) * (cr * hazard + atol)
+
+
 @wp.kernel(enable_backward=False)
 def _locate(
     k: int,
@@ -119,7 +129,7 @@ def _locate(
                     )
             leg.ticket = ticket
             a, b = _cores(box)
-            stop, trials, used, status = clock._integrate(
+            stop, trials, used, status, hazard = clock._integrate(
                 a,
                 b,
                 history,
@@ -134,11 +144,29 @@ def _locate(
                 limit,
                 roots,
             )
+            leg.hazard = hazard
             leg.stop = stop
             leg.clock_work = wp.vec2i(trials, used)
             leg.status = status
             if status == 1 and box.time + stop[0] <= box.time:
                 leg.status = 5
+            if status == 1 and box.origin_s > _D(0):
+                # A shift of the autonomous race changes exposure at the
+                # observation by its endpoint rate times the shift. Keep
+                # this separate from ticket error, even across a split.
+                end = history[p, leg.provisional[0] - 1].end
+                rates = clock._rates(a, b, end, leg.horizon, kernel)
+                rate = clock._total(rates)
+                leg.end_rate = rate
+                guard = stop[2] + clock._TIE * ticket[0]
+                guard += _clock_budget(hazard, ticket[0], cr)
+                guard += rate * box.origin_s
+                if (
+                    rate <= _D(0)
+                    or not wp.isfinite(guard)
+                    or wp.abs(ticket[0] - hazard) <= guard
+                ):
+                    leg.status = 7
     log[p, k] = leg
 
 
@@ -210,8 +238,8 @@ def _collision(
         for j in range(i + 1, members):
             if choice == clock._pair_index(i, j):
                 product, status = _merge(box, i, j)
-                return product, wp.vec2i(i, j), status
-    return box, wp.vec2i(-1, -1), 9
+                return product, wp.vec2i(i, j), status, clock._total(rates)
+    return box, wp.vec2i(-1, -1), 9, _D(0)
 
 
 @wp.kernel(enable_backward=False)
@@ -235,11 +263,21 @@ def _commit(k: int, log: wp.array2d(dtype=_Leg), kernel: int, cr: _D):
         box.y = y
         leg.pair = wp.vec2i(-1, -1)
         if box.jumps < 3 and leg.stop[1] == _D(0):
-            box, pair, status = _collision(
+            box, pair, status, rate = _collision(
                 box, leg.ticket, leg.stop, kernel, cr
             )
             leg.pair = pair
             leg.status = status
+            leg.event_rate = rate
+            if status == 1 and kernel == 0 and leg.stop[3] > _D(0):
+                # Only exposure through this crossing contributes to the
+                # next race's origin. The provisional tail is discarded.
+                z = leg.ticket[0]
+                error = leg.ticket[2] + _clock_budget(z, z, cr)
+                error += (clock._ROUND + clock._TIE + leg.stop[3]) * z
+                box.origin_s += error / rate + growth._spacing(box.time)
+                if not wp.isfinite(box.origin_s):
+                    leg.status = 7
         if box.time == leg.horizon:
             box.observed += 1
         leg.box = box
@@ -269,6 +307,70 @@ def _balance(start, end, bounds, gross, direction):
         _check_phase(change, error, *gross, check_sign=direction)
     if not gross.any():
         _require(np.array_equal(start[:5], end[:5]), "zero flux")
+
+
+def _check_exposure(leg, before, ticket, kernel, gr):
+    """Check the reported debit and necessary margins without a rate solve."""
+    z, _, inherited, growth_error = ticket
+    _, remaining, uncertainty, allowance = leg["stop"]
+    hazard = leg["hazard"]
+    moving = not np.array_equal(before["y"][:4], leg["accepted"][:4])
+    if moving:
+        _require(allowance == growth_error + 8 * gr, "lost growth allowance")
+    if kernel == "zero":
+        _require(
+            hazard == 0 and remaining == z and uncertainty == inherited,
+            "idle debit",
+        )
+        return
+    _require(np.isfinite(hazard) and hazard > 0, "invalid exposure")
+    if remaining:
+        _require(remaining < z and remaining == z - hazard, "lost hazard debit")
+    else:
+        _require(z - hazard <= 1e-13 * z, "premature crossing")
+    relative = 64 * np.finfo(float).eps
+    if kernel == "brownian":
+        relative += allowance
+    floor = inherited + relative * hazard
+    # The device can fuse the multiply-add. Allow one rounding difference.
+    _require(
+        uncertainty > 0 and uncertainty >= floor - ulp(floor),
+        "lost hazard uncertainty",
+    )
+
+
+def _check_origin(leg, before, ticket, kernel, cr, event):
+    """Replay timing arithmetic from the recorded hazard and rate scales."""
+    z, _, inherited, _ = ticket
+    _, _, uncertainty, allowance = leg["stop"]
+    origin = before["origin_s"]
+    rate = leg["end_rate"]
+    atol = 0.01 * cr * min(1, z)
+    if origin:
+        hazard = leg["hazard"]
+        guard = uncertainty + 1e-13 * z + 4 * (cr * hazard + atol)
+        _require(
+            rate > 0 and abs(z - hazard) > guard + origin * rate,
+            "unresolved origin",
+        )
+    else:
+        _require(rate == 0, "unexpected endpoint rate")
+    rate = leg["event_rate"]
+    rounding = 0.0
+    if event:
+        _require(0 < rate < np.inf, "invalid event rate")
+        if kernel == "brownian" and allowance > 0:
+            error = inherited + 4 * (cr * z + atol)
+            error += (64 * np.finfo(float).eps + 1e-13 + allowance) * z
+            origin += error / rate + ulp(leg["box"]["time"])
+            rounding = 4 * ulp(origin)
+    else:
+        _require(rate == 0, "unexpected event rate")
+    actual = leg["box"]["origin_s"]
+    _require(
+        np.isfinite(actual) and abs(actual - origin) <= rounding,
+        "lost origin uncertainty",
+    )
 
 
 def _check_clock(leg, before, ticket, limits):
@@ -361,7 +463,9 @@ def _check_exchange(initial, before, leg, event, law):
     )
 
 
-def _audit(initial, log, times, draws, limits, law):
+def _audit(
+    initial, log, times, draws, limits, law, kernel="brownian", gr=1e-8, cr=1e-8
+):
     before = initial
     frames = []
     index = used = 0
@@ -379,6 +483,9 @@ def _audit(initial, log, times, draws, limits, law):
         _require(leg["horizon"] == times[index], "wrong horizon")
         event = _check_clock(leg, before, ticket, limits)
         frame = _check_exchange(initial, before, leg, event, law)
+        if before["jumps"] < 3:
+            _check_exposure(leg, before, ticket, kernel, gr)
+            _check_origin(leg, before, ticket, kernel, cr, event)
         _, remaining, uncertainty, allowance = leg["stop"]
         if event:
             frames.append(frame)
@@ -530,7 +637,17 @@ def paths(
     for p, path_id in enumerate(ids):
         try:
             results.append(
-                _audit(initial[p], records[p], times, tickets[p], limits, law)
+                _audit(
+                    initial[p],
+                    records[p],
+                    times,
+                    tickets[p],
+                    limits,
+                    law,
+                    kernel,
+                    gr,
+                    cr,
+                )
             )
         except ArithmeticError as exc:
             error = ArithmeticError(f"Path {path_id}: {exc}")

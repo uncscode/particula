@@ -85,10 +85,10 @@ individuals before marking any coincident observation.
 
 The product replaces the lower index. The higher row is removed and
 the unused suffix is cleared. Growth and Brownian transport use the
-same active prefix. Each new race starts from the next ticket with
-zero hazard uncertainty and retains the accumulated film allowance.
-A non-event keeps both allowances, residual and uniform. With one
-individual left, only accepted growth advances to each observation.
+same active prefix. A jump consumes the ticket and resets its debit
+uncertainty. The next race inherits the film and start-time allowances.
+A non-event retains all three allowances, residual and uniform. With
+one individual left, only accepted growth advances to each observation.
 
 Each row of `flights` records the input ticket (threshold, uniform,
 absolute hazard uncertainty and relative growth allowance), the stop
@@ -107,6 +107,52 @@ every merge. A refused path raises `ArithmeticError` with its ID and
 the batch journal in `records`. Host checks never steer a trajectory.
 The error margins screen this smooth chamber only. They cannot certify
 a physical tie or bound the error of a new law.
+
+## Timing after a wet jump
+
+A small error in the first jump time can change whether a second jump
+precedes an observation. A new threshold is independent of the first
+draw. The start time of its race still depends on the preceding solve.
+
+For moving Brownian paths keep a separate time allowance `origin_s`,
+initially zero. Write z for the incoming residual threshold, u for its
+absolute numerical uncertainty, g for the updated relative film allowance,
+c for clock rtol and ε for binary64 machine epsilon. For hazard x define
+
+```text
+B(x) = 4 c (x + 0.01 min(1, z))
+δH = u + B(z) + (64 ε + 1e-13 + g) z
+δt = δH / event_rate + spacing(absolute event time)
+```
+
+At each jump add δt in seconds to `origin_s`. Use the accepted pre-jump
+total rate in s⁻¹ and the clock budget through the crossing. Using the
+full provisional hazard here would charge the discarded tail. The
+1e-13 term covers the clock's relative root residual.
+
+At each later observation, H is the provisional flight's `hazard`.
+With a nonzero start-time allowance, refuse if
+
+```text
+|z − H| ≤ stop[2] + 1e-13 z + B(H) + origin_s × end_rate.
+```
+
+Here `stop[2]` is the clock's numerical hazard allowance. The total
+rate at the provisional observation, `end_rate` in s⁻¹, is the derivative
+of accumulated exposure with respect to elapsed time for this autonomous
+race. A shift in race start changes exposure by the opposite signed
+amount to first order. Reevaluate this term at each observation. Keep
+the same seconds across a split, outside the ticket error, so it enters
+once and never gets divided by a small fresh threshold for pair selection.
+The original clock checks still apply to stationary films and prescribed
+constant rates. This diagnostic assumes smooth resolved rates and positive
+crossing speed. It cannot bound nonlinear material errors or certify ties.
+
+The host checks those margins from the journal without solving the path
+again. Even at the final observation a positive-rate carry must debit H
+strictly and retain the roundoff and applicable film allowances. A zero
+kernel preserves the residual exactly. A measured change in individual
+films requires the growth allowance increment even at zero kernel.
 
 ## Reproduce the checks
 
@@ -129,3 +175,20 @@ reached 79 minimum spacings on both devices. The 33-box checks matched
 isolated and reversed calls exactly on each device. Each runtime
 rejected all 12 skipped or truncated launches, both ambiguous tickets,
 three exhausted work limits and the inadmissible provisional tail.
+
+### Observation edges after a jump
+
+Two additional [fixed ticket checks](cuda_path_test.py) originally gave
+two jumps on both devices where the tight CPU reference gave one. At
+0.24 and 0.08616909993404617 s the baseline second-race hazard gaps
+were about 8.87e-10 and 4.22e-10. The local allowances were only
+2.64e-10 and 2.46e-10. The additional timing terms were 4.51e-7 and
+1.59e-7. Both devices now refuse both decisions at baseline, with each
+tolerance separately tightened to 1e-9, and with a split halfway or
+50 µs before the observation. These are unresolved cases.
+
+Moving each second threshold by ±1e-5 gave the expected one and two
+jumps respectively on both devices. A fresh threshold of 1e-9 still
+allowed three jumps through 0.24 s. Removing a final positive debit,
+its hazard uncertainty or a required film allowance failed the host
+audit. The idle and stationary controls passed.

@@ -338,3 +338,180 @@ def test_preflight(monkeypatch):
     ]:
         with pytest.raises(ValueError):
             path.paths(ids, times, streams)
+
+
+_EDGES = (
+    ((7.243, 0.5), 0.001650402142330698, 0.24),
+    ((2.6, 0.174), 0.0015368750465682979, 0.08616909993404617),
+)
+
+
+def _edge_draws(first, second):
+    return (first, (second, 0.5), (10.0, 0.5))
+
+
+@pytest.fixture(scope="module")
+def edge_oracle():
+    """Resolve both edges and their neighbors with the independent solver."""
+    cases = {}
+    for first, second, horizon in _EDGES:
+        for shift in (0, 1e-5, -1e-5):
+            draws = _edge_draws(first, second + shift)
+            frames = coupled.simulate(
+                TAGS,
+                UNIT,
+                FILM,
+                GAS,
+                volume_m3=VOLUME,
+                vapor_lane=1,
+                times=[horizon],
+                draws=draws,
+                growth_rtol=1e-11,
+                clock_rtol=1e-13,
+            )
+            events = [f for f in frames if f.pair]
+            print(
+                "tight CPU",
+                draws,
+                horizon,
+                [(f.time_s, f.pair) for f in events],
+            )
+            assert len(events) == 1 + (shift < 0)
+            cases[draws] = events
+    return cases
+
+
+@pytest.mark.parametrize("first,second,horizon", _EDGES)
+def test_origin_edge(device, edge_oracle, first, second, horizon):
+    """An uncertain start cannot silently turn a carry into a second event."""
+    draws = _edge_draws(first, second)
+    for times, gr, cr in [
+        ([horizon], 1e-8, 1e-8),
+        ([horizon], 1e-9, 1e-8),
+        ([horizon], 1e-8, 1e-9),
+        ([horizon / 2, horizon], 1e-8, 1e-8),
+        ([horizon - 5e-5, horizon], 1e-8, 1e-8),
+    ]:
+        with pytest.raises(
+            ArithmeticError, match="Path 0: unresolved crossing"
+        ) as exc:
+            path.paths(
+                [0],
+                times,
+                [draws],
+                device=device,
+                growth_rtol=gr,
+                clock_rtol=cr,
+            )
+        rows = exc.value.records[0]
+        jumps = rows[(rows["stage"] == 4) & (rows["pair"][:, 0] >= 0)]
+        assert len(jumps) == 1
+        (expected,) = edge_oracle[draws]
+        assert tuple(jumps[0]["pair"]) == expected.pair
+        assert_allclose(
+            jumps[0]["box"]["time"], expected.time_s, rtol=2e-7, atol=0
+        )
+        rejected = rows[len(times)]
+        print(
+            "edge refusal",
+            device,
+            times,
+            gr,
+            cr,
+            rejected["hazard"],
+            jumps[0]["box"]["origin_s"],
+        )
+        assert rejected["status"] == 7
+    for shift in (1e-5, -1e-5):
+        nearby = _edge_draws(first, second + shift)
+        (result,) = path.paths([0], [horizon], [nearby], device=device)
+        events = [f for f in result.frames if f.pair]
+        for a, b in zip(events, edge_oracle[nearby], strict=True):
+            assert a.pair == b.pair
+            assert_allclose(a.time_s, b.time_s, rtol=2e-7, atol=0)
+
+
+def test_origin_continuity(device):
+    """Keep the start error once across observations and out of fresh CDFs."""
+    first, second, end = _EDGES[0]
+    draws = _edge_draws(first, second + 1e-5)
+    (result,) = path.paths([0], [end, 0.241], [draws], device=device)
+    rows = result.flights
+    assert [f.pair for f in result.frames] == [(0, 3), None, (0, 2), None]
+    origin = rows["box"]["origin_s"]
+    assert 0 < origin[0] == origin[1] < origin[2] == origin[3]
+    assert rows[2]["ticket"][2] == rows[1]["stop"][2] > 0
+    for index, field, value in [(0, "event_rate", 0), (1, "end_rate", 1e12)]:
+        corrupt = rows.copy()
+        corrupt[index][field] = value
+        with pytest.raises(
+            ArithmeticError, match="invalid event rate|unresolved origin"
+        ):
+            path._audit(
+                path._initial([0], False, None, None)[0],
+                corrupt,
+                [end, 0.241],
+                draws,
+                (16384, 65536, 96),
+                "wet",
+            )
+    corrupt = rows.copy()
+    corrupt[1]["box"]["origin_s"] = 0
+    with pytest.raises(ArithmeticError, match="lost origin uncertainty"):
+        path._audit(
+            path._initial([0], False, None, None)[0],
+            corrupt,
+            [end, 0.241],
+            draws,
+            (16384, 65536, 96),
+            "wet",
+        )
+    tiny = (WET[0], (1e-9, 0.5), WET[2])
+    (result,) = path.paths([0], [0.24], [tiny], device=device)
+    assert [f.pair for f in result.frames] == [(0, 1), (0, 2), (0, 1), None]
+    assert (np.diff(result.flights["box"]["origin_s"][:3]) > 0).all()
+
+
+@pytest.mark.parametrize(
+    "kernel,law,dry",
+    [
+        ("brownian", "wet", False),
+        ("brownian", "wet", True),
+        ("brownian", "zero", False),
+        ("constant", "zero", False),
+        ("zero", "wet", False),
+    ],
+)
+def test_final_debit(device, kernel, law, dry):
+    """Audit even the last carry with no later ticket to cross-check."""
+    draws = STREAMS[1]
+    (result,) = path.paths(
+        [1], [0.24], [draws], device=device, kernel=kernel, law=law, dry=dry
+    )
+    rows = result.flights
+    assert len(rows) == 1
+    moving = law == "wet" and not dry
+    assert (rows[0]["stop"][3] > 0) == moving
+    if kernel == "zero":
+        assert_array_equal(rows[0]["stop"][1:3], [10, 0])
+        cases = [(1, 9, "idle debit")]
+    else:
+        cases = [
+            (1, 10, "lost hazard debit"),
+            (2, 0, "lost hazard uncertainty"),
+        ]
+    if moving:
+        cases.append((3, 0, "lost growth allowance"))
+    for index, value, reason in cases:
+        corrupt = rows.copy()
+        corrupt[0]["stop"][index] = value
+        with pytest.raises(ArithmeticError, match=reason):
+            path._audit(
+                path._initial([1], dry, None, None)[0],
+                corrupt,
+                [0.24],
+                draws,
+                (16384, 65536, 96),
+                law,
+                kernel,
+            )
