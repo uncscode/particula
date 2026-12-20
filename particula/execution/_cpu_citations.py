@@ -2,7 +2,6 @@
 
 from collections.abc import Callable
 from functools import lru_cache
-from inspect import getattr_static
 from types import GetSetDescriptorType, MethodType
 from uuid import uuid4
 
@@ -44,10 +43,13 @@ def _fields(component):
 
 def _stored(component, name):
     """Admit an ordinary instance field only on an unmodified lookup path."""
+    value = _fields(component).get(name, _MISSING)
+    if value is _MISSING:
+        return _MISSING
     namespaces = _namespaces(type(component).__mro__)
     if any(name in ns or "__getattribute__" in ns for ns in namespaces):
         return _MISSING
-    return _fields(component).get(name, _MISSING)
+    return value
 
 
 def _native_rates():
@@ -108,6 +110,15 @@ def _name(component):
     return f"{cls.__module__}.{cls.__qualname__}"
 
 
+def _ordinary_hook(component, attributes, name, expected):
+    if name in attributes:
+        return False
+    for namespace in _namespaces(type(component).__mro__):
+        if name in namespace:
+            return namespace[name] is expected
+    return False
+
+
 def _strategy_gaps(strategy, gaps, seen):
     if id(strategy) in seen:
         return
@@ -118,7 +129,7 @@ def _strategy_gaps(strategy, gaps, seen):
         if hook in attributes:
             gaps.add(f"Custom {_name(strategy)}.{hook} dispatch")
     if type(strategy) is CombineCoagulationStrategy:
-        if getattr_static(strategy, "step", _MISSING) is not _COMBINE_STEP:
+        if not _ordinary_hook(strategy, attributes, "step", _COMBINE_STEP):
             gaps.add(f"Custom {_name(strategy)}.step dispatch")
             return
         children = _stored(strategy, "strategies")
@@ -127,9 +138,8 @@ def _strategy_gaps(strategy, gaps, seen):
             return
         for child in children:
             _strategy_gaps(child, gaps, seen)
-    if type(strategy) is ChargedCoagulationStrategy and (
-        getattr_static(strategy, "dimensionless_kernel", _MISSING)
-        is not _CHARGED_DIMENSIONLESS
+    if type(strategy) is ChargedCoagulationStrategy and not _ordinary_hook(
+        strategy, attributes, "dimensionless_kernel", _CHARGED_DIMENSIONLESS
     ):
         gaps.add(f"Custom {_name(strategy)}.dimensionless_kernel dispatch")
     kernel = _stored(strategy, "kernel_strategy")

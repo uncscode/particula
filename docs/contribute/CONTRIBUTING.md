@@ -178,7 +178,11 @@ the report is empty. An equal time bound or failed cycle preserves the last
 report. Reports list project software and identify gaps in scientific method
 coverage. Production composite child execution coverage is unqualified. Configured
 strategies appear as gaps. The internal discrete-composite fixture records
-successfully returned child results when a reviewed test rule is installed.
+child results only when native net rate uses the same kernel matrix and the
+returned values of the reviewed discrete gain and loss functions. Matrix
+remapping, charged internal dispatch, and replacement of private solver
+helpers remain outside that fixture’s qualification. Future scientific
+enrollment must qualify the consuming solver and the child’s own hooks.
 Custom dispatch, statistical coupling and cache reuse remain unqualified.
 
 Pass `capture_citations=True` again to `CPUSimulation.resume` for a new

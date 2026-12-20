@@ -10,7 +10,6 @@ Classes:
 """
 
 import logging
-from contextvars import ContextVar
 from typing import List, Union
 
 import numpy as np
@@ -23,6 +22,7 @@ from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
     _evaluate_material_kernel,
+    _sum_observer,
     _thermal_mechanisms,
     native_kernel,
     validate_controls,
@@ -184,9 +184,6 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
             algorithm_mode,
             _evaluate_material_kernel,
         )
-
-
-_sum_observer: ContextVar = ContextVar("native_composite_sum", default=None)
 
 
 def _sum_children(

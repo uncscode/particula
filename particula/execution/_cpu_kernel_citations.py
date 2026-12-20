@@ -3,8 +3,16 @@
 from contextvars import ContextVar
 from functools import partial
 from types import FunctionType, MethodType
+from typing import NamedTuple
+from weakref import ReferenceType, ref
+
+import numpy as np
 
 from particula.citations._collection import _owner
+from particula.dynamics import ChargedCoagulationStrategy
+from particula.dynamics.coagulation.coagulation_strategy import (
+    coagulation_strategy_abc as rates,
+)
 from particula.dynamics.coagulation.coagulation_strategy import (
     combine_coagulation_strategy as composite,
 )
@@ -15,15 +23,43 @@ _RULES: dict[tuple[type, object], str] = {}
 _results: ContextVar[frozenset] = ContextVar("native_composite_results")
 
 
+class _PendingRates(NamedTuple):
+    kernel: ReferenceType
+    results: frozenset
+    loss: ReferenceType | None = None
+    gain: ReferenceType | None = None
+
+
+_pending: ContextVar[_PendingRates | None] = ContextVar(
+    "pending_composite_rates", default=None
+)
+_unqualified: ContextVar[bool] = ContextVar(
+    "unqualified_composite_rates", default=False
+)
+_NATIVE_LOSS = rates.CoagulationStrategyABC.loss_rate
+_NATIVE_GAIN = rates.CoagulationStrategyABC.gain_rate
+
+
+def _bound_to(method, obj, function):
+    return (
+        type(method) is MethodType
+        and method.__self__ is obj
+        and method.__func__ is function
+    )
+
+
 class KernelScope:
     """Observe one qualified process on its opening task, thread and process."""
 
-    def __init__(self, children):
+    def __init__(self, children, *, nested=False):
+        self.nested = nested
         self.children = children
         self.owner = _owner()
         self.open = False
 
     def __enter__(self):
+        self._pending_token = _pending.set(None)
+        self._unqualified_token = _unqualified.set(False)
         self._results_token = _results.set(frozenset())
         self._observer_token = composite._sum_observer.set(self)
         self.open = True
@@ -32,11 +68,24 @@ class KernelScope:
     def __exit__(self, exc_type, exc_value, traceback):
         self.open = False
         results = self.results = _results.get()
+        unqualified = _unqualified.get() or _pending.get() is not None
+        _pending.reset(self._pending_token)
+        _unqualified.reset(self._unqualified_token)
         composite._sum_observer.reset(self._observer_token)
         _results.reset(self._results_token)
         self.uses, self.gaps = set(), set()
         if exc_type is None:
+            if unqualified:
+                self.gaps.add(
+                    "Native gain/loss use of the composite kernel is unverified"
+                )
             for cls, target in results:
+                if issubclass(cls, ChargedCoagulationStrategy):
+                    self.gaps.add(
+                        "Charged child dimensionless_kernel and "
+                        "kernel_strategy dispatch are unqualified"
+                    )
+                    continue
                 key = _RULES.get((cls, target))
                 if key is None:
                     name = f"{cls.__module__}.{cls.__qualname__}"
@@ -73,8 +122,62 @@ class KernelScope:
             )
         finally:
             composite._sum_observer.reset(token)
-        _results.set(_results.get() | results)
+        if self.nested:
+            _results.set(_results.get() | results)
+        else:
+            if _pending.get() is not None:
+                _unqualified.set(True)
+            if type(result) is np.ndarray:
+                _pending.set(_PendingRates(ref(result), frozenset(results)))
+            else:
+                _pending.set(None)
+                _unqualified.set(True)
         return result
+
+    def rate_return(self, role, function, kernel, result):
+        """Pin only a canonical numerical return for this exact matrix."""
+        pending = _pending.get()
+        if pending is None or pending.kernel() is not kernel:
+            return
+        if role == "loss":
+            value = (
+                ref(result)
+                if function is rates._ORIG_LOSS_DISCRETE
+                and type(result) is np.ndarray
+                else None
+            )
+            _pending.set(pending._replace(loss=value))
+        elif role == "gain":
+            value = (
+                ref(result)
+                if function is rates._ORIG_GAIN_DISCRETE
+                and type(result) is np.ndarray
+                else None
+            )
+            _pending.set(pending._replace(gain=value))
+
+    def consume(self, strategy, kernel, loss_method, loss, gain_method, gain):
+        """Commit only the exact gain and loss returns used by net rate."""
+        pending = _pending.get()
+        if pending is None:
+            return
+        _pending.set(None)
+        if (
+            self.open
+            and self.owner == _owner()
+            and pending.kernel() is kernel
+            and pending.loss is not None
+            and pending.loss() is loss
+            and pending.gain is not None
+            and pending.gain() is gain
+            and loss is not None
+            and gain is not None
+            and _bound_to(loss_method, strategy, _NATIVE_LOSS)
+            and _bound_to(gain_method, strategy, _NATIVE_GAIN)
+        ):
+            _results.set(_results.get() | pending.results)
+        else:
+            _unqualified.set(True)
 
 
 def _observed_sum(
@@ -102,7 +205,7 @@ def _execute_child(
         type(strategy) is composite.CombineCoagulationStrategy
         and law is composite._NATIVE_COMBINE_LAW
     ):
-        with KernelScope(strategy.strategies) as nested:
+        with KernelScope(strategy.strategies, nested=True) as nested:
             result = law(strategy, particle, temperature, pressure, **options)
         results.update(nested.results)
         return result

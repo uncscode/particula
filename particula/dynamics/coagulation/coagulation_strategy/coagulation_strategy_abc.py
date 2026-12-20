@@ -27,6 +27,7 @@ from ._native_step import (
     step_native,
 )
 from ._native_validation import (
+    _sum_observer,
     positive_scalar,
     rate_radius,
     validate_particle,
@@ -412,15 +413,20 @@ class CoagulationStrategyABC(ABC):
                 coagulation_rate.get_coagulation_loss_rate_discrete
             )
             if discrete_loss_fn is _ORIG_LOSS_DISCRETE or mode != "optimized":
-                return discrete_loss_fn(
+                result = discrete_loss_fn(
                     concentration=_get_concentration(particle),
                     kernel=kernel,
                     algorithm_mode=mode,
                 )
-            return discrete_loss_fn(
-                concentration=_get_concentration(particle),
-                kernel=kernel,
-            )
+            else:
+                result = discrete_loss_fn(
+                    concentration=_get_concentration(particle),
+                    kernel=kernel,
+                )
+            observer = _sum_observer.get()
+            if observer is not None:
+                observer.rate_return("loss", discrete_loss_fn, kernel, result)
+            return result
         if self.distribution_type == "continuous_pdf":
             continuous_loss_fn = (
                 coagulation_rate.get_coagulation_loss_rate_continuous
@@ -490,11 +496,18 @@ class CoagulationStrategyABC(ABC):
                     "positive radius nodes"
                 )
         if self.distribution_type == "discrete":
-            return coagulation_rate.get_coagulation_gain_rate_discrete(
+            discrete_gain_fn = (
+                coagulation_rate.get_coagulation_gain_rate_discrete
+            )
+            result = discrete_gain_fn(
                 radius=rate_radius(particle),
                 concentration=_get_concentration(particle),
                 kernel=kernel,
             )
+            observer = _sum_observer.get()
+            if observer is not None:
+                observer.rate_return("gain", discrete_gain_fn, kernel, result)
+            return result
         if self.distribution_type == "continuous_pdf":
             return coagulation_rate.get_coagulation_gain_rate_continuous(
                 radius=rate_radius(particle),

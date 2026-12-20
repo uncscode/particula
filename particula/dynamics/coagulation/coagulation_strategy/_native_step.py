@@ -33,6 +33,7 @@ from particula.particles._population import slot_density, write_binned_density
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
+    _sum_observer,
     _supports_algorithm_mode,
     _thermal_mechanisms,
     positive_scalar,
@@ -252,13 +253,22 @@ def net_rate_native(
         "loss_rate" not in vars(strategy)
         and type(strategy).loss_rate is CoagulationStrategyABC.loss_rate
     ):
-        loss_rate = strategy.loss_rate(
+        loss_method = strategy.loss_rate
+        loss_rate = loss_method(
             particle=particle, kernel=kernel_arr, algorithm_mode=mode
         )
     else:
-        loss_rate = strategy.loss_rate(particle=particle, kernel=kernel_arr)
-    gain_rate = strategy.gain_rate(particle=particle, kernel=kernel_arr)
-    return gain_rate - loss_rate
+        loss_method = strategy.loss_rate
+        loss_rate = loss_method(particle=particle, kernel=kernel_arr)
+    gain_method = strategy.gain_rate
+    gain_rate = gain_method(particle=particle, kernel=kernel_arr)
+    net = gain_rate - loss_rate
+    observer = _sum_observer.get()
+    if observer is not None:
+        observer.consume(
+            strategy, kernel_arr, loss_method, loss_rate, gain_method, gain_rate
+        )
+    return net
 
 
 def _direct_kernel(
