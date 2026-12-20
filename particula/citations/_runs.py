@@ -437,14 +437,20 @@ def combine(
     )
 
 
-def _keyed_matches(data: Record) -> Record:
+def _keyed_matches(
+    data: Record, identities: dict[str, str]
+) -> dict[tuple[str, str, str], Record]:
     works = {w["id"]: w for w in data["catalog"]["works"]}
-    return {
-        _json([u["scope"], u["work"], u["category"]]): dict(
-            use=u, work=works[u["work"]]
-        )
-        for u in _matches(data)[0]
-    }
+    matches = {}
+    for use in _matches(data)[0]:
+        recorded: str = use["work"]
+        key = use["scope"], identities.get(recorded, recorded), use["category"]
+        if key in matches:
+            raise ValueError(
+                "Ambiguous reviewed identity for a refresh association"
+            )
+        matches[key] = dict(use=use, work=works[recorded])
+    return matches
 
 
 def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
@@ -460,7 +466,10 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
         snap = capture(catalog, **fields)
         updated.append(snap)
 
-        before, after = _keyed_matches(original), _keyed_matches(snap.data())
+        revised = snap.data()
+        identities = _identities([original, revised])
+        before = _keyed_matches(original, identities)
+        after = _keyed_matches(revised, identities)
         changes[original["execution"]] = dict(
             added=_sorted(after[k] for k in after.keys() - before.keys()),
             removed=_sorted(before[k] for k in before.keys() - after.keys()),
@@ -469,7 +478,7 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
                 for k in before.keys() & after.keys()
                 if before[k] != after[k]
             ),
-            unresolved=_matches(snap.data())[1],
+            unresolved=_matches(revised)[1],
         )
     return combine(updated, labels=report.data()["labels"]), changes
 

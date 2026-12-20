@@ -331,6 +331,8 @@ def test_reviewed_renaming_across_snapshots(catalog_dir):
     for r in data["rules"]:
         if r["work"] == "Transport":
             r["work"] = "Renamed"
+            if r["category"] == "Definition":
+                r["priority"] = "P1"
     data["aliases"][0]["work"] = "Renamed"
     data["aliases"].append(
         dict(id="Transport", work="Renamed", evidence="old name")
@@ -348,6 +350,29 @@ def test_reviewed_renaming_across_snapshots(catalog_dir):
         "Transport",
         "Renamed",
     ]
+
+    updated, changes = refresh(combine([original]), load_catalog(catalog_dir))
+    assert updated.data()["works"]["Renamed"]["priority"] == "P1"
+    diff = changes[A]
+    assert diff["added"] == diff["removed"] == []
+    pairs = [(entry["before"], entry["after"]) for entry in diff["changed"]]
+    assert {
+        (
+            old["use"]["category"],
+            new["use"]["category"],
+            old["use"]["priority"],
+            new["use"]["priority"],
+        )
+        for old, new in pairs
+    } == {
+        ("Definition", "Definition", "P3", "P1"),
+        ("Parameterization", "Parameterization", "P3", "P3"),
+    }
+    assert len(pairs) == 2
+    assert all(
+        old["work"]["id"] == "Transport" and new["work"]["id"] == "Renamed"
+        for old, new in pairs
+    )
 
 
 def test_doi_alias_across_selected_catalogs(catalog_dir):
