@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import py_compile
 import shlex
 import shutil
 import site
@@ -34,8 +35,10 @@ def _edit(path, **changes):
 
 def _install_cli(tmp_path, monkeypatch):
     """Keep the selected interpreter out of the kernel's short shebang."""
-    script = tmp_path / "fake_colab.py"
-    script.write_bytes((FIXTURES / script.name).read_bytes())
+    # Each poll starts a fresh interpreter. Compile the double once, next
+    # to its private session files so __file__ still selects this test's VM.
+    script = tmp_path / "fake_colab.pyc"
+    py_compile.compile(FIXTURES / "fake_colab.py", cfile=script, doraise=True)
     # The CLI double uses only the standard library. Avoid loading site
     # packages on every poll. The supervisor still uses its own environment.
     command = shlex.join([sys.executable, "-I", "-S", str(script)])
@@ -156,6 +159,37 @@ def test_cli_launcher(tmp_path, monkeypatch):
     with pytest.raises(ComputeError) as error:
         cli.checked("version")
     assert error.value.code == "missing_cli"
+
+
+def test_cli_invalid_owner_encoding_stops_before_listing(tmp_path, monkeypatch):
+    """An unreadable account response cannot authorize session discovery."""
+    from particula.remote._records import ComputeError
+
+    _install_cli(tmp_path, monkeypatch)
+    monkeypatch.setenv("SCENARIO", "malformed_owner")
+    with pytest.raises(
+        ComputeError, match="Invalid Colab response encoding"
+    ) as error:
+        _colab.Colab({}).assignments()
+    assert error.value.code == "provider"
+    assert (tmp_path / "events").read_text().splitlines() == [
+        "version",
+        "whoami",
+    ]
+
+
+def test_pruning_notice_requires_an_explicit_listing(monkeypatch):
+    """Pruning stale local records alone cannot prove remote absence."""
+    from particula.remote._records import ComputeError
+
+    cli = _colab.Colab({})
+    monkeypatch.setattr(cli, "owner", lambda: None)
+    listing = "[colab] Pruned 2 stale local session(s)."
+    monkeypatch.setattr(cli, "checked", lambda command: listing)
+    with pytest.raises(ComputeError, match="Incomplete session listing"):
+        cli.assignments()
+    listing += "\n[colab] No active sessions found on server."
+    assert cli.assignments() == []
 
 
 def test_offline(client, script, provider, monkeypatch):
