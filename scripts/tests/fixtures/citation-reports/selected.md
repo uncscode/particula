@@ -31,7 +31,7 @@
 ## P2
 
     ExampleBook [P2] A synthetic handbook
-    Authors: Jones, Jr.; García Márquez; García Márquez
+    Authors: Jones, Jr.; García Márquez; García Márquez; d'Alembert
     ISBN: 0123456789
     edition: 2
     issued: 2020
