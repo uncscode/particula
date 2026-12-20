@@ -180,8 +180,10 @@ preserves the earlier attribution as a removal and shows the corrected use as
 an addition. A shared former alias or a case-only key change alone cannot
 establish that two papers are the same. An unambiguous reviewed rename can
 still pair the earlier and later uses in the same scope and category when the
-current catalog recognizes the old canonical key. A historical alias can be
-reused for a different paper. A shared primary DOI or ISBN also supports pairing,
+current catalog recognizes the old canonical key. Restoring a reviewed
+historical alias as the canonical key also pairs the uses when the
+bibliographic metadata agrees. A historical alias can be reused for a
+different paper. A shared primary DOI or ISBN also supports pairing,
 as does a current reviewed alias for the original primary DOI. When the
 original record lists the shared DOI as an alternate, the remaining
 bibliographic metadata must agree, even if that DOI is now primary.
