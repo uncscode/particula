@@ -2,6 +2,7 @@
 
 import copy
 import json
+import math
 
 import numpy as np
 import pytest
@@ -12,6 +13,8 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
     bind_closed_box,
 )
+from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
+from particula.dynamics.chemistry.process import ChemistrySolver
 
 
 @pytest.fixture
@@ -374,3 +377,85 @@ def test_failed_save_can_retry(lock, inputs, tmp_path, monkeypatch):
     assert set(tmp_path.iterdir()) == before
     box.save(dest)
     assert json.loads(dest.read_bytes()) == box.to_dict()
+
+
+@pytest.mark.parametrize(
+    ("override", "reason"),
+    [
+        (dict(volume_m3=0), "volume_m3"),
+        (dict(volume_m3=-1), "volume_m3"),
+        (dict(volume_m3=True), "volume_m3"),
+        (dict(volume_m3=float("inf")), "volume_m3"),
+        (dict(volume_m3=5e-324), "numeric range"),
+        (dict(prescribed="NO"), "sequence"),
+        (dict(prescribed=["NO", "NO"]), "duplicate"),
+        (dict(prescribed=["N2"]), "bound gas"),
+        (dict(prescribed=["gas:NO"]), "bound gas"),
+        (dict(prescribed={"NO": -1}), "sequence"),
+        (dict(backend="cuda:0"), "cpu"),
+        (dict(solver=None), "ChemistrySolver"),
+        (dict(solver=ChemistrySolver(method="ros3")), "rk23"),
+        (dict(solver=ChemistrySolver(atol=(1e-12,) * 4)), "scalar atol"),
+    ],
+)
+def test_incompatible_exchange(lock, inputs, override, reason):
+    """Reject conflicting owners, unrelated lanes and unsupported controls."""
+    original = copy.deepcopy(inputs)
+    options = dict(volume_m3=1, prescribed=["NO"]) | override
+    with pytest.raises(IncompatibleBoxInputError, match=reason):
+        run_gas_box(lock_path=lock, inputs=inputs, **options)
+    assert inputs == original
+
+
+def test_prescribed_preflight(lock, inputs):
+    """Targets use the same validation and provenance as all other inputs."""
+    args = dict(lock_path=lock, inputs=inputs, volume_m3=1, prescribed=["NO"])
+    inputs["columns"][0]["initial"] = -1
+    with pytest.raises(IncompatibleBoxInputError, match="NO.initial"):
+        run_gas_box(**args)
+    del inputs["columns"][0]["initial"]
+    with pytest.raises(MissingBoxInputError, match="initial"):
+        run_gas_box(**args)
+    lock.write_text(
+        lock.read_text().replace(
+            '"close_oxygen": false', '"close_oxygen": true'
+        )
+    )
+    with pytest.raises(IncompatibleBoxInputError, match="checksum"):
+        run_gas_box(**args)
+
+
+def test_exchange_rollback(lock, inputs):
+    """Exhaust the budget after one accepted step, then replay from scratch."""
+    inputs["columns"][0]["initial"] = 1
+    args = dict(lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["NO2"])
+    expected = run_gas_box(**args)
+    before = copy.deepcopy(inputs), lock.read_bytes()
+    with pytest.raises(RuntimeError, match="gas box trial budget exceeded"):
+        run_gas_box(**args, solver=ChemistrySolver(max_trials=1))
+    assert before == (inputs, lock.read_bytes())
+    retry = run_gas_box(**args)
+    assert retry == expected
+    assert retry["species"]["NO2"]["replacement"]["kg"] < 0
+    checksum = retry.pop("sha256")
+    assert checksum == store._fingerprint(retry)
+    retry["box"]["inputs"]["columns"].clear()
+    assert before == (inputs, lock.read_bytes())
+
+
+def test_preserve_mass_input(lock, inputs):
+    """A fixed kg/m³ target survives even an inexact molar round trip."""
+    del inputs["air_basis"], inputs["water_pressure_Pa"]
+    inputs["units"] = "kg/m^3"
+    for column in inputs["columns"]:
+        column["initial"] *= 1e-10
+    inputs["columns"][0]["initial"] = 7e-12
+    run = run_gas_box(
+        lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["NO"]
+    )
+    row = run["species"]["NO"]
+    assert row["initial"]["kg_m3"] == row["final"]["kg_m3"] == 7e-12
+    assert row["final"]["kg_m3"] == run["final_kg_m3"][0]
+    for field in ("initial", "final"):
+        total = math.fsum(s[field]["kg_m3"] for s in run["species"].values())
+        assert total == run["mass_kg"]["per_m3"][field]

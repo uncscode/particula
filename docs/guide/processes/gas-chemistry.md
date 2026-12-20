@@ -568,8 +568,8 @@ in m³ mol⁻¹ s⁻¹. Both inputs give about 0.586070 µmol/m³ each of NO and
 O₃ and 0.413930 µmol/m³ each of NO₂ and O₂ after 60 s. Check nitrogen
 and oxygen separately against 1 and 4 µmol of atoms per m³ and gas mass
 against 7.8003 × 10⁻⁸ kg/m³. These checks test unit conversion and
-isolated kinetics. A prescribed oxidant history, exchange with a fixed
-reservoir or other host forcing requires a different physical model.
+isolated kinetics. For a constant reservoir, see the
+[paired OH runs](#compare-evolving-and-maintained-oh).
 
 ## Rates, units and temperature
 
@@ -596,6 +596,112 @@ record. For example, a second-order reaction may use
 `{"type":"arrhenius","A":2,"b":1,"Ea_J_per_mol":1000,"T_ref_K":298,"units":"m^3/mol/s"}`.
 The rate coefficient is $A(T/T_{ref})^b\exp[-E_a/(RT)]$. Each box supplies
 its own positive temperature in K, held fixed during its chemistry interval.
+
+## Compare evolving and maintained OH
+
+How much formaldehyde remains if an external source replaces every OH
+molecule consumed? Use the same locked WACCM channel for two small CPU
+boxes. The [source reaction at line 893](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L893)
+is CH₂O + OH → CO + H₂O + H. Atomic H needs its own gas column.
+This isolated experiment excludes subsequent reactions of H and radical
+recycling.
+
+Fetch catalog 1.0.0 once and save the lock in a fresh working directory.
+Use the same Python session for the following blocks.
+
+```python
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.gas_box import run_gas_box
+from particula.dynamics.chemistry.process import ChemistrySolver
+
+catalog = ChemistryCatalog()
+release = catalog.fetch(catalog_version="1.0.0")
+snapshot = release["snapshots"]["waccm"]["id"]
+lock = "formaldehyde.lock.json"
+catalog.export([f"{snapshot}/CH2O_OH"], lock, target="lock")
+```
+
+Choose equal synthetic doses of 10⁹ molecules/cm³ for CH₂O and OH at
+298 K. Over 120 s this gives about one e-fold of loss with maintained OH.
+The pressure and zero saturation ratios are illustrative inputs to the
+gas container. They have no effect on this rate. The masses are in kg/mol.
+
+```python
+inputs = dict(
+    format="particula.closed-gas-inputs/1",
+    provenance="Synthetic equal doses, CIAAW 2024 abridged masses",
+    units="molecule/cm^3", temperature_K=298, pressure_Pa=95000,
+    duration_s=120,
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("CH2O", 1e9, 0.030026), ("OH", 1e9, 0.017007),
+            ("CO", 0, 0.028010), ("H2O", 0, 0.018015), ("H", 0, 0.001008),
+        ]
+    ],
+)
+options = dict(
+    lock_path=lock, inputs=inputs, volume_m3=0.25,
+    solver=ChemistrySolver(rtol=1e-9, atol=1e-22),
+)
+```
+
+Run the closed case first. Then hold OH at its stated initial concentration
+during every kinetic evaluation. Each call starts from the same inputs.
+Read the final CH₂O concentration in molecules/cm³ and the external OH
+supply in mol for the represented 0.25 m³ of air.
+
+```python
+closed = run_gas_box(**options)
+buffered = run_gas_box(**options, prescribed=["OH"])
+for run in (closed, buffered):
+    gases = run["species"]
+    print(gases["CH2O"]["final"]["mol_m3"] * 6.02214076e17)
+    print(gases["OH"]["replacement"]["mol"])
+    print(run["mass_kg"]["per_box"], run["atoms_mol"]["H"]["per_box"])
+```
+
+Check the endpoints in the source units. With $k=5.5\times10^{-12}\exp(125/T)$ in cm³ molecule⁻¹ s⁻¹ and initial dose $c_0$,
+the closed solution $c_0/(1+k c_0 t)$ gives about 4.99013 × 10⁸
+molecules/cm³ of each reactant. Maintained OH keeps the loss rate per
+CH₂O molecule constant, so $c_0\exp(-k c_0 t)$ gives about 3.66427 × 10⁸
+molecules/cm³ of CH₂O. Each product gains one molecule per CH₂O consumed.
+External OH supply rises from zero to about 2.63018 × 10⁻¹⁰ mol per box.
+These are numerical checks with synthetic exposure. Keep observations for
+scoring separate from the prescribed inventory.
+
+### Read the material budget
+
+- `box` preserves the initial preflight record. Keep it with the lock,
+  run report and input provenance. `final_kg_m3` follows all input columns.
+  The species and budget tables cover only the bound gases.
+- `channels` gives each accepted extent in mol/m³ and mol. The kinetic
+  orders govern rates. The signed net coefficients govern material.
+  For example, O₂ in WACCM `O1D_O2b` affects the rate and appears unchanged
+  on both sides. Its net exchange is zero.
+- For each gas, `chemistry` sums net coefficients times extents.
+  `replacement` is its opposite for a prescribed gas and zero otherwise.
+  Positive amounts enter the gas. To export newly formed H, use
+  `prescribed=["OH", "H"]`. The H replacement becomes negative.
+  A shared gas has one owner across all channels. Each entry reports
+  `mol_m3`, `kg_m3`, `mol` and `kg`. Divide an amount by duration in seconds
+  for a mean flux. The initial target stays fixed, so `target_change` is zero.
+- For mass and each element, check the `residual` against the scale of
+  that inventory. It is final minus initial minus signed external supply.
+  Check individual species too. A large background can hide a small error.
+
+Use this standalone runner for a single constant-volume interval with
+CPU RK23 and a scalar absolute tolerance in mol/m³ shared by concentrations
+and extents. A rejected step discards both. Failure returns no partial
+inventory or exchange. The runner has no CUDA, ROS3, time series or restart
+support. Ordinary `GasChemistry` remains closed.
+
+Prescribing a column requires a balanced native mechanism. All seven
+catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
+reserve O₂ for an evolving column. CAMx 12 lists O₃ + OH → HO₂. Its
+products lack two oxygen atoms. The missing species and its coefficient
+need source evidence before a flux can be assigned.
 
 ## Integration, failure and restart
 

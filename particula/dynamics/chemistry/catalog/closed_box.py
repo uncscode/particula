@@ -240,7 +240,19 @@ def _check_fractions(data):
 
 def _network(lock, report):
     if report["network_issue"]:
-        raise IncompatibleBoxInputError("selection", report["network_issue"])
+        issue = report["network_issue"]
+        for rid, row in report["channels"].items():
+            delta = row["source_atom_delta"]
+            if (
+                issue.startswith(f"{rid}: ")
+                and delta
+                and ("external material budget" in issue)
+            ):
+                issue += (
+                    f"; listed products minus reactants (atoms): {delta}. "
+                    "Identify the missing species and stoichiometry first."
+                )
+        raise IncompatibleBoxInputError("selection", issue)
     for rid, row in report["channels"].items():
         if row["blockers"]:
             raise IncompatibleBoxInputError(rid, str(row["blockers"]))
@@ -355,6 +367,11 @@ def bind_closed_box(
             inconsistent replay, units, shape, identity or numerical domain.
         OSError: An input file cannot be read.
     """
+    return _bind_with_report(lock_path, inputs)[0]
+
+
+def _bind_with_report(lock_path, inputs):
+    """Keep the checked oxygen policy and binding from the same lock read."""
     if not isinstance(lock_path, (str, Path)) or not lock_path:
         raise MissingBoxInputError("lock", "provide a saved selection path")
     try:
@@ -394,4 +411,4 @@ def bind_closed_box(
         raise
     except (ValueError, TypeError, ArithmeticError) as exc:
         raise IncompatibleBoxInputError("box", str(exc)) from exc
-    return ClosedGasBox(gas, environment, bound, duration, saved)
+    return ClosedGasBox(gas, environment, bound, duration, saved), report
