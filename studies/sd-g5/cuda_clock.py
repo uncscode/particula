@@ -196,7 +196,13 @@ def _total(rates: _Rates):
 
 @wp.func
 def _sample(
-    a: wp.vec4d, b: wp.vec4d, s: _Segment, dt: _D, time: _D, kernel: int
+    a: wp.vec4d,
+    b: wp.vec4d,
+    s: _Segment,
+    dt: _D,
+    anchor: _D,
+    kernel: int,
+    final: bool,
 ):
     # Only the physical reservoirs have dense output.
     x = dt / s.h
@@ -212,6 +218,13 @@ def _sample(
             y[i] = s.end[i]
     if not growth._valid(y):
         return _D(-1)
+    # Anchor interior samples at the flight start. For the declining law,
+    # rounding absolute time first can erase much of the remaining rate.
+    time = anchor
+    if not final:
+        if kernel == 6:
+            return (_D(1) - anchor) - (s.t + dt)
+        time = anchor + (s.t + dt)
     return _total(_rates(a, b, y, time, kernel))
 
 
@@ -223,6 +236,7 @@ class _Bracket:
     mid: _D
     right: _D
     needed: _D
+    final: bool
 
 
 @wp.func
@@ -299,7 +313,9 @@ def _root(panel: _Bracket, threshold: _D, backward: wp.vec4d, limit: int):
     low = panel.left
     high = panel.mid
     target = panel.needed
-    reverse = backward[0] > _D(0)
+    # At internal edges a full-interval reverse estimate can round outside
+    # the local bracket. Stay local until the last half of the final panel.
+    reverse = panel.final and target > first and backward[0] > _D(0)
     if reverse:
         # Only a single affine rate spans the full reverse interval.
         width = backward[0]
@@ -348,12 +364,12 @@ def _panel(
 ):
     half = h * _D(0.5)
     right_dt = wp.min(x + h, s.h)
-    time = start + (s.t + right_dt)
+    anchor = start
     if final:
-        time = end
-    left = _sample(a, b, s, x, start + (s.t + x), kernel)
-    mid = _sample(a, b, s, x + half, start + (s.t + (x + half)), kernel)
-    right = _sample(a, b, s, right_dt, time, kernel)
+        anchor = end
+    left = _sample(a, b, s, x, start, kernel, False)
+    mid = _sample(a, b, s, x + half, start, kernel, False)
+    right = _sample(a, b, s, right_dt, anchor, kernel, final)
     first = half * (_D(0.5) * (left + mid))
     fine = first + half * (_D(0.5) * (mid + right))
     error = wp.abs(fine - half * (left + right)) / _D(3)
@@ -375,8 +391,8 @@ def _simpson(
 ):
     u = x + h * _D(0.25)
     v = x + h * _D(0.75)
-    first = _sample(a, b, s, u, start + (s.t + u), kernel)
-    last = _sample(a, b, s, v, start + (s.t + v), kernel)
+    first = _sample(a, b, s, u, start, kernel, False)
+    last = _sample(a, b, s, v, start, kernel, False)
     if first < _D(0) or last < _D(0):
         return _D(-1), _D(0)
     coarse = h * ((left + _D(4) * mid + right) / _D(6))
@@ -490,6 +506,7 @@ def _scan(
             bracket.mid = mid * scale
             bracket.right = right * scale
             bracket.needed = (threshold - hazard) - correction
+            bracket.final = final
         correction = remainder
         hazard = updated
         if final:
@@ -520,7 +537,11 @@ def _product_minus(
 
 
 @wp.func
-def _falling_reverse(start: _D, end: _D, threshold: _D, hazard: _D):
+def _check_scan(
+    status: int, kernel: int, start: _D, end: _D, threshold: _D, hazard: _D
+):
+    if status != 1 or kernel != 6:
+        return wp.vec4d(), status
     # One trapezoid integrates an affine rate. Keep the low parts through
     # subtraction, since a small unspent area controls the low-rate time.
     left, dl = _sum_parts(_D(1), -start)
@@ -534,28 +555,10 @@ def _falling_reverse(start: _D, end: _D, threshold: _D, hazard: _D):
     excess = _product_minus(width, mean, threshold) + error
     discrepancy = _product_minus(width, mean, hazard) + error
     if not wp.isfinite(excess) or wp.abs(discrepancy) > _ROUND * hazard:
-        return wp.vec4d(), False
+        return wp.vec4d(), 7
     if excess > _D(0) and excess < threshold:
-        return wp.vec4d(width, right, left, excess), True
-    return wp.vec4d(), True
-
-
-@wp.func
-def _arrival(
-    panel: _Bracket,
-    ticket: wp.vec4d,
-    hazard: _D,
-    start: _D,
-    end: _D,
-    kernel: int,
-    limit: int,
-):
-    backward = wp.vec4d()
-    if kernel == 6:
-        backward, valid = _falling_reverse(start, end, ticket[0], hazard)
-        if not valid:
-            return _D(-1), 0
-    return _root(panel, ticket[0], backward, limit)
+        return wp.vec4d(width, right, left, excess), 1
+    return wp.vec4d(), 1
 
 
 @wp.func
@@ -622,6 +625,9 @@ def _integrate(
             check == 1,
         )
         trials += used
+        backward, status = _check_scan(
+            status, kernel, start, end, threshold, hazard
+        )
         if status != 1:
             return wp.vec4d(), trials, 0, status
         gap = threshold - hazard
@@ -648,9 +654,7 @@ def _integrate(
             if not wp.isfinite(uncertainty) or uncertainty >= gap:
                 return wp.vec4d(), trials, 0, 7
             return wp.vec4d(duration, gap, uncertainty, allowance), trials, 0, 1
-        stop, roots = _arrival(
-            bracket, ticket, hazard, start, end, kernel, root_limit
-        )
+        stop, roots = _root(bracket, threshold, backward, root_limit)
         if stop <= _D(0) or stop > duration:
             return wp.vec4d(), trials, roots, 7
         return wp.vec4d(stop, _D(0), margin, allowance), trials, roots, 1
