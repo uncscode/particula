@@ -18,8 +18,10 @@ The fresh call took 32.516 ms through synchronized download and
 endpoint checks, within the fit range of 32.006–45.446 ms. The rest
 took 80.340 ms compared with 3.930–5.083 ms in the fits. This interval
 includes NPZ writing, hashing, reopening and comparison, logging,
-cleanup and final synchronization. The timers cannot identify which
-part caused the delay. Removing that interval would change the question.
+release of the result and final synchronization. The original host
+draw array remained live until dispatch returned. Its cleanup falls
+in residual wall time outside the per-call timer. The timers cannot
+identify which part caused the delay.
 
 ## What ran
 
@@ -48,9 +50,8 @@ gives 2.064 s, including 0.348 s for the six baselines. These are
 descriptive times only. At the fit medians, throughput ranged from
 743 to 3,651 paths/s for individual configurations. The fits and first
 excluded call together yielded 9,344 path executions across variants,
-with 4,874 / 4,033 /
-423 / 14 endpoints at one through four survivors. The largest admitted
-pair probability was 0.030745 rounded to six decimals.
+with 4,874 / 4,033 / 423 / 14 endpoints at one through four survivors.
+The largest admitted pair probability was 0.030745 rounded to six decimals.
 
 ## Budget decision
 
@@ -65,9 +66,14 @@ required candidate sample sizes remain unresolved.
 This trial used unit multiplicities with empty slots after mergers,
 a study flux proposal for the pure-C Kelvin density, native inventory
 coupling, current wet Brownian rates and host-generated fixed-stride
-tickets. Production RNG continuation, arbitrary weights, owner rollback
-and the cost of the eventual implementation remain open. The timing
-checks establish no scientific accuracy, convergence or score.
+tickets. The frozen protocol's mixture-density description applies to
+the [direct condensation_step_gpu call](../../particula/gpu/kernels/condensation.py),
+which exposes no Kelvin density override. The
+[prepared condensation path](../../particula/execution/prepared_condensation.py)
+supports a uniform surface density override. This study did not time
+that path. Production RNG continuation, arbitrary weights, owner
+rollback and the cost of the eventual implementation remain open.
+The timing checks establish no scientific accuracy, convergence or score.
 
 ## Audit trail
 
@@ -90,12 +96,34 @@ availability took 218.423 s. Warp pool use peaked at 4,839,432 bytes,
 host RSS at 669,256 KiB and sampled free GPU memory stayed at or above
 8,015,773,696 bytes. The 75 archives occupied 196,782,940 bytes.
 
-Freeze `136357c60959cb42db1797584581b7106068b1c2` precedes timing.
-Offline checks verified the archive hashes, regenerated wet tickets,
-reconstructed surviving slots and core counts, checked phase budgets
-and reproduced the miss. The [report reader](candidate_timing.py)
-rejects the incomplete ledger with elapsed 14.18511700630188 and
-admission 0.04053807258605957 seconds. Private ledger SHA-256 is
+All timings and the 580-test result apply to freeze
+`136357c60959cb42db1797584581b7106068b1c2`. Offline checks verified
+the archive hashes, regenerated wet tickets, reconstructed surviving
+slots and core counts, checked phase budgets and reproduced the miss.
+The original reader rejected this incomplete ledger with elapsed
+14.18511700630188 and admission 0.04053807258605957 seconds.
+Private ledger SHA-256 is
 `13e03c4493068045c5bee298380912881e8c545500548f9f0d8e705ae081a94b`.
 The sorted 76-file checksum list has SHA-256
 `74f716498d58fceddbf0bd3df8005e12bc5458d481f35f956a3cb3450ff81aba`.
+
+## Post-measurement checks
+
+Review found that the original reader could price a fabricated ledger
+ending in a completion record after a failure. Its replacement verifies
+only the published refusal. The command in the frozen protocol is
+historical. To verify the retained run offline from the repository
+root, supply its directory containing the ledger and 75 NPZ archives.
+
+```sh
+PYTHONPATH=. python studies/sd-g5/candidate_timing.py --verify-refusal RUN_DIRECTORY
+```
+
+The [reader](candidate_timing.py) checks the published ledger digest
+and archive bytes, verifies stage counts and reproduces the missed
+limit from the three fits. It reports `unpriced`. The revised host audit
+also checks the exact positions of live tickets and replays accepted
+pairs to verify the surviving slots and both core identities. All 75
+archives passed those checks. The 20 focused tests passed on cuda:0,
+including an odd active count and an unsafe unmatched pair. The revised
+code has no timing measurements. No allocation was reopened.

@@ -225,3 +225,94 @@ def test_fixture_archive(cuda, tmp_path):
     assert result["stages"] == 512 * 9
     with pytest.raises(FileExistsError):
         t._archive(path, result)
+
+
+def _odd_matching(second_h):
+    # First merge 0 and 2. The second permutation leaves product 2
+    # unpaired after deleting empty slot 0. Both second tickets exceed p.
+    draws = np.array([[ONE[0, 0], [1, 0, 3, 2, 0.9, 0.8]]])
+    batch = c.Batch(draws)
+    batch.collision(H, 0, 0)
+    batch.collision(second_h, 1, 1)
+    return batch.finish(2)
+
+
+def _three_rates():
+    initial = np.column_stack((UNIT * TAGS, FILM))
+    initial[2] += initial[0]
+    return np.array(
+        [
+            3 * brownian(0, initial[i], initial[j]) / VOLUME
+            for i, j in ((1, 3), (1, 2), (2, 3))
+        ]
+    )
+
+
+def test_odd_matching(cuda):
+    """Use factor three for the sole selected pair and bound all three."""
+    row = _odd_matching(H)
+    probabilities = H * _three_rates()
+    assert probabilities[0] < probabilities.max()
+    assert_allclose(
+        row["record"][0, 1],
+        [probabilities.max(), probabilities[0], 0],
+        rtol=3e-14,
+    )
+    c.audit(**row)
+    # Both tickets reject, so checking only the number of hits cannot
+    # distinguish the spare slot from the selected slot.
+    row["record"][0, 1, 1:] = row["record"][0, 1, 1:][::-1]
+    with pytest.raises(ArithmeticError, match="spare ticket"):
+        c.audit(**row)
+
+
+def test_unsafe_unmatched_pair(cuda):
+    """Reject even when only a pair outside the matching exceeds 0.25."""
+    h = 0.0155
+    selected, unmatched, other = h * _three_rates()
+    assert selected < 0.25 and other < 0.25 < unmatched
+    row = _odd_matching(h)
+    assert_array_equal(row["done"], [1])
+    assert not row["record"][0, 1].any()
+    with pytest.raises(ArithmeticError, match="Missing stage"):
+        c.audit(**row)
+
+
+@pytest.mark.parametrize("swap", [(0, 2), (1, 3)])
+def test_wrong_surviving_slot(cuda, swap):
+    """Reject relocation to the donor and an A/B swap at constant counts."""
+    batch = c.Batch(ONE)
+    batch.collision(H, 0, 0)
+    row = batch.finish(1)
+    c.audit(**row)
+    for field in ("mass", "weight"):
+        row[field][0, list(swap)] = row[field][0, list(reversed(swap))]
+    with pytest.raises(ArithmeticError, match="survivor or core"):
+        c.audit(**row)
+
+
+def test_closed_failure(tmp_path):
+    """Even a matching digest in a replacement ledger grants no price."""
+    import hashlib
+    import json
+
+    import candidate_timing as t
+
+    data = b"plain text"
+    (tmp_path / "000.npz").write_bytes(data)
+    rows = [
+        dict(attempt=0, cycles=1, passes=1, calls=[]),
+        dict(returned=0, sha256=hashlib.sha256(data).hexdigest()),
+        dict(closed=0, seconds=-1),
+        dict(failure="injected"),
+        dict(complete=True),
+    ]
+    (tmp_path / "ledger.jsonl").write_text(
+        "".join(json.dumps(x) + "\n" for x in rows)
+    )
+    with pytest.raises(ValueError, match="published refusal"):
+        t.verify_refusal(tmp_path)
+    with pytest.raises(ValueError, match="Changed archive"):
+        t._verify_archive(tmp_path, dict(returned=0, sha256="0" * 64))
+    with pytest.raises(ValueError):
+        t._verify_archive(tmp_path, rows[1])

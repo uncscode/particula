@@ -1,4 +1,4 @@
-"""One short development timing matrix. See candidate_timing.md before use."""
+"""Verify the closed timing refusal. The benchmark ran at 136357c6095."""
 
 import hashlib
 import json
@@ -7,6 +7,7 @@ import platform
 import shutil
 import sys
 from dataclasses import asdict, dataclass
+from io import BytesIO
 from itertools import product
 from math import isfinite
 from pathlib import Path
@@ -23,7 +24,9 @@ from validate_cuda import _log
 FIT = 0x47354143
 CHECK = 0x47354154
 WARM = 0x47354157
-S2_LEFT = 36000 - 179.72825965762604 - 7016.643489819369 - 20379.516310277162
+LEDGER_SHA256 = (
+    "13e03c4493068045c5bee298380912881e8c545500548f9f0d8e705ae081a94b"
+)
 CELLS = tuple(product(c.ORDERS, c.LEVELS, c.VARIANTS))
 
 
@@ -203,86 +206,66 @@ def measure(stream):
     _log(stream, complete=True, memory=_guard(start))
 
 
-def report(folder, elapsed, admission):
-    """Verify the closed ledger and archive hashes without GPU dispatch."""
-    rows = [
-        json.loads(line)
-        for line in (folder / "ledger.jsonl").read_text().splitlines()
-    ]
-    if rows[-1].get("complete") is not True:
-        raise ValueError("Incomplete ledger")
-    times = {cell: dict(fit=[], full=[], tail=[]) for cell in CELLS}
-    measured = 0.0
-    fixed_calls = []
-    ledger = [r for r in rows if {"attempt", "returned", "closed"} & r.keys()]
-    for i, call in enumerate([None, *matrix()]):
-        attempt, returned, closed = ledger[i * 3 : i * 3 + 3]
-        file = folder / f"{i:03}.npz"
-        if (
-            attempt["attempt"] != i
-            or returned["returned"] != i
-            or closed["closed"] != i
-            or (
-                call
-                and any(
-                    attempt[key] != value
-                    for key, value in json.loads(
-                        json.dumps(asdict(call))
-                    ).items()
-                )
-            )
-            or hashlib.sha256(file.read_bytes()).hexdigest()
-            != returned["sha256"]
-        ):
-            raise ValueError(f"Invalid archive or attempt {i}")
-        if not call or call.group == "warm":
-            fixed_calls.append(closed["seconds"])
-        else:
-            times[call.cell][call.group].append(closed["seconds"])
-            measured += closed["seconds"]
-    residual = elapsed - admission - measured - sum(fixed_calls)
-    if (
-        len(ledger) != 3 * (2 + 9 * len(CELLS))
-        or not 0 <= admission <= 30
-        or not 0 <= residual <= elapsed <= 300
-    ):
-        raise ValueError("Invalid elapsed or ledger")
-    fixed = 1.5 * (sum(fixed_calls) + residual)
-    result = {}
-    for cell, series in times.items():
-        fit, full, tail = series.values()
-        bound = prediction(fit, full, tail)
-        pair = [a + b for a, b in zip(full, tail, strict=True)]
-        result["-".join(map(str, cell))] = dict(
-            fit=_stats(fit),
-            full=_stats(full),
-            tail=_stats(tail),
-            pair=_stats(pair),
-            bound=bound,
+def _verify_archive(folder, receipt):
+    """Read and replay the same bytes named by the pinned ledger."""
+    index = receipt["returned"]
+    path = folder / f"{index:03}.npz"
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != receipt["sha256"]:
+        raise ValueError(f"Changed archive {index}")
+    with np.load(BytesIO(raw), allow_pickle=False) as archive:
+        c._replay_collisions(
+            archive["mass"],
+            archive["weight"],
+            archive["draws"],
+            archive["record"],
         )
-    work = sum(row["bound"] for row in result.values())
+        if not (archive["done"] == receipt["stages"]).all():
+            raise ValueError(f"Missing stage in archive {index}")
+
+
+def verify_refusal(folder):
+    """Verify only the published failure. Never price a replacement ledger."""
+    raw = (folder / "ledger.jsonl").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != LEDGER_SHA256:
+        raise ValueError("Expected the published refusal ledger")
+    rows = [json.loads(line) for line in raw.splitlines()]
+    receipts = [r for r in rows if "returned" in r]
+    if [r["returned"] for r in receipts] != list(range(75)) or {
+        path.name for path in folder.glob("*.npz")
+    } != {f"{i:03}.npz" for i in range(75)}:
+        raise ValueError("Unexpected archive membership")
+    for receipt in receipts:
+        _verify_archive(folder, receipt)
+
+    times = {r["closed"]: r["seconds"] for r in rows if "closed" in r}
+    check = next(r for r in rows if r.get("group") == "full")
+    cell = check["cell"]
+    fits = [
+        times[r["attempt"]]
+        for r in rows
+        if r.get("group") == "fit" and r["cell"] == cell
+    ]
+    limit = prediction(fits)
+    saved = next(r["bound"] for r in rows if "bound" in r and r["cell"] == cell)
+    seconds = times[check["attempt"]]
+    if (
+        limit != saved
+        or not seconds > limit
+        or "full miss" not in rows[-1]["failure"]
+    ):
+        raise ValueError("Timing refusal did not reproduce")
     return dict(
-        controls=fixed_calls[0],
-        warm=fixed_calls[1],
-        residual=residual,
-        fixed=fixed,
-        work=work,
-        remaining=S2_LEFT - fixed - work,
-        cells=result,
+        decision="unpriced",
+        archives=len(receipts),
+        cell=cell,
+        seconds=seconds,
+        limit=limit,
+        excess=seconds - limit,
     )
 
 
 if __name__ == "__main__":
-    directory = Path(sys.argv[1])
-    if len(sys.argv) == 2:
-        directory.mkdir()
-        with (directory / "ledger.jsonl").open("x") as stream:
-            try:
-                measure(stream)
-            except Exception as exc:
-                _log(stream, failure=repr(exc))
-                raise
-    else:
-        print(
-            json.dumps(report(directory, *map(float, sys.argv[2:])), indent=2)
-        )
+    if len(sys.argv) != 3 or sys.argv[1] != "--verify-refusal":
+        raise SystemExit("Allocation closed. Use --verify-refusal DIRECTORY")
+    print(json.dumps(verify_refusal(Path(sys.argv[2])), indent=2))
