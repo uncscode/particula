@@ -1,7 +1,9 @@
 """One bounded CUDA timing evaluation. See timing.md before use."""
 
+import hashlib
 import json
 import platform
+import re
 import resource
 import sys
 from math import ceil
@@ -257,18 +259,62 @@ def _verify(samples, result, draws, first, tiles, protocol=ORIGINAL):
             raise ArithmeticError("Wrong synthetic summary")
 
 
+def _boundaries(n, draws, receipts, workload):
+    """Recover optimized setup and tile ends from checked CUDA counters."""
+    chunks = ceil(n / plan.PATHS) + 6
+    tile = [chunks, chunks, chunks, 0, 0, 1, 1, 0, 0]
+    expected = [
+        [0, 0, 0, 7, 7, 1, 0, 0, 0],  # raw points
+        [0, 7, 0, 0, 0, 0, 0, 0, 0],  # paired differences
+        *([tile] * ceil(draws / plan.ROWS)),
+        [0, 0, 0, 0, 0, 0, 0, 1, 0],  # selection
+    ]
+    if len(receipts) != len(expected):
+        raise ValueError("Missing or extra scoring receipt")
+    times = []
+    previous = 0
+    for (counts, elapsed), target in zip(receipts, expected, strict=True):
+        if (
+            counts != target
+            or any(type(v) is not int for v in counts)
+            or not _seconds(elapsed)
+            or not previous < elapsed < workload
+        ):
+            raise ValueError("Invalid scoring receipt")
+        times.append(elapsed)
+        previous = elapsed
+    # Point readback and preparation belong to setup, selection to finish.
+    return times[1:-1]
+
+
+def _input_digest(samples):
+    digest = hashlib.sha256()
+    for s in samples:
+        for data in (s.manifest, s.ids, s.success, s.values):
+            digest.update(data)
+    return digest.hexdigest()
+
+
 def _score(stream, start, n, draws, rep, path, first, protocol=ORIGINAL):
     key = [n, draws, rep, path, first]
     _log(stream, score_attempt=key, memory=_guard(start))
     samples = _samples(n, path)
+    extra = {}
+    if protocol == plan.S2:
+        extra.update(
+            algorithm_mode=protocol.score_mode, inputs=_input_digest(samples)
+        )
     times = []
+    receipts = []
     check = gpu._check
 
     def stamp(stages, expected):
         check(stages, expected)
-        # Existing synchronized checks after points and every retain.
-        if expected[3] or expected[6]:
-            times.append(perf_counter())
+        # _check just required exact equality with the device counters.
+        if protocol == plan.S2:
+            receipts.append((expected, perf_counter() - before))
+        elif expected[3] or expected[6]:
+            times.append(perf_counter() - before)
 
     _guard(start)
     wp.synchronize_device(DEVICE)
@@ -281,9 +327,14 @@ def _score(stream, start, n, draws, rep, path, first, protocol=ORIGINAL):
             first=first,
             rows=plan.ROWS,
             paths=plan.PATHS,
+            algorithm_mode=protocol.score_mode,
         )
     wp.synchronize_device(DEVICE)
     finish = perf_counter()
+    workload = finish - before
+    if protocol == plan.S2:
+        times = _boundaries(n, draws, receipts, workload)
+        extra["receipts"] = receipts
     tiles = np.diff(times).tolist()
     _log(stream, returned=key, result=result, tile_s=tiles)
     _verify(samples, result, draws, first, tiles, protocol)
@@ -295,15 +346,17 @@ def _score(stream, start, n, draws, rep, path, first, protocol=ORIGINAL):
             key=key,
             total=perf_counter() - before,
             tiles=tiles,
-            setup=times[0] - before,
-            finish=finish - times[-1],
-            workload=finish - before,
+            setup=times[0],
+            finish=workload - times[-1],
+            workload=workload,
+            **extra,
         ),
     )
 
 
 def _manifest(protocol):
     return dict(
+        **(dict(score_mode=protocol.score_mode) if protocol == plan.S2 else {}),
         wet_prefix=protocol.wet,
         fixture=protocol.fixture,
         resample=protocol.resample,
@@ -376,6 +429,19 @@ def _check_time(row, result, key, protocol):
         raise ValueError("Invalid scoring time")
     chunks = (ceil(n / plan.PATHS) + 6) * ceil(draws / plan.ROWS)
     accounted = row["setup"] + sum(row["tiles"]) + row["finish"]
+    if row.get("algorithm_mode", "reference") != protocol.score_mode:
+        raise ValueError("Incorrect scoring dispatch")
+    if protocol == plan.S2:
+        times = _boundaries(n, draws, row.get("receipts", []), row["workload"])
+        if (
+            not re.fullmatch("[0-9a-f]{64}", row.get("inputs", ""))
+            or row["setup"] != times[0]
+            or row["tiles"] != np.diff(times).tolist()
+            or row["finish"] != row["workload"] - times[-1]
+        ):
+            raise ValueError("Inconsistent scoring boundaries")
+    elif "receipts" in row:
+        raise ValueError("Unexpected scoring receipts")
     if (
         result.get("chunks") != chunks
         or result.get("indices") != draws * (n + 6 * 128)
@@ -448,7 +514,7 @@ def report(path, elapsed, admission, protocol=ORIGINAL):
         or "algorithm_mode" in header
     ):
         expected.update(protocol=protocol.version, algorithm_mode=protocol.mode)
-    if any(
+    if header.get("score_mode", "reference") != protocol.score_mode or any(
         header.get(k) != v for k, v in json.loads(json.dumps(expected)).items()
     ):
         raise ValueError("Missing or inconsistent timing manifest")
@@ -489,12 +555,18 @@ def report(path, elapsed, admission, protocol=ORIGINAL):
 if __name__ == "__main__":
     args = sys.argv[1:]
     protocol = ORIGINAL
-    modes = {"--b2": plan.B2, "--b2-quiet": plan.QUIET, "--b2-idle": plan.IDLE}
+    modes = {
+        "--b2": plan.B2,
+        "--b2-quiet": plan.QUIET,
+        "--b2-idle": plan.IDLE,
+        "--s2": plan.S2,
+    }
     if args and args[0] in modes:
         protocol = modes[args.pop(0)]
     if len(args) not in (1, 3) or args[0].startswith("--"):
         raise SystemExit(
-            "Expected [--b2|--b2-quiet|--b2-idle] DIRECTORY [ELAPSED ADMISSION]"
+            "Expected [--b2|--b2-quiet|--b2-idle|--s2] DIRECTORY "
+            "[ELAPSED ADMISSION]"
         )
     directory = Path(args[0])
     if len(args) == 3:
