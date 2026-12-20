@@ -112,14 +112,14 @@ class ClosedGasBox:
             dest.hardlink_to(staged)
 
 
-def _fields(data, location, required):
+def _fields(data, location, required, *, optional=()):
     if not isinstance(data, dict):
         raise IncompatibleBoxInputError(location, "expected an object")
     for key in required:
         if key not in data:
             raise MissingBoxInputError(f"{location}.{key}", "supply explicitly")
     for key in data:
-        if key not in required:
+        if key not in required and key not in optional:
             raise IncompatibleBoxInputError(
                 location, f"unexpected field {key!r}"
             )

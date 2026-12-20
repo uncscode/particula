@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from particula import Aerosol, _cpu_batch
-from particula.box_process import BoxProcess
+from particula.box_process import BoxProcess, FunctionProcess
 from particula.cpu_transfer import CPUTransfer
 from particula.dynamics import MassCondensation, Nucleation
 from particula.dynamics.chemistry import ReactionMechanism
@@ -304,10 +304,34 @@ def test_standard_box_override(wrapped, first):
     elif wrapped == "outer":
         neighbor = _AuditedTransfer(Observer(name="audit"))
     sequence = gas | neighbor if first else neighbor | gas
+    with pytest.raises(TypeError, match="supported native runnable"):
+        CPUSimulation(state, sequence, time=0.3, time_step=1.2)
     sequence.execute(state, time=0.3, time_step=1.2, sub_steps=2)
     middle = 0.3 + 0.6
     assert events == [(0.3, middle - 0.3), (middle, 1.5 - middle)]
     assert gas.report(state)["time_s"] == 1.5
+
+
+def test_direct_callback_failure_keeps_prior_gas_step_and_side_effects():
+    """A direct sequence can commit chemistry before a callback fails."""
+    state, gas, neighbor = _case()
+    events = []
+
+    def observe(aerosol, *, time, time_step, context):
+        events.append(context.box_id)
+        raise RuntimeError("observer failed")
+
+    sequence = gas | FunctionProcess(observe, name="observe")
+    for pipeline in (sequence, CPUTransfer(gas) | neighbor):
+        with pytest.raises(TypeError, match="supported native runnable"):
+            CPUSimulation(state, pipeline, time_step=0.9)
+    assert not events
+    assert gas.report(state)["time_s"] == 0
+    with pytest.raises(RuntimeError, match="observer failed"):
+        sequence.execute(state, time_step=0.9)
+    assert events == ["0"]
+    assert gas.report(state)["time_s"] == 0.9
+    np.testing.assert_array_equal(state.gas.concentration[:, 0], 0.02)
 
 
 def test_budget_owner_requires_exact_stop_forwarding():
