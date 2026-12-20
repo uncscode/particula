@@ -437,20 +437,52 @@ def combine(
     )
 
 
-def _keyed_matches(
-    data: Record, identities: dict[str, str]
-) -> dict[tuple[str, str, str], Record]:
+_UseKey = tuple[str, str, str]
+
+
+def _keyed_matches(data: Record) -> dict[_UseKey, Record]:
     works = {w["id"]: w for w in data["catalog"]["works"]}
-    matches = {}
-    for use in _matches(data)[0]:
-        recorded: str = use["work"]
-        key = use["scope"], identities.get(recorded, recorded), use["category"]
-        if key in matches:
-            raise ValueError(
-                "Ambiguous reviewed identity for a refresh association"
-            )
-        matches[key] = dict(use=use, work=works[recorded])
-    return matches
+    return {
+        (u["scope"], u["work"], u["category"]): dict(
+            use=u, work=works[u["work"]]
+        )
+        for u in _matches(data)[0]
+    }
+
+
+def _reviewed_groups(
+    matches: dict[_UseKey, Record], identities: dict[str, str]
+) -> dict[_UseKey, list[_UseKey]]:
+    groups: dict[_UseKey, list[_UseKey]] = {}
+    for key in matches:
+        scope, work, category = key
+        reviewed = scope, identities.get(work, work), category
+        groups.setdefault(reviewed, []).append(key)
+    return groups
+
+
+def _changes(original: Record, revised: Record) -> Record:
+    identities = _identities([original, revised])
+    before, after = _keyed_matches(original), _keyed_matches(revised)
+    pairs = [
+        (before.pop(k), after.pop(k)) for k in before.keys() & after.keys()
+    ]
+    old_groups = _reviewed_groups(before, identities)
+    new_groups = _reviewed_groups(after, identities)
+    for key in old_groups.keys() & new_groups.keys():
+        old, new = old_groups[key], new_groups[key]
+        if len(old) == len(new) == 1:
+            pairs.append((before.pop(old[0]), after.pop(new[0])))
+    return dict(
+        added=_sorted(after.values()),
+        removed=_sorted(before.values()),
+        changed=_sorted(
+            dict(before=old_use, after=new_use)
+            for old_use, new_use in pairs
+            if old_use != new_use
+        ),
+        unresolved=_matches(revised)[1],
+    )
 
 
 def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
@@ -466,20 +498,7 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]:
         snap = capture(catalog, **fields)
         updated.append(snap)
 
-        revised = snap.data()
-        identities = _identities([original, revised])
-        before = _keyed_matches(original, identities)
-        after = _keyed_matches(revised, identities)
-        changes[original["execution"]] = dict(
-            added=_sorted(after[k] for k in after.keys() - before.keys()),
-            removed=_sorted(before[k] for k in before.keys() - after.keys()),
-            changed=_sorted(
-                dict(before=before[k], after=after[k])
-                for k in before.keys() & after.keys()
-                if before[k] != after[k]
-            ),
-            unresolved=_matches(revised)[1],
-        )
+        changes[original["execution"]] = _changes(original, snap.data())
     return combine(updated, labels=report.data()["labels"]), changes
 
 

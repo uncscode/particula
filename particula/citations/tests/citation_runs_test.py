@@ -449,3 +449,60 @@ def test_pending_project_replay(catalog_dir, tmp_path, observed):
     if observed == ["brown"]:
         expected["leaf"] = "brown"
     assert project == [expected]
+
+
+@pytest.mark.parametrize("keep_exact", [True, False])
+def test_refresh_consolidated_works(catalog_dir, keep_exact):
+    """Prefer an exact association and preserve ambiguous unmatched evidence."""
+    methods_path = catalog_dir / "methods.json"
+    works_path = catalog_dir / "works.csl.json"
+    methods = json.loads(methods_path.read_text())
+    works = json.loads(works_path.read_text())
+    historical_rule = rule(
+        "brown", "Duplicate", "Definition", "P2", "old appendix"
+    )
+    methods["rules"].append(historical_rule)
+    works.append(dict(works[0], id="Duplicate", title="Previously distinct"))
+    methods_path.write_text(json.dumps(methods))
+    works_path.write_text(json.dumps(works))
+    recorded = combine([run(load_catalog(catalog_dir), A, "brown")])
+
+    methods["rules"].remove(historical_rule)
+    works.pop()
+    target = "Transport" if keep_exact else "Revised"
+    if not keep_exact:
+        next(w for w in works if w["id"] == "Transport")["id"] = target
+        for r in methods["rules"]:
+            if r["work"] == "Transport":
+                r["work"] = target
+        methods["aliases"][0]["work"] = target
+        methods["aliases"].append(
+            dict(id="Transport", work=target, evidence="Reviewed rename")
+        )
+    methods["aliases"].append(
+        dict(id="Duplicate", work=target, evidence="Reviewed consolidation")
+    )
+    methods_path.write_text(json.dumps(methods))
+    works_path.write_text(json.dumps(works))
+    updated, differences = refresh(recorded, load_catalog(catalog_dir))
+    diff = differences[A]
+    removed = [(e["work"]["id"], e["use"]["locator"]) for e in diff["removed"]]
+    assert sorted(removed) == (
+        [("Duplicate", "old appendix")]
+        if keep_exact
+        else [("Duplicate", "old appendix"), ("Transport", "page")]
+    )
+    assert [e["work"]["id"] for e in diff["added"]] == (
+        [] if keep_exact else [target]
+    )
+    assert [e["before"]["use"]["category"] for e in diff["changed"]] == (
+        [] if keep_exact else ["Parameterization"]
+    )
+    assert target in updated.data()["works"]
+    methods["rules"].reverse()
+    methods["aliases"].reverse()
+    methods_path.write_text(json.dumps(methods))
+    assert refresh(recorded, load_catalog(catalog_dir)) == (
+        updated,
+        differences,
+    )
