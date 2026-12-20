@@ -122,7 +122,7 @@ def check_water(state: Aerosol, params: dict) -> None:
 
 
 def advance_water(
-    runnable: MassCondensation, state: Aerosol, time_step: float, sub_steps: int
+    execute, state: Aerosol, time_step: float, sub_steps: int
 ) -> None:
     """Advance equal native substeps only while populated bins contain water.
 
@@ -134,7 +134,7 @@ def advance_water(
     for _ in range(sub_steps):
         if np.any((particles.population > 0) & (particles.masses[..., 0] <= 0)):
             raise ValueError("cannot advance a depleted populated water bin")
-        runnable.execute(state, time_step=duration, sub_steps=1)
+        execute(state, time_step=duration, sub_steps=1)
 
 
 def inventory(state: Aerosol, index: int) -> float:

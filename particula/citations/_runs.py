@@ -665,10 +665,23 @@ def load(path: Path, *, artifact: Path | None = None) -> Report:
     report = _read_report(read_json(path))
     if artifact is not None:
         snapshots = report.snapshots()
-        if len(snapshots) != 1:
-            raise ValueError("A bound artifact requires one selected snapshot")
+        # A companion can include the frozen inputs of its result. Their
+        # exact identities and the acyclic links were checked by combine().
+        # Only the unique downstream result may vouch for this artifact.
+        sources = {
+            source
+            for snap in snapshots
+            for source in snap.data().get("inherited_from", {})
+        }
+        roots = [
+            snap
+            for snap in snapshots
+            if snap.data()["execution"] not in sources
+        ]
+        if len(roots) != 1:
+            raise ValueError("A bound artifact requires one selected result")
         return replace(
-            report, binding=binding_status(snapshots[0], artifact=artifact)
+            report, binding=binding_status(roots[0], artifact=artifact)
         )
     return report
 
