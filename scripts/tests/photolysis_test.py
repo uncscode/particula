@@ -1,6 +1,8 @@
 """Replay the isolated CAMx NO2 channel against analytical integrated J."""
 
 import json
+from copy import deepcopy
+from dataclasses import replace
 from math import exp, inf, nan, nextafter
 from pathlib import Path
 
@@ -147,6 +149,79 @@ def test_restart(case, tmp_path):
         _check(gas.report(run.snapshot()), _triangle(t))
 
 
+def test_binding_is_fixed_at_restart(case):
+    """A new pulse cannot be reported or resumed over a cached dark series."""
+    light = bind_closed_box(**case)
+    case["inputs"]["photolysis"]["series"]["values"] = [0] * 4
+    state, gas = _setup(case)
+    run = CPUSimulation(state, gas, time_step=120)
+    run.step(55)
+    saved = run.checkpoint()
+    before = gas.report(run.snapshot())
+    with pytest.raises(ValueError, match="binding"):
+        gas.bound = light.bound
+    assert gas.report(run.snapshot()) == before
+    with pytest.raises(ValueError, match="configuration|incompatible"):
+        CPUSimulation.resume(saved, GasChemistry(light.bound, _TIGHT))
+    resumed = CPUSimulation.resume(saved, gas)
+    resumed.step(120)
+    _check(gas.report(resumed.snapshot()), 0)
+
+
+def test_recompile_before_restart(case):
+    """Even balanced changes to the compiled branch must fail preflight."""
+    case["inputs"]["columns"].reverse()
+    state, gas = _setup(case)
+    run = CPUSimulation(state, gas, time_step=120)
+    run.step(55)
+    saved = run.checkpoint()
+    bound = gas.bound
+    (net,) = bound.stoichiometry
+    for change in (
+        dict(stoichiometry=(tuple(2 * n for n in net),)),
+        dict(orders=((1, 0, 0),)),
+        dict(parameters=((0.01, 0, 0, 1),)),
+        dict(gas_names=bound.gas_names[::-1]),
+        dict(indices=bound.indices[::-1]),
+        dict(indices=(2, 1, 3)),
+        dict(molar_masses=bound.molar_masses[::-1]),
+        dict(catalog_channels=()),
+        dict(evolving_oxygen=True),
+    ):
+        with pytest.raises(ValueError, match="photolysis binding"):
+            GasChemistry(replace(bound, **change), _TIGHT)
+    fresh = GasChemistry(replace(bound), _TIGHT)
+    resumed = CPUSimulation.resume(saved, fresh)
+    resumed.step(120)
+    _check(fresh.report(resumed.snapshot()), _triangle(120))
+
+
+def test_rehashed_mechanism(case):
+    """A self-consistent record digest cannot authorize a different law."""
+    box = bind_closed_box(**case)
+    declared = box.bound.mechanism.to_dict()
+    reaction = declared["reactions"][0]
+    reaction["id"] += "56"
+    record = box.to_dict()
+    del record["sha256"]
+    record["mechanism_sha256"] = _fingerprint(declared)
+    record["sha256"] = _fingerprint(record)
+    with pytest.raises(ValueError, match="reviewed mechanism"):
+        GasChemistry(
+            replace(
+                box.bound,
+                mechanism=ReactionMechanism.from_dict(declared),
+                catalog_record=json.dumps(record),
+                catalog_channels=(reaction["id"],),
+            )
+        )
+    reaction["rate"] = dict(type="constant", k=0, units="1/s")
+    with pytest.raises(ValueError, match="photolysis mechanism"):
+        GasChemistry(
+            replace(box.bound, mechanism=ReactionMechanism.from_dict(declared))
+        )
+
+
 def test_native_steps(case):
     """No prior dose on a late start, no reset on the next substep."""
     state, gas = _setup(case, start=11.5)
@@ -267,6 +342,38 @@ def test_no_unforced_execution(case):
         gas.integrate(box.gas.concentration[0], 298, 1)
 
 
+def test_requirements_cli(case, capsys):
+    """The exact lock describes bind inputs while export remains blocked."""
+    main(["chem", "requirements", "--lock", str(case["lock_path"]), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    channel = case["inputs"]["photolysis"]["channel"]
+    row = report["channels"][channel]
+    assert row["native_reaction"] is None
+    assert row["raw_rate_model"]["A"] == 0
+    assert "photolysis frequency" in report["network_issue"]
+    quantities = {}
+    for item in report["inputs"]:
+        assert item["channels"] == [channel]
+        assert item["status"] == "required"
+        assert item["provider"] != "host"
+        quantities[item["quantity"], item["species"]] = item
+    assert ("effective rate law", None) not in quantities
+    for quantity, units in (
+        ("temperature", "K"),
+        ("pressure", "Pa"),
+        ("elapsed time", "s"),
+        ("reaction flux", "mol/m^3/s"),
+    ):
+        assert quantities[quantity, None]["units"] == units
+    frequency = quantities["photolysis frequency", None]
+    assert frequency["units"] == "1/s"
+    assert frequency["role"] == "prescribed"
+    assert "branching_included=true" in frequency["evidence"]
+    for name in ("NO2", "NO", "O"):
+        assert quantities["initial concentration", name]["units"] == "kg/m^3"
+        assert quantities["molar mass", name]["units"] == "kg/mol"
+
+
 def test_cli(case, tmp_path, capsys):
     """Preserve the zero-rate rejection and replay separate supplied inputs."""
     lock = case["lock_path"]
@@ -374,6 +481,88 @@ def test_statistical_rejection(case):
         CPUSimulation(state, gas, time_step=1)
     np.testing.assert_array_equal(state.gas.concentration, before)
     assert not state.fields.specs
+
+
+@pytest.mark.parametrize(
+    ("method", "times", "values", "dose"),
+    [
+        ("linear", [0, 1000, 76000, 77000, 86400], [0, 0.01, 0.01, 0, 0], 760),
+        ("previous", [0, 80000, 81000], [0.01, 1e-4, 1e-4], 800.1),
+    ],
+)
+def test_depleted_tail(case, method, times, values, dose):
+    """Synthetic long exposures resolve the entire initial inventory."""
+    case["inputs"]["duration_s"] = times[-1]
+    history = case["inputs"]["photolysis"]
+    history["times_s"] = times
+    history["series"].update(
+        values=values,
+        qc=[0] * len(times),
+        max_gap_s=times[-1],
+        interpolation=method,
+    )
+    state, gas = _setup(
+        case, solver=replace(_TIGHT, first_step=1, max_step=100)
+    )
+    owner = CPUSimulation(state, gas, time_step=times[-1])
+    owner.step(times[-1])
+    assert owner.time == times[-1]
+    _check(gas.report(owner.snapshot()), dose)
+
+
+def test_unresolved_material_loss(case):
+    """J times duration is one, although flux rounds to zero at this scale."""
+    inputs = case["inputs"]
+    inputs.update(duration_s=1e307, units="mol/m^3")
+    del inputs["air_basis"]
+    inputs["columns"][0]["initial"] = 1e-20
+    history = inputs["photolysis"]
+    history["times_s"] = [0, 1e307]
+    history["series"].update(values=[1e-307] * 2, qc=[0, 0], max_gap_s=1e307)
+    state, gas = _setup(
+        case, solver=replace(_TIGHT, first_step=1e307, max_step=1e307)
+    )
+    before = gas.report(state)
+    with pytest.raises(ValueError, match="flux underflows"):
+        gas.execute(state, 1e307)
+    assert gas.report(state) == before
+
+
+def test_dense_history_is_shared(case, monkeypatch):
+    """Short native cycles copy and serialize only the evolving ledger."""
+    inputs = case["inputs"]
+    count = 30000
+    inputs["duration_s"] = count - 1
+    history = inputs["photolysis"]
+    history["times_s"] = list(range(count))
+    marker = "Dense synthetic schedule"
+    history["series"].update(
+        values=[0.01] * count, qc=[0] * count, provenance=marker
+    )
+    state, gas = _setup(case)
+    assert deepcopy(gas)._budget.photolysis is gas._budget.photolysis
+    owner = CPUSimulation(state, gas, time_step=1)
+    loads, dumps = json.loads, json.dumps
+
+    def check_loads(data, **kwargs):
+        assert data != gas.bound.catalog_record
+        return loads(data, **kwargs)
+
+    def check_dumps(data, **kwargs):
+        text = dumps(data, **kwargs)
+        assert marker not in text
+        return text
+
+    with monkeypatch.context() as patch:
+        patch.setattr(json, "loads", check_loads)
+        patch.setattr(json, "dumps", check_dumps)
+        for stop in (1, 2, 3):
+            owner.step(stop)
+    result = gas.report(owner.snapshot())
+    _check(result, 0.03)
+    assert result["box"]["inputs"] == inputs
+    result["box"]["inputs"]["photolysis"]["series"]["values"][0] = 0
+    assert gas.report(owner.snapshot())["box"]["inputs"] == inputs
 
 
 def test_unrepresentable_frequency(case):

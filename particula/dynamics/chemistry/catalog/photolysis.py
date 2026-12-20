@@ -2,14 +2,22 @@
 
 import json
 from bisect import bisect_left, bisect_right
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 from sys import float_info
 
-from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
+from particula.dynamics.chemistry.binding import BoundMechanism
+from particula.dynamics.chemistry.catalog.camx import (
+    NO2_PHOTOLYSIS_LOCK,
+    NO2_PHOTOLYSIS_MECHANISM,
+)
 from particula.dynamics.chemistry.catalog.closed_box import (
     IncompatibleBoxInputError,
+    _box_gas,
+    _box_record,
+    _conditions,
     _fields,
+    _species_map,
 )
 from particula.dynamics.chemistry.catalog.gas_forcing import (
     _interpolate,
@@ -17,7 +25,42 @@ from particula.dynamics.chemistry.catalog.gas_forcing import (
     _time_axis,
     _valid_origin,
 )
+from particula.dynamics.chemistry.catalog.inputs import photolysis_inputs
 from particula.dynamics.chemistry.catalog.store import _fingerprint
+from particula.dynamics.chemistry.mechanism import ReactionMechanism
+
+
+def _checked_history(bound):
+    """Rebuild the pinned channel and layout before caching any stage J."""
+    if not bound.catalog_record:
+        raise ValueError("photolysis requires a bound catalog record")
+    record = json.loads(bound.catalog_record)
+    declared = bound.mechanism.to_dict()
+    if _fingerprint(declared) != NO2_PHOTOLYSIS_MECHANISM:
+        raise ValueError("photolysis requires the reviewed mechanism")
+    mechanism = ReactionMechanism.from_dict(declared)
+    (reaction,) = mechanism.reactions
+    data = record["inputs"]
+    temperature, pressure, duration = _conditions(data)
+    history = _read_photolysis(data.get("photolysis"), reaction.name, duration)
+    gas, _ = _box_gas(data, temperature, pressure)
+    requirements = [
+        dict(**asdict(item), channels=[reaction.name])
+        for item in photolysis_inputs(reaction)
+        if item.quantity == "initial concentration"
+    ]
+    mapping = _species_map(mechanism, {"inputs": requirements}, gas)
+    saved = _box_record(
+        NO2_PHOTOLYSIS_LOCK, False, mechanism, data, mapping, gas
+    )
+    expected = replace(
+        BoundMechanism.from_gas(mechanism, gas, None),
+        catalog_record=saved,
+        catalog_channels=(reaction.name,),
+    )
+    if bound != expected or any(type(i) is not int for i in bound.indices):
+        raise ValueError("photolysis binding differs from the locked box")
+    return history
 
 
 @dataclass(frozen=True)
@@ -28,24 +71,14 @@ class _Photolysis:
     values: tuple[float, ...]
     linear: bool
 
+    def __deepcopy__(self, memo):
+        """Share the frozen tuples across native cycle copies."""
+        return self
+
     @classmethod
     def from_binding(cls, bound):
         """Compile from the immutable inputs used for CPU restart."""
-        if not bound.catalog_record:
-            raise ValueError("photolysis requires a bound catalog record")
-        record = json.loads(bound.catalog_record)
-        (reaction,) = bound.mechanism.reactions
-        if (
-            record["selection_sha256"] != NO2_PHOTOLYSIS_LOCK
-            or record["mechanism_sha256"]
-            != _fingerprint(bound.mechanism.to_dict())
-            or bound.catalog_channels != (reaction.name,)
-        ):
-            raise ValueError("photolysis requires the reviewed selection")
-        inputs = record["inputs"]
-        history = _read_photolysis(
-            inputs["photolysis"], reaction.name, inputs["duration_s"]
-        )
+        history = _checked_history(bound)
         series = history["series"]
         return cls(
             history["times_s"],

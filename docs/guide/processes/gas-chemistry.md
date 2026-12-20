@@ -594,8 +594,12 @@ branching. Particula applies no additional yield or scaling.
 Create the lock in an empty directory. The full identifier pins the
 source snapshot and the released conversion record. The selection digest
 should be `4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0`.
-The requirements report still identifies missing J. Standalone native
-export has no forcing input and remains blocked.
+For this lock, the requirements report lists the inputs for `chem bind`.
+Supply the branch frequency in place of a host rate law, along with
+temperature, pressure, duration and all three gas columns and molar masses.
+The raw deck parameters remain in the channel record. Standalone native
+export has no forcing input and remains blocked. To change the frequency
+or gas layout, bind a new box and construct a new `GasChemistry` process.
 
 ```bash
 particula chem fetch --catalog-version 1.0.0
@@ -695,6 +699,12 @@ report. The saved box retains J and its source. Changing the series or
 its provenance requires a fresh run. With direct `execute` or a
 `RunnableSequence`, pass the accepted elapsed seconds as `time` on
 each call. The native simulation owner does this automatically.
+
+In a nearly depleted box, the product of J and the remaining NO₂ can
+round to zero. The solver leaves the residual concentration in place.
+For very long histories it rejects a subnormal flux if one spacing in
+flux over the full duration and the remaining NO₂ both exceed the smaller
+of `atol` and `rtol` times the starting NO₂ concentration.
 
 ## Rates, units and temperature
 

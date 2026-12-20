@@ -372,8 +372,15 @@ def test_temperature_before_conversion(release):
             )
         for rid in closure:
             assert bool(report["channels"][rid]["native_reaction"]) == close
+    # Only the isolated primary channel has a supplied-J box contract.
+    primary = ids["camx"] + "1"
+    isolated = _inputs(catalog.requirements(primary), primary)
+    assert isolated["temperature", None]["status"] == "required"
+    mixed = catalog.requirements([primary, ids["camx"] + "2"])
+    source = _inputs(mixed, primary)
+    assert source["temperature", None]["status"] == "conditional"
+    assert source["effective rate law", None]["provider"] == "host"
     for rid in (
-        ids["camx"] + "1",
         ids["cmaq"] + "R070",
         ids["waccm"] + "usr_NO2_aer",
     ):

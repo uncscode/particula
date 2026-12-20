@@ -205,6 +205,7 @@ class GasChemistry(BoxProcess):
     """
 
     _namespace = "gas_chemistry"
+    _bound: BoundMechanism
 
     def __init__(
         self,
@@ -272,6 +273,23 @@ class GasChemistry(BoxProcess):
             writes=("gas.concentration", *fields),
             parameters=self.configuration(),
         )
+
+    @property
+    def bound(self):
+        """Return the binding used to compile the process and its schedules."""
+        return self._bound
+
+    @bound.setter
+    def bound(self, value):
+        if hasattr(self, "_bound") and (
+            self._bound.requires_photolysis or value.requires_photolysis
+        ):
+            raise ValueError("rebuild the process to change photolysis binding")
+        if value.catalog_record and not value.requires_photolysis:
+            record = json.loads(value.catalog_record)
+            if "photolysis" in record["inputs"]:
+                raise ValueError("supplied J requires the photolysis mechanism")
+        self._bound = value
 
     def configuration(self):
         """Return native mechanism, binding and solver identity for restart."""

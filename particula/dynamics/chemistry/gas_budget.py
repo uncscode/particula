@@ -154,6 +154,11 @@ class _GasBudget:
             raise IncompatibleBoxInputError(
                 "species", "complete elemental compositions required"
             )
+        self.photolysis = (
+            _Photolysis.from_binding(bound)
+            if bound.requires_photolysis
+            else None
+        )
         names = [bound.gas_names[i] for i in bound.indices]
         try:
             self.schedule = (
@@ -165,11 +170,6 @@ class _GasBudget:
             raise
         except (ArithmeticError, TypeError, ValueError) as exc:
             raise IncompatibleBoxInputError("forcing", str(exc)) from exc
-        self.photolysis = (
-            _Photolysis.from_binding(bound)
-            if bound.requires_photolysis
-            else None
-        )
         self.fixed = _ownership(bound, names, prescribed, self.schedule)
         self.indices = list(bound.indices)
         self.columns = [
@@ -347,8 +347,14 @@ class _GasBudget:
             segments = self.schedule.segments(start, stop)
         if self.photolysis:
             segments = self.photolysis.segments(start, stop)
+            reactant = bound.orders[0].index(1)
+            density = fields[_PREFIX + "initial"][0, self.indices[reactant]]
+            reference = float(density) / bound.molar_masses[reactant]
             kinetics = _PhotolysisKinetics(
-                np.asarray(bound.stoichiometry).T, bound.orders[0].index(1)
+                np.asarray(bound.stoichiometry).T,
+                reactant,
+                min(process.solver.atol, process.solver.rtol * reference),
+                self.photolysis.times[-1],
             )
         else:
             kinetics = bound.kinetics(aerosol.environment.temperature[0])
@@ -462,7 +468,11 @@ class _GasBudget:
         self.check_time(stop)
         if not origin <= start <= stop:
             raise IncompatibleBoxInputError("time", "inconsistent budget clock")
-        result = self._ledger(process.bound, aerosol, box)
+        # The immutable box (including any dense J series) is only needed
+        # in detached reports. Keep its original position in the output.
+        record = process.bound.catalog_record
+        result: dict = dict(box=json.loads(record) if record else None)
+        result.update(self._ledger(process.bound, aerosol, box))
         exposure = self._exposure(
             process.bound,
             [row["initial"]["mol_m3"] for row in result["species"].values()],
