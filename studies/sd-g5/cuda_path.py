@@ -20,6 +20,7 @@ _FAILURE = {**clock._FAILURE, 9: "unresolved selection", 10: "invalid pair"}
 class _Box:
     path_id: wp.int64
     time: _D
+    time_low: _D
     origin_s: _D
     observed: int
     jumps: int
@@ -37,11 +38,13 @@ class _Leg:
     status: int
     box: _Box
     horizon: _D
+    duration: _D
     ticket: wp.vec4d
     stop: wp.vec4d
     hazard: _D
     end_rate: _D
     event_rate: _D
+    rates: clock._Rates
     provisional: wp.vec2i
     clock_work: wp.vec2i
     growth_work: wp.vec2i
@@ -79,10 +82,16 @@ def _propose(
     leg.box = box
     if box.observed < times.shape[0]:
         leg.horizon = times[box.observed]
+        width, error = clock._sum_parts(leg.horizon, -box.time)
+        leg.duration = width + (error - box.time_low)
+        if leg.duration <= _D(0):
+            leg.status = 5
+            log[p, k] = leg
+            return
         if box.jumps < 3:
             a, b = _cores(box)
             work = clock._segments(
-                a, b, box.y, leg.horizon - box.time, gr, law, limit, history, p
+                a, b, box.y, leg.duration, gr, law, limit, history, p
             )
             leg.provisional = wp.vec2i(work[0], work[1])
             leg.status = work[2]
@@ -115,7 +124,7 @@ def _locate(
     leg.stage = 2
     if leg.horizon > _D(0):
         if box.jumps == 3:
-            leg.stop = wp.vec4d(leg.horizon - box.time, _D(0), _D(0), _D(0))
+            leg.stop = wp.vec4d(leg.duration, _D(0), _D(0), _D(0))
         else:
             draw = draws[p, box.jumps]
             ticket = wp.vec4d(draw[0], draw[1], _D(0), _D(0))
@@ -135,8 +144,10 @@ def _locate(
                 history,
                 p,
                 leg.provisional[0],
-                box.time,
-                leg.horizon,
+                # All path laws are autonomous. The elapsed interval
+                # preserves the signed remainder of the last absolute sum.
+                _D(0),
+                leg.duration,
                 ticket,
                 kernel,
                 gr,
@@ -148,8 +159,6 @@ def _locate(
             leg.stop = stop
             leg.clock_work = wp.vec2i(trials, used)
             leg.status = status
-            if status == 1 and box.time + stop[0] <= box.time:
-                leg.status = 5
             if status == 1 and box.origin_s > _D(0):
                 # A shift of the autonomous race changes exposure at the
                 # observation by its endpoint rate times the shift. Keep
@@ -238,8 +247,8 @@ def _collision(
         for j in range(i + 1, members):
             if choice == clock._pair_index(i, j):
                 product, status = _merge(box, i, j)
-                return product, wp.vec2i(i, j), status, clock._total(rates)
-    return box, wp.vec2i(-1, -1), 9, _D(0)
+                return product, wp.vec2i(i, j), status, rates
+    return box, wp.vec2i(-1, -1), 9, rates
 
 
 @wp.kernel(enable_backward=False)
@@ -251,10 +260,20 @@ def _commit(k: int, log: wp.array2d(dtype=_Leg), kernel: int, cr: _D):
     leg.stage = 4
     if leg.horizon > _D(0):
         box = leg.box
-        if leg.stop[0] == leg.horizon - box.time:
+        if leg.stop[0] == leg.duration:
             box.time = leg.horizon
+            box.time_low = _D(0)
         else:
-            box.time += leg.stop[0]
+            high, error = clock._sum_parts(box.time, leg.stop[0])
+            time, low = clock._sum_parts(high, error + box.time_low)
+            box.time = time
+            box.time_low = low
+        # A rounded event can still leave a short observation tail.
+        # Distinct jumps must advance the reported binary64 time.
+        if box.jumps < 3 and leg.stop[1] == _D(0) and box.time <= leg.box.time:
+            leg.status = 5
+            log[p, k] = leg
+            return
         y = leg.accepted
         box.gross += wp.vec2d(y[5], y[6])
         box.rounding += leg.allowance
@@ -263,11 +282,13 @@ def _commit(k: int, log: wp.array2d(dtype=_Leg), kernel: int, cr: _D):
         box.y = y
         leg.pair = wp.vec2i(-1, -1)
         if box.jumps < 3 and leg.stop[1] == _D(0):
-            box, pair, status, rate = _collision(
+            box, pair, status, rates = _collision(
                 box, leg.ticket, leg.stop, kernel, cr
             )
             leg.pair = pair
             leg.status = status
+            leg.rates = rates
+            rate = clock._total(rates)
             leg.event_rate = rate
             if status == 1 and kernel == 0 and leg.stop[3] > _D(0):
                 # Only exposure through this crossing contributes to the
@@ -278,7 +299,7 @@ def _commit(k: int, log: wp.array2d(dtype=_Leg), kernel: int, cr: _D):
                 box.origin_s += error / rate + growth._spacing(box.time)
                 if not wp.isfinite(box.origin_s):
                     leg.status = 7
-        if box.time == leg.horizon:
+        if box.time == leg.horizon and box.time_low == _D(0):
             box.observed += 1
         leg.box = box
     log[p, k] = leg
@@ -315,7 +336,7 @@ def _check_exposure(leg, before, ticket, kernel, gr):
     _, remaining, uncertainty, allowance = leg["stop"]
     hazard = leg["hazard"]
     moving = not np.array_equal(before["y"][:4], leg["accepted"][:4])
-    if moving:
+    if moving or leg["accepted"][5:].any():
         _require(allowance == growth_error + 8 * gr, "lost growth allowance")
     if kernel == "zero":
         _require(
@@ -324,10 +345,15 @@ def _check_exposure(leg, before, ticket, kernel, gr):
         )
         return
     _require(np.isfinite(hazard) and hazard > 0, "invalid exposure")
+    gap = z - hazard
+    tie = 1e-13 * z
     if remaining:
-        _require(remaining < z and remaining == z - hazard, "lost hazard debit")
+        _require(remaining < z and remaining == gap, "lost hazard debit")
+        _require(gap > tie, "carry inside tie")
+    elif leg["clock_work"][1]:
+        _require(gap < -tie, "root without overshoot")
     else:
-        _require(z - hazard <= 1e-13 * z, "premature crossing")
+        _require(abs(gap) <= tie, "rootless crossing outside tie")
     relative = 64 * np.finfo(float).eps
     if kernel == "brownian":
         relative += allowance
@@ -373,22 +399,57 @@ def _check_origin(leg, before, ticket, kernel, cr, event):
     )
 
 
-def _check_clock(leg, before, ticket, limits):
-    dt, remaining, uncertainty, allowance = stop = leg["stop"]
-    duration = leg["horizon"] - before["time"]
-    time = leg["box"]["time"]
+def _check_time(leg, before):
+    """Recover signed addition errors with independent exact summation."""
+    dt = leg["stop"][0]
+    start, low = before["time"], before["time_low"]
+    horizon = leg["horizon"]
+    width = horizon - start
+    duration = width + (fsum([horizon, -start, -width]) - low)
+    _require(0 < dt <= duration == leg["duration"], "invalid duration")
+    if dt == duration:
+        time, tail = horizon, 0.0
+    else:
+        high = start + dt
+        correction = fsum([start, dt, -high]) + low
+        time = high + correction
+        tail = fsum([high, correction, -time])
     _require(
-        np.isfinite(stop).all()
-        and 0 < dt <= duration
-        and before["time"] < time <= leg["horizon"]
-        and time == (leg["horizon"] if dt == duration else before["time"] + dt),
+        leg["box"]["time"] == time and leg["box"]["time_low"] == tail,
+        "absolute time residual",
+    )
+    _require(
+        (time < horizon or (time == horizon and tail <= 0))
+        and (
+            time > start
+            or (
+                time == start
+                and low < 0
+                and dt == duration
+                and (before["jumps"] == 3 or leg["stop"][1] > 0)
+            )
+        ),
         "time progress",
     )
+
+
+def _check_clock(leg, before, ticket, limits):
+    dt, remaining, uncertainty, allowance = stop = leg["stop"]
+    _require(np.isfinite(stop).all(), "invalid stop")
+    _check_time(leg, before)
+    duration = leg["duration"]
     steps, attempts = leg["growth_work"]
     _require(0 < steps <= attempts <= limits[0], "growth counts")
     steps, attempts = leg["provisional"]
     trials, roots = leg["clock_work"]
     if before["jumps"] == 3:
+        _require(
+            np.isfinite(leg["box"]["origin_s"])
+            and leg["box"]["origin_s"] == before["origin_s"]
+            and leg["hazard"] == leg["end_rate"] == leg["event_rate"] == 0
+            and not leg["rates"].any(),
+            "invalid survivor clock",
+        )
         _require(
             not (steps or attempts or trials or roots or leg["ticket"].any())
             and dt == duration
@@ -413,6 +474,42 @@ def _check_clock(leg, before, ticket, limits):
     else:
         _require(roots or dt == duration, "missing root")
     return remaining == 0
+
+
+def _check_pair(leg, before, kernel, event):
+    """Replay strict selection on the six reported instantaneous rates."""
+    rates = leg["rates"]
+    if not event:
+        _require(not rates.any(), "unexpected pair rates")
+        return
+    members = 4 - before["jumps"]
+    active = np.array([j < members for _, j in clock._PAIRS])
+    _require(
+        np.isfinite(rates).all() and not rates[~active].any(),
+        "invalid pair rates",
+    )
+    if kernel == "brownian":
+        _require((rates[active] > 0).all(), "missing Brownian rate")
+    else:
+        constant = {
+            4: [0, 0.5, 0, 0, 0.5, 0],
+            3: [0.5, 0, 0, 0.5, 0, 0],
+            2: [1, 0, 0, 0, 0, 0],
+        }
+        _require(
+            kernel == "constant" and np.array_equal(rates, constant[members]),
+            "invalid constant rates",
+        )
+    cumulative = np.cumsum(rates)
+    _require(
+        cumulative[-1] == leg["event_rate"]
+        and (np.diff(cumulative, prepend=0)[rates > 0] > 0).all(),
+        "invalid event rate",
+    )
+    index = np.searchsorted(
+        cumulative / cumulative[-1], leg["ticket"][1], side="right"
+    )
+    _require(tuple(leg["pair"]) == clock._PAIRS[index], "wrong winning pair")
 
 
 def _check_exchange(initial, before, leg, event, law):
@@ -486,6 +583,7 @@ def _audit(
         if before["jumps"] < 3:
             _check_exposure(leg, before, ticket, kernel, gr)
             _check_origin(leg, before, ticket, kernel, cr, event)
+            _check_pair(leg, before, kernel, event)
         _, remaining, uncertainty, allowance = leg["stop"]
         if event:
             frames.append(frame)
@@ -493,7 +591,7 @@ def _audit(
                 ticket = (*draws[after["jumps"]], 0.0, allowance)
         elif remaining:
             ticket = (remaining, ticket[1], uncertainty, allowance)
-        if frame.time_s == times[index]:
+        if frame.time_s == times[index] and after["time_low"] == 0:
             frames.append(
                 replace(
                     frame,
