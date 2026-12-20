@@ -213,21 +213,26 @@ def tickets(prefix, ids, passes):
     return out
 
 
+def _check_draws(draws):
+    n, passes, width = draws.shape
+    if (
+        not 1 <= n <= 128
+        or passes > 512
+        or width != 6
+        or draws.dtype != np.float64
+        or not (np.sort(draws[:, :, :4], axis=2) == np.arange(4)).all()
+        or not ((draws[:, :, 4:] >= 0) & (draws[:, :, 4:] < 1)).all()
+    ):
+        raise ValueError("Invalid permutations or tickets")
+    return n, passes
+
+
 class Batch:
     """Private CUDA buffers. Discard the entire batch on any failure."""
 
     def __init__(self, draws):
         """Copy a validated fixed-stride stream to a new staging area."""
-        n, passes, width = draws.shape
-        if (
-            not 1 <= n <= 128
-            or passes > 512
-            or width != 6
-            or draws.dtype != np.float64
-            or not (np.sort(draws[:, :, :4], axis=2) == np.arange(4)).all()
-            or not ((draws[:, :, 4:] >= 0) & (draws[:, :, 4:] < 1)).all()
-        ):
-            raise ValueError("Invalid permutations or tickets")
+        n, passes = _check_draws(draws)
         self.n = n
         self.host = draws.copy()
 
@@ -358,27 +363,50 @@ def run(draws, cycles, calls):
     return result
 
 
-def audit(mass, weight, gas, gross, done, draws, record, stages):
-    """Reject incomplete launches, lost debits and inconsistent inventories."""
+def _replay_collisions(mass, weight, draws, record):
+    """Check selected ticket positions and reconstruct each surviving core."""
+    n, passes = _check_draws(draws)
+    if record.shape != (n, passes, 3):
+        raise ArithmeticError("Wrong collision record shape")
     p = record[:, :, 1:]
-    hits = (draws[:, :, 4:] < p).sum(axis=2)
+    wins = draws[:, :, 4:] < p
+    hits = wins.sum(axis=2)
     before = 4 - (np.cumsum(hits, axis=1) - hits)
-    counts = weight.sum(axis=1)
+    selected = np.arange(2) < (before // 2)[:, :, None]
     if (
-        not (done == stages).all()
-        or not np.isfinite(record).all()
+        not np.isfinite(record).all()
         or not ((record >= 0) & (record <= 0.25)).all()
         or (p > record[:, :, :1]).any()
-        or not ((p > 0).sum(axis=2) == before // 2).all()
-        or not (counts == 4 - hits.sum(axis=1)).all()
-        or not ((weight == 0) | (weight == 1)).all()
+        or (p[selected] <= np.finfo(float).eps).any()
+        or p[~selected].any()
+        or record[:, :, 0][before < 2].any()
     ):
-        raise ArithmeticError(
-            f"Missing stage or invalid collision debit {done=} {stages=}"
-        )
-    tags = np.rint(mass[:, :, :2] / UNIT)
-    if not np.array_equal(tags * UNIT, mass[:, :, :2]):
-        raise ArithmeticError("Core inventory")
+        raise ArithmeticError("Invalid collision probability or spare ticket")
+
+    # Only successful passes can change the mask. Compact once per pass,
+    # before either disjoint pair is applied, preserving permutation order.
+    alive = np.ones((n, 4), dtype=bool)
+    tags = np.tile(TAGS, (n, 1, 1))
+    for b, k in zip(*np.nonzero(hits), strict=True):
+        order = draws[b, k, :4].astype(int)
+        slots = order[alive[b, order]]
+        for pair in np.flatnonzero(wins[b, k]):
+            donor, product = sorted(slots[2 * pair : 2 * pair + 2])
+            alive[b, donor] = False
+            tags[b, product] += tags[b, donor]
+            tags[b, donor] = 0
+    if not np.array_equal(weight, alive) or not np.array_equal(
+        mass[:, :, :2], tags * UNIT
+    ):
+        raise ArithmeticError("Collision survivor or core mismatch")
+    return tags
+
+
+def audit(mass, weight, gas, gross, done, draws, record, stages):
+    """Reject incomplete launches, lost debits and inconsistent inventories."""
+    if done.shape != (len(draws),) or not (done == stages).all():
+        raise ArithmeticError(f"Missing stage {done=} {stages=}")
+    tags = _replay_collisions(mass, weight, draws, record)
     slots = np.concatenate((weight[:, :, None], tags, mass[:, :, 2:]), axis=2)
     values = metrics_gpu.observe(slots, gas, gross)
     tolerance = 1e-9 * gross.sum(axis=1) + 2 * np.spacing(sum(FILM))
