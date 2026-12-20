@@ -732,19 +732,38 @@ by their actual gas columns, including aliases. For each box, read
 `gas.report(state, box=i)` using its zero-based index and its own constant
 represented air volume. Unbound gases stay outside the budget.
 
+At elapsed time zero, every box initialized from a catalog binding must
+match its preflight gas densities, `temperature_K` and `pressure_Pa`.
+For a different start, update the original inputs, call
+`bind_closed_box(lock_path=lock, inputs=inputs)` again and build a fresh
+state and process from that binding. Hand-bound mechanisms can start
+with different temperatures and pressures across boxes.
+
+The report's `box` record describes catalog preflight. The native
+environment can change after initialization. A fresh budget starting at
+nonzero elapsed time uses the state supplied at that time, including its
+environment, and accumulates no earlier exposure. Save that starting
+state and record subsequent changes to temperature and pressure with
+their times and box IDs to reproduce the run.
+
 Call `initialize_budget` once per fresh aerosol. It registers native
 `gas_chemistry.*` fields for a single budget. Build a sequence with
 `gas | next_process` and pass it to `CPUSimulation` when the processes
 act in order. Every sequence or simulation that advances this state must
 include its budget owner. A standalone split or condensation solver cannot
-advance that clock. A direct call to a neighbor may change evolving gases.
-The next chemistry step treats each changed density as a replacement.
-The new value may come from a measurement or a model that replaced the
-entire concentration. Carrying the previous rounding correction into
-that value could add mass the writer never supplied. Chemistry retains
-concentration corrections only for unchanged columns.
+advance that clock. A wrapper around the budget owner must explicitly
+accept and forward the scheduler's exact stop time. Neighboring processes
+can keep the public `execute` signature, including through `CPUTransfer`.
 
-Repeated replacements can discard a chemical gain smaller than the spacing
+If a sequence neighbor or a direct call changes an evolving gas density
+since chemistry last published it, chemistry treats the new density as
+an absolute overwrite. Its net change goes to `other_processes`.
+The `replacement` field records only the supply or removal needed to
+offset chemistry in a prescribed gas. Chemistry retains concentration
+rounding corrections only for unchanged columns. Applying an old
+correction after an overwrite could add mass the writer never supplied.
+
+Repeated overwrites can discard a chemical gain smaller than the spacing
 between representable concentrations on every cycle. For trace production
 on a large background, read the species `chemistry` term and the channel
 `extent_mol_m3`. Compare the mass and element `residual` values with the
@@ -755,9 +774,10 @@ gas. Nucleation consumes gases with positive counts in its injection
 composition. A precursor used only to set the rate may be prescribed.
 Condensation with gas updates enabled owns its mapped, partitioning gases
 except those explicitly skipped. A zero instantaneous flux still counts
-as a potential write. The scheduler checks these conflicts before either
-process runs. Changing a prescribed density or the volume invalidates
-continuation.
+as a potential write. `OpticalHeating` writes the vapor column named by
+`gas_water`. Leave that gas free to evolve. The scheduler checks these
+conflicts before either process runs. Changing a prescribed density or
+the volume invalidates continuation.
 For simultaneous gas reactions, particle bulk reactions and irreversible
 reactive uptake, use [ResolvedChemistry](resolved-chemistry.md).
 
@@ -766,13 +786,21 @@ tolerance in mol/m³ for concentrations and extents. They exclude prepared
 execution, statistical particles, ROS3 and the vector-only `integrate` method.
 Ordinary closed `GasChemistry` retains its existing solver choices. Supply
 real tolerances and step sizes. Only `rtol` may be zero.
+
+Use budgets for small reaction selections. Each channel adds native
+fields for its extent and rounding correction. Pairwise checks for
+overlapping writes can become expensive as the number of fields grows.
+Benchmark a representative sequence and box count before a larger study.
+
 A rejected trial discards its changes and rounding errors. Direct execution
 commits one successful substep across all boxes at a time. Earlier processes
 in a direct sequence can already have committed when a later process fails.
-`CPUSimulation.step` commits the entire cycle together, including the clock
-and budget. It checks that every box can still produce a report after
-the last writer. Use that owner when a failure must roll back the whole
-cycle.
+The scheduler cannot infer which gas columns an arbitrary callback writes.
+In a direct sequence, a conflicting callback may already have published
+its changes when the conflict is detected. For supported native processes,
+use `CPUSimulation.step` when a failure must roll back the whole cycle.
+It checks every box after the last writer and commits the state, clock
+and budget together. External callback side effects cannot be rolled back.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
@@ -805,8 +833,9 @@ sampling assumptions in the study record.
 
 - `origin_utc` is the box start in `YYYY-MM-DDTHH:MM:SSZ` form. Every
   series uses the same strictly increasing `times_s` in elapsed seconds.
-  The first and last samples must coincide with zero and `duration_s`.
-  This closed interval is the validity window, including on restart.
+  Start at zero. The last entry in `times_s` sets the end of the validity
+  window, including on restart. Both endpoints are included. For a catalog
+  binding the last entry must equal the input `duration_s`.
 - Match `units` to the initial box. Use `molecule/cm^3`, `mol/m^3` or
   `kg/m^3` of air. The [same conversions](#change-concentration-units)
   apply at every sample. Convert mixing ratios upstream using the relevant
@@ -814,8 +843,14 @@ sampling assumptions in the study record.
 - Give each exact gas name a `source` of `measurement` or `model`, a
   `provenance` string, point `values` and `qc` flags. Zero means usable.
   Translate the provider's flags explicitly. Every value must be finite
-  and nonnegative. The first must match the initial column at binary64
-  precision. Use lists or one-dimensional unmasked NumPy arrays.
+  and nonnegative. At time zero the first sample must match the initial
+  column at binary64 precision. For a hand-bound target in
+  `molecule/cm^3`, initialize the
+  gas density in kg/m³ as `(value * (1e6 / AVOGADRO_NUMBER)) * molar_mass`.
+  Use the first sample for `value`, the column's molar mass in kg/mol and
+  `AVOGADRO_NUMBER` from `particula.util.constants`. Changing the order of
+  operations can change the last bit. Use lists or one-dimensional unmasked
+  NumPy arrays.
   Resolve missing or flagged samples before running and retain the
   original data.
 - Exact zeros are valid. At each knot and requested stop, a positive

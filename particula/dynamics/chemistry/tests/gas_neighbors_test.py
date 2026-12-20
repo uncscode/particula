@@ -22,6 +22,7 @@ from particula.dynamics.tests.nucleation_runnable_test import (
     _aerosol,
     _runnable,
 )
+from particula.dynamics.tests.optical_heating_test import DT, illuminated_state
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.tests.condensation_ode_test import case
 
@@ -67,6 +68,30 @@ def test_nucleation_before_either_writer():
     state, *_ = _aerosol()
     state.gas.molar_mass[:] = 0.1
     _rejected(state, _maintain(state, 0), _runnable())
+
+
+def test_optical_heating_conflicts_with_prescribed_water():
+    """Preflight the named water column before heating any particles."""
+    state, light = illuminated_state(gas_offset=-1e-4)
+    state.gas.molar_mass[0] = state.gas.molar_mass[1]
+    _rejected(state, _maintain(state, 1), light, "OpticalHeating.*prescribed")
+
+
+@pytest.mark.parametrize("first", [True, False])
+def test_optical_heating_with_evolving_water(first):
+    """Evaporation is a separate contribution to the evolving water gas."""
+    state, light = illuminated_state(gas_offset=-1e-4)
+    state.gas.molar_mass[0] = state.gas.molar_mass[1]
+    gas = _maintain(state, 0)
+    sequence = gas | light if first else light | gas
+    owner = CPUSimulation(state, sequence, time_step=DT)
+    owner.step(DT)
+    sequence.execute(state, DT)
+    _equal(owner.snapshot(), state)
+    row = gas.report(state)["species"]["water"]
+    assert row["other_processes"]["kg_m3"] > 0
+    assert row["chemistry"]["kg_m3"] > 0
+    assert row["replacement"]["kg_m3"] == 0
 
 
 @pytest.mark.parametrize("fixed", [0, 1])

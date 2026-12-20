@@ -10,7 +10,11 @@ import numpy as np
 import pytest
 from particula.dynamics.chemistry import process
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
-from particula.dynamics.chemistry.catalog.closed_box import BoxInputError
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    IncompatibleBoxInputError,
+    bind_closed_box,
+)
 from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.tests.budget_cases import (
     budget_report,
@@ -74,6 +78,64 @@ def case(tmp_path):
         },
     )
     return dict(lock_path=lock, inputs=inputs, forcing=forcing, volume_m3=3)
+
+
+@pytest.mark.parametrize(
+    ("field", "key"),
+    [("temperature", "temperature_K"), ("pressure", "pressure_Pa")],
+)
+def test_catalog_environment_checked_before_registration(case, field, key):
+    """A mismatch in only the second box prevents all registration."""
+    from particula.dynamics.chemistry.tests.process_test import (
+        state_and_process,
+    )
+
+    box = bind_closed_box(lock_path=case["lock_path"], inputs=case["inputs"])
+    state, _ = state_and_process("arrhenius", "rk23")
+    state.gas.name[:] = box.gas.name
+    state.gas.molar_mass[:] = box.gas.molar_mass
+    state.gas.concentration[:] = box.gas.concentration
+    state.environment.temperature[:] = box.environment.temperature
+    state.environment.pressure[:] = box.environment.pressure
+    values = getattr(state.environment, field)
+    values[1] = nextafter(values[0], inf)
+    gas = process.GasChemistry(box.bound, forcing=case["forcing"])
+    with pytest.raises(
+        IncompatibleBoxInputError, match=key + ".*box 1.*rebind"
+    ):
+        gas.initialize_budget(state)
+    assert not state.fields.specs
+    assert values[1] == nextafter(values[0], inf)
+    values[1] = values[0]
+    gas.initialize_budget(state)
+    assert gas.report(state, box=1)["box"] == box.to_dict()
+
+
+def test_environment_changes_after_preflight(case):
+    """A fresh later start and an evolving environment use native conditions."""
+    inputs = case["inputs"]
+    box = bind_closed_box(lock_path=case["lock_path"], inputs=inputs)
+    changed = inputs | dict(temperature_K=330, pressure_Pa=52000)
+    rebound = bind_closed_box(lock_path=case["lock_path"], inputs=changed)
+    gas = process.GasChemistry(box.bound, forcing=case["forcing"])
+    results = []
+    for start in (0, 1):
+        state = box.aerosol(3)
+        if start == 0:
+            gas.initialize_budget(state)
+        state.environment.temperature[:] = 330
+        state.environment.pressure[:] = 52000
+        if start:
+            gas.initialize_budget(state, time=start)
+        gas.execute(state, 0.25, time=start)
+        report = gas.report(state)
+        assert report["origin_s"] == start
+        assert report["box"]["inputs"] == inputs
+        results.append(report["final_kg_m3"])
+    reference = budget_report(**(case | dict(inputs=changed)), until_s=0.25)
+    assert reference["box"] == rebound.to_dict()
+    assert reference["final_kg_m3"] == results[0] == results[1]
+    assert results[0] != budget_report(**case, until_s=0.25)["final_kg_m3"]
 
 
 @pytest.mark.parametrize(
@@ -638,8 +700,6 @@ def test_short_cycles_only_visit_local_knots(case, monkeypatch):
 @pytest.mark.parametrize("mode", ["linear", "previous"])
 def test_trace_exposure_after_large_prefix(case, mode):
     """Start inside a small tail even when its preceding dose exceeds float."""
-    from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
-
     case["volume_m3"] = 0.25
     case["inputs"]["columns"][1]["initial"] = 1e308
     case["inputs"]["columns"][2]["initial"] = 0
