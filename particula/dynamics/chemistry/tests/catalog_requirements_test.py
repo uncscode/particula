@@ -145,22 +145,53 @@ def test_invalid(local, tmp_path, capsys):
             catalog.requirements(lock_path=lock)
 
 
-@pytest.mark.parametrize("coefficient", ["x", True])
-def test_cli_invalid_lock_coefficient(local, tmp_path, capsys, coefficient):
-    """A valid checksum does not establish a numeric coefficient."""
-    catalog, first, _ = local
+@pytest.mark.parametrize(
+    "side, name, coefficient",
+    [
+        ("reactants", "NO", "x"),
+        ("reactants", "NO", True),
+        ("reactants", "NO2", True),
+        ("reactants", "hv", True),
+        ("reactants", "APINENE", True),
+        ("products", "POOL", True),
+        ("products", "POOL", False),
+        ("products", "POOL", "0.5"),
+        ("products", "POOL", None),
+    ],
+)
+def test_cli_invalid_lock_coefficient(
+    tmp_path, capsys, side, name, coefficient
+):
+    """Require numbers even for unmapped species, photons and pool names."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "case"
+    source.write_text(
+        "#EQUATIONS\n<1> NO + O3 = NO2 + O2 : 1e-14;\n"
+        "<2> NO2 + hv = NO + O : 8.0E-3;\n"
+        "<3> APINENE + OH = 0.5*POOL - 0.25*X : 8.0E-12;\n"
+    )
+    sid = catalog.import_file("mcm", source, release="1", mechanism="case")
     lock = tmp_path / "study.lock"
-    catalog.export([first + "/t"], lock, target="lock")
+    catalog.export([sid], lock, target="lock")
+    report = catalog.requirements(lock_path=lock)
+    assert report == catalog.requirements(sid)
+    assert report["channels"][sid + "/3"]["products"] == {
+        "POOL": 0.5,
+        "X": -0.25,
+    }
     data = json.loads(lock.read_text())
     del data["sha256"]
-    data["reactions"][0]["reactants"]["NO"] = coefficient
+    row = next(r for r in data["reactions"] if name in r[side])
+    row[side][name] = coefficient
     data["sha256"] = store._fingerprint(data)
     lock.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=f"invalid coefficient for {name}"):
+        catalog.requirements(lock_path=lock)
     with pytest.raises(SystemExit) as exc:
         main(["chem", "requirements", "--lock", str(lock), "--json"])
     assert exc.value.code == 2
     output = capsys.readouterr()
-    assert not output.out and json.loads(output.err)["error"]
+    assert not output.out and name in json.loads(output.err)["error"]
     assert lock.read_text() == json.dumps(data)
 
 
@@ -410,9 +441,10 @@ def test_old_deck_lock_has_no_header_evidence(tmp_path, monkeypatch):
     assert catalog.search()[0]["id"] == fresh + "/1"
     report = catalog.requirements(lock_path=lock)
     assert report == catalog.requirements(old)
-    assert report["channels"][old + "/1"]["dependencies"][
-        "deck_photolysis"
-    ].startswith("unknown")
+    assert (
+        report["channels"][old + "/1"]["dependencies"]["deck_photolysis"]
+        == "unknown, header designation not retained"
+    )
     assert "photolysis" not in report["channels"][old + "/1"]["blockers"]
     assert (
         "photolysis"
@@ -789,10 +821,18 @@ def test_header_evidence_and_reader_versions(tmp_path, monkeypatch):
     secondary = "Number of Sec Photo Reactions | 0\n"
     for header in ("", primary, secondary, primary + secondary):
         sid = _import_deck(catalog, source, header)
-        row = catalog.requirements(sid + "/3")["channels"][sid + "/3"]
+        rid = sid + "/3"
+        report = catalog.requirements(rid)
+        lock = tmp_path / "deck.lock"
+        catalog.export([rid], lock, target="lock")
+        assert report == catalog.requirements(lock_path=lock)
+        row = report["channels"][rid]
         state = row["dependencies"]["deck_photolysis"]
-        assert (state == "not designated") == (header == primary + secondary)
-        assert state.startswith("unknown") == (header != primary + secondary)
+        assert state == (
+            "not designated"
+            if header == primary + secondary
+            else "unknown, header lists absent or incomplete"
+        )
         assert "photolysis" not in row["blockers"]
     header = (
         "Number of Prim Photo Reactions | 1 1\n"
@@ -818,8 +858,9 @@ def test_header_evidence_and_reader_versions(tmp_path, monkeypatch):
     assert store.LOCAL_DECK_VERSION > max(6, store.IMPORT_VERSION)
     assert old != fresh
     rows = catalog.requirements(lock_path=lock)["channels"]
-    assert rows[old + "/3"]["dependencies"]["deck_photolysis"].startswith(
-        "unknown"
+    assert (
+        rows[old + "/3"]["dependencies"]["deck_photolysis"]
+        == "unknown, header designation not retained"
     )
     assert "photolysis_link" in rows[old + "/2"]["blockers"]
     assert lock.read_bytes() == before
@@ -858,6 +899,51 @@ def test_invalid_photolysis_link(tmp_path, primary, secondary, link):
     with pytest.raises(ValueError):
         _import_deck(catalog, tmp_path / "deck", header)
     assert not catalog.search()
+
+
+def test_local_cmaq_thermal_terms(tmp_path):
+    """Recognize complete standard expressions without adopting host physics."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "source"
+    source.write_text(
+        "REACTIONS[CM] =\n"
+        "<F1> NO2 + HO = HNO3 # 1.80E-30 ^ -3.0 & 2.80E-11 ^ 0.0;\n"
+        "<R1> HNO3 = NO2 + HO # 5.80E-27 @ -10840.0 *E<F1>;\n"
+        "<R2> HNO3 = NO2 + HO # 5.80D-27 @ -10840 * E < F1 >;\n"
+        "<F2> X = Y # 1^0 & 2 @ +3 & 0.6;\n"
+        "<F3> X = Y # 1^0@0 &\n 2^-.5@0 & 0.6 & 1.0;\n"
+        "<S1> X = Y # 3.6E-12 ^ -1.5;\n"
+        "<F0> X = Y # 1^0 & 2^0;\n"
+        "<F4> X = Y # 1@0 & 2^0@-0.0 & 0.6 & 1;\n"
+        "<R0> X = Y # 1@0 *E<TEMP>;\n"
+        "<A> X = Y # 1@-4 & UNKNOWN;\n"
+        "<B> X = Y # 1@-4 *K<F1>;\n"
+        "<C> X = Y # 1^-4 & 2 & 3 & 4 & 5;\n"
+        "END MECH\n"
+    )
+    sid = catalog.import_file("cmaq", source, release="test", mechanism="case")
+    report = catalog.requirements(sid)
+    lock = tmp_path / "cmaq.lock"
+    catalog.export([sid], lock, target="lock")
+    assert report == ChemistryCatalog(read_only=True).requirements(
+        lock_path=lock
+    )
+    required = {"F1", "R1", "R2", "F2", "F3", "S1"}
+    for rid, row in report["channels"].items():
+        assert "operator" not in row["dependencies"]
+        assert row["export_issue"] == catalog.show(rid)["export_issue"]
+        single = catalog.requirements(rid)
+        assert row == single["channels"][rid]
+        specs = {i["quantity"]: i for i in single["inputs"]}
+        assert "collider concentration" not in specs
+        assert "referenced rate" not in specs
+        assert specs["pressure"]["status"] == "conditional"
+        temperature = specs["temperature"]
+        assert temperature["status"] == (
+            "required" if row["label"] in required else "conditional"
+        )
+        if row["label"] in required:
+            assert temperature["evidence"] == "CMAQ temperature operator"
 
 
 def test_unknown_local_operators(tmp_path):

@@ -73,6 +73,18 @@ def _check_photolysis_link(record, manifest, selected):
         raise ValueError("photolysis link does not reference a primary row")
 
 
+def _check_stoichiometry(record):
+    """Validate both sides before any species-specific interpretation."""
+    for side in ("reactants", "products"):
+        if not isinstance(record[side], dict):
+            raise ValueError(f"invalid {side} in {record['id']}")
+        for name, value in record[side].items():
+            if type(value) not in (int, float) or not isfinite(value):
+                raise ValueError(
+                    f"invalid coefficient for {name} in {record['id']} {side}"
+                )
+
+
 def _check_record(record, snapshots, selected):
     sid = record["snapshot"]
     manifest = snapshots[sid]
@@ -82,10 +94,9 @@ def _check_record(record, snapshots, selected):
         or not manifest["files"]
         or not record["revision"]
         or not isinstance(record["metadata"], dict)
-        or not isinstance(record["reactants"], dict)
-        or not isinstance(record["products"], dict)
     ):
         raise ValueError("invalid selection record")
+    _check_stoichiometry(record)
     if "photolysis_link" in record["metadata"]:
         _check_photolysis_link(record, manifest, selected)
     if "mechanism" in record:
@@ -298,10 +309,10 @@ def _photolysis(record, issue, routine, native):
     return "unknown"
 
 
-def _source_dependencies(row, digest):
+def _source_dependencies(row, manifest):
     """Interpret deck, heterogeneous and bin evidence on the detached row."""
     meta = row["metadata"]
-    operator = pinned_operator(row, digest)
+    operator = pinned_operator(row, manifest["files"][0]["sha256"])
     if operator:
         row["dependencies"]["operator"] = operator
     if "photolysis_link" in meta:
@@ -310,7 +321,10 @@ def _source_dependencies(row, digest):
         )
     if "rate_type" in meta:
         row["dependencies"]["deck_photolysis"] = meta.get(
-            "deck_photolysis", "unknown, header designation not retained"
+            "deck_photolysis",
+            "unknown, header lists absent or incomplete"
+            if manifest.get("importer_version") == 7
+            else "unknown, header designation not retained",
         )
     if row["source"] in {"waccm", "e3sm"} and re.fullmatch(
         r"usr_\w+_aer", row["label"], re.I
@@ -393,7 +407,7 @@ def _channel(record, manifest, close_oxygen):
         family=family,
         **screen,
     )
-    _source_dependencies(row, digest)
+    _source_dependencies(row, manifest)
     row["blockers"] = _blockers(row)
     delta = row["source_atom_delta"]
     if delta and not all(map(isfinite, delta.values())):

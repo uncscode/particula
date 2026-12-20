@@ -332,9 +332,14 @@ Use the evidence for each channel to decide what to supply.
   when available. Otherwise the reader sums reactant coefficients. In
   `NO2 + hv = NO + O` that sum is two, but the photon contributes no gas
   concentration. The report gives A in s⁻¹ assuming first-order photolysis.
-  A number alone cannot establish a usable J. The report checks
-  [CMAQ operators](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md#L291-L307)
-  against the pinned mechanism. In CRACMM2, `HAL_Ozone` uses pressure
+  A number alone cannot establish a usable J.
+- In local CMAQ files, nonzero temperature terms in standard
+  [falloff and reverse expressions](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/README.md#L291-L307)
+  require T. Examples include `1.8E-30^-3 & 2.8E-11^0` and
+  `5.8E-27@-10840 *E<F1>`. The report checks the two falloff terms
+  separately from the [optional numeric factors](https://github.com/USEPA/CMAQ/blob/5.5/UTIL/chemmech/src/GET_MECHDEF_DATA.f#L805-L845).
+  It leaves special `%` operators for host review and infers no local
+  air density units from these forms. In pinned CRACMM2, `HAL_Ozone` uses pressure
   in atm when the sun is up and open water plus surf cover more than
   0.1% of the surface. The `@` parameters here apply to pressure. Daylight
   alone does not establish a J requirement. R070 needs wet air number
@@ -361,9 +366,10 @@ Use the evidence for each channel to decide what to supply.
   frequency. Resolve the host convention before using that link. The
   report supplies no frequency. Complete lists can also
   establish `not designated` for a row, which leaves external forcing
-  open. Earlier snapshots and locks keep their IDs and contents. For
-  missing header or scale evidence, check the original deck or reimport
-  it under a fresh ID.
+  open. For version 7, missing or incomplete lists leave unlisted rows
+  uncertain. Check the source deck. For older imports, reimporting a
+  deck with complete lists under a fresh ID can recover designations or
+  scales that the earlier reader omitted. Existing IDs and locks stay intact.
 - In WRF-Chem T017, product M and the brace annotation leave identities
   to check. T134 explicitly references `C_M` in its rate. For CAMx 10,
   the M order uses the deck concentration basis in molecules/cm³.

@@ -303,20 +303,34 @@ def _temperature_evidence(row, tokens):
     model = row["raw_rate_model"]
     if model and (model["C"] or model["b"]):
         return "nonzero C or b in raw_rate_model"
+    if row["source"] == "cmaq":
+        # References can name a label such as TEMP without reading temperature.
+        return _cmaq_temperature(row["raw_expression"])
     if tokens & {"T", "TEMP"}:
         return "explicit source temperature"
     return _operator_temperature(row)
 
 
+def _cmaq_temperature(expr):
+    """Check standard thermal terms, without assigning a host rate law."""
+    # CHEMMECH types 2–5 and 10. Falloff has two thermal expressions
+    # followed by up to two numeric factors. Only B and C introduce T.
+    compact = "".join(expr.split())
+    term = rf"{NUMBER}(?:\^{NUMBER})?(?:@{NUMBER})?"
+    falloff = rf"{term}&{term}(?:&{NUMBER}){{0,2}}"
+    reverse = rf"{NUMBER}@{NUMBER}\*E<\w+>"
+    if not any(
+        re.fullmatch(p, compact, re.I) for p in (term, falloff, reverse)
+    ):
+        return None
+    if any(number(t) for t in re.findall(rf"[@^]({NUMBER})", compact)):
+        return "CMAQ temperature operator"
+    return None
+
+
 def _operator_temperature(row):
     """Recognize temperature terms in supported source dialects."""
     expr = row["raw_expression"]
-    if (
-        row["source"] == "cmaq"
-        and re.fullmatch(rf"{NUMBER}\s*\^\s*{NUMBER}(?:\s*@\s*{NUMBER})?", expr)
-        and any(number(t) for t in re.findall(rf"[@^]\s*({NUMBER})", expr))
-    ):
-        return "CMAQ temperature operator"
     if row["family"] == "falloff" and "M" in row["reactants"]:
         parts = [p.strip() for p in expr.split(",")]
         if len(parts) == 5 and all(re.fullmatch(NUMBER, p) for p in parts):
