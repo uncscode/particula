@@ -362,4 +362,16 @@ def channel_inputs(row, consumed)
 
 Yield input and derived quantity contracts without supplying values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L690-L706)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L729-L745)
+
+## particula.dynamics.chemistry.catalog.inputs.photolysis_inputs
+
+*function*
+
+```python
+def photolysis_inputs(reaction)
+```
+
+Describe the isolated box with supplied J, apart from raw deck facts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L690-L726)

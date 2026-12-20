@@ -16,14 +16,14 @@ class Reaction
 
 Validated immutable reaction with SI molar coefficients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L86-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L86-L201)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.coefficient
 
 *attribute* · *instance attribute*
 
 ```python
-coefficient: float
+coefficient: float | None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L95-L95)
@@ -113,7 +113,7 @@ reference_temperature: float
 *method*
 
 ```python
-def __init__(name: str, reactants: tuple, products: tuple, orders: tuple, law: str, coefficient: float, exponent: float, energy: float, reference_temperature: float) -> None
+def __init__(name: str, reactants: tuple, products: tuple, orders: tuple, law: str, coefficient: float | None, exponent: float, energy: float, reference_temperature: float) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L0-L0)
@@ -128,7 +128,7 @@ def parse(record, names)
 
 Check a reaction against the declared species and SI units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L100-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L100-L157)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.signed_coefficients
 
@@ -140,7 +140,7 @@ def signed_coefficients()
 
 Return affected species and net molecular counts per reaction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L155-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L159-L166)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.to_dict
 
@@ -152,7 +152,7 @@ def to_dict()
 
 Serialize reaction orders and rate parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L174-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L178-L201)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.validate_masses
 
@@ -164,7 +164,7 @@ def validate_masses(signed, masses)
 
 Check closed mass balance when every net participant has a mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L164-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L168-L176)
 
 ## particula.dynamics.chemistry.mechanism.ReactionMechanism
 
@@ -179,7 +179,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L268-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L282-L418)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.declared_masses
 
@@ -189,7 +189,7 @@ Version 2 admits explicit particle materials and reactive gas uptake.
 declared_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L292-L292)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.reactions
 
@@ -199,7 +199,7 @@ declared_masses: tuple
 reactions: tuple[Reaction, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L277-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L291-L291)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.species
 
@@ -209,7 +209,7 @@ reactions: tuple[Reaction, ...]
 species: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L276-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L290-L290)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.version
 
@@ -219,7 +219,7 @@ species: tuple
 version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L279-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L293-L293)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.__init__
 
@@ -231,7 +231,7 @@ def __init__(record: dict)
 
 Validate the versioned fields and copy the reaction definitions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L281-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L295-L338)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind
 
@@ -243,7 +243,7 @@ def bind(gas, overrides=None)
 
 Resolve gas identities using exact names and explicit overrides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L358-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L376-L384)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_resolved
 
@@ -255,7 +255,7 @@ def bind_resolved(aerosol, particle_columns, gas_overrides=None)
 
 Bind explicit material columns and gas names in resolved state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L366-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L386-L396)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_statistical
 
@@ -277,7 +277,7 @@ Bind dry material and liquid water lanes for statistical chemistry.
 
 - StatisticalBinding with the ordered material registry and rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L378-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L398-L418)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.from_dict
 
@@ -289,7 +289,7 @@ def from_dict(record)
 
 Validate and detach native Python mechanism data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L322-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L340-L343)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.load
 
@@ -301,7 +301,7 @@ def load(path)
 
 Read a native .json, .yaml or .yml file with unique mapping keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L342-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L360-L363)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.save
 
@@ -313,7 +313,7 @@ def save(path)
 
 Write a normalized native mechanism file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L347-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L365-L374)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.to_dict
 
@@ -325,7 +325,7 @@ def to_dict()
 
 Return a detached, normalized representation for interchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L327-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L345-L358)
 
 ## particula.dynamics.chemistry.mechanism._MechanismLoader
 
@@ -349,7 +349,7 @@ Preserve duplicate-key diagnostics for scientific input.
 def _catalog(catalog, phases)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L230-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L244-L266)
 
 ## particula.dynamics.chemistry.mechanism._check_phases
 
@@ -361,7 +361,17 @@ def _check_phases(reaction)
 
 Restrict the kinetic collision law to one gas and particle products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L200-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L214-L241)
+
+## particula.dynamics.chemistry.mechanism._check_photolysis
+
+*function*
+
+```python
+def _check_photolysis(reaction, version, count)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L204-L211)
 
 ## particula.dynamics.chemistry.mechanism._counts
 
@@ -381,7 +391,7 @@ def _counts(values, names, label, *, minimum)
 def _declared_masses(catalog)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L255-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L269-L279)
 
 ## particula.dynamics.chemistry.mechanism._fields
 

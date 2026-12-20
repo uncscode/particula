@@ -18,7 +18,7 @@ molar reaction extent per air volume. Only explicitly named gases exchange.
 def _amount(molar, mass, volume, *, density=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L32-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L31-L49)
 
 ## particula.dynamics.chemistry.catalog.gas_box._budget
 
@@ -30,7 +30,7 @@ def _budget(rows, unit, weights)
 
 Sum each scale independently so rounded densities cannot hide flux.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L121-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L120-L125)
 
 ## particula.dynamics.chemistry.catalog.gas_box._initial_inventory
 
@@ -42,7 +42,7 @@ def _initial_inventory(bound, density, volume)
 
 Require representable starting species and totals before any trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L53-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L52-L82)
 
 ## particula.dynamics.chemistry.catalog.gas_box._ledger
 
@@ -54,7 +54,7 @@ def _ledger(bound, fixed, volume, initial, final, extents, targets, gas, other)
 
 Sum intact stoichiometry, counting nonchemical changes separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L141-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L140-L212)
 
 ## particula.dynamics.chemistry.catalog.gas_box._role
 
@@ -64,7 +64,7 @@ Sum intact stoichiometry, counting nonchemical changes separately.
 def _role(coefficients, fixed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L129-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L128-L137)
 
 ## particula.dynamics.chemistry.catalog.gas_box._scaled
 
@@ -76,7 +76,7 @@ def _scaled(value, factor)
 
 Round derived outputs in binary64, including subnormals and zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L18-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L17-L28)
 
 ## particula.dynamics.chemistry.catalog.gas_box._signed_sum
 
@@ -88,7 +88,7 @@ def _signed_sum(terms)
 
 Allow cancellation across a partial sum beyond binary64 range.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L86-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L85-L91)
 
 ## particula.dynamics.chemistry.catalog.gas_box._totals
 
@@ -100,4 +100,4 @@ def _totals(rows, unit, weights)
 
 Use the published inventories, retaining the signed residual.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L95-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/gas_box.py#L94-L117)

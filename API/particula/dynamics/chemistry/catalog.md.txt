@@ -234,6 +234,7 @@ Read a cached upstream file by its SHA-256 digest.
 - `particula.dynamics.chemistry.catalog.inputs`
 - `particula.dynamics.chemistry.catalog.native`
 - `particula.dynamics.chemistry.catalog.operators`
+- `particula.dynamics.chemistry.catalog.photolysis`
 - `particula.dynamics.chemistry.catalog.readers`
 - `particula.dynamics.chemistry.catalog.requirements`
 - `particula.dynamics.chemistry.catalog.sources`
