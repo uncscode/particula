@@ -1598,7 +1598,7 @@ Calculate S1 and S2 without repeating the coefficient calculation.
 
 - `ValueError` — If angles, coefficient shapes or values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L28-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/angular.py#L28-L81)
 
 ## particula.optics.lambertian_surface
 

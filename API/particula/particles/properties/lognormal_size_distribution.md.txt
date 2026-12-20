@@ -55,7 +55,7 @@ par.particles.get_lognormal_pdf_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L16-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L15-L91)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_pmf_distribution
 
@@ -104,7 +104,7 @@ par.particles.get_lognormal_pmf_distribution(
 > - [Probability Mass Function Wikipedia](https://en.wikipedia.org/wiki/Probability_mass_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L93-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L94-L164)
 
 ## particula.particles.properties.lognormal_size_distribution.get_lognormal_sample_distribution
 
@@ -154,4 +154,4 @@ par.particles.get_lognormal_sample_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L166-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L167-L255)

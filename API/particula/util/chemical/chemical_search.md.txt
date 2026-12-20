@@ -63,4 +63,4 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L105)
