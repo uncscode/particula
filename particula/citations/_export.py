@@ -75,7 +75,10 @@ def _name(name: Record, *, bib: bool = False) -> str:
         fields["family"] = "{" + fields["family"] + "}"
     family = fields["family"]
     if particle := fields.get("non-dropping-particle"):
-        separator = "" if particle.endswith(("'", "’")) else " "
+        separator = "" if particle.endswith(("'", "’", "-")) else " "
+        if bib and particle.endswith("-"):
+            # Classic name styles treat an unprotected hyphen as a separator.
+            particle = particle[:-1] + "{-}"
         family = particle + separator + family
     if bib:
         given = fields.get("given", "{}")
@@ -116,7 +119,8 @@ def _bib(work: Record) -> tuple[str, list[str]]:
     authors = [_name(n, bib=True) for n in work["author"]]
     if any(name.endswith(", {}") for name in authors):
         warnings.append(
-            "abbrv may print a stray period for an empty given name"
+            "styles that abbreviate given names (including abbrv) may print "
+            "a stray period for an empty given name"
         )
     if kind == "misc":
         warnings.append(f"{work['type']} exported as generic @misc")

@@ -30,6 +30,7 @@ def report():
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d'"},
+        {"family": "Khwarizmi", "non-dropping-particle": "al-"},
     ]
     snapshot = capture(
         catalog,
@@ -134,7 +135,10 @@ def test_single_accented_family(report, tmp_path):
     data["works"]["ExampleData"]["work"]["author"] = [{"family": "É"}]
     out = tmp_path / "refs.bib"
     losses = export(data, out, "bibtex")
-    assert any(s.startswith("ExampleData: abbrv") for s in losses)
+    assert any(
+        s.startswith("ExampleData: styles that abbreviate given names")
+        for s in losses
+    )
     rows = json.loads(
         subprocess.check_output(
             ["pandoc", "-f", "bibtex", "-t", "csljson", out]
@@ -180,6 +184,7 @@ def test_independent_reader(report, tmp_path):
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d’"},
+        {"family": "Khwarizmi", "non-dropping-particle": "al-"},
     ]
     assert by_id["ExampleBook"]["ISBN"] == "0123456789"
     assert by_id["ExampleCode"]["type"] != "software"
@@ -206,6 +211,7 @@ def test_classic_bibtex(report, tmp_path, style):
         subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True)
     bbl = (tmp_path / "demo.bbl").read_text()
     assert bbl.count(r"\bibitem") == 5
+    assert "al{-}Khwarizmi" in bbl
     assert "Jones" in bbl and "Jr." in bbl
     if style == "abbrv":
         assert ".~Jones" in bbl and ".~d'Alembert" not in bbl
