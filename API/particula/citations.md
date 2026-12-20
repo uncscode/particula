@@ -10,3 +10,4 @@ Internal citation resources. Catalog access is explicit and offline.
 
 - `particula.citations._catalog`
 - `particula.citations._records`
+- `particula.citations._runs`

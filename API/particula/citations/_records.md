@@ -168,7 +168,7 @@ Require exact field sets and check all scalar fields as text.
 def _scope(entry: object) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L186-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L192-L200)
 
 ## particula.citations._records._text
 
@@ -188,7 +188,7 @@ def _text(value: object) -> str
 def _url(work: Record) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L136-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L142-L157)
 
 ## particula.citations._records.doi_key
 
@@ -201,6 +201,18 @@ def doi_key(doi: str) -> str
 Fold only ASCII letters for DOI comparison (DOI Handbook §4.3.4).
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L105-L107)
+
+## particula.citations._records.doi_resolver_path
+
+*function*
+
+```python
+def doi_resolver_path(url: str) -> str | None
+```
+
+Identify a catalog DOI resolver using the validated host.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L136-L139)
 
 ## particula.citations._records.isbn_identity
 
@@ -224,7 +236,7 @@ def methods(value: object) -> Record
 
 Check one versioned file before resolving cross-file identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L197-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L203-L226)
 
 ## particula.citations._records.version
 
@@ -236,7 +248,7 @@ def version(value: str) -> tuple[int, ...]
 
 Parse a release bound numerically, rejecting ambiguous versions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L179-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L185-L189)
 
 ## particula.citations._records.works
 
@@ -248,4 +260,4 @@ def works(value: object) -> list[Record]
 
 Validate a CSL JSON array, preserving field and date precision.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L154-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L160-L182)

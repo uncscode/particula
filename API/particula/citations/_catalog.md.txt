@@ -148,6 +148,18 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> Record
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L26-L32)
 
+## particula.citations._catalog.assemble
+
+*function*
+
+```python
+def assemble(works: dict[str, Record], scopes: dict[str, Record], rules: list[Record], aliases: list[Record]) -> Catalog
+```
+
+Check catalog relationships, including embedded snapshot subsets.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L174-L200)
+
 ## particula.citations._catalog.documents
 
 *function*
@@ -170,7 +182,7 @@ def load_catalog(root: Traversable | None = None) -> Catalog
 
 Validate all catalog files together, with no network or checkout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L154-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L154-L171)
 
 ## particula.citations._catalog.read_json
 
