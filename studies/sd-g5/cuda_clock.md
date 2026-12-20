@@ -136,3 +136,50 @@ root iterations at approximately 0.0986603125 and 3.75e-7 s. The last
 bits can differ on Warp CPU. Both 7.246178854 and 7.246178856 were
 refused across all three schedules. The clock cannot resolve those
 physical near ties from a single growth trajectory.
+
+## Amendment for resumed flights, selection and falling rates
+
+The preceding observation check considered only the latest flight. A
+resumed clock also inherits uncertainty from previous intervals. Use
+the following procedure with the original limits and accuracy checks.
+
+- Pass each non-event `Carry` directly to the next call, alongside its
+  corresponding accepted state. Keep the remaining hazard, original
+  uniform, absolute hazard uncertainty and accumulated relative growth
+  allowance together, including when reordering boxes. A plain pair
+  declares a fresh exact ticket. Rebuilding pairs from carry fields
+  discards uncertainty and is unsupported.
+- Include inherited uncertainty on both sides of the observation screen.
+  Refine a curved residual before handing it off. Accumulate the existing
+  roundoff and quadrature allowances plus subtraction rounding. Accumulate
+  8 × growth rtol for each interval with film motion, even at zero kernel,
+  and include that uncertainty when integrating Brownian rates. Refuse
+  unresolved decisions. Preserve the ticket across an idle interval.
+- For moving Brownian films, refuse uniforms within the cumulative growth
+  allowance plus 4 × clock rtol, 64 eps and inherited hazard uncertainty
+  divided by the residual threshold of an interior CDF boundary. These
+  are diagnostic margins for this chamber, without a physical error
+  guarantee. For changing linear shares retain the elapsed contribution
+  when comparing against the uniform, including when the absolute time
+  rounds to the observation. Keep strict equality on the right.
+- Integrate over the represented distance between growth endpoints,
+  preserving the original RK23 trial width for slopes and the exact
+  final remainder. Use ordered compensated accumulation. Allow positive
+  sub-ulp contributions after a bracket, retaining the existing checks
+  on invalid rates, true underflow, lost debits and provisional growth.
+  For a falling rate near the right endpoint invert the unspent area
+  from that end and verify the original forward hazard residual.
+
+Check exp(t) split at 1 s with thresholds exp(1) − 1 plus 1e-7 and 1e-8
+at clock rtol 1e-8 and 1e-9. Require a carry at 1.000000036 and
+1.0000000036 s respectively, within 5e-14 of the analytic residual.
+Check multiple and idle intervals and reordered batches. Refuse the
+ambiguous wet threshold 3.6242897688442595 split at 0.12 s before
+0.12000003309188516 s and both wet boundary tickets above split at
+0.23999 s. Refuse the wet CDF witness (2.6, 0.17418794677160773).
+Resolve adjacent linear shares at and around a quarter and within
+one absolute-time spacing. Check falling-rate timing against the
+original 2e-13 relative plus 2e-15 s absolute criterion down to a
+1e-13 hazard gap. Include post-crossing tails of 1e-12 to 1e-15 s.
+At 0.24 and 1 s with wet growth and a unit clock, refuse uncertainty
+at either tie edge and verify clear decisions inside and outside it.
