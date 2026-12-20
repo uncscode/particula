@@ -187,15 +187,22 @@ For reviewed extensions, the internal hooks in
   input contributes. Its observations retain their source execution and
   the consuming execution lists every execution in the supplied report.
   This includes transitive provenance. If B inherits A and C inherits B’s
-  report, C lists both A and B.
+  report, C lists both A and B. Each link pins the source execution to
+  its exact frozen snapshot. A later step of the same execution cannot
+  replace that snapshot.
 - Each worker opens its own collector. Return reports and select them
   explicitly with `combine`. Child tasks, threads and processes cannot
   write their parent's observations.
+- Exit each collection, attempt and suppression scope on its opening
+  task and thread, in reverse entry order. Finish a scope before a generator
+  yields control to its caller. A scope spanning a yield can capture the
+  caller's work. Closing it under another active scope or owner raises
+  `RuntimeError` and discards the abandoned scope.
 
 Reports with explicit source links use format v2. Reports without links
 retain format v1, and the reader accepts both versions. Artifact verification
 with `citations.load(path, analysis=...)` currently requires a single
-snapshot. Load linked reports without an analysis argument for offline use.
+snapshot. Explicit call scopes produce no analysis binding. Load linked reports without an analysis argument for offline use.
 
 #### Edit the citation catalog
 

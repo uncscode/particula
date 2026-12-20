@@ -114,7 +114,7 @@ def test_worker_merge_and_explicit_link(tmp_path):
         for s in report.snapshots()
         if "consumer" in s.data()["observed"]
     )
-    assert current["inherited_from"] == list(a.data()["runs"])
+    assert current["inherited_from"] == a.data()["runs"]
     path = tmp_path / "run.json"
     report.save(path)
     assert citations.load(path) == report
@@ -261,11 +261,12 @@ def test_cyclic_provenance(self_link, tmp_path):
     runs = data["runs"]
     for execution, digest in list(runs.items()):
         snap = data["snapshots"].pop(digest)
-        snap["inherited_from"] = [
+        source = (
             execution
             if self_link
             else next(key for key in runs if key != execution)
-        ]
+        )
+        snap["inherited_from"] = {source: runs[source]}
         payload = json.dumps(snap, sort_keys=True, ensure_ascii=False)
         digest = hashlib.sha256(payload.encode()).hexdigest()
         data["snapshots"][digest] = snap
@@ -297,7 +298,133 @@ def test_transitive_provenance(tmp_path):
     data = report.data()
     consumer = next(k for k, v in data["labels"].items() if v == "d")
     snap = data["snapshots"][data["runs"][consumer]]
-    assert snap["inherited_from"] == sorted(set(data["runs"]) - {consumer})
+    assert snap["inherited_from"] == {
+        k: v for k, v in data["runs"].items() if k != consumer
+    }
     path = tmp_path / "linked.json"
     report.save(path)
     assert citations.load(path) == report
+
+
+@pytest.mark.parametrize("factory", [citations.collect, suppress, attempt])
+def test_foreign_close_during_accepted_attempt(factory):
+    """A foreign finalizer cannot disturb a worker's accepted work."""
+    started = factory()
+    started.__enter__()
+
+    def finalize():
+        with citations.collect() as run:
+            with attempt() as accept:
+                mark("before")
+                accept()
+                with pytest.raises(RuntimeError, match="opening owner"):
+                    started.__exit__(None, None, None)
+                mark("after")
+        return leaves(run)
+
+    with ThreadPoolExecutor() as pool:
+        assert pool.submit(copy_context().run, finalize).result() == [
+            "after",
+            "before",
+        ]
+    with citations.collect() as fresh:
+        mark("fresh")
+    assert leaves(fresh) == ["fresh"]
+
+
+def test_generator_finalization_preserves_caller_rollback():
+    """Discard abandoned generator evidence without changing caller scopes."""
+
+    def generate():
+        with attempt() as accept:
+            mark("abandoned")
+            accept()
+            yield
+
+    with citations.collect() as outer:
+        mark("kept")
+        gen = generate()
+        next(gen)
+        with attempt():
+            mark("discarded")
+            with citations.collect() as nested:
+                mark("nested")
+                with pytest.raises(RuntimeError, match="exit in order"):
+                    gen.close()
+                mark("stillNested")
+        mark("alsoKept")
+    assert leaves(outer) == ["alsoKept", "kept"]
+    assert leaves(nested) == ["nested", "stillNested"]
+
+
+def test_pinned_sources_and_offline_replay(tmp_path, monkeypatch):
+    """Reusing an execution ID cannot substitute later work for an input."""
+    from particula.citations import _collection, _runs
+    from particula.citations._catalog import load_catalog
+
+    early = worker("early")
+    source = early.snapshots()[0].data()
+    late = _runs.capture(
+        load_catalog(),
+        execution=source["execution"],
+        observed=["late_only"],
+        boundary="later",
+        backend="cpu",
+        coverage="open",
+        gaps=[],
+    )
+    with citations.collect() as consumer:
+        with attempt() as accept:
+            inherit(early)
+            mark("consumer")
+            accept()
+    linked = consumer.cite()
+    child = next(s for s in linked.snapshots() if "inherited_from" in s.data())
+    for selected in ([child], [child, late]):
+        with pytest.raises(ValueError, match="exact inherited snapshot"):
+            _runs.combine(selected)
+    path = tmp_path / "linked.json"
+    linked.save(path)
+    monkeypatch.setattr(
+        _collection, "load_catalog", lambda: pytest.fail("catalog read")
+    )
+    assert citations.load(path) == linked
+
+
+@pytest.mark.skipif(
+    "fork" not in multiprocessing.get_all_start_methods(),
+    reason="requires fork",
+)
+def test_fork_ownership():
+    """A forked worker cannot inherit active collection authority."""
+    from particula.citations._collection import _current
+
+    with citations.collect() as parent:
+        mark("parent")
+        with multiprocessing.get_context("fork").Pool(1) as pool:
+            assert pool.apply(_current) is None
+            child = pool.apply(worker, ("forked",))
+    assert leaves(parent) == ["parent"]
+    assert child.snapshots()[0].data()["observed"] == ["forked"]
+
+
+def test_generator_collection_cannot_capture_nested_caller():
+    """An abandoned generator cannot finalize with its caller's frame."""
+
+    def generate():
+        with citations.collect() as run:
+            mark("abandoned")
+            yield run
+
+    gen = generate()
+    abandoned = next(gen)
+    with citations.collect() as caller:
+        mark("caller")
+        with pytest.raises(RuntimeError, match="exit in order"):
+            next(gen)
+        with attempt() as accept:
+            mark("accepted")
+            accept()
+    assert leaves(caller) == ["accepted", "caller"]
+    with pytest.raises(RuntimeError, match="did not complete"):
+        abandoned.cite()
