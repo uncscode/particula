@@ -211,6 +211,8 @@ def test_input_evidence(evidence):
     )
     for key in ("pmcamx-soap", "pmcamx-soap-alt"):
         precursor = rows[key, "SOAP1"]["input_metadata"]
+        assert rows[key, "SOAP1"]["unit_evidence"] == ["input_metadata"]
+        assert precursor["unit_evidence"] == "archived SOAP/soachem.f"
         assert precursor["yield_unit"] == "ppm/ppm"
         assert precursor["activation_temperature_unit"] == "K"
         assert precursor["prefactor_unit"] == "cm^3/molecule/s"
@@ -221,6 +223,71 @@ def test_input_evidence(evidence):
             and aging["oxidant_unit"] == "ppm"
         )
         assert aging["yield_basis"] == "source gas-bin mixing ratio"
+
+
+def test_host_rate_guidance(evidence):
+    """Rate fields and unit locations cannot verify host behavior."""
+    report, _ = evidence
+    assert "importer interpretations" in report["rate_guidance"]
+    assert "even without" in report["rate_guidance"]
+    guidance = report["family_inputs"]
+    assert "number density [M] in source units" in guidance["falloff"]
+    for family in ("budget", "open", "reservoir"):
+        assert all(
+            term in guidance[family]
+            for term in ("mol/m³/s", "density", "air basis", "lumped", "kg/m³")
+        )
+
+
+def test_e3sm_host_adjustments(evidence):
+    """Check each comment reference against the pinned source identity."""
+    _, rows = evidence
+    manifest = json.loads((audit.builder.DATA / "snapshots.json").read_bytes())
+    (source,) = manifest["e3sm"]["files"]
+    assert source["name"] == "chem_mech.in"
+    expected = {
+        "uci1": ("174, 177-182", "J(jo1d)"),
+        "uci2": ("177-182", "J(jo1d)"),
+        "uci3": ("177-182", "J(jo1d)"),
+        "uci4": ("199", "water enhancement"),
+        "uci5": ("201", "water enhancement"),
+        "uci6": ("213-215", "custom coefficients"),
+        "uci7": ("221", "forward rate divided"),
+        "uci8": ("223", "forward rate divided"),
+        "uci9": ("225", "forward rate divided"),
+    }
+    flagged = {
+        key for key, row in rows.items() if "host_adjustment" in row["signals"]
+    }
+    assert flagged == {("e3sm", label) for label in expected}
+    for label, (lines, note) in expected.items():
+        row = rows["e3sm", label]
+        warning = row["rate_review"]["host_adjustment"]
+        assert warning["url"] == source["url"]
+        assert warning["sha256"] == source["sha256"]
+        assert warning["comment_lines"] == lines
+        assert note in warning["comment"]
+        if label in ("uci1", "uci2", "uci3"):
+            assert "quenching" in warning["comment"]
+        assert "adjustments and units in host code" in row["action"]
+        assert row["raw_rate_model"] and row["unit_evidence"] == [
+            "raw_rate_model"
+        ]
+        assert row["conversion"] == "rejected" and row["first_diagnostic"]
+
+
+def test_host_comments_are_snapshot_specific():
+    """Reusing a UCI label or changing the source must not transfer evidence."""
+    with (audit.builder.DATA / "e3sm.jsonl").open() as data:
+        row = next(r for r in map(json.loads, data) if r["label"] == "uci8")
+    row.update(source="e3sm", snapshot=inputs.E3SM_SNAPSHOT)
+    assert "host_adjustment" in inputs._screen(row)["rate_review"]
+    for change in (
+        dict(source="waccm"),
+        dict(snapshot=row["snapshot"] + "0"),
+        dict(label="uci10"),
+    ):
+        assert not inputs._screen(dict(row, **change))["rate_review"]
 
 
 def test_photolysis_diagnostic_conflict(evidence):
