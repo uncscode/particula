@@ -33,6 +33,8 @@ def report():
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d'"},
+        {"family": "Alembert-Smith", "non-dropping-particle": "d'"},
+        {"family": "Évora-da-Silva"},
         {"family": "Khwarizmi", "non-dropping-particle": "al-"},
         {
             "family": "Hassan-Latif",
@@ -262,6 +264,8 @@ def test_independent_reader(report, tmp_path):
         {"family": "García Márquez"},
         {"literal": "García Márquez"},
         {"family": "Alembert", "non-dropping-particle": "d’"},
+        {"family": "d’Alembert-Smith"},
+        {"family": "Évora-da-Silva"},
         {"family": "Khwarizmi", "non-dropping-particle": "al-"},
         {"family": "el-Hassan-Latif", "given": "Amin"},
         {"family": "abu-al-Hassan"},
@@ -292,6 +296,8 @@ def test_classic_bibtex(report, tmp_path, style):
         subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True)
     bbl = (tmp_path / "demo.bbl").read_text()
     assert bbl.count(r"\bibitem") == 5
+    assert r"{\'{E}}vora{-}da{-}Silva" in bbl
+    assert "d'Alembert{-}Smith" in bbl
     assert "al{-}Khwarizmi" in bbl
     assert "el{-}Hassan{-}Latif" in bbl
     assert "abu{-}al{-}Hassan" in bbl
