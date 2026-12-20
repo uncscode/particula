@@ -345,15 +345,24 @@ class _GasBudget:
         if self.schedule:
             targets = list(self.schedule.at(stop, origin))
             segments = self.schedule.segments(start, stop)
+        extents = self.extents(fields, 0)
         if self.photolysis:
             segments = self.photolysis.segments(start, stop)
             reactant = bound.orders[0].index(1)
             density = fields[_PREFIX + "initial"][0, self.indices[reactant]]
-            reference = float(density) / bound.molar_masses[reactant]
+            # Another process may supply NO2 after a zero start. The
+            # cumulative extent retains a scale even after that gas depletes.
+            reference = max(
+                float(density) / bound.molar_masses[reactant],
+                float(initial[reactant]),
+                float(extents[0]),
+            )
+            absolute = process.solver.atol
+            relative = process.solver.rtol * reference
             kinetics = _PhotolysisKinetics(
                 np.asarray(bound.stoichiometry).T,
                 reactant,
-                min(process.solver.atol, process.solver.rtol * reference),
+                min(absolute, relative or absolute, reference),
                 self.photolysis.times[-1],
             )
         else:
@@ -365,7 +374,7 @@ class _GasBudget:
             stop - start,
             process.solver,
             segments=segments,
-            extents=self.extents(fields, 0),
+            extents=extents,
             carry=np.concatenate(
                 (
                     carry,

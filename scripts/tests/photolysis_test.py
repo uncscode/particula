@@ -61,8 +61,8 @@ def _setup(case, *, start=0, volume=0.25, solver=_TIGHT):
     return state, gas
 
 
-def _check(result, dose):
-    """Check all species, extent and both balances at one accepted time."""
+def _check_components(result, dose):
+    """Check all species and extent at one accepted time."""
     left = _INITIAL * exp(-dose)
     gain = _INITIAL - left
     expected = [left, gain, gain, gain]
@@ -75,6 +75,11 @@ def _check(result, dose):
     np.testing.assert_allclose(actual, expected, rtol=0, atol=_INITIAL * 2e-8)
     if dose == 0:
         assert actual[1:] == [0, 0, 0]
+
+
+def _check(result, dose):
+    """Check components and both balances for a closed inventory."""
+    _check_components(result, dose)
     assert set(result["atoms_mol"]) == {"N", "O"}
     for budget in [*result["atoms_mol"].values(), result["mass_kg"]]:
         for row in budget.values():
@@ -112,6 +117,61 @@ def test_trajectory(case, volume, mode):
             linear=_triangle(t),
         )[mode]
         _check(gas.report(owner.snapshot()), dose)
+
+
+@pytest.mark.parametrize(
+    ("method", "times", "values", "step", "stop", "dose"),
+    [
+        ("previous", [0, 100], [0.01, 0.01], 100, 100, 1),
+        ("linear", [0, 200], [0.01, 0.01], 100, 200, 2),
+        # Clip a longer planned step at a requested stop inside the series.
+        ("linear", [0, 250], [0.01, 0.01], 150, 100, 1),
+        # Restart the controller at a knot and use the incoming limit.
+        ("previous", [0, 40, 140], [0, 0.01, 0], 100, 140, 1),
+        ("linear", [0, 200], [0, 0.01], 200, 200, 1),
+        (
+            "linear",
+            [0, 100],
+            [0.001, 0.0010331763922365222],
+            100,
+            100,
+            0.10165881961182611,
+        ),
+    ],
+)
+def test_embedded_error_cancellation(
+    case, method, times, values, step, stop, dose
+):
+    """The embedded estimate alone can accept an inaccurate full trial."""
+    case["inputs"]["duration_s"] = times[-1]
+    history = case["inputs"]["photolysis"]
+    history["times_s"] = times
+    history["series"].update(
+        values=values,
+        qc=[0] * len(times),
+        max_gap_s=times[-1],
+        interpolation=method,
+    )
+    solver = replace(_TIGHT, first_step=step, max_step=step)
+    state, gas = _setup(case, solver=solver)
+    owner = CPUSimulation(state, gas, time_step=times[-1])
+    owner.step(stop)
+    result = gas.report(owner.snapshot())
+    assert result["statistics"]["rejected"] > 0
+    _check(result, dose)
+
+
+def test_defect_rejection_uses_trial_budget(case):
+    """A rejected full-dose trial publishes neither chemistry nor carry."""
+    history = case["inputs"]["photolysis"]
+    history["times_s"] = [0, 120]
+    history["series"].update(values=[0.01] * 2, qc=[0, 0], max_gap_s=120)
+    state, gas = _setup(case, solver=replace(_TIGHT, max_trials=1))
+    owner = CPUSimulation(state, gas, time_step=120)
+    before = continuation(owner)
+    with pytest.raises(RuntimeError, match="maximum trial count"):
+        owner.step(100)
+    assert continuation(owner) == before
 
 
 def test_restart(case, tmp_path):
@@ -350,6 +410,10 @@ def test_requirements_cli(case, capsys):
     row = report["channels"][channel]
     assert row["native_reaction"] is None
     assert row["raw_rate_model"]["A"] == 0
+    assert "deck_photolysis" not in row["metadata"]
+    assert row["dependencies"]["deck_photolysis"] == "primary"
+    evidence = row["dependencies"]["deck_photolysis_evidence"]
+    assert "line 10" in evidence and "did not retain" in evidence
     assert "photolysis frequency" in report["network_issue"]
     quantities = {}
     for item in report["inputs"]:
@@ -510,7 +574,45 @@ def test_depleted_tail(case, method, times, values, dose):
     _check(gas.report(owner.snapshot()), dose)
 
 
-def test_unresolved_material_loss(case):
+@pytest.mark.parametrize("replenished", [False, True])
+def test_depletion_without_initial_relative_scale(case, replenished):
+    """Use absolute tolerance alone or supply NO2 after initialization."""
+    inputs = case["inputs"]
+    inputs["duration_s"] = 86400
+    history = inputs["photolysis"]
+    history["times_s"] = [0, 1000, 76000, 77000, 86400]
+    history["series"].update(
+        values=[0, 0.01, 0.01, 0, 0], qc=[0] * 5, max_gap_s=86400
+    )
+    solver = replace(
+        _TIGHT, rtol=1e-9 if replenished else 0, first_step=1, max_step=100
+    )
+    if replenished:
+        inputs["columns"][0]["initial"] = 0
+    state, gas = _setup(case, solver=solver)
+    if replenished:
+        state.gas.concentration[0, 0] = _INITIAL * 0.046005
+    owner = CPUSimulation(state, gas, time_step=86400)
+    if replenished:
+        owner.step(73000)
+    owner.step(86400)
+    assert owner.time == 86400
+    result = gas.report(owner.snapshot())
+    if not replenished:
+        _check(result, 760)
+        return
+    _check_components(result, 760)
+    addition = result["species"]["NO2"]["other_processes"]["mol_m3"]
+    assert addition == pytest.approx(_INITIAL, rel=1e-12, abs=0)
+    for budget in [*result["atoms_mol"].values(), result["mass_kg"]]:
+        for row in budget.values():
+            assert row["initial"] == row["external"] == 0
+            assert row["other_processes"] > 0
+            assert abs(row["residual"]) <= row["other_processes"] * 1e-12
+
+
+@pytest.mark.parametrize("rtol", [0, 1e-9])
+def test_unresolved_material_loss(case, rtol):
     """J times duration is one, although flux rounds to zero at this scale."""
     inputs = case["inputs"]
     inputs.update(duration_s=1e307, units="mol/m^3")
@@ -520,7 +622,8 @@ def test_unresolved_material_loss(case):
     history["times_s"] = [0, 1e307]
     history["series"].update(values=[1e-307] * 2, qc=[0, 0], max_gap_s=1e307)
     state, gas = _setup(
-        case, solver=replace(_TIGHT, first_step=1e307, max_step=1e307)
+        case,
+        solver=replace(_TIGHT, rtol=rtol, first_step=1e307, max_step=1e307),
     )
     before = gas.report(state)
     with pytest.raises(ValueError, match="flux underflows"):

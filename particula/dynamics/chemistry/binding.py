@@ -173,7 +173,8 @@ class _PhotolysisKinetics:
         if (
             flux < float_info.min
             and frequency
-            and concentration > self.tolerance
+            and concentration > 0
+            and concentration >= self.tolerance
             and ulp(0.0) * self.duration > self.tolerance
         ):
             raise ValueError("photolysis flux underflows over the interval")
