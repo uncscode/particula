@@ -755,12 +755,12 @@ $$
 With photons cm⁻² s⁻¹ nm⁻¹, cm² molecule⁻¹, dissociations per absorbed photon
 for this branch (dimensionless) and nm, J has units s⁻¹. Count each
 dissociation once, even though it makes two products. See
-[Bohn et al., ACCENT comparison, §1, Eq. 2](https://acp.copernicus.org/preprints/8/10301/2008/acpd-8-10301-2008.pdf#page=4).
+[Bohn et al., ACCENT comparison, §1, Eq. 2](https://acp.copernicus.org/articles/8/5373/2008/acp-8-5373-2008.pdf#page=2).
 
 The box needs the integral of radiance over **all directions** without
 cosine weighting, including direct, scattered and reflected light.
 [Planar irradiance weights directions by the incidence cosine](https://acp.copernicus.org/articles/21/4869/2021/acp-21-4869-2021-supplement.pdf#page=3).
-Particula’s `solar_irradiance` supplies extraterrestrial direct-normal
+`particula.optics.solar.solar_irradiance` supplies extraterrestrial direct-normal
 spectral irradiance. The [shortwave solver](../optics/solar-flux.md)
 reports horizontal direct-down, diffuse-down and upward irradiances
 (W m⁻² m⁻¹), with optional radiance for one top-of-column view.
@@ -822,26 +822,357 @@ All three quantities are constant within each bin at the stated box
 temperature. A zero needs an explicit value. The helper neither fills
 gaps nor interpolates in temperature. Wavelengths can also use `m` and
 absorption can use `m^2/molecule` (multiply by $10^4$ for cm²).
+Treat the synthetic bins as vacuum wavelengths. For physical data,
+declare air or vacuum wavelengths and align flux, absorption and yield
+on one coordinate. Preserve photon counts under a change of variable
+($F_{\lambda'}=F_\lambda |d\lambda/d\lambda'|$), transforming bin edges too.
+Use vacuum wavelength for photon energy even for an air wavelength grid.
+The following energy conversion assumes a vacuum grid.
 For spectral actinic energy flux density in `W/m^2/m`, multiply by $10^{-13}$
 to obtain W cm⁻² nm⁻¹ and by $\lambda/(hc)$ with wavelength in metres
 to count photons. For constant energy density the photon density is
 linear in wavelength, so the bin midpoint gives its exact mean.
 Time interpolation applies to the integrated J on the elapsed clock.
 
+### Replay a Los Alamos day
+
+Compare the **morning** NO₂ loss. By evening, three very different
+histories have consumed essentially the entire inventory. This isolated
+box has no chemical source of NO₂ and no sink for NO or O.
+
+Use 1 July 2025 in Los Alamos, New Mexico (America/Denver, MDT, UTC−6).
+Local midnight to midnight spans 86,400 s from 06:00 UTC on July 1 to
+06:00 UTC on July 2. Use [Los Alamos Airport, KLAM](https://forecast.weather.gov/MapClick.php?FcstType=text&lat=36.08&lon=-106.4743&unit=0)
+at 35.88° N, 106.27° W. Round the station elevation (7,171 ft, about
+2.19 km) to the nearest model interface, **2 km** above sea level.
+Put both ground and sample there. Hold the 0.25 m³ box at the standard
+profile’s 275.154 K and 79,397.239 Pa ($P=n k_B T$ with
+$n=2.09\times10^{25}$ m⁻³). Start with 20 ppb NO₂ and zero NO and O,
+all relative to the same fixed wet air density. These are scenario
+conditions. We have no local atmospheric reconstruction for this day.
+
+#### Prepare four histories
+
+Keep the row 1 `no2.lock` and original `no2.json` above. Copy
+[daylight.txt](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/gas-chemistry/daylight.txt)
+from `docs/data/gas-chemistry/` in the same checkout into the working
+directory. Its SHA-256 with LF endings is
+`d055ff9d0a3d0176083f34d00b3c7792081ac19fae60d876322efc6491b86268`.
+The columns give elapsed seconds and two modeled branch frequencies in
+s⁻¹, first without aerosol and then with a fixed aerosol profile.
+You can [regenerate the model output](#regenerate-the-daylight-samples)
+separately. The chemistry replay works offline.
+
+Use 300 s spacing plus explicit zeros for the modeled Sun at geometric
+sunrise (05:57:16 MDT) and sunset (20:20:45 MDT). Set all modeled
+nighttime samples to zero. The constant control runs even in darkness.
+The other synthetic control follows a half sine between 06:00 and 18:00
+MDT. These controls test timing and loss without assigning either curve
+to real sunlight. Retain linear interpolation and the branch flag from
+the original input. A zero QC flag here records a constructed sample
+that passed the input checks.
+
+```python
+import json
+from math import pi, sin
+from pathlib import Path
+
+import numpy as np
+
+day = json.loads(Path("no2.json").read_text())
+day.update(
+    duration_s=86400,
+    temperature_K=275.154,
+    pressure_Pa=79397.239,
+    provenance="KLAM standard column, CIAAW 2024 abridged masses",
+)
+rise, setting = 21436, 73245
+data = np.loadtxt("daylight.txt")
+assert np.array_equal(data[:, 0], np.arange(21600, 73201, 300))
+assert np.all((data[:, 1:] > 0) & (data[:, 1:] < 0.05))
+times = sorted(set(range(0, 86401, 300)) | {rise, setting})
+history = day["photolysis"]
+history.update(times_s=times, origin_utc="2025-07-01T06:00:00Z")
+series = history["series"]
+series.update(qc=[0] * len(times), max_gap_s=300)
+model = (
+    "KLAM 35.88N 106.27W, 2 km, PyEphem 4.2.1 geometric Sun, "
+    "TUV-x 0.18.0 via MUSICA 0.19.0 / musica-data 2026.11.18 v54, "
+    "NO2+hv->NO+O(3P) at unity / AU^2, zero outside horizon, "
+)
+for name, source in [
+    ("constant", "Synthetic constant 1e-5/s"),
+    ("sine", "Synthetic 06-18 MDT half sine, peak 0.01/s"),
+    ("clear", model + "zero aerosol"),
+    ("aerosol", model + "v54 aerosol above 2 km"),
+]:
+    if name == "constant":
+        values = [1e-5] * len(times)
+    elif name == "sine":
+        values = [
+            0.01 * sin(pi * (t - 21600) / 43200) if 21600 < t < 64800 else 0
+            for t in times
+        ]
+    else:
+        column = 1 if name == "clear" else 2
+        values = np.interp(
+            times, data[:, 0], data[:, column], left=0, right=0
+        ).tolist()
+    series.update(provenance=source, values=values)
+    Path(f"{name}.json").write_text(json.dumps(day))
+```
+
+Bind each file once to the same selection. Use fresh output paths.
+
+```bash
+for name in constant sine clear aerosol; do
+    particula chem bind --lock no2.lock --inputs "$name.json" --output "$name-box.json" --json
+done
+```
+
+#### Check the loss and both products
+
+Run this block with the saved boxes and lock. Each CSV pairs J with
+dimensionless cumulative exposure $D$, concentrations and signed errors
+(numerical minus analytical) at every knot. The trapezoid rule integrates
+the specified linear segments exactly up to roundoff. Compare RK23 with
+$20\exp(-D)$ ppb NO₂ and $20(1-\exp(-D))$ ppb **each** of NO and O.
+Multiplying the mole ratio by 20 converts back to the original ppb basis.
+
+```python
+import csv
+import json
+from math import exp, expm1
+from pathlib import Path
+
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+solver = ChemistrySolver(rtol=1e-7, atol=1e-19, first_step=300, max_step=300)
+for name in ("constant", "sine", "clear", "aerosol"):
+    path = Path(f"{name}-box.json")
+    history = json.loads(path.read_text())["inputs"]["photolysis"]
+    times = history["times_s"]
+    rates = history["series"]["values"]
+    box = bind_closed_box(lock_path="no2.lock", inputs=path)
+    state = box.aerosol(volume_m3=0.25)
+    gas = GasChemistry(box.bound, solver)
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=300)
+    dose = 0.0
+    with open(f"{name}.csv", "w", newline="") as output:
+        table = csv.writer(output)
+        table.writerow(
+            [
+                "t_s",
+                "J_per_s",
+                "dose",
+                "NO2_ppb",
+                "NO_ppb",
+                "O_ppb",
+                "error_NO2_ppb",
+                "error_NO_ppb",
+                "error_O_ppb",
+            ]
+        )
+        table.writerow([0, rates[0], 0, 20, 0, 0, 0, 0, 0])
+        for i, t in enumerate(times[1:], 1):
+            run.step(t)
+            assert run.time == t
+            dose += (t - times[i - 1]) * (rates[i - 1] + rates[i]) / 2
+            report = gas.report(run.snapshot())
+            species = report["species"]
+            factor = 20 / species["NO2"]["initial"]["mol"]
+            ppb = [
+                factor * species[k]["final"]["mol"] for k in ("NO2", "NO", "O")
+            ]
+            gain = -20 * expm1(-dose)
+            errors = [ppb[0] - 20 * exp(-dose), ppb[1] - gain, ppb[2] - gain]
+            table.writerow([run.time, rates[i], dose, *ppb, *errors])
+    print(name, round(dose, 6), [round(x, 6) for x in ppb])
+```
+
+Expect the following results. The early sample at 06:30 MDT is 23,400 s
+after midnight. For the three daylight runs, interpret final NO₂ only
+as below $10^{-8}$ ppb. Once the solver’s absolute tolerance dominates,
+the small residual can have a large relative error.
+
+| Supplied J | Peak (s⁻¹) | Daily D | NO₂ at 06:30 (ppb) | Final NO₂ (ppb) | Final NO and O (ppb each) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Synthetic constant | 0.000010 | 0.864 | 15.8272 | 8.4295 | 11.5705 |
+| Synthetic half sine | 0.010000 | 275.0088 | 6.1679 | < 0.00000001 | 20.0000 |
+| Clear, aerosol free | 0.009856 | 357.9206 | 6.3830 | < 0.00000001 | 20.0000 |
+| Clear, fixed aerosol | 0.010235 | 357.3286 | 7.3567 | < 0.00000001 | 20.0000 |
+
+In these runs the aerosol lowered early J but raised peak J. The
+morning difference of about 0.97 ppb largely disappears by the end
+of the day. Both cases prescribe light throughout. Live feedback would
+require recomputing the radiation field as particles evolve and passing
+updated rates to the chemistry at synchronized times. This fixed
+history cannot do that.
+
+Check absolute species errors below $2\times10^{-5}$ ppb at all 291
+times, including both dark periods for the daylight cases. This tests
+the solve with a shared forcing. Halving the **model sampling interval**
+to 150 s gives exposures of 357.9373 and 357.3439, within 0.005% of
+the five-minute results. Morning NO₂ changes more, to 6.3163 and 7.2793
+ppb at 06:30. For a separate sensitivity check, multiply the aerosol-free
+J values by 0.9 or 1.1 and rebind with updated provenance. Expect 7.1553
+or 5.6941 ppb then. The ±10% is a stress test without a statistical
+interpretation.
+
+#### Regenerate the daylight samples
+
+For a cloud-free scenario, use [NCAR TUV-x 0.18.0](https://github.com/NCAR/tuv-x/tree/ac55c729c894fb37e698f31b06705648d9b79388)
+through the [MUSICA standard v54 configuration](https://musica.readthedocs.io/en/stable/user_guide/python/notebooks/8.%20tuv-x_standard_configurations.html).
+Run the following optional calculation in a separate directory and
+environment. On Linux x86-64 with Python 3.12 use
+`python -m pip install musica==0.19.0 musica-data==2026.11.18 ephem==4.2.1 numpy==2.5.5`.
+The [configuration and data wheel](https://pypi.org/project/musica-data/2026.11.18/)
+has SHA-256 `7dfdf16b9a4c20fabcdc9a489532ffd73e9af2d7d906aa89a7283c777bdc4ca5`.
+
+Keep v54’s 156 wavelength bands (120–735 nm), extraterrestrial flux,
+0.1 surface albedo and delta-Eddington two-stream treatment of direct
+and diffuse light, including reflection. Retain the 1 km layers from
+2 to 120 km for air, temperature, O₂ and O₃ (overhead O₃ about
+$7.91\times10^{18}$ molecules cm⁻²). Scale only the optical depths
+of `aerosol.v54.dat` above this ground by zero or one. The latter gives
+optical depth 0.081143 at 550 nm, single scattering albedo 0.99 and
+asymmetry factor 0.61 in optically active layers. This standard profile
+is a reproducible perturbation without a local aerosol constraint.
+
+Use the unrefracted solar center, a flat horizon and no twilight or
+terrain shading. In this release the [core applies a scale factor](https://github.com/NCAR/tuv-x/blob/ac55c729c894fb37e698f31b06705648d9b79388/src/core.F90#L278-L279).
+Despite the argument name, passing 1.02 multiplied J by 1.02 at fixed
+zenith angle. Run at unity and divide by squared distance in AU once.
+Scaling the incident photon input by $1/1.02^2$ separately reproduced
+this correction at 0.3 rad. Read the ground **rate** directly, including
+the model’s temperature-dependent `NO2 tint` cross section and yield
+(both `NO2_1.nc` in their respective directories). Map O(³P) to the
+isolated O product. Do not apply a second yield.
+
+Keep the diagnostic `actinic_flux` array out of the synthetic helper.
+At unity distance and 0.3 rad, its direct component at 120 km was
+1.0 at both 310 and 320 nm despite the per-nm photon flux label.
+The [rate calculation](https://github.com/NCAR/tuv-x/blob/ac55c729c894fb37e698f31b06705648d9b79388/src/photolysis_rates.F90#L321-L325)
+sums the direct, upward and downward components and multiplies by
+extraterrestrial flux internally. Using the diagnostic values directly
+as photon densities would omit that factor.
+
+Run this block to write the two ground frequencies side by side.
+
+```python
+import os
+from datetime import datetime, timedelta, timezone
+from math import pi
+from pathlib import Path
+
+import ephem
+import musica
+import numpy as np
+from musica.tuvx import v54
+
+output = Path.cwd()
+site = ephem.Observer()
+site.lat, site.lon = "35.88", "-106.27"
+site.elevation, site.pressure = 2000, 0
+start = datetime(2025, 7, 1, 6, tzinfo=timezone.utc)
+site.date = start
+rise, setting = [
+    round((event(ephem.Sun(), use_center=True) - site.date) * 86400)
+    for event in (site.next_rising, site.next_setting)
+]
+
+z = musica.Grid(name="height", units="km", num_sections=118)
+z.edges = np.arange(2.0, 121.0)
+z.midpoints = z.edges[:-1] + 0.5
+wave = v54.wavelength_grid()
+grids = musica.GridMap()
+grids["height", "km"] = z
+grids["wavelength", "nm"] = wave
+profiles = musica.ProfileMap()
+for key in v54.profile_data_files:
+    grid = wave if key in ("surface albedo", "extraterrestrial flux") else z
+    profile = v54.profile(key, grid)
+    profiles[key, profile.units] = profile
+
+os.chdir(os.path.dirname(v54.config_file_path()))
+branch = "NO2+hv->NO+O(3P)"
+
+
+def column(scale):
+    aerosol = v54.radiator("aerosol", z, wave)
+    aerosol.optical_depths = aerosol.optical_depths * scale
+    radiators = musica.RadiatorMap()
+    radiators["aerosol"] = aerosol
+    return musica.TUVX(
+        grid_map=grids,
+        profile_map=profiles,
+        radiator_map=radiators,
+        config_path=v54.config_file_path(),
+    )
+
+
+def frequency(model, angle, au):
+    rates = model.run(
+        sza=angle, earth_sun_distance=1.0
+    ).photolysis_rate_constants
+    assert rates.units == "s^-1" and rates.vertical_edge.units == "km"
+    return rates.sel(reaction=branch, vertical_edge=2.0).item() / au**2
+
+
+clear, loaded = column(0), column(1)
+rows = []
+for t in range(0, 86401, 300):
+    if rise < t < setting:
+        site.date = start + timedelta(seconds=t)
+        sun = ephem.Sun(site)
+        angle = pi / 2 - sun.alt
+        assert 0 < angle < pi / 2
+        pair = [
+            frequency(m, angle, sun.earth_distance) for m in (clear, loaded)
+        ]
+        assert all(0 < j < 0.05 for j in pair)
+        rows.append((t, *pair))
+os.chdir(output)
+np.savetxt(
+    "daylight.txt",
+    rows,
+    fmt="%d %.9g %.9g",
+    header="elapsed_s  no_aerosol_per_s  v54_aerosol_per_s",
+)
+print(rise, setting)
+```
+
+Check for elapsed seconds 21,436 and 73,245 and 173 illuminated rows.
+For the refinement run, regenerate with a 150 s step. In the preparation
+block, change the expected daylight times to
+`np.arange(21450, 73201, 150)`, the full-day step and gap limit to 150 s
+and update the provenance. Keep both horizon knots. Bind to fresh files
+and replay as above. The solver stops at every requested time.
+
+As an independent scale check, [Saunders et al., Table 2, J4](https://acp.copernicus.org/articles/3/161/2003/acp-3-161-2003.pdf#page=6)
+gives $0.01165\mu^{0.244}\exp(-0.267/\mu)$ s⁻¹ for positive solar
+zenith cosine $\mu$. With the same 150 s geometry and night cutoff,
+this gives peak 0.008805 s⁻¹ and daily exposure 311.34. That clear-sky
+fit used 45° N and 0.5 km on July 1. The comparison checks scale with
+shared angles and different atmospheric assumptions. It cannot establish
+local accuracy.
+
 ### Choose a light source for a field experiment
 
-Constant and idealized histories are ready for sensitivity checks. No
-site-specific history or independent physical J comparison is supplied.
-For any calendar-dependent source, record the zero time explicitly as
-`origin_utc`, align the observations or model output to that UTC instant,
-and retain the source version, reuse terms, QC, uncertainty and gap limits.
+The Los Alamos replay uses modeled branch J only. For another site or
+date, set `origin_utc` on the supplied J history. The synthetic spectral
+helper uses elapsed time only. Retain versions, QC, uncertainty, reuse
+terms and gap limits with each new source.
 
-| Route | Evidence still needed |
-| --- | --- |
-| Measured J | Supply calibrated, colocated NO₂ branch frequencies directly. Check angular response, time averaging and uncertainty. The [ATom CAFS product](https://daac.ornl.gov/ATOM/guides/ATom_CAFS_Instrument_Data.html) reports aircraft J derived from upwelling and downwelling spectra. Its guide gives no uncertainty. It cannot stand in for a ground station. |
-| Modeled J | A model such as [NCAR TUV-x](https://github.com/NCAR/tuv-x/releases/tag/v0.18.0) is a candidate. Pin the run, molecular tables and branch, verify altitude, UTC, ozone, surface reflection and cloud and aerosol profiles, and compare with independent J at matching conditions before supplying the result. |
-| Measured spectra | Obtain calibrated local actinic spectra covering both hemispheres, with angular and wavelength response, dark correction, uncertainty and full action-spectrum coverage. |
-| Modeled spectra | Verify the local scalar output, direct and diffuse contributions, spectral resolution and units. Check convergence and compare integrated J with both the model diagnostic and an independent observation. Agreement with a shared model alone checks implementation. |
+| Route and source | Decision for July 1 and reuse | Next check |
+| --- | --- | --- |
+| Measured J | No matching ground series identified. [ATom CAFS](https://daac.ornl.gov/ATOM/guides/ATom_CAFS_Instrument_Data.html) reports aircraft data through 2018. No records reused. | Obtain permission and a station record with sampling height, UTC coverage, averaging intervals, calibration, angular response, dark correction, uncertainty, gaps and QC flags. Compare the measured branch with a model constrained to that atmosphere. |
+| Modeled J | [MUSICA](https://pypi.org/project/musica/0.19.0/) and [musica-data](https://pypi.org/project/musica-data/2026.11.18/) list Apache-2.0. [PyEphem](https://pypi.org/project/ephem/4.2.1/) lists MIT. The synthetic controls and calculated series use the repository MIT license. | Check profile, horizon and radiative transfer assumptions against local measurements before drawing field conclusions. |
+| Measured spectra | [LANL climatology, §7](https://cdn.lanl.gov/456d86c3-86dd-42cc-985f-4dc749584abc.pdf#page=43) describes broadband shortwave irradiance (0.3–2.8 μm). It cannot supply spectral actinic flux. No data copied. | Seek licensed, simultaneous up/down actinic spectra at the site, with the same timing and QC checks plus wavelength calibration and spectral response. |
+| Modeled spectra | TUV-x offers component diagnostics. The direct rate avoids transferring spectra between grids. We could not establish a common air or vacuum wavelength convention from the molecular file metadata alone. | Verify wavelength conventions, direct and both diffuse components, bin integrals versus densities, grid convergence and the molecular data below. Compare integrated J with the same run’s branch rate as a units check and with independent actinometry for accuracy. |
 
 For example, [Quick TUV 5.3](https://www.acom.ucar.edu/Models/TUV/Interactive_TUV/)
 offers separate output choices for actinic flux and irradiance. Its
