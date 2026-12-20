@@ -1,0 +1,5 @@
+[
+  {"id": "DemoSoftware", "type": "software", "title": "Synthetic example software", "author": [{"literal": "Demo Group"}]},
+  {"id": "DemoTheory", "type": "article-journal", "title": "Synthetic scaling definition", "author": [{"family": "Example", "given": "A."}]},
+  {"id": "DemoContributor", "type": "article-journal", "title": "Synthetic doubled branch implementation", "author": [{"family": "Contributor", "given": "B."}]}
+]

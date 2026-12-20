@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "demo", "kind": "project", "parents": []},
+    {"id": "demo.scaling", "kind": "family", "parents": ["demo"], "pending": "Family manuscript has not been reviewed"},
+    {"id": "demo.controls", "kind": "section", "parents": ["demo"], "pending": "Control operations have no section paper"},
+    {"id": "demo.double", "kind": "method", "parents": ["demo.scaling"]},
+    {"id": "demo.identity", "kind": "method", "parents": ["demo.controls"], "pending": "Origin of the unchanged-value control is disputed"}
+  ],
+  "rules": [
+    {"scope": "demo", "work": "DemoSoftware", "category": "Software", "priority": "P1", "locator": "Fixture release", "evidence": "Software used by both cases"},
+    {"scope": "demo.double", "work": "DemoTheory", "category": "Theory", "priority": "P2", "locator": "Equation 1", "evidence": "Defines doubling of the dimensionless magnitude"},
+    {"scope": "demo.double", "work": "DemoContributor", "category": "Implementation", "priority": "P3", "locator": "Algorithm 2", "evidence": "Implements the doubled branch only"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "module": "scripts/tests/fixtures/citation-coverage/model.py",
+  "catalog": "scripts/tests/fixtures/citation-coverage/catalog",
+  "topic": "demo/methods.json",
+  "imports": ["from particula.citations._collection import mark", "import math"],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "module setup", "status": "no-independent-claim", "reason": "Imports provide bindings only."}],
+      "calls": {}
+    },
+    "_magnitude": {
+      "decisions": [{"branch": "all inputs", "status": "outside-scope", "reason": "Delegates the dimensionless magnitude to the standard library."}],
+      "calls": {"math.fabs": {"status": "unindexed", "reason": "External magnitude implementation. No reviewed scope or work."}}
+    },
+    "evaluate": {
+      "decisions": [
+        {"branch": "doubled is true", "scope": "demo.double", "status": "mapped", "reason": "Twice the dimensionless magnitude, including zero."},
+        {"branch": "doubled is false", "scope": "demo.identity", "status": "pending", "reason": "Returns the supplied magnitude. Origin remains disputed."}
+      ],
+      "calls": {
+        "_magnitude": {"status": "reviewed", "reason": "Local delegation shared by both branches. See its separate dependency review."},
+        "mark": {"status": "reviewed", "reason": "Records the selected branch after calculation."}
+      }
+    }
+  }
+}
