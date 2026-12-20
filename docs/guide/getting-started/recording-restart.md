@@ -375,6 +375,48 @@ resume performs owner-specific configuration and state validation before use.
 These strict compatibility checks do not replace retaining the exact code and
 inputs of a research study, especially with a modified development checkout.
 
+## Preview citations from a native CPU configuration
+
+With a native `CPUSimulation`, run and save your numerical results normally.
+Then call `cite()` on the same simulation to inspect the configured process
+sequence. You can also call it before the first step. For example, given
+your native `aerosol` and runnable `process`:
+
+```python
+from particula.execution.analysis_io import save_analysis
+from particula.execution.cpu_simulation import CPUSimulation
+from particula.execution.recording import Recorder, run_until
+
+simulation = CPUSimulation(aerosol, process, time_step=1.0)
+history = Recorder()
+run_until(simulation, 10.0, recorder=history)
+save_analysis(history, "results.npz", configuration={}, numerical_settings={"step_s": 1.0},
+              source_identity={})
+
+preview = simulation.cite()
+print(preview)
+preview.export("configured.bib", format="bibtex")
+```
+
+A preview derives candidate references from the retained configuration.
+Each entry explains its configured paths or conditional, input-dependent
+choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
+entry identifies a component whose internals the preview cannot inspect.
+Current production coverage supplies the Particula software reference.
+The preview leaves the clock, scientific state and saved analysis untouched.
+
+Text and Markdown exports include the configuration and explanations.
+BibTeX and CSL JSON exports also write a companion named, for example,
+`configured.bib.provenance.json`. Keep it with the bibliography to preserve
+the basis for each entry. Open it with `particula.citations.load(path)`.
+You can save the same frozen report directly with `preview.save(path)`.
+
+For evidence of accepted numerical work, construct the owner with
+`capture_citations=True` and call `simulation.cite(mode="observed")` after
+running. Capture defaults to off. Requesting observed history on an owner
+with capture disabled raises `RuntimeError`. Only observed run reports can
+be selected with `particula.citations.combine(...)`.
+
 ## Statistical CPU cycles
 
 For a fitted aerosol, pass an ordered runnable sequence to

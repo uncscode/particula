@@ -1,0 +1,194 @@
+"""Walk declared native configuration edges without evaluating physics."""
+
+from inspect import getattr_static
+from types import FunctionType
+
+from particula import __version__
+from particula.citations import Report
+from particula.citations._catalog import load_catalog
+from particula.citations._preview import configuration
+from particula.citations._records import Record
+from particula.dynamics import (
+    ChargedCoagulationStrategy,
+    Coagulation,
+    CoagulationStrategyABC,
+    CombineCoagulationStrategy,
+    Dilution,
+    MassCondensation,
+    Nucleation,
+    WallLoss,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
+    charged_coagulation_strategy as charged,
+)
+from particula.dynamics.condensation import condensation_strategies as cs
+from particula.dynamics.nucleation.nucleation_configuration import (
+    NucleationSourceConfig,
+)
+from particula.execution._cpu_citations import _MISSING, _fields, _stored
+from particula.execution.cpu_configuration import _CONFIGURATION_TYPES
+from particula.gas import vapor_pressure_strategies as vp
+
+# These edges describe configuration storage, never bibliographic rules.
+_THERMODYNAMICS = (
+    "activity_strategy",
+    "surface_strategy",
+    "vapor_pressure_strategy",
+)
+_CHILDREN = {
+    Coagulation: ("coagulation_strategy",),
+    CombineCoagulationStrategy: ("strategies",),
+    ChargedCoagulationStrategy: ("kernel_strategy",),
+    Dilution: ("dilution_strategy",),
+    MassCondensation: ("condensation_strategy",),
+    Nucleation: ("source_config",),
+    NucleationSourceConfig: ("strategy",),
+    WallLoss: ("wall_loss_strategy",),
+    cs.CondensationIsothermal: _THERMODYNAMICS,
+    cs.CondensationIsothermalStaggered: _THERMODYNAMICS,
+    cs.CondensationLatentHeat: (*_THERMODYNAMICS, "_latent_heat_strategy"),
+    vp.LiquidClausiusHybridStrategy: ("liquid_strategy", "clausius_strategy"),
+}
+
+# Future enrollments map exact component types and named variants/dependencies
+# to existing catalog scope IDs. No scientific method is enrolled here yet.
+_SCOPES: dict[tuple[type, str], str] = {}
+# (dependency name, basis) for candidates declared by later module enrollments.
+_DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
+
+
+def _candidate(rows, path, cls, key="", basis="configured"):
+    scope = _SCOPES.get((cls, key))
+    rows.append(
+        dict(
+            path=path,
+            component=key or cls.__name__,
+            basis=basis,
+            **({"scope": scope} if scope else {"gap": "unindexed"}),
+        )
+    )
+
+
+def _opaque(rows, path, component, basis):
+    rows.append(dict(path=path, component=component, basis=basis, gap="opaque"))
+
+
+def _children(rows, obj, cls, path, basis, ancestors, mode):
+    for field in _CHILDREN.get(cls, ()):
+        child = _stored(obj, field)
+        location = f"{path}.{field}"
+        if child is _MISSING:
+            _opaque(rows, location, field, basis)
+        elif type(child) is list or type(child) is tuple:
+            for i, item in enumerate(child):
+                _visit(rows, item, f"{location}[{i}]", basis, ancestors, mode)
+        elif child is not None:
+            _visit(rows, child, location, basis, ancestors, mode)
+
+
+def _opaque_dispatch(obj: object) -> bool:
+    """Detect opaque hooks without binding their descriptors."""
+    hooks = (
+        "execute",
+        "step",
+        "kernel",
+        "dimensionless",
+        "dimensionless_kernel",
+        "diffusive_knudsen",
+        "coulomb_potential_ratio",
+        "friction_factor",
+        "gain_rate",
+        "loss_rate",
+        "net_rate",
+    )
+    fields = _fields(obj)
+    if type(fields) is not dict or any(type(key) is not str for key in fields):
+        return True
+    if (
+        getattr_static(type(obj), "__getattribute__")
+        is not object.__getattribute__
+    ):
+        return True
+    for name in hooks:
+        hook = getattr_static(type(obj), name, _MISSING)
+        if name in fields or (
+            hook is not _MISSING and type(hook) is not FunctionType
+        ):
+            return True
+    return False
+
+
+def _has_charged_candidate(obj: object, mode: object) -> bool:
+    if type(mode) is not str or mode != "optimized":
+        return False
+    kernel = _stored(obj, "kernel_strategy")
+    return any(
+        type(kernel) is cls for cls in charged._CHARGED_MODEL_IDS
+    ) and not _opaque_dispatch(kernel)
+
+
+def _visit(rows, obj, path, basis, ancestors, mode):
+    # An unrecognized metaclass may implement hashing, comparisons and even
+    # name lookup. Compare identities before inspecting any component storage.
+    cls = next(
+        (known for known in _CONFIGURATION_TYPES if type(obj) is known), None
+    )
+    if cls is None or id(obj) in ancestors or _opaque_dispatch(obj):
+        name = type.__dict__["__name__"].__get__(type(obj))
+        _opaque(rows, path, name, basis)
+        return
+    _candidate(rows, path, cls, basis=basis)
+    if cls is Coagulation or cls is MassCondensation:
+        mode = _stored(obj, "algorithm_mode")
+        _selector(rows, path, cls, "algorithm_mode", mode, basis)
+    if issubclass(cls, CoagulationStrategyABC):
+        distribution = _stored(obj, "distribution_type")
+        _selector(rows, path, cls, "distribution_type", distribution, basis)
+    dependencies = _DEPENDENCIES.get(cls, ())
+    if cls is ChargedCoagulationStrategy and _has_charged_candidate(obj, mode):
+        dependencies += (
+            ("optimized matrix", "conditional"),
+            ("reference fallback", "conditional"),
+        )
+    for key, dependency_basis in dependencies:
+        _candidate(
+            rows,
+            f"{path}.{key}",
+            cls,
+            key,
+            "conditional" if basis == "conditional" else dependency_basis,
+        )
+    _children(rows, obj, cls, path, basis, ancestors | {id(obj)}, mode)
+
+
+def _selector(rows, path, cls, field, value, basis):
+    if type(value) is str:
+        _candidate(rows, f"{path}.{field}", cls, f"{field}={value}", basis)
+    else:
+        _opaque(rows, f"{path}.{field}", field, basis)
+
+
+def configuration_report(processes: tuple, coupling: object | None) -> Report:
+    """Describe the configured processes without accessing scientific state."""
+    catalog = load_catalog()
+    project = next(
+        s["id"] for s in catalog.scopes.values() if s["kind"] == "project"
+    )
+    rows: list[Record] = [
+        dict(
+            path="simulation",
+            component="CPUSimulation",
+            basis="configured",
+            scope=project,
+        )
+    ]
+    for i, process in enumerate(processes):
+        _visit(rows, process, f"processes[{i}]", "configured", set(), None)
+    if coupling is not None:
+        _opaque(
+            rows,
+            "statistical_coupling",
+            "StatisticalCoupling and cache reuse",
+            "conditional",
+        )
+    return configuration(catalog, rows, __version__)

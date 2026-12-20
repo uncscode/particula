@@ -14,10 +14,10 @@ def combine(*reports: Report) -> Report:
     labels: dict[str, str] = {}
     snapshots: list[_runs.Snapshot] = []
     for report in reports:
+        snapshots.extend(report.snapshots())
         for execution, label in report.data()["labels"].items():
             if labels.setdefault(execution, label) != label:
                 raise ValueError("Conflicting labels for selected execution")
-        snapshots.extend(report.snapshots())
     return _runs.combine(snapshots, labels=labels)
 
 

@@ -131,6 +131,10 @@ def inherit(source: _runs.Report) -> None:
     """Link the frozen reports of inputs that contributed to this result."""
     frame = _current()
     if frame is not None and source not in frame.sources:
+        if source.data().get("kind") == "configuration":
+            raise ValueError(
+                "Cannot inherit a configuration preview as observed evidence"
+            )
         _bind(replace(frame, sources=frame.sources | {source}))
 
 
