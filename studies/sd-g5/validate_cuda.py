@@ -68,13 +68,16 @@ def _tickets(path_id):
     return [(rng.exponential(), rng.random()) for _ in range(3)]
 
 
-def _dispatch(stream, level, ids, tickets, control, start):
+def _dispatch(
+    stream, level, ids, tickets, control, start, *, algorithm_mode="reference"
+):
     gr, cr, times = LEVELS[level]
     key = level + ("_control" if control else "_wet")
     data = Path(stream.name).with_name(key + ".npz")
     _log(
         stream,
         attempt=key,
+        algorithm_mode=algorithm_mode,
         ids=ids,
         tickets=tickets,
         memory=_guard(start),
@@ -88,6 +91,7 @@ def _dispatch(stream, level, ids, tickets, control, start):
             times,
             tickets,
             device=gpu.DEVICE,
+            algorithm_mode=algorithm_mode,
             growth_rtol=gr,
             clock_rtol=cr,
             kernel="zero" if control else "brownian",

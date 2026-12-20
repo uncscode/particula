@@ -5,7 +5,11 @@ individuals A,A,B,B. Each box has its own gas, films, integer core counts,
 clock and three supplied tickets. A dry control uses four A monomers.
 This is a study reference for small deterministic checks.
 
-## Checks fixed before execution
+## Original reference checks fixed before execution
+
+The 33-box limit and literal tickets below apply to the original
+reference checks. See the [optimized timing protocol](timing_b2.md)
+for the separate 256-path evaluation.
 
 Use the [growth](cuda_growth.md) and [flight](cuda_clock.md) methods,
 absolute scales and refusal rules. Use binary64 and both relative
@@ -128,16 +132,18 @@ The [batch tests](cuda_batch_test.py) compare reordered wet paths at 65
 and 256 lanes and inject missing and truncated launches at every stage.
 In a separate development check on an RTX 5060 with Warp 1.11.1, all 889
 frames and 889 flight records matched exactly by field for 256 wet paths
-at 0.24 s. Each ID from 70,000,000 through 70,000,255 used three exponential
-and uniform pairs from `PCG64([0x47354231, id])`.
+at 0.24 s. For each ID from 70,000,000 through 70,000,255, draw one
+exponential then one uniform from `PCG64([0x47354231, id])` and repeat
+the pair twice more with the same generator.
 
 After warming both modes, eight calls of 32 took 4.636 s versus 0.694 s
 for one optimized call. Reversing the order gave 0.697 s optimized and
 4.637 s reference. Synchronized times include transfers and host audits.
 Warp pool usage peaked at 1,040,685,064 bytes across the check. These
-two comparisons replay one baseline input set. Reassessing the
-[timing decision](timing_results.md) also requires measurements of the
-refinements and scoring.
+two comparisons replay one baseline input set. The modes compiled
+separately during warmup. Pool usage excludes non-pool device memory.
+Reassessing the [timing decision](timing_results.md) also requires
+measurements of the refinements and scoring.
 
 ## Timing after a wet jump
 

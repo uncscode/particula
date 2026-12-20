@@ -1,5 +1,6 @@
 """Frozen G5d6 timing matrix and conservative screen, never a score."""
 
+from dataclasses import dataclass
 from math import ceil, isfinite
 from statistics import median, stdev
 
@@ -20,20 +21,63 @@ FIXTURE = 0x47353646
 RESAMPLE = 0x47353642
 
 
-def reference():
+@dataclass(frozen=True)
+class Protocol:
+    """Keep the two ledgers, fit sizes and dispatch choices together."""
+
+    version: str
+    mode: str
+    batch: int
+    ramp: tuple[int, ...]
+    first_wet: int
+    first_fixture: int
+    wet: int
+    fixture: int
+    resample: int
+
+    def match(self, size, rep, offset):
+        """Check the first full optimized fit against reference lanes."""
+        return self.mode == "optimized" and (size, rep, offset) == (256, 0, 0)
+
+
+ORIGINAL = Protocol(
+    "original",
+    "reference",
+    32,
+    RAMP,
+    52_600_000,
+    53_000_000,
+    WET,
+    FIXTURE,
+    RESAMPLE,
+)
+B2 = Protocol(
+    "g5d6-b2",
+    "optimized",
+    256,
+    (32, 128, 256, 269),
+    71_000_000,
+    72_000_000,
+    0x47354257,
+    0x47354246,
+    0x47354252,
+)
+
+
+def reference(protocol=ORIGINAL):
     """Yield size, repetition, chunk and consecutive paired IDs."""
-    first = 52_600_000
-    for size in (1, 8, *RAMP):
+    first = protocol.first_wet
+    for size in (1, 8, *protocol.ramp):
         for rep in range(1 if size < 16 else REPEATS):
-            for offset in range(0, size, 32):
-                count = min(32, size - offset)
+            for offset in range(0, size, protocol.batch):
+                count = min(protocol.batch, size - offset)
                 yield size, rep, offset, tuple(range(first, first + count))
                 first += count
 
 
-def scoring():
+def scoring(protocol=ORIGINAL):
     """Yield reference size, draws, repetition, first ID and first draw."""
-    path, draw = 53_000_000, 0
+    path, draw = protocol.first_fixture, 0
     for n in (128, *SIZES):
         for draws in (257,) if n == 128 else (FIT, CHECK):
             for rep in range(1 if n == 128 else REPEATS):
@@ -42,16 +86,21 @@ def scoring():
                 draw += draws
 
 
+def _seconds(value):
+    """Exclude JSON booleans even where True would equal one second."""
+    return type(value) in (int, float) and 0 < value < float("inf")
+
+
 def _summary(values):
     if len(values) != REPEATS or not all(isfinite(x) and x > 0 for x in values):
         raise ValueError("Invalid repeats")
     return dict(median=median(values), slow=max(values), sd=stdev(values))
 
 
-def _wet(rows):
+def _wet(rows, protocol):
     plan = [
         (size, rep, offset, level, ids[0], len(ids))
-        for size, rep, offset, ids in reference()
+        for size, rep, offset, ids in reference(protocol)
         for level in LEVELS
     ]
     if [tuple(r["key"]) for r in rows] != plan:
@@ -59,7 +108,7 @@ def _wet(rows):
     result = {}
     for level in LEVELS:
         stats = {}
-        for size in RAMP:
+        for size in protocol.ramp:
             values = [
                 sum(
                     r["total"]
@@ -69,18 +118,30 @@ def _wet(rows):
                 for rep in range(REPEATS)
             ]
             stats[size] = _summary(values)
-        bound = MARGIN * stats[32]["slow"]
+        bound = MARGIN * stats[protocol.batch]["slow"]
         result[level] = dict(
             stats=stats,
             bound=bound,
             prediction=2 * bound,
-            valid=stats[45]["slow"] <= 2 * bound,
+            valid=stats[protocol.ramp[-1]]["slow"] <= 2 * bound,
         )
+        if protocol == B2:
+            for offset, name in ((0, "full"), (256, "tail")):
+                part = _summary(
+                    [
+                        r["total"]
+                        for r in rows
+                        if r["key"][0] == 269
+                        and r["key"][2:4] == [offset, level]
+                    ]
+                )
+                result[level][name] = part
+                result[level]["valid"] &= part["slow"] <= bound
     return result
 
 
-def _score(rows):
-    if [tuple(r["key"]) for r in rows] != list(scoring()):
+def _score(rows, protocol):
+    if [tuple(r["key"]) for r in rows] != list(scoring(protocol)):
         raise ValueError("Incomplete scoring matrix")
     result = {}
     for n in SIZES:
@@ -107,34 +168,40 @@ def _score(rows):
     return result
 
 
-def budget(wet, score, elapsed, admission):
+def budget(wet, score, elapsed, admission, protocol=ORIGINAL):
     """Account once for each measured component, withholding admission."""
-    times = [r["total"] for r in wet + score]
+    times = [r.get("total") for r in wet + score]
+    if not all(_seconds(t) for t in [*times, admission, elapsed]):
+        raise ValueError("Invalid timing measurement")
     other = elapsed - admission - sum(times)
-    if not all(isfinite(t) and t > 0 for t in [*times, admission, other]):
+    if not _seconds(other):
         raise ValueError("Invalid elapsed time or overlapping charges")
     for row in score:
         tiles = row["tiles"]
         if (
             len(tiles) != ceil(row["key"][1] / ROWS)
-            or any(not isfinite(t) or t <= 0 for t in tiles)
+            or not all(map(_seconds, tiles))
             or sum(tiles) >= row["total"]
         ):
             raise ValueError("Incomplete or overlapping tile times")
-    levels, tables = _wet(wet), _score(score)
+    levels, tables = _wet(wet, protocol), _score(score, protocol)
     controls = sum(r["total"] for r in wet if r["key"][0] == 1)
     warm = sum(r["total"] for r in wet if r["key"][0] == 8) + score[0]["total"]
     # Replace observed admission with the full queue allowance.
     overhead = max(30, admission) + MARGIN * (other + controls + warm) + 60 + 5
     scenarios = {}
     for n in SIZES:
-        batches = ceil(n / 32)
+        batches = ceil(n / protocol.batch)
         base = batches * levels["base"]["bound"]
         paired = batches * sum(level["bound"] for level in levels.values())
         valid = all(level["valid"] for level in levels.values())
         rejected = (levels["base"]["valid"] and base > 3600) or (
             valid and paired > 3600
         )
+        if protocol == B2:
+            # Even a subset of validated, mandatory schedules can rule out N.
+            necessary = sum(v["bound"] for v in levels.values() if v["valid"])
+            rejected = batches * necessary > 3600
         scenarios[n] = dict(
             base=base if levels["base"]["valid"] else None,
             reference=paired if valid else None,
