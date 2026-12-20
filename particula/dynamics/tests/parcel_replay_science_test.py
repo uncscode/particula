@@ -1,6 +1,7 @@
 """Analytical controls for prescribed parcel histories and tracer transport."""
 
 from dataclasses import replace
+from decimal import Decimal, localcontext
 from math import exp, expm1, pi
 
 import numpy as np
@@ -50,7 +51,7 @@ def _trace(name="A"):
     )
 
 
-@pytest.mark.parametrize("depth", [1e-17, 0.5, 1.0, 40.0, 1600.0])
+@pytest.mark.parametrize("depth", [1e-17, 1e-10, 0.5, 1.0, 40.0, 1600.0])
 def test_local_preserves_both_first_order_reservoirs(device, depth):
     """Resolve weak uptake and the residual gas after strong uptake.
 
@@ -75,6 +76,37 @@ def test_local_preserves_both_first_order_reservoirs(device, depth):
         -mass * expm1(-2 * depth) * np.array([0.75, 0.25]),
         rtol=RTOL,
         atol=0,
+    )
+
+
+@pytest.mark.parametrize("depth", [float.fromhex("0x1p-1074"), 746.0])
+def test_local_rounds_trace_mass_after_scaling(device, depth):
+    """A tiny fraction can still represent several float64 mass increments.
+
+    OpenStax (2019), Chemistry 2e §12.4, first-order reactions
+    https://openstax.org/books/chemistry-2e/pages/12-4-integrated-rate-laws
+    Scale the synthetic parcel by 10⁹ at fixed concentrations. After 1 s,
+    8 exp(-k) kg survives and the two bins share the balance 3:1. Use 400
+    decimal digits to resolve a gain of order 10⁻³²³ kg before rounding
+    each mass once. These numerical limits have no molecular interpretation.
+    """
+    trace = _trace()
+    trace = replace(
+        trace,
+        initial=replace(
+            trace.initial, dry_air_mass=2e9, number=trace.initial.number * 1e9
+        ),
+        volume=trace.volume * 1e9,
+        organic=OrganicForcing(initial_gas=8.0, uptake_rate=depth),
+    )
+    result = replay(trace, max_step=1.0, device=device, stop_index=1)
+    with localcontext() as context:
+        context.prec = 400
+        gas = 8 * (-Decimal(depth)).exp()
+        gain = 8 - gas
+        expected = [float(gas), float(3 * gain / 4), float(gain / 4)]
+    np.testing.assert_array_equal(
+        [result.organic_gas[1], *result.bin_organic[1]], expected
     )
 
 
