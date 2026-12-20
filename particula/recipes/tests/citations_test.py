@@ -361,3 +361,74 @@ def test_check_reopened_artifact(binding, tmp_path, monkeypatch, fault):
     assert outer.cite().data()["runs"] == {} and companion.read_bytes() == stale
     with pytest.raises((FileNotFoundError, ValueError)):
         citations.load(companion, analysis=output)
+
+
+@pytest.mark.parametrize("previous_format", [False, True])
+def test_bound_load_recomputes_recipe_identity(
+    binding, tmp_path, previous_format
+):
+    """Consistent archive bytes cannot confirm an inconsistent recipe ID."""
+    output, companion = tmp_path / "history", tmp_path / "original"
+    result = run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    snapshot = citations.load(companion).snapshots()[0].data()
+    result.metadata["configuration"]["integration"]["steps"] += 1
+    write_archive(
+        output, kind="analysis", metadata=result.metadata, arrays=result.arrays
+    )
+    snapshot["artifact_digest"] = hashlib.sha256(
+        output.read_bytes()
+    ).hexdigest()
+    if previous_format:
+        del snapshot["artifact_kind"]
+    stale = tmp_path / "stale"
+    _runs.combine([_runs.Snapshot(_runs._json(snapshot))]).save(stale)
+    with pytest.raises(ValueError, match="identity"):
+        citations.load(stale, analysis=output)
+    assert citations.load(stale).binding == "unverified"
+
+
+@pytest.mark.parametrize("during_replace", [False, True])
+def test_in_place_edit_during_publication(
+    binding, tmp_path, monkeypatch, during_replace
+):
+    """Editing the open archive in place must preserve the prior companion."""
+    output, companion = tmp_path / "history", tmp_path / "companion"
+    run_simulation(
+        RECIPE, aerosol=binding, output=output, citations_path=companion
+    )
+    original = companion.read_bytes()
+    load_catalog = _citations.load_catalog
+
+    def edit_archive():
+        with ZipFile(output, "a") as archive:
+            archive.comment = b"added after the initial archive hash"
+
+    if during_replace:
+        replace = os.replace
+
+        def raced_replace(src, dst):
+            replace(src, dst)
+            if dst == companion:
+                edit_archive()
+
+        monkeypatch.setattr(os, "replace", raced_replace)
+    else:
+
+        def raced_catalog():
+            edit_archive()
+            return load_catalog()
+
+        monkeypatch.setattr(_citations, "load_catalog", raced_catalog)
+    with citations.collect() as outer:
+        with pytest.raises(ValueError, match="changed"):
+            run_simulation(
+                RECIPE, aerosol=binding, output=output, citations_path=companion
+            )
+    assert outer.cite().data()["runs"] == {}
+    assert companion.read_bytes() == original
+    assert set(tmp_path.iterdir()) == {binding, output, companion}
+    assert load_analysis(output).arrays["time"][-1] == 10
+    with pytest.raises(ValueError, match="identity"):
+        citations.load(companion, analysis=output)
