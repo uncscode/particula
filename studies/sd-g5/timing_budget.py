@@ -16,6 +16,7 @@ REPEATS = 3
 RAMP = (16, 32, 45)
 FIT = 1536
 CHECK = 1681
+SUSTAINED = 8193
 WET = 0x47353657
 FIXTURE = 0x47353646
 RESAMPLE = 0x47353642
@@ -23,7 +24,7 @@ RESAMPLE = 0x47353642
 
 @dataclass(frozen=True)
 class Protocol:
-    """Keep the two ledgers, fit sizes and dispatch choices together."""
+    """Keep stream allocations, fit sizes and dispatch choices together."""
 
     version: str
     mode: str
@@ -34,6 +35,7 @@ class Protocol:
     wet: int
     fixture: int
     resample: int
+    score_mode: str = "reference"
 
     def match(self, size, rep, offset):
         """Check the first full optimized fit against reference lanes."""
@@ -80,6 +82,16 @@ IDLE = replace(
     fixture=0x47354946,
     resample=0x47354952,
 )
+S2 = replace(
+    IDLE,
+    version="g5d6-s2",
+    first_wet=101_000_000,
+    first_fixture=102_000_000,
+    wet=0x47354F57,
+    fixture=0x47354F46,
+    resample=0x47354F52,
+    score_mode="optimized",
+)
 
 
 def reference(protocol=ORIGINAL):
@@ -102,6 +114,8 @@ def scoring(protocol=ORIGINAL):
                 yield n, draws, rep, path, draw
                 path += n + 6 * 128
                 draw += draws
+    if protocol == S2:
+        yield SIZES[0], SUSTAINED, 0, path, draw
 
 
 def _seconds(value):
@@ -183,6 +197,19 @@ def _score(rows, protocol):
             scenario=MARGIN
             * (once + (ceil(DRAWS / ROWS) - FILL) * post["slow"]),
         )
+        if protocol == S2:
+            if n == SIZES[0]:
+                # The last call is a separate prediction, never a fit tile.
+                limit = MARGIN * (
+                    once + (ceil(SUSTAINED / ROWS) - FILL) * post["slow"]
+                )
+                observed = rows[-1]["total"]
+                result[n]["sustained"] = dict(
+                    prediction=limit, observed=observed, valid=observed <= limit
+                )
+                result[n]["valid"] &= observed <= limit
+            if not result[n]["valid"]:
+                result[n]["scenario"] = None
     return result
 
 

@@ -9,7 +9,7 @@ import pytest
 import timing_budget as plan
 import timing_cuda as timing
 from pilot import LEVELS
-from timing_budget import B2, IDLE, QUIET
+from timing_budget import B2, IDLE, QUIET, S2
 
 
 def _matrix(protocol=plan.ORIGINAL):
@@ -153,6 +153,16 @@ def test_synthetic():
         timing._verify(samples, result, 200, 10, [1, 1])
 
 
+def _receipts(n, times):
+    chunks = 6 + ceil(n / 4096)
+    return [
+        [[0, 0, 0, 7, 7, 1, 0, 0, 0], 0.125],
+        [[0, 7, 0, 0, 0, 0, 0, 0, 0], 0.25],
+        *[[[chunks] * 3 + [0, 0, 1, 1, 0, 0], t] for t in times],
+        [[0, 0, 0, 0, 0, 0, 0, 1, 0], times[-1] + 0.0625],
+    ]
+
+
 def _ledger(protocol):
     """Construct an ordered ledger without dispatching any work."""
     wet, score = _matrix(protocol)
@@ -170,6 +180,8 @@ def _ledger(protocol):
     ]
     if protocol != plan.ORIGINAL:
         records[0].update(protocol=protocol.version, algorithm_mode="optimized")
+    if protocol == S2:
+        records[0]["score_mode"] = "optimized"
     for row in wet:
         if protocol != plan.ORIGINAL:
             row["algorithm_mode"] = "optimized"
@@ -201,6 +213,15 @@ def _ledger(protocol):
             small=[False] * 7,
             collapsed=np.zeros((7, 4, 32), dtype=bool).tolist(),
         )
+        if protocol == S2:
+            times = [0.25 + i / 128 for i in range(1, len(row["tiles"]) + 1)]
+            row.update(
+                algorithm_mode="optimized",
+                inputs="a" * 64,
+                receipts=_receipts(n, times),
+                tiles=[1 / 128] * len(times),
+                total=0.5 + len(times) / 128,
+            )
         records.extend(
             [
                 dict(score_attempt=row["key"]),
@@ -424,7 +445,7 @@ def test_b2_report(read, protocol):
     "fault",
     ["mode", "match", "ids", "total", "missing", "order", "prefix", "overlap"],
 )
-@pytest.mark.parametrize("protocol", [B2, QUIET, IDLE])
+@pytest.mark.parametrize("protocol", [B2, QUIET, IDLE, S2])
 def test_b2_faults(fault, read, protocol):
     """Fail closed on the wrong mode, stream, timing or matched subset."""
     records = _ledger(protocol)
@@ -473,3 +494,92 @@ def test_b2_prediction(offset, protocol):
     result = plan.budget(wet, score, 150, 1, protocol)
     assert result["scenarios"][319433]["decision"] == "infeasible"
     assert result["scenarios"][52176]["decision"] == "unpriced"
+
+
+def test_s2_allocation():
+    """Exclude all prior timing and scoring allocations including S1."""
+    old = {0x47354231, 0x47355344, 0x47355354}
+    for p in (plan.ORIGINAL, B2, QUIET, IDLE):
+        old.update((p.wet, p.fixture, p.resample))
+        assert p.score_mode == "reference"
+    assert len(old | {S2.wet, S2.fixture, S2.resample}) == len(old) + 3
+    assert [i for *_, ids in plan.reference(S2) for i in ids] == list(
+        range(101_000_000, 101_002_064)
+    )
+    path, draw = 102_000_000, 0
+    calls = list(plan.scoring(S2))
+    assert len(calls) == 26
+    for n, draws, _, start, first in calls:
+        assert (start, first) == (path, draw)
+        path += n + 768
+        draw += draws
+    assert calls[-1] == (52176, 8193, 0, 106_025_792, 38_861)
+    assert (path, draw) == (106_078_736, 47_054)
+
+
+def test_s2_timers(tmp_path, monkeypatch):
+    """Intercept the real timing hook with a deterministic wall clock."""
+    receipts = _receipts(128, [0.5, 0.75, 0.875])
+    ticks = iter([0, *(t for _, t in receipts), 1, 1.125])
+    checked = []
+
+    def workload(samples, draws, **kwargs):
+        assert kwargs["algorithm_mode"] == "optimized"
+        assert draws == 257 and len(samples) == 7
+        for counts, _ in receipts:
+            timing.gpu._check(None, counts)
+        return {}
+
+    monkeypatch.setattr(timing, "perf_counter", lambda: next(ticks))
+    monkeypatch.setattr(timing, "_guard", lambda _: {})
+    monkeypatch.setattr(timing, "_verify", lambda *_: None)
+    monkeypatch.setattr(timing.wp, "synchronize_device", lambda _: None)
+    monkeypatch.setattr(timing.gpu, "workload", workload)
+    monkeypatch.setattr(timing.gpu, "_check", lambda _, c: checked.append(c))
+    path = tmp_path / "clock"
+    with path.open("x") as log:
+        timing._score(log, 0, 128, 257, 0, 1000, 0, S2)
+    row = json.loads(path.read_text().splitlines()[-1])["score"]
+    assert checked == [c for c, _ in receipts]
+    assert row["receipts"] == receipts
+    assert row["setup"] == 0.25 and row["finish"] == 0.125
+    assert row["tiles"] == [0.25, 0.25, 0.125]
+    assert row["total"] - sum(row["tiles"]) == 0.5
+
+
+def test_s2_receipts(read):
+    """Reject misplaced preparation, a lost tail or a shifted setup cost."""
+    records = _ledger(S2)
+    read(records, protocol=S2)
+    row = records[-2]["score"]
+    stamps = row["receipts"]
+    for bad in (
+        stamps[:1] + stamps[2:],
+        stamps[:2] + stamps[1:],
+        stamps[:-2] + stamps[-1:],
+        stamps[:-1],
+        [stamps[1], stamps[0], *stamps[2:]],
+        [stamps[0], [stamps[1][0], 0.2], *stamps[2:]],
+        [*stamps[:-1], [stamps[-1][0], True]],
+    ):
+        row["receipts"] = bad
+        with pytest.raises(ValueError):
+            read(records, protocol=S2)
+    row["receipts"] = stamps
+    row["algorithm_mode"] = "reference"
+    with pytest.raises(ValueError):
+        read(records, protocol=S2)
+
+
+@pytest.mark.parametrize("index", [-1, 4])
+def test_s2_missed_check(index):
+    """Neither check can train, replace or rescue the smallest estimate."""
+    wet, score = _matrix(S2)
+    before = plan.budget(wet, score, 100, 1, S2)["scoring"][52176]
+    assert before["sustained"]["prediction"] == pytest.approx(1.5 * 1.15)
+    assert before["valid"] and before["scenario"] is not None
+    score[index]["total"] = 4
+    after = plan.budget(wet, score, 100, 1, S2)["scoring"][52176]
+    for k in ("fixed", "fill", "post", "prediction"):
+        assert before[k] == after[k]
+    assert not after["valid"] and after["scenario"] is None
