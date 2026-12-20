@@ -749,7 +749,7 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str:
         if data.get("artifact_kind") == "simulation-recipe-v1" or (
             data["backend"] == "native CPU"
             and metadata["numerical_settings"].get("backend") == "cpu_native"
-            and "aerosol_sha256" in source
+            and _sha256(source.get("aerosol_sha256"))
             and _sha256(data["recipe"])
         ):
             _recipe_source(metadata)

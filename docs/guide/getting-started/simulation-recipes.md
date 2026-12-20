@@ -438,11 +438,13 @@ normalization are ignored. While one opt-in publisher holds a destination,
 a competing publisher receives `BlockingIOError` before replacing either
 of its files. It can retry after the first publisher finishes.
 
-Use a local filesystem. Concurrent publication and worker-exit recovery have
-been tested on Linux with both processes in the same network namespace.
-On other platforms the reservation uses guard files in the user's
-`~/.cache/particula/citation-locks` directory. Windows and shared-filesystem
-publication across hosts have not been validated.
+Use a local filesystem. On Linux, abstract Unix sockets coordinate publishers
+in the same network namespace. Publishers in separate namespaces need
+distinct output paths even when they share a directory. On other platforms,
+publishers must share the same reservation cache at
+`~/.cache/particula/citation-locks` to coordinate. Use distinct destinations
+across hosts as well. Concurrent publication and recovery after publisher exit
+were tested on Linux. Windows and NFS remain unvalidated.
 
 An interrupted companion write raises an error and
 can leave the new analysis available by itself. A bound load rejects a
@@ -454,11 +456,11 @@ For companions marked as local recipes, a bound load also recomputes the
 recipe digest from the saved configuration. Older companions have no producer
 marker. For these records, the loader recomputes a SHA-256 recipe ID when
 the companion names the `native CPU` backend, the analysis records the
-`cpu_native` solver and the source identifies the input aerosol. A third-party
-record with all these declarations is indistinguishable from a legacy native
-record and must satisfy the native digest check. Other legacy pairs use the
-recorded recipe and execution IDs and the available archive digest for
-verification.
+`cpu_native` solver and the source contains a valid SHA-256 digest for the
+input aerosol. A third-party record with all these declarations is
+indistinguishable from a legacy native record and must satisfy the native
+digest check. Other legacy pairs use the recorded recipe and execution IDs
+and the available archive digest for verification.
 
 Omitting `citations_path` writes just the ordinary analysis. For a native
 CPU simulation, [`simulation.cite()`](recording-restart.md#preview-citations-from-a-native-cpu-configuration)
