@@ -220,8 +220,9 @@ class GasChemistry(BoxProcess):
             name: Unique process name in the sequence.
             prescribed: List or tuple of bound gas column names to maintain
                 at their concentrations when the budget is initialized.
-            forcing: Absolute particula.gas-targets/1 mapping or JSON path.
-                Elapsed seconds use the simulation clock, including on resume.
+            forcing: Absolute concentrations as a particula.gas-targets/1
+                mapping or JSON path. Targets use elapsed simulation seconds.
+                Optional origin_utc labels time zero and must match on resume.
             track_budget: Track closed chemistry too. Either kind of prescribed
                 gas always enables accounting. Requires complete compositions.
         """
@@ -282,7 +283,9 @@ class GasChemistry(BoxProcess):
 
         Args:
             aerosol: State with finite nonnegative gas densities in kg/m³
-                and constant positive represented volumes in m³.
+                and constant positive represented volumes in m³. At time
+                zero, every box using a catalog binding must match the bound
+                gas densities, temperature (K) and pressure (Pa) at this call.
             time: Accepted starting time in seconds. A supplied history must
                 already match the gas at this instant. No past dose is added.
         """

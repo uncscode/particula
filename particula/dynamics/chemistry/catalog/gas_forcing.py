@@ -41,16 +41,16 @@ def _vector(values, field):
     return [_number(value, field) for value in values]
 
 
+def _valid_origin(origin):
+    """Check optional provenance without shifting the simulation clock."""
+    try:
+        stamp = datetime.strptime(origin, "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return False
+    return stamp.isoformat() + "Z" == origin
+
+
 def _time_axis(data, duration):
-    origin = data["origin_utc"]
-    if (
-        not isinstance(origin, str)
-        or datetime.strptime(origin, "%Y-%m-%dT%H:%M:%SZ").isoformat() + "Z"
-        != origin
-    ):
-        raise IncompatibleBoxInputError(
-            "origin_utc", "use YYYY-MM-DDTHH:MM:SSZ"
-        )
     times = _vector(data["times_s"], "times_s")
     if (
         len(times) < 2
@@ -296,7 +296,10 @@ def _read_forcing(data, bound, names):
             parse_float=_parse_float,
         )
     _fields(
-        data, "forcing", ("format", "origin_utc", "times_s", "units", "targets")
+        data,
+        "forcing",
+        ("format", "times_s", "units", "targets"),
+        optional=("origin_utc",),
     )
     if (
         not isinstance(data["format"], str)
@@ -304,6 +307,10 @@ def _read_forcing(data, bound, names):
     ):
         raise IncompatibleBoxInputError(
             "format", "expected particula.gas-targets/1"
+        )
+    if "origin_utc" in data and not _valid_origin(data["origin_utc"]):
+        raise IncompatibleBoxInputError(
+            "origin_utc", "use YYYY-MM-DDTHH:MM:SSZ"
         )
     inputs = (
         json.loads(bound.catalog_record)["inputs"]

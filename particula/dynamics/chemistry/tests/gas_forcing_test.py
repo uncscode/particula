@@ -138,9 +138,63 @@ def test_environment_changes_after_preflight(case):
     assert results[0] != budget_report(**case, until_s=0.25)["final_kg_m3"]
 
 
+@pytest.mark.parametrize("start", [0.0, 3.5])
+def test_calendar_label_is_only_provenance(case, tmp_path, start):
+    """Keep elapsed chemistry identical while binding the label to restart."""
+    box = bind_closed_box(lock_path=case["lock_path"], inputs=case["inputs"])
+    elapsed = case["forcing"].copy()
+    del elapsed["origin_utc"]
+    histories = [
+        elapsed,
+        case["forcing"],
+        elapsed | {"origin_utc": "2024-02-29T23:59:59Z"},
+    ]
+    processes = [
+        process.GasChemistry(box.bound, forcing=history)
+        for history in histories
+    ]
+    trajectories = []
+    for i, (gas, history) in enumerate(zip(processes, histories, strict=True)):
+        state = box.aerosol(case["volume_m3"])
+        if start:
+            state.gas.concentration[0, 1] = 2e-6 * state.gas.molar_mass[1]
+        gas.initialize_budget(state, time=start)
+        owner = CPUSimulation(state, gas, time=start, time_step=10)
+        trajectory = []
+        for stop in (5, 7, 10):
+            owner.step(stop)
+            path = tmp_path / f"run-{i}-{stop}.npz"
+            save_cpu_checkpoint(owner.checkpoint(), path)
+            saved = load_cpu_checkpoint(path)
+            for other in processes:
+                if other is not gas:
+                    with pytest.raises(
+                        ValueError, match="incompatible|configuration"
+                    ):
+                        CPUSimulation.resume(saved, other)
+            owner = CPUSimulation.resume(saved, gas)
+            report = gas.report(owner.snapshot())
+            assert report["origin_s"] == start
+            assert report["time_s"] == owner.time == stop
+            assert report.pop("forcing") == history
+            report.pop("sha256")
+            trajectory.append(report)
+        # NO is held at 1 µmol/m³ until 2 s, 2 until 7 s, then zero.
+        dose = 12e-6 if start == 0 else 7e-6
+        assert report["exposure_mol_s_m3"]["NO"] == pytest.approx(
+            dose, rel=1e-12, abs=0
+        )
+        trajectories.append(trajectory)
+    assert trajectories[0] == trajectories[1] == trajectories[2]
+
+
 @pytest.mark.parametrize(
     ("key", "bad"),
     [
+        ("origin_utc", None),
+        ("origin_utc", False),
+        ("origin_utc", "2025-1-1T00:00:00Z"),
+        ("origin_utc", "2025-01-01T00:00:00+00:00"),
         ("origin_utc", "2025-01-01"),
         ("origin_utc", "2025-02-30T12:00:00Z"),
         ("units", "ppm"),

@@ -3,7 +3,11 @@
 Use a native mechanism when a gas can react even though it does not condense.
 Each reaction specifies the molecules consumed and produced and the kinetic
 law that advances it. A binding connects these names to the gas columns in
-your aerosol. The same mechanism and binding drive NumPy and resident CUDA.
+your aerosol. Choose `GasChemistry` for gas reactions, including optional
+CPU budgets and prescribed gas histories. When gas reactions, particle
+bulk reactions and reactive uptake must share one coupled solve, put
+those channels in a version 2 [ResolvedChemistry mechanism](resolved-chemistry.md).
+Keep each reaction in one mechanism to avoid counting it twice.
 The [chamber pulse example](../../studies/examples/custom-processes/native_gas_chemistry.py)
 contains a complete two-box simulation.
 
@@ -542,25 +546,22 @@ np.testing.assert_allclose(
 other.save("dry-box.json")
 ```
 
-Advance the saved dry case separately with the native CPU process.
-The empty particle slot represents no particles in 1 m³ of air. Only
-gas chemistry advances. The process writes to the supplied gas array.
+Advance the saved dry case with the native CPU simulation. The empty
+particle slot represents no particles in 1 m³ of air. Read the accepted
+concentrations from a snapshot. The original box retains its initial state.
 
 ```python
-from particula.aerosol import Aerosol
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
-from particula.particles import ParticleData
+from particula.execution.cpu_simulation import CPUSimulation
 
 run = bind_closed_box(lock_path=lock, inputs="dry-box.json")
-empty = ParticleData(
-    masses=np.zeros((1, 1, 1)), population=np.zeros((1, 1)),
-    charge=np.zeros((1, 1)), density=np.array([1000.0]),
-    volume=np.array([1.0]), distribution_type="particle_resolved",
-)
-state = Aerosol(particles=empty, gas=run.gas, environment=run.environment)
 solver = ChemistrySolver(method="rk23", rtol=1e-8, atol=1e-16)
-GasChemistry(run.bound, solver).execute(state, time_step=run.duration_s)
-print(state.gas.concentration[0] / state.gas.molar_mass * 1e6)
+gas = GasChemistry(run.bound, solver)
+state = run.aerosol(volume_m3=1.0)
+simulation = CPUSimulation(state, gas, time_step=run.duration_s)
+simulation.step(run.duration_s)
+final = simulation.snapshot().gas
+print(final.concentration[0] / final.molar_mass * 1e6)
 ```
 
 The analytical rate is $k=3\times10^{-12}\exp(-1500/298)N_A 10^{-6}$
@@ -658,8 +659,9 @@ reports = []
 for gas in (closed_gas, fixed_gas):
     state = box.aerosol(volume_m3=0.25)
     gas.initialize_budget(state)
-    gas.execute(state, time_step=box.duration_s)
-    reports.append(gas.report(state))
+    simulation = CPUSimulation(state, gas, time_step=box.duration_s)
+    simulation.step(box.duration_s)
+    reports.append(gas.report(simulation.snapshot()))
 closed, buffered = reports
 for run in (closed, buffered):
     gases = run["species"]
@@ -732,8 +734,9 @@ by their actual gas columns, including aliases. For each box, read
 `gas.report(state, box=i)` using its zero-based index and its own constant
 represented air volume. Unbound gases stay outside the budget.
 
-At elapsed time zero, every box initialized from a catalog binding must
-match its preflight gas densities, `temperature_K` and `pressure_Pa`.
+When you call `gas.initialize_budget(state)` at elapsed time zero, every
+box using a catalog binding must match its preflight gas densities,
+`temperature_K` and `pressure_Pa`.
 For a different start, update the original inputs, call
 `bind_closed_box(lock_path=lock, inputs=inputs)` again and build a fresh
 state and process from that binding. Hand-bound mechanisms can start
@@ -747,13 +750,36 @@ state and record subsequent changes to temperature and pressure with
 their times and box IDs to reproduce the run.
 
 Call `initialize_budget` once per fresh aerosol. It registers native
-`gas_chemistry.*` fields for a single budget. Build a sequence with
-`gas | next_process` and pass it to `CPUSimulation` when the processes
-act in order. Every sequence or simulation that advances this state must
-include its budget owner. A standalone split or condensation solver cannot
-advance that clock. A wrapper around the budget owner must explicitly
-accept and forward the scheduler's exact stop time. Neighboring processes
-can keep the public `execute` signature, including through `CPUTransfer`.
+`gas_chemistry.*` fields for a single budget. Every sequence or simulation
+that advances this state must include its budget owner. A standalone split
+or condensation solver cannot advance that clock.
+
+For whole-cycle rollback and restart, pass the built-in processes directly
+to `CPUSimulation`. For example, let OH evolve, then
+[flush the chamber](dilution.md) at 0.001 s⁻¹ after each chemistry step.
+Resume after 60 s with the same ordered sequence. Check the amount of
+OH removed by dilution from the 0.25 m³ sample.
+
+```python
+from particula.dynamics import Dilution, DilutionStrategy
+
+state = box.aerosol(volume_m3=0.25)
+closed_gas.initialize_budget(state)
+flush = Dilution(DilutionStrategy(coefficient=0.001))
+sequence = closed_gas | flush
+simulation = CPUSimulation(state, sequence, time_step=60)
+simulation.step(60)
+simulation = CPUSimulation.resume(simulation.checkpoint(), sequence)
+simulation.step(120)
+oh = closed_gas.report(simulation.snapshot())["species"]["OH"]
+removed = -oh["other_processes"]["mol"]
+assert removed > 0 and oh["replacement"]["mol"] == 0
+print(removed)
+```
+
+Dilution removes about 2.76 × 10⁻¹¹ mol of OH over the two cycles.
+This loss appears separately from the chemical loss. A prescribed OH
+target would conflict with dilution because both would set that column.
 
 If a sequence neighbor or a direct call changes an evolving gas density
 since chemistry last published it, chemistry treats the new density as
@@ -778,8 +804,6 @@ as a potential write. `OpticalHeating` writes the vapor column named by
 `gas_water`. Leave that gas free to evolve. The scheduler checks these
 conflicts before either process runs. Changing a prescribed density or
 the volume invalidates continuation.
-For simultaneous gas reactions, particle bulk reactions and irreversible
-reactive uptake, use [ResolvedChemistry](resolved-chemistry.md).
 
 Budgets and prescriptions require native CPU RK23 and one scalar absolute
 tolerance in mol/m³ for concentrations and extents. They exclude prepared
@@ -792,15 +816,20 @@ fields for its extent and rounding correction. Pairwise checks for
 overlapping writes can become expensive as the number of fields grows.
 Benchmark a representative sequence and box count before a larger study.
 
-A rejected trial discards its changes and rounding errors. Direct execution
-commits one successful substep across all boxes at a time. Earlier processes
-in a direct sequence can already have committed when a later process fails.
-The scheduler cannot infer which gas columns an arbitrary callback writes.
-In a direct sequence, a conflicting callback may already have published
-its changes when the conflict is detected. For supported native processes,
-use `CPUSimulation.step` when a failure must roll back the whole cycle.
-It checks every box after the last writer and commits the state, clock
-and budget together. External callback side effects cannot be rolled back.
+A rejected trial discards its changes and rounding errors.
+`CPUSimulation.step` checks every box after the last writer and commits
+state, clock and budget together. A failed cycle leaves the simulation at
+its previous accepted time.
+
+For this feature, use callbacks, custom process subclasses and
+`CPUTransfer` wrappers only in direct sequences. `CPUSimulation` rejects
+them. If a direct sequence needs a wrapper around the budget owner,
+use `CPUTransfer(gas)`. Direct execution commits each successful gas
+substep across all boxes. Earlier substeps and processes can remain
+committed if a later process fails. The scheduler cannot infer which gas
+columns an arbitrary callback writes. A conflict may surface after the
+callback publishes changes. External side effects such as file writes
+also survive failure.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
@@ -831,11 +860,15 @@ Use the same `particula.gas-targets/1` JSON file or Python mapping for
 measurements and model output. Keep the original units, conversion and
 sampling assumptions in the study record.
 
-- `origin_utc` is the box start in `YYYY-MM-DDTHH:MM:SSZ` form. Every
-  series uses the same strictly increasing `times_s` in elapsed seconds.
-  Start at zero. The last entry in `times_s` sets the end of the validity
-  window, including on restart. Both endpoints are included. For a catalog
-  binding the last entry must equal the input `duration_s`.
+- All series share one strictly increasing `times_s` axis in elapsed
+  simulation seconds. Start at zero. The last entry in `times_s` sets the
+  end of the validity window, including on restart. Both endpoints are
+  included. For a catalog binding the last entry must equal `duration_s`.
+- Omit `origin_utc` for elapsed-only data. When supplied, it labels
+  simulation second zero in `YYYY-MM-DDTHH:MM:SSZ` form. The label stays
+  in the report and restart identity. It never shifts the samples or
+  changes the chemistry. Only align to a calendar when a process explicitly
+  needs an absolute date. Do not invent one or supply JSON `null`.
 - Match `units` to the initial box. Use `molecule/cm^3`, `mol/m^3` or
   `kg/m^3` of air. The [same conversions](#change-concentration-units)
   apply at every sample. Convert mixing ratios upstream using the relevant
@@ -957,8 +990,8 @@ By 120 s the net target change is zero and replacement is about
 both contributions. The baseline is the signed difference from the original
 target. It does not measure the total material moved in both directions.
 
-The CPU owner requests up to `time_step` seconds toward each absolute
-bound. Here every requested stop is within one step. For shorter cycles,
+The simulation advances up to `time_step` seconds toward each requested
+elapsed time. Here every requested stop is within one step. For shorter cycles,
 repeat `step(t)` until the accepted time reaches `t`. Direct process and
 sequence calls instead take a duration and the current `time` in seconds.
 At large elapsed times, rounding can change the interval between two
@@ -972,19 +1005,60 @@ match each target at that instant. Exposure and exchange begin there.
 The detached `particula.gas-budget/1` report gives this `origin_s` and
 the most recent interval's `start_s` and `time_s`.
 
-Keep the original inputs, lock and entire forcing, including provenance.
-Use `save_cpu_checkpoint` and `load_cpu_checkpoint` from
-`particula.execution.cpu_restart` for disk storage. Resume with the same
-process configuration and order. Concentrations, extents and rounding
-errors travel with the native state. The old standalone JSON checkpoints
-lack native state and cannot resume. Rerun from the original inputs and
-lock to create a CPU checkpoint. JSON reports are for analysis.
-
 A fresh adaptive controller starts at each knot and process boundary.
 An extra stop between knots can change the step sizes. Compare within
 numerical tolerances. Work statistics and `max_trials` cover one process
 substep across all its knots. Choose a sufficient budget before starting
 or shorten cycles at knots.
+
+### Migrate a standalone gas run
+
+Keep the original selection lock, inputs or saved box, volume, solver
+settings and complete forcing history. `particula chem bind` and
+`bind_closed_box` check inputs without advancing time. The standalone
+runner has been removed. To replay a run, follow the paired OH example
+above and map the previous arguments to the native simulation.
+
+| Previous input or output | Native equivalent |
+| --- | --- |
+| `lock_path`, `inputs`, `volume_m3` | Bind the lock and inputs, then call `box.aerosol(volume_m3=...)`. |
+| CPU solver, `prescribed`, `forcing` | Pass the solver and controls to `GasChemistry`. Use `track_budget=True` for a closed run. Call `initialize_budget` once on the fresh state. |
+| `until_s` | Step toward the same elapsed stop, or `box.duration_s` for the full run. Repeat the original intermediate stops in order. |
+| `particula.gas-box-run/1` or `/2` report | Read `gas.report(simulation.snapshot())` for `particula.gas-budget/1`. Compare species, channel extents, exposure and inventories at matching times and volumes. Report checksums include provenance and format. |
+| Embedded JSON checkpoint | `CPUSimulation.resume` rejects the old mapping because it lacks native state. Rerun from the initial inputs up to the saved `time_s`, then take a native checkpoint. |
+
+For example, repeat the pulse using elapsed seconds alone. Start a fresh
+run for this comparison. Save at 40.25 s, restore without initializing
+again and compare with the dated trajectory at 53 s.
+
+```python
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint, save_cpu_checkpoint,
+)
+
+elapsed = json.loads(pulse.read_text())
+del elapsed["origin_utc"]
+gas = GasChemistry(box.bound, solver, forcing=elapsed)
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+simulation = CPUSimulation(state, gas, time_step=box.duration_s)
+simulation.step(17)
+simulation.step(40.25)
+save_cpu_checkpoint(simulation.checkpoint(), "pulse.npz")
+simulation = CPUSimulation.resume(load_cpu_checkpoint("pulse.npz"), gas)
+simulation.step(53)
+resumed = gas.report(simulation.snapshot())
+assert "origin_utc" not in resumed["forcing"]
+assert resumed["species"] == samples[2]["species"]
+assert resumed["exposure_mol_s_m3"] == samples[2]["exposure_mol_s_m3"]
+```
+
+Existing native checkpoints with valid dates keep their original identity.
+Use the same process configuration, order, Particula and NumPy versions.
+Adding, removing or changing the date on resume fails even though it leaves
+the chemistry unchanged in a fresh run. Keep the JSON reports for analysis.
+The native checkpoint carries concentrations, extents, rounding corrections
+and the accepted clock.
 
 ### Use observations only to score a prediction
 
