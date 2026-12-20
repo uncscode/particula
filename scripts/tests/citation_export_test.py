@@ -126,6 +126,26 @@ def test_export_preserves_saved_run(report, tmp_path, fmt):
 
 
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
+def test_single_accented_family(report, tmp_path):
+    """A TeX accent group must remain a personal family name."""
+    from particula.citations._export import export
+
+    data = report.data()
+    data["works"]["ExampleData"]["work"]["author"] = [{"family": "É"}]
+    out = tmp_path / "refs.bib"
+    losses = export(data, out, "bibtex")
+    assert any(s.startswith("ExampleData: abbrv") for s in losses)
+    rows = json.loads(
+        subprocess.check_output(
+            ["pandoc", "-f", "bibtex", "-t", "csljson", out]
+        )
+    )
+    assert next(r for r in rows if r["id"] == "ExampleData")["author"] == [
+        {"family": "É"}
+    ]
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
 def test_independent_reader(report, tmp_path):
     """Compare Pandoc output with independently specified CSL values."""
     out = tmp_path / "refs.bib"
@@ -213,6 +233,7 @@ def test_new_review_draft(tmp_path):
     for field in (
         r"title={left \{ brace}",
         r"title={right \} brace}",
+        r"title={Before \\\{NASA}}",
         "month=jan",
         "title={Example}, editor={New Editor}",
     ):
@@ -220,8 +241,12 @@ def test_new_review_draft(tmp_path):
         with pytest.raises(ValueError, match="Fixture:"):
             import_draft(source, dest)
         assert not dest.exists()
-    source.write_text(valid)
+    source.write_text(
+        valid.replace("title={Example}", r"title={Before \\{NASA}}")
+    )
     import_draft(source, dest)
-    assert json.loads(dest.read_text())[0]["type"] == "document"
+    row = json.loads(dest.read_text())[0]
+    assert row["type"] == "document"
+    assert row["title"] == "Before\nNASA"
     with pytest.raises(FileExistsError):
         import_draft(source, dest)
