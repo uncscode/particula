@@ -165,6 +165,37 @@ def test_single_accented_family(report, tmp_path):
     ]
 
 
+@pytest.mark.skipif(
+    not all(shutil.which(c) for c in ("pandoc", "bibtex")),
+    reason="bibliography readers",
+)
+def test_multiletter_accented_families(report, tmp_path):
+    """A leading accent leaves a multi-letter personal name unambiguous."""
+    from particula.citations._export import export
+
+    data = report.data()
+    names = [{"family": family} for family in ("Élise", "Öztürk", "Éé")]
+    data["works"]["ExampleData"]["work"]["author"] = names
+    out = tmp_path / "refs.bib"
+    losses = export(data, out, "bibtex")
+    assert not any(s.startswith("ExampleData: styles") for s in losses)
+    rows = json.loads(
+        subprocess.check_output(
+            ["pandoc", "-f", "bibtex", "-t", "csljson", out]
+        )
+    )
+    assert next(r for r in rows if r["id"] == "ExampleData")["author"] == names
+    (tmp_path / "demo.aux").write_text(
+        "\\citation{ExampleData}\n\\bibdata{refs}\n\\bibstyle{abbrv}\n"
+    )
+    subprocess.run(
+        ["bibtex", "demo"], cwd=tmp_path, check=True, capture_output=True
+    )
+    bbl = (tmp_path / "demo.bbl").read_text()
+    assert ".~" not in bbl and "{}~" not in bbl
+    assert "lise" in bbl and "zt" in bbl
+
+
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
 def test_independent_reader(report, tmp_path):
     """Compare Pandoc output with independently specified CSL values."""

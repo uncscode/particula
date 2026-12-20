@@ -61,6 +61,21 @@ def _tex(text: str) -> str:
     return "".join(parts)
 
 
+def _single_group(text: str) -> bool:
+    """Recognize one outer group in the balanced output of the TeX encoder."""
+    if not text.startswith("{"):
+        return False
+    depth = 0
+    for i, char in enumerate(text):
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return i == len(text) - 1
+    return False
+
+
 def _name(name: Record, *, bib: bool = False) -> str:
     if "literal" in name:
         return "{" + _tex(name["literal"]) + "}" if bib else name["literal"]
@@ -86,7 +101,7 @@ def _name(name: Record, *, bib: bool = False) -> str:
             return f"{family}, {fields['suffix']}, {given}"
         if (
             "given" not in fields
-            and not family.startswith("{")
+            and not _single_group(family)
             and not any(c.isspace() for c in family)
         ):
             return family
@@ -120,7 +135,7 @@ def _bib(work: Record) -> tuple[str, list[str]]:
     if any(name.endswith(", {}") for name in authors):
         warnings.append(
             "styles that abbreviate given names (including abbrv) may print "
-            "a stray period for an empty given name"
+            "a stray period for an empty given name. Plain may add a space."
         )
     if kind == "misc":
         warnings.append(f"{work['type']} exported as generic @misc")
