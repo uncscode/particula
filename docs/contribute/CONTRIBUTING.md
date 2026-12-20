@@ -192,8 +192,11 @@ URLs, only ASCII letters A–Z ignore case. All other characters must match
 exactly, without Unicode normalization. See the
 [DOI Handbook §4.3.4](https://www.doi.org/doi-handbook/DOIHandbook_2025.pdf#page=38).
 
-Use HTTP or HTTPS URLs with a DNS host, an optional port and no credentials
-or raw backslashes. A DOI resolver path must match the DOI after one UTF-8
+Use HTTP or HTTPS URLs with an ASCII DNS host, an optional port and no
+credentials or raw backslashes. Write internationalized domains using their
+ASCII labels (such as `xn--bcher-kva.example`). Host percent escapes must
+also decode to ASCII. Unicode is welcome in titles, DOI suffixes and paths.
+A DOI resolver path must match the DOI after one UTF-8
 percent-decoding pass. Avoid standalone `.` and `..` path segments, including
 encoded dots. If a DOI contains `/../`, encode one slash as in `/..%2F`.
 See the [DOI encoding guidance](https://www.doi.org/the-identifier/resources/factsheets/doi-resolution-documentation/#encoding).

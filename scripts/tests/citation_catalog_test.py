@@ -373,6 +373,31 @@ def test_conflicts(tmp_path, examples, mutate):
         load_catalog(tmp_path)
 
 
+@pytest.mark.parametrize(
+    "host", ["ᵈoi.org", "%E1%B5%88oi.org", "K.example", "%E2%84%AA.example"]
+)
+def test_non_ascii_host(examples, host):
+    """Reject Unicode authorities before case mapping and after decoding."""
+    works, _ = examples
+    works[0]["URL"] = f"https://{host}/10.0000/different"
+    with pytest.raises(ValueError):
+        _records.works(works)
+
+
+@pytest.mark.parametrize("host", ["xn--bcher-kva.example", "%44OI%2Eorg.:443"])
+def test_ascii_host_with_unicode_path(tmp_path, examples, host):
+    """ASCII host spellings preserve Unicode in paths and bibliographic data."""
+    works, methods = examples
+    works[0].update(
+        title="Über Größen",
+        DOI="10.0000/Straße",
+        URL=f"https://{host}/10.0000/straße",
+    )
+    Draft202012Validator(_schema("works")).validate(works)
+    _write(tmp_path, works, methods)
+    assert load_catalog(tmp_path).works["ExampleArticle"] == works[0]
+
+
 @pytest.mark.parametrize("alias", [False, True])
 @pytest.mark.parametrize(
     ("first", "expected", "second"),
