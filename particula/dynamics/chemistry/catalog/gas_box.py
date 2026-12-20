@@ -281,6 +281,8 @@ def _restore(checkpoint, identity, forcing, initial, fixed, count):
 def _forced_interval(
     box, schedule, volume, fixed, solver, initial, until_s, checkpoint
 ):
+    if isinstance(until_s, np.generic) and until_s.dtype.kind in "iuf":
+        until_s = until_s.item()
     stop = box.duration_s if until_s is None else _number(until_s, "until_s")
     identity = _fingerprint(
         dict(
@@ -383,6 +385,7 @@ def run_gas_box(
 
     Raises:
         BoxInputError: Invalid preflight, ownership, volume or controls.
+        OSError: A lock, inputs or forcing file cannot be read.
         RuntimeError: Integration failed. No partial result is published.
     """
     if not isinstance(backend, str) or backend != "cpu":
