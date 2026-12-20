@@ -33,6 +33,7 @@ _ATOL = wp.constant(_D(0.01))
 _TIE = wp.constant(_D(1e-13))
 _TIME_ATOL = wp.constant(_D(2e-15))
 _TIME_RTOL = wp.constant(_D(2e-13))
+_ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 
 @wp.struct
@@ -236,7 +237,6 @@ class _Bracket:
     mid: _D
     right: _D
     needed: _D
-    final: bool
 
 
 @wp.func
@@ -264,7 +264,7 @@ def _spent(dt: _D, width: _D, low: _D, high: _D):
 
 
 @wp.func
-def _resolved(panel: _Bracket, stop: _D, threshold: _D):
+def _resolved(panel: _Bracket, stop: _D, threshold: _D, estimate: _D):
     # Check the actual elapsed binary64 time, including any rounding across
     # the midpoint or back to the left edge of a later panel.
     width = panel.width
@@ -278,6 +278,10 @@ def _resolved(panel: _Bracket, stop: _D, threshold: _D):
         and dt >= _D(0)
         and stop <= panel.start + _D(2) * width
         and wp.abs(spent - panel.needed) <= _TIE * threshold
+        and (
+            estimate == _D(0)
+            or wp.abs(stop - estimate) <= _TIME_ATOL + _TIME_RTOL * stop
+        )
     )
 
 
@@ -306,6 +310,23 @@ def _root_time(panel: _Bracket, offset: _D, t: _D, reverse: bool):
 
 
 @wp.func
+def _direction(panel: _Bracket, threshold: _D, backward: wp.vec4d):
+    # Prefer local inversion unless roundoff can dominate low-rate timing.
+    duration = backward[0]
+    tolerance = _TIME_ATOL + _TIME_RTOL * panel.start
+    if duration == _D(0) or panel.right * tolerance >= _ROUND * threshold:
+        return False, _D(0)
+    distance = _inverse(duration, backward[1], backward[2], backward[3])
+    estimate = duration - distance
+    # A reverse estimate can round outside an internal panel edge. There
+    # keep the forward solve and use the estimate only as a timing veto.
+    pad = _D(8) * growth._spacing(duration)
+    right = panel.start + _D(2) * panel.width
+    inside = panel.start + pad < estimate and estimate < right - pad
+    return inside, estimate
+
+
+@wp.func
 def _root(panel: _Bracket, threshold: _D, backward: wp.vec4d, limit: int):
     width = panel.width
     first = width * (_D(0.5) * (panel.left + panel.mid))
@@ -313,9 +334,7 @@ def _root(panel: _Bracket, threshold: _D, backward: wp.vec4d, limit: int):
     low = panel.left
     high = panel.mid
     target = panel.needed
-    # At internal edges a full-interval reverse estimate can round outside
-    # the local bracket. Stay local until the last half of the final panel.
-    reverse = panel.final and target > first and backward[0] > _D(0)
+    reverse, estimate = _direction(panel, threshold, backward)
     if reverse:
         # Only a single affine rate spans the full reverse interval.
         width = backward[0]
@@ -341,7 +360,7 @@ def _root(panel: _Bracket, threshold: _D, backward: wp.vec4d, limit: int):
             or stop == _root_time(panel, offset, lo, reverse)
             or stop == _root_time(panel, offset, hi, reverse)
         ):
-            if t > _D(0) and _resolved(panel, stop, threshold):
+            if t > _D(0) and _resolved(panel, stop, threshold, estimate):
                 return stop, k + 1
         if spent < target:
             lo = t
@@ -506,7 +525,6 @@ def _scan(
             bracket.mid = mid * scale
             bracket.right = right * scale
             bracket.needed = (threshold - hazard) - correction
-            bracket.final = final
         correction = remainder
         hazard = updated
         if final:
@@ -519,9 +537,6 @@ def _scan(
             x += h
             h *= _D(2)
     return bracket, hazard, defect, moving, limit, 8
-
-
-_ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 
 @wp.func_native("""
