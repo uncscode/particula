@@ -14,13 +14,19 @@ contention stops remain closed. Only the independent
 **Reject both simultaneous scenarios.** The reference alone exceeds
 3,600 s, even using medians without the margin (4,544 and 6,579 s).
 Both marginal scenarios leave time, but the full cost remains **unpriced**.
-There is no admission, precision qualification or scientific score.
+The [decision rule](timing_b2.md#prediction-and-decision) labels a size
+`infeasible` when the validated mandatory reference schedules alone
+exceed the hour at 1.5 times their slowest fit times. This is a planning
+rule for this implementation. It does not establish a minimum runtime.
+`unpriced` means the full cost is unresolved. No scenario qualifies
+for a precision run.
 
 All costs below are projected seconds, rounded after calculation.
 R includes the baseline once plus tighter growth, tighter hazard and
 the extra observation. Each tail costs one full batch. Remaining time
 is 3,600 − 175.44 overhead − R. Candidate cells, sustained scoring and
-remaining output must share any positive balance.
+remaining output must share any positive balance. The balance assumes
+uninterrupted GPU access after admission. Idle checks cannot reserve it.
 
 | Sizing | Paths | Batches per schedule | Previous R | New baseline | New R | Remaining |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -54,6 +60,8 @@ observation and comparisons. Only the 256-path fits determined the bounds.
 All excluded calls fit the [predeclared rule](timing_b2.md#prediction-and-decision).
 Each fresh full and partial call took less than 1.5 × slowest fit. Each
 pair took less than twice that bound. Summaries use paired totals.
+The slowest fresh 256-path call exceeded the slowest fit by 0.7–2.5%
+on each schedule. These checks cover only short runs.
 
 | Schedule | Bound | Fresh 256 | Tail of 13 | 269 prediction | 269 observed |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -62,12 +70,22 @@ pair took less than twice that bound. Summaries use paired totals.
 | Hazard | 1.6881 | 1.123 / 1.154 / 0.046 | 0.595 / 0.598 / 0.015 | 3.3762 | 1.718 / 1.751 / 0.060 |
 | Grid | 2.1483 | 1.362 / 1.464 / 0.059 | 0.837 / 0.906 / 0.121 | 4.2965 | 2.267 / 2.300 / 0.147 |
 
+At 256 paths the four inclusive medians sum to 5.271 s. The corresponding
+medians for `paths()` and observation sum to 4.000 s and 0.016 s.
+The inclusive timers also cover host work such as resource checks,
+archive I/O and replay. The medians need not add up exactly.
+
 All 2,063 wet IDs per schedule completed including warmup. Each schedule
 had 5,082 jumps and 1,054 / 911 / 98 endpoints with one / two / three
 survivors. The 768 primary fit paths split 388 / 348 / 32. All controls kept
 four members. On IDs 91,000,489–91,000,520, reference and optimized
 mode agreed exactly on 464 flight records by named field, 464 frames
-and all 32 endpoint metrics. Matched calls were outside fit timers.
+and all 32 endpoint metrics. These IDs cover only the first of eight
+CUDA blocks in the first 256-path fit per schedule. Other blocks and
+the 13-path tail had no paired reference check in this run. See the
+[separate batch tests](cuda_batch_test.py) for multi-block coverage.
+The matched calls ran between primary calls, outside fit timers.
+Reference compilation could affect later cache and thermal conditions.
 
 | Schedule | Growth steps / attempts | Provisional steps / attempts | Clock trials | Root iterations |
 | --- | ---: | ---: | ---: | ---: |
@@ -89,7 +107,9 @@ allowance. These checks cannot detect shared solver bias.
 The [CUDA workload](scoring.md) made 6,474,275,488 selections in 14,685
 chunks across 25 calls including warmup. The 38,861 replicates used
 disjoint counters. All four independent checks fit. Each shape used
-six 128-path fixture groups with four variants each. No candidate ran.
+six synthetic groups with four variants each. The 128 paths per group
+are the minimum. Actual candidate cells may require larger tables.
+No candidate ran.
 
 | Reference paths | 1,536 draws | Median draws/s | 1,681 prediction | 1,681 observed |
 | ---: | ---: | ---: | ---: | ---: |
@@ -111,14 +131,19 @@ gathers, reductions, contrasts, retention and synchronization.
 | 220,575 | 260.77 | 117.516 | 685.952 | 68.647 | 28,832 |
 | 319,433 | 365.46 | 163.522 | 1,021.407 | 102.214 | 42,930 |
 
-Even giving scoring all remaining marginal time would require 20,542
-or 36,307 draws/s. The conditional projections exceed those budgets.
-Each fit sampled only two post-fill tiles. Heap replacements depend on
-inputs and sustained rates remain unknown. The short checks cannot
-validate the full projection. The next missing evidence is sustained
-post-fill tile cost at the smallest exact shape with representative
-replacement patterns. Actual cell costs and output bounds also remain
-open. No full resampling or held-out evaluation ran.
+Giving scoring all remaining marginal time would require at least
+20,542 or 36,307 draws/s (rounded up to whole draws). Across 280,001
+tiles that allows just 6.23 or 3.53 ms per tile on average. Even the
+fastest full 128-draw tiles after filling the heaps took 13.45 and
+19.58 ms respectively across the fits and checks.
+
+Each fit sampled only two full tiles after filling the heaps. These
+short checks cannot validate sustained performance. Tile times rose
+with path count, but the timers do not isolate individual kernels.
+A useful next measurement would time index generation, gathers and
+reductions separately from heap updates at 52,176 paths, then check
+sustained rates with representative inputs. Actual cell costs and
+output bounds remain open. No full resampling or held-out evaluation ran.
 
 ## Accounting and evidence
 
@@ -131,7 +156,8 @@ setup from the initial resource check. The model excludes the external wait.
 
 The admitted evaluation took 136.499 s including 0.043 s admission,
 86.198 s of primary calls and 18.081 s of scoring. The residual 32.177 s
-includes 20.706 s of matched checks. Controls took 18.309 s and combined
+includes 20.706 s of pilot-only matched checks that the model charges
+once with the overhead margin. Controls took 18.309 s and combined
 warmup 3.142 s within the primary and scoring totals. Optimized and
 reference path module loads of 16.577 and 16.913 s are already in controls
 and matched checks respectively. Overhead is
@@ -146,7 +172,9 @@ empty. No competing GPU process was observed during the admitted run.
 
 Freeze `2301438d76ae71c6d72db1da739ec19a0c54d1f9` added the allocation
 and command option to the [previous freeze](timing_quiet_results.md#evidence).
-The 514 CUDA-required study tests there cover the unchanged computation.
+The launch gate reused the 514 CUDA-required passes at that earlier
+freeze for the unchanged computation. The full suite was not rerun
+for the new command option.
 All 71 focused timing tests passed for this allocation. The original
 budget replay matched byte for byte. Both incomplete ledgers were refused.
 
