@@ -150,11 +150,44 @@ the particular solute parameters here are illustrative.</p>
 </details>
 <figure class="scientific-figure"><img src="/results/examples-thermodynamics-particle-properties-activity-functions/figure-7-1.png" alt="Compare activity rules along a composition path: saved scientific figure" loading="lazy"><figcaption>Compare activity rules along a composition path · saved execution output</figcaption></figure>
 <div class="sl-heading-wrapper level-h2"><h2 id="what-survives-a-change-of-mixing-rule">What survives a change of mixing rule?</h2><a class="sl-anchor-link" href="#what-survives-a-change-of-mixing-rule"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What survives a change of mixing rule?”</span></a></div>
-<p>The composition path and its mole-fraction coordinate stay fixed, while the
-predicted activities change. Thus interpreting a condensation calculation
-requires naming its activity approximation as well as its composition.
-Agreement at an endpoint or the fact that fractions sum to one does not choose
-the physically appropriate rule.</p>
+<p>The binary curves stop short of pure water. At the right edge, 100 mass
+units of water still share the particle with 30 units of component 2.
+Dividing each mass by its molar mass and normalizing gives a water mole
+fraction of 0.974. Read all four upper panels at that horizontal position.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>How to recover the final water activity</th>
+<th>Activity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Molar</td>
+<td>Use the water mole fraction directly</td>
+<td>0.974</td>
+</tr>
+<tr>
+<td>Volume</td>
+<td>The denser solute occupies the same volume as 15 mass units of water, giving 100 / (100 + 15)</td>
+<td>0.870</td>
+</tr>
+<tr>
+<td>Mass</td>
+<td>Divide water mass by total mass, 100 / (100 + 30)</td>
+<td>0.769</td>
+</tr>
+<tr>
+<td>κ</td>
+<td>Weight the solute volume by 0.6, giving 100 / (100 + 0.6 × 15)</td>
+<td>0.917</td>
+</tr>
+</tbody>
+</table>
+<p>The lower panels end at a different mole fraction because 10 mass units
+of component 3 also remain. Compare the four upper panels for the binary
+mixture, then the four lower panels for the ternary mixture.</p>
 <p>For a research comparison, hold the dry solute ratio fixed, vary only water,
 and compare predicted <mjx-container class="MathJax" jax="SVG"><svg style="vertical-align: -0.357ex;" xmlns="http://www.w3.org/2000/svg" width="2.53ex" height="1.355ex" role="img" focusable="false" viewBox="0 -441 1118.3 598.8" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><path id="MJX-10-TEX-I-1D44E" d="M33 157Q33 258 109 349T280 441Q331 441 370 392Q386 422 416 422Q429 422 439 414T449 394Q449 381 412 234T374 68Q374 43 381 35T402 26Q411 27 422 35Q443 55 463 131Q469 151 473 152Q475 153 483 153H487Q506 153 506 144Q506 138 501 117T481 63T449 13Q436 0 417 -8Q409 -10 393 -10Q359 -10 336 5T306 36L300 51Q299 52 296 50Q294 48 292 46Q233 -10 172 -10Q117 -10 75 30T33 157ZM351 328Q351 334 346 350T323 385T277 405Q242 405 210 374T160 293Q131 214 119 129Q119 126 119 118T118 106Q118 61 136 44T179 26Q217 26 254 59T298 110Q300 114 325 217T351 328Z"></path><path id="MJX-10-TEX-I-1D464" d="M580 385Q580 406 599 424T641 443Q659 443 674 425T690 368Q690 339 671 253Q656 197 644 161T609 80T554 12T482 -11Q438 -11 404 5T355 48Q354 47 352 44Q311 -11 252 -11Q226 -11 202 -5T155 14T118 53T104 116Q104 170 138 262T173 379Q173 380 173 381Q173 390 173 393T169 400T158 404H154Q131 404 112 385T82 344T65 302T57 280Q55 278 41 278H27Q21 284 21 287Q21 293 29 315T52 366T96 418T161 441Q204 441 227 416T250 358Q250 340 217 250T184 111Q184 65 205 46T258 26Q301 26 334 87L339 96V119Q339 122 339 128T340 136T341 143T342 152T345 165T348 182T354 206T362 238T373 281Q402 395 406 404Q419 431 449 431Q468 431 475 421T483 402Q483 389 454 274T422 142Q420 131 420 107V100Q420 85 423 71T442 42T487 26Q558 26 600 148Q609 171 620 213T632 273Q632 306 619 325T593 357T580 385Z"></path></defs><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><use data-c="1D44E" xlink:href="#MJX-10-TEX-I-1D44E"></use></g><g data-mml-node="mi" transform="translate(562,-150) scale(0.707)"><use data-c="1D464" xlink:href="#MJX-10-TEX-I-1D464"></use></g></g></g></g></svg></mjx-container> with measured water activity at one temperature.
 Use residuals over the measured range to assess a fitted κ against ideal molar

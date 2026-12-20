@@ -147,7 +147,22 @@ print(f"Partial pressures: {partial_pressures}")
 # %% [markdown]
 # ## Follow the full composition path
 #
-# Increase water mass fraction while keeping total relative mass equal to one.
+# The choice of rule can reverse the predicted direction of water transfer.
+# Suppose the ambient water pressure is 60 Pa at the same temperature.
+# Compare it with the first entry of each pressure array above for the
+# mixture with 20% water by mass.
+#
+# | Activity rule | Equilibrium water pressure | Initial water transfer at 60 Pa |
+# | --- | --- | --- |
+# | Mass fraction | 20.0 Pa | Condensation |
+# | Mole fraction | 82.6 Pa | Evaporation |
+# | κ | 55.6 Pa | Condensation |
+#
+# Water enters when the ambient pressure exceeds the equilibrium value.
+# The solute pressure stays at 1.74 Pa in the last two cases because κ
+# changes only the water calculation.
+#
+# Now increase water mass fraction while keeping total relative mass at one.
 # The solid curves compare water activity under the three assumptions. The dashed
 # κ solute curve coincides with the molar solute curve by construction. Only
 # activities are plotted; the preceding pressure calculations explain how these

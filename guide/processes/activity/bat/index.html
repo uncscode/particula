@@ -54,6 +54,12 @@ pure water’s vapor pressure. The organic’s falls from 6.9% to 4.6% of the
 pure organic’s vapor pressure. Each fraction uses its own pure-component
 reference. An activity above one in another nonideal mixture would indicate
 an equilibrium pressure above that reference.</p>
+<p>Suppose both mixtures encounter air at 95% relative humidity at the same
+temperature. Water initially condenses on the equal-mass mixture because
+0.950 exceeds 0.942. The wetter mixture loses water because 0.950 falls
+below 0.967. To decide which way the organic moves, compare its own
+ambient partial pressure with its equilibrium pressure. Relative humidity
+alone tells you only about the water vapor.</p>
 <p>If you only need the organic activity, <code dir="auto">ActivityNonIdealBinaryBuilder</code>
 accepts the organic descriptors with explicit units. For example, pass
 <code dir="auto">200.0, "g/mol"</code> to <code dir="auto">set_molar_mass</code>, set <code dir="auto">oxygen2carbon</code> with
