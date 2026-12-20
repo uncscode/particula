@@ -1406,3 +1406,124 @@ def test_rejected_thermodynamic_scalar_keeps_native_error(mode, scalar):
             call()
         assert str(captured.value) == str(baseline.value)
         assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("reject_reduction", [True, False])
+def test_late_opaque_quotient_is_never_reduced(
+    mode, reject_reduction, monkeypatch
+):
+    """A replacement's array is consumed normally, without citation reductions."""
+    import warnings
+
+    from particula import gas, particles
+
+    p = discrete_state.__wrapped__().particles
+    args = (p.radii[0], p.masses[0, :, 0], 300.0, 101325.0)
+    method = dynamics.get_brownian_kernel_via_system_state
+    viscosity = gas.get_dynamic_viscosity
+    native_knudsen = particles.get_knudsen_number
+
+    class Opaque(np.ndarray):
+        def max(self, *args, **kwargs):
+            warnings.warn(
+                "opaque quotient reduction", UserWarning, stacklevel=2
+            )
+            if reject_reduction:
+                raise RuntimeError("opaque quotient reduction")
+            return super().max(*args, **kwargs)
+
+        def __array_ufunc__(self, ufunc, operation, *inputs, **kwargs):
+            def ordinary(x):
+                return np.asarray(x) if isinstance(x, Opaque) else x
+
+            if "out" in kwargs:
+                kwargs["out"] = tuple(ordinary(x) for x in kwargs["out"])
+            return getattr(ufunc, operation)(*map(ordinary, inputs), **kwargs)
+
+    def evaluate():
+        calls = []
+
+        def replacement(path, radii):
+            calls.append("quotient")
+            patch.setattr(particles, "get_knudsen_number", native_knudsen)
+            return native_knudsen(path, radii).view(Opaque)
+
+        def install(*args, **kwargs):
+            patch.setattr(particles, "get_knudsen_number", replacement)
+            return viscosity(*args, **kwargs)
+
+        with (
+            monkeypatch.context() as patch,
+            warnings.catch_warnings(record=True) as emitted,
+        ):
+            patch.setattr(gas, "get_dynamic_viscosity", install)
+            warnings.simplefilter("always")
+            result = method(*args, algorithm_mode=mode)
+        assert calls == ["quotient"]
+        return result, [(w.category, str(w.message)) for w in emitted]
+
+    expected, warnings_off = evaluate()
+    with citations.collect() as run:
+        actual, warnings_on = evaluate()
+    assert np.all(np.isfinite(expected)) and np.any(expected)
+    np.testing.assert_array_equal(actual, expected, strict=True)
+    assert warnings_on == warnings_off == []
+    assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_mutating_optimized_backend_requesting_fallback(mode, monkeypatch):
+    """The fallback uses modified arrays whenever the opaque backend ran."""
+    import warnings
+
+    from particula import gas
+    from particula.dynamics.coagulation import brownian_kernel
+
+    p = discrete_state.__wrapped__().particles
+    args = (p.radii[0], p.masses[0, :, 0], 300.0, 101325.0)
+    method = dynamics.get_brownian_kernel_via_system_state
+    ordinary = method(*args, algorithm_mode=mode)
+    viscosity = gas.get_dynamic_viscosity
+    backend = brownian_kernel.brownian_kernel_optimized
+
+    def evaluate():
+        calls = []
+
+        def modified(**kwargs):
+            calls.append("backend")
+            patch.setattr(brownian_kernel, "brownian_kernel_optimized", backend)
+            kwargs["diffusivity_particle"][:] = 1e-9
+            kwargs["g_collection_term_particle"][:] = 1e-8
+            return None
+
+        def install(*args, **kwargs):
+            patch.setattr(
+                brownian_kernel, "brownian_kernel_optimized", modified
+            )
+            return viscosity(*args, **kwargs)
+
+        with (
+            monkeypatch.context() as patch,
+            warnings.catch_warnings(record=True) as emitted,
+        ):
+            warnings.simplefilter("always")
+            patch.setattr(gas, "get_dynamic_viscosity", install)
+            value = method(*args, algorithm_mode=mode)
+        assert calls == (["backend"] if mode == "optimized" else [])
+        return value, [(w.category, str(w.message)) for w in emitted]
+
+    expected, warnings_off = evaluate()
+    with citations.collect() as scope:
+        actual, warnings_on = evaluate()
+    np.testing.assert_array_equal(actual, expected, strict=True)
+    assert np.all(np.isfinite(expected)) and np.any(expected)
+    assert warnings_off == warnings_on
+    if mode == "optimized":
+        assert np.any(actual != ordinary)
+        assert scope.cite().snapshots() == ()
+    else:
+        np.testing.assert_array_equal(actual, ordinary, strict=True)
+        assert scope.cite().snapshots()[0].data()["observed"] == [
+            "particle.transport.knudsen.numpy"
+        ]

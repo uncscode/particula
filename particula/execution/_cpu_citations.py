@@ -333,13 +333,19 @@ class _TransportUse:
 
     @staticmethod
     def transport(path, radius, quotient, diffusivity, selected):
-        if _native_quotient(path, radius, quotient) and all(
+        native_dispatch = all(
             actual is native
             for actual, native in zip(
                 selected,
                 brownian_kernel._NATIVE_TRANSPORT_FUNCTIONS,
                 strict=True,
             )
+        )
+        # Never dispatch a citation-only NumPy reduction on an opaque return.
+        if (
+            native_dispatch
+            and _numeric(quotient)
+            and _native_quotient(path, radius, quotient)
         ):
             _remember("diffusivity", diffusivity)
         else:

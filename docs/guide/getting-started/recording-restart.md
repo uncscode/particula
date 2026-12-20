@@ -448,7 +448,9 @@ credit requires the native gain and loss functions to consume the computed
 kernel. Supported native NumPy scalar controls can receive the same credit.
 A calculation invoked during validation has its own boundary. Custom scalar
 conversions, replaced transport laws, object-valued results, and nonfinite or
-failed queries contribute no new evidence.
+failed queries contribute no new evidence. An optimized backend can modify the
+transport inputs before requesting a reference fallback. Such a fallback
+receives credit only when the selected backend is native.
 Statistical rates, steps and coupling cycles remain outside observed coverage.
 
 Project software receives P1 credit. Mailler et al. receive P3 Definition

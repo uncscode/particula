@@ -75,11 +75,12 @@ def get_brownian_kernel(
             mean_thermal_speed_particle=mean_thermal_speed_particle,
             alpha_collision_efficiency=alpha_collision_efficiency,
         )
+        if backend is not _NATIVE_OPTIMIZED:
+            # A custom backend may write into the reference fallback's inputs.
+            witness = current_witness()
+            if witness is not None:
+                witness.discard()
         if optimized is not None:
-            if backend is not _NATIVE_OPTIMIZED:
-                witness = current_witness()
-                if witness is not None:
-                    witness.discard()
             return optimized
     # Reference textbook implementation
     # Convert 1D arrays to 2D square matrices
