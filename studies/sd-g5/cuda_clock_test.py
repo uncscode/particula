@@ -1,0 +1,406 @@
+"""Analytic clocks, separate CPU flights and fault controls for cuda_clock."""
+
+import os
+from itertools import combinations
+from math import expm1, hypot, pi
+from pathlib import Path
+
+import coupled
+import numpy as np
+import pytest
+from event_clock import advance
+from growth import Chamber, wet_flux
+from numpy.testing import assert_allclose, assert_array_equal
+
+if os.environ.get("G5_REQUIRE_CUDA") == "1":
+    import warp as wp
+else:
+    wp = pytest.importorskip("warp")
+
+import cuda_clock as clock  # noqa: E402
+from cuda_growth import grow  # noqa: E402
+
+V = 4e-16
+TAGS = ((1, 0), (1, 0), (0, 1), (0, 1))
+CORES = 4 * pi * 1e-24 / 3 * np.array([1400, 1800]) * TAGS
+FILM = np.full(4, 1e-21)
+GAS = np.array([1e-6, 4e-7])
+TICKETS = [(2.6, 0.174), (4.7, 0.175), (10.0, 0.5)]
+PAIRS = list(combinations(range(4), 2))
+
+
+@pytest.fixture(
+    scope="module",
+    params=["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)],
+)
+def device(request):
+    """Exercise explicit Warp CPU and CUDA without fallback."""
+    target = request.param
+    if target == "cuda:0" and not wp.is_cuda_available():
+        if os.environ.get("G5_REQUIRE_CUDA") == "1":
+            pytest.fail("Required cuda:0 unavailable")
+        pytest.skip("CUDA unavailable")
+    print(target, wp.get_device(target).name)
+    return target
+
+
+def _run(device, tickets, end=1.0, *, kernel="constant", law="zero", **kwargs):
+    batch = [np.repeat([x], len(tickets), axis=0) for x in (CORES, FILM, GAS)]
+    return clock.flight(
+        *batch, end, tickets, kernel=kernel, law=law, device=device, **kwargs
+    )
+
+
+def test_boundary_and_carry(device):
+    """Equality consumes the event and the exact CDF boundary moves right."""
+    later = 1 + 1e-12
+    stop = _run(
+        device, [(1, 0), (1, 0.5), (later, 0.8), (1, np.nextafter(1.0, 0.0))]
+    )
+    assert stop.pair == ((0, 2), (1, 3), None, (1, 3))
+    assert_array_equal(stop.time_s, 1.0)
+    assert stop.carry[:2] == (None, None)
+    remaining, u = stop.carry[2]
+    assert_allclose(remaining, later - 1, rtol=2e-13, atol=2e-15)
+    assert u == 0.8
+    idle = _run(device, [(remaining, u)], 2.0, start_s=1.0, kernel="zero")
+    assert idle.carry == ((remaining, u),)
+    resumed = _run(device, idle.carry, 3.0, start_s=2.0)
+    assert resumed.pair == ((1, 3),)
+    assert_allclose(resumed.time_s - 2.0, remaining, rtol=2e-13, atol=2e-15)
+    assert_array_equal(resumed.growth.state[0], np.r_[FILM, GAS, 0, 0])
+
+
+def test_linear_and_shares(device):
+    """Check H=t+t², absolute-time restart and instantaneous changing shares."""
+    result = _run(device, [(2, 0.3)], 2.0, kernel="linear")
+    expected = advance(
+        lambda t, i, j: (1 + 2 * t) * V if (i, j) == (0, 1) else 0,
+        members=4,
+        volume_m3=V,
+        start_s=0,
+        end_s=2,
+        threshold=2,
+        uniform=0.3,
+    )
+    assert_allclose(result.time_s, [1.0], rtol=2e-13, atol=2e-15)
+    assert_allclose(result.time_s, expected.time_s, rtol=2e-13, atol=2e-15)
+    assert result.pair == (expected.pair,)
+    first = _run(device, [(2, 0.3)], 0.5, kernel="linear")
+    assert_allclose(first.carry[0][0], 1.25, rtol=2e-13, atol=2e-15)
+    second = _run(device, first.carry, start_s=0.5, kernel="linear")
+    assert second.time_s[0] == 1 and second.pair == result.pair
+    # At t=.75 the first pair's share is .25, versus .625 integrated.
+    shares = _run(device, [(0.75, 0.3), (0.75, 0.2)], kernel="shares")
+    assert shares.pair == ((2, 3), (0, 1))
+    assert_allclose(shares.time_s, 0.75, rtol=2e-13, atol=2e-15)
+
+
+def test_refine_clock(device):
+    """A curved manufactured rate isolates the independent clock tolerance."""
+    errors, trials = [], []
+    for tol in (1e-8, 1e-9):
+        result = _run(
+            device, [(expm1(0.8), 0.1)], kernel="curved", clock_rtol=tol
+        )
+        assert result.pair == ((0, 1),)
+        errors.append(abs(result.time_s[0] - 0.8))
+        trials.append(result.clock_trials[0])
+    print("exp(t) errors and trials", errors, trials)
+    assert errors[1] < errors[0] <= 2e-8
+    assert trials[1] > trials[0]
+
+
+def test_dry(device, monkeypatch):
+    """Each pair contributes the same dry rate, including all six channels."""
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "sd-g2"))
+    import finite_box
+
+    ticket = [(1.0, (k + 0.5) / 6) for k in range(6)]
+    result = clock.flight(
+        np.tile(CORES[0], (6, 4, 1)),
+        np.full((6, 4), -0.0),
+        np.tile([GAS[0], 0.0], (6, 1)),
+        0.24,
+        ticket,
+        device=device,
+    )
+    assert result.pair == tuple(PAIRS)
+    assert_allclose(
+        result.time_s, V / (6 * finite_box.kernel(1, 1)), rtol=2e-12, atol=0
+    )
+    assert_array_equal(result.growth.state[:, :4], 0)
+    assert_array_equal(result.growth.state[:, 5:], 0)
+
+
+def test_accepted_growth(device):
+    """Gross release after a stop cannot leak into an early event."""
+    result = _run(device, [(0.25, 0.5), (2, 0.5)], law="reversal")
+    assert result.pair == ((1, 3), None)
+    assert_allclose(result.time_s, [0.25, 1], rtol=2e-13, atol=2e-15)
+    assert_allclose(
+        result.growth.state[:, 6:] / 1e-22,
+        [[0.1875, 0.125], [0.25, 0.75]],
+        rtol=0,
+        atol=2e-7,
+    )
+    for i, t in enumerate(result.time_s):
+        only = grow([CORES], [FILM], [GAS], t, law="reversal", device=device)
+        assert_array_equal(only.state[0], result.growth.state[i])
+        assert_array_equal(only.rounding_kg[0], result.growth.rounding_kg[i])
+
+
+def _cdf(film, *, stale=False):
+    terms = []
+    for core, mass, old in zip(CORES, film, FILM, strict=True):
+        r, d, g, v = coupled._transport(np.r_[core, mass])
+        if stale:
+            v = coupled._transport(np.r_[core, old])[-1]
+        terms.append((r, d, g, v))
+    rates = []
+    for i, j in PAIRS:
+        r, d, g, v = terms[i]
+        s, e, h, u = terms[j]
+        continuum = 4 * pi * (d + e) * (r + s + hypot(g, h))
+        ballistic = pi * (r + s) ** 2 * hypot(v, u)
+        rates.append(1 / (1 / continuum + 1 / ballistic))
+    cumulative = np.cumsum(rates)
+    return cumulative / cumulative[-1]
+
+
+@pytest.fixture(scope="module")
+def oracle():
+    """Use the independent SciPy race without performing any jumps."""
+    box = Chamber(CORES, V, 1)
+    start = coupled.Frame(0.0, TAGS, FILM, GAS, 0.0, 0.0)
+    cases = [
+        coupled._flight(
+            box, start, 0.24, ticket, wet_flux, coupled.brownian, 1e-11, 1e-13
+        )
+        for ticket in TICKETS
+    ]
+    full = TICKETS[-1][0] - cases[-1][-1][0]
+    for (threshold, u), (_, y, _, pair, _) in zip(TICKETS, cases, strict=True):
+        assert abs(threshold - full) > 0.1
+        if pair:
+            cdf = _cdf(y[:4])
+            assert np.min(abs(cdf - u)) > 1e-4
+            assert PAIRS[np.searchsorted(cdf, u, side="right")] == pair
+    assert _cdf(FILM)[0] < 0.174 < _cdf(cases[0][1][:4])[0]
+    film = cases[1][1][:4]
+    assert _cdf(film)[0] < 0.175 < _cdf(film, stale=True)[0]
+    return cases
+
+
+def _metrics(y):
+    gain = (y[:4] - FILM).sum()
+    loss = V * (GAS[1] - y[5])
+    return np.r_[y[:4], V * y[5], gain, loss, y[6:]]
+
+
+def _split(device):
+    first = _run(device, TICKETS[1:], 0.12, law="wet", kernel="brownian")
+    assert first.pair == (None, None)
+    y = first.growth.state
+    second = clock.flight(
+        [CORES] * 2,
+        y[:, :4],
+        y[:, 4:6],
+        0.24,
+        first.carry,
+        start_s=0.12,
+        device=device,
+    )
+    second.growth.state[:, 6:] += y[:, 6:]
+    return second
+
+
+def test_wet(device, oracle):
+    """Separate tolerance changes must preserve robust first-flight decisions."""
+    schedules = [(1e-8, 1e-8), (1e-9, 1e-8), (1e-8, 1e-9)]
+    runs = [
+        _run(
+            device,
+            TICKETS,
+            0.24,
+            law="wet",
+            kernel="brownian",
+            growth_rtol=gr,
+            clock_rtol=cr,
+        )
+        for gr, cr in schedules
+    ]
+    split = _split(device)
+    for i, (time, y, _, pair, carry) in enumerate(oracle):
+        scale = y[6:].sum()
+        measured, clock_values = [], []
+        for run in runs + ([split] if i else []):
+            k = i - 1 if run is split else i
+            assert run.pair[k] == pair
+            if pair:
+                assert run.carry[k] is None
+                clock_values.append(run.time_s[k])
+            else:
+                assert run.time_s[k] == time
+                assert run.carry[k][1] == carry[1]
+                clock_values.append(run.carry[k][0])
+            state = run.growth.state[k]
+            assert state[4] == GAS[0]
+            measured.append(_metrics(state))
+            assert_allclose(
+                measured[-1], _metrics(y), rtol=0, atol=2e-6 * scale
+            )
+        expected = time if pair else carry[0]
+        assert_allclose(clock_values, expected, rtol=2e-7, atol=0)
+        assert np.ptp(clock_values) <= 2e-7 * expected
+        assert np.max(np.ptp(measured, axis=0)) <= 2e-6 * scale
+        print(
+            "wet",
+            TICKETS[i],
+            pair,
+            clock_values,
+            "max error / gross",
+            np.max(abs(measured - _metrics(y)), axis=1) / scale,
+        )
+        only = grow([CORES], [FILM], [GAS], runs[0].time_s[i], device=device)
+        assert_array_equal(runs[0].growth.state[i], only.state[0])
+    print("work", runs[0])
+
+
+def test_batch(device):
+    """Exercise the final lane and reject cross-box state or ticket reuse."""
+    n = 33
+    cores = np.repeat([CORES], n, axis=0)
+    cores[1::2] = CORES[::-1]
+    film = np.repeat([FILM], n, axis=0)
+    gas = GAS * np.linspace(0.8, 1.2, n)[:, None]
+    tickets = np.array([(0.005 * (k + 1), k / n) for k in range(n)])
+    batch = (cores, film, gas, tickets)
+    originals = [x.copy() for x in batch]
+    result = clock.flight(cores, film, gas, 0.01, tickets, device=device)
+    for i in (0, 1, 31, 32):
+        single = clock.flight(
+            cores[[i]], film[[i]], gas[[i]], 0.01, tickets[[i]], device=device
+        )
+        assert result.pair[i] == single.pair[0]
+        assert result.time_s[i] == single.time_s[0]
+        assert_array_equal(result.growth.state[i], single.growth.state[0])
+    assert len(np.unique(result.time_s)) == n
+    for x, original in zip(batch, originals, strict=True):
+        assert_array_equal(x, original)
+
+
+def test_rounded_endpoint(device):
+    """The trajectory must integrate the full rounded remainder once."""
+    stop = _run(device, [(3e-6, 0.8)], 3e-6, max_attempts=2)
+    assert stop.pair == ((1, 3),)
+    assert stop.time_s[0] == 3e-6
+    assert stop.provisional_attempts[0] == stop.growth.accepted[0] == 2
+
+
+def test_failures(device):
+    """One refused box or unresolved clock must invalidate the batch."""
+    tickets = [(2.0, 0.5), (0.245, 0.5)]
+    for options, reason in [
+        ({"max_attempts": 1}, "step limit"),
+        ({"max_clock": 1}, "clock limit"),
+        ({"max_root": 1}, "Box 1: unresolved crossing"),
+        ({"law": "lost_debit"}, "budget"),
+        ({"kernel": "shares", "end": 2.0}, "invalid rate"),
+        ({"kernel": "curved", "start_s": 900.0, "end": 901.0}, "invalid rate"),
+    ]:
+        with pytest.raises(ArithmeticError, match=reason):
+            _run(device, tickets, **options)
+    with pytest.raises(ArithmeticError, match="invalid rate or hazard"):
+        _run(device, [(1e30, 0.1)])
+    with pytest.raises(ArithmeticError, match="selection"):
+        _run(device, [(0.5, 0.5)], kernel="falling")
+    with pytest.raises(ArithmeticError, match="progress"):
+        _run(device, [(1e-14, 0.1)], end=1001.0, start_s=1000.0)
+    with pytest.raises(ArithmeticError, match="budget"):
+        _run(device, [(1e-21, 0.5)], end=2e-21, law="sink")
+    # The second film goes negative after the early event in box 1.
+    film = np.array([FILM, FILM])
+    film[1, 1] = 1e-23
+    with pytest.raises(ArithmeticError, match="Box 1: invalid trial"):
+        clock.flight(
+            [CORES] * 2,
+            film,
+            [GAS] * 2,
+            1.0,
+            [(0.01, 0.5)] * 2,
+            law="reversal",
+            kernel="constant",
+            device=device,
+        )
+
+
+@wp.kernel(enable_backward=False)
+def _probe(rates: wp.array(dtype=clock._Rates), result: wp.array(dtype=int)):
+    p = wp.tid()
+    result[p] = clock._select(rates[p], wp.float64(0))
+
+
+def test_bad_channel(device):
+    """A valid first channel cannot hide any invalid or lost later rate."""
+    data = np.zeros((4, 6))
+    data[:, 0] = 1
+    data[:, 5] = [-1, np.nan, np.inf, 1e-20]
+    rates = wp.array(data, dtype=clock._Rates, device=device)
+    output = wp.zeros(4, dtype=int, device=device)
+    wp.launch(_probe, 4, [rates], [output], device=device)
+    wp.synchronize_device(device)
+    assert_array_equal(output.numpy(), -1)
+
+
+@pytest.mark.parametrize("stage", ["_record", "_race", "_finish", "_choose"])
+@pytest.mark.parametrize("truncate", [True, False])
+def test_missing_stage(device, monkeypatch, stage, truncate):
+    """A silent no-op or partial launch leaves a distinct failure marker."""
+    launch = wp.launch
+
+    def faulty(kernel, dim, *args, **kwargs):
+        if kernel is getattr(clock, stage):
+            if not truncate:
+                return None
+            dim = 1
+        return launch(kernel, dim, *args, **kwargs)
+
+    monkeypatch.setattr(wp, "launch", faulty)
+    with pytest.raises(ArithmeticError, match=f"Box {int(truncate)}: missing"):
+        _run(device, [(0.25, 0.1), (0.25, 0.2)])
+
+
+def test_inputs(monkeypatch):
+    """Reject invalid controls, tickets and unsupported chambers prelaunch."""
+    monkeypatch.setattr(wp, "launch", lambda *a, **kw: pytest.fail("launched"))
+    for ticket in [
+        (0, 0),
+        (-1, 0),
+        (np.inf, 0.5),
+        (np.nan, 0),
+        (1, 1),
+        (1, -0.1),
+        (1, np.nan),
+        (True, 0.5),
+        (1, np.bool_(False)),
+        (1,),
+    ]:
+        with pytest.raises(ValueError):
+            _run("cpu", [ticket])
+    for options in [
+        {"clock_rtol": 0},
+        {"growth_rtol": np.inf},
+        {"max_root": True},
+        {"max_clock": 65537},
+        {"max_attempts": 0},
+        {"end": 0},
+        {"start_s": np.nan},
+        {"kernel": "unknown"},
+    ]:
+        with pytest.raises(ValueError):
+            _run("cpu", [(1.0, 0.5)], **options)
+    with pytest.raises(ValueError):
+        _run("cpu", [(1.0, 0.5)] * 34)
+    with pytest.raises(ValueError):
+        clock.flight([CORES[:3]], [FILM[:3]], [GAS], 1.0, [(1, 0.1)])
