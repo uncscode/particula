@@ -198,13 +198,14 @@ For reviewed extensions, the internal hooks in
   Keep the entire `with` statement inside the same `Context.run` call
   when using an explicit context copy. Finish a scope before a generator
   yields control to its caller. A scope spanning a yield can capture the
-  caller's work. An out-of-order exit in the opening context raises
+  caller's work. Evidence collected across a yield is unsupported. When a
+  generator releases an abandoned scope, the opener discards its staged
+  observations. An out-of-order exit in the opening context raises
   `RuntimeError` and discards the abandoned scope. If the body catches this error and
   continues, its final exit rolls back subsequent marks and source links
   and reports the discard. An exception leaving the body propagates.
-  An exit attempted from
-  another owner or context raises before changing the active boundary.
-  The opening owner can still finish it normally.
+  A manual exit from another owner or context raises before changing the
+  active boundary. The opening owner can still finish it normally.
 
 Reports with explicit source links use format v2. Reports without links
 retain format v1, and the reader accepts both versions. Artifact verification
