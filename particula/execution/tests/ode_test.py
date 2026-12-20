@@ -71,6 +71,30 @@ def test_observed_order_and_absolute_stage_times(method, order):
     assert order - 0.15 < np.log2(errors[-2] / errors[-1]) < order + 0.15
 
 
+@pytest.mark.parametrize("fsal", [True, False])
+def test_rk23_rate_at_accepted_bound(fsal):
+    """The final derivative belongs to the exact published endpoint."""
+    times = []
+
+    def rate(time, state):
+        times.append(time)
+        return np.array([time])
+
+    solver = AdaptiveSolver(
+        ODEProblem(rate, lambda y: True),
+        [1.0],
+        time=0.3,
+        first_step=1.0,
+        fsal=fsal,
+    )
+    assert 0.3 + (0.9 - 0.3) > 0.9
+    assert solver.step(0.9) == times[-1] == 0.9
+    assert len(times) == 4
+    assert solver.step(1.0) == times[-1] == 1.0
+    assert len(times) == 8 - int(fsal)
+    assert abs(solver.state[0] - 1.455) < 5e-16
+
+
 def test_domain_rejection_preserves_accepted_state_clock_and_input():
     """A failed oversized trial cannot publish negative state or accepted time."""
     initial = np.array([1.0])

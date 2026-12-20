@@ -3,6 +3,8 @@
 import copy
 import json
 from dataclasses import replace
+from fractions import Fraction
+from math import inf, nextafter
 
 import numpy as np
 import pytest
@@ -293,6 +295,50 @@ def test_fractional_stage_endpoint(case, first, monkeypatch):
 
 
 @pytest.mark.parametrize(
+    ("start", "end", "stop", "left", "right", "policy"),
+    [
+        (0.2, 0.9, 3 * 0.3, 1e-6, 0, "linear"),
+        (0.2, 0.9, 0.8999999999999997, 1e-6, 0, "linear"),
+        (0.2500000000000001, 1.5000000000000002, 1.5, 1e-6, 1e-23, "linear"),
+        (0.2, 0.9, nextafter(0.2, 1), 0, 1e-6, "linear"),
+        (0.2, 0.9, 3 * 0.3, 1e-6, 0, "previous"),
+    ],
+)
+def test_stop_adjacent_to_knot(case, start, end, stop, left, right, policy):
+    """Compare cuts to exact binary-time weights and integrated exposure."""
+    case["inputs"]["duration_s"] = end
+    case["inputs"]["columns"][1]["initial"] = left
+    case["forcing"]["times_s"] = [0, start, end]
+    case["forcing"]["targets"]["NO"].update(
+        values=[left, left, right], qc=[0] * 3, interpolation=policy
+    )
+    case["prescribed"] = ["O3"]
+    partial = run_gas_box(**case, until_s=stop)
+    resumed = run_gas_box(**case, checkpoint=partial["checkpoint"])
+    full = run_gas_box(**case)
+
+    a, b, t, initial, final = map(Fraction, (start, end, stop, left, right))
+    incoming = final if policy == "linear" else initial
+    expected = ((b - t) * initial + (t - a) * incoming) / (b - a)
+    for report, time, limit, value in (
+        (partial, t, expected, expected),
+        (resumed, b, incoming, final),
+        (full, b, incoming, final),
+    ):
+        area = a * initial + (time - a) * (initial + limit) / 2
+        assert report["species"]["NO"]["final"]["mol_m3"] == pytest.approx(
+            float(value), rel=2e-15, abs=0
+        )
+        assert report["exposure_mol_s_m3"]["NO"] == pytest.approx(
+            float(area), rel=2e-15, abs=0
+        )
+    for name, field in (("NO", "replacement"), ("NO2", "final")):
+        assert resumed["species"][name][field]["mol"] == pytest.approx(
+            full["species"][name][field]["mol"], rel=2e-8, abs=0
+        )
+
+
+@pytest.mark.parametrize(
     ("times", "gap"),
     [
         ([0, 0.1, 0.2, 0.3, 0.4], 0.1),
@@ -331,6 +377,7 @@ def test_gap_excess_after_stop(case, last):
         (4.0, 1e300, 3e-322, 1.0),
         (1e307, 1.0, 3e-322, None),
         (4.0, 1e300, 1e-306, 1.0),
+        (4.0, 1.0, 1e-6, nextafter(0, 1)),
     ],
 )
 def test_unresolved_ramp(case, duration, volume, peak, stop, monkeypatch):
@@ -415,21 +462,61 @@ def test_integer_target_matches_box_precision(case):
         run_gas_box(**case)
 
 
-@pytest.mark.parametrize("sign", [1, -1])
-def test_tiny_shift_between_normal_targets(case, sign):
-    """Keep signed box amounts when only the change has subnormal kg/m³."""
-    import math
-
-    start = 1e-306
-    end = math.nextafter(start, math.inf if sign > 0 else 0.0)
+@pytest.mark.parametrize("direction", [0.0, inf])
+@pytest.mark.parametrize(
+    ("units", "start", "divisor"),
+    [
+        ("mol/m^3", 1e-306, 1),
+        ("molecule/cm^3", 1e-288, 602214076000000000),
+        ("kg/m^3", 3e-308, 0.030006),
+    ],
+)
+def test_tiny_shift_between_normal_targets(
+    case, direction, units, start, divisor
+):
+    """Scale the signed change to box amounts before rounding density."""
+    end = nextafter(start, direction)
+    case["inputs"]["units"] = case["forcing"]["units"] = units
     case["inputs"]["columns"][1]["initial"] = start
     case["inputs"]["columns"][2]["initial"] = 0
     case["forcing"]["targets"]["NO"]["values"] = [start, end, end, end]
     case["volume_m3"] = 1e300
     result = run_gas_box(**case)
     change = result["species"]["NO"]["target_change"]
-    assert change["mol_m3"] == end - start
-    assert change["mol"] == (end - start) * 1e300
-    np.testing.assert_allclose(
-        change["kg"], (end - start) * 1e300 * 0.030006, rtol=1e-14, atol=0
+    molar = (Fraction(end) - Fraction(start)) / Fraction(divisor)
+    density = molar * Fraction(0.030006)
+    assert change["mol_m3"] == float(molar)
+    assert change["kg_m3"] == float(density)
+    volume = Fraction(case["volume_m3"])
+    assert change["mol"] == float(molar * volume)
+    assert change["kg"] == float(density * volume)
+    assert result["atoms_mol"]["N"]["per_box"]["external"] == change["mol"]
+    assert result["mass_kg"]["per_box"]["external"] == change["kg"]
+
+
+@pytest.mark.parametrize("stop", [1e-225, 1e-215])
+def test_tiny_fraction_of_large_ramp(case, stop):
+    """A subnormal or zero time ratio can still give a normal target."""
+    case["inputs"]["duration_s"] = 1e100
+    case["inputs"]["columns"][1]["initial"] = 0
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["forcing"]["times_s"] = [0, 1e100]
+    case["forcing"]["targets"]["NO"].update(
+        values=[0, 1e105], qc=[0, 0], interpolation="linear", max_gap_s=1e100
     )
+    report = run_gas_box(**case, until_s=stop)
+    assert report["species"]["NO"]["final"]["mol_m3"] == pytest.approx(
+        stop * 1e5, rel=2e-15, abs=0
+    )
+
+
+def test_cumulative_subnormal_exposure(case):
+    """Individual intervals can round to zero while their sum is nonzero."""
+    times = [i * 1e-18 for i in range(11)]
+    case["inputs"]["duration_s"] = times[-1]
+    case["inputs"]["columns"][1]["initial"] = 1e-306
+    case["inputs"]["columns"][2]["initial"] = 0
+    case["forcing"]["times_s"] = times
+    case["forcing"]["targets"]["NO"].update(values=[1e-306] * 11, qc=[0] * 11)
+    report = run_gas_box(**case)
+    assert report["exposure_mol_s_m3"]["NO"] == 1e-306 * times[-1] > 0

@@ -113,13 +113,16 @@ class _Target:
         return density / self.mass, density
 
     def change(self, delta):
-        """Preserve the supplied basis even for a subnormal change in kg/m³."""
+        """Defer rounding subnormal shifts until each ledger scale is known."""
         molar, density = self.native(delta)
-        if self.scale is not None and abs(density) < float_info.min:
-            # Two normal samples can differ by a subnormal density. Derive
-            # box mass directly from molar change in the ledger in this case.
-            return delta * self.scale, None
-        return molar, density
+        if not delta or min(abs(molar), abs(density)) >= float_info.min:
+            return molar, density
+        # The original difference may retain far more precision than either
+        # converted concentration. Keep both products exact through scaling.
+        if self.scale is None:
+            return Fraction(delta) / Fraction(self.mass), Fraction(delta)
+        exact = Fraction(delta) * Fraction(self.scale)
+        return exact, exact * Fraction(self.mass)
 
     def sample(self, value):
         """Require a resolved conversion at knots and requested stops."""
@@ -137,11 +140,10 @@ class _Target:
         if not self.linear or time == self.times[i]:
             return left
         right = self.values[i + 1]
-        if time == self.times[i + 1]:
+        end = self.times[i + 1]
+        if time == end:
             return right
-        value = _interpolate(
-            left, right, time - self.times[i], self.times[i + 1] - self.times[i]
-        )
+        value = _interpolate(left, right, time, self.times[i], end)
         if not value and (left or right):
             raise IncompatibleBoxInputError(
                 "target", "positive interior concentration underflows"
@@ -151,6 +153,7 @@ class _Target:
     def exposure(self, stop):
         """Integrate the target alone in mol s/m³ through the report time."""
         areas = []
+        tiny = Fraction()
         for i, start in enumerate(self.times[:-1]):
             if start >= stop:
                 break
@@ -158,19 +161,36 @@ class _Target:
             a = self.sample(self.values[i])[0]
             b = self.sample(self.value(i, end))[0]
             mean = min(a, b) + abs(b - a) / 2
-            areas.append(mean * (end - start))
+            area = mean * (end - start)
+            if mean and area < float_info.min:
+                # Several individually unrepresentable areas can add up.
+                width = Fraction(end) - Fraction(start)
+                tiny += (Fraction(a) + Fraction(b)) * width / 2
+            else:
+                areas.append(area)
+        if tiny:
+            areas.append(float(tiny))
         return fsum(areas)
 
 
-def _interpolate(a, b, offset, span):
-    """Weight from the smaller concentration to avoid subtractive loss."""
-    if offset == 0 or a == b:
+def _interpolate(a, b, time, start, end):
+    """Measure from the lower concentration's original endpoint."""
+    if time == start or a == b:
         return a
-    if offset == span:
+    if time == end:
         return b
-    if a < b:
-        return a + (b - a) * (offset / span)
-    return b + (a - b) * ((span - offset) / span)
+    # Subtracting two rounded offsets can erase the last part of a ramp.
+    distance = time - start if a < b else end - time
+    span = end - start
+    weight = distance / span
+    if weight < float_info.min:
+        # A tiny weight times a large concentration can still be normal.
+        increment = float(
+            Fraction(abs(b - a)) * Fraction(distance) / Fraction(span)
+        )
+    else:
+        increment = abs(b - a) * weight
+    return min(a, b) + increment
 
 
 @dataclass(frozen=True)
@@ -207,7 +227,7 @@ class _Forcing:
 def _stage_targets(endpoints, span):
     def apply(offset, state):
         for index, a, b in endpoints:
-            state[index] = _interpolate(a, b, offset, span)
+            state[index] = _interpolate(a, b, offset, 0.0, span)
 
     return apply
 
