@@ -257,10 +257,12 @@ for loss in losses:
 | Volume, issue, page | Strings | Volume, number, pages. Numeric ranges use double hyphens. |
 | Publisher, publisher-place, edition | Preserved | Publisher, address, edition |
 | DOI, ISBN, URL, note | Preserved | Named fields. Display depends on the bibliography style. |
-| Source and version | Preserved | Omitted with per-work diagnostics |
+| Source and version | Preserved. `source` identifies the metadata source or repository. For Particula software it holds the repository-code URL, while `URL` identifies the project landing page. | Omitted with per-work diagnostics. The writer exports the separate `URL` field as supplied. |
 | Priorities, evidence, applicability | In accompanying report | In accompanying report |
 
-The internal writer supports printable ASCII and letters with grave, acute,
+The internal writer rejects literal braces, vertical bars and angle brackets in
+display text because classic styles and readers can change these glyphs.
+It supports the remaining printable ASCII characters and letters with grave, acute,
 circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
 DOIs and URLs use literal printable ASCII without braces or backslashes.
 Unsupported characters, CSL markup and ambiguous personal-name separators
@@ -271,7 +273,12 @@ execution-ID order.
 
 For contributor import, run
 `python -m scripts.import_citation_draft references.bib references.draft.json`
-from the checkout with Pandoc installed. Use a new draft path outside the
+from the checkout with Pandoc installed. The importer accepts UTF-8
+`@article`, `@book` and `@misc` entries with braced bodies, stable keys,
+unique case-insensitive field names, nested braced literals and decimal
+integers. Percent comments may occur between entries. Expand macros,
+replace quoted strings with braced literals and resolve concatenations
+before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
 can normalize names, omit custom fields and lose the type of a generic
 entry. Confirm provisional document types and correct unsupported fields in

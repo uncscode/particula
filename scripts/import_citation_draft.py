@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,57 @@ from tempfile import NamedTemporaryFile
 from particula.citations import _records
 from particula.citations._catalog import _identities
 
+_ENTRY = re.compile(
+    r"@(article|book|misc)\s*\{\s*[A-Za-z][A-Za-z0-9_.-]*\s*,", re.I
+)
+_FIELD = re.compile(r"([A-Za-z][A-Za-z0-9_-]*)\s*=\s*")
+_SPACE = re.compile(r"\s*")
+_BETWEEN = re.compile(r"(?:\s+|%[^\n]*(?:\n|$))*")
+
+
+def _value_end(text: str, pos: int) -> int:
+    """Accept braced literals and decimal integers, rejecting bare macros."""
+    number = re.compile(r"[0-9]+").match(text, pos)
+    if number:
+        return number.end()
+    if text[pos : pos + 1] != "{":
+        raise ValueError("Expected a braced literal or decimal integer")
+    depth = 1
+    for i in range(pos + 1, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    raise ValueError("Unclosed braced field")
+
+
+def _check_entries(text: str) -> None:
+    """Validate field structure before Pandoc can discard input evidence."""
+    pos = _BETWEEN.match(text).end()
+    while pos < len(text):
+        entry = _ENTRY.match(text, pos)
+        if entry is None:
+            raise ValueError("Expected a braced @article, @book or @misc entry")
+        pos = _SPACE.match(text, entry.end()).end()
+        seen = set()
+        while text[pos : pos + 1] != "}":
+            field = _FIELD.match(text, pos)
+            if field is None:
+                raise ValueError("Expected a field name and equals sign")
+            key = field[1].lower()
+            if key in seen:
+                raise ValueError(f"Duplicate BibTeX field: {key}")
+            seen.add(key)
+            pos = _SPACE.match(text, _value_end(text, field.end())).end()
+            if text[pos : pos + 1] == "}":
+                break
+            if text[pos : pos + 1] != ",":
+                raise ValueError("Expected a comma after a literal field")
+            pos = _SPACE.match(text, pos + 1).end()
+        pos = _BETWEEN.match(text, pos + 1).end()
+
 
 def import_draft(source: Path, destination: Path) -> None:
     """Publish candidate metadata for manual review."""
@@ -20,9 +72,11 @@ def import_draft(source: Path, destination: Path) -> None:
     pandoc = shutil.which("pandoc")
     if pandoc is None:
         raise FileNotFoundError("Citation draft import requires Pandoc")
+    raw = source.read_bytes()
+    _check_entries(raw.decode("utf-8"))
     result = subprocess.run(  # noqa: S603
         [pandoc, "--fail-if-warnings", "-f", "bibtex", "-t", "csljson"],
-        input=source.read_bytes(),
+        input=raw,
         capture_output=True,
         check=False,
     )
