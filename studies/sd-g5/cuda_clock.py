@@ -207,38 +207,102 @@ def _sample(
     return _total(_rates(a, b, y, time, kernel))
 
 
+@wp.struct
+class _Bracket:
+    start: _D
+    width: _D
+    left: _D
+    mid: _D
+    right: _D
+    needed: _D
+
+
 @wp.func
-def _root(
-    h: _D,
-    left: _D,
-    mid: _D,
-    right: _D,
-    first: _D,
-    needed: _D,
-    threshold: _D,
-    limit: int,
-):
-    # Integrate the linearly interpolated rate on the bracketed half.
-    width = h * _D(0.5)
+def _inverse(width: _D, low: _D, high: _D, target: _D):
+    # The squared rate is affine in spent hazard. Normalize before squaring
+    # and rationalize the quadratic root to avoid subtracting nearly equal
+    # values when the crossing is just inside the bracket.
+    scale = wp.max(low, high)
+    area = width * (_D(0.5) * (low + high))
+    if scale <= _D(0) or area <= _D(0):
+        return _D(-1)
+    q = wp.clamp(target / area, _D(0), _D(1))
+    a = low / scale
+    b = high / scale
+    rate = scale * wp.sqrt((_D(1) - q) * a * a + q * b * b)
+    if low + rate <= _D(0):
+        return _D(-1)
+    return target / (_D(0.5) * (low + rate))
+
+
+@wp.func
+def _spent(dt: _D, width: _D, low: _D, high: _D):
+    rate = low + (high - low) * (dt / width)
+    return dt * (_D(0.5) * (low + rate))
+
+
+@wp.func
+def _resolved(panel: _Bracket, stop: _D, threshold: _D):
+    # Check the actual elapsed binary64 time, including any rounding across
+    # the midpoint or back to the left edge of a later panel.
+    width = panel.width
+    dt = wp.min(stop - panel.start, _D(2) * width)
+    spent = _spent(wp.min(dt, width), width, panel.left, panel.mid)
+    if dt > width:
+        spent += _spent(dt - width, width, panel.mid, panel.right)
+    return (
+        wp.isfinite(stop)
+        and stop > _D(0)
+        and dt >= _D(0)
+        and wp.abs(spent - panel.needed) <= _TIE * threshold
+    )
+
+
+@wp.func
+def _narrow(lo: _D, hi: _D, width: _D, low: _D, high: _D, target: _D):
+    # Inverting and then evaluating can round in opposite directions.
+    # Bisect a few ulps around the estimate only if they still bracket.
+    seed = _inverse(width, low, high, target)
+    if wp.isfinite(seed) and lo <= seed and seed <= hi:
+        radius = _D(4) * growth._spacing(seed)
+        lower = wp.max(lo, seed - radius)
+        upper = wp.min(hi, seed + radius)
+        if (
+            _spent(lower, width, low, high) <= target
+            and _spent(upper, width, low, high) >= target
+        ):
+            return lower, upper
+    return lo, hi
+
+
+@wp.func
+def _root(panel: _Bracket, threshold: _D, limit: int):
+    width = panel.width
+    first = width * (_D(0.5) * (panel.left + panel.mid))
     offset = _D(0)
-    low = left
-    high = mid
-    target = needed
-    if needed > first:
+    low = panel.left
+    high = panel.mid
+    target = panel.needed
+    if target > first:
         offset = width
-        low = mid
-        high = right
+        low = panel.mid
+        high = panel.right
         target -= first
     lo = _D(0)
     hi = width
     for k in range(limit):
-        t = (lo + hi) * _D(0.5)
-        rate = low + (high - low) * (t / width)
-        spent = t * (_D(0.5) * (low + rate))
-        if spent == target or t == lo or t == hi:
-            if wp.abs(spent - target) <= _TIE * threshold:
-                return offset + t, k + 1
-            break
+        if k == 1:
+            lo, hi = _narrow(lo, hi, width, low, high, target)
+        t = lo + (hi - lo) * _D(0.5)
+        spent = _spent(t, width, low, high)
+        stop = panel.start + (offset + t)
+        if (
+            spent == target
+            or stop == panel.start + (offset + lo)
+            or stop == panel.start + (offset + hi)
+        ):
+            if t > _D(0) and _resolved(panel, stop, threshold):
+                return stop, k + 1
         if spent < target:
             lo = t
         else:
@@ -269,7 +333,140 @@ def _panel(
     first = half * (_D(0.5) * (left + mid))
     fine = first + half * (_D(0.5) * (mid + right))
     error = wp.abs(fine - half * (left + right)) / _D(3)
-    return left, mid, right, first, fine, error
+    return left, mid, right, fine, error
+
+
+@wp.func
+def _simpson(
+    a: wp.vec4d,
+    b: wp.vec4d,
+    s: _Segment,
+    x: _D,
+    h: _D,
+    start: _D,
+    kernel: int,
+    left: _D,
+    mid: _D,
+    right: _D,
+):
+    u = x + h * _D(0.25)
+    v = x + h * _D(0.75)
+    first = _sample(a, b, s, u, start + (s.t + u), kernel)
+    last = _sample(a, b, s, v, start + (s.t + v), kernel)
+    if first < _D(0) or last < _D(0):
+        return _D(-1), _D(0)
+    coarse = h * ((left + _D(4) * mid + right) / _D(6))
+    fine = h * ((left + _D(4) * (first + last) + _D(2) * mid + right) / _D(12))
+    return fine, wp.abs(fine - coarse)
+
+
+@wp.func
+def _moving(s: _Segment):
+    for i in range(4):
+        if s.start[i] != s.end[i] or s.left[i] != _D(0) or s.right[i] != _D(0):
+            return True
+    return False
+
+
+@wp.func
+def _width(x: _D, h: _D, duration: _D):
+    # Use the distance traversed. Repeated addition can change every
+    # interior width by an ulp. Keep the full rounded final remainder.
+    step = growth._step_size(x, h, duration)
+    if step == duration - x:
+        return step
+    return (x + step) - x
+
+
+@wp.func
+def _scan(
+    a: wp.vec4d,
+    b: wp.vec4d,
+    history: wp.array2d(dtype=_Segment),
+    p: int,
+    count: int,
+    start: _D,
+    end: _D,
+    threshold: _D,
+    kernel: int,
+    rtol: _D,
+    atol: _D,
+    limit: int,
+    refine: bool,
+):
+    # Finish the observation integral even after finding a bracket. A
+    # provisional crossing can precede the last (possibly very short) step.
+    bracket = _Bracket()
+    index = int(0)
+    x = _D(0)
+    hazard = _D(0)
+    correction = _D(0)
+    defect = _D(0)
+    moving = bool(False)
+    h = history[p, 0].h
+    for trial in range(limit):
+        s = history[p, index]
+        h = _width(x, h, s.h)
+        if h <= _D(0) or s.t + (x + h) <= s.t + x:
+            return bracket, hazard, defect, moving, trial + 1, 5
+        edge = h == s.h - x
+        final = edge and index + 1 == count
+        left, mid, right, area, error = _panel(
+            a, b, s, x, h, start, end, final, kernel
+        )
+        if (
+            left < _D(0)
+            or mid < _D(0)
+            or right < _D(0)
+            or not wp.isfinite(area)
+            or not wp.isfinite(error)
+        ):
+            return bracket, hazard, defect, moving, trial + 1, 6
+        if error > rtol * area + atol * (h / (end - start)):
+            h *= _D(0.5)
+            continue
+        moving = moving or (kernel == 0 and _moving(s))
+        increment = area
+        if refine:
+            increment, difference = _simpson(
+                a, b, s, x, h, start, kernel, left, mid, right
+            )
+            defect += difference
+        # Compensated summation preserves small observation residuals.
+        adjusted = increment - correction
+        updated = hazard + adjusted
+        if (
+            increment < _D(0)
+            or not wp.isfinite(updated)
+            or not wp.isfinite(defect)
+            or updated < hazard
+            or (updated == hazard and wp.max(left, wp.max(mid, right)) > _D(0))
+            or (final and updated > _D(0) and threshold - updated == threshold)
+        ):
+            return bracket, hazard, defect, moving, trial + 1, 6
+        if hazard < threshold and updated >= threshold:
+            scale = increment / area
+            bracket.start = s.t + x
+            bracket.width = h * _D(0.5)
+            bracket.left = left * scale
+            bracket.mid = mid * scale
+            bracket.right = right * scale
+            bracket.needed = (threshold - hazard) + correction
+        correction = (updated - hazard) - adjusted
+        hazard = updated
+        if final:
+            return bracket, hazard, defect, moving, trial + 1, 1
+        if edge:
+            index += 1
+            x = _D(0)
+            h = history[p, index].h
+        else:
+            x += h
+            h *= _D(2)
+    return bracket, hazard, defect, moving, limit, 8
+
+
+_ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 
 @wp.func
@@ -283,68 +480,54 @@ def _integrate(
     end: _D,
     threshold: _D,
     kernel: int,
+    gr: _D,
     rtol: _D,
     limit: int,
     root_limit: int,
 ):
     duration = end - start
     atol = _ATOL * rtol * wp.min(_D(1), threshold)
-    index = int(0)
-    x = _D(0)
-    hazard = _D(0)
-    h = history[p, 0].h
-    for trial in range(limit):
-        s = history[p, index]
-        h = growth._step_size(x, h, s.h)
-        if h <= _D(0) or s.t + (x + h) <= s.t + x:
-            return _D(0), hazard, trial + 1, 0, 5
-        edge = h == s.h - x
-        final = edge and index + 1 == count
-        left, mid, right, first, area, error = _panel(
-            a, b, s, x, h, start, end, final, kernel
+    tie = _TIE * threshold
+    trials = int(0)
+    for check in range(2):
+        bracket, hazard, defect, moving, used, status = _scan(
+            a,
+            b,
+            history,
+            p,
+            count,
+            start,
+            end,
+            threshold,
+            kernel,
+            rtol,
+            atol,
+            limit - trials,
+            check == 1,
         )
-        updated = hazard + area
-        if (
-            left < _D(0)
-            or mid < _D(0)
-            or right < _D(0)
-            or not wp.isfinite(updated)
-            or not wp.isfinite(error)
-            or (final and updated > _D(0) and threshold - updated == threshold)
-            or (updated == hazard and wp.max(left, wp.max(mid, right)) > _D(0))
-        ):
-            return _D(0), hazard, trial + 1, 0, 6
-        if error > rtol * area + atol * (h / duration):
-            h *= _D(0.5)
+        trials += used
+        if status != 1:
+            return _D(0), hazard, trials, 0, status
+        gap = threshold - hazard
+        margin = _ROUND * hazard
+        if moving:
+            margin += _D(8) * gr * hazard
+            if wp.abs(gap) <= margin + tie:
+                return _D(0), hazard, trials, 0, 7
+        screen = margin + tie + _D(4) * (rtol * hazard + atol)
+        if check == 0 and wp.abs(gap) <= screen:
             continue
-        if final and wp.abs(updated - threshold) <= _TIE * threshold:
-            return duration, _D(0), trial + 1, 0, 1
-        if updated >= threshold:
-            dt, roots = _root(
-                h,
-                left,
-                mid,
-                right,
-                first,
-                threshold - hazard,
-                threshold,
-                root_limit,
-            )
-            stop = s.t + (x + dt)
-            if dt <= _D(0) or stop <= s.t + x or stop > duration:
-                return _D(0), hazard, trial + 1, roots, 7
-            return stop, _D(0), trial + 1, roots, 1
-        hazard = updated
-        if final:
-            return duration, threshold - hazard, trial + 1, 0, 1
-        if edge:
-            index += 1
-            x = _D(0)
-            h = history[p, index].h
-        else:
-            x += h
-            h *= _D(2)
-    return _D(0), hazard, limit, 0, 8
+        if check == 1 and wp.abs(wp.abs(gap) - tie) <= margin + defect:
+            return _D(0), hazard, trials, 0, 7
+        if wp.abs(gap) <= tie:
+            return duration, _D(0), trials, 0, 1
+        if gap > _D(0):
+            return duration, gap, trials, 0, 1
+        stop, roots = _root(bracket, threshold, root_limit)
+        if stop <= _D(0) or stop > duration:
+            return _D(0), hazard, trials, roots, 7
+        return stop, _D(0), trials, roots, 1
+    return _D(0), _D(0), trials, 0, 7
 
 
 @wp.kernel(enable_backward=False)
@@ -357,6 +540,7 @@ def _race(
     start: _D,
     end: _D,
     kernel: int,
+    gr: _D,
     rtol: _D,
     limit: int,
     root_limit: int,
@@ -376,6 +560,7 @@ def _race(
         end,
         tickets[p][0],
         kernel,
+        gr,
         rtol,
         limit,
         root_limit,
@@ -642,7 +827,7 @@ def flight(
     wp.launch(
         _race,
         n,
-        [a, b, history, work, ticket, *rate_args, cr, max_clock, max_root],
+        [a, b, history, work, ticket, *rate_args, gr, cr, max_clock, max_root],
         [stops, clock],
         device=device,
     )

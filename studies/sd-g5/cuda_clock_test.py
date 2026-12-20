@@ -404,3 +404,165 @@ def test_inputs(monkeypatch):
         _run("cpu", [(1.0, 0.5)] * 34)
     with pytest.raises(ValueError):
         clock.flight([CORES[:3]], [FILM[:3]], [GAS], 1.0, [(1, 0.1)])
+
+
+@pytest.mark.parametrize(
+    "threshold",
+    [
+        0.52428700000000006,
+        1e-21,
+        1e-20,
+        5e-7 * (1 + 1e-14),
+        0.001535 * (1 + 1e-15),
+    ],
+)
+def test_short_root(device, threshold):
+    """A unit hazard leaves a representable arrival even near a panel split."""
+    result = _run(device, [(threshold, 0.8)])
+    assert result.pair == ((1, 3),)
+    assert result.carry == (None,)
+    assert_allclose(result.time_s[0], threshold, rtol=2e-13, atol=0)
+
+
+def test_observation_tie_window(device):
+    """A unit hazard straddles the tie window on both sides."""
+    targets = [1 - 2e-13, 1 - 5e-14, 1 + 5e-14, 1 + 2e-13]
+    result = _run(device, [(t, 0.8) for t in targets])
+    assert result.pair == ((1, 3), (1, 3), (1, 3), None)
+    assert_allclose(result.time_s, [targets[0], 1, 1, 1], rtol=0, atol=2e-15)
+    assert result.carry[:3] == (None,) * 3
+    assert result.carry[3][1] == 0.8
+    assert_allclose(result.carry[3][0], targets[3] - 1, rtol=0, atol=2e-15)
+
+
+@pytest.mark.parametrize("cr", [1e-8, 1e-9])
+def test_curved_observation(device, cr):
+    """The exact arrival belongs to this flight. A later draw must wait."""
+    h = expm1(1.0)
+    later = h + 1e-12
+    result = _run(
+        device, [(h, 0.2), (later, 0.2)], kernel="curved", clock_rtol=cr
+    )
+    assert result.pair == ((0, 1), None)
+    assert_array_equal(result.time_s, [1.0, 1.0])
+    assert result.carry[0] is None
+    assert result.carry[1][1] == 0.2
+    assert_allclose(result.carry[1][0], later - h, rtol=0, atol=5e-14)
+    print("observation", cr, result.carry[1], result.clock_trials)
+
+
+@pytest.mark.parametrize("gr,cr", [(1e-8, 1e-8), (1e-9, 1e-8), (1e-8, 1e-9)])
+@pytest.mark.parametrize("threshold", [7.246178856, 7.246178854])
+def test_wet_observation_ambiguity(device, gr, cr, threshold):
+    """Reject an unresolved wet crossing before consuming a supplied ticket."""
+    ticket = (threshold, 0.2)
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        _run(
+            device,
+            [ticket],
+            0.24,
+            kernel="brownian",
+            law="wet",
+            growth_rtol=gr,
+            clock_rtol=cr,
+        )
+
+
+def test_linear_panel_edge(device):
+    """The true offset rounds back to a positive internal edge."""
+    z = 0.79916385836900006
+    stop = _run(device, [(z, 0.5)], end=2.0, kernel="linear")
+    expected = 2 * z / (1 + np.sqrt(1 + 4 * z))
+    assert stop.pair == ((0, 1),)
+    t = stop.time_s[0]
+    assert abs(t - expected) <= 2e-15
+    assert abs(t + t * t - z) <= 1e-13 * z
+
+
+@pytest.fixture(scope="module")
+def edge_oracle():
+    """Solve two boundary-sensitive tickets independently of the GPU mesh."""
+    box = Chamber(CORES, V, 1)
+    start = coupled.Frame(0.0, TAGS, FILM, GAS, 0.0, 0.0)
+    tickets = [(2.9801168785702723, 0.5), (1.133352217367917e-05, 0.5)]
+    expected = [
+        coupled._flight(
+            box, start, 0.24, ticket, wet_flux, coupled.brownian, 1e-11, 1e-13
+        )
+        for ticket in tickets
+    ]
+    return tickets, expected
+
+
+def test_wet_panel_edges(device, edge_oracle):
+    """Check real first arrivals near an accepted step and a half step."""
+    tickets, expected = edge_oracle
+    result = _run(device, tickets, 0.24, kernel="brownian", law="wet")
+    assert result.pair == tuple(row[3] for row in expected) == ((0, 3), (0, 3))
+    times = [row[0] for row in expected]
+    assert_allclose(result.time_s, times, rtol=2e-7, atol=0)
+    print("panel edges", times, result.time_s.tolist(), result.root_iterations)
+
+
+def test_refined_boundary(device):
+    """Check the earlier side, a carry restart and shared work exhaustion."""
+    h = expm1(1.0)
+    stop = _run(device, [(h - 1e-12, 0.2), (h + 1e-12, 0.2)], kernel="curved")
+    assert stop.pair == ((0, 1), None)
+    assert_allclose(stop.time_s[0], np.log1p(h - 1e-12), atol=5e-14, rtol=0)
+    resumed = _run(
+        device, [stop.carry[1]], end=1.1, start_s=1.0, kernel="curved"
+    )
+    assert resumed.pair == ((0, 1),)
+    assert_allclose(resumed.time_s[0], np.log1p(h + 1e-12), atol=5e-14, rtol=0)
+    with pytest.raises(ArithmeticError, match="clock limit"):
+        _run(
+            device,
+            [(h + 1e-12, 0.2)],
+            kernel="curved",
+            max_clock=int(stop.clock_trials[1]) - 1,
+        )
+    print(
+        "curved boundary", stop.time_s.tolist(), stop.carry, stop.clock_trials
+    )
+
+
+def test_tiny_variable_wait(device):
+    """A seed rounded by one ulp still needs a bounded bracket."""
+    targets = [1e-21, 1e-30, 1.9e-59, 1e-60, 1e-100, 1e-150]
+    stop = _run(device, [(z, 0.3) for z in targets], kernel="linear")
+    assert stop.pair == ((0, 1),) * len(targets)
+    assert_allclose(stop.time_s, targets, rtol=2e-13, atol=0)
+    # Use a non-unit speed as well, without advancing wet reservoirs.
+    wet = _run(device, [(z, 0.5) for z in targets], kernel="brownian")
+    masses = np.column_stack((CORES, FILM))
+    total = sum(coupled.brownian(0, masses[i], masses[j]) for i, j in PAIRS) / V
+    assert_allclose(wet.time_s, np.array(targets) / total, rtol=2e-13, atol=0)
+
+
+def test_uncertainty_guards(device):
+    """Neither an ambiguous endpoint nor a loose solve can spend a ticket."""
+    # An uncertainty interval overlapping either tie edge is indeterminate.
+    for z in (1 - 1e-13, 1 + 1e-13):
+        with pytest.raises(ArithmeticError, match="unresolved crossing"):
+            _run(device, [(z, 0.2)])
+    # At loose tolerance the two Simpson estimates cannot certify equality.
+    with pytest.raises(ArithmeticError, match="unresolved crossing"):
+        _run(device, [(expm1(1.0), 0.2)], kernel="curved", clock_rtol=1e-3)
+    # A short final panel cannot hide bias accumulated before it.
+    end = 0.524287 + 1e-12
+    result = _run(device, [(expm1(end) + 1e-12, 0.2)], end=end, kernel="curved")
+    assert result.pair == (None,)
+    assert_allclose(result.carry[0][0], 1e-12, rtol=0, atol=5e-14)
+    assert result.carry[0][1] == 0.2
+
+
+def test_falling_rate(device):
+    """Resolve a low positive selection rate and a nearby non-event."""
+    early, late = 0.5 - 1e-9, 0.5 + 1e-9
+    result = _run(device, [(early, 0.3), (late, 0.4)], kernel="falling")
+    assert result.pair == ((0, 1), None)
+    t = result.time_s[0]
+    assert 0 < 1 - t < 1e-4
+    assert abs(t - t * t / 2 - early) <= 1e-13 * early
+    assert_allclose(result.carry[1][0], late - 0.5, rtol=0, atol=2e-15)
