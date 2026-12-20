@@ -1,6 +1,7 @@
 """Adaptive native gas chemistry over a prescribed-temperature interval."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import astuple, dataclass
 from math import isfinite
 
@@ -66,10 +67,15 @@ class ChemistrySolver:
             object.__setattr__(self, name, _control(getattr(self, name), name))
         # Validate before array conversion can promote mixed sequences
         # or expose the backing data of a masked scalar.
-        atol = self.atol
-        if isinstance(atol, (tuple, list)) or (
-            isinstance(atol, np.ndarray) and atol.ndim == 1
-        ):
+        atol = (
+            np.asarray(self.atol)
+            if isinstance(self.atol, memoryview)
+            else self.atol
+        )
+        if (
+            isinstance(atol, Sequence)
+            and not isinstance(atol, (str, bytes, bytearray))
+        ) or (isinstance(atol, np.ndarray) and atol.ndim == 1):
             if not len(atol):
                 raise ValueError("atol requires a scalar or nonempty vector")
             atol = tuple(_control(entry, "atol") for entry in atol)

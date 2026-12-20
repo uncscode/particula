@@ -6,6 +6,7 @@ molar reaction extent per air volume. Only explicitly named gases exchange.
 """
 
 from dataclasses import asdict
+from fractions import Fraction
 from math import fsum, isfinite
 from pathlib import Path
 from sys import float_info
@@ -66,12 +67,14 @@ def _amount(molar, mass, volume, *, density=None):
     declared = density is not None
     if not declared:
         density = _scaled(molar, mass)
-    # A derived subnormal kg/m³ can lose most of its significant digits.
-    # Use the box moles in that case, preserving declared mass inputs.
-    if declared or abs(density) >= float_info.min:
+    # When kg/m³ is subnormal, either intermediate (kg/m³ or box mol)
+    # can lose significant digits. Round the full product only once.
+    if declared or not molar or abs(density) >= float_info.min:
         kg = _scaled(density, volume)
     else:
-        kg = _scaled(mol, mass)
+        kg = float(
+            Fraction(float(molar)) * Fraction(float(mass)) * Fraction(volume)
+        )
     return dict(
         mol_m3=float(molar),
         mol=mol,
@@ -113,6 +116,15 @@ def _initial_inventory(box, initial, volume):
     return amounts
 
 
+def _signed_sum(terms):
+    """Allow cancellation across a partial sum beyond binary64 range."""
+    try:
+        return fsum(terms)
+    except OverflowError:
+        # Only the final total must fit. A real overflow still raises.
+        return float(sum(map(Fraction, terms)))
+
+
 def _totals(rows, unit, weights):
     """Use the published inventories, retaining the signed residual."""
     start, end, supplied = (
@@ -122,11 +134,11 @@ def _totals(rows, unit, weights):
         ]
         for field in ("initial", "final", "replacement")
     )
-    residual = fsum(end + [-v for v in start + supplied])
+    residual = _signed_sum(end + [-v for v in start + supplied])
     return dict(
         initial=fsum(start),
         final=fsum(end),
-        external=fsum(supplied),
+        external=_signed_sum(supplied),
         residual=residual,
     )
 

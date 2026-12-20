@@ -3,6 +3,9 @@
 import copy
 import json
 import math
+from array import array
+from collections import UserList
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -540,11 +543,26 @@ def test_real_tolerance_domain(invalid):
 
 def test_tolerance_sequences():
     """Keep integer and floating point controls and exact zero rtol."""
-    for values in ([1, np.float32(0.5)], (1, 0.5), np.array([1, 0.5])):
+    vector = array("d", [1, 0.5])
+    for values in (
+        [1, np.float32(0.5)],
+        (1, 0.5),
+        np.array([1, 0.5]),
+        vector,
+        memoryview(vector),
+        UserList(vector),
+    ):
         solver = ChemistrySolver(rtol=0, atol=values)
         assert solver.rtol == 0.0 and solver.atol == (1.0, 0.5)
-    with pytest.raises(ValueError, match="atol"):
-        ChemistrySolver(atol=np.array([1], dtype="timedelta64[ns]"))
+    for invalid in (
+        np.array([1], dtype="timedelta64[ns]"),
+        UserList([1, np.ma.masked]),
+        UserList([1, True]),
+        memoryview(np.array([True])),
+        b"12",
+    ):
+        with pytest.raises(ValueError, match="atol"):
+            ChemistrySolver(atol=invalid)
 
 
 @pytest.mark.parametrize(
@@ -636,9 +654,12 @@ def test_subnormal_box_and_residual(lock, inputs):
     assert 0 < row["final"]["kg"] == row["final"]["kg_m3"] * 1e-300
 
 
-@pytest.mark.parametrize("volume", [1000, 1e308])
+@pytest.mark.parametrize(
+    ("volume", "duration"),
+    [(1000, 0.25), (1e308, 0.25), (0.64, 0.25), (0.64, 1.5)],
+)
 @pytest.mark.parametrize("fixed", [(), ("O",)])
-def test_subnormal_exchange_budget(tmp_path, inputs, volume, fixed):
+def test_subnormal_exchange_budget(tmp_path, inputs, volume, duration, fixed):
     """Reconcile each scale even when the sink rounds to zero per m³."""
     catalog = ChemistryCatalog(tmp_path / "catalog")
     source = tmp_path / "source"
@@ -648,7 +669,7 @@ def test_subnormal_exchange_budget(tmp_path, inputs, volume, fixed):
     catalog.export([sid], path, target="lock")
     tiny = math.ulp(0.0)
     del inputs["air_basis"], inputs["water_pressure_Pa"]
-    inputs.update(units="kg/m^3", duration_s=0.25)
+    inputs.update(units="kg/m^3", duration_s=duration)
     inputs["columns"] = [
         dict(
             name=name,
@@ -668,8 +689,15 @@ def test_subnormal_exchange_budget(tmp_path, inputs, volume, fixed):
     reactant, product = (run["species"][name] for name in ("O1D", "O"))
     assert reactant["initial"]["kg"] == tiny * volume
     for amount in (reactant["final"], product["final"], product["replacement"]):
-        assert amount["kg"] == amount["mol"] * 0.015999
-    if fixed:
+        assert amount["kg"] == float(
+            Fraction(amount["mol_m3"]) * Fraction(volume) * Fraction(0.015999)
+        )
+    if volume == 0.64:
+        if duration == 0.25:
+            assert reactant["final"]["kg"] == tiny
+        elif fixed:
+            assert product["replacement"]["kg"] == -tiny
+    elif fixed:
         assert product["replacement"]["kg_m3"] == 0
         assert product["replacement"]["kg"] < 0
     for budget, unit in [
@@ -688,3 +716,48 @@ def test_subnormal_exchange_budget(tmp_path, inputs, volume, fixed):
             assert totals["residual"] == math.fsum(
                 [left, gain, -start, -exchange]
             )
+
+
+def test_cancelling_box_terms(tmp_path, inputs):
+    """A partial sum can overflow even when the signed budget is zero."""
+    catalog = ChemistryCatalog(tmp_path / "catalog")
+    source = tmp_path / "source"
+    source.write_text(
+        "Reactions\n[a] O -> O1D ; 180\n[b] NO3 -> NO + O2 ; 100\nEnd Reactions\n"
+    )
+    sid = catalog.import_file("waccm", source, release="1", mechanism="test")
+    path = tmp_path / "study.lock"
+    catalog.export([sid], path, target="lock")
+    oxygen = {"O": 1, "O1D": 1, "NO3": 3, "NO": 1, "O2": 2}
+    del inputs["air_basis"], inputs["water_pressure_Pa"]
+    inputs.update(units="mol/m^3", duration_s=0.5)
+    inputs["columns"] = [
+        dict(
+            name=name,
+            initial=0.01 if name in ("O", "NO3") else 0,
+            molar_mass_kg_per_mol=count * 0.015999
+            + (0.014007 if "N" in name else 0),
+            saturation_ratio=0,
+        )
+        for name, count in oxygen.items()
+    ]
+    options = dict(
+        lock_path=path,
+        inputs=inputs,
+        prescribed=list(oxygen),
+        solver=ChemistrySolver(first_step=0.1, max_step=0.1),
+    )
+    for volume in (9e307, 1e308):
+        run = run_gas_box(**options, volume_m3=volume)
+        terms = [
+            Fraction(row["replacement"]["mol"] * oxygen[name])
+            for name, row in run["species"].items()
+        ]
+        external = float(sum(terms))
+        budget = run["atoms_mol"]["O"]["per_box"]
+        assert budget["initial"] == budget["final"]
+        assert budget["external"] == external
+        assert budget["residual"] == -external
+        assert (external == 0) == (volume == 1e308)
+    with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
+        run_gas_box(**options, volume_m3=1.5e308)
