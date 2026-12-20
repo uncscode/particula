@@ -160,6 +160,39 @@ transition.
 | **Commit messages** | Imperative mood, ≤ 72 chars summary + context body if needed. |
 | **Large changes** | Open a **discussion** first and discuss design before implementation. |
 
+#### Collect calls in an explicit citation scope
+
+Open an independent scope with `with citations.collect(label="case A") as run:`
+after `from particula import citations`. After normal exit, `run.cite()`
+returns a frozen report. Save it with `report.save(path)`. In another
+session select saved results with
+`citations.combine(citations.load(path_a), citations.load(path_b))`.
+An empty scope selects no executions or works. Production methods and
+simulation owners currently have no enrollment. Open scopes record successful
+enrolled calls even if user code later ignores the returned value.
+
+For reviewed extensions, the internal hooks in
+`particula.citations._collection` support these boundaries:
+
+- Decorate synchronous property, rate or kernel queries with
+  `@successful(scope_id)` only if every normal return supplies a result.
+- Stage steps and candidates with `with attempt() as accept:`. Call
+  `mark(scope_id)` for a contributing branch, then `accept()` after
+  selection. Normal exit commits accepted marks to the enclosing attempt.
+  Exceptions, cancellation and exiting without acceptance discard them.
+- Wrap validation and unaudited dispatch in `with suppress():`.
+  The caller must identify those boundaries. The collector cannot detect
+  an arbitrary function discarding another function's return value.
+- Use `inherit(source_report)` within the accepted attempt when a reused
+  input contributes. Its observations retain their source execution and
+  the consuming execution lists those sources explicitly.
+- Each worker opens its own collector. Return reports and select them
+  explicitly with `combine`. Child tasks, threads and processes cannot
+  write their parent's observations.
+
+Reports with explicit source links use format v2. Reports without links
+retain format v1, and the reader accepts both versions.
+
 #### Edit the citation catalog
 
 The internal catalog separates bibliographic facts from the reasons to cite

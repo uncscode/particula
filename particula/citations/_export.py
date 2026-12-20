@@ -204,6 +204,10 @@ def render(data: Record, *, markdown: bool = False) -> str:
             f"{data['labels'][run]} ({run})" if run in data["labels"] else run,
             f"Coverage: {snap['coverage']} through {snap['boundary']}",
         ]
+        details.extend(
+            f"Explicitly inherited from: {key}"
+            for key in snap.get("inherited_from", ())
+        )
         details.extend(f"Gap: {gap}" for gap in snap["gaps"])
         details.extend(
             "Unresolved: " + json.dumps(row, ensure_ascii=False, sort_keys=True)
