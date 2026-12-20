@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from particula.citations._catalog import load_catalog
-from particula.citations._runs import capture, combine
+from particula.citations._runs import capture, combine, load, save
 from scripts.import_citation_draft import import_draft
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,6 +74,8 @@ def test_reports(report, tmp_path):
         ("title", "測定"),
         ("title", "NASA |"),
         ("title", "<3"),
+        ("title", "one--two"),
+        ("title", "one---two"),
         ("title", ">2"),
         ("title", "{P1}"),
         ("author", [{"literal": "A | B"}]),
@@ -109,6 +111,18 @@ def test_case_colliding_bibtex_keys(report, tmp_path):
     with pytest.raises(ValueError, match="Ambiguous"):
         export(data, out, "bibtex")
     assert out.read_text() == "original"
+
+
+@pytest.mark.parametrize("fmt", ["bibtex", "csl-json", "text", "markdown"])
+def test_export_preserves_saved_run(report, tmp_path, fmt):
+    """An export destination cannot replace a replayable run."""
+    out = tmp_path / "saved.json"
+    save(out, report)
+    original = out.read_bytes()
+    with pytest.raises(FileExistsError):
+        report.export(out, format=fmt)
+    assert out.read_bytes() == original
+    assert load(out) == report
 
 
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="contributor Pandoc")
@@ -155,12 +169,14 @@ def test_independent_reader(report, tmp_path):
     not all(shutil.which(c) for c in ("latex", "bibtex")),
     reason="classic TeX tools",
 )
-def test_classic_bibtex(report, tmp_path):
-    """Compile all five exported references through the plain style."""
-    report.export(tmp_path / "refs.bib", format="bibtex")
+@pytest.mark.parametrize("style", ["plain", "abbrv"])
+def test_classic_bibtex(report, tmp_path, style):
+    """Compile all five references and check style-specific losses."""
+    losses = report.export(tmp_path / "refs.bib", format="bibtex")
     (tmp_path / "demo.tex").write_text(
         r"\documentclass{article}\begin{document}\nocite{*}"
-        r"\bibliographystyle{plain}\bibliography{refs}\end{document}"
+        rf"\bibliographystyle{{{style}}}"
+        r"\bibliography{refs}\end{document}"
     )
     for cmd in (
         ["latex", "-halt-on-error", "demo.tex"],
@@ -171,6 +187,9 @@ def test_classic_bibtex(report, tmp_path):
     bbl = (tmp_path / "demo.bbl").read_text()
     assert bbl.count(r"\bibitem") == 5
     assert "Jones" in bbl and "Jr." in bbl
+    if style == "abbrv":
+        assert ".~Jones" in bbl and ".~d'Alembert" not in bbl
+        assert any("abbrv" in loss for loss in losses)
     assert "NASA" in bbl and "101--109" in bbl
 
 
@@ -189,6 +208,16 @@ def test_new_review_draft(tmp_path):
     ):
         source.write_text(invalid)
         with pytest.raises(ValueError):
+            import_draft(source, dest)
+        assert not dest.exists()
+    for field in (
+        r"title={left \{ brace}",
+        r"title={right \} brace}",
+        "month=jan",
+        "title={Example}, editor={New Editor}",
+    ):
+        source.write_text(valid.replace("title={Example}", field))
+        with pytest.raises(ValueError, match="Fixture:"):
             import_draft(source, dest)
         assert not dest.exists()
     source.write_text(valid)

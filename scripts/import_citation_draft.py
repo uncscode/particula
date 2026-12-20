@@ -14,7 +14,7 @@ from particula.citations import _records
 from particula.citations._catalog import _identities
 
 _ENTRY = re.compile(
-    r"@(article|book|misc)\s*\{\s*[A-Za-z][A-Za-z0-9_.-]*\s*,", re.I
+    r"@(article|book|misc)\s*\{\s*([A-Za-z][A-Za-z0-9_.-]*)\s*,", re.I
 )
 _FIELD = re.compile(r"([A-Za-z][A-Za-z0-9_-]*)\s*=\s*")
 _SPACE = re.compile(r"\s*")
@@ -30,6 +30,8 @@ def _value_end(text: str, pos: int) -> int:
         raise ValueError("Expected a braced literal or decimal integer")
     depth = 1
     for i in range(pos + 1, len(text)):
+        if text.startswith((r"\{", r"\}"), i):
+            raise ValueError("Unsupported escaped literal brace")
         if text[i] == "{":
             depth += 1
         elif text[i] == "}":
@@ -37,6 +39,26 @@ def _value_end(text: str, pos: int) -> int:
             if depth == 0:
                 return i + 1
     raise ValueError("Unclosed braced field")
+
+
+def _fields_end(text: str, pos: int) -> int:
+    """Return the closing entry brace after checking field names and values."""
+    seen = set()
+    while text[pos : pos + 1] != "}":
+        field = _FIELD.match(text, pos)
+        if field is None:
+            raise ValueError("Expected a field name and equals sign")
+        key = field[1].lower()
+        if key in seen:
+            raise ValueError(f"Duplicate BibTeX field: {key}")
+        seen.add(key)
+        pos = _SPACE.match(text, _value_end(text, field.end())).end()
+        if text[pos : pos + 1] == "}":
+            break
+        if text[pos : pos + 1] != ",":
+            raise ValueError("Expected a comma after a literal field")
+        pos = _SPACE.match(text, pos + 1).end()
+    return pos
 
 
 def _check_entries(text: str) -> None:
@@ -47,21 +69,10 @@ def _check_entries(text: str) -> None:
         if entry is None:
             raise ValueError("Expected a braced @article, @book or @misc entry")
         pos = _SPACE.match(text, entry.end()).end()
-        seen = set()
-        while text[pos : pos + 1] != "}":
-            field = _FIELD.match(text, pos)
-            if field is None:
-                raise ValueError("Expected a field name and equals sign")
-            key = field[1].lower()
-            if key in seen:
-                raise ValueError(f"Duplicate BibTeX field: {key}")
-            seen.add(key)
-            pos = _SPACE.match(text, _value_end(text, field.end())).end()
-            if text[pos : pos + 1] == "}":
-                break
-            if text[pos : pos + 1] != ",":
-                raise ValueError("Expected a comma after a literal field")
-            pos = _SPACE.match(text, pos + 1).end()
+        try:
+            pos = _fields_end(text, pos)
+        except ValueError as exc:
+            raise ValueError(f"{entry[2]}: {exc}") from exc
         pos = _BETWEEN.match(text, pos + 1).end()
 
 
@@ -95,7 +106,12 @@ def import_draft(source: Path, destination: Path) -> None:
                 f"{key}: generic record provisionally classified as document",
                 file=sys.stderr,
             )
-    _records.works(rows)
+        try:
+            _records.works([row])
+        except ValueError as exc:
+            raise ValueError(f"{key}: {exc}") from exc
+    if not rows:
+        raise ValueError("No bibliography entries found")
     _identities({row["id"]: row for row in rows}, [])
     payload = json.dumps(rows, indent=2, ensure_ascii=False) + "\n"
     with NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:

@@ -260,8 +260,15 @@ for loss in losses:
 | Source and version | Preserved. `source` identifies the metadata source or repository. For Particula software it holds the repository-code URL, while `URL` identifies the project landing page. | Omitted with per-work diagnostics. The writer exports the separate `URL` field as supplied. |
 | Priorities, evidence, applicability | In accompanying report | In accompanying report |
 
-The internal writer rejects literal braces, vertical bars and angle brackets in
+All four export formats require a new destination. An existing file, including
+a saved run, raises `FileExistsError`.
+
+The internal writer rejects consecutive literal hyphens, literal braces, vertical bars and angle brackets in
 display text because classic styles and readers can change these glyphs.
+Numeric page ranges accept a hyphen, double hyphen or en dash. Classic
+`abbrv` can print a stray initial period when a personal name requires an
+empty given component to preserve its compound family or suffix. The writer
+reports this style-specific loss.
 It supports the remaining printable ASCII characters and letters with grave, acute,
 circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
 DOIs and URLs use literal printable ASCII without braces or backslashes.
@@ -276,12 +283,13 @@ For contributor import, run
 from the checkout with Pandoc installed. The importer accepts UTF-8
 `@article`, `@book` and `@misc` entries with braced bodies, stable keys,
 unique case-insensitive field names, nested braced literals and decimal
-integers. Percent comments may occur between entries. Expand macros,
-replace quoted strings with braced literals and resolve concatenations
+integers. Escaped literal braces are unsupported. Percent comments may occur between entries. Expand macros,
+including bare month names such as `jan`, replace quoted strings with braced literals and resolve concatenations
 before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
 can normalize names, omit custom fields and lose the type of a generic
-entry. Confirm provisional document types and correct unsupported fields in
+entry. A Pandoc result containing fields outside the closed CSL profile
+(such as `editor`) is rejected. Confirm provisional document types and correct unsupported fields in
 the source before retrying. Review the catalog for equivalent works before
 copying a draft entry into its topic.
 
