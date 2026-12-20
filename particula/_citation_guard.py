@@ -26,15 +26,31 @@ def unqualified(func):
     return wrapped
 
 
-def direct_rate(func):
-    """Stage an explicitly collected rate only on reviewed native dispatch."""
+def strategy_query(func):
+    """Stage a direct kernel or net rate through its final validation."""
 
     @wraps(func)
-    def wrapped(process, aerosol):
+    def wrapped(self, particle, temperature, pressure, **options):
         if seen_marks() is None:
-            return func(process, aerosol)
-        from particula.execution._cpu_citations import run_rate_query
+            return func(self, particle, temperature, pressure, **options)
+        from particula.execution._cpu_citations import run_strategy_query
 
-        return run_rate_query(func, process, aerosol)
+        return run_strategy_query(
+            func, self, particle, temperature, pressure, **options
+        )
+
+    return wrapped
+
+
+def transport_query(func):
+    """Stage the public system-state kernel through its final pair result."""
+
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        if seen_marks() is None:
+            return func(*args, **kwargs)
+        from particula.execution._cpu_citations import run_transport_query
+
+        return run_transport_query(func, *args, **kwargs)
 
     return wrapped

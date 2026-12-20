@@ -32,7 +32,7 @@ else:
     AVAILABLE_TQDM = True
 
 
-from particula._citation_guard import direct_rate, unqualified
+from particula._citation_guard import seen_marks, unqualified
 from particula.aerosol import Aerosol
 
 if TYPE_CHECKING:
@@ -64,6 +64,28 @@ if TYPE_CHECKING:
     )
 
 
+def _rate_boxes(self, aerosol, observe=None):
+    """Evaluate prepared boxes, optionally observing only their rate calls."""
+    from particula import _cpu_batch
+
+    if not isinstance(aerosol, Aerosol):
+        raise TypeError(f"{type(self).__name__} requires a native Aerosol")
+    _cpu_batch.validate(aerosol)
+    self._validate_batch(aerosol)
+    candidate = _cpu_batch.detached(aerosol)
+    results = []
+    for box in range(aerosol.particles.n_boxes):
+        worker = self._box_worker(box, aerosol.particles.n_boxes, None)
+        state = _cpu_batch.box_view(candidate, box)
+        rate = (
+            worker._rate_box(state)
+            if observe is None
+            else observe(worker, state)
+        )
+        results.append(rate)
+    return np.stack(results, axis=0)
+
+
 class RunnableABC:
     """Abstract base class for processes modifying an Aerosol instance.
 
@@ -93,23 +115,13 @@ class RunnableABC:
         - No references available yet.
     """
 
-    @direct_rate
     def rate(self, aerosol: Aerosol) -> Any:
         """Evaluate detached box hooks and retain a leading box axis."""
-        from particula import _cpu_batch
+        if seen_marks() is None:
+            return _rate_boxes(self, aerosol)
+        from particula.execution._cpu_citations import run_rate_query
 
-        if not isinstance(aerosol, Aerosol):
-            raise TypeError(f"{type(self).__name__} requires a native Aerosol")
-        _cpu_batch.validate(aerosol)
-        self._validate_batch(aerosol)
-        candidate = _cpu_batch.detached(aerosol)
-        results = []
-        for box in range(aerosol.particles.n_boxes):
-            worker = self._box_worker(box, aerosol.particles.n_boxes, None)
-            results.append(
-                worker._rate_box(_cpu_batch.box_view(candidate, box))
-            )
-        return np.stack(results, axis=0)
+        return run_rate_query(_rate_boxes, self, aerosol)
 
     @unqualified
     def execute(  # noqa: C901

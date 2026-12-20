@@ -11,6 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
+from particula._citation_guard import transport_query
 from particula.dynamics.coagulation._optimized_cpu import (
     brownian_kernel_optimized,
     validate_algorithm_mode,
@@ -117,6 +118,7 @@ def get_brownian_kernel(
     )
 
 
+@transport_query
 def get_brownian_kernel_via_system_state(
     particle_radius: Union[float, NDArray[np.float64]],
     particle_mass: Union[float, NDArray[np.float64]],
@@ -336,3 +338,26 @@ def _brownian_diffusivity(
           Coefficient K12.
     """
     return float(BOLTZMANN_CONSTANT) * temperature * aerodynamic_mobility
+
+
+# Freeze the transport consumers at definition time. A replaced pair law or
+# slip function can return finite arrays while discarding the quotient.
+_NATIVE_TRANSPORT_HOOKS = (
+    (globals(), "_get_brownian_transport", _get_brownian_transport),
+    (globals(), "get_brownian_kernel", get_brownian_kernel),
+    (globals(), "brownian_kernel_optimized", brownian_kernel_optimized),
+    (globals(), "_brownian_diffusivity", _brownian_diffusivity),
+    (globals(), "_mean_free_path_l", _mean_free_path_l),
+    (globals(), "_g_collection_term", _g_collection_term),
+    (vars(particles), "get_knudsen_number", particles.get_knudsen_number),
+    (
+        vars(particles),
+        "get_cunningham_slip_correction",
+        particles.get_cunningham_slip_correction,
+    ),
+    (
+        vars(particles),
+        "get_aerodynamic_mobility",
+        particles.get_aerodynamic_mobility,
+    ),
+)

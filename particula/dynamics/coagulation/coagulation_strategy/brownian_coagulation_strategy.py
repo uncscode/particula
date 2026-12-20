@@ -6,6 +6,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import strategy_query
 from particula.dynamics.coagulation.brownian_kernel import (
     get_brownian_kernel_via_system_state,
 )
@@ -98,6 +99,7 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
         logger.error(message)
         raise NotImplementedError(message)
 
+    @strategy_query
     @native_kernel
     def kernel(
         self,
@@ -146,3 +148,5 @@ _NATIVE_RATE_HOOKS = {
 }
 _NATIVE_KERNEL = BrownianCoagulationStrategy.kernel
 _NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]
+
+_NATIVE_SYSTEM_KERNEL = get_brownian_kernel_via_system_state
