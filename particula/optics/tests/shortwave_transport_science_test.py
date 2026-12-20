@@ -168,11 +168,11 @@ def test_forward_only_scattering_preserves_horizontal_irradiance():
 
     Wiscombe (1977), Eqs. 13 and 20a.
     https://doi.org/10.1175/1520-0469(1977)034%3C1408:TDMRYA%3E2.0.CO;2
-    A synthetic pure forward lobe has unit moments and no angular loss.
-    For conservative scattering over black ground, all 4 W m^-2 m^-1
-    reach the surface. Slant depths ln(2) then ln(4) leave one half and
-    one eighth uncollided at the successive interfaces. Particula reports
-    the remainder as diffuse.
+    In the synthetic conservative pure-forward limit (f=omega=1), the
+    scaled depth vanishes. No residual albedo or moments are needed.
+    All 4 W m^-2 m^-1 reach black ground. Slant depths ln(2) then ln(4)
+    leave one half and one eighth uncollided at successive interfaces.
+    Particula reports the remainder as diffuse.
     """
     wave = np.array([550 * NM])
     column = SpectralColumn(
@@ -193,8 +193,8 @@ def test_forward_only_scattering_preserves_horizontal_irradiance():
     assert_array_equal(flux.up, 0)
 
 
-def test_glint_spectrum_at_brewster_incidence():
-    """Isolate Fresnel power by cancelling common roughness and geometry.
+def test_glint_spectrum_at_brewster_and_normal_incidence():
+    """Check both relative and absolute glint for synthetic water indices.
 
     Konijnenberg, Adam and Urbach (2021), Fresnel coefficients and
     Brewster angle, https://doi.org/10.5074/T.2021.003
@@ -202,12 +202,21 @@ def test_glint_spectrum_at_brewster_incidence():
     incidence with |rs|=7/25 and rp=0. For n²=52/25, Snell's law gives
     n cos(t)=6/5, hence |rs|=1/3 and |rp|=1/51. The unpolarized power
     ratio is the ratio of the two sums of squared amplitudes.
+
+    At normal incidence with n=4/3, reflectance is (1/7)^2. Cox and
+    Munk (1954), p. 847, https://doi.org/10.1364/JOSA.44.000838 give
+    total mean square slope v=0.003+0.00512*6 for clean water at 6 m/s.
+    The isotropic Gaussian has density 1/(pi v) at zero slope. With
+    no shadowing at nadir the BRDF is reflectance times density / 4
+    in sr^-1 (Kay et al. 2009, Eq. 12, https://doi.org/10.3390/rs1040697).
     """
     sea = ocean_surface(
         np.array([450, 650]) * NM,
         wind_speed=6.0,
         refractive_index=[4 / 3, np.sqrt(52) / 5],
     )
+    normal = sea.brdf(1.0, 1.0, np.pi)[0]
+    assert_allclose(normal, 1 / (49 * 4 * np.pi * 0.03372), rtol=RTOL, atol=0)
     blue, red = sea.brdf(0.6, 0.6, np.pi)
     assert_allclose(
         blue / red, (7 / 25) ** 2 / (1 / 9 + 1 / 51**2), rtol=RTOL, atol=0
