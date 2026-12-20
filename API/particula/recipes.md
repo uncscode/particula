@@ -27,7 +27,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L41-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
 
 ### particula.recipes.ResolvedSimulation.canonical_json
 
@@ -37,7 +37,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
 
 ### particula.recipes.ResolvedSimulation.output_bytes
 
@@ -47,7 +47,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.ResolvedSimulation.sha256
 
@@ -57,7 +57,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.ResolvedSimulation.slot_pair_steps
 
@@ -67,7 +67,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.ResolvedSimulation.state_bytes
 
@@ -77,7 +77,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.ResolvedSimulation.total_substeps
 
@@ -87,7 +87,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.ResolvedSimulation.__init__
 
@@ -450,7 +450,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L256-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
 
 ## particula.recipes.run_analysis
 
@@ -486,7 +486,7 @@ missing histories or nonrepresentable radii or densities.
 *function*
 
 ```python
-def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None) -> AnalysisResult
+def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None, citations_path: str | Path | None = None) -> AnalysisResult
 ```
 
 Re-exported from: `particula.recipes.simulation`
@@ -499,6 +499,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 - `aerosol` (`str | Path`) — Version 1 input path. A detached state is advanced.
 - `output` (`str | Path`) — Separate analysis path, atomically replaced after recording.
 - `expected_sha256` (`str | None`) (default: `None`) — Optional resolved simulation digest. Supply the planned digest to reject changed inputs before execution.
+- `citations_path` (`str | Path | None`) (default: `None`) — Optional local destination for observed citations. Supply a separate path for each concurrently running case.
 
 **Returns**
 
@@ -507,11 +508,11 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 
 **Raises**
 
-- `ValueError` — On validation failure, identical input and output paths,
+- `ValueError` — On validation failure, aliasing input or output paths,
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L280-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
 
 ## particula.recipes.save_aerosol
 
@@ -572,6 +573,7 @@ Use expand_sweep for scientific validity, distinct cases and output limits.
 
 **Modules**
 
+- `particula.recipes._citations`
 - `particula.recipes._condensation`
 - `particula.recipes._validation`
 - `particula.recipes.aerosol`

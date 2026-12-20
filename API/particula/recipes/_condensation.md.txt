@@ -33,7 +33,7 @@ def _mapping(params)
 *function*
 
 ```python
-def advance_water(runnable: MassCondensation, state: Aerosol, time_step: float, sub_steps: int) -> None
+def advance_water(execute, state: Aerosol, time_step: float, sub_steps: int) -> None
 ```
 
 Advance equal native substeps only while populated bins contain water.

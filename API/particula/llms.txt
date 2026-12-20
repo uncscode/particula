@@ -5574,7 +5574,7 @@ Re-exported from: `particula.citations._runs`
 
 A frozen configuration bibliography or selection of execution records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L293-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L305-L345)
 
 ### particula.citations.Report.binding
 
@@ -5584,7 +5584,7 @@ A frozen configuration bibliography or selection of execution records.
 binding: str = dataclasses.field(default='unverified', compare=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L299-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L311)
 
 ### particula.citations.Report.payload
 
@@ -5594,7 +5594,7 @@ binding: str = dataclasses.field(default='unverified', compare=False)
 payload: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L297-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L309-L309)
 
 ### particula.citations.Report.__init__
 
@@ -5614,7 +5614,7 @@ def __init__(payload: str, binding: str = 'unverified') -> None
 def __str__() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L304-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L316-L317)
 
 ### particula.citations.Report.data
 
@@ -5624,7 +5624,7 @@ def __str__() -> str
 def data() -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L301-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L313-L314)
 
 ### particula.citations.Report.explain
 
@@ -5636,7 +5636,7 @@ def explain(key: str) -> str
 
 Explain one selected work by its stable report key.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L307-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L319-L321)
 
 ### particula.citations.Report.export
 
@@ -5652,7 +5652,7 @@ For a configuration preview in BibTeX or CSL JSON format, supply
 a new .zip path. It contains references.bib or references.json and
 the frozen provenance.json. Other exports write one plain file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L323-L330)
 
 ### particula.citations.Report.save
 
@@ -5664,7 +5664,7 @@ def save(path: str | Path) -> None
 
 Save this report atomically, retaining its labels and evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L320-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L332-L334)
 
 ### particula.citations.Report.snapshots
 
@@ -5676,7 +5676,7 @@ def snapshots() -> tuple[Snapshot, ...]
 
 Recover the selected snapshots for offline combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L324-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L336-L345)
 
 ## particula.citations.collect
 
@@ -5714,7 +5714,11 @@ def load(path: str | Path, *, analysis: str | Path | None = None) -> Report
 
 Read a frozen report and optionally verify its local analysis binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/__init__.py#L24-L28)
+A bound report selects one result and may include its linked input
+snapshots. Verification checks the selected result against the supplied
+archive. A detached read leaves the binding unverified.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/__init__.py#L24-L33)
 
 **Modules**
 
@@ -7275,7 +7279,7 @@ Internal offline citation snapshots and selected-run reports.
 _Identifier = tuple[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L517-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L529-L529)
 
 ## particula.citations._runs._UseKey
 
@@ -7285,7 +7289,7 @@ _Identifier = tuple[str, str]
 _UseKey = tuple[str, str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L504-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L516-L516)
 
 ## particula.citations._runs.Report
 
@@ -7297,7 +7301,7 @@ class Report
 
 A frozen configuration bibliography or selection of execution records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L293-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L305-L345)
 
 ### particula.citations._runs.Report.binding
 
@@ -7307,7 +7311,7 @@ A frozen configuration bibliography or selection of execution records.
 binding: str = dataclasses.field(default='unverified', compare=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L299-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L311)
 
 ### particula.citations._runs.Report.payload
 
@@ -7317,7 +7321,7 @@ binding: str = dataclasses.field(default='unverified', compare=False)
 payload: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L297-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L309-L309)
 
 ### particula.citations._runs.Report.__init__
 
@@ -7337,7 +7341,7 @@ def __init__(payload: str, binding: str = 'unverified') -> None
 def __str__() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L304-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L316-L317)
 
 ### particula.citations._runs.Report.data
 
@@ -7347,7 +7351,7 @@ def __str__() -> str
 def data() -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L301-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L313-L314)
 
 ### particula.citations._runs.Report.explain
 
@@ -7359,7 +7363,7 @@ def explain(key: str) -> str
 
 Explain one selected work by its stable report key.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L307-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L319-L321)
 
 ### particula.citations._runs.Report.export
 
@@ -7375,7 +7379,7 @@ For a configuration preview in BibTeX or CSL JSON format, supply
 a new .zip path. It contains references.bib or references.json and
 the frozen provenance.json. Other exports write one plain file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L323-L330)
 
 ### particula.citations._runs.Report.save
 
@@ -7387,7 +7391,7 @@ def save(path: str | Path) -> None
 
 Save this report atomically, retaining its labels and evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L320-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L332-L334)
 
 ### particula.citations._runs.Report.snapshots
 
@@ -7399,7 +7403,7 @@ def snapshots() -> tuple[Snapshot, ...]
 
 Recover the selected snapshots for offline combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L324-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L336-L345)
 
 ## particula.citations._runs.Snapshot
 
@@ -7461,7 +7465,7 @@ def data() -> Record
 def _aggregate(records: Iterable[Record]) -> tuple[Record, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L429-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L441-L463)
 
 ## particula.citations._runs._ancestors
 
@@ -7491,7 +7495,17 @@ def _catalog_data(catalog: Catalog, scopes: set[str] | None = None) -> Record
 def _changes(original: Record, revised: Record) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L600-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L612-L628)
+
+## particula.citations._runs._check_binding_fields
+
+*function*
+
+```python
+def _check_binding_fields(recipe, artifact_digest, artifact_kind)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L126-L136)
 
 ## particula.citations._runs._comparison
 
@@ -7503,7 +7517,7 @@ def _comparison(work: Record, doi_aliases: dict[str, str]) -> Record
 
 Compare bibliographic payloads using reviewed identifier equivalences.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L399-L412)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L411-L424)
 
 ## particula.citations._runs._digest
 
@@ -7523,7 +7537,7 @@ def _digest(value: object) -> str
 def _doi_aliases(records: list[Record]) -> dict[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L415-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L427-L438)
 
 ## particula.citations._runs._embedded
 
@@ -7545,7 +7559,7 @@ def _identities(records: Iterable[Record]) -> dict[str, str]
 
 Collect reviewed key changes and persistent identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L336-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L348-L375)
 
 ## particula.citations._runs._json
 
@@ -7565,7 +7579,7 @@ def _json(value: object) -> str
 def _keyed_matches(data: Record) -> dict[_UseKey, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L507-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L519-L526)
 
 ## particula.citations._runs._match_rules
 
@@ -7577,7 +7591,7 @@ def _match_rules(catalog: Catalog, leaves: Iterable[str], version: str | None, *
 
 Resolve the reviewed bibliography for a set of scope IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L235-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L247-L279)
 
 ## particula.citations._runs._matches
 
@@ -7587,7 +7601,7 @@ Resolve the reviewed bibliography for a set of scope IDs.
 def _matches(data: Record) -> tuple[list[Record], list[Record]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L270-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L282-L288)
 
 ## particula.citations._runs._merged_keys
 
@@ -7599,7 +7613,7 @@ def _merged_keys(aliases: dict[str, set[str]], ids: dict[tuple[str, str], set[st
 
 Resolve directed aliases before joining shared identifiers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L366-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L378-L408)
 
 ## particula.citations._runs._pending
 
@@ -7609,7 +7623,7 @@ Resolve directed aliases before joining shared identifiers.
 def _pending(catalog: Catalog, project: str, ancestry: dict[str, set[str]]) -> list[Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L210-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L222-L244)
 
 ## particula.citations._runs._read_report
 
@@ -7619,7 +7633,19 @@ def _pending(catalog: Catalog, project: str, ancestry: dict[str, set[str]]) -> l
 def _read_report(data: Record) -> Report
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L676-L697)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L701-L722)
+
+## particula.citations._runs._recipe_source
+
+*function*
+
+```python
+def _recipe_source(metadata: Record) -> Record
+```
+
+Recompute the local recipe ID from the reopened canonical settings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L725-L733)
 
 ## particula.citations._runs._refresh_evidence
 
@@ -7631,7 +7657,7 @@ def _refresh_evidence(data: Record) -> dict[str, dict[_Identifier, bool]]
 
 Record whether each reviewed identifier is primary in this snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L520-L538)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L532-L550)
 
 ## particula.citations._runs._rename_pairs
 
@@ -7641,7 +7667,7 @@ Record whether each reviewed identifier is primary in this snapshot.
 def _rename_pairs(before: dict[_UseKey, Record], after: dict[_UseKey, Record], original: Record, revised: Record) -> list[tuple[_UseKey, _UseKey]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L565-L597)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L577-L609)
 
 ## particula.citations._runs._sha256
 
@@ -7683,7 +7709,7 @@ def _supports_rename(identifier: _Identifier, old_primary: bool, old_work: Recor
 
 Assess a shared identifier in the direction of an explicit refresh.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L541-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L553-L574)
 
 ## particula.citations._runs._validate
 
@@ -7693,7 +7719,7 @@ Assess a shared identifier in the direction of an explicit refresh.
 def _validate(snapshot: Snapshot) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L279-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L291-L302)
 
 ## particula.citations._runs.binding_status
 
@@ -7705,19 +7731,19 @@ def binding_status(snapshot: Snapshot, *, artifact: Path | None = None) -> str
 
 Read identity and optional digest from the same open analysis file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L700-L726)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L736-L773)
 
 ## particula.citations._runs.capture
 
 *function*
 
 ```python
-def capture(catalog: Catalog, *, execution: str, boundary: str, backend: str, observed: Iterable[str], coverage: str, gaps: Iterable[str], version: str | None = None, revision: str | None = None, recipe: str | None = None, artifact_digest: str | None = None, refresh_of: str | None = None, inherited_from: dict[str, str] | None = None) -> Snapshot
+def capture(catalog: Catalog, *, execution: str, boundary: str, backend: str, observed: Iterable[str], coverage: str, gaps: Iterable[str], version: str | None = None, revision: str | None = None, recipe: str | None = None, artifact_digest: str | None = None, artifact_kind: str | None = None, refresh_of: str | None = None, inherited_from: dict[str, str] | None = None) -> Snapshot
 ```
 
 Freeze recorded leaves, ancestry and catalog evidence at one boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L126-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L139-L219)
 
 ## particula.citations._runs.combine
 
@@ -7729,7 +7755,7 @@ def combine(selected: Iterable[Snapshot], *, labels: dict[str, str] | None = Non
 
 Combine the explicitly supplied snapshots once per execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L454-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L466-L513)
 
 ## particula.citations._runs.load
 
@@ -7741,7 +7767,7 @@ def load(path: Path, *, artifact: Path | None = None) -> Report
 
 Verify every embedded reference and derived field without a catalog.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L663-L673)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L675-L698)
 
 ## particula.citations._runs.refresh
 
@@ -7753,7 +7779,7 @@ def refresh(report: Report, catalog: Catalog) -> tuple[Report, Record]
 
 Re-evaluate only historical observations and compare evidence per run.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L619-L644)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L631-L656)
 
 ## particula.citations._runs.save
 
@@ -7765,7 +7791,7 @@ def save(path: Path, report: Report) -> None
 
 Publish a complete report atomically, without replacing another file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L647-L660)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L659-L672)
 
 ---
 
@@ -232437,7 +232463,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L41-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
 
 ### particula.recipes.ResolvedSimulation.canonical_json
 
@@ -232447,7 +232473,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
 
 ### particula.recipes.ResolvedSimulation.output_bytes
 
@@ -232457,7 +232483,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.ResolvedSimulation.sha256
 
@@ -232467,7 +232493,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.ResolvedSimulation.slot_pair_steps
 
@@ -232477,7 +232503,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.ResolvedSimulation.state_bytes
 
@@ -232487,7 +232513,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.ResolvedSimulation.total_substeps
 
@@ -232497,7 +232523,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.ResolvedSimulation.__init__
 
@@ -232860,7 +232886,7 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L256-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
 
 ## particula.recipes.run_analysis
 
@@ -232896,7 +232922,7 @@ missing histories or nonrepresentable radii or densities.
 *function*
 
 ```python
-def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None) -> AnalysisResult
+def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None, citations_path: str | Path | None = None) -> AnalysisResult
 ```
 
 Re-exported from: `particula.recipes.simulation`
@@ -232909,6 +232935,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 - `aerosol` (`str | Path`) — Version 1 input path. A detached state is advanced.
 - `output` (`str | Path`) — Separate analysis path, atomically replaced after recording.
 - `expected_sha256` (`str | None`) (default: `None`) — Optional resolved simulation digest. Supply the planned digest to reject changed inputs before execution.
+- `citations_path` (`str | Path | None`) (default: `None`) — Optional local destination for observed citations. Supply a separate path for each concurrently running case.
 
 **Returns**
 
@@ -232917,11 +232944,11 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 
 **Raises**
 
-- `ValueError` — On validation failure, identical input and output paths,
+- `ValueError` — On validation failure, aliasing input or output paths,
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L280-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
 
 ## particula.recipes.save_aerosol
 
@@ -232982,6 +233009,7 @@ Use expand_sweep for scientific validity, distinct cases and output limits.
 
 **Modules**
 
+- `particula.recipes._citations`
 - `particula.recipes._condensation`
 - `particula.recipes._validation`
 - `particula.recipes.aerosol`
@@ -232989,6 +233017,154 @@ Use expand_sweep for scientific validity, distinct cases and output limits.
 - `particula.recipes.registry`
 - `particula.recipes.simulation`
 - `particula.recipes.sweep`
+
+---
+
+# particula.recipes._citations
+
+*module*
+
+Local, opt-in citation evidence for an accepted recipe execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L1-L1)
+
+## particula.recipes._citations._claim_handles
+
+*attribute* · *module attribute*
+
+```python
+_claim_handles: set[socket.socket | FileIO] = set()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L26-L26)
+
+## particula.recipes._citations._fork_lock
+
+*attribute* · *module attribute*
+
+```python
+_fork_lock = Lock()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L25-L25)
+
+## particula.recipes._citations.RecipeEvidence
+
+*class*
+
+```python
+class RecipeEvidence
+```
+
+Stage uses locally until all steps, checks and writes succeed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L122-L147)
+
+### particula.recipes._citations.RecipeEvidence.gaps
+
+*attribute* · *instance attribute*
+
+```python
+gaps = {Incomplete method coverage for {operation}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L127-L127)
+
+### particula.recipes._citations.RecipeEvidence.uses
+
+*attribute* · *instance attribute*
+
+```python
+uses: set[str] = set()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L126-L126)
+
+### particula.recipes._citations.RecipeEvidence.__init__
+
+*method*
+
+```python
+def __init__(operation: str)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L125-L127)
+
+### particula.recipes._citations.RecipeEvidence.wrap
+
+*method*
+
+```python
+def wrap(runnable)
+```
+
+Apply the native CPU owner's dispatch checks at actual execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L129-L147)
+
+## particula.recipes._citations._after_fork_child
+
+*function*
+
+```python
+def _after_fork_child()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L29-L37)
+
+## particula.recipes._citations._check_saved_bytes
+
+*function*
+
+```python
+def _check_saved_bytes(output: Path, expected_digest: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L207-L214)
+
+## particula.recipes._citations._claim_handle
+
+*function*
+
+```python
+def _claim_handle(opener, *args, **kwargs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L48-L58)
+
+## particula.recipes._citations._reserve
+
+*function*
+
+```python
+def _reserve(destination: Path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L71-L119)
+
+## particula.recipes._citations.publish
+
+*function*
+
+```python
+def publish(evidence, path: Path, output: Path, source)
+```
+
+Bind to one opened result, then atomically replace only the companion.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L150-L204)
+
+## particula.recipes._citations.reserve_outputs
+
+*function*
+
+```python
+def reserve_outputs(output, companion)
+```
+
+Claim both names through analysis save, verification and rollback.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/_citations.py#L61-L68)
 
 ---
 
@@ -233027,7 +233203,7 @@ def _mapping(params)
 *function*
 
 ```python
-def advance_water(runnable: MassCondensation, state: Aerosol, time_step: float, sub_steps: int) -> None
+def advance_water(execute, state: Aerosol, time_step: float, sub_steps: int) -> None
 ```
 
 Advance equal native substeps only while populated bins contain water.
@@ -233709,7 +233885,7 @@ Describe a validated run without constructing a process.
 - `total_substeps` (`int`) — Steps times equal substeps per execution call.
 - `slot_pair_steps` (`int`) — Zero for condensation. For Brownian coagulation this is squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L41-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L68)
 
 ### particula.recipes.simulation.ResolvedSimulation.canonical_json
 
@@ -233719,7 +233895,7 @@ Describe a validated run without constructing a process.
 canonical_json: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
 
 ### particula.recipes.simulation.ResolvedSimulation.output_bytes
 
@@ -233729,7 +233905,7 @@ canonical_json: str
 output_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L66-L66)
 
 ### particula.recipes.simulation.ResolvedSimulation.sha256
 
@@ -233739,7 +233915,7 @@ output_bytes: int
 sha256: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
 
 ### particula.recipes.simulation.ResolvedSimulation.slot_pair_steps
 
@@ -233749,7 +233925,7 @@ sha256: str
 slot_pair_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L68-L68)
 
 ### particula.recipes.simulation.ResolvedSimulation.state_bytes
 
@@ -233759,7 +233935,7 @@ slot_pair_steps: int
 state_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L65-L65)
 
 ### particula.recipes.simulation.ResolvedSimulation.total_substeps
 
@@ -233769,7 +233945,7 @@ state_bytes: int
 total_substeps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L67)
 
 ### particula.recipes.simulation.ResolvedSimulation.__init__
 
@@ -233781,6 +233957,18 @@ def __init__(canonical_json: str, sha256: str, state_bytes: int, output_bytes: i
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L0-L0)
 
+## particula.recipes.simulation._check_output_paths
+
+*function*
+
+```python
+def _check_output_paths(aerosol, output, citations_path)
+```
+
+Reject shared names, links and resolved paths before either write.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L366-L377)
+
 ## particula.recipes.simulation._check_transport
 
 *function*
@@ -233791,7 +233979,7 @@ def _check_transport(state: Aerosol) -> None
 
 Check the common per-bin Brownian inputs without a pair matrix.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L174-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L178-L202)
 
 ## particula.recipes.simulation._integration
 
@@ -233801,7 +233989,7 @@ Check the common per-bin Brownian inputs without a pair matrix.
 def _integration(settings, sub_steps)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L105-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L109-L126)
 
 ## particula.recipes.simulation._observations
 
@@ -233811,7 +233999,7 @@ def _integration(settings, sub_steps)
 def _observations(obs, steps, operation)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L125-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L129-L149)
 
 ## particula.recipes.simulation._process
 
@@ -233821,7 +234009,7 @@ def _observations(obs, steps, operation)
 def _process(processes)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L67-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L71-L106)
 
 ## particula.recipes.simulation._resolve
 
@@ -233831,7 +234019,7 @@ def _process(processes)
 def _resolve(recipe: str | bytes, aerosol: str | Path, required_operation: str | None = None) -> tuple[ResolvedSimulation, Aerosol]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L201-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L205-L217)
 
 ## particula.recipes.simulation._resolve_bound
 
@@ -233843,7 +234031,19 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation
 
 Resolve a validated document against one immutable input snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L216-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L220-L258)
+
+## particula.recipes.simulation._run_steps
+
+*function*
+
+```python
+def _run_steps(config, output_bytes, state, evidence)
+```
+
+Advance the detached state and retain evidence only for this recipe.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L380-L416)
 
 ## particula.recipes.simulation._validate
 
@@ -233853,7 +234053,7 @@ Resolve a validated document against one immutable input snapshot.
 def _validate(config)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L148-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L152-L175)
 
 ## particula.recipes.simulation.resolve_simulation
 
@@ -233880,14 +234080,14 @@ Validate a simulation and its single named input offline.
 - `ValueError` — For invalid JSON, unsupported settings or invalid state.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L256-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L282)
 
 ## particula.recipes.simulation.run_simulation
 
 *function*
 
 ```python
-def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None) -> AnalysisResult
+def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path, expected_sha256: str | None = None, citations_path: str | Path | None = None) -> AnalysisResult
 ```
 
 Execute a fixed-step native CPU simulation and reopen its analysis.
@@ -233898,6 +234098,7 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 - `aerosol` (`str | Path`) — Version 1 input path. A detached state is advanced.
 - `output` (`str | Path`) — Separate analysis path, atomically replaced after recording.
 - `expected_sha256` (`str | None`) (default: `None`) — Optional resolved simulation digest. Supply the planned digest to reject changed inputs before execution.
+- `citations_path` (`str | Path | None`) (default: `None`) — Optional local destination for observed citations. Supply a separate path for each concurrently running case.
 
 **Returns**
 
@@ -233906,11 +234107,11 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 
 **Raises**
 
-- `ValueError` — On validation failure, identical input and output paths,
+- `ValueError` — On validation failure, aliasing input or output paths,
 or a populated water bin depleted before the final substep.
 - `OSError` — If an input or output file cannot be accessed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L280-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L285-L363)
 
 ---
 

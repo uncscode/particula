@@ -18,7 +18,7 @@ Re-exported from: `particula.citations._runs`
 
 A frozen configuration bibliography or selection of execution records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L293-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L305-L345)
 
 ### particula.citations.Report.binding
 
@@ -28,7 +28,7 @@ A frozen configuration bibliography or selection of execution records.
 binding: str = dataclasses.field(default='unverified', compare=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L299-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L311)
 
 ### particula.citations.Report.payload
 
@@ -38,7 +38,7 @@ binding: str = dataclasses.field(default='unverified', compare=False)
 payload: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L297-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L309-L309)
 
 ### particula.citations.Report.__init__
 
@@ -58,7 +58,7 @@ def __init__(payload: str, binding: str = 'unverified') -> None
 def __str__() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L304-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L316-L317)
 
 ### particula.citations.Report.data
 
@@ -68,7 +68,7 @@ def __str__() -> str
 def data() -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L301-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L313-L314)
 
 ### particula.citations.Report.explain
 
@@ -80,7 +80,7 @@ def explain(key: str) -> str
 
 Explain one selected work by its stable report key.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L307-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L319-L321)
 
 ### particula.citations.Report.export
 
@@ -96,7 +96,7 @@ For a configuration preview in BibTeX or CSL JSON format, supply
 a new .zip path. It contains references.bib or references.json and
 the frozen provenance.json. Other exports write one plain file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L323-L330)
 
 ### particula.citations.Report.save
 
@@ -108,7 +108,7 @@ def save(path: str | Path) -> None
 
 Save this report atomically, retaining its labels and evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L320-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L332-L334)
 
 ### particula.citations.Report.snapshots
 
@@ -120,7 +120,7 @@ def snapshots() -> tuple[Snapshot, ...]
 
 Recover the selected snapshots for offline combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L324-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L336-L345)
 
 ## particula.citations.collect
 
@@ -158,7 +158,11 @@ def load(path: str | Path, *, analysis: str | Path | None = None) -> Report
 
 Read a frozen report and optionally verify its local analysis binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/__init__.py#L24-L28)
+A bound report selects one result and may include its linked input
+snapshots. Verification checks the selected result against the supplied
+archive. A detached read leaves the binding unverified.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/__init__.py#L24-L33)
 
 **Modules**
 
