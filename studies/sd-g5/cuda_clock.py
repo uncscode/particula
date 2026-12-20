@@ -31,6 +31,8 @@ _SCALE = wp.constant(_D(0.4))
 _DECAY = wp.constant(_D(-1.1))
 _ATOL = wp.constant(_D(0.01))
 _TIE = wp.constant(_D(1e-13))
+_TIME_ATOL = wp.constant(_D(2e-15))
+_TIME_RTOL = wp.constant(_D(2e-13))
 
 
 @wp.struct
@@ -221,7 +223,6 @@ class _Bracket:
     mid: _D
     right: _D
     needed: _D
-    tail: _D
 
 
 @wp.func
@@ -253,7 +254,7 @@ def _resolved(panel: _Bracket, stop: _D, threshold: _D):
     # Check the actual elapsed binary64 time, including any rounding across
     # the midpoint or back to the left edge of a later panel.
     width = panel.width
-    dt = wp.min(stop - panel.start, _D(2) * width)
+    dt = stop - panel.start
     spent = _spent(wp.min(dt, width), width, panel.left, panel.mid)
     if dt > width:
         spent += _spent(dt - width, width, panel.mid, panel.right)
@@ -261,6 +262,7 @@ def _resolved(panel: _Bracket, stop: _D, threshold: _D):
         wp.isfinite(stop)
         and stop > _D(0)
         and dt >= _D(0)
+        and stop <= panel.start + _D(2) * width
         and wp.abs(spent - panel.needed) <= _TIE * threshold
     )
 
@@ -285,32 +287,31 @@ def _narrow(lo: _D, hi: _D, width: _D, low: _D, high: _D, target: _D):
 @wp.func
 def _root_time(panel: _Bracket, offset: _D, t: _D, reverse: bool):
     if reverse:
-        return panel.start + (_D(2) * panel.width - t)
+        return offset - t
     return panel.start + (offset + t)
 
 
 @wp.func
-def _root(panel: _Bracket, threshold: _D, excess: _D, limit: int):
+def _root(panel: _Bracket, threshold: _D, backward: wp.vec4d, limit: int):
     width = panel.width
     first = width * (_D(0.5) * (panel.left + panel.mid))
     offset = _D(0)
     low = panel.left
     high = panel.mid
     target = panel.needed
-    reverse = bool(False)
-    if target > first:
+    reverse = backward[0] > _D(0)
+    if reverse:
+        # Only a single affine rate spans the full reverse interval.
+        width = backward[0]
+        offset = width
+        low = backward[1]
+        high = backward[2]
+        target = backward[3]
+    elif target > first:
         offset = width
         low = panel.mid
         high = panel.right
         target -= first
-        # Near a falling endpoint, avoid subtracting nearly the full
-        # panel area from the target. Invert the smaller area backwards.
-        unspent = excess - panel.tail
-        if high < low and _D(0) < unspent and unspent < target:
-            low = panel.right
-            high = panel.mid
-            target = unspent
-            reverse = True
     lo = _D(0)
     hi = width
     for k in range(limit):
@@ -481,9 +482,7 @@ def _scan(
             or (final and updated > _D(0) and threshold - updated == threshold)
         ):
             return bracket, hazard, defect, moving, trial + 1, 6
-        bracket.tail += increment
         if hazard < threshold and updated >= threshold:
-            bracket.tail = _D(0)
             scale = increment / area
             bracket.start = s.t + x
             bracket.width = h * _D(0.5)
@@ -508,19 +507,57 @@ def _scan(
 _ROUND = wp.constant(_D(64 * np.finfo(float).eps))
 
 
+@wp.func_native("""
+    #if defined(__CUDA_ARCH__)
+    return __fma_rn(a, b, -product);
+    #else
+    return __builtin_fma(a, b, -product);
+    #endif
+""")
+def _product_error(
+    a: wp.float64, b: wp.float64, product: wp.float64
+) -> wp.float64: ...
+
+
 @wp.func
-def _observation_area(kernel: int, start: _D, end: _D, hazard: _D):
-    # A single trapezoid is exact in real arithmetic for prescribed affine
-    # rates. Avoid a mesh-dependent rounding error in the small unspent
-    # area near a falling endpoint. Require agreement with the whole scan.
-    if kernel == 2 or kernel == 3 or kernel == 4 or kernel == 6:
-        left = _total(_manufactured(start, kernel))
-        right = _total(_manufactured(end, kernel))
-        area = (end - start) * (_D(0.5) * (left + right))
-        if not wp.isfinite(area) or wp.abs(area - hazard) > _ROUND * hazard:
-            return _D(-1)
-        return area
-    return hazard
+def _falling_reverse(start: _D, end: _D, threshold: _D, hazard: _D):
+    # One trapezoid integrates an affine rate. Keep the low parts through
+    # subtraction, since a small unspent area controls the low-rate time.
+    left, dl = _sum_parts(_D(1), -start)
+    right, dr = _sum_parts(_D(1), -end)
+    width, dw = _sum_parts(end, -start)
+    total, dt = _sum_parts(left, right)
+    mean = _D(0.5) * total
+    area = width * mean
+    error = _product_error(width, mean, area)
+    error += dw * mean + width * (_D(0.5) * (dt + dl + dr))
+    excess = (area - threshold) + error
+    if (
+        not wp.isfinite(excess)
+        or wp.abs((area - hazard) + error) > _ROUND * hazard
+    ):
+        return wp.vec4d(), False
+    if excess > _D(0) and excess < threshold:
+        return wp.vec4d(width, right, left, excess), True
+    return wp.vec4d(), True
+
+
+@wp.func
+def _arrival(
+    panel: _Bracket,
+    ticket: wp.vec4d,
+    hazard: _D,
+    start: _D,
+    end: _D,
+    kernel: int,
+    limit: int,
+):
+    backward = wp.vec4d()
+    if kernel == 6:
+        backward, valid = _falling_reverse(start, end, ticket[0], hazard)
+        if not valid:
+            return _D(-1), 0
+    return _root(panel, ticket[0], backward, limit)
 
 
 @wp.func
@@ -589,7 +626,6 @@ def _integrate(
         trials += used
         if status != 1:
             return wp.vec4d(), trials, 0, status
-        hazard = _observation_area(kernel, start, end, hazard)
         gap = threshold - hazard
         allowance = ticket[3] + _D(8) * gr * _D(moving)
         margin, decision = _decision(
@@ -614,7 +650,9 @@ def _integrate(
             if not wp.isfinite(uncertainty) or uncertainty >= gap:
                 return wp.vec4d(), trials, 0, 7
             return wp.vec4d(duration, gap, uncertainty, allowance), trials, 0, 1
-        stop, roots = _root(bracket, threshold, -gap, root_limit)
+        stop, roots = _arrival(
+            bracket, ticket, hazard, start, end, kernel, root_limit
+        )
         if stop <= _D(0) or stop > duration:
             return wp.vec4d(), trials, roots, 7
         return wp.vec4d(stop, _D(0), margin, allowance), trials, roots, 1
@@ -658,6 +696,20 @@ def _race(
     )
     if start + stop[0] <= start and status == 1:
         status = 5
+    if (
+        status == 1
+        and kernel == 6
+        and stop[1] == _D(0)
+        and tickets[p][2] > _D(0)
+    ):
+        # Even a tie can have uncertain timing. Bound exposure on the
+        # later (lower-rate) side of the candidate arrival.
+        time = start + stop[0]
+        if stop[0] == end - start:
+            time = end
+        tolerance = _TIME_ATOL + _TIME_RTOL * time
+        if tickets[p][2] >= tolerance * (_D(1) - time - tolerance):
+            status = 7
     stops[p] = stop
     clock[p, 0] = trials
     clock[p, 1] = roots
@@ -764,8 +816,11 @@ def _choose(
             _ROUND + stops[p][3] + _D(4) * cr + tickets[p][2] / tickets[p][0]
         )
     choice = _select(rates, tickets[p][1], margin)
-    if kernel == 4 and choice >= 0 and stops[p][0] != end - start:
-        choice = _shares(start, stops[p][0], tickets[p][1], tickets[p][2])
+    if kernel == 4 and choice >= 0:
+        if stops[p][0] == end - start:
+            choice = _shares(_D(0), end, tickets[p][1], tickets[p][2])
+        else:
+            choice = _shares(start, stops[p][0], tickets[p][1], tickets[p][2])
     selection[p] = choice
 
 
