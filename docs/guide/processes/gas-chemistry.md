@@ -689,6 +689,8 @@ scoring separate from the prescribed inventory.
   for a mean flux. The initial target stays fixed, so `target_change` is zero.
 - For mass and each element, check the `residual` against the scale of
   that inventory. It is final minus initial minus signed external supply.
+  The report sums the signed species terms separately for `per_m3` and
+  `per_box` before rounding each residual.
   Check individual species too. A large background can hide a small error.
 
 For a trace gain on a large background, read `chemistry` directly.
@@ -701,16 +703,19 @@ the accumulated loss nearly equals the starting inventory.
 Check the numeric range when choosing the air volume. Nonzero starting
 inventories must be representable in both mol and kg per box before
 integration. After deep depletion, a positive molar concentration can be
-too small to represent in kg/m³ or mol per box. The report retains the
-representable values. Derived amounts and residuals can round to zero
-in binary64. A rounded zero alone cannot establish complete depletion.
+too small to represent in kg/m³ or mol per box. For subnormal or zero
+derived kg/m³, the runner uses box moles times molar mass to compute kg.
+Initial kg come from the supplied mass density and air volume. Near the
+binary64 limit, a nonzero box exchange can round to zero per m³. These
+trace values have limited precision. A rounded zero alone cannot
+establish complete depletion.
 Overflow and nonfinite values still cause an error.
 
 Use this standalone runner for a single constant-volume interval with
 CPU RK23 and a scalar absolute tolerance in mol/m³ shared by concentrations
 and extents. Supply real numbers for tolerances and step sizes. Only
-`rtol` may be zero. Boolean values, strings and nonzero controls that
-would round to zero are rejected before integration.
+`rtol` may be zero. The solver rejects masked values, booleans, strings
+and nonzero controls that would round to zero before integration.
 A rejected step discards its changes and rounding errors.
 Failure returns no partial inventory or exchange. The runner has no CUDA,
 ROS3, time series or restart support. Ordinary `GasChemistry` remains closed.

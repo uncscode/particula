@@ -13,6 +13,14 @@ from particula.execution.ode import AdaptiveSolver, ODEProblem
 
 def _control(value, name):
     """Reject nonnumeric controls and nonzero inputs lost to rounding."""
+    if np.ma.is_masked(value):
+        raise ValueError(f"{name} cannot be masked")
+    if type(value) is int:
+        # NumPy otherwise infers object dtype above its integer range.
+        try:
+            value = float(value)
+        except OverflowError as exc:
+            raise ValueError(f"{name} outside numeric range") from exc
     raw = np.asarray(value)
     if raw.ndim or raw.dtype.kind not in "iuf":
         raise ValueError(f"{name} must be a real scalar")
@@ -56,17 +64,18 @@ class ChemistrySolver:
             raise ValueError("gas chemistry method must be rk23 or ros3")
         for name in ("rtol", "first_step", "min_step", "max_step"):
             object.__setattr__(self, name, _control(getattr(self, name), name))
-        # Keep mixed sequences unpromoted. For arrays, retain their dtype
-        # so datetime64 and timedelta64 cannot become integer counts.
-        atol = (
-            self.atol
-            if isinstance(self.atol, np.ndarray)
-            else np.asarray(self.atol, dtype=object)
-        )
-        if atol.ndim > 1 or not atol.size:
-            raise ValueError("atol requires a scalar or nonempty vector")
-        values = tuple(_control(entry, "atol") for entry in atol.flat)
-        object.__setattr__(self, "atol", values if atol.ndim else values[0])
+        # Validate before array conversion can promote mixed sequences
+        # or expose the backing data of a masked scalar.
+        atol = self.atol
+        if isinstance(atol, (tuple, list)) or (
+            isinstance(atol, np.ndarray) and atol.ndim == 1
+        ):
+            if not len(atol):
+                raise ValueError("atol requires a scalar or nonempty vector")
+            atol = tuple(_control(entry, "atol") for entry in atol)
+        else:
+            atol = _control(atol, "atol")
+        object.__setattr__(self, "atol", atol)
         if not self.min_step <= self.first_step <= self.max_step:
             raise ValueError("require 0 < min_step <= first_step <= max_step")
         if type(self.max_trials) is not int or self.max_trials < 1:

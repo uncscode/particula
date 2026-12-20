@@ -547,6 +547,31 @@ def test_tolerance_sequences():
         ChemistrySolver(atol=np.array([1], dtype="timedelta64[ns]"))
 
 
+@pytest.mark.parametrize(
+    "field", ["rtol", "atol", "min_step", "first_step", "max_step"]
+)
+def test_masked_controls(field):
+    """Never read the hidden value of a missing solver control."""
+    for value in (np.ma.masked, np.ma.array(1e-3, mask=True)):
+        with pytest.raises(ValueError, match=field):
+            ChemistrySolver(**{field: value})
+    present = np.ma.array(1e-3, mask=False)
+    assert getattr(ChemistrySolver(**{field: present}), field) == 1e-3
+
+
+def test_masked_vector_and_large_integer_controls():
+    """Preserve masks and Python integers until each entry is checked."""
+    for value in (
+        (1, np.ma.array(1e-3, mask=True)),
+        np.ma.array([1, 2], mask=[False, True]),
+        10**400,
+    ):
+        with pytest.raises(ValueError, match="atol"):
+            ChemistrySolver(atol=value)
+    assert ChemistrySolver(atol=10**20).atol == 1e20
+    assert ChemistrySolver(atol=(10**20, 1)).atol == (1e20, 1.0)
+
+
 def test_wide_scalar_underflow():
     """Reject values lost when a wider-than-double control is normalized."""
     tiny = np.finfo(np.longdouble).tiny
@@ -561,7 +586,7 @@ def test_wide_scalar_underflow():
 
 @pytest.mark.parametrize(
     ("amount", "volume"),
-    [(1e-6, 5e-324), (1, 5e-324), (5e-324, 1), (2, 1e308)],
+    [(1e-6, 5e-324), (1, 5e-324), (5e-324, 1), (2, 1e308), (1, 4e307)],
 )
 def test_unrepresentable_start_before_trials(lock, inputs, amount, volume):
     """Even a doomed solver budget must not mask invalid initial amounts."""
@@ -586,6 +611,10 @@ def test_subnormal_amounts():
     large = _amount(tiny, 0.015999, 1000)
     assert large["kg_m3"] == 0
     assert large["kg"] == large["mol"] * 0.015999 > 0
+    for multiple, volume in [(90, 0.4), (32, 1000)]:
+        for sign in (-1, 1):
+            row = _amount(sign * multiple * tiny, 0.015999, volume)
+            assert row["kg"] == row["mol"] * 0.015999 != 0
     with pytest.raises(IncompatibleBoxInputError, match="numeric range"):
         _amount(1e308, 0.015999, 2)
 
@@ -598,6 +627,64 @@ def test_subnormal_box_and_residual(lock, inputs):
     )
     mass = result["mass_kg"]
     assert mass["per_box"]["initial"] > 0
-    assert mass["per_box"]["residual"] == mass["per_m3"]["residual"] * 1e-300
+    assert mass["per_box"]["residual"] == math.fsum(
+        sign * species[field]["kg"]
+        for species in result["species"].values()
+        for field, sign in [("final", 1), ("initial", -1), ("replacement", -1)]
+    )
     row = result["species"]["NO"]
     assert 0 < row["final"]["kg"] == row["final"]["kg_m3"] * 1e-300
+
+
+@pytest.mark.parametrize("volume", [1000, 1e308])
+@pytest.mark.parametrize("fixed", [(), ("O",)])
+def test_subnormal_exchange_budget(tmp_path, inputs, volume, fixed):
+    """Reconcile each scale even when the sink rounds to zero per m³."""
+    catalog = ChemistryCatalog(tmp_path / "catalog")
+    source = tmp_path / "source"
+    source.write_text("Reactions\n[quench] O1D -> O ; 1\nEnd Reactions\n")
+    sid = catalog.import_file("waccm", source, release="1", mechanism="test")
+    path = tmp_path / "study.lock"
+    catalog.export([sid], path, target="lock")
+    tiny = math.ulp(0.0)
+    del inputs["air_basis"], inputs["water_pressure_Pa"]
+    inputs.update(units="kg/m^3", duration_s=0.25)
+    inputs["columns"] = [
+        dict(
+            name=name,
+            initial=value,
+            molar_mass_kg_per_mol=0.015999,
+            saturation_ratio=0,
+        )
+        for name, value in [("O1D", tiny), ("O", 0)]
+    ]
+    run = run_gas_box(
+        lock_path=path,
+        inputs=inputs,
+        volume_m3=volume,
+        prescribed=fixed,
+        solver=ChemistrySolver(first_step=0.1, max_step=0.1),
+    )
+    reactant, product = (run["species"][name] for name in ("O1D", "O"))
+    assert reactant["initial"]["kg"] == tiny * volume
+    for amount in (reactant["final"], product["final"], product["replacement"]):
+        assert amount["kg"] == amount["mol"] * 0.015999
+    if fixed:
+        assert product["replacement"]["kg_m3"] == 0
+        assert product["replacement"]["kg"] < 0
+    for budget, unit in [
+        (run["mass_kg"], "kg"),
+        (run["atoms_mol"]["O"], "mol"),
+    ]:
+        for scale, key in [("per_box", unit), ("per_m3", unit + "_m3")]:
+            totals = budget[scale]
+            start = reactant["initial"][key]
+            left = reactant["final"][key]
+            gain = product["final"][key]
+            exchange = product["replacement"][key]
+            assert totals["initial"] == start
+            assert totals["final"] == left + gain
+            assert totals["external"] == exchange
+            assert totals["residual"] == math.fsum(
+                [left, gain, -start, -exchange]
+            )

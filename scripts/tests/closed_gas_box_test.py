@@ -606,10 +606,16 @@ def test_depleted_trace_remainder(select, formaldehyde):
 
 
 @pytest.mark.parametrize(
-    ("duration", "refined"),
-    [(1.29e-5, False), (1.30e-5, False), (1.31e-5, False), (1e-4, True)],
+    ("duration", "refined", "volume"),
+    [
+        (1.29e-5, False, 0.25),
+        (1.295e-5, False, 1000),
+        (1.30e-5, False, 0.25),
+        (1.31e-5, False, 0.25),
+        (1e-4, True, 0.25),
+    ],
 )
-def test_extreme_quenching(select, inputs, duration, refined):
+def test_extreme_quenching(select, inputs, duration, refined, volume):
     """Quenching must report O and unchanged O2 even at the float limit."""
     inputs.update(duration_s=duration, pressure_Pa=101325)
     inputs["columns"] = [
@@ -633,7 +639,7 @@ def test_extreme_quenching(select, inputs, duration, refined):
     run = run_gas_box(
         lock_path=select(("waccm", "O1D_O2b")),
         inputs=inputs,
-        volume_m3=0.25,
+        volume_m3=volume,
         solver=solver,
     )
     gases = run["species"]
@@ -641,9 +647,9 @@ def test_extreme_quenching(select, inputs, duration, refined):
     k = 6.6e-12 * math.exp(55 / 298) * 6.02214076e17
     gain = -1e-6 * math.expm1(-k * 8.5 * duration)
     assert 0 <= left["mol_m3"] < solver.atol
-    assert left["mol"] == left["mol_m3"] * 0.25
+    assert left["mol"] == left["mol_m3"] * volume
     assert left["kg_m3"] == run["final_kg_m3"][0] == left["mol_m3"] * 0.015999
-    assert left["kg"] == left["kg_m3"] * 0.25
+    assert left["kg"] == left["mol"] * 0.015999
     assert gases["O2"]["final"] == gases["O2"]["initial"]
     assert all(row["replacement"]["mol"] == 0 for row in gases.values())
     (channel,) = run["channels"].values()
