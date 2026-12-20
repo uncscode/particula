@@ -1,6 +1,6 @@
-"""Constant gas inventories and signed external exchange in one CPU box.
+"""Prescribed gas inventories and signed external exchange in one CPU box.
 
-For a maintained species i, the external supply is -sum_r S_ir xi_r,
+For a maintained species i, the chemical replacement is -sum_r S_ir xi_r,
 where S is the intact products-minus-reactants matrix and xi the integrated
 molar reaction extent per air volume. Only explicitly named gases exchange.
 """
@@ -17,8 +17,10 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
     IncompatibleBoxInputError,
     _bind_with_report,
+    _fields,
     _number,
 )
+from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
 from particula.dynamics.chemistry.catalog.store import _fingerprint
 from particula.dynamics.chemistry.process import (
     _DEFAULT_SOLVER,
@@ -27,13 +29,13 @@ from particula.dynamics.chemistry.process import (
 )
 
 
-def _ownership(names, prescribed, report):
+def _ownership(names, prescribed, report, targets):
     if not isinstance(prescribed, (list, tuple)):
         raise IncompatibleBoxInputError(
             "prescribed", "supply a sequence of exact gas names"
         )
     fixed = np.zeros(len(names), dtype=bool)
-    for name in prescribed:
+    for name in (*prescribed, *targets):
         if not isinstance(name, str) or name not in names:
             raise IncompatibleBoxInputError(
                 "prescribed", f"expected a bound gas column, got {name!r}"
@@ -127,13 +129,14 @@ def _signed_sum(terms):
 
 def _totals(rows, unit, weights):
     """Use the published inventories, retaining the signed residual."""
-    start, end, supplied = (
+    start, end, supplied, baseline = (
         [
             _scaled(row[field][unit], weight)
             for row, weight in zip(rows.values(), weights, strict=True)
         ]
-        for field in ("initial", "final", "replacement")
+        for field in ("initial", "final", "replacement", "target_change")
     )
+    supplied.extend(baseline)
     residual = _signed_sum(end + [-v for v in start + supplied])
     return dict(
         initial=fsum(start),
@@ -163,7 +166,7 @@ def _role(coefficients, fixed):
     return "shared reservoir"
 
 
-def _ledger(box, report, fixed, volume, initial, final, extents):
+def _ledger(box, report, fixed, volume, initial, final, extents, targets):
     bound = box.bound
     species = bound.mechanism.species
     channels = {}
@@ -190,11 +193,17 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
         change = _signed_sum(terms)
         exchange = -change if fixed[i] else 0.0
         # Avoid round-tripping an unchanged kg/m³ input through molar units.
-        end = (
-            initial[i].copy()
-            if final[i] == initial[i]["mol_m3"]
-            else _amount(final[i], mass, volume)
-        )
+        if i in targets:
+            density, (delta, shift) = targets[i]
+            end = _amount(final[i], mass, volume, density=density)
+            baseline = _amount(delta, mass, volume, density=shift)
+        else:
+            end = (
+                initial[i].copy()
+                if final[i] == initial[i]["mol_m3"]
+                else _amount(final[i], mass, volume)
+            )
+            baseline = _amount(0, mass, volume)
         final_mass[column] = end["kg_m3"]
         rows[name[4:]] = dict(
             prescribed=bool(fixed[i]),
@@ -203,7 +212,7 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
             final=end,
             chemistry=_amount(change, mass, volume),
             replacement=_amount(exchange, mass, volume),
-            target_change=_amount(0, 0, volume),
+            target_change=baseline,
         )
     elements = sorted({atom for _, atoms in species for atom, _ in atoms})
     return dict(
@@ -224,6 +233,112 @@ def _ledger(box, report, fixed, volume, initial, final, extents):
     )
 
 
+def _restore(checkpoint, identity, forcing, initial, fixed, count):
+    """Check the complete continuation before creating any solver state."""
+    if checkpoint is None:
+        return 0.0, None
+    _fields(
+        checkpoint,
+        "checkpoint",
+        ("identity", "time_s", "state_mol_m3", "carry_mol_m3", "sha256"),
+    )
+    saved = checkpoint.copy()
+    digest = saved.pop("sha256")
+    if (
+        not isinstance(digest, str)
+        or digest != _fingerprint(saved)
+        or saved["identity"] != identity
+    ):
+        raise IncompatibleBoxInputError(
+            "checkpoint", "checksum or run mismatch"
+        )
+    start = _number(saved["time_s"], "time_s", positive=True)
+    if start >= forcing.record["times_s"][-1]:
+        raise IncompatibleBoxInputError("checkpoint", "no remaining interval")
+    vectors = []
+    for key in ("state_mol_m3", "carry_mol_m3"):
+        values = saved[key]
+        if (
+            not isinstance(values, list)
+            or len(values) != initial.size + count
+            or not all(type(v) is float and isfinite(v) for v in values)
+        ):
+            raise IncompatibleBoxInputError("checkpoint", f"invalid {key}")
+        vectors.append(np.array(values))
+    state, carry = vectors
+    expected = initial.copy()
+    for index, (molar, _), _ in forcing.at(start):
+        expected[index] = molar
+    if (
+        np.any(state < 0)
+        or np.any(carry[: initial.size][fixed])
+        or not np.array_equal(state[: initial.size][fixed], expected[fixed])
+    ):
+        raise IncompatibleBoxInputError("checkpoint", "invalid inventory")
+    return start, (state, carry)
+
+
+def _forced_interval(
+    box, schedule, volume, fixed, solver, initial, until_s, checkpoint
+):
+    stop = box.duration_s if until_s is None else _number(until_s, "until_s")
+    identity = _fingerprint(
+        dict(
+            format="particula.gas-box-checkpoint/1",
+            box=box.to_dict()["sha256"],
+            forcing=schedule.record,
+            volume_m3=volume,
+            prescribed=fixed.tolist(),
+            solver=asdict(solver),
+        )
+    )
+    start, restart = _restore(
+        checkpoint,
+        identity,
+        schedule,
+        initial,
+        fixed,
+        len(box.bound.mechanism.reactions),
+    )
+    if not start < stop <= box.duration_s:
+        raise IncompatibleBoxInputError("until_s", "outside remaining interval")
+    exposure = {
+        name: target.exposure(stop) for name, target in schedule.targets.items()
+    }
+    if not all(map(isfinite, exposure.values())):
+        raise IncompatibleBoxInputError(
+            "forcing", "exposure outside numeric range"
+        )
+    final, extents, stats, carry = _integrate_gas_extents(
+        box.bound.kinetics(box.environment.temperature[0]),
+        initial,
+        fixed,
+        box.duration_s,
+        solver,
+        segments=schedule.segments(start, stop),
+        restart=restart,
+    )
+    targets = {}
+    for index, (molar, density), shift in schedule.at(stop):
+        final[index] = molar
+        targets[index] = density, shift
+    saved = dict(
+        identity=identity,
+        time_s=stop,
+        state_mol_m3=np.concatenate((final, extents)).tolist(),
+        carry_mol_m3=carry.tolist(),
+    )
+    details = dict(
+        format="particula.gas-box-run/2",
+        checkpoint=dict(saved, sha256=_fingerprint(saved)),
+        forcing=schedule.record,
+        start_s=start,
+        time_s=stop,
+        exposure_mol_s_m3=exposure,
+    )
+    return final, extents, stats, details, targets
+
+
 def run_gas_box(
     *,
     lock_path: str | Path,
@@ -232,8 +347,11 @@ def run_gas_box(
     prescribed: tuple[str, ...] | list[str] = (),
     solver: ChemistrySolver = _DEFAULT_SOLVER,
     backend: str = "cpu",
+    forcing: dict | str | Path | None = None,
+    until_s: float | None = None,
+    checkpoint: dict | None = None,
 ) -> dict:
-    """Run a gas-only interval, optionally holding named gases constant.
+    """Run a gas-only interval, optionally prescribing gas concentrations.
 
     Args:
         lock_path: Catalog selection lock with balanced native chemistry.
@@ -241,17 +359,27 @@ def run_gas_box(
             initial concentrations, provenance and positive duration in s.
         volume_m3: Positive constant represented air volume in m³.
         prescribed: Exact gas column names held at their initial values.
-            Other participating gases evolve. The default is closed.
+            Unassigned gases evolve. The default is closed.
         solver: RK23 with scalar absolute tolerance in mol/m³ for both
             species concentrations and accumulated reaction extents.
         backend: Only "cpu" is supported.
+        forcing: Optional particula.gas-targets/1 mapping or JSON path.
+            Targets use the initial absolute units and cover the entire
+            duration. Values are linear or held until the next sample.
+        until_s: Forced run endpoint in seconds since the series origin.
+            Defaults to the full duration. At knots return the new value.
+        checkpoint: Previous forced report's checkpoint mapping. Resume
+            the same scenario from its saved elapsed time in seconds.
 
     Returns:
         Detached JSON-compatible report. Species amounts use mol and kg
         per m³ air and per box. Replacement is positive into the gas.
-        Target change is zero. Mass and atom budgets cover bound gases
-        only. The full final kg/m³ row retains unrelated columns. Derived
-        amounts may round to zero at the binary64 underflow limit.
+        Target change is final minus original prescribed concentration.
+        Forced reports include cumulative exposure (mol s/m³), extents,
+        exchange and checkpoint, with work counts for this call only.
+        Mass and atom budgets cover bound gases only. The full final kg/m³
+        row retains unrelated columns. Derived amounts may round to zero
+        at the binary64 underflow limit.
 
     Raises:
         BoxInputError: Invalid preflight, ownership, volume or controls.
@@ -270,21 +398,48 @@ def run_gas_box(
                 "species", "complete elemental compositions required"
             )
         names = [box.gas.name[i] for i in bound.indices]
-        fixed = _ownership(names, prescribed, report)
+        schedule = (
+            _read_forcing(forcing, box, names, volume)
+            if forcing is not None
+            else None
+        )
+        fixed = _ownership(
+            names, prescribed, report, schedule.targets if schedule else ()
+        )
         initial = (
             box.gas.concentration[0, list(bound.indices)] / bound.molar_masses
         )
         inventory = _initial_inventory(box, initial, volume)
-        final, extents, stats = _integrate_gas_extents(
-            bound.kinetics(box.environment.temperature[0]),
-            initial,
-            fixed,
-            box.duration_s,
-            solver,
+        if schedule:
+            final, extents, stats, details, targets = _forced_interval(
+                box,
+                schedule,
+                volume,
+                fixed,
+                solver,
+                initial,
+                until_s,
+                checkpoint,
+            )
+        else:
+            if until_s is not None or checkpoint is not None:
+                raise IncompatibleBoxInputError(
+                    "forcing", "required for continuation"
+                )
+            final, extents, stats, _ = _integrate_gas_extents(
+                bound.kinetics(box.environment.temperature[0]),
+                initial,
+                fixed,
+                box.duration_s,
+                solver,
+            )
+            details = dict(format="particula.gas-box-run/1")
+            targets = {}
+        result = _ledger(
+            box, report, fixed, volume, inventory, final, extents, targets
         )
-        result = _ledger(box, report, fixed, volume, inventory, final, extents)
         result.update(
-            format="particula.gas-box-run/1",
+            **details,
             backend=backend,
             solver=asdict(solver),
             statistics=asdict(stats),

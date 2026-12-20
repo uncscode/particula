@@ -686,7 +686,7 @@ scoring separate from the prescribed inventory.
   `prescribed=["OH", "H"]`. The H replacement becomes negative.
   A shared gas has one owner across all channels. Each entry reports
   `mol_m3`, `kg_m3`, `mol` and `kg`. Divide an amount by duration in seconds
-  for a mean flux. The initial target stays fixed, so `target_change` is zero.
+  for a mean flux. For a constant target, `target_change` is zero.
 - For mass and each element, check the `residual` against the scale of
   that inventory. It is final minus initial minus signed external supply.
   The report sums the signed species terms separately for `per_m3` and
@@ -718,14 +718,173 @@ and extents. Supply real numbers for tolerances and step sizes. Only
 `rtol` may be zero. The solver rejects masked values, booleans, strings
 and nonzero controls that would round to zero before integration.
 A rejected step discards its changes and rounding errors.
-Failure returns no partial inventory or exchange. The runner has no CUDA,
-ROS3, time series or restart support. Ordinary `GasChemistry` remains closed.
+Failure returns no partial inventory or exchange. The runner rejects CUDA
+and ROS3. Ordinary `GasChemistry` remains closed.
 
 Prescribing a column requires a balanced native mechanism. All seven
 catalog 1.0.0 selections that require `--close-oxygen`, including MCM 7,
 reserve O₂ for an evolving column. CAMx 12 lists O₃ + OH → HO₂. Its
 products lack two oxygen atoms. The missing species and its coefficient
 need source evidence before a flux can be assigned.
+
+## Drive OH with a concentration history
+
+Can a box finish with its original OH concentration and still need an
+external supply? Continue the [paired OH runs](#compare-evolving-and-maintained-oh)
+in the same Python session. Use the [synthetic OH samples](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/gas-chemistry/oh-targets.json)
+from `docs/data/gas-chemistry/oh-targets.json`. Save the file as
+`oh-targets.json` beside the lock. These irregular samples illustrate a
+measurement workflow. The second case represents output from a synthetic
+model with OH increasing by 10⁷ molecules/cm³ each second.
+
+Both sources prescribe absolute concentrations. For each gas choose one
+owner. Leave it to evolve, hold it constant with `prescribed`, or name it
+in `forcing["targets"]`. An emission rate would add material per unit time
+while allowing the concentration to evolve. This runner accepts no emission
+rates. To compare a measurement with a prediction, keep that observation
+out of the forcing.
+
+### Specify the clock and sample quality
+
+Use the same `particula.gas-targets/1` JSON file or Python mapping for
+measurements and model output. Keep the original units, conversion and
+sampling assumptions in the study record.
+
+- `origin_utc` is the box start in `YYYY-MM-DDTHH:MM:SSZ` form. Every
+  series uses the same strictly increasing `times_s` in elapsed seconds.
+  The first and last samples must coincide with zero and `duration_s`.
+  This closed interval is the validity window, including on restart.
+- Match `units` to the initial box. Use `molecule/cm^3`, `mol/m^3` or
+  `kg/m^3` of air. The [same conversions](#change-concentration-units)
+  apply at every sample. Convert mixing ratios upstream using the relevant
+  air basis, pressure and temperature and document that choice.
+- Give each exact gas name a `source` of `measurement` or `model`, a
+  `provenance` string, point `values` and `qc` flags. Zero means usable.
+  Translate the provider's flags explicitly. Every value must be finite
+  and nonnegative. The first must match the initial column. Use lists or
+  one-dimensional unmasked NumPy arrays. Resolve missing or flagged
+  samples before running and retain the original data.
+- Choose `max_gap_s` from the support of that source. Larger intervals
+  fail preflight even beyond a requested early stop. There is no
+  extrapolation or automatic filling. Choose `interpolation` explicitly.
+  With `linear`, adjacent points define a straight line. With `previous`,
+  sample i holds from its timestamp up to the next timestamp, exclusive.
+  Check the time convention before using interval means as point values.
+
+Compare the histories at the same elapsed times. The pulse uses the
+file's hold policy. The model uses a linear ramp. Print the two CH₂O
+trajectories in molecules/cm³ alongside their common clock in seconds.
+
+```python
+import json
+from pathlib import Path
+
+import numpy as np
+
+pulse = Path("oh-targets.json")
+ramp = json.loads(pulse.read_text())
+ramp["targets"]["OH"].update(
+    source="model", provenance="Synthetic linear OH model, absolute number density",
+    interpolation="linear", values=[1e9 + 1e7*t for t in ramp["times_s"]],
+)
+times = [17, 40.25, 53, 75, 91, 120]
+
+def trajectory(source):
+    runs = []
+    saved = None
+    for t in times:
+        run = run_gas_box(**options, forcing=source, until_s=t, checkpoint=saved)
+        runs.append(run)
+        saved = run["checkpoint"]
+    return runs
+
+def number(run, name):
+    return run["species"][name]["final"]["mol_m3"] * 6.02214076e17
+
+samples, model = trajectory(pulse), trajectory(ramp)
+for t, a, b in zip(times, samples, model, strict=True):
+    print(t, number(a, "CH2O"), number(b, "CH2O"))
+```
+
+The pulse removes more CH₂O by 53 s, but the ramp overtakes it by 75 s.
+At fixed temperature the remaining fraction is
+$\exp(-k\int_0^t c_{\mathrm{OH}}(s)\,ds)$. Rectangles for the pulse and
+trapezoids for the ramp give 1.275 × 10¹¹ and 1.920 × 10¹¹ molecules s/cm³
+at 120 s. Expect about 3.4414 × 10⁸ and 2.0062 × 10⁸ molecules/cm³ of
+CH₂O, respectively. Each product gains the CH₂O loss. This checks prescribed
+exposure in an isolated reaction. A real chamber would require evidence
+for the OH history and its time resolution.
+
+### Check jumps, restart and exchange
+
+The runner splits at each knot. RK23 evaluates concentrations at the
+start, half step, three-quarter step and end of each trial. The last stage
+uses the incoming interval's left limit. The reported target at a knot
+and the next trial use the new sample, even for a jump at the final time.
+A jump changes inventory instantly and adds no exposure. Rejected trials
+contribute no exchange.
+
+Compare each restarted run with a single call. Inspect the signed OH
+budget at the downward jump and after the return to the starting value.
+Here the amounts are mol per 0.25 m³ box.
+
+```python
+for source, runs in [(pulse, samples), (ramp, model)]:
+    whole = run_gas_box(**options, forcing=source)
+    np.testing.assert_allclose(
+        runs[-1]["checkpoint"]["state_mol_m3"],
+        whole["checkpoint"]["state_mol_m3"], rtol=2e-8, atol=0,
+    )
+    print(whole["exposure_mol_s_m3"]["OH"])
+for run in (samples[2], samples[-1]):
+    oh = run["species"]["OH"]
+    print(run["time_s"], oh["replacement"]["mol"], oh["target_change"]["mol"])
+```
+
+At 53 s the pulse target has fallen below its initial value. Its negative
+`target_change` more than offsets the positive chemical `replacement`.
+By 120 s the net target change is zero and replacement is about
+2.7227 × 10⁻¹⁰ mol. The external term in each mass and atom budget includes
+both contributions. The baseline is the signed difference from the original
+target. It does not measure the total material moved in both directions.
+
+Keep the original inputs, lock and entire forcing with the JSON checkpoint.
+Use the same implementation, volume, owners, solver settings and trajectory
+including provenance. The runner checks their identity and the checkpoint
+checksum. Resume at its `time_s` and provide a later absolute `until_s` or
+omit it to finish. Never shorten the inputs or reset the origin.
+Concentrations, reaction extents and rounding errors survive continuation.
+A fresh adaptive controller starts at each knot and restart. An extra stop
+between knots can change step sizes, so compare within numerical tolerances.
+The trial budget and statistics cover one call across all its knots.
+The `particula.gas-box-run/2` report gives `start_s` and `time_s` for that
+call. Exposure, chemical change, replacement and baseline all accumulate
+from zero. Use the last report for cumulative amounts.
+
+### Use observations only to score a prediction
+
+For the closed run, compare predicted OH with the same synthetic samples
+at 17, 53 and 91 s. Use the shared elapsed clock and an illustrative
+independent standard deviation of 10⁸ molecules/cm³. The loss operates
+only on predictions after integration.
+
+```python
+from particula.dynamics.chemistry.observations import ObservationSeries
+
+data = json.loads(pulse.read_text())
+observed = data["targets"]["OH"]["values"][1:4]
+stamps = data["times_s"][1:4]
+comparison = ObservationSeries.create(stamps, np.array(observed)[:, None], [[1e16]])
+predicted = []
+for t in stamps:
+    case = options | {"inputs": inputs | {"duration_s": t}}
+    predicted.append([number(run_gas_box(**case), "OH")])
+print(comparison.loss(predicted)[0])
+```
+
+Changing the comparison values changes the score while leaving OH free
+to react. Use independent observations to assess a prescribed scenario.
+Comparing a target to itself cannot test the chemistry.
 
 ## Integration, failure and restart
 

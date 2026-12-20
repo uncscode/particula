@@ -201,7 +201,7 @@ class AdaptiveSolver:
         candidate = self._rk23_candidate(
             y, h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
         )
-        k4 = self._rate(t + h, candidate)
+        k4 = self._rate(self._trial_end, candidate)
         self._trial_k4 = k4
         error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
         return candidate, error
@@ -366,6 +366,9 @@ class AdaptiveSolver:
                         f"{last_domain_error}"
                     ) from last_domain_error
                 raise RuntimeError("accuracy requires a step below min_step")
+            # Use the same endpoint for RK23 stage four and publication.
+            # t + (bound - t) can fall one ulp outside a forcing interval.
+            self._trial_end = bound if h == bound - self.time else self.time + h
             domain_failure = False
             try:
                 with np.errstate(over="raise", invalid="raise", divide="raise"):
@@ -393,7 +396,7 @@ class AdaptiveSolver:
                 norm = np.inf
             if norm <= 1:
                 self._state = candidate
-                self._time = bound if h == bound - self.time else self.time + h
+                self._time = self._trial_end
                 self._fsal_k1 = (
                     self._trial_k4
                     if (self._fsal and self.method == "rk23")

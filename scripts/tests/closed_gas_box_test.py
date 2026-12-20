@@ -687,3 +687,279 @@ def test_extreme_buffered_depletion(select, formaldehyde):
         rtol=1e-12,
         atol=0,
     )
+
+
+_TARGETS = (
+    Path(__file__).resolve().parents[2]
+    / "docs/data/gas-chemistry/oh-targets.json"
+)
+
+
+def _trajectory(mode):
+    forcing = json.loads(_TARGETS.read_text())
+    if mode == "ramp":
+        forcing["targets"]["OH"].update(
+            source="model",
+            provenance="Synthetic linear model",
+            interpolation="linear",
+            values=[1e9 + t * 1e7 for t in forcing["times_s"]],
+        )
+    return forcing
+
+
+def _reference(mode, t):
+    """Integrate OH independently in molecules s/cm³."""
+    if mode == "ramp":
+        return 1e9 + 1e7 * t, 1e9 * t + 5e6 * t * t
+    if t < 17:
+        return 1e9, 1e9 * t
+    if t < 53:
+        return 2e9, 17e9 + 2e9 * (t - 17)
+    if t < 91:
+        return 2.5e8, 89e9 + 2.5e8 * (t - 53)
+    return 1e9, 98.5e9 + 1e9 * (t - 91)
+
+
+def _check_target(result, mode, t, volume):
+    target, area = _reference(mode, t)
+    k = 5.5e-12 * math.exp(125 / 298)
+    factor = 6.02214076e17
+    left = 1e9 * math.exp(-k * area)
+    gain = (1e9 - left) / factor
+    shift = (target - 1e9) / factor
+    rows = result["species"]
+    np.testing.assert_allclose(
+        result["exposure_mol_s_m3"]["OH"], area / factor, rtol=1e-12, atol=0
+    )
+    (channel,) = result["channels"].values()
+    np.testing.assert_allclose(
+        [channel["extent_mol_m3"], channel["extent_mol"]],
+        [gain, gain * volume],
+        rtol=2e-8,
+        atol=0,
+    )
+    for name, value in (
+        ("CH2O", left / factor),
+        ("OH", target / factor),
+        ("CO", gain),
+        ("H", gain),
+        ("H2O", gain),
+    ):
+        row = rows[name]
+        np.testing.assert_allclose(
+            [
+                row["final"]["mol_m3"],
+                row["replacement"]["mol_m3"],
+                row["chemistry"]["mol_m3"],
+            ],
+            [
+                value,
+                gain if name == "OH" else 0,
+                -gain if name in ("CH2O", "OH") else gain,
+            ],
+            rtol=2e-8,
+            atol=0,
+        )
+        baseline = row["target_change"]
+        delta = shift if name == "OH" else 0
+        np.testing.assert_allclose(
+            [
+                baseline["mol_m3"],
+                baseline["kg_m3"],
+                baseline["mol"],
+                baseline["kg"],
+            ],
+            [
+                delta,
+                delta * 0.017007,
+                delta * volume,
+                delta * 0.017007 * volume,
+            ],
+            rtol=1e-12,
+            atol=0,
+        )
+    for name, start, weight in (
+        ("C", 1, 0),
+        ("H", 3, 1),
+        ("O", 2, 1),
+        ("mass", 0.047033, 0.017007),
+    ):
+        budget = (
+            result["mass_kg"] if name == "mass" else result["atoms_mol"][name]
+        )
+        for unit, scale in (("per_m3", 1), ("per_box", volume)):
+            totals = budget[unit]
+            initial = start * 1e9 / factor * scale
+            supplied = weight * (gain + shift) * scale
+            np.testing.assert_allclose(
+                [totals["initial"], totals["final"], totals["external"]],
+                [initial, initial + supplied, supplied],
+                rtol=2e-8,
+                atol=0,
+            )
+            assert abs(totals["residual"]) <= 1e-12 * initial
+
+
+@pytest.mark.parametrize("mode", ["pulse", "ramp"])
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+def test_target_history(select, formaldehyde, mode, volume):
+    """Compare knots, interior times, retries and cumulative signed budgets."""
+    args = dict(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=volume,
+        forcing=_trajectory(mode),
+        solver=_EXPOSURE,
+    )
+    full = run_gas_box(**args)
+    assert full["statistics"]["rejected"] > 0
+    _check_target(full, mode, 120, volume)
+    saved = None
+    for time in [17, 40.25, 53, 75, 91, 120]:
+        result = run_gas_box(**args, until_s=time, checkpoint=saved)
+        assert result["time_s"] == time
+        assert result["start_s"] == (saved["time_s"] if saved else 0)
+        _check_target(result, mode, time, volume)
+        saved = json.loads(json.dumps(result["checkpoint"]))
+    np.testing.assert_allclose(
+        saved["state_mol_m3"],
+        full["checkpoint"]["state_mol_m3"],
+        rtol=2e-8,
+        atol=0,
+    )
+    assert result["exposure_mol_s_m3"] == full["exposure_mol_s_m3"]
+    assert result["final_kg_m3"][1] == result["box"]["initial_kg_m3"][1]
+
+
+@pytest.mark.parametrize("mode", ["pulse", "ramp"])
+def test_refine_exposure(select, formaldehyde, mode):
+    """Halve a controlling step cap independently of the tolerance check."""
+    args = dict(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        forcing=_trajectory(mode),
+    )
+    _, area = _reference(mode, 120)
+    exact = 1e9 * math.exp(-5.5e-12 * math.exp(125 / 298) * area)
+    errors = []
+    for step in (4, 2, 1):
+        result = run_gas_box(
+            **args,
+            solver=ChemistrySolver(
+                first_step=step, max_step=step, rtol=0, atol=1e-10
+            ),
+        )
+        assert result["statistics"]["rejected"] == 0
+        left = result["species"]["CH2O"]["final"]["mol_m3"] * 6.02214076e17
+        errors.append(abs(left / exact - 1))
+    assert errors[2] < errors[1] < errors[0]
+
+
+def test_constant_series_and_scoring(select, formaldehyde):
+    """Equivalent forcing and held OH, with observations downstream only."""
+    from particula.dynamics.chemistry.observations import ObservationSeries
+
+    args = dict(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        solver=_EXPOSURE,
+    )
+    constant = run_gas_box(**args, prescribed=["OH"])
+    forcing = _trajectory("pulse")
+    forcing["times_s"] = [0, 120]
+    forcing["targets"]["OH"].update(values=[1e9, 1e9], qc=[0, 0], max_gap_s=120)
+    series = run_gas_box(**args, forcing=forcing)
+    for field in ("species", "channels", "mass_kg", "atoms_mol", "statistics"):
+        assert series[field] == constant[field]
+    closed = run_gas_box(**args)
+    predicted = [[closed["species"]["OH"]["final"]["mol_m3"] * 6.02214076e17]]
+    scores = [
+        ObservationSeries.create([120], [[oh]], [[1e16]]).loss(predicted)[0]
+        for oh in [1e9, 2e9]
+    ]
+    assert scores[0] != scores[1]
+    assert closed == run_gas_box(**args)
+
+
+def test_forcing_cannot_override_closure(select, inputs):
+    """Neither an atom deficit nor mandatory evolving O₂ admits a target."""
+    forcing = _trajectory("pulse")
+    forcing["units"] = inputs["units"]
+    row = forcing["targets"].pop("OH")
+    row.update(values=[0] * 5)
+    forcing["targets"]["O2"] = row
+    forcing["times_s"] = [0, 10, 20, 30, 60]
+    for channel, reason in [
+        (("mcm", "7"), "explicit evolving O2"),
+        (("camx", "12"), "external material budget"),
+    ]:
+        with pytest.raises(IncompatibleBoxInputError, match=reason):
+            run_gas_box(
+                lock_path=select(channel, close=True),
+                inputs=inputs,
+                volume_m3=3,
+                forcing=forcing,
+            )
+
+
+def test_target_trace_across_knots(select, formaldehyde):
+    """Resolve a water gain despite sub-ulp steps and repeated restarts."""
+    doses = {"CH2O": 1e8, "OH": 1e4, "H2O": 3e17}
+    for column in formaldehyde["columns"]:
+        column["initial"] = doses.get(column["name"], 0)
+    forcing = _trajectory("pulse")
+    forcing["targets"]["OH"]["values"] = [1e4, 2e4, 2.5e3, 1e4, 1e4]
+    args = dict(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        forcing=forcing,
+        solver=ChemistrySolver(max_step=0.1),
+    )
+    full = run_gas_box(**args)
+    saved = None
+    for t in forcing["times_s"][1:]:
+        run = run_gas_box(**args, checkpoint=saved, until_s=t)
+        saved = json.loads(json.dumps(run["checkpoint"]))
+    assert saved == full["checkpoint"]
+    k = 5.5e-12 * math.exp(125 / 298)
+    extent = -1e8 * math.expm1(-k * 127.5e4) / 6.02214076e17
+    water = run["species"]["H2O"]
+    expected = water["initial"]["mol_m3"] + extent
+    assert abs(water["final"]["mol_m3"] - expected) <= math.ulp(expected)
+    np.testing.assert_allclose(
+        run["species"]["OH"]["replacement"]["mol_m3"],
+        extent,
+        rtol=1e-12,
+        atol=0,
+    )
+
+
+def test_forced_domain_rejection(select, formaldehyde):
+    """An oversized trial after the jump must leave no accepted exchange."""
+    forcing = _trajectory("pulse")
+    forcing["targets"]["OH"]["values"] = [1e9, 1e11, 0, 0, 1e9]
+    args = dict(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=3,
+        forcing=forcing,
+        solver=_EXPOSURE,
+    )
+    saved = run_gas_box(**args, until_s=17)["checkpoint"]
+    end = run_gas_box(**args, checkpoint=saved)
+    assert end["statistics"]["domain_rejected"] > 0
+    assert end["species"]["OH"]["target_change"]["mol"] == 0
+    extent = (
+        -1e9
+        * math.expm1(-5.5e-12 * math.exp(125 / 298) * (17e9 + 36e11))
+        / 6.02214076e17
+    )
+    np.testing.assert_allclose(
+        end["species"]["OH"]["replacement"]["mol_m3"],
+        extent,
+        rtol=1e-12,
+        atol=0,
+    )

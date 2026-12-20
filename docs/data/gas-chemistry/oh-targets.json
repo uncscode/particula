@@ -1,0 +1,16 @@
+{
+  "format": "particula.gas-targets/1",
+  "origin_utc": "2025-01-01T12:00:00Z",
+  "times_s": [0, 17, 53, 91, 120],
+  "units": "molecule/cm^3",
+  "targets": {
+    "OH": {
+      "source": "measurement",
+      "provenance": "Synthetic irregular point samples for the gas chemistry guide. Absolute number per air volume. QC 0 means usable.",
+      "values": [1e9, 2e9, 2.5e8, 1e9, 1e9],
+      "qc": [0, 0, 0, 0, 0],
+      "interpolation": "previous",
+      "max_gap_s": 40
+    }
+  }
+}
