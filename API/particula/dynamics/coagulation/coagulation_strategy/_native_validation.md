@@ -19,14 +19,24 @@ select collisions, mutate a population, or assign it a different representation.
 _KernelMethod = TypeVar('_KernelMethod', bound=Callable[..., Any])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L22-L22)
+
+## particula.dynamics.coagulation.coagulation_strategy._native_validation._sum_observer
+
+*attribute* · *module attribute*
+
+```python
+_sum_observer: ContextVar = ContextVar('native_composite_sum', default=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L20-L20)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation._evaluate_material_kernel
 
 *function*
 
 ```python
-def _evaluate_material_kernel(strategy: Any, material: ParticleData, temperature: float, pressure: float, **options: Any) -> Any
+def _evaluate_material_kernel(strategy: Any, material: ParticleData, temperature: float, pressure: float, *, _dispatch: Callable | None = None, **options: Any) -> Any
 ```
 
 Evaluate an admitted combination's child without public re-admission.
@@ -35,7 +45,7 @@ Decorated built-ins expose their material law privately. Custom kernels
 retain their existing direct material-input contract. This helper is used
 only inside a combined kernel after the outer population/control checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L269-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L272-L299)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation._supports_algorithm_mode
 
@@ -47,7 +57,7 @@ def _supports_algorithm_mode(strategy: Any) -> bool
 
 Return True when ``strategy.kernel`` is an un-patched built-in.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L254-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L257-L269)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation._thermal_mechanisms
 
@@ -59,7 +69,7 @@ def _thermal_mechanisms(strategy)
 
 Yield thermal encounter laws inside a validated, acyclic combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L69-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L72-L88)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.native_kernel
 
@@ -71,7 +81,7 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod
 
 Admit native state and retain the full kernel slot layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L152-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L155-L225)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.positive_scalar
 
@@ -83,7 +93,7 @@ def positive_scalar(value: Any, name: str, *, zero_allowed: bool = False) -> Non
 
 Require a finite physical scalar, excluding boolean/array coercions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L25-L36)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.rate_radius
 
@@ -95,7 +105,7 @@ def rate_radius(particle: ParticleData) -> NDArray[np.float64]
 
 Use the explicit PDF coordinate, otherwise the physical particle size.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L245-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L248-L254)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.validate_controls
 
@@ -107,7 +117,7 @@ def validate_controls(strategy: Any, kind: str, visiting: set[int] | None = None
 
 Revalidate mutable mechanism controls and composed distribution modes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L88-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L91-L152)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.validate_particle
 
@@ -119,7 +129,7 @@ def validate_particle(particle: ParticleData, distribution_type: str) -> None
 
 Check current representation, layout, physics and strategy agreement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L36-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L39-L69)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_validation.validate_rate_kernel
 
@@ -131,4 +141,4 @@ def validate_rate_kernel(particle: ParticleData, kernel: Any) -> NDArray[np.floa
 
 Require one finite nonnegative pair value per original slot pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L225-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_validation.py#L228-L245)

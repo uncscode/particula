@@ -3580,6 +3580,8 @@ invalid.
 - `particula.execution._condensation_ode_opt`
 - `particula.execution._condensation_reservoirs`
 - `particula.execution._condensation_ros3_kernels`
+- `particula.execution._cpu_citations`
+- `particula.execution._cpu_kernel_citations`
 - `particula.execution._discovery_measurements`
 - `particula.execution._discovery_trajectory`
 - `particula.execution._gpu_condensation_block_ros3`
