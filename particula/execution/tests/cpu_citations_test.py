@@ -816,3 +816,72 @@ def test_nested_composite_result_type(monkeypatch, mode):
         "Native gain/loss use of the composite kernel is unverified"
         in record["gaps"]
     )
+
+
+def test_copied_context_custom_update_keeps_outer_gaps():
+    """A speculative custom update lives only in its logical context."""
+    from contextvars import copy_context
+
+    import numpy as np
+
+    from particula.execution._cpu_kernel_citations import KernelScope
+
+    with KernelScope([]) as scope:
+        copy_context().run(scope.updated, np.zeros(1), False)
+    assert scope.gaps == set()
+    assert scope.uses == set()
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_nested_discarded_sum_with_plain_array(monkeypatch, mode):
+    """A descriptor evaluates a real nested sum then selects another child."""
+    import numpy as np
+
+    from particula.execution import _cpu_kernel_citations
+    from particula.recipes.tests.conftest import state
+
+    combine = dynamics.CombineCoagulationStrategy
+    shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    brown = dynamics.BrownianCoagulationStrategy("discrete")
+    zeros = dynamics.SedimentationCoagulationStrategy("discrete")
+    owner = CPUSimulation(
+        state.__wrapped__(),
+        dynamics.Coagulation(
+            combine([shear, combine([brown])]), algorithm_mode=mode
+        ),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    monkeypatch.setitem(
+        _cpu_kernel_citations._RULES,
+        (type(brown), type(brown).kernel._coagulation_material_kernel),
+        "fixture.discarded",
+    )
+
+    def empty(self, *, particle, **kwargs):
+        return np.zeros((particle.n_particles, particle.n_particles))
+
+    def install(self, *, particle, temperature, pressure, **kwargs):
+        def children(obj):
+            values = vars(obj)["strategies"]
+            observer = _cpu_kernel_citations.composite._sum_observer.get()
+            if observer is not None and observer.nested:
+                observer.sum(
+                    values, particle, temperature, pressure, False, mode
+                )
+            return [zeros]
+
+        monkeypatch.setattr(
+            combine, "strategies", property(children), raising=False
+        )
+        return empty(self, particle=particle)
+
+    monkeypatch.setattr(type(zeros), "kernel", empty)
+    monkeypatch.setattr(type(shear), "kernel", install)
+    owner.step(0.1)
+    data = owner.cite().snapshots()[0].data()
+    assert data["observed"] == ["particula"]
+    assert (
+        "Native gain/loss use of the composite kernel is unverified"
+        in data["gaps"]
+    )
