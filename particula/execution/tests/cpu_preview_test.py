@@ -1146,3 +1146,254 @@ def test_validation_can_replace_actual_brownian_dispatch(
     assert native.cite().snapshots()[0].data()["observed"] == [
         "particle.transport.knudsen.numpy"
     ]
+
+
+def _brownian_query_calls(particle, mode, temperature, pressure):
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    args = (particle, temperature, pressure)
+    system_args = (
+        particle.radii[0],
+        particle.masses[0, :, 0],
+        temperature,
+        pressure,
+    )
+    for method, inputs in (
+        (strategy.kernel, args),
+        (strategy.net_rate, args),
+        (dynamics.get_brownian_kernel_via_system_state, system_args),
+    ):
+        yield lambda method=method, inputs=inputs: method(
+            *inputs, algorithm_mode=mode
+        )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "scalar",
+    [
+        np.int8,
+        np.uint8,
+        np.int16,
+        np.uint16,
+        np.int32,
+        np.uint32,
+        np.int64,
+        np.uint64,
+        np.longlong,
+        np.ulonglong,
+        np.float64,
+    ],
+)
+def test_brownian_native_scalar_controls(mode, scalar):
+    """All native integer widths and binary64 accept the same physical inputs."""
+    particle = discrete_state.__wrapped__().particles
+    for call in _brownian_query_calls(particle, mode, scalar(100), scalar(100)):
+        expected = call()
+        with citations.collect() as query:
+            result = call()
+        assert np.any(expected) and np.all(np.isfinite(expected))
+        np.testing.assert_array_equal(result, expected, strict=True)
+        assert query.cite().snapshots()[0].data()["observed"] == [
+            "particle.transport.knudsen.numpy"
+        ]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_brownian_custom_scalar_controls_remain_opaque(mode):
+    """An integer subclass keeps its ordinary conversions and numerical output."""
+
+    class Custom(np.int32):
+        def __float__(self):
+            conversions.append(1)
+            return super().__float__()
+
+    particle = discrete_state.__wrapped__().particles
+    for call in _brownian_query_calls(particle, mode, Custom(100), Custom(100)):
+        conversions = []
+        expected = call()
+        before = len(conversions)
+        with citations.collect() as query:
+            result = call()
+        assert len(conversions) == 2 * before
+        np.testing.assert_array_equal(result, expected, strict=True)
+        assert query.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_mixed_object_box_rate_preserves_return(mode, monkeypatch):
+    """A native box and an opaque Decimal box retain their stacked object dtype."""
+    from decimal import Decimal
+
+    from particula.particles import ParticleData
+    from particula.tests.cpu_batch_test import state as two_boxes
+
+    state = two_boxes()
+    p = discrete_state.__wrapped__().particles
+    state.particles = ParticleData(
+        masses=p.masses.repeat(2, axis=0),
+        population=p.population.repeat(2, axis=0),
+        charge=p.charge.repeat(2, axis=0),
+        density=p.density,
+        volume=p.volume.repeat(2),
+        distribution_type="discrete",
+    )
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
+    )
+    value = Decimal("1.125")
+    original_view = _cpu_batch.box_view
+
+    def evaluate():
+        def late_box_view(aerosol, index):
+            if index == 1:
+                patch.setattr(
+                    type(process),
+                    "_rate_box",
+                    lambda self, state: np.full(4, value),
+                )
+            return original_view(aerosol, index)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(_cpu_batch, "box_view", late_box_view)
+            return process.rate(state)
+
+    expected = evaluate()
+    with citations.collect() as run:
+        actual = evaluate()
+    assert actual.shape == (2, 4) and actual.dtype == object
+    assert all(type(v) is Decimal for v in actual[1])
+    assert np.any(expected[0])
+    np.testing.assert_array_equal(actual, expected)
+    assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("outer_material", [True, False])
+@pytest.mark.parametrize("inner_kind", ["system", "kernel", "net", "process"])
+def test_nested_validation_query_preserves_outer_receipt(
+    mode, outer_material, inner_kind, monkeypatch
+):
+    """Numerical work in validation neither supplies nor erases the outer rate."""
+    particle = discrete_state.__wrapped__().particles
+    if not outer_material:
+        particle.masses[:] = 0
+        particle.population[:] = 0
+    other = discrete_state.__wrapped__()
+    inner_kernel, inner_net, inner_system = _brownian_query_calls(
+        other.particles, mode, 300.0, 101325.0
+    )
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    inner = {
+        "system": inner_system,
+        "kernel": inner_kernel,
+        "net": inner_net,
+        "process": lambda: process.rate(other),
+    }[inner_kind]
+    validate = particle.validate_representation
+    calls = []
+
+    def probe():
+        assert np.any(inner())
+        calls.append(True)
+        return validate()
+
+    monkeypatch.setattr(particle, "validate_representation", probe)
+    expected = strategy.net_rate(particle, 300.0, 101325.0, algorithm_mode=mode)
+    count = len(calls)
+    with citations.collect() as run:
+        result = strategy.net_rate(
+            particle, 300.0, 101325.0, algorithm_mode=mode
+        )
+    assert count and len(calls) == 2 * count
+    np.testing.assert_array_equal(result, expected, strict=True)
+    if outer_material:
+        assert run.cite().snapshots()[0].data()["observed"] == [
+            "particle.transport.knudsen.numpy"
+        ]
+    else:
+        assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "scalar", [np.float16, np.float32, np.float64, np.longdouble]
+)
+def test_native_collision_efficiency_scalar(mode, scalar):
+    """A finite native efficiency uses Brownian transport in either pair law."""
+    particle = discrete_state.__wrapped__().particles
+    args = (
+        particle.radii[0],
+        particle.masses[0, :, 0],
+        300.0,
+        101325.0,
+        scalar(0.75),
+    )
+    method = dynamics.get_brownian_kernel_via_system_state
+    expected = method(*args, algorithm_mode=mode)
+    with citations.collect() as run:
+        result = method(*args, algorithm_mode=mode)
+    np.testing.assert_array_equal(result, expected, strict=True)
+    assert np.all(np.isfinite(result)) and np.any(result)
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_self_restoring_slip_dispatch_discards_quotient(mode, monkeypatch):
+    """Restoring a module binding during the call cannot change its provenance."""
+    from particula import particles
+
+    particle = discrete_state.__wrapped__().particles
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    validate = particle.validate_representation
+    native = particles.get_cunningham_slip_correction
+
+    def evaluate():
+        calls = []
+
+        def discard(knudsen_number):
+            calls.append("slip")
+            patch.setattr(particles, "get_cunningham_slip_correction", native)
+            return np.ones_like(knudsen_number)
+
+        def install():
+            patch.setattr(particles, "get_cunningham_slip_correction", discard)
+            return validate()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(particle, "validate_representation", install)
+            value = strategy.kernel(
+                particle, 300.0, 101325.0, algorithm_mode=mode
+            )
+        assert calls == ["slip"]
+        return value
+
+    expected = evaluate()
+    with citations.collect() as opaque:
+        actual = evaluate()
+    np.testing.assert_array_equal(actual, expected, strict=True)
+    assert opaque.cite().snapshots() == ()
+    with citations.collect() as normal:
+        native_kernel = strategy.kernel(
+            particle, 300.0, 101325.0, algorithm_mode=mode
+        )
+    assert np.any(native_kernel != actual)
+    assert normal.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.knudsen.numpy"
+    ]
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("scalar", [np.float16, np.float32, np.longdouble])
+def test_rejected_thermodynamic_scalar_keeps_native_error(mode, scalar):
+    """These inputs produce a gas-path scalar outside the Kn helper contract."""
+    particle = discrete_state.__wrapped__().particles
+    for call in _brownian_query_calls(particle, mode, scalar(100), scalar(100)):
+        with pytest.raises(TypeError) as baseline:
+            call()
+        with citations.collect() as run, pytest.raises(TypeError) as captured:
+            call()
+        assert str(captured.value) == str(baseline.value)
+        assert run.cite().snapshots() == ()
