@@ -24,6 +24,9 @@ from particula.dynamics.coagulation.coagulation_strategy import (
     charged_coagulation_strategy as charged,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
+    coagulation_strategy_abc as coagulation,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
     combine_coagulation_strategy as composite,
 )
 from particula.dynamics.condensation import condensation_strategies as cs
@@ -154,17 +157,26 @@ def _opaque_dispatch(obj: object) -> bool:
     return False
 
 
+def _inherits_native_step(cls: type) -> bool:
+    # An inherited descriptor can bind differently for these two classes.
+    return (
+        getattr_static(cls, "step", _MISSING) is coagulation._NATIVE_STEP
+        and getattr_static(CoagulationStrategyABC, "step", _MISSING)
+        is coagulation._NATIVE_STEP
+    )
+
+
 def _native_charged_hooks(cls):
     # Mirror native charged dispatch by comparing raw functions. Binding a
     # descriptor just to identify it would execute arbitrary user code.
     inherited = (
-        "step",
         "diffusive_knudsen",
         "coulomb_potential_ratio",
         "friction_factor",
     )
     return (
-        all(
+        _inherits_native_step(cls)
+        and all(
             getattr_static(cls, name, _MISSING)
             is getattr_static(CoagulationStrategyABC, name, _MISSING)
             for name in inherited
@@ -191,8 +203,7 @@ def _resolved_pair_candidate(rows, process, path):
         type(obj) is not ChargedCoagulationStrategy
         or not _plain_storage(obj)
         or "step" in _fields(obj)
-        or getattr_static(type(obj), "step", _MISSING)
-        is not getattr_static(CoagulationStrategyABC, "step")
+        or not _inherits_native_step(type(obj))
     ):
         return
     distribution = _stored(obj, "distribution_type")
