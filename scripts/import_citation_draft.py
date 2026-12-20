@@ -29,9 +29,14 @@ def _value_end(text: str, pos: int) -> int:
     if text[pos : pos + 1] != "{":
         raise ValueError("Expected a braced literal or decimal integer")
     depth = 1
+    escaped = False
     for i in range(pos + 1, len(text)):
-        if text.startswith((r"\{", r"\}"), i):
+        if text[i] == "\\":
+            escaped = not escaped
+            continue
+        if escaped and text[i] in "{}":
             raise ValueError("Unsupported escaped literal brace")
+        escaped = False
         if text[i] == "{":
             depth += 1
         elif text[i] == "}":

@@ -81,7 +81,11 @@ def _name(name: Record, *, bib: bool = False) -> str:
         given = fields.get("given", "{}")
         if "suffix" in fields:
             return f"{family}, {fields['suffix']}, {given}"
-        if "given" not in fields and not any(c.isspace() for c in family):
+        if (
+            "given" not in fields
+            and not family.startswith("{")
+            and not any(c.isspace() for c in family)
+        ):
             return family
         return f"{family}, {given}"
     return ", ".join(
@@ -109,19 +113,15 @@ def _bib(work: Record) -> tuple[str, list[str]]:
         warnings.append(
             "name particle retained without CSL dropping distinction"
         )
-    if any(
-        "family" in n
-        and "given" not in n
-        and ("suffix" in n or any(c.isspace() for c in _name(n)))
-        for n in work["author"]
-    ):
+    authors = [_name(n, bib=True) for n in work["author"]]
+    if any(name.endswith(", {}") for name in authors):
         warnings.append(
             "abbrv may print a stray period for an empty given name"
         )
     if kind == "misc":
         warnings.append(f"{work['type']} exported as generic @misc")
     fields = {
-        "author": " and ".join(_name(n, bib=True) for n in work["author"]),
+        "author": " and ".join(authors),
         "title": "{" + _tex(work["title"]) + "}",
     }
     if "issued" in work:

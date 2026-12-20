@@ -267,7 +267,8 @@ The internal writer rejects consecutive literal hyphens, literal braces, vertica
 display text because classic styles and readers can change these glyphs.
 Numeric page ranges accept a hyphen, double hyphen or en dash. Classic
 `abbrv` can print a stray initial period when a personal name requires an
-empty given component to preserve its compound family or suffix. The writer
+empty given component to preserve its compound family, leading TeX accent
+group or suffix. The writer
 reports this style-specific loss.
 It supports the remaining printable ASCII characters and letters with grave, acute,
 circumflex, tilde, diaeresis, ring or cedilla accents decomposable onto ASCII.
@@ -283,7 +284,9 @@ For contributor import, run
 from the checkout with Pandoc installed. The importer accepts UTF-8
 `@article`, `@book` and `@misc` entries with braced bodies, stable keys,
 unique case-insensitive field names, nested braced literals and decimal
-integers. Escaped literal braces are unsupported. Percent comments may occur between entries. Expand macros,
+integers. Paired backslashes leave the following grouping brace structural.
+An odd backslash count before a brace denotes an unsupported literal brace.
+Percent comments may occur between entries. Expand macros,
 including bare month names such as `jan`, replace quoted strings with braced literals and resolve concatenations
 before importing. Use a new draft path outside the
 catalog. Compare the draft with the original entry field by field. Pandoc
