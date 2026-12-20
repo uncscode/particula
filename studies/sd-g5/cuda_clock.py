@@ -666,12 +666,14 @@ def _integrate(
     limit: int,
     root_limit: int,
 ):
+    # Return the actual observation hazard too, for path-level checks.
     # Ticket = residual, uniform, absolute hazard allowance, growth allowance.
     # Stop = elapsed time, residual, absolute allowance, growth allowance.
     threshold = ticket[0]
     duration = end - start
     atol = _ATOL * rtol * wp.min(_D(1), threshold)
     tie = _TIE * threshold
+    hazard = _D(0)
     trials = int(0)
     for check in range(2):
         bracket, hazard, defect, moving, used, status = _scan(
@@ -694,7 +696,7 @@ def _integrate(
             status, kernel, start, end, threshold, hazard
         )
         if status != 1:
-            return wp.vec4d(), trials, 0, status
+            return wp.vec4d(), trials, 0, status, hazard
         gap = threshold - hazard
         allowance = ticket[3] + _D(8) * gr * _D(moving)
         margin, decision = _decision(
@@ -709,21 +711,39 @@ def _integrate(
         if decision == 0:
             continue
         if decision != 1:
-            return wp.vec4d(), trials, 0, decision
+            return wp.vec4d(), trials, 0, decision, hazard
         if wp.abs(gap) <= tie:
-            return wp.vec4d(duration, _D(0), margin, allowance), trials, 0, 1
+            return (
+                wp.vec4d(duration, _D(0), margin, allowance),
+                trials,
+                0,
+                1,
+                hazard,
+            )
         if gap > _D(0):
             uncertainty = margin
             if hazard > _D(0):
                 uncertainty += _D(0.5) * growth._spacing(gap)
             if not wp.isfinite(uncertainty) or uncertainty >= gap:
-                return wp.vec4d(), trials, 0, 7
-            return wp.vec4d(duration, gap, uncertainty, allowance), trials, 0, 1
+                return wp.vec4d(), trials, 0, 7, hazard
+            return (
+                wp.vec4d(duration, gap, uncertainty, allowance),
+                trials,
+                0,
+                1,
+                hazard,
+            )
         stop, roots = _root(bracket, threshold, backward, root_limit)
         if stop <= _D(0) or stop > duration:
-            return wp.vec4d(), trials, roots, 7
-        return wp.vec4d(stop, _D(0), margin, allowance), trials, roots, 1
-    return wp.vec4d(), trials, 0, 7
+            return wp.vec4d(), trials, roots, 7, hazard
+        return (
+            wp.vec4d(stop, _D(0), margin, allowance),
+            trials,
+            roots,
+            1,
+            hazard,
+        )
+    return wp.vec4d(), trials, 0, 7, hazard
 
 
 @wp.kernel(enable_backward=False)
@@ -746,7 +766,7 @@ def _race(
     p = wp.tid()
     if work[p, 2] != 1:
         return
-    stop, trials, roots, status = _integrate(
+    stop, trials, roots, status, _ = _integrate(
         a[p],
         b[p],
         history,
