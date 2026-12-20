@@ -6,6 +6,7 @@ full slot matrix with zero rows/columns for zero-mass lanes. This does not
 select collisions, mutate a population, or assign it a different representation.
 """
 
+from contextvars import ContextVar
 from functools import wraps
 from numbers import Real
 from typing import Any, Callable, TypeVar, cast
@@ -15,6 +16,12 @@ from numpy.typing import NDArray
 
 from particula.particles._population import slot_density
 from particula.particles.particle_data import ParticleData
+
+# The CPU owner installs a context-local observer for reviewed composite calls.
+# Standalone coagulation has no dependency on the citation/report modules.
+_child_observer: ContextVar[Callable | None] = ContextVar(
+    "coagulation_child_observer", default=None
+)
 
 _KernelMethod = TypeVar("_KernelMethod", bound=Callable[..., Any])
 
@@ -283,6 +290,21 @@ def _evaluate_material_kernel(
         options = {k: v for k, v in options.items() if k != "algorithm_mode"}
     method = strategy.kernel
     law = getattr(method, "_coagulation_material_kernel", None)
+    observer = _child_observer.get()
+    if observer is not None:
+        scope = observer(strategy, method, law)
+        if scope is not None:
+            with scope:
+                if law is not None:
+                    return law(
+                        strategy, material, temperature, pressure, **options
+                    )
+                return method(
+                    particle=material,
+                    temperature=temperature,
+                    pressure=pressure,
+                    **options,
+                )
     if law is not None:
         return law(strategy, material, temperature, pressure, **options)
     return method(

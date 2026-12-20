@@ -179,3 +179,8 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
         if exclude_self_pairs and isinstance(combined_kernel, np.ndarray):
             np.fill_diagonal(combined_kernel, 0.0)
         return combined_kernel
+
+
+_NATIVE_COMBINE_LAW = vars(CombineCoagulationStrategy.kernel)[
+    "_coagulation_material_kernel"
+]
