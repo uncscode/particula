@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from string import ascii_lowercase, ascii_uppercase
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
@@ -9,7 +10,9 @@ Record = dict[str, Any]
 SCHEMA_VERSION = 1
 _NONSPACE_CHARS = r"[^\s\x00-\x1f\x7f-\x9f]+"
 _DOI = re.compile(r"10\.[0-9]{4,9}/" + _NONSPACE_CHARS)
-_URL = re.compile(r"https?://" + _NONSPACE_CHARS)
+_DOI_CASE = str.maketrans(ascii_uppercase, ascii_lowercase)
+_URL = re.compile(r"https?://(?:%[0-9A-Fa-f]{2}|[^%\\\s\x00-\x1f\x7f-\x9f])+")
+_DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 WORK_TYPES = ("article-journal", "book", "software", "dataset", "document")
 CATEGORIES = (
     "Software",
@@ -99,20 +102,51 @@ def isbn_identity(isbn: str) -> str:
     raise ValueError(f"Invalid ISBN: {isbn!r}")
 
 
-def _url(work: Record) -> None:
-    url = work["URL"]
+def doi_key(doi: str) -> str:
+    """Fold only ASCII letters for DOI comparison (DOI Handbook §4.3.4)."""
+    return doi.translate(_DOI_CASE)
+
+
+def _host_and_path(url: str) -> tuple[str, str]:
+    """Accept HTTP(S) URLs with a DNS host and optional numeric port."""
     # Check raw input first. urlsplit silently removes some control characters.
     if not _URL.fullmatch(url):
         raise ValueError(f"Invalid URL: {url!r}")
     parsed = urlsplit(url)
     # Reading .port also rejects non-numeric and out-of-range ports.
-    if not parsed.hostname or parsed.netloc.endswith(":") or parsed.port == 0:
+    if (
+        not parsed.hostname
+        or parsed.username is not None
+        or "[" in parsed.netloc
+        or parsed.netloc.endswith(":")
+        or parsed.port == 0
+    ):
         raise ValueError(f"Invalid URL: {url!r}")
-    host = unquote(parsed.hostname).casefold().removesuffix(".")
-    if host in {"doi.org", "dx.doi.org", "www.doi.org"}:
-        doi = unquote(parsed.path.removeprefix("/"))
-        if not doi or doi.casefold() != work.get("DOI", "").casefold():
-            raise ValueError(f"DOI URL conflicts with DOI: {url}")
+    decoded = unquote(parsed.hostname, errors="strict")
+    host = decoded.encode("idna").decode("ascii").lower().removesuffix(".")
+    if len(host) > 253 or not all(
+        _DNS_LABEL.fullmatch(label) for label in host.split(".")
+    ):
+        raise ValueError(f"Invalid DNS host: {url!r}")
+    return host, parsed.path
+
+
+def _url(work: Record) -> None:
+    url = work["URL"]
+    host, path = _host_and_path(url)
+    if host not in {"doi.org", "dx.doi.org", "www.doi.org"}:
+        return
+    # Split before decoding. An encoded slash is DOI data, so /..%2F
+    # remains a single segment while /%2e%2e/ could change the target.
+    parts = [
+        unquote(part, errors="strict")
+        for part in path.removeprefix("/").split("/")
+    ]
+    if any(part in {".", ".."} for part in parts):
+        raise ValueError(f"Ambiguous DOI URL path: {url}")
+    doi = "/".join(parts)
+    if not doi or doi_key(doi) != doi_key(work.get("DOI", "")):
+        raise ValueError(f"DOI URL conflicts with DOI: {url}")
 
 
 def works(value: object) -> list[Record]:

@@ -187,9 +187,19 @@ group. Omit unconfirmed fields. Use `"issued": {"date-parts": [[2024, 2]]}`
 for a known month, dropping the month or adding the day as appropriate.
 Keep page ranges, volumes, editions and versions as strings.
 
-Use a bare DOI and an ISBN without separators. A DOI resolver URL must match
-the DOI. The checks compare DOIs case-insensitively and recognize equivalent
-ISBN-10 and ISBN-13 forms. Different editions need distinct records and
+Use a bare DOI and preserve its spelling. For works, aliases and resolver
+URLs, only ASCII letters A–Z ignore case. All other characters must match
+exactly, without Unicode normalization. See the
+[DOI Handbook §4.3.4](https://www.doi.org/doi-handbook/DOIHandbook_2025.pdf#page=38).
+
+Use HTTP or HTTPS URLs with a DNS host, an optional port and no credentials
+or raw backslashes. A DOI resolver path must match the DOI after one UTF-8
+percent-decoding pass. Avoid standalone `.` and `..` path segments, including
+encoded dots. If a DOI contains `/../`, encode one slash as in `/..%2F`.
+See the [DOI encoding guidance](https://www.doi.org/the-identifier/resources/factsheets/doi-resolution-documentation/#encoding).
+
+Enter an ISBN without separators. The checks recognize equivalent ISBN-10
+and ISBN-13 forms. Different editions need distinct records and
 identifiers. For a verified alternate key or DOI, add an entry to the optional
 `aliases` array in `methods.json` with exactly one of `id` or `DOI`, the
 canonical `work` key and supporting `evidence`. Aliases point directly to the

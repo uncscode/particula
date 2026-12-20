@@ -25,7 +25,7 @@
       "version": {"$ref": "#/$defs/text"},
       "DOI": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[^\\s\\u0000-\\u001f\\u007f-\\u009f]+(?![\\s\\S])"},
       "ISBN": {"type": "string", "pattern": "^(?:[0-9]{9}[0-9X]|97[89][0-9]{10})(?![\\s\\S])"},
-      "URL": {"type": "string", "pattern": "^https?://[^\\s\\u0000-\\u001f\\u007f-\\u009f]+(?![\\s\\S])"},
+      "URL": {"type": "string", "pattern": "^https?://(?:%[0-9A-Fa-f]{2}|[^%\\\\\\s\\u0000-\\u001f\\u007f-\\u009f])+(?![\\s\\S])"},
       "source": {"$ref": "#/$defs/text"},
       "note": {"$ref": "#/$defs/text"}
     }
