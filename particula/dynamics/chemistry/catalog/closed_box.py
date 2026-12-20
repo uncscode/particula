@@ -1,0 +1,389 @@
+"""Bind one closed, prescribed-temperature gas box from a selection lock.
+
+The catalog supplies molecular identities and reaction laws. The study owns
+the initial state. Only mixing ratios use the ideal gas law, c = x P/(RT).
+"""
+
+import json
+import math
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+
+from particula.dynamics.chemistry.binding import BoundMechanism
+from particula.dynamics.chemistry.catalog.native import (
+    ALIASES,
+    native_mechanism,
+)
+from particula.dynamics.chemistry.catalog.store import (
+    ChemistryCatalog,
+    _fingerprint,
+    _json,
+)
+from particula.dynamics.chemistry.mechanism import _unique
+from particula.gas import EnvironmentData, GasData
+from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
+
+INPUT_FORMAT = "particula.closed-gas-inputs/1"
+BOX_FORMAT = "particula.closed-gas-box/1"
+_MIXING = {"mol/mol": 1.0, "ppm": 1e-6, "ppb": 1e-9}
+# CIAAW Abridged Standard Atomic Weights 2024, used numerically in g/mol.
+# https://ciaaw.org/abridged-atomic-weights.htm
+_WEIGHTS = {
+    "H": 1.008,
+    "C": 12.011,
+    "N": 14.007,
+    "O": 15.999,
+    "S": 32.06,
+    "Cl": 35.45,
+    "Br": 79.904,
+}
+
+
+class BoxInputError(ValueError):
+    """A preflight failure with the offending field or selection stage."""
+
+    def __init__(self, field: str, reason: str):
+        """Identify the field and explain the corrective action."""
+        self.field = field
+        super().__init__(f"{field}: {reason}")
+
+
+class MissingBoxInputError(BoxInputError):
+    """The study must supply a value, even when the intended value is zero."""
+
+
+class IncompatibleBoxInputError(BoxInputError):
+    """The supplied selection or scenario cannot describe this closed box."""
+
+
+@dataclass(frozen=True)
+class ClosedGasBox:
+    """New native state, immutable binding and a record of the initial inputs.
+
+    Gas and environment arrays belong to the caller and may evolve. The
+    saved record always describes preflight, even after a process runs.
+    """
+
+    gas: GasData
+    environment: EnvironmentData
+    bound: BoundMechanism
+    duration_s: float
+    _record: str
+
+    def to_dict(self) -> dict:
+        """Return a detached JSON record for replay with the same lock."""
+        return json.loads(self._record)
+
+    def save(self, path: str | Path) -> None:
+        """Write the initial record to a new file, preserving existing files."""
+        with Path(path).open("x", encoding="utf-8") as stream:
+            stream.write(self._record + "\n")
+
+
+def _fields(data, location, required):
+    if not isinstance(data, dict):
+        raise IncompatibleBoxInputError(location, "expected an object")
+    for key in required:
+        if key not in data:
+            raise MissingBoxInputError(f"{location}.{key}", "supply explicitly")
+    for key in data:
+        if key not in required:
+            raise IncompatibleBoxInputError(
+                location, f"unexpected field {key!r}"
+            )
+
+
+def _number(value, field, *, positive=False):
+    if type(value) in (int, float) and math.isfinite(value) and value >= 0:
+        if value > 0 or not positive:
+            return float(value)
+    domain = "positive" if positive else "nonnegative"
+    raise IncompatibleBoxInputError(field, f"expected a finite {domain} number")
+
+
+def _conditions(data):
+    if not isinstance(data, dict) or data.get("format") != INPUT_FORMAT:
+        raise IncompatibleBoxInputError("format", f"expected {INPUT_FORMAT}")
+    fields = [
+        "format",
+        "provenance",
+        "temperature_K",
+        "pressure_Pa",
+        "duration_s",
+        "units",
+        "columns",
+    ]
+    units = data.get("units")
+    if isinstance(units, str) and units in _MIXING:
+        fields.append("air_basis")
+        if data.get("air_basis") == "dry":
+            fields.append("water_pressure_Pa")
+    _fields(data, "inputs", fields)
+    if (
+        not isinstance(data["provenance"], str)
+        or not data["provenance"].strip()
+    ):
+        raise IncompatibleBoxInputError(
+            "provenance", "identify the study inputs"
+        )
+    if not isinstance(units, str) or units not in (
+        "kg/m^3",
+        "mol/m^3",
+        "molecule/cm^3",
+        *_MIXING,
+    ):
+        raise IncompatibleBoxInputError(
+            "units", "use kg/m^3, mol/m^3, molecule/cm^3, mol/mol, ppm or ppb"
+        )
+    temperature = _number(data["temperature_K"], "temperature_K", positive=True)
+    pressure = _number(data["pressure_Pa"], "pressure_Pa", positive=True)
+    duration = _number(data["duration_s"], "duration_s", positive=True)
+    return temperature, pressure, duration
+
+
+def _molar_scale(data, temperature, pressure):
+    units = data["units"]
+    if units == "molecule/cm^3":
+        return 1e6 / AVOGADRO_NUMBER
+    if units not in _MIXING:
+        return 1.0
+    if data["air_basis"] == "dry":
+        water = _number(data["water_pressure_Pa"], "water_pressure_Pa")
+        if water >= pressure:
+            raise IncompatibleBoxInputError(
+                "water_pressure_Pa", "must be below total pressure_Pa"
+            )
+        pressure -= water
+    elif data["air_basis"] != "wet":
+        raise IncompatibleBoxInputError("air_basis", "choose dry or wet")
+    return _MIXING[units] * pressure / (GAS_CONSTANT * temperature)
+
+
+def _columns(data, scale):
+    columns = data["columns"]
+    if not isinstance(columns, list) or not columns:
+        raise IncompatibleBoxInputError(
+            "columns", "supply an ordered nonempty list"
+        )
+    names, masses, amounts, saturation = [], [], [], []
+    for index, column in enumerate(columns):
+        field = f"columns[{index}]"
+        _fields(
+            column,
+            field,
+            ("name", "molar_mass_kg_per_mol", "initial", "saturation_ratio"),
+        )
+        name = column["name"]
+        if not isinstance(name, str) or not name or name != name.strip():
+            raise IncompatibleBoxInputError(
+                field, "use a nonblank exact gas name"
+            )
+        if name in names or name in ALIASES:
+            raise IncompatibleBoxInputError(
+                field, f"use one canonical column for {ALIASES.get(name, name)}"
+            )
+        mass = _number(
+            column["molar_mass_kg_per_mol"],
+            f"{name}.molar_mass_kg_per_mol",
+            positive=True,
+        )
+        value = _number(column["initial"], f"{name}.initial")
+        ratio = _number(column["saturation_ratio"], f"{name}.saturation_ratio")
+        amount = value if data["units"] == "kg/m^3" else value * scale * mass
+        molar = amount / mass
+        if not math.isfinite(molar) or (value > 0 and molar == 0):
+            raise IncompatibleBoxInputError(
+                name, "concentration outside numeric range"
+            )
+        names.append(name)
+        masses.append(mass)
+        amounts.append(amount)
+        saturation.append(ratio)
+    return GasData(
+        names, np.array(masses), np.array([amounts]), np.zeros(len(names), bool)
+    ), saturation
+
+
+def _check_fractions(data):
+    units = data["units"]
+    if units not in _MIXING:
+        return
+    fractions = {
+        c["name"]: c["initial"] * _MIXING[units] for c in data["columns"]
+    }
+    if data["air_basis"] == "dry" and "H2O" in fractions:
+        water = data["water_pressure_Pa"]
+        if not math.isclose(
+            fractions.pop("H2O"),
+            water / (data["pressure_Pa"] - water),
+            rel_tol=1e-12,
+        ):
+            raise IncompatibleBoxInputError(
+                "H2O", "dry ratio disagrees with water_pressure_Pa"
+            )
+    if sum(fractions.values()) > 1:
+        raise IncompatibleBoxInputError(
+            "initial", "total mole fraction exceeds one"
+        )
+
+
+def _network(lock, report):
+    if report["network_issue"]:
+        raise IncompatibleBoxInputError("selection", report["network_issue"])
+    for rid, row in report["channels"].items():
+        if row["blockers"]:
+            raise IncompatibleBoxInputError(rid, str(row["blockers"]))
+    if report["conflicts"]:
+        raise IncompatibleBoxInputError(
+            "selection", f"resolve {report['conflicts'][0]}"
+        )
+    for item in report["inputs"]:
+        if item["status"] == "required" and (
+            item["provider"] in {"host", "measurement"}
+            or item["quantity"] == "RO2 pool"
+        ):
+            raise IncompatibleBoxInputError(
+                item["quantity"],
+                f"requires external input for {item['channels']}",
+            )
+    return native_mechanism(
+        lock["reactions"], close_oxygen=lock["close_oxygen"]
+    )
+
+
+def _species_map(mechanism, report, gas):
+    requirements = {
+        item["species"]: item
+        for item in report["inputs"]
+        if item["quantity"] == "initial concentration"
+    }
+    declared = dict(mechanism.declared_masses)
+    mapping = {}
+    for species, elements in mechanism.species:
+        name = species.removeprefix("gas:")
+        if name not in gas.name:
+            raise MissingBoxInputError(
+                species, "provide a gas column with mass and initial amount"
+            )
+        index = gas.name.index(name)
+        if species in declared:
+            source = "mechanism"
+            expected = declared[species]
+        elif elements and all(atom in _WEIGHTS for atom, _ in elements):
+            source = "CIAAW 2024 abridged"
+            expected = (
+                sum(_WEIGHTS[atom] * count for atom, count in elements) / 1000
+            )
+        else:
+            raise IncompatibleBoxInputError(
+                species, "no supported molecular mass reference"
+            )
+        if not math.isclose(gas.molar_mass[index], expected, rel_tol=1e-12):
+            raise IncompatibleBoxInputError(
+                species, f"expected molar mass {expected:.14g} kg/mol"
+            )
+        if name not in requirements:
+            raise IncompatibleBoxInputError(
+                species, "missing inventory requirement"
+            )
+        item = requirements[name]
+        mapping[species] = dict(
+            column=index,
+            role=item["role"],
+            channels=item["channels"],
+            mass_reference=source,
+        )
+    return mapping
+
+
+def _parse_float(token):
+    """Prevent a nonzero JSON amount from silently becoming an explicit zero."""
+    value = float(token)
+    if value == 0 and Decimal(token):
+        raise IncompatibleBoxInputError("inputs", f"number underflows: {token}")
+    return value
+
+
+def _read_inputs(inputs, selection_sha256):
+    """Keep the original study data separate from any saved derivations."""
+    if isinstance(inputs, (str, Path)):
+        inputs = json.loads(
+            Path(inputs).read_text(encoding="utf-8"),
+            object_pairs_hook=_unique,
+            parse_float=_parse_float,
+        )
+    if not isinstance(inputs, dict):
+        raise IncompatibleBoxInputError("inputs", "expected an object")
+    if inputs.get("format") != BOX_FORMAT:
+        return inputs, None
+    if inputs.get("selection_sha256") != selection_sha256:
+        raise IncompatibleBoxInputError(
+            "selection_sha256", "use the original lock"
+        )
+    return inputs.get("inputs"), inputs
+
+
+def bind_closed_box(
+    *, lock_path: str | Path, inputs: dict | str | Path
+) -> ClosedGasBox:
+    """Check a saved catalog selection and bind a single native gas box.
+
+    Args:
+        lock_path: Selection lock saved by ChemistryCatalog.export.
+        inputs: JSON path or mapping of explicit initial inputs or a saved
+            box record. Columns follow storage order. Use kg/mol for masses,
+            K for temperature, Pa for pressure and seconds for duration.
+
+    Returns:
+        Detached GasData (kg/m³ air), EnvironmentData, binding and duration.
+        No integration or scientific validation is performed.
+
+    Raises:
+        MissingBoxInputError: A required field or gas column is absent.
+        IncompatibleBoxInputError: Invalid lock, unsupported chemistry,
+            inconsistent replay, units, shape, identity or numerical domain.
+        OSError: An input file cannot be read.
+    """
+    if not isinstance(lock_path, (str, Path)) or not lock_path:
+        raise MissingBoxInputError("lock", "provide a saved selection path")
+    try:
+        catalog = ChemistryCatalog(read_only=True)
+        lock, report = catalog._inspect((), lock_path, False)
+    except ValueError as exc:
+        raise IncompatibleBoxInputError("lock", str(exc)) from exc
+    mechanism = _network(lock, report)
+    try:
+        data, replay = _read_inputs(inputs, lock["sha256"])
+        temperature, pressure, duration = _conditions(data)
+        scale = _molar_scale(data, temperature, pressure)
+        _number(scale, "molar conversion factor", positive=True)
+        gas, saturation = _columns(data, scale)
+        _check_fractions(data)
+        environment = EnvironmentData([temperature], [pressure], [saturation])
+        mapping = _species_map(mechanism, report, gas)
+        bound = mechanism.bind(gas)
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            bound.kinetics(temperature)
+        record = dict(
+            format=BOX_FORMAT,
+            selection_sha256=lock["sha256"],
+            close_oxygen=lock["close_oxygen"],
+            mechanism_sha256=_fingerprint(mechanism.to_dict()),
+            inputs=data,
+            species_map=mapping,
+            initial_kg_m3=gas.concentration[0].tolist(),
+            initial_mol_m3=(gas.concentration[0] / gas.molar_mass).tolist(),
+        )
+        saved = _json(dict(**record, sha256=_fingerprint(record)))
+        if replay is not None and _json(replay) != saved:
+            raise IncompatibleBoxInputError(
+                "record", "saved box differs from recomputed inputs or binding"
+            )
+    except BoxInputError:
+        raise
+    except (ValueError, TypeError, ArithmeticError) as exc:
+        raise IncompatibleBoxInputError("box", str(exc)) from exc
+    return ClosedGasBox(gas, environment, bound, duration, saved)

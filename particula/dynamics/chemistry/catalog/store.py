@@ -485,6 +485,10 @@ class ChemistryCatalog:
             FileNotFoundError: If the requested lock or read-only catalog
                 does not exist.
         """
+        return self._inspect(identifiers, lock_path, close_oxygen)[1]
+
+    def _inspect(self, identifiers, lock_path, close_oxygen):
+        """Inspect and retain the same selection for offline binding."""
         from particula.dynamics.chemistry.catalog.requirements import report
 
         if isinstance(identifiers, str):
@@ -502,7 +506,8 @@ class ChemistryCatalog:
         try:
             lock = self._selection(ids, lock_path, close_oxygen)
             # Use the same nested key order as the selection fingerprint.
-            return report(json.loads(_json(lock)))
+            lock = json.loads(_json(lock))
+            return lock, report(lock)
         except (
             KeyError,
             TypeError,

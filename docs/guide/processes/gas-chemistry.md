@@ -429,6 +429,142 @@ For the separate source-file comparison, run
 check all seven source families at 250, 298 and 320 K and compare the two
 PMCAMx-SR biomass-burning aging coefficients.
 
+### Bind and replay a closed gas box
+
+To reproduce the isolated WACCM check, start with the `NO_O3` selection
+in `ozone-loss.lock.json` above. Save the following as `inputs.json`.
+Each object gives one gas column in storage order. Use the exact native
+name after `gas:` and one common concentration unit. The two initial zeros
+isolate the products formed during the interval. Atmospheric O₂ would
+normally have a substantial initial inventory.
+
+```json
+{
+  "format": "particula.closed-gas-inputs/1",
+  "provenance": "Isolated NO titration, CIAAW 2024 abridged masses",
+  "temperature_K": 298,
+  "pressure_Pa": 95000,
+  "duration_s": 60,
+  "units": "mol/m^3",
+  "columns": [
+    {"name": "NO", "molar_mass_kg_per_mol": 0.030006, "initial": 1e-6, "saturation_ratio": 0},
+    {"name": "O3", "molar_mass_kg_per_mol": 0.047997, "initial": 1e-6, "saturation_ratio": 0},
+    {"name": "NO2", "molar_mass_kg_per_mol": 0.046005, "initial": 0, "saturation_ratio": 0},
+    {"name": "O2", "molar_mass_kg_per_mol": 0.031998, "initial": 0, "saturation_ratio": 0}
+  ]
+}
+```
+
+Use positive temperature, total pressure and duration. The native
+environment requires pressure and a dimensionless saturation ratio per
+column. Here 95 kPa is illustrative. The zero saturation ratios are
+inactive in this gas-only calculation, which disables partitioning. They
+supply no information about humidity. Give every column a finite positive
+molar mass and finite nonnegative initial amount and saturation ratio.
+For participating gases, binding checks declared masses or sums the
+locked elemental counts using the
+[CIAAW 2024 abridged weights](https://ciaaw.org/abridged-atomic-weights.htm)
+for H, C, N, O, S, Cl and Br in g/mol, then divides by 1000. For example,
+NO uses (14.007 + 15.999)/1000 kg/mol. Supply other gas columns explicitly
+if needed. They remain outside the reaction network.
+
+Inspect the saved selection, bind once, then replay offline. Choose a new
+output filename. The CLI refuses to overwrite existing files.
+
+```bash
+particula chem requirements --lock ozone-loss.lock.json --json
+particula chem bind --lock ozone-loss.lock.json --inputs inputs.json --output box.json
+particula chem bind --lock ozone-loss.lock.json --inputs box.json --json
+```
+
+Keep the lock and `particula.closed-gas-box/1` record together. The record
+retains the original inputs and provenance. Its `species_map` links
+mechanism IDs to zero-based columns, roles and full channel IDs.
+`initial_kg_m3` and `initial_mol_m3` follow **all** input columns.
+Replay checks the selection digest, including oxygen policy, and recomputes
+the mechanism digest, conversion, map and record checksum. To try another
+scenario edit the initial inputs and bind again. A saved box describes
+the initial state only. Record solver settings separately for a run.
+
+Binding stops on unresolved channels, competing owners or overlapping
+pathways. Review the requirements before choosing among parallel branches.
+A missing product raises `MissingBoxInputError`. Inconsistent units or
+an incompatible lock raise `IncompatibleBoxInputError`. With `--json`,
+these errors include `type` and `field` on standard error. A successful
+binding checks the native rate coefficients at the stated temperature.
+It gives no assurance of integration accuracy or atmospheric validity.
+
+#### Change concentration units
+
+For `kg/m^3` of air, divide by kg/mol to obtain `mol/m^3` of air.
+For `molecule/cm^3`, multiply by $10^6/N_A$ where $N_A$ is Avogadro's
+constant in mol⁻¹. The locked WACCM rate already includes the corresponding
+conversion from cm³ molecule⁻¹ s⁻¹ to m³ mol⁻¹ s⁻¹.
+
+For a molar mixing ratio $x$ use `mol/mol`, `ppm` or `ppb` (scale by
+1, 10⁻⁶ or 10⁻⁹) and specify `air_basis`. Assuming ideal gases at the
+initial temperature, $c=xP_b/(RT)$. For `wet`, $P_b$ is total pressure.
+For `dry`, subtract the supplied water vapor partial pressure
+`water_pressure_Pa` from total pressure. Supply zero only for known
+water-free air. The partial pressure must be nonnegative and below total
+pressure. If H₂O also evolves, its initial dry ratio must equal
+$P_{H_2O}/P_b$. Omit the basis and water fields for absolute concentrations.
+
+This Python example converts the same initial values to dry ppb at a
+chosen water vapor pressure of 1500 Pa, then compares the native arrays.
+
+```python
+import json
+from pathlib import Path
+
+import numpy as np
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.util.constants import GAS_CONSTANT
+
+lock = "ozone-loss.lock.json"
+box = bind_closed_box(lock_path=lock, inputs="inputs.json")
+dry = json.loads(Path("inputs.json").read_text())
+dry.update(units="ppb", air_basis="dry", water_pressure_Pa=1500)
+dry["provenance"] += ", dry ppb derived at 1500 Pa water vapor"
+p_dry = dry["pressure_Pa"] - dry["water_pressure_Pa"]
+for column in dry["columns"]:
+    column["initial"] *= 1e9 * GAS_CONSTANT * dry["temperature_K"] / p_dry
+other = bind_closed_box(lock_path=lock, inputs=dry)
+np.testing.assert_allclose(
+    other.gas.concentration, box.gas.concentration, rtol=1e-14, atol=0
+)
+other.save("dry-box.json")
+```
+
+Advance the saved dry case separately with the native CPU process.
+The empty particle slot represents no particles in 1 m³ of air. Only
+gas chemistry advances. The process writes to the supplied gas array.
+
+```python
+from particula.aerosol import Aerosol
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.particles import ParticleData
+
+run = bind_closed_box(lock_path=lock, inputs="dry-box.json")
+empty = ParticleData(
+    masses=np.zeros((1, 1, 1)), population=np.zeros((1, 1)),
+    charge=np.zeros((1, 1)), density=np.array([1000.0]),
+    volume=np.array([1.0]), distribution_type="particle_resolved",
+)
+state = Aerosol(particles=empty, gas=run.gas, environment=run.environment)
+solver = ChemistrySolver(method="rk23", rtol=1e-8, atol=1e-16)
+GasChemistry(run.bound, solver).execute(state, time_step=run.duration_s)
+print(state.gas.concentration[0] / state.gas.molar_mass * 1e6)
+```
+
+The analytical rate is $k=3\times10^{-12}\exp(-1500/298)N_A 10^{-6}$
+in m³ mol⁻¹ s⁻¹. Both inputs give about 0.586070 µmol/m³ each of NO and
+O₃ and 0.413930 µmol/m³ each of NO₂ and O₂ after 60 s. Check nitrogen
+and oxygen separately against 1 and 4 µmol of atoms per m³ and gas mass
+against 7.8003 × 10⁻⁸ kg/m³. These checks test unit conversion and
+isolated kinetics. A prescribed oxidant history, exchange with a fixed
+reservoir or other host forcing requires a different physical model.
+
 ## Rates, units and temperature
 
 For reaction $r$ the molar extent rate per volume of air is
