@@ -193,3 +193,79 @@ def test_integer_gap(spectrum):
     )
     with pytest.raises(BoxInputError, match="gap"):
         _values(spectrum)
+
+
+def _pulse(spectrum, times, gap, duration):
+    """Place a stepped pulse in the last interval of a long dark history."""
+    spectrum.update(
+        times_s=times,
+        max_gap_s=gap,
+        flux=[[0, 0]] * (len(times) - 2) + [[5e15, 5e15], [0, 0]],
+        qc=[0] * len(times),
+    )
+    return synthetic_no2_photolysis(
+        inputs=dict(_BOX, duration_s=duration), spectrum=spectrum
+    )
+
+
+_N = 2**53
+
+
+@pytest.mark.parametrize(
+    "times,gap,duration",
+    [
+        ([0, _N], _N, _N + 1),  # shortened box
+        ([0, _N + 1], _N, _N + 1),  # excess gap hidden by rounding
+        ([0, _N + 1], _N, _N),  # overshoot
+        ([0, _N + 4], _N + 3, _N + 4),  # limit rounded up
+        ([0, _N], _N + 1, _N),  # limit rounded down
+        ([0, _N, _N + 3, _N + 6], _N, _N + 6),  # shifted pulse
+        # Both endpoints and the limit fit binary64, but their shortest
+        # decimal spellings hide a one-second excess in the last gap.
+        ([0, 255, 2**60 + 256], 2**60, 2**60 + 256),
+    ],
+)
+def test_reject_changed_clock(spectrum, times, gap, duration):
+    """Do not emit a history that disagrees with its declared exposure."""
+    with pytest.raises(BoxInputError, match="times_s|duration_s|max_gap_s"):
+        _pulse(spectrum, times, gap, duration)
+
+
+@pytest.mark.parametrize(
+    "box,declared", [(_N, _N + 1), (_N + 1, _N), (_N + 1, _N + 1)]
+)
+def test_reject_rounded_temperature(spectrum, box, declared):
+    """Matching rounded floats cannot establish a common temperature."""
+    spectrum["temperature_K"] = declared
+    with pytest.raises(BoxInputError, match="temperature_K"):
+        synthetic_no2_photolysis(
+            inputs=dict(_BOX, temperature_K=box), spectrum=spectrum
+        )
+
+
+def test_exact_large_clock(spectrum):
+    """Representable integers above 2**53 preserve a four-second pulse."""
+    times = [0, _N, _N + 2, _N + 6]
+    history = _pulse(spectrum, times, _N + 2, times[-1])
+    assert history["times_s"] == times
+    assert history["series"]["max_gap_s"] == _N + 2
+    start, stop = history["times_s"][-2:]
+    assert (stop - start) * history["series"]["values"][-2] == pytest.approx(
+        0.04, rel=1e-14, abs=0
+    )
+
+
+def test_exact_temperature_and_decimal_clock(spectrum):
+    """Retain ordinary decimal gap semantics and exact large temperatures."""
+    spectrum.update(
+        temperature_K=_N + 2,
+        times_s=[0, 0.1, 0.4],
+        max_gap_s=0.3,
+        flux=[[0, 0]] * 3,
+        qc=[0] * 3,
+    )
+    history = synthetic_no2_photolysis(
+        inputs=dict(_BOX, temperature_K=float(_N + 2), duration_s=0.4),
+        spectrum=spectrum,
+    )
+    assert history["times_s"] == [0, 0.1, 0.4]

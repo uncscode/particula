@@ -7,6 +7,7 @@ law or atmospheric radiation model is qualified here.
 """
 
 from fractions import Fraction
+from itertools import pairwise
 
 from scipy.constants import c, h
 
@@ -65,11 +66,33 @@ def _check_contract(data, temperature):
         raise IncompatibleBoxInputError(
             "branching_included", "supply unweighted flux and absorption"
         )
-    if _number(data["temperature_K"], "temperature_K") != temperature:
+    _number(data["temperature_K"], "temperature_K")
+    if data["temperature_K"] != temperature:
         raise IncompatibleBoxInputError("temperature_K", "must match the box")
     for key in ("recipe", "version", "rights", "uncertainty"):
         if not isinstance(data[key], str) or not data[key].strip():
             raise IncompatibleBoxInputError(key, "identify synthetic inputs")
+
+
+def _check_clock(data, history):
+    """Compare the validated native history with the original JSON numbers."""
+    times = history["times_s"]
+    gap = history["series"]["max_gap_s"]
+    if tuple(data["times_s"]) != times:
+        raise IncompatibleBoxInputError("times_s", "knot changes in binary64")
+    if data["max_gap_s"] != gap:
+        raise IncompatibleBoxInputError(
+            "max_gap_s", "limit changes in binary64"
+        )
+
+    # Even exact large integers can have shorter decimal float spellings
+    # that mask an excess gap. Keep decimal semantics for fractional times.
+    def seconds(value):
+        return int(value) if value.is_integer() else Fraction(str(value))
+
+    limit = seconds(gap)
+    if any(b - a > limit for a, b in pairwise(map(seconds, times))):
+        raise IncompatibleBoxInputError("max_gap_s", "interval exceeds limit")
 
 
 def _interval(pair):
@@ -130,6 +153,8 @@ def synthetic_no2_photolysis(*, inputs: dict, spectrum: dict) -> dict:
     Args:
         inputs: Closed gas inputs specifying fixed temperature in K and
             duration in s. Binding to the reviewed lock remains separate.
+            Temperature, duration, time knots and the gap limit must retain
+            their values when converted to binary64.
         spectrum: Synthetic JSON mapping as in the gas chemistry guide.
             Each [left, right] bin (nm or m) has constant NO2 absorption
             (cm² or m² per molecule) and dimensionless branch yield.
@@ -146,6 +171,14 @@ def synthetic_no2_photolysis(*, inputs: dict, spectrum: dict) -> dict:
     """
     try:
         temperature, _, duration = _conditions(inputs)
+        for key, value in (
+            ("temperature_K", temperature),
+            ("duration_s", duration),
+        ):
+            if inputs[key] != value:
+                raise IncompatibleBoxInputError(
+                    key, "value changes in binary64"
+                )
         provenance = _json(spectrum)
         _check_contract(spectrum, temperature)
         weights = _weights(spectrum)
@@ -169,6 +202,7 @@ def synthetic_no2_photolysis(*, inputs: dict, spectrum: dict) -> dict:
             _CHANNEL,
             duration,
         )
+        _check_clock(spectrum, history)
         return dict(history, times_s=list(history["times_s"]))
     except BoxInputError:
         raise
