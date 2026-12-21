@@ -47391,12 +47391,73 @@ integration) to compute the gain and loss terms in coagulation
 processes. Each function isolates specific calculation details,
 allowing for easier testing and flexibility in usage.
 
-> **References**
->
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics, Chapter 13, Equation 13.61.
+The discrete functions use a supplied kernel. See Norris (1999), Sections
+1–2, for the pair balance and Shima et al. (2009), Appendix B, for the
+continuous collision term.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L1-L1)
+
+## particula.dynamics.coagulation.coagulation_rate._CONTRACTION
+
+*attribute* · *module attribute*
+
+```python
+_CONTRACTION = 'coagulation.discrete.loss.contraction'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L25-L25)
+
+## particula.dynamics.coagulation.coagulation_rate._GAIN
+
+*attribute* · *module attribute*
+
+```python
+_GAIN = 'coagulation.discrete.gain.spline'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L24-L24)
+
+## particula.dynamics.coagulation.coagulation_rate._OUTER
+
+*attribute* · *module attribute*
+
+```python
+_OUTER = 'coagulation.discrete.loss.outer'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L26-L26)
+
+## particula.dynamics.coagulation.coagulation_rate._native_gain
+
+*attribute* · *module attribute*
+
+```python
+_native_gain = get_coagulation_gain_rate_discrete
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L204-L204)
+
+## particula.dynamics.coagulation.coagulation_rate._native_loss
+
+*attribute* · *module attribute*
+
+```python
+_native_loss = get_coagulation_loss_rate_discrete
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L205-L205)
+
+## particula.dynamics.coagulation.coagulation_rate._record_rate
+
+*function*
+
+```python
+def _record_rate(scope, concentration, kernel, result)
+```
+
+Admit only a nonempty finite result with one rate per bin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L29-L45)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_continuous
 
@@ -47444,7 +47505,7 @@ print(gain_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L222-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L278-L331)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_discrete
 
@@ -47456,22 +47517,21 @@ def get_coagulation_gain_rate_discrete(radius: Union[float, NDArray[np.float64]]
 
 Calculate the coagulation gain rate (using a quasi-continuous approach).
 
-Though named "discrete," this function converts the discrete distribution
-to a PDF and uses interpolation (RectBivariateSpline) to approximate the
-gain term. The concept is:
-
-- gain_rate(r) = ∫ kernel(r, r') × PDF(r) × PDF(r') dr'
-  (implemented via numeric integration)
+Convert per-bin number to density per radius using forward spacings
+(repeat the last). For product radius r and smaller parent x, the other
+radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
+cubic pair-density spline times r²/y² over 0 ≤ x ≤ r/∛2. Trapezoidal
+integration uses n nodes per product. Restore the bin width afterward.
 
 **Parameters**
 
-- `radius` (`Union[float, NDArray[np.float64]]`) — The particle radius array [m].
-- `concentration` (`Union[float, NDArray[np.float64]]`) — The particle distribution.
-- `kernel` (`NDArray[np.float64]`) — Coagulation kernel matrix.
+- `radius` (`Union[float, NDArray[np.float64]]`) — Increasing positive radius nodes [m], shape (n,), n ≥ 4.
+- `concentration` (`Union[float, NDArray[np.float64]]`) — Number concentrations per bin [m⁻³], shape (n,).
+- `kernel` (`NDArray[np.float64]`) — Symmetric pair kernel [m³/s], shape (n, n).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The coagulation gain rate, matched to the shape of radius.
+- (`Union[float, NDArray[np.float64]]`) — Approximate births per bin [m⁻³ s⁻¹], shape (n,).
 
 **Examples**
 
@@ -47479,9 +47539,9 @@ gain term. The concept is:
 import numpy as np
 import particula as par
 
-r = np.array([1e-7, 2e-7, 3e-7])
-conc = np.array([1.0, 0.5, 0.2])
-kern = np.ones((3, 3)) * 1e-9
+r = np.array([1e-7, 2e-7, 3e-7, 4e-7])
+conc = np.array([1.0, 0.5, 0.2, 0.1])
+kern = np.ones((4, 4)) * 1e-9
 
 gain_val = par.dynamics.get_coagulation_gain_rate_discrete(
     r, conc, kern
@@ -47491,10 +47551,12 @@ print(gain_val)
 
 > **References**
 >
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics, Chapter 13, Equation 13.61.
+> - Norris (1999), Section 2, operator preceding Eq. (2.1).
+>   https://doi.org/10.1214/aoap/1029962598
+> - Shima et al. (2009), Appendix B, collision term following
+>   Eq. (26). https://arxiv.org/pdf/physics/0701103
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L76-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L118-L199)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_continuous
 
@@ -47543,7 +47605,7 @@ print(loss_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L152-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L208-L275)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_discrete
 
@@ -47555,20 +47617,18 @@ def get_coagulation_loss_rate_discrete(concentration: Union[float, NDArray[np.fl
 
 Calculate the coagulation loss rate via a discrete summation approach.
 
-This function computes the loss rate of particles from collisions by
-summing over all size classes. The equation is:
-
-- loss_rate = ΣᵢΣⱼ [kernel(i, j) × concentration(i) × concentration(j)]
+For bin j return Lⱼ = Nⱼ Σᵢ Kᵢⱼ Nᵢ. Each self-collision removes two
+parents, so the removal rate has no factor of one half.
 
 **Parameters**
 
-- `concentration` (`Union[float, NDArray[np.float64]]`) — The distribution of particles.
-- `kernel` (`NDArray[np.float64]`) — The coagulation kernel matrix (NDArray[np.float64]).
+- `concentration` (`Union[float, NDArray[np.float64]]`) — Number concentrations N per bin [m⁻³], shape (n,).
+- `kernel` (`NDArray[np.float64]`) — Symmetric pair kernel K [m³/s], shape (n, n).
 - `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, uses matrix-vector contraction without allocating an outer-product matrix) or ``"reference"`` (original outer-product summation).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The coagulation loss rate (float or NDArray[np.float64]).
+- (`Union[float, NDArray[np.float64]]`) — Loss magnitudes per bin [m⁻³ s⁻¹], shape (n,).
 
 **Examples**
 
@@ -47580,15 +47640,15 @@ conc = np.array([1.0, 2.0, 3.0])
 kern = np.ones((3, 3))
 loss = par.dynamics.get_coagulation_loss_rate_discrete(conc, kern)
 print(loss)
-# Example output: 36.0
+# [ 6. 12. 18.]
 ```
 
 > **References**
 >
-> - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
->   physics, Chapter 13, Equation 13.61.
+> - Norris (1999), Section 1, discrete loss term, manuscript p. 2.
+>   https://arxiv.org/pdf/math/9801145#page=2
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L24-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L48-L115)
 
 ---
 
@@ -48262,7 +48322,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.diffusive_knudsen
 
@@ -48300,7 +48360,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.friction_factor
 
@@ -48338,7 +48398,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.gain_rate
 
@@ -48376,7 +48436,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.loss_rate
 
@@ -48415,7 +48475,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.net_rate
 
@@ -48456,7 +48516,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.step
 
@@ -48498,7 +48558,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._material_kernel
 
@@ -48841,7 +48901,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.diffusive_knudsen
 
@@ -48879,7 +48939,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.friction_factor
 
@@ -48917,7 +48977,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.gain_rate
 
@@ -48955,7 +49015,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.loss_rate
 
@@ -48994,7 +49054,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.net_rate
 
@@ -49035,7 +49095,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.step
 
@@ -49077,7 +49137,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._unmodified_charged_model_id
 
@@ -49115,7 +49175,7 @@ coagulation processes in aerosol simulations.
 _NATIVE_STEP = CoagulationStrategyABC.step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L778-L778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L784-L784)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_GAIN_DISCRETE
 
@@ -49205,7 +49265,7 @@ strategy = ExampleCoagulation("discrete")
 > Seinfeld, J. H. & Pandis, S. N. (2016). Atmospheric Chemistry and
 > Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L240-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L240-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.distribution_type
 
@@ -49324,7 +49384,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.diffusive_knudsen
 
@@ -49360,7 +49420,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.dimensionless_kernel
 
@@ -49424,7 +49484,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.gain_rate
 
@@ -49460,7 +49520,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.kernel
 
@@ -49534,7 +49594,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.net_rate
 
@@ -49573,7 +49633,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.step
 
@@ -49613,7 +49673,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._build_direct_kernel_index_func
 
@@ -50111,7 +50171,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.diffusive_knudsen
 
@@ -50149,7 +50209,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.friction_factor
 
@@ -50187,7 +50247,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.gain_rate
 
@@ -50225,7 +50285,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.loss_rate
 
@@ -50264,7 +50324,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.net_rate
 
@@ -50305,7 +50365,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.step
 
@@ -50347,7 +50407,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy._sum_children
 
@@ -50613,7 +50673,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.diffusive_knudsen
 
@@ -50651,7 +50711,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.friction_factor
 
@@ -50689,7 +50749,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.gain_rate
 
@@ -50727,7 +50787,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.loss_rate
 
@@ -50766,7 +50826,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.net_rate
 
@@ -50807,7 +50867,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.step
 
@@ -50849,7 +50909,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ---
 
@@ -51259,7 +51319,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.diffusive_knudsen
 
@@ -51297,7 +51357,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.friction_factor
 
@@ -51335,7 +51395,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.gain_rate
 
@@ -51373,7 +51433,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.loss_rate
 
@@ -51412,7 +51472,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.net_rate
 
@@ -51453,7 +51513,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.step
 
@@ -51495,7 +51555,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ---
 
@@ -51838,7 +51898,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.diffusive_knudsen
 
@@ -51876,7 +51936,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.friction_factor
 
@@ -51914,7 +51974,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.gain_rate
 
@@ -51952,7 +52012,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.loss_rate
 
@@ -51991,7 +52051,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.net_rate
 
@@ -52032,7 +52092,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.step
 
@@ -52074,7 +52134,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ---
 
@@ -52276,7 +52336,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L681-L716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L687-L722)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.diffusive_knudsen
 
@@ -52314,7 +52374,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L630-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L636-L685)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.friction_factor
 
@@ -52352,7 +52412,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L718-L774)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L724-L780)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.gain_rate
 
@@ -52390,7 +52450,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L464-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L466-L539)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.loss_rate
 
@@ -52429,7 +52489,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L462)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L382-L464)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.net_rate
 
@@ -52470,7 +52530,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L535-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L541-L582)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.step
 
@@ -52512,7 +52572,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L578-L628)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L584-L634)
 
 ---
 
@@ -108169,7 +108229,7 @@ _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L498-L498)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L530-L530)
 
 ## particula.execution._cpu_citations._COMBINE_DISPATCH
 
@@ -108179,7 +108239,7 @@ _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L487-L487)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L519-L519)
 
 ## particula.execution._cpu_citations._COMBINE_STEP
 
@@ -108189,7 +108249,7 @@ _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 _COMBINE_STEP = CombineCoagulationStrategy.step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L497-L497)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L529-L529)
 
 ## particula.execution._cpu_citations._EXECUTE_DISPATCH
 
@@ -108199,7 +108259,7 @@ _COMBINE_STEP = CombineCoagulationStrategy.step
 _EXECUTE_DISPATCH = _hook_inventory(Coagulation, ('execute', '__getattribute__'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L482-L484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L514-L516)
 
 ## particula.execution._cpu_citations._MISSING
 
@@ -108209,7 +108269,7 @@ _EXECUTE_DISPATCH = _hook_inventory(Coagulation, ('execute', '__getattribute__')
 _MISSING = object()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L81-L81)
 
 ## particula.execution._cpu_citations._NATIVE_EXECUTE
 
@@ -108219,7 +108279,7 @@ _MISSING = object()
 _NATIVE_EXECUTE = Coagulation.execute
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L80-L80)
 
 ## particula.execution._cpu_citations._OTHER_TRANSPORT
 
@@ -108239,7 +108299,7 @@ _OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP, _MOBILITY, _MEAN_
 _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L486-L486)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L518-L518)
 
 ## particula.execution._cpu_citations._PROCESS_HOOKS
 
@@ -108249,7 +108309,7 @@ _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 _PROCESS_HOOKS = ('execute', '_writer_fields', '_validate_batch', '_validate_gas_schema', '_box_worker', '_advance_box', '_execute_box', '_prepare_commit')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L472-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L504-L513)
 
 ## particula.execution._cpu_citations._PROCESS_RULES
 
@@ -108259,7 +108319,17 @@ _PROCESS_HOOKS = ('execute', '_writer_fields', '_validate_batch', '_validate_gas
 _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L502-L502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L534-L534)
+
+## particula.execution._cpu_citations._RATE_USES
+
+*attribute* · *module attribute*
+
+```python
+_RATE_USES = {mode: _BROWNIAN_TRANSPORT | {coagulation_rate._GAIN, loss} for (mode, loss) in (('optimized', coagulation_rate._CONTRACTION), ('reference', coagulation_rate._OUTER))}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L73-L79)
 
 ## particula.execution._cpu_citations._STRATEGY_HOOKS
 
@@ -108269,7 +108339,7 @@ _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
 _STRATEGY_HOOKS = ('step', 'kernel', 'net_rate', 'gain_rate', 'loss_rate')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L485-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L517-L517)
 
 ## particula.execution._cpu_citations._child_return
 
@@ -108279,7 +108349,7 @@ _STRATEGY_HOOKS = ('step', 'kernel', 'net_rate', 'gain_rate', 'loss_rate')
 _child_return: ContextVar[tuple] = ContextVar('brownian_child_return', default=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L294-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L312-L314)
 
 ## particula.execution._cpu_citations._receipt
 
@@ -108289,7 +108359,7 @@ _child_return: ContextVar[tuple] = ContextVar('brownian_child_return', default=(
 _receipt: ContextVar[tuple] = ContextVar('brownian_transport_receipt', default=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L287-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L305-L307)
 
 ## particula.execution._cpu_citations.AcceptedEvidence
 
@@ -108301,7 +108371,7 @@ class AcceptedEvidence
 
 Retain only distinct observations and gaps across successful cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L588-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L620-L691)
 
 ### particula.execution._cpu_citations.AcceptedEvidence._report
 
@@ -108311,7 +108381,7 @@ Retain only distinct observations and gaps across successful cycles.
 _report = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L596-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L628-L628)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.execution
 
@@ -108321,7 +108391,7 @@ _report = None
 execution = str(uuid4())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L592-L592)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L624-L624)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.gaps
 
@@ -108331,7 +108401,7 @@ execution = str(uuid4())
 gaps = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L595-L595)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L627-L627)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.resumed
 
@@ -108341,7 +108411,7 @@ gaps = set()
 resumed = resumed
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L593-L593)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L625-L625)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.uses
 
@@ -108351,7 +108421,7 @@ resumed = resumed
 uses = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L594-L594)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L626-L626)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.__init__
 
@@ -108361,7 +108431,7 @@ uses = set()
 def __init__(resumed=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L591-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L623-L628)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.accept
 
@@ -108373,7 +108443,7 @@ def accept(stage)
 
 Publish evidence once the complete native state has advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L633-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L665-L670)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.record_process
 
@@ -108385,7 +108455,7 @@ def record_process(process, bound_execute, uses, gaps)
 
 Stage process-level evidence conditional on accepting the cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L598-L631)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L630-L663)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.report
 
@@ -108397,7 +108467,7 @@ def report(steps, time)
 
 Resolve the catalog at most once per accepted boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L640-L659)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L672-L691)
 
 ## particula.execution._cpu_citations._TransportUse
 
@@ -108409,7 +108479,7 @@ class _TransportUse
 
 Follow actual native returns from diffusivity to a kernel or net rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L341-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L359-L491)
 
 ### particula.execution._cpu_citations._TransportUse.box
 
@@ -108419,7 +108489,7 @@ Follow actual native returns from diffusivity to a kernel or net rate.
 def box(evaluate, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L452-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L484-L491)
 
 ### particula.execution._cpu_citations._TransportUse.discard
 
@@ -108429,7 +108499,7 @@ def box(evaluate, result)
 def discard()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L344-L346)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L362-L364)
 
 ### particula.execution._cpu_citations._TransportUse.kernel
 
@@ -108439,7 +108509,7 @@ def discard()
 def kernel(method, material, matrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L402-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L420-L425)
 
 ### particula.execution._cpu_citations._TransportUse.material
 
@@ -108449,7 +108519,7 @@ def kernel(method, material, matrix)
 def material(law, system, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L391-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L409-L418)
 
 ### particula.execution._cpu_citations._TransportUse.net
 
@@ -108459,7 +108529,7 @@ def material(law, system, result)
 def net(strategy, kernel, loss_method, loss, gain_method, gain, net)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L437-L450)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L469-L482)
 
 ### particula.execution._cpu_citations._TransportUse.pair
 
@@ -108469,17 +108539,17 @@ def net(strategy, kernel, loss_method, loss, gain_method, gain, net)
 def pair(transport, pair, diffusivity, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L380-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L398-L407)
 
 ### particula.execution._cpu_citations._TransportUse.rate_return
 
 *method* · *staticmethod*
 
 ```python
-def rate_return(role, function, kernel, result)
+def rate_return(role, function, kernel, result, mode=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L420-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L438-L467)
 
 ### particula.execution._cpu_citations._TransportUse.selected_kernel
 
@@ -108489,7 +108559,7 @@ def rate_return(role, function, kernel, result)
 def selected_kernel(strategy, method, matrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L409-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L427-L436)
 
 ### particula.execution._cpu_citations._TransportUse.transport
 
@@ -108499,7 +108569,7 @@ def selected_kernel(strategy, method, matrix)
 def transport(path, radius, quotient, diffusivity, operands, speed, selected)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L348-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L366-L396)
 
 ## particula.execution._cpu_citations._bound_to
 
@@ -108509,7 +108579,7 @@ def transport(path, radius, quotient, diffusivity, operands, speed, selected)
 def _bound_to(method, obj, function)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L277-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L295-L300)
 
 ## particula.execution._cpu_citations._fields
 
@@ -108521,7 +108591,7 @@ def _fields(component)
 
 Read native storage without invoking user-defined descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L84-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L91-L99)
 
 ## particula.execution._cpu_citations._hook_inventory
 
@@ -108531,7 +108601,7 @@ Read native storage without invoking user-defined descriptors.
 def _hook_inventory(names)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L462-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L494-L501)
 
 ## particula.execution._cpu_citations._matches
 
@@ -108541,7 +108611,7 @@ def _hook_inventory(names)
 def _matches(stage, *values, target=_receipt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L316-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L334-L342)
 
 ## particula.execution._cpu_citations._name
 
@@ -108551,7 +108621,7 @@ def _matches(stage, *values, target=_receipt)
 def _name(component)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L505-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L537-L539)
 
 ## particula.execution._cpu_citations._namespaces
 
@@ -108561,7 +108631,7 @@ def _name(component)
 def _namespaces(mro)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L77-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L84-L88)
 
 ## particula.execution._cpu_citations._native_brownian_strategy
 
@@ -108571,7 +108641,7 @@ def _namespaces(mro)
 def _native_brownian_strategy(obj)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L136-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L143-L166)
 
 ## particula.execution._cpu_citations._native_dispatch
 
@@ -108581,7 +108651,7 @@ def _native_brownian_strategy(obj)
 def _native_dispatch(component, hooks, inventory)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L490-L494)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L522-L526)
 
 ## particula.execution._cpu_citations._native_rates
 
@@ -108591,7 +108661,7 @@ def _native_dispatch(component, hooks, inventory)
 def _native_rates()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L106-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L113-L120)
 
 ## particula.execution._cpu_citations._native_transport_hooks
 
@@ -108601,7 +108671,7 @@ def _native_rates()
 def _native_transport_hooks()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L199-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L213-L217)
 
 ## particula.execution._cpu_citations._observe_return
 
@@ -108611,7 +108681,7 @@ def _native_transport_hooks()
 def _observe_return(stage, func, *args, **kwargs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L327-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L345-L356)
 
 ## particula.execution._cpu_citations._ordinary_hook
 
@@ -108621,7 +108691,7 @@ def _observe_return(stage, func, *args, **kwargs)
 def _ordinary_hook(component, attributes, name, expected)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L510-L516)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L542-L548)
 
 ## particula.execution._cpu_citations._publish_transport
 
@@ -108631,7 +108701,7 @@ def _ordinary_hook(component, attributes, name, expected)
 def _publish_transport(observed, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L264-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L282-L292)
 
 ## particula.execution._cpu_citations._record_coagulation
 
@@ -108641,7 +108711,7 @@ def _publish_transport(observed, result)
 def _record_coagulation(process, strategy, gaps)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L547-L585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L579-L617)
 
 ## particula.execution._cpu_citations._remember
 
@@ -108651,7 +108721,7 @@ def _record_coagulation(process, strategy, gaps)
 def _remember(stage, *values, target=_receipt, uses=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L299-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L317-L331)
 
 ## particula.execution._cpu_citations._run_query
 
@@ -108661,7 +108731,7 @@ def _remember(stage, *values, target=_receipt, uses=None)
 def _run_query(stage, func, args, options, eligible)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L241-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L255-L279)
 
 ## particula.execution._cpu_citations._stored
 
@@ -108673,7 +108743,7 @@ def _stored(component, name)
 
 Admit an ordinary instance field only on an unmodified lookup path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L95-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L102-L110)
 
 ## particula.execution._cpu_citations._strategy_gaps
 
@@ -108683,7 +108753,7 @@ Admit an ordinary instance field only on an unmodified lookup path.
 def _strategy_gaps(strategy, gaps, seen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L519-L544)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L551-L576)
 
 ## particula.execution._cpu_citations._unchanged_hooks
 
@@ -108693,7 +108763,7 @@ def _strategy_gaps(strategy, gaps, seen)
 def _unchanged_hooks(obj, hooks)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L116-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L123-L127)
 
 ## particula.execution._cpu_citations.native_brownian_transport
 
@@ -108705,7 +108775,7 @@ def native_brownian_transport(process)
 
 Identify the native discrete Brownian transport candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L123-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L130-L140)
 
 ## particula.execution._cpu_citations.run_rate_query
 
@@ -108717,7 +108787,7 @@ def run_rate_query(func, process, aerosol)
 
 Admit actual helper returns only after the whole query succeeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L162-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L169-L210)
 
 ## particula.execution._cpu_citations.run_strategy_query
 
@@ -108729,7 +108799,7 @@ def run_strategy_query(func, strategy, particle, temperature, pressure, **option
 
 Run the original strategy and certify its actual numerical return.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L217-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L231-L252)
 
 ## particula.execution._cpu_citations.run_transport_query
 
@@ -108739,7 +108809,7 @@ Run the original strategy and certify its actual numerical return.
 def run_transport_query(func, *args, **kwargs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L206-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L220-L228)
 
 ---
 
@@ -109083,15 +109153,15 @@ Walk declared native configuration edges without evaluating physics.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L1-L1)
 
-## particula.execution._cpu_preview._BROWNIAN_TRANSPORT
+## particula.execution._cpu_preview._BROWNIAN_DEPENDENCIES
 
 *attribute* · *module attribute*
 
 ```python
-_BROWNIAN_TRANSPORT = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip', 'mechanical mobility': 'particle.transport.mobility', 'mean thermal speed': 'particle.transport.mean_thermal_speed'}
+_BROWNIAN_DEPENDENCIES = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip', 'mechanical mobility': 'particle.transport.mobility', 'mean thermal speed': 'particle.transport.mean_thermal_speed', 'discrete gain': 'coagulation.discrete.gain', 'discrete loss': 'coagulation.discrete.loss'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L89)
 
 ## particula.execution._cpu_preview._CHILDREN
 
@@ -109111,17 +109181,17 @@ _CHILDREN = {Coagulation: ('coagulation_strategy'), CombineCoagulationStrategy: 
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L95-L95)
 
 ## particula.execution._cpu_preview._SCOPES
 
 *attribute* · *module attribute*
 
 ```python
-_SCOPES: dict[tuple[type, str], str] = {(brownian.BrownianCoagulationStrategy, name): scope for (name, scope) in _BROWNIAN_TRANSPORT.items()}
+_SCOPES: dict[tuple[type, str], str] = {(brownian.BrownianCoagulationStrategy, name): scope for (name, scope) in _BROWNIAN_DEPENDENCIES.items()}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L88-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L90-L93)
 
 ## particula.execution._cpu_preview._THERMODYNAMICS
 
@@ -109143,7 +109213,7 @@ def _brownian_transport_candidate(rows, process, path)
 
 Dry candidate for a single native discrete Brownian process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L218-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L220-L236)
 
 ## particula.execution._cpu_preview._candidate
 
@@ -109153,7 +109223,7 @@ Dry candidate for a single native discrete Brownian process.
 def _candidate(rows, path, cls, key='', basis='configured')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L96-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L98-L107)
 
 ## particula.execution._cpu_preview._children
 
@@ -109163,7 +109233,7 @@ def _candidate(rows, path, cls, key='', basis='configured')
 def _children(rows, obj, cls, path, basis, ancestors, mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L112-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L114-L124)
 
 ## particula.execution._cpu_preview._has_charged_candidate
 
@@ -109173,7 +109243,7 @@ def _children(rows, obj, cls, path, basis, ancestors, mode)
 def _has_charged_candidate(obj: object, mode: object) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L209-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L211-L217)
 
 ## particula.execution._cpu_preview._inherits_native_step
 
@@ -109183,7 +109253,7 @@ def _has_charged_candidate(obj: object, mode: object) -> bool
 def _inherits_native_step() -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L179-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L181-L187)
 
 ## particula.execution._cpu_preview._native_charged_hooks
 
@@ -109193,7 +109263,7 @@ def _inherits_native_step() -> bool
 def _native_charged_hooks()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L188-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L190-L208)
 
 ## particula.execution._cpu_preview._opaque
 
@@ -109203,7 +109273,7 @@ def _native_charged_hooks()
 def _opaque(rows, path, component, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L108-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L110-L111)
 
 ## particula.execution._cpu_preview._opaque_dispatch
 
@@ -109215,7 +109285,7 @@ def _opaque_dispatch(obj: object) -> bool
 
 Detect opaque hooks without binding their descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L135-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L137-L178)
 
 ## particula.execution._cpu_preview._plain_storage
 
@@ -109225,7 +109295,7 @@ Detect opaque hooks without binding their descriptors.
 def _plain_storage(obj)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L125-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L127-L134)
 
 ## particula.execution._cpu_preview._resolved_pair_candidate
 
@@ -109237,7 +109307,7 @@ def _resolved_pair_candidate(rows, process, path)
 
 Only the top-level resolved step selects a direct pair evaluator.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L237-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L239-L280)
 
 ## particula.execution._cpu_preview._selector
 
@@ -109247,7 +109317,7 @@ Only the top-level resolved step selects a direct pair evaluator.
 def _selector(rows, path, cls, field, value, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L327-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L329-L333)
 
 ## particula.execution._cpu_preview._visit
 
@@ -109257,7 +109327,7 @@ def _selector(rows, path, cls, field, value, basis)
 def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L281-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L283-L326)
 
 ## particula.execution._cpu_preview.configuration_report
 
@@ -109269,7 +109339,7 @@ def configuration_report(processes: tuple, coupling: object | None) -> Report
 
 Describe the configured processes without accessing scientific state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L334-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L336-L367)
 
 ---
 

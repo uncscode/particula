@@ -6,15 +6,15 @@ Walk declared native configuration edges without evaluating physics.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L1-L1)
 
-## particula.execution._cpu_preview._BROWNIAN_TRANSPORT
+## particula.execution._cpu_preview._BROWNIAN_DEPENDENCIES
 
 *attribute* · *module attribute*
 
 ```python
-_BROWNIAN_TRANSPORT = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip', 'mechanical mobility': 'particle.transport.mobility', 'mean thermal speed': 'particle.transport.mean_thermal_speed'}
+_BROWNIAN_DEPENDENCIES = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip', 'mechanical mobility': 'particle.transport.mobility', 'mean thermal speed': 'particle.transport.mean_thermal_speed', 'discrete gain': 'coagulation.discrete.gain', 'discrete loss': 'coagulation.discrete.loss'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L89)
 
 ## particula.execution._cpu_preview._CHILDREN
 
@@ -34,17 +34,17 @@ _CHILDREN = {Coagulation: ('coagulation_strategy'), CombineCoagulationStrategy: 
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L95-L95)
 
 ## particula.execution._cpu_preview._SCOPES
 
 *attribute* · *module attribute*
 
 ```python
-_SCOPES: dict[tuple[type, str], str] = {(brownian.BrownianCoagulationStrategy, name): scope for (name, scope) in _BROWNIAN_TRANSPORT.items()}
+_SCOPES: dict[tuple[type, str], str] = {(brownian.BrownianCoagulationStrategy, name): scope for (name, scope) in _BROWNIAN_DEPENDENCIES.items()}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L88-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L90-L93)
 
 ## particula.execution._cpu_preview._THERMODYNAMICS
 
@@ -66,7 +66,7 @@ def _brownian_transport_candidate(rows, process, path)
 
 Dry candidate for a single native discrete Brownian process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L218-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L220-L236)
 
 ## particula.execution._cpu_preview._candidate
 
@@ -76,7 +76,7 @@ Dry candidate for a single native discrete Brownian process.
 def _candidate(rows, path, cls, key='', basis='configured')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L96-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L98-L107)
 
 ## particula.execution._cpu_preview._children
 
@@ -86,7 +86,7 @@ def _candidate(rows, path, cls, key='', basis='configured')
 def _children(rows, obj, cls, path, basis, ancestors, mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L112-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L114-L124)
 
 ## particula.execution._cpu_preview._has_charged_candidate
 
@@ -96,7 +96,7 @@ def _children(rows, obj, cls, path, basis, ancestors, mode)
 def _has_charged_candidate(obj: object, mode: object) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L209-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L211-L217)
 
 ## particula.execution._cpu_preview._inherits_native_step
 
@@ -106,7 +106,7 @@ def _has_charged_candidate(obj: object, mode: object) -> bool
 def _inherits_native_step() -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L179-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L181-L187)
 
 ## particula.execution._cpu_preview._native_charged_hooks
 
@@ -116,7 +116,7 @@ def _inherits_native_step() -> bool
 def _native_charged_hooks()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L188-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L190-L208)
 
 ## particula.execution._cpu_preview._opaque
 
@@ -126,7 +126,7 @@ def _native_charged_hooks()
 def _opaque(rows, path, component, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L108-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L110-L111)
 
 ## particula.execution._cpu_preview._opaque_dispatch
 
@@ -138,7 +138,7 @@ def _opaque_dispatch(obj: object) -> bool
 
 Detect opaque hooks without binding their descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L135-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L137-L178)
 
 ## particula.execution._cpu_preview._plain_storage
 
@@ -148,7 +148,7 @@ Detect opaque hooks without binding their descriptors.
 def _plain_storage(obj)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L125-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L127-L134)
 
 ## particula.execution._cpu_preview._resolved_pair_candidate
 
@@ -160,7 +160,7 @@ def _resolved_pair_candidate(rows, process, path)
 
 Only the top-level resolved step selects a direct pair evaluator.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L237-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L239-L280)
 
 ## particula.execution._cpu_preview._selector
 
@@ -170,7 +170,7 @@ Only the top-level resolved step selects a direct pair evaluator.
 def _selector(rows, path, cls, field, value, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L327-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L329-L333)
 
 ## particula.execution._cpu_preview._visit
 
@@ -180,7 +180,7 @@ def _selector(rows, path, cls, field, value, basis)
 def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L281-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L283-L326)
 
 ## particula.execution._cpu_preview.configuration_report
 
@@ -192,4 +192,4 @@ def configuration_report(processes: tuple, coupling: object | None) -> Report
 
 Describe the configured processes without accessing scientific state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L334-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L336-L367)

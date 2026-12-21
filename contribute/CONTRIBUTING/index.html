@@ -517,6 +517,10 @@ The <code dir="auto">particle-mobility.json</code> review covers mechanical mobi
 slip factor and viscosity. Neither input automatically selects its own model.
 The <code dir="auto">particle-mean-thermal-speed.json</code> review distinguishes calculating the
 equilibrium mean from passing a speed to a Brownian kernel.
+The <code dir="auto">discrete-coagulation-rates.json</code> review separates the birth and removal
+equations from the spline quadrature and both loss reductions. A supplied
+matrix provides no evidence for a kernel model. See the
+<a href="/guide/getting-started/recording-restart/#cite-discrete-coagulation-rates-with-a-supplied-kernel">discrete rate example</a>.
 Running or saving a simulation does not invoke either command. The
 default <code dir="auto">simulation.cite()</code> remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request
