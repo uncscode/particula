@@ -1269,11 +1269,16 @@ its own positive temperature in K, held fixed during its chemistry interval.
 How fast would C66O2 form C66O at a given instant? In the complete
 [York MCM v3.3.1 export](https://mcm.york.ac.uk/MCM/about/archive), KPP
 reaction 1000 uses the total number density of the peroxy pool. The sum
-includes C66O2 itself and excludes HO2. The
-[source comparison](../../studies/validation/condensation/gas-chemistry.md#mcm-peroxy-pools)
-explains why switching to the α-pinene subset changes the rate calculation.
+includes C66O2 itself and excludes HO2. This branch exists only in the
+complete mechanism. The α-pinene subset contains no C66O2.
 
-Select just this reaction from catalog 1.0.0 with the default oxygen
+For a reaction shared by both mechanisms, compare HOCH2CO3 → HCHO + HO2
+in subset 114 and complete 2741. They use the same rate expression, but
+the [pool sums](../../studies/validation/condensation/gas-chemistry.md#mcm-peroxy-pools)
+require 68 and 1,228 member concentrations respectively. Neither row
+supports the C66O2 diagnostic.
+
+Select only complete reaction 1000 from catalog 1.0.0 with the default oxygen
 policy. Use a fresh destination for the lock. After the first fetch, the
 lock contains all the evidence needed for offline diagnostics. Inspect
 the member names under the selected snapshot and the source units and

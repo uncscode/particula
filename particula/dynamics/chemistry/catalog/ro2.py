@@ -7,7 +7,6 @@ section 4.6.5, https://doi.org/10.5194/acp-3-161-2003.
 """
 
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass
 from math import fsum, isfinite
 from pathlib import Path
@@ -104,8 +103,11 @@ def _density(value: float) -> float:
     return float(value)
 
 
+_Concentrations = list[tuple[str, float]] | tuple[tuple[str, float], ...]
+
+
 def _state(
-    concentrations: Sequence[tuple[str, float]], expected: set[str]
+    concentrations: _Concentrations, expected: set[str]
 ) -> dict[str, float]:
     if not isinstance(concentrations, (list, tuple)):
         raise ValueError("supply a list or tuple of (name, density) pairs")
@@ -157,7 +159,7 @@ def _branch(
 def diagnose_c66o2(
     lock_path: str | Path,
     *,
-    concentrations: Sequence[tuple[str, float]],
+    concentrations: _Concentrations,
     units: str,
     prescribed_ro2: float | None = None,
 ) -> RO2Diagnostic:

@@ -166,9 +166,12 @@ def test_selection_and_material(lock, release, tmp_path):
 def test_mixed_sources(release):
     """Identical expressions have distinct pools, revisions and owners."""
     catalog, full, subset = release
+    assert "C66O2" in full["RO2"] and "C66O2" not in subset["RO2"]
+    assert not catalog.search(snapshot=subset["id"], species="C66O2")
     ids = [full["id"] + "/2741", subset["id"] + "/114"]
     report = catalog.requirements(ids)
     a, b = (report["channels"][rid] for rid in ids)
+    assert a["equation"] == b["equation"] == "HOCH2CO3 = HCHO + HO2"
     assert a["raw_expression"] == b["raw_expression"]
     assert a["revision"] != b["revision"]
     assert any(c["kind"] == "overlap" for c in report["conflicts"])
@@ -302,6 +305,7 @@ def test_invalid_state(lock, release):
         )
     for sid, label in [
         (subset["id"], "114"),
+        (full["id"], "2741"),
         (full["id"], "998"),
         (full["id"], "1001"),
     ]:
