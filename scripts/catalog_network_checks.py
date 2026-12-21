@@ -186,7 +186,76 @@ def _budgets(report, refs, data):
     return errors
 
 
-def verify(report, data, refs, expected, state):
+def _check_units(name, row, mass):
+    """Reconstruct each amount from mol/m³ using this column's kg/mol."""
+    for field in (
+        "initial",
+        "final",
+        "chemistry",
+        "replacement",
+        "target_change",
+        "other_processes",
+    ):
+        amounts = row[field]
+        molar = amounts["mol_m3"]
+        if field == "other_processes" and any(v != 0 for v in amounts.values()):
+            raise ValueError(f"{name} other_processes must be zero")
+        expected = dict(
+            mol_m3=molar,
+            mol=molar * VOLUME,
+            kg_m3=molar * mass,
+            kg=molar * mass * VOLUME,
+        )
+        if amounts.keys() != expected.keys() or any(
+            not math.isfinite(value)
+            or not math.isclose(amounts[unit], value, rel_tol=BUDGET_RTOL)
+            for unit, value in expected.items()
+        ):
+            raise ValueError(f"{name} {field} unit mismatch")
+
+
+def _role(net, prescribed):
+    produced = any(v > 0 for v in net.values())
+    consumed = any(v < 0 for v in net.values())
+    if not (produced or consumed):
+        return "kinetic modifier"
+    if not prescribed:
+        return "evolving"
+    if produced and consumed:
+        return "shared reservoir"
+    return "product sink" if produced else "buffered reactant"
+
+
+def _check_chemistry(name, change, net, extents, tolerance):
+    # Scale by gross turnover. A near-zero net can be the difference of
+    # two large terms, but an inactive species still has zero allowance.
+    terms = [v * extents[rid] for rid, v in net.items()]
+    gross = math.fsum(map(abs, terms))
+    if not abs(change - math.fsum(terms)) <= tolerance * gross:
+        raise ValueError(f"{name} chemistry disagrees with extents")
+
+
+def _check_species(name, row, refs, fixed, actual, expected):
+    net = {rid: r["net"].get(name, 0) for rid, r in refs.items()}
+    prescribed = name == fixed
+    if (
+        row["mechanism_species"] != "gas:" + name
+        or row["prescribed"] is not prescribed
+        or row["role"] != _role(net, prescribed)
+    ):
+        raise ValueError(f"{name} identity or reservoir mismatch")
+    change = row["chemistry"]["mol_m3"]
+    _check_chemistry(name, change, net, actual["extent"], BUDGET_RTOL)
+    _check_chemistry(name, change, net, expected["extent"], COMPONENT_RTOL)
+    if not math.isclose(
+        row["replacement"]["mol_m3"],
+        -change if prescribed else 0,
+        rel_tol=BUDGET_RTOL,
+    ):
+        raise ValueError(f"{name} replacement disagrees with chemistry")
+
+
+def verify(report, data, refs, expected, state, *, fixed):
     """Check individual components, including trace products and signed flux."""
     if (
         report["backend"] != "cpu"
@@ -207,13 +276,14 @@ def verify(report, data, refs, expected, state):
     actual: dict[str, dict] = {
         k: {} for k in ("final", "extent", "replacement", "target")
     }
+    _check_channels(report, refs, actual)
     for value, col in zip(density, data["columns"], strict=True):
         n = col["name"]
         if n == "N2":
             continue
         row = report["species"][n]
-        if row["other_processes"]["mol_m3"]:
-            raise ValueError("undeclared process")
+        _check_units(n, row, col["molar_mass_kg_per_mol"])
+        _check_species(n, row, refs, fixed, actual, expected)
         actual["final"][n] = float(value / col["molar_mass_kg_per_mol"])
         actual["replacement"][n] = row["replacement"]["mol_m3"]
         actual["target"][n] = row["target_change"]["mol_m3"]
@@ -223,14 +293,6 @@ def verify(report, data, refs, expected, state):
             rtol=BUDGET_RTOL,
             atol=0,
         )
-        for key in ("replacement", "target_change", "final"):
-            if not math.isclose(
-                row[key]["mol"],
-                row[key]["mol_m3"] * VOLUME,
-                rel_tol=BUDGET_RTOL,
-            ):
-                raise ValueError("per-box amount mismatch")
-    _check_channels(report, refs, actual)
     return dict(
         observed=actual,
         expected=expected,
@@ -308,7 +370,9 @@ def exercise(lock, path, mode, reverse):
         state = owner.snapshot()
         if not tracer > 0 or inert(state) != tracer:
             raise ValueError("lost inert lane")
-        samples.append(verify(gas.report(state), data, refs, ref, state))
+        samples.append(
+            verify(gas.report(state), data, refs, ref, state, fixed=fixed)
+        )
     return dict(
         lock=lock["sha256"], inputs=data, controls=controls, samples=samples
     )
