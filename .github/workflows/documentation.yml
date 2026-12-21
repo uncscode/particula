@@ -89,6 +89,8 @@ jobs:
         env:
           PUBLIC_GA4_MEASUREMENT_ID: ${{ github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PUBLIC_GA4_MEASUREMENT_ID || '' }}
         run: npm --prefix website run build
+      - name: Check Theory sections in Chrome
+        run: CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npm --prefix website run test:theory
       - name: Generate execution inventory
         run: python scripts/docs_report.py
       - name: Prepare validation reports

@@ -1,12 +1,21 @@
 ---
 theorySection: true
+theorySymbols:
+  a: lower-edge@theory-0.0.1-p1
+  b: upper-edge@theory-0.0.1-p1
+  N: number-concentration@theory-0.0.1-p1
+  i: bin-index@theory-0.0.1-p1
+  n: number-spectrum@theory-0.0.1-p1
+  x: decade-size@theory-0.0.1-p2
 description: Compare two views of the same particles and use bin widths to recover the concentration between two diameters.
 ---
 
 # 0.0 Why does the peak move?
 
 <!-- Copy into docs/theory/<topic>/<slug>.md. Keep theorySection: true.
-Replace 0.0 throughout, including IDs and links. Replace the description,
+Replace 0.0 throughout, including IDs and links. Update theorySymbols with
+the keys and definition anchors for your display math (see theory-style.md).
+Choose what readers should explain, calculate and predict before drafting. Replace the description,
 title, example, artwork, source locators and return links. The image paths
 assume one topic folder. Keep the opening image's filename toc.svg, toc.png
 or toc.webp. Give each illustration alt text that explains the comparison. -->
@@ -44,7 +53,7 @@ Use a unique source ID and a short locator at each numbered citation. -->
 ## 0.0.1 Read the area of a bin
 
 <a id="theory-0.0.1-p1"></a>
-For positive diameter edges
+For bin $i$ with positive diameter edges
 $a<b$ in the same units, multiply the **mean** density $\bar n_x$ in cm⁻³
 per decade by the width in decades to recover the bin concentration $N_i$
 in cm⁻³ [[1]](#bin-mean "Topping & Bane (2022) · pp. 23–24 · Bin integrals and finite widths.").

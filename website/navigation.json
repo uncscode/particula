@@ -625,6 +625,10 @@
         "slug": "contribute/documentation"
       },
       {
+        "label": "Scientific style for Theory",
+        "slug": "contribute/theory-style"
+      },
+      {
         "label": "Theory section showcase",
         "slug": "contribute/templates/theory-section"
       },
