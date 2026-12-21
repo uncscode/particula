@@ -6,7 +6,12 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import call_unobserved, native_real, seen_marks
+from particula._citation_guard import (
+    call_unobserved,
+    native_real,
+    seen_marks,
+    unqualified,
+)
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
@@ -308,10 +313,42 @@ def get_coulomb_continuum_limit(
     )
 
 
+def _isolate_callbacks(calculate):
+    """Keep NumPy error handlers inside the unqualified calculation."""
+    isolated = unqualified(calculate)
+
+    @wraps(calculate)
+    def wrapped(*args, **kwargs):
+        if seen_marks() is not None and np.geterrcall() is not None:
+            return isolated(*args, **kwargs)
+        return calculate(*args, **kwargs)
+
+    return wrapped
+
+
+def _validated_limit(query):
+    """Keep the original finite check without rebinding array arguments."""
+    checked = query.__wrapped__
+    calculate = checked.__wrapped__
+
+    def limit(coulomb_potential):
+        # The validator normalizes singletons and non-array inputs.
+        if type(coulomb_potential) is np.ndarray and coulomb_potential.size > 1:
+            validate_finite(coulomb_potential, "coulomb_potential")
+            return calculate(coulomb_potential)
+        return checked(coulomb_potential)
+
+    return limit
+
+
 # These owners have no reviewed boundary for accepting Coulomb uses yet.
-_unobserved_potential = get_coulomb_enhancement_ratio.__wrapped__
-_unobserved_kinetic = get_coulomb_kinetic_limit.__wrapped__
-_unobserved_continuum = get_coulomb_continuum_limit.__wrapped__
+_unobserved_potential = _isolate_callbacks(
+    get_coulomb_enhancement_ratio.__wrapped__
+)
+_kinetic = _validated_limit(get_coulomb_kinetic_limit)
+_continuum = _validated_limit(get_coulomb_continuum_limit)
+_unobserved_kinetic = _isolate_callbacks(_kinetic)
+_unobserved_continuum = _isolate_callbacks(_continuum)
 
 
 def _unqualified_coulomb(law):

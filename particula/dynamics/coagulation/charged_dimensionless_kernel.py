@@ -9,6 +9,7 @@ from particula.particles.properties import coulomb_enhancement
 from particula.util.machine_limit import get_safe_exp
 
 
+@coulomb_enhancement._isolate_callbacks
 def get_dimensional_kernel(
     dimensionless_kernel: NDArray[np.float64],
     coulomb_potential_ratio: NDArray[np.float64],
@@ -41,10 +42,11 @@ def get_dimensional_kernel(
           Aerosol Science and Technology, 53(8), 933-957.
           https://doi.org/10.1080/02786826.2019.1614522
     """
-    coulomb_kinetic_limit = coulomb_enhancement._unobserved_kinetic(
+    # The callback boundary covers both factors and the final arithmetic.
+    coulomb_kinetic_limit = coulomb_enhancement._kinetic(
         coulomb_potential_ratio
     )
-    coulomb_continuum_limit = coulomb_enhancement._unobserved_continuum(
+    coulomb_continuum_limit = coulomb_enhancement._continuum(
         coulomb_potential_ratio
     )
     return (
