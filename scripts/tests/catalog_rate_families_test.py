@@ -306,14 +306,16 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses, solver):
         col["initial"] = value
     box = bind_closed_box(**case)
     state = box.aerosol(volume)
+    initial_density = state.gas.concentration.copy()
     gas = GasChemistry(box.bound, solver)
     gas.initialize_budget(state)
     run = CPUSimulation(state, gas, time_step=100)
     k = _reference(300, pressure)[5]
     initial = np.array([a, b, product]) / 6.02214076e17
 
-    def advance(start, stop):
-        run.step(stop)
+    def check_stop(start, stop):
+        if stop:
+            run.step(stop)
         if a == b:
             loss = a * a * k * stop / (1 + a * k * stop)
         else:
@@ -326,16 +328,26 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses, solver):
         assert report["origin_s"] == 0 and report["start_s"] == start
         assert run.time == report["time_s"] == stop
         assert report["box"]["selection_sha256"] == selection["sha256"]
-        assert list(report["channels"]) == [selection["reactions"][0]["id"]]
+        channel = selection["reactions"][0]["id"]
+        assert list(report["channels"]) == [channel]
+        if stop == 0:
+            assert run.completed_steps == 0
+            assert report["channels"][channel]["extent_mol_m3"] == 0
+            assert report["channels"][channel]["extent_mol"] == 0
+            np.testing.assert_array_equal(
+                snapshot.gas.concentration, initial_density
+            )
+            np.testing.assert_array_equal(
+                report["box"]["initial_kg_m3"], initial_density[0]
+            )
         _check_inventory(
             snapshot, report, initial, loss / 6.02214076e17, volume, solver
         )
 
     selection = json.loads(case["lock_path"].read_bytes())
-    start = run.snapshot()
-    _check_inventory(start, gas.report(start), initial, 0, volume, solver)
-    advance(0, 10)
-    advance(10, 50)
+    check_stop(0, 0)
+    check_stop(0, 10)
+    check_stop(10, 50)
     path = tmp_path / "association.npz"
     save_cpu_checkpoint(run.checkpoint(), path)
     saved = load_cpu_checkpoint(path)
@@ -352,7 +364,7 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses, solver):
         assert report == gas.report(original)
 
     compare_restart(2)
-    advance(50, 100)
+    check_stop(50, 100)
     restored.step(100)
     compare_restart(3)
 
