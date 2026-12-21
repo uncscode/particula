@@ -1,6 +1,7 @@
 """Small native CPU networks with an independent source-unit extent oracle."""
 
 import math
+from dataclasses import asdict
 
 import numpy as np
 from particula.dynamics.chemistry.catalog import requirements, store
@@ -255,12 +256,87 @@ def _check_species(name, row, refs, fixed, actual, expected):
         raise ValueError(f"{name} replacement disagrees with chemistry")
 
 
-def verify(report, data, refs, expected, state, *, fixed):
+def _check_change(name, row, initial, final):
+    """Check signed changes even when small relative to the initial gas."""
+    terms = [
+        row[k]["mol_m3"] for k in ("chemistry", "replacement", "target_change")
+    ]
+    allowance = BUDGET_RTOL * math.fsum(map(abs, terms))
+    # One spacing per stored endpoint, plus one for the kg/m³ round
+    # trip when reconstructing mol/m³ from input and published state.
+    # Sub-spacing chemistry is checked separately against both extents.
+    for start, end, spacings in (
+        (row["initial"]["mol_m3"], row["final"]["mol_m3"], 1),
+        (initial, final, 2),
+    ):
+        resolution = spacings * (math.ulp(start) + math.ulp(end))
+        residual = math.fsum([start, -end, *terms])
+        if not abs(residual) <= allowance + resolution:
+            raise ValueError(f"{name} unbalanced species change")
+
+
+def _solver(duration):
+    return ChemistrySolver(
+        rtol=1e-10,
+        atol=1e-32,
+        first_step=duration / 16,
+        max_step=duration / 16,
+        max_trials=2000,
+    )
+
+
+def _check_interval(report, duration, stop):
+    """Trials reset each half-duration, while exposure accumulates."""
+    solver = _solver(duration)
+    if (
+        report["solver"] != asdict(solver)
+        or report["origin_s"] != 0
+        or report["start_s"] != stop - duration / 2
+        or report["time_s"] != stop
+    ):
+        raise ValueError("changed solver or interval")
+    stats = report["statistics"]
+    accepted = stats["accepted"]
+    rejected = stats["rejected"]
+    domain = stats["domain_rejected"]
+    calls = stats["rate_calls"]
+    if any(
+        type(v) is not int or v < 0 for v in (accepted, rejected, domain, calls)
+    ):
+        raise ValueError("invalid trial counts")
+    trials = accepted + rejected
+    # Eight maximum-length steps span a half-duration. RK23 evaluates
+    # four rates per complete trial. Domain failures can stop earlier.
+    if (
+        accepted < 8
+        or trials > solver.max_trials
+        or domain > rejected
+        or not 4 * (trials - domain) <= calls <= 4 * trials
+    ):
+        raise ValueError("inconsistent trial counts")
+
+
+def _check_exposure(report, fixed, mode, duration, stop):
+    """Integrate the prescribed density in mol s/m³, with no knot impulse."""
+    exposure = report["exposure_mol_s_m3"]
+    if exposure.keys() != (set() if fixed is None else {fixed}):
+        raise ValueError("wrong exposure species")
+    if fixed is not None:
+        extra = max(0.0, stop - duration / 2) if mode == "step" else 0.0
+        dose = DOSE * (stop + extra) / _SCALE
+        if not math.isclose(exposure[fixed], dose, rel_tol=BUDGET_RTOL):
+            raise ValueError(f"{fixed} wrong cumulative exposure")
+
+
+def verify(report, data, refs, expected, state, *, fixed, mode):
     """Check individual components, including trace products and signed flux."""
+    duration = data["duration_s"]
+    stop = expected["time_s"]
+    _check_interval(report, duration, stop)
+    _check_exposure(report, fixed, mode, duration, stop)
     if (
         report["backend"] != "cpu"
         or report["volume_m3"] != VOLUME
-        or report["time_s"] != expected["time_s"]
         or report["channels"].keys() != refs.keys()
         or report["species"].keys() != expected["final"].keys()
     ):
@@ -285,6 +361,7 @@ def verify(report, data, refs, expected, state, *, fixed):
         _check_units(n, row, col["molar_mass_kg_per_mol"])
         _check_species(n, row, refs, fixed, actual, expected)
         actual["final"][n] = float(value / col["molar_mass_kg_per_mol"])
+        _check_change(n, row, col["initial"] / _SCALE, actual["final"][n])
         actual["replacement"][n] = row["replacement"]["mol_m3"]
         actual["target"][n] = row["target_change"]["mol_m3"]
         np.testing.assert_allclose(
@@ -333,11 +410,14 @@ def _component_error(expected, actual):
     return max(errors)
 
 
-def exercise(lock, path, mode, reverse):
+def exercise(lock, path, mode, reverse, *, shift=False):
     """Bind each layout separately, then sample the native owner twice."""
     data, refs = _inputs(lock["reactions"])
     if reverse:
         data["columns"].reverse()
+    if shift:
+        columns = data["columns"]
+        columns.append(columns.pop(0))
     fixed = (
         None
         if mode == "closed"
@@ -350,13 +430,7 @@ def exercise(lock, path, mode, reverse):
         lock_path=path,
         inputs=data,
         volume_m3=VOLUME,
-        solver=ChemistrySolver(
-            rtol=1e-10,
-            atol=1e-32,
-            first_step=duration / 16,
-            max_step=duration / 16,
-            max_trials=2000,
-        ),
+        solver=_solver(duration),
         **controls,
     )
 
@@ -371,7 +445,15 @@ def exercise(lock, path, mode, reverse):
         if not tracer > 0 or inert(state) != tracer:
             raise ValueError("lost inert lane")
         samples.append(
-            verify(gas.report(state), data, refs, ref, state, fixed=fixed)
+            verify(
+                gas.report(state),
+                data,
+                refs,
+                ref,
+                state,
+                fixed=fixed,
+                mode=mode,
+            )
         )
     return dict(
         lock=lock["sha256"], inputs=data, controls=controls, samples=samples
@@ -391,6 +473,8 @@ def compare(first, result):
                     value, b["observed"][key][name], rel_tol=COMPONENT_RTOL
                 ):
                     raise ValueError(f"changed {key} for {name}")
+        if a["budgets"].keys() != b["budgets"].keys():
+            raise ValueError("changed balance keys")
         for key, v in a["budgets"].items():
-            if abs(v - b["budgets"][key]) > BUDGET_RTOL:
+            if not abs(v - b["budgets"][key]) <= BUDGET_RTOL:
                 raise ValueError(f"changed {key} balance")
