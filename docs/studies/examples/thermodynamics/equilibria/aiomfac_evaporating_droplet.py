@@ -4,11 +4,14 @@
 # A wet 2-propanol–ammonium sulfate droplet loses water to a finite volume
 # of air. Follow the changing phase amounts and compare the terminal water
 # mass with a standalone equilibrium solve at the same total water inventory.
-# The initial dry mass ratio and temperature match the
-# [humidity sweep](aiomfac_humidity_sweep.py). Here the gas humidity evolves
-# as water evaporates. A liquid split can occur during a continuous change in
-# particle mass. A second closed-box experiment lets 2-propanol exchange
-# with the gas as well and tracks both vapor inventories.
+# When only water can evaporate, a second liquid first appears between
+# the 10 and 30 ms observations. Water continues to leave the droplet
+# after it splits. A second experiment lets 2-propanol exchange too.
+#
+# Both runs use the CPU. With Python 3.12 or later, install the local
+# AIOMFAC backend and plotting tools from the Particula checkout root
+# with `python -m pip install -e ./packages/particula-aiomfac -e ".[plot]"`.
+# Then run the downloaded Python file in that environment.
 #
 # ## Set up a finite reservoir
 #
@@ -123,6 +126,16 @@ def prepare_box(*, exchange_alcohol=False):
 
 # %% [markdown]
 # ## Compare an equilibrium inventory with a transport trajectory
+#
+# The [humidity sweep](aiomfac_humidity_sweep.py) uses the same 70:30
+# dry mass ratio and temperature, but fixes RH at each point. Here
+# 0.1 ng per droplet times 10 billion droplets gives 1 g of dry material
+# per m³, compared with 100 µg/m³ in the sweep. Evaporated water stays
+# in the box, raising RH from 75.9% to 78.6% as the droplets dry.
+# The box ends between the 79% and 77% sweep points. To compare endpoints,
+# insert 0.78574 between 0.79 and 0.77 in the sweep’s `humidity` list.
+# Weight the water fraction in each liquid by its share of liquid mass.
+# Their sum should give about 43% water for the whole droplet.
 #
 # Add the gas and particle concentrations before the first step. Passing
 # those totals to the equilibrium solver without an RH closes the reservoir.
@@ -408,9 +421,12 @@ if __name__ == "__main__":
     plt.show()
 
 # %% [markdown]
-# Droplet water falls from 61% to 43% of particle mass over the 3 s
-# integration. Matching the terminal water mass checks that the standalone equilibrium
-# and the finite-reservoir transport calculation describe the same endpoint.
+# In the water-only run, the second liquid already holds 59% of the
+# droplet mass at 30 ms. Water still makes up 48.4% of the whole droplet
+# then. At 3 s the printed water mass fractions from transport and bulk
+# equilibrium both round to 0.43000. Check the water budget separately.
+# The calculation requires the largest relative imbalance across the
+# sampled times to stay within 10⁻¹⁰.
 # The model assigns no time to forming an internal interface. The elapsed
 # time in the first figure belongs to gas–particle water transport. A finite
 # interfacial barrier or diffusion through a viscous organic shell could

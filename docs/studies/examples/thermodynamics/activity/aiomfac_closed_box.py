@@ -8,9 +8,13 @@
 # reservoir. Vanillic acid and sodium chloride stay in the particle and affect
 # both equilibrium pressures. From the repository root, install the model
 # and plotting dependencies with
-# `python -m pip install ./packages/particula-aiomfac ".[aiomfac,plot]"`, then run
+# `python -m pip install ./packages/particula-aiomfac ".[aiomfac,gpu,plot]"`, then run
 # `python docs/studies/examples/thermodynamics/activity/aiomfac_closed_box.py`.
-# The complete solver comparison requires an NVIDIA GPU.
+# The script runs the complete comparison on an NVIDIA GPU. To check
+# the CPU reference and fixed steps alone, change to the directory
+# containing `aiomfac_closed_box.py` in the checkout and run
+# `python -c "import aiomfac_closed_box as box; print(box.simulate(cuda=False)['reservoirs'][0]['metrics'])"`.
+# This prints the first pressure case and skips the CUDA and restart tests.
 #
 # ## Define one mixture and two gas reservoirs
 #
@@ -695,5 +699,13 @@ if __name__ == "__main__":
 # mass leaves one reservoir and appears in the other. The Fortran activities
 # constrain the starting pressure only. Tracking the later radius and both
 # phase inventories tests the numerical treatment of the changing mixture.
+#
+# A closed budget can accompany a radius error. In the first pressure
+# case, both CPU runs conserve each species to within 10⁻¹⁵ relative
+# error. Going from four to eight steps per 0.5 ms observation interval
+# cuts the maximum relative radius error against Radau from 2.03 × 10⁻⁵
+# to 1.01 × 10⁻⁵. Use the `radius` entry to judge time resolution and
+# `budget` to check whether mass went missing.
+#
 # Varying the salt loading at fixed organic abundance would distinguish the
 # electrolyte contribution to the two fluxes.
