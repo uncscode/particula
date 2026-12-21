@@ -411,8 +411,9 @@ the following against the complete export before using another generation.
   about absent structures for NA and SA. Membership here reproduces
   the exported lists without inferring additional chemistry.
 - Species table lines 1542–1543 and KPP lines 456–457 give C₆H₁₁O₃
-  for C66O and C₆H₁₁O₄ for C66O2. Multiplying the listed atom difference
-  by progress leaves an oxygen deficit of one atom per extent.
+  for C66O and C₆H₁₁O₄ for C66O2. The listed products minus reactants
+  give −1 O atom per extent. At reaction progress $r$ in molecules cm⁻³ s⁻¹,
+  the oxygen tendency is $-r$ O atoms per cm³ per second.
   [Saunders et al. (2003), section 4.6.5](https://doi.org/10.5194/acp-3-161-2003)
   describe a collective approximation to self and cross reactions.
   Assigning a particular partner or adding half an O₂ would require

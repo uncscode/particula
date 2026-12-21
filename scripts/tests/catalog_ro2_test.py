@@ -88,6 +88,40 @@ def test_hand_sum(lock, release, x, y, z, total):
     assert fixed.d_progress == {"C66O2": k, "RO2": _near(b * x * 10**8)}
 
 
+@pytest.mark.parametrize(
+    "reactant,total",
+    [
+        (2**53 + 1, 2**53),
+        (2**53 + 1, float(2**53)),
+        (float(2**53 + 4), 2**53 + 3),
+    ],
+)
+def test_prescribed_inclusion_before_rounding(lock, reactant, total):
+    """Reject an undersized pool even if both densities round identically."""
+    assert total < reactant and float(total) == float(reactant)
+    with pytest.raises(ValueError, match="must include C66O2"):
+        diagnose_c66o2(
+            lock,
+            units=UNITS,
+            concentrations=[("C66O2", reactant)],
+            prescribed_ro2=total,
+        )
+
+    # Equality and the reverse ordering remain valid at the same precision.
+    for x, pool in ((reactant, reactant), (total, reactant)):
+        result = diagnose_c66o2(
+            lock,
+            units=UNITS,
+            concentrations=(("C66O2", x),),
+            prescribed_ro2=pool,
+        )
+        assert type(result.pool) is float and result.pool == float(pool)
+        assert result.coefficient == _near(Decimal("5.04e-13") * Decimal(pool))
+        assert result.progress == _near(
+            Decimal("5.04e-13") * Decimal(pool) * Decimal(x)
+        )
+
+
 def test_all_slots_and_fresh_stages(lock, release):
     """Vary a nonreacting slot and the shared slot in the same caller list."""
     _, full, _ = release
