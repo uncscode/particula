@@ -199,7 +199,7 @@ def _sample(case, backend, expected):
     import warp as wp
 
     cpu = backend == "numpy"
-    durations = {}
+    durations: dict[str, float] = {}
     memory = []
 
     def timed(key, action, *args):
@@ -283,7 +283,8 @@ def pilot(name, boxes):
     start = perf_counter()
     if name == "robertson":
         amounts = np.geomspace(0.1, 2, boxes) if boxes > 1 else np.ones(1)
-        fine = capacity.robertson(*ensemble(amounts), amounts)
+        state, process = ensemble(amounts)
+        fine = capacity.robertson(state, process, amounts)
     else:
         fine = capacity.network(name, boxes)
     case = replace(
