@@ -844,10 +844,13 @@ uses the same model. The report distinguishes the following cases.
   The reference path instead evaluates the kinetic cutoff, selects the
   hard-sphere value at zero and applies the dimensional conversion.
   If any tile requests fallback, only the reference matrix counts.
-- `net_rate` and `Coagulation.rate` add the discrete rates actually used.
-  A positive `step` or `Coagulation.execute` adds the fixed-bin update
-  after success. A composite credits the contributing kernel and computes
-  rates on the sum. Other children can remain unindexed.
+- For a standalone charged strategy, `net_rate` and `Coagulation.rate`
+  add the discrete rates actually used. A positive `step` or
+  `Coagulation.execute` adds the fixed-bin update after success.
+- A charged plus shear composite credits the charged child in a direct
+  kernel query and the rates on the sum in an accepted update. The shear
+  child remains unindexed. Direct composite `net_rate` and
+  `Coagulation.rate` queries have no coverage in either mode.
 
 By default, `simulation.cite()` shows conditional choices without advancing
 the simulation. Set `capture_citations=True` before running and request

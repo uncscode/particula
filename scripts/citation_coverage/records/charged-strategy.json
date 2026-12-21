@@ -7,7 +7,9 @@
     "from ._native_validation import native_kernel",
     "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_charge, _get_mass, _get_radius",
     "from numpy.typing import NDArray",
+    "from particula import gas, particles",
     "from particula._citation_guard import current_witness, strategy_query",
+    "from particula.dynamics.coagulation import charged_dimensionless_kernel",
     "from particula.dynamics.coagulation._optimized_cpu import MODEL_CHAHL_2019, MODEL_DYACHKOV_2007, MODEL_GATTI_2008, MODEL_GOPALAKRISHNAN_2012, MODEL_HARD_SPHERE, charged_kernel_matrix_optimized, validate_algorithm_mode",
     "from particula.dynamics.coagulation.charged_kernel_strategy import ChargedKernelStrategyABC, CoulombDyachkov2007KernelStrategy, CoulombGatti2008KernelStrategy, CoulombGopalakrishnan2012KernelStrategy, CoulumbChahl2019KernelStrategy, HardSphereKernelStrategy",
     "from particula.particles.particle_data import ParticleData",
@@ -23,6 +25,7 @@
       ],
       "calls": {
         "logging.getLogger": {"status": "reviewed", "reason": "Configure diagnostics."},
+        "tuple": {"status": "reviewed", "reason": "Retain the original reference transport and conversion functions at import."},
         "vars": {"status": "reviewed", "reason": "Check native dispatch identities."}
       }
     },
@@ -69,7 +72,8 @@
         "self.friction_factor": {"status": "reviewed", "reason": "Supply reduced drag inputs."},
         "self.kernel_strategy.kernel": {"status": "reviewed", "reason": "Apply the inherited dimensional conversion."},
         "validate_algorithm_mode": {"status": "reviewed", "reason": "Validate the requested implementation mode."},
-        "witness.charged_result": {"status": "reviewed", "reason": "Stage the actual returned matrix and implementation."}
+        "witness.charged_result": {"status": "reviewed", "reason": "Stage the optimized matrix independently of reference dispatch."},
+        "witness.charged_strategy_result": {"status": "reviewed", "reason": "Withhold reference and fallback evidence if dynamic transport or conversion dispatch changed."}
       }
     },
     "_unmodified_charged_model_id": {

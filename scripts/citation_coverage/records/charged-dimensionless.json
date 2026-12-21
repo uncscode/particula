@@ -4,10 +4,12 @@
   "catalog": "particula/citations/catalog",
   "topic": "coagulation/methods.json",
   "imports": [
+    "from contextlib import ExitStack",
     "from numpy.typing import NDArray",
-    "from particula._citation_guard import current_witness, seen_marks",
+    "from particula._citation_guard import current_witness, seen_marks, transport_witness",
     "from particula._citation_guard import native_real",
     "from particula.citations._collection import _current, mark",
+    "from particula.citations._collection import suppress",
     "from particula.particles.properties import coulomb_enhancement",
     "from particula.util.machine_limit import get_safe_exp",
     "from typing import Union",
@@ -19,6 +21,18 @@
         {"branch": "scope", "status": "no-independent-claim", "reason": "The public dimensionless Gopalakrishnan–Hogan calculation and its accepted native matrix consumers. Standalone generic conversion, ion attachment and standalone hard-sphere calls do not establish this model."}
       ],
       "calls": {}
+    },
+    "_mask_diagnostics": {
+      "decisions": [
+        {"branch": "NumPy diagnostics", "status": "no-independent-claim", "reason": "Deliver registered callbacks without admitting nested calculations to the collector or provisional matrix."}
+      ],
+      "calls": {
+        "ExitStack": {"status": "reviewed", "reason": "Restore both contexts on return or exception."},
+        "guard.callback": {"status": "reviewed", "reason": "Arrange restoration of the native witness."},
+        "guard.enter_context": {"status": "reviewed", "reason": "Mask the active collector during evaluation."},
+        "suppress": {"status": "reviewed", "reason": "Exclude diagnostic calculations."},
+        "transport_witness.set": {"status": "reviewed", "reason": "Hide the provisional matrix while callbacks run."}
+      }
     },
     "_record_selection": {
       "decisions": [
@@ -81,9 +95,12 @@
         {"branch": "near-continuum attraction", "status": "mapped", "reason": "Eqs. (17)–(18) with coefficients 1.598 and 1.1709. Require Ψ > 0.5 and min(Kn_D, 3 Kn_D/(2 Ψ)) < 2.5. Equality selects the fit. The small positive evaluation floors are implementation choices.", "scope": "coagulation.charged.attraction"}
       ],
       "calls": {
+        "_mask_diagnostics": {"status": "reviewed", "reason": "Isolate registered diagnostics when numerical errors can occur."},
         "_record_selection": {"status": "reviewed", "reason": "Publish a successful standalone selection."},
         "current_witness": {"status": "reviewed", "reason": "Check the provisional matrix context."},
         "get_hard_sphere_kernel": {"status": "reviewed", "reason": "Evaluate the rational fit, which may be discarded."},
+        "guard.close": {"status": "reviewed", "reason": "Restore the outer context before attribution."},
+        "np.geterrcall": {"status": "reviewed", "reason": "Check for registered NumPy handlers without changing their delivery."},
         "np.maximum": {"status": "reviewed", "reason": "Guard divisions and fractional powers."},
         "np.minimum": {"status": "reviewed", "reason": "Choose the smaller of the two Knudsen numbers."},
         "np.where": {"status": "reviewed", "reason": "Select the actual result elementwise."},
@@ -109,7 +126,8 @@
         "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
         "np.any": {"status": "reviewed", "reason": "Check the mask or reject invalid Kn."},
         "np.isinf": {"status": "reviewed", "reason": "Check for infinite inputs."},
-        "np.isnan": {"status": "reviewed", "reason": "Check for missing values."}
+        "np.isnan": {"status": "reviewed", "reason": "Check for missing values."},
+        "type": {"status": "reviewed", "reason": "A Python float comparison already yields a scalar Boolean."}
       }
     }
   }
