@@ -335,14 +335,18 @@ def _screen(record, *, digest=None):
     declared = set(meta.get("fixed_species", []))
     # Retain the term spelling for the source inventory and exchange ledger.
     columns = _fixed_columns(record)
-    fixed = (declared & tokens) | {
+    fixed = {
         name
-        for name in lhs.keys() | rhs.keys()
+        for name in lhs.keys() | rhs.keys() | tokens
         if ALIASES.get(name, name) in columns
     }
     annotations = re.findall(r"\{[^{}]*\}", record["equation"])
     candidates = declared & set(re.findall(r"\b\w+\b", " ".join(annotations)))
-    references = {name for name in declared if f"C_{name}" in tokens}
+    references = {
+        name
+        for name in (t[2:] for t in tokens if t.startswith("C_"))
+        if ALIASES.get(name, name) in columns
+    }
     review = _rate_review(record, text, digest)
     flags = {
         "missing_side": not lhs or (not rhs and not meta.get("product_bins")),
@@ -355,7 +359,11 @@ def _screen(record, *, digest=None):
         ),
         "annotation": bool(annotations),
         "host_orders": orders is not None and orders != lhs,
-        "RO2": "RO2" in tokens,
+        "RO2": "RO2" in tokens
+        or (
+            record.get("source") == "mcm"
+            and bool(re.search(r"\bRO2\b", text, re.I))
+        ),
         "fixed": bool(fixed),
         "paired_fixed_M": paired,
         "bin_yield": "yield_basis" in meta,

@@ -1080,3 +1080,69 @@ def test_changed_kinetic_orders(select, release, inputs, tmp_path):
     with pytest.raises(IncompatibleBoxInputError, match="kinetic orders"):
         bind_closed_box(lock_path=path, inputs=inputs)
     assert not dest.exists()
+
+
+@pytest.mark.parametrize(
+    "label, close", [("1", False), ("1", True), ("12", False)]
+)
+def test_assessment_rejection(release, tmp_path, label, close):
+    """Keep the pinned first diagnostic and retain the full export denial."""
+    from scripts import catalog_box_checks
+
+    catalog, snapshots = release
+    rid = snapshots["camx"] + "/" + label
+    (record,) = catalog.selection([rid])["reactions"]
+    reader = ChemistryCatalog(read_only=True)
+    result = catalog_box_checks.attempt(
+        catalog, reader, tmp_path, "camx", record, close
+    )
+    assert result["error"] == f"{rid}: {record['native_issue']}"
+    with pytest.raises(ValueError) as denied:
+        reader.export(
+            [], tmp_path / "out.json", lock_path=tmp_path / "single.lock.json"
+        )
+    assert str(denied.value).splitlines() == [
+        result["error"],
+        *result["additional_diagnostics"],
+    ]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["id", "reason", "extra", "missing", "wrong input", "file", "success"],
+)
+def test_assessment_fault(release, tmp_path, monkeypatch, fault):
+    """An expected rejection requires every diagnostic and no output."""
+    from scripts import catalog_box_checks
+
+    catalog, snapshots = release
+    rid = snapshots["camx"] + "/12"
+    (record,) = catalog.selection([rid])["reactions"]
+    reader = ChemistryCatalog(read_only=True)
+    export = reader.export
+
+    def broken_export(ids, output, *, lock_path):
+        with pytest.raises(ValueError) as failed:
+            export(ids, output, lock_path=lock_path)
+        message = str(failed.value)
+        if fault == "success":
+            return
+        if fault == "file":
+            output.write_text("partial")
+        if fault == "id":
+            message = message.replace(rid, "other", 1)
+        if fault == "reason":
+            message = message.replace(record["native_issue"], "other", 1)
+        if fault == "extra":
+            message += "\nextra reason"
+        if fault == "missing":
+            message = message.splitlines()[0]
+        if fault == "wrong input":
+            message = message.replace("effective rate law", "water")
+        raise ValueError(message)
+
+    monkeypatch.setattr(reader, "export", broken_export)
+    with pytest.raises(ValueError):
+        catalog_box_checks.attempt(
+            catalog, reader, tmp_path, "camx", record, False
+        )

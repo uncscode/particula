@@ -442,16 +442,31 @@ identities explicitly, especially for local species and lumped bins.
 Matching names or formulas alone cannot establish chemical equivalence.
 For example, two sources can call different isomers X and give both
 the same atom counts. The catalog keeps X local to one snapshot.
+Every local term needs a nonempty elemental composition, including
+products. An empty declaration cannot account for material.
 Different snapshots can share reviewed gases such as OH. If one
 source fixes HO, its OH terms also belong to that reservoir. A second
 source that evolves OH creates an ownership conflict.
+The same ownership check applies when `OH` or `C_OH` occurs only in a rate.
+That modifier needs a concentration. It contributes no listed material
+exchange. MCM recognizes `ro2` and `RO2` as references to the pool in
+each source snapshot and preserves the member names.
 If a single equation names both HO and OH, resolve the two spellings
 at the source before importing it again.
 
-The comparison ignores the Arrhenius reference temperature only when
-the temperature exponent is exactly zero. If the activation energy is
-also zero, the law matches a constant with the same coefficient and
-units. The comparison uses no rounding and preserves the original laws.
+For matching units, orders, activation energy and temperature exponent
+`b`, compare the Arrhenius factors `A / T_ref_K**b`. For example, with
+`b = 1` and zero activation energy, 1 s⁻¹ at a reference of 256 K and
+2 s⁻¹ at 512 K both give 1.171875 s⁻¹ at 300 K. They agree at every
+positive temperature, so choose one ID. Agreement at a single temperature
+alone cannot establish a duplicate.
+
+At `b = 0` the reference temperature drops out. If the activation energy
+is also zero, the law matches a constant with the same coefficient and
+units. The comparison uses the exact stored numbers and preserves the
+original parameters in each export. In the requirements report, a native
+constant lists `k` in the law's units. Only the Arrhenius channels list
+`A`, `b`, `Ea_J_per_mol` and `T_ref_K` as native parameters.
 
 Keep both original records for comparison with `--target lock`. A lock
 can preserve rejected combinations. Native network export and gas box

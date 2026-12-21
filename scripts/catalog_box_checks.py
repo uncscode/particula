@@ -101,6 +101,27 @@ def _titration(mechanism, record, key):
     return dict(missing_oxygen_error=missing, **_compare(actual, a, activation))
 
 
+def _expected_denial(reader, lock, ident, reason):
+    """Check the pinned reason plus the atom ledger and input requirements."""
+    report = reader.requirements(lock_path=lock)
+    lines = [f"{ident}: {reason}"]
+    delta = report["channels"][ident]["source_atom_delta"]
+    if delta and "external material budget" in reason:
+        lines.append(
+            f"{ident}: listed products minus reactants (atoms): {delta}. "
+            "Identify the missing species and stoichiometry first."
+        )
+    for item in report["inputs"]:
+        if item["status"] == "required" and (
+            item["provider"] in {"measurement", "host"}
+            or item["quantity"] == "RO2 pool"
+        ):
+            lines.append(
+                f"{item['quantity']}: requires external input for {[ident]}"
+            )
+    return "\n".join(lines)
+
+
 def attempt(catalog, reader, work, key, record, close):
     """Replay one newly written lock against an empty catalog."""
     lock = work / "single.lock.json"
@@ -130,11 +151,17 @@ def attempt(catalog, reader, work, key, record, close):
     except ValueError as exc:
         if (
             not expected
-            or str(exc) != f"{ident}: {expected}"
             or output.exists()
+            or str(exc) != _expected_denial(reader, lock, ident, expected)
         ):
             raise
-        return dict(result, export="rejected", error=str(exc))
+        primary, *details = str(exc).splitlines()
+        return dict(
+            result,
+            export="rejected",
+            error=primary,
+            additional_diagnostics=details,
+        )
     if expected:
         raise ValueError(f"unexpected native export: {ident}")
     mechanism = ReactionMechanism.load(output)
