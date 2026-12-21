@@ -9,7 +9,9 @@
     {"id": "particle.transport.mobility", "kind": "method", "parents": ["particle.transport"]},
     {"id": "particle.transport.mobility.numpy", "kind": "implementation", "parents": ["particle.transport.mobility"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mechanical mobility calculation."},
     {"id": "particle.transport.mean_thermal_speed", "kind": "method", "parents": ["particle.transport"]},
-    {"id": "particle.transport.mean_thermal_speed.numpy", "kind": "implementation", "parents": ["particle.transport.mean_thermal_speed"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mean thermal speed calculation."}
+    {"id": "particle.transport.mean_thermal_speed.numpy", "kind": "implementation", "parents": ["particle.transport.mean_thermal_speed"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mean thermal speed calculation."},
+    {"id": "particle.transport.friction", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.friction.numpy", "kind": "implementation", "parents": ["particle.transport.friction"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy friction calculation."}
   ],
   "rules": [
     {
@@ -75,6 +77,22 @@
       "priority": "P3",
       "locator": "p. 373, Eq. (6)",
       "evidence": "The aerosol expression uses the mass of one particle and absolute temperature. The caller supplies that mass in kg. This definition requires no density, charging model or coagulation kernel."
+    },
+    {
+      "scope": "particle.transport.friction",
+      "work": "Zhang2012Friction",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Section 1, pp. 1065–1066, Eqs. (1) and (4a)",
+      "evidence": "For a sphere at low Reynolds and Mach numbers, drag is f times fluid velocity relative to the particle, with f = 6πμr/C in kg/s. Only the spherical relation applies here. The slip fit in Eq. (4b), nonspherical models and DSMC simulations are outside this use."
+    },
+    {
+      "scope": "particle.transport.friction",
+      "work": "Donnelly2003Spheres",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "NISTIR 6935, Section 2, Eq. (2)",
+      "evidence": "The steady Stokes force balance gives drag per unit speed 3πμd/C. With diameter d = 2r this is the spherical friction coefficient for supplied viscosity and slip factor. The electric driving force is outside this calculation."
     }
   ]
 }

@@ -4,6 +4,7 @@ via system state.
 
 import numpy as np
 import pytest
+from particula import citations
 from particula.dynamics.coagulation.charged_dimensional_kernel import (
     _system_state_properties,
     get_coulomb_kernel_chahl2019_via_system_state,
@@ -120,3 +121,21 @@ def test_system_state_properties_array_outputs():
     )
     assert np.all(np.isfinite(reduced_friction_factor))
     assert np.all(np.isfinite(diffusive_knudsen))
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_charged_transport_stays_outside_direct_friction_coverage(mode):
+    """Neither matrix path is an independent friction query."""
+    with citations.collect() as run:
+        get_coulomb_kernel_gopalakrishnan2012_via_system_state(
+            np.array([1e-7, 2e-7]),
+            np.array([4e-18, 3.2e-17]),
+            np.array([-1.0, 1.0]),
+            298.15,
+            101325.0,
+            algorithm_mode=mode,
+        )
+    (snapshot,) = run.cite().snapshots()
+    assert (
+        "particle.transport.friction.numpy" not in snapshot.data()["observed"]
+    )

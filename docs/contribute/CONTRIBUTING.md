@@ -445,6 +445,9 @@ review distinguishes the length convention from the default dry-air molar
 mass. It tracks whether viscosity was computed or supplied.
 The `particle-mobility.json` review covers mechanical mobility with supplied
 slip factor and viscosity. Neither input automatically selects its own model.
+The `particle-friction.json` review covers the
+[direct spherical drag calculation](../guide/getting-started/recording-restart.md#cite-particle-friction-with-supplied-inputs).
+Its reciprocal relation to mobility does not establish use of both helpers.
 The `particle-mean-thermal-speed.json` review distinguishes calculating the
 equilibrium mean from passing a speed to a Brownian kernel.
 The `discrete-coagulation-rates.json` review separates the birth and removal

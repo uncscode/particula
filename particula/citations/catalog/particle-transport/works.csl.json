@@ -99,5 +99,23 @@
     "issue": "4",
     "page": "366-380",
     "DOI": "10.4209/aaqr.2008.07.0029"
+  },
+  {
+    "id": "Zhang2012Friction",
+    "type": "article-journal",
+    "title": "Determination of the Scalar Friction Factor for Nonspherical Particles and Aggregates Across the Entire Knudsen Number Range by Direct Simulation Monte Carlo (DSMC)",
+    "author": [
+      {"family": "Zhang", "given": "Chonglin"},
+      {"family": "Thajudeen", "given": "Thaseem"},
+      {"family": "Larriba", "given": "Carlos"},
+      {"family": "Schwartzentruber", "given": "Thomas E."},
+      {"family": "Hogan", "given": "Christopher J.", "suffix": "Jr."}
+    ],
+    "issued": {"date-parts": [[2012, 10]]},
+    "container-title": "Aerosol Science and Technology",
+    "volume": "46",
+    "issue": "10",
+    "page": "1065-1078",
+    "DOI": "10.1080/02786826.2012.690543"
   }
 ]

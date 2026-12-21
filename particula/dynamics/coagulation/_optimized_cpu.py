@@ -16,8 +16,10 @@ from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
     get_cunningham_slip_correction,
-    get_friction_factor,
     get_knudsen_number,
+)
+from particula.particles.properties.friction_factor_module import (
+    _unobserved_friction,
 )
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
@@ -725,7 +727,7 @@ def _prepare_charged_transport(
         dtype=np.float64,
     )
     friction = np.asarray(
-        get_friction_factor(
+        _unobserved_friction(
             particle_radius=r,
             dynamic_viscosity=dynamic_viscosity,
             slip_correction=slip,

@@ -26,6 +26,9 @@ from particula.dynamics.coagulation._optimized_cpu import (
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.gas.properties.mean_free_path import _unqualified_path
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.friction_factor_module import (
+    _unqualified_friction,
+)
 
 from ._native_step import (
     binned_kernel_data,
@@ -781,7 +784,7 @@ class CoagulationStrategyABC(ABC):
         slip_correction = particles.get_cunningham_slip_correction(
             knudsen_number=knudsen_number
         )
-        return particles.get_friction_factor(
+        return _unqualified_friction(particles.get_friction_factor)(
             particle_radius=_get_radius(particle),
             dynamic_viscosity=dynamic_viscosity,
             slip_correction=slip_correction,
