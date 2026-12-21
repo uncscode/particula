@@ -158,3 +158,104 @@ def test_slip_unqualified_discarded_and_sibling_inputs():
         assert isinstance(get_cunningham_slip_correction(opaque), Foreign)
         assert particles.get_aerodynamic_mobility(1.0, 1.65, 1.0) > 0
     assert run.cite().snapshots() == ()
+
+
+@pytest.mark.parametrize("prior", [False, True])
+@pytest.mark.parametrize("callback", ["validation", "multiply"])
+def test_opaque_kn_callbacks_do_not_supply_slip_evidence(callback, prior):
+    """Only the surrounding scope's earlier work survives opaque callbacks."""
+    from contextlib import nullcontext
+
+    from particula import citations, particles
+
+    calls = []
+
+    def discarded():
+        import warnings
+
+        warnings.warn("opaque input evaluated", RuntimeWarning, stacklevel=2)
+        calls.append(get_cunningham_slip_correction(0.5))
+        particles.get_knudsen_number(1.0, 2.0)
+
+    class Rejected:
+        def __array__(self, dtype=None, copy=None):
+            discarded()
+            return np.array(-0.25, dtype=dtype)
+
+    class Opaque(np.ndarray):
+        def __mul__(self, value):
+            discarded()
+            return np.zeros(self.shape)
+
+    for active in (False, True):
+        calls.clear()
+        with citations.collect() if active else nullcontext() as run:
+            if prior:
+                get_cunningham_slip_correction(0.0)
+            with pytest.warns(
+                RuntimeWarning, match="opaque input evaluated"
+            ) as emitted:
+                if callback == "validation":
+                    with pytest.raises(ValueError, match="must be nonnegative"):
+                        get_cunningham_slip_correction(Rejected())
+                else:
+                    result = get_cunningham_slip_correction(
+                        knudsen_number=np.array([0.5]).view(Opaque)
+                    )
+                    np.testing.assert_array_equal(result, [1.0], strict=True)
+            assert len(emitted) == 1
+        assert len(calls) == 1
+        if active:
+            snaps = run.cite().snapshots()
+            assert [s.data()["observed"] for s in snaps] == (
+                [["particle.transport.slip.numpy"]] if prior else []
+            )
+
+
+@pytest.mark.parametrize("scalar", [False, True])
+@pytest.mark.parametrize(
+    ("number", "event", "flag"),
+    [(float(np.finfo(float).max), "overflow", 2), (0.001, "underflow", 4)],
+)
+def test_floating_point_callback_cannot_credit_discarded_calculations(
+    scalar, number, event, flag
+):
+    """An ordinary NumPy operation may invoke user code before returning."""
+    from contextlib import nullcontext
+
+    from particula import citations, particles
+
+    calls = []
+
+    def report(error, flag):
+        calls.append((error, flag))
+        get_cunningham_slip_correction(0.5)
+        particles.get_knudsen_number(1.0, 2.0)
+
+    value = number if scalar else np.array([number])
+    previous = np.seterrcall(report)
+    try:
+        for active in (False, True):
+            calls.clear()
+            with (
+                citations.collect() if active else nullcontext() as scope,
+                np.errstate(
+                    over="call" if event == "overflow" else "ignore",
+                    under="call" if event == "underflow" else "ignore",
+                ),
+            ):
+                result = get_cunningham_slip_correction(value)
+            if event == "overflow":
+                assert np.all(np.isposinf(result))
+            else:
+                np.testing.assert_allclose(result, 1.001257, rtol=2e-15)
+            assert calls == [(event, flag)]
+            if active:
+                snaps = scope.cite().snapshots()
+                assert [s.data()["observed"] for s in snaps] == (
+                    []
+                    if event == "overflow"
+                    else [["particle.transport.slip.numpy"]]
+                )
+    finally:
+        np.seterrcall(previous)

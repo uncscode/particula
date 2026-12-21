@@ -1,17 +1,89 @@
 """Cunningham slip correction for a spherical particle in a gas."""
 
+from functools import wraps
 from typing import Union
 
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import seen_marks
-from particula.util.validate_inputs import validate_inputs
+from particula._citation_guard import call_unobserved, native_real, seen_marks
+from particula.util.validate_inputs import (
+    _validation_value,
+    validate_finite,
+    validate_inputs,
+    validate_nonnegative,
+)
 
 _SCOPE = "particle.transport.slip.numpy"
 
 
-@validate_inputs({"knudsen_number": "nonnegative"})
+def _validate_and_calculate(calculate, kn):
+    """Apply the same nonnegative and finite constraints as validate_inputs."""
+    if kn is not None:
+        value = _validation_value(kn)
+        validate_nonnegative(value, "knudsen_number")
+        validate_finite(value, "knudsen_number")
+    return calculate(kn)
+
+
+def _opaque_call(func, *args, **kwargs):
+    """Mask conversions and arithmetic that can execute arbitrary Python."""
+    from particula.citations._collection import suppress
+
+    with suppress():
+        return call_unobserved(func, *args, **kwargs)
+
+
+def _isolated_slip(calculate, kn, seen):
+    """Keep conversions, ufunc error handlers and warnings inside this call."""
+    from particula.citations._collection import _current
+
+    if _current() is None:
+        return call_unobserved(_validate_and_calculate, calculate, kn)
+    eligible = _SCOPE not in seen and native_real(kn)
+    result = _opaque_call(_validate_and_calculate, calculate, kn)
+    if eligible:
+        _record_slip(result)
+    return result
+
+
+def _slip_query(calculate):
+    """Place validation and the formula inside the same citation boundary."""
+    # Retain the normal validator's binding and errors for unusual calls.
+    checked = validate_inputs({"knudsen_number": "nonnegative"})(calculate)
+
+    @wraps(calculate)
+    def wrapped(*args, **kwargs):
+        seen = seen_marks()
+        if len(args) == 1 and not kwargs:
+            kn = args[0]
+        elif (
+            not args
+            and len(kwargs) == 1
+            and type(next(iter(kwargs))) is str
+            and "knudsen_number" in kwargs
+        ):
+            kn = kwargs["knudsen_number"]
+        else:
+            if seen is None:
+                return checked(*args, **kwargs)
+            return _opaque_call(checked, *args, **kwargs)
+
+        # For a Python float in this interval, the exponent lies between
+        # -110 and -1.1e-300. Every intermediate is finite and normal, so
+        # neither an arithmetic overload nor a NumPy FP handler can run.
+        # Other values use the same formula inside the isolated boundary.
+        if seen is not None and not (type(kn) is float and 0.01 <= kn <= 1e300):
+            return _isolated_slip(calculate, kn, seen)
+        result = _validate_and_calculate(calculate, kn)
+        if seen is not None and _SCOPE not in seen:
+            _record_slip(result)
+        return result
+
+    return wrapped
+
+
+@_slip_query
 def get_cunningham_slip_correction(
     knudsen_number: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
@@ -53,19 +125,14 @@ def get_cunningham_slip_correction(
         out=np.full_like(knudsen_number, -np.inf, dtype=np.float64),
         where=knudsen_number != 0,
     )
-    result = 1 + knudsen_number * (1.257 + 0.4 * np.exp(exponent))
-    seen = seen_marks()
-    if seen is not None and _SCOPE not in seen:
-        _record_slip(knudsen_number, result)
-    return result
+    return 1 + knudsen_number * (1.257 + 0.4 * np.exp(exponent))
 
 
-def _record_slip(knudsen_number, result):
-    """Record only a nonempty, finite result of native arithmetic."""
+def _record_slip(result):
+    """Record a nonempty finite result from an ordinary numeric operand."""
     from particula.citations._collection import _current, mark
-    from particula.citations._numeric import native_real
 
-    if _current() is None or not native_real(knudsen_number):
+    if _current() is None:
         return
     # The fit is >= 1 for nonnegative inputs. Only its upper end can overflow.
     if native_real(result) and np.size(result) and np.isfinite(np.max(result)):
