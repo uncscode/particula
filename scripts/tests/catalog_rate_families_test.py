@@ -1,7 +1,7 @@
 """Check the offline rate inventory and reaction 54 against EAM's VMR law."""
 
 import json
-from dataclasses import astuple, replace
+from dataclasses import asdict, astuple, replace
 from decimal import Decimal, localcontext
 from math import exp, expm1, fsum
 from unittest import mock
@@ -27,6 +27,8 @@ from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
 from scripts.catalog_rate_families import inventory
 from scripts.tests._photolysis_checks import _check_amount, _check_balance
+
+_FALLOFF_SOLVER = ChemistrySolver(rtol=1e-10, atol=1e-24)
 
 
 @pytest.fixture(scope="module")
@@ -165,8 +167,14 @@ def _stored(state):
     }
 
 
-def _check_inventory(state, report, initial, loss, volume):
+def _check_inventory(
+    state, report, initial, loss, volume, solver=_FALLOFF_SOLVER
+):
     """Reconstruct signed transfers and totals in NO2, HO2, HO2NO2 order."""
+    assert report["format"] == "particula.gas-budget/1"
+    assert report["backend"] == "cpu" and report["origin_s"] == 0
+    assert report["solver"] == asdict(solver) and solver.method == "rk23"
+    assert report["forcing"] is None and report["exposure_mol_s_m3"] == {}
     names = ("NO2", "HO2", "HO2NO2")
     masses = np.array([0.046005, 0.033006, 0.079011])
     assert tuple(state.gas.name) == names
@@ -175,6 +183,7 @@ def _check_inventory(state, report, initial, loss, volume):
     assert set(report["species"]) == set(names)
     assert set(report["atoms_mol"]) == {"N", "H", "O"}
     saved = report["box"]
+    assert saved["close_oxygen"] is False
     columns = saved["inputs"]["columns"]
     assert tuple(col["name"] for col in columns) == names
     assert saved["inputs"]["units"] == "molecule/cm^3"
@@ -240,6 +249,9 @@ def _check_inventory(state, report, initial, loss, volume):
                 final * weights * scale,
                 rtol=2e-13,
             )
+    payload = report.copy()
+    digest = payload.pop("sha256")
+    assert digest == _fingerprint(payload)
 
 
 def test_falloff_inventory_corruption(case):
@@ -253,11 +265,18 @@ def test_falloff_inventory_corruption(case):
     dose = 1e9 * _reference(300, 1e5)[5] * 100
     loss = initial[0] * dose / (1 + dose)
     _check_inventory(state, gas.report(state), initial, loss, 3)
+
+    def reject(report):
+        # Exercise the physical checks even with a valid checksum.
+        del report["sha256"]
+        report["sha256"] = _fingerprint(report)
+        with pytest.raises(AssertionError):
+            _check_inventory(state, report, initial, loss, 3)
+
     for unit in ("mol", "mol_m3"):
         report = gas.report(state)
         report["species"]["NO2"]["chemistry"][unit] *= -1
-        with pytest.raises(AssertionError):
-            _check_inventory(state, report, initial, loss, 3)
+        reject(report)
 
     # Each total alone is inside tolerance, but their difference is not.
     report = gas.report(state)
@@ -265,16 +284,20 @@ def test_falloff_inventory_corruption(case):
     oxygen["initial"] *= 1 + 1.8e-13
     oxygen["final"] *= 1 - 1.8e-13
     oxygen["residual"] = 0
-    with pytest.raises(AssertionError):
-        _check_inventory(state, report, initial, loss, 3)
+    reject(report)
 
 
+@pytest.mark.parametrize(
+    "solver",
+    [_FALLOFF_SOLVER, ChemistrySolver(rtol=1e-12, atol=1e-26, max_step=0.5)],
+    ids=["baseline", "refined"],
+)
 @pytest.mark.parametrize(
     "pressure", [100, 1.38065e-17 * 300 * 4e-12 / 1.9e-31, 1e7]
 )
 @pytest.mark.parametrize("volume", [0.25, 3.0])
 @pytest.mark.parametrize("doses", [(1e9, 1e9, 0), (2e9, 3e8, 5e7)])
-def test_falloff_restart(case, tmp_path, pressure, volume, doses):
+def test_falloff_restart(case, tmp_path, pressure, volume, doses, solver):
     """Compare every saved component to the integrated association law."""
     a, b, product = doses
     data = case["inputs"]
@@ -283,7 +306,6 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses):
         col["initial"] = value
     box = bind_closed_box(**case)
     state = box.aerosol(volume)
-    solver = ChemistrySolver(rtol=1e-10, atol=1e-24)
     gas = GasChemistry(box.bound, solver)
     gas.initialize_budget(state)
     run = CPUSimulation(state, gas, time_step=100)
@@ -306,12 +328,12 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses):
         assert report["box"]["selection_sha256"] == selection["sha256"]
         assert list(report["channels"]) == [selection["reactions"][0]["id"]]
         _check_inventory(
-            snapshot, report, initial, loss / 6.02214076e17, volume
+            snapshot, report, initial, loss / 6.02214076e17, volume, solver
         )
 
     selection = json.loads(case["lock_path"].read_bytes())
     start = run.snapshot()
-    _check_inventory(start, gas.report(start), initial, 0, volume)
+    _check_inventory(start, gas.report(start), initial, 0, volume, solver)
     advance(0, 10)
     advance(10, 50)
     path = tmp_path / "association.npz"
@@ -320,16 +342,19 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses):
     fresh = GasChemistry(bind_closed_box(**case).bound, solver)
     restored = CPUSimulation.resume(saved, fresh)
 
-    def compare_restart():
+    def compare_restart(steps):
         resumed, original = restored.snapshot(), run.snapshot()
         assert restored.time == run.time
+        assert restored.completed_steps == run.completed_steps == steps
         assert _stored(resumed) == _stored(original)
-        assert fresh.report(resumed) == gas.report(original)
+        report = fresh.report(resumed)
+        assert report["origin_s"] == 0 and report["time_s"] == run.time
+        assert report == gas.report(original)
 
-    compare_restart()
+    compare_restart(2)
     advance(50, 100)
     restored.step(100)
-    compare_restart()
+    compare_restart(3)
 
     data["pressure_Pa"] = 1e5
     changed = GasChemistry(bind_closed_box(**case).bound, solver)

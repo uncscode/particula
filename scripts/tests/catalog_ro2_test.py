@@ -175,17 +175,23 @@ def test_fractional_pool(lock, release):
     fixed = diagnose_c66o2(
         lock, units=UNITS, concentrations=state[:1], prescribed_ro2=float(total)
     )
-    for result in (dynamic, fixed):
-        assert result.pool == float(total)
-        assert result.coefficient == _near(branch * total)
-        assert result.progress == _near(branch * total * x)
+    # The prescribed input has already rounded up by 0.625 molecule/cm³.
+    prescribed = Decimal(float(total))
+    for result, pool in ((dynamic, total), (fixed, prescribed)):
+        assert result.pool == float(pool)
+        assert result.coefficient == _near(branch * pool)
+        assert result.progress == _near(branch * pool * x)
         assert result.source_atom_delta == {"O": -1}
         assert set(result.material_blockers) == {"atom_residual", "partner"}
     for name, _ in state:
         assert dynamic.d_coefficient[name] == _near(branch)
         slope = branch * (x + total if name == "C66O2" else x)
         assert dynamic.d_progress[name] == _near(slope)
-    assert fixed.d_progress["C66O2"] == _near(branch * total)
+    assert fixed.d_coefficient == {"C66O2": 0, "RO2": _near(branch)}
+    assert fixed.d_progress == {
+        "C66O2": _near(branch * prescribed),
+        "RO2": _near(branch * x),
+    }
     with pytest.raises(ValueError, match="duplicate"):
         diagnose_c66o2(lock, units=UNITS, concentrations=state + state[:1])
 
