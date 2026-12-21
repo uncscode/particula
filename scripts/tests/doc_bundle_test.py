@@ -122,36 +122,52 @@ def artifacts(tmp_path_factory):
     return root, source, wheel, sdist
 
 
-def test_citation_resources(artifacts):
+@pytest.fixture(scope="module")
+def source_members(artifacts):
+    """Read the member order and citation bytes in one forward gzip pass."""
+    _, _, _, sdist = artifacts
+    names = []
+    citations = {}
+    with tarfile.open(sdist) as archive:
+        for member in archive:
+            names.append(member.name)
+            if "/particula/citations/" in member.name and member.name.endswith(
+                ".json"
+            ):
+                assert member.isfile()
+                citations[member.name] = archive.extractfile(member).read()
+    return tuple(names), citations
+
+
+def test_citation_resources(artifacts, source_members):
     """Keep the entire catalog and schemas in both distribution formats."""
-    _, _, wheel, sdist = artifacts
+    _, _, wheel, _ = artifacts
     resources = ROOT / "particula/citations"
     expected = {
         path.relative_to(ROOT).as_posix(): path.read_bytes()
         for path in resources.rglob("*.json")
     }
     assert expected
-    with zipfile.ZipFile(wheel) as package, tarfile.open(sdist) as source:
-        prefix = source.getnames()[0].split("/")[0]
+    names, citations = source_members
+    prefix = names[0].split("/")[0]
+    with zipfile.ZipFile(wheel) as package:
         for name, content in expected.items():
             assert package.read(name) == content
-            assert source.extractfile(f"{prefix}/{name}").read() == content
+            assert citations[f"{prefix}/{name}"] == content
 
 
-def test_soap_study_inputs(artifacts):
+def test_soap_study_inputs(artifacts, source_members):
     """Ship only the SOAP study inputs, inside the study ZIP in wheels."""
-    _, _, wheel, sdist = artifacts
+    _, _, wheel, _ = artifacts
     inputs = {
         "chemistry_catalog/snapshots.json",
         "chemistry_catalog/pmcamx-soap.jsonl",
         "chemistry_catalog/pmcamx-soap-alt.jsonl",
     }
-    with tarfile.open(sdist) as source:
-        assert {
-            name.split("/", 1)[1]
-            for name in source.getnames()
-            if "/chemistry_catalog/" in name
-        } == inputs
+    names, _ = source_members
+    assert {
+        name.split("/", 1)[1] for name in names if "/chemistry_catalog/" in name
+    } == inputs
     with zipfile.ZipFile(wheel) as package:
         assert not any(
             "chemistry_catalog" in Path(name).parts
@@ -166,12 +182,11 @@ def test_soap_study_inputs(artifacts):
             assert study.read(name) == (ROOT / name).read_bytes()
 
 
-def test_source_distribution_is_unambiguous_to_pip(artifacts):
+def test_source_distribution_is_unambiguous_to_pip(artifacts, source_members):
     """A nested ZIP footer must not make pip ignore the source project."""
     _, _, _, sdist = artifacts
     assert not zipfile.is_zipfile(sdist)
-    with tarfile.open(sdist) as archive:
-        names = archive.getnames()
+    names, _ = source_members
     # A gzip block boundary can hide the failure on a particular build.
     # Check the ordering even when the compressed bytes happen to work.
     project = next(

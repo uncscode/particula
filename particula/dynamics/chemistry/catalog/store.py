@@ -167,7 +167,9 @@ class ChemistryCatalog:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
+            # Commit the schema once and roll back all DDL on failure.
             db.executescript("""
+                SAVEPOINT catalog_schema;
                 CREATE TABLE IF NOT EXISTS files(
                    digest TEXT PRIMARY KEY, data BLOB NOT NULL);
                 CREATE TABLE IF NOT EXISTS active_release_snapshots(
@@ -182,6 +184,7 @@ class ChemistryCatalog:
                    species TEXT, role TEXT, id TEXT,
                    PRIMARY KEY(species, role, id));
                 CREATE INDEX IF NOT EXISTS by_term_id ON terms(id);
+                RELEASE catalog_schema;
                 """)
 
     @contextmanager

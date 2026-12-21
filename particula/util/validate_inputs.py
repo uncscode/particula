@@ -19,16 +19,20 @@ from functools import wraps
 
 import numpy as np
 
+_ANY = np.logical_or.reduce
+_ALL = np.logical_and.reduce
+
 
 def _reduce_mask(mask, reduction):
     """A single comparison already determines the reduction of a singleton."""
     if type(mask) is bool or type(mask) is np.bool_:
         return bool(mask)
-    if type(mask) is np.ndarray and mask.size == 1:
-        return bool(mask)
     if type(mask) is np.ndarray:
-        operation = np.logical_or if reduction is np.any else np.logical_and
-        return operation.reduce(mask, axis=None, dtype=bool)
+        if mask.size == 1:
+            return bool(mask)
+        reduce = _ANY if reduction is np.any else _ALL
+        # Reduce over all axes with a boolean accumulator.
+        return reduce(mask, None, bool)
     return reduction(mask)
 
 
