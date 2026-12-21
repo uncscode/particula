@@ -88,6 +88,11 @@ def test_external_terms(demo, scheme, monkeypatch):
             rel=5e-7,
             abs=0,
         )
+    # Removing a sink leaves the bin endpoints intact but breaks the ledger.
+    with monkeypatch.context() as missing:
+        missing.setitem(bins["COO1"], "unpaired_loss", 0.0)
+        with pytest.raises(AssertionError):
+            demo.external_terms(call, 2.0)
     bins["CNSB2"]["initial"] = 0.001
     with pytest.raises(ValueError, match="Missing mass evidence"):
         demo.external_terms(call, 2.0)
@@ -301,6 +306,11 @@ def test_feedback(demo):
     for a, b in pairwise(cases):
         assert a[-1]["x"] < b[-1]["x"]
         assert a[-1]["coating"] > b[-1]["coating"]
+    for row in updated:
+        current = demo.chamber(2.0, row["vapor"], coating=row["coating"])
+        assert row["j"] == pytest.approx(
+            demo.frequency(current.particles), rel=1e-13, abs=0
+        )
     for trace in cases:
         dose = 0.0
         for a, b in pairwise(trace):
@@ -367,3 +377,98 @@ def test_missing_inputs(demo, monkeypatch):
     monkeypatch.setitem(demo.exchange.__globals__, "TEMPERATURE", 298)
     with pytest.raises(ValueError, match="away from 300 K"):
         demo.exchange(state)
+
+
+@pytest.mark.parametrize(
+    "volume,total,coating,host",
+    [
+        (0.25, 20e-9, 0.0, (6.623734474, 13.376265526)),
+        (2.0, 20e-9, 20e-9, (6.623734474, 13.376265526)),
+        (2.0, 0.76932757507e-9, 0.0, (0.448885441, 0.320442171)),
+    ],
+)
+def test_prepared_dry_exchange(demo, volume, total, coating, host):
+    """Check four CUDA substeps against matched CPU steps and hand fluxes."""
+    wp = pytest.importorskip("warp")
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    state = demo.chamber(volume, total - coating, coating=coating)
+    process = demo.exchange(state)
+    cpu = CPUSimulation(state, process, time_step=2.5)
+    with process.prepare(state, device="cuda:0", time_step=10.0) as gpu:
+        gpu.capture()
+        for stop in (0, 10, 1800, 3600):
+            if stop:
+                gpu.run(stop // 10 - gpu.completed_steps)
+            gpu.synchronize()
+            while cpu.time < stop:
+                coating += 2.5 * 2e9 * _flux(total - coating, coating)
+                cpu.step(stop)
+            assert cpu.time == gpu.current_time == stop
+            for result in (cpu.snapshot(), gpu.snapshot()):
+                measured = demo.observe(result)
+                assert result.particles.population[0, 0] == volume * 2e9
+                assert measured["x"] == 0
+                phases = np.array([measured["vapor"], measured["coating"]])
+                assert np.all(phases >= 0)
+                np.testing.assert_allclose(
+                    phases, [total - coating, coating], rtol=1e-9, atol=1e-22
+                )
+                assert phases.sum() == pytest.approx(total, rel=1e-12, abs=0)
+                np.testing.assert_allclose(
+                    result.particles.species_mass_inventory[0],
+                    np.array([coating, 1e-8]) * volume,
+                    rtol=1e-9,
+                    atol=1e-22 * volume,
+                )
+                assert measured["radius_nm"] == pytest.approx(
+                    _radius(coating) * 1e9, rel=1e-9
+                )
+                assert measured["fraction"] == pytest.approx(
+                    coating / (coating + 1e-8), abs=1e-9
+                )
+                if stop == 3600:
+                    np.testing.assert_allclose(
+                        phases * 1e9, host, atol=2e-6, rtol=0
+                    )
+            if stop == 1800:
+                checkpoint = gpu.checkpoint()
+        final = gpu.snapshot()
+    with process.resume(checkpoint) as restored:
+        restored.capture()
+        assert restored.current_time == 1800
+        restored.run(180)
+        restored.synchronize()
+        assert restored.current_time == 3600
+        replay = restored.snapshot()
+        np.testing.assert_array_equal(
+            replay.gas.concentration, final.gas.concentration
+        )
+        np.testing.assert_array_equal(
+            replay.particles.masses, final.particles.masses
+        )
+
+
+@pytest.mark.parametrize("initialized", [False, True])
+def test_lamp_requires_cpu_budget(demo, initialized):
+    """The same transfer cannot bring a tracked gas budget onto CUDA."""
+    wp = pytest.importorskip("warp")
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    from particula import ProcessRegistry
+    from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+
+    state = demo.chamber(2.0, 0.76932757507e-9, precursor=20e-9)
+    gas = demo.reaction(state, demo.frequency(state.particles))
+    if initialized:
+        gas.initialize_budget(state)
+    before = demo.observe(state)
+    registry = ProcessRegistry()
+    registry.register(GasChemistry, GasChemistryAdapter())
+    with pytest.raises(
+        NotImplementedError, match="gas budgets require native CPU"
+    ):
+        (gas | demo.exchange(state)).prepare(
+            state, time_step=5.0, device="cuda:0", process_registry=registry
+        )
+    assert demo.observe(state) == before

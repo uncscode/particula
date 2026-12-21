@@ -1,6 +1,7 @@
 """Resolved particle chemistry, evolving geometry and shared gas references."""
 
 from contextlib import nullcontext
+from copy import deepcopy
 
 import numpy as np
 import pytest
@@ -209,45 +210,77 @@ def owner_for(state, process, device, dt):
     ), registry
 
 
-@pytest.mark.parametrize(
-    "case,equal", [("bulk", True), ("bulk", False), ("uptake", False)]
-)
-@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
-def test_resolved_reference_and_restart(case, equal, device):
-    """Check each material lane, extensive mass, inactive slots and restart."""
-    state, process, _ = experiment(case, equal)
-    duration = 1.5
+def _advance(sim, stop):
+    if isinstance(sim, CPUSimulation):
+        sim.step(stop)
+    else:
+        sim.step()
+
+
+def _snapshot(sim, step, time):
+    if isinstance(sim, CPUSimulation):
+        assert sim.time == time
+    else:
+        sim.synchronize()
+        assert sim.current_time == time
+    assert sim.completed_steps == step
+    return sim.snapshot()
+
+
+def _same_state(actual, expected):
+    assert actual.gas.name == expected.gas.name
+    for field in ("concentration", "molar_mass", "partitioning"):
+        np.testing.assert_array_equal(
+            getattr(actual.gas, field), getattr(expected.gas, field)
+        )
+    for field in ("temperature", "pressure", "saturation_ratio"):
+        np.testing.assert_array_equal(
+            getattr(actual.environment, field),
+            getattr(expected.environment, field),
+        )
+    for field in ("masses", "population", "volume", "density", "charge"):
+        np.testing.assert_array_equal(
+            getattr(actual.particles, field), getattr(expected.particles, field)
+        )
+
+
+def _check_interval(state, result, case, duration):
+    """Compare each mapped species, then close each modeled element."""
     expected_gas, expected_particle = reference(state, case, duration)
-    counts = state.particles.population.copy()
-    initial_mass = state.particles.masses.copy()
-    volume = state.particles.volume.copy()
-    initial_gas = state.gas.concentration.copy()
-    owner, registry = owner_for(state, process, device, duration / 2)
-    with owner as sim:
-        if device == "numpy":
-            sim.step(duration / 2)
-        else:
-            sim.step()
-        cp = sim.checkpoint()
-        if device == "numpy":
-            sim.step(duration)
-            resumed = nullcontext(CPUSimulation.resume(cp, process))
-        else:
-            sim.step()
-            resumed = process.resume(cp, process_registry=registry)
-        result = sim.snapshot()
-    with resumed as sim:
-        if device == "numpy":
-            sim.step(duration)
-        else:
-            sim.step()
-        repeated = sim.snapshot()
+    counts = state.particles.population
+    initial_mass = state.particles.masses
+    volume = state.particles.volume
+    initial_gas = state.gas.concentration
+    assert result.gas.name == state.gas.name
+    assert np.all(result.gas.concentration >= 0)
+    assert np.all(result.particles.masses >= 0)
+    np.testing.assert_array_equal(result.particles.volume, volume)
     np.testing.assert_array_equal(
-        result.gas.concentration, repeated.gas.concentration
+        result.particles.charge, state.particles.charge
     )
     np.testing.assert_array_equal(
-        result.particles.masses, repeated.particles.masses
+        result.particles.density, state.particles.density
     )
+    if case == "bulk":
+        np.testing.assert_array_equal(result.gas.concentration, initial_gas)
+    else:
+        np.testing.assert_array_equal(result.particles.masses[:, :, 2], 0)
+    for field, scale in (
+        ("species_mass_density", np.ones_like(volume)),
+        ("species_mass_inventory", volume),
+    ):
+        delta = getattr(result.particles, field) - getattr(
+            state.particles, field
+        )
+        if case == "bulk":
+            # A and B each contribute one mole per mole of C.
+            gain = delta[:, 1]
+            equivalents = (-3 * delta[:, 3], -1.5 * delta[:, 2])
+        else:
+            gain = (initial_gas[:, 1] - result.gas.concentration[:, 1]) * scale
+            equivalents = (delta[:, 3] / 0.75, delta[:, 1] / 0.25)
+        for equivalent in equivalents:
+            np.testing.assert_allclose(equivalent, gain, rtol=1e-12, atol=1e-22)
     np.testing.assert_allclose(
         result.gas.concentration, expected_gas, rtol=5e-8, atol=1e-16
     )
@@ -270,6 +303,41 @@ def test_resolved_reference_and_restart(case, equal, device):
         rtol=1e-12,
         atol=1e-22,
     )
+
+
+@pytest.mark.parametrize(
+    "case,equal", [("bulk", True), ("bulk", False), ("uptake", False)]
+)
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+@pytest.mark.parametrize("volume", [1.0, 0.25])
+def test_resolved_reference_and_restart(case, equal, device, volume):
+    """Check both sides of a restart, including the sub-unit box."""
+    state, process, _ = experiment(case, equal)
+    state.particles.volume[0] = volume
+    state.particles.population[0] *= volume
+    initial = deepcopy(state)
+    owner, registry = owner_for(state, process, device, 0.75)
+    with owner as sim:
+        _same_state(_snapshot(sim, 0, 0.0), initial)
+        _advance(sim, 0.75)
+        middle = _snapshot(sim, 1, 0.75)
+        _check_interval(initial, middle, case, 0.75)
+        cp = sim.checkpoint()
+        _advance(sim, 1.5)
+        result = _snapshot(sim, 2, 1.5)
+        _check_interval(initial, result, case, 1.5)
+        _same_state(state, initial)
+        if device == "numpy":
+            resumed = nullcontext(CPUSimulation.resume(cp, process))
+        else:
+            final = sim.checkpoint()
+            resumed = process.resume(cp, process_registry=registry)
+    with resumed as sim:
+        _same_state(_snapshot(sim, 1, 0.75), middle)
+        _advance(sim, 1.5)
+        _same_state(_snapshot(sim, 2, 1.5), result)
+        if device != "numpy":
+            assert sim.checkpoint().extension_state == final.extension_state
 
 
 def test_binding_and_rejections(tmp_path):
@@ -304,6 +372,10 @@ def test_binding_and_rejections(tmp_path):
     record["species"]["particle:P"]["elements"] = {"Y": 1}
     with pytest.raises(ValueError, match="elemental imbalance"):
         ReactionMechanism(record).bind_resolved(state, lanes)
+    record = mechanism.to_dict()
+    record["basis"] = "mol/m^3-air"
+    with pytest.raises(ValueError, match="basis"):
+        ReactionMechanism.from_dict(record).bind_resolved(state, lanes)
     state.particles.density[1] *= 2
     before = state.gas.concentration.copy()
     with pytest.raises(ValueError, match="rebind"):
@@ -341,6 +413,8 @@ def test_depletion_and_refinement(device):
             else:
                 sim.step()
             depleted = sim.snapshot()
+        if tol == 1e-8:
+            _check_interval(state, depleted, "uptake", 45.0)
         left = depleted.gas.concentration[:, 1]
         assert np.all((left >= 0) & (left < 1e-6 * initial[:, 1]))
         added = (depleted.particles.masses - state.particles.masses).sum(axis=2)
@@ -372,17 +446,23 @@ def test_capture_and_configuration_identity():
         with process.resume(cp, process_registry=registry) as restored:
             restored.capture()
             restored.step()
-            np.testing.assert_array_equal(
-                graph.snapshot().particles.masses,
-                restored.snapshot().particles.masses,
-            )
+            _same_state(_snapshot(restored, 3, 0.75), _snapshot(graph, 3, 0.75))
         changed = ResolvedChemistry(
             process.bound.mechanism.bind_resolved(
                 state, {k: 4 - v for k, v in lanes.items()}
-            )
+            ),
+            process.solver,
         )
         with pytest.raises(ValueError):
             changed.resume(cp, process_registry=registry)
+        changed_solver = ResolvedChemistry(process.bound, ChemistrySolver())
+        with pytest.raises(ValueError):
+            changed_solver.resume(cp, process_registry=registry)
+    state.particles.density[1] *= 2
+    before = deepcopy(state)
+    with pytest.raises(ValueError, match="rebind"):
+        owner_for(state, process, "cuda:0", 0.25)
+    _same_state(state, before)
 
 
 def test_failed_trials_and_preflight_budget():
@@ -397,6 +477,10 @@ def test_failed_trials_and_preflight_budget():
         process.execute(state, 1.0)
     np.testing.assert_array_equal(state.particles.masses, original)
     np.testing.assert_array_equal(state.gas.concentration, original_gas)
+    sim = CPUSimulation(state, process, time_step=1.0)
+    with pytest.raises(RuntimeError, match="maximum trial count"):
+        sim.step(1.0)
+    _same_state(_snapshot(sim, 0, 0.0), state)
     with pytest.raises(ValueError, match="scratch bytes"):
         ResolvedChemistryAdapter(workspace_bytes=1).plan(process, state)
     state.particles.population[1, 2] = 1
@@ -404,18 +488,14 @@ def test_failed_trials_and_preflight_budget():
         process.validate(state)
 
 
-@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
-def test_condensation_precedes_reactive_uptake(device):
-    """Condensation grows surface area before a distinct gas reacts on it."""
+def _condensation(state):
+    """Only the spare vapor may enter material column two."""
     import particula as par
     from particula.dynamics.condensation.species_mapping import (
         CondensationSpeciesMap,
     )
 
-    state, chemistry, _ = experiment("uptake")
-    state.gas.partitioning[0] = True
-    duration = 0.05
-    cond = par.dynamics.MassCondensation(
+    return par.dynamics.MassCondensation(
         par.dynamics.CondensationIsothermal(
             molar_mass=state.gas.molar_mass.copy(),
             activity_strategy=par.particles.ActivityIdealMolar(
@@ -432,6 +512,15 @@ def test_condensation_precedes_reactive_uptake(device):
             ),
         )
     )
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_condensation_precedes_reactive_uptake(device):
+    """Condensation grows surface area before a distinct gas reacts on it."""
+    state, chemistry, _ = experiment("uptake")
+    state.gas.partitioning[0] = True
+    duration = 0.05
+    cond = _condensation(state)
     solo, _ = owner_for(state, cond, device, duration)
     combined, _ = owner_for(state, cond | chemistry, device, duration)
     with solo as first, combined as run:
@@ -466,9 +555,112 @@ def test_condensation_precedes_reactive_uptake(device):
     )
 
 
+def _split(state, pipeline, device, steps):
+    dt = 0.05 / steps
+    owner, _ = owner_for(state, pipeline, device, dt)
+    with owner as sim:
+        for _ in range(steps):
+            _advance(sim, 0.05)
+        result = _snapshot(sim, steps, 0.05)
+    volume = state.particles.volume
+    gas_loss = state.gas.concentration - result.gas.concentration
+    assert np.all(gas_loss > 0)
+    for field, scale in (
+        ("species_mass_density", np.ones_like(volume)),
+        ("species_mass_inventory", volume),
+    ):
+        gain = getattr(result.particles, field) - getattr(
+            state.particles, field
+        )
+        # Distinct vapor inventories must close even if the total is correct.
+        expected = np.column_stack(
+            (gas_loss[:, 0], 0.25 * gas_loss[:, 1], 0.75 * gas_loss[:, 1])
+        )
+        np.testing.assert_allclose(
+            gain[:, [2, 1, 3]],
+            expected * scale[:, None],
+            rtol=1e-11,
+            atol=1e-22,
+        )
+    return result
+
+
 @pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
-def test_combined_network_and_empty_population(device):
-    """Same mechanism includes gas conversion, uptake and bulk aging."""
+def test_split_order_refinement(device):
+    """Uptake first sees the initial area. Both orders approach one limit."""
+    state, chemistry, _ = experiment("uptake")
+    state.gas.partitioning[0] = True
+    cond = _condensation(state)
+    gas, mass = reference(state, "uptake", 0.05)
+    differences = []
+    for steps in (1, 2, 4):
+        first = _split(state, chemistry | cond, device, steps)
+        last = _split(state, cond | chemistry, device, steps)
+        if steps == 1:
+            np.testing.assert_allclose(
+                first.gas.concentration[:, 1], gas[:, 1], rtol=5e-8, atol=1e-16
+            )
+            np.testing.assert_allclose(
+                first.particles.masses[:, :, [1, 3]],
+                mass[:, :, [1, 3]],
+                rtol=5e-8,
+                atol=1e-32,
+            )
+        differences.append(
+            first.gas.concentration[:, 1] - last.gas.concentration[:, 1]
+        )
+    assert np.all(np.array(differences) > 0)
+    assert np.all(np.diff(differences, axis=0) < 0)
+
+
+def _mixed_reference(state, duration, max_step=np.inf):
+    """Track shares of initial X converted to gas isomer, fresh and aged."""
+    from scipy.constants import R
+
+    p = state.particles
+    gas = state.gas.concentration.copy()
+    mass = p.masses.copy()
+    counts = p.population[0, :2]
+    per_particle = gas[0, 1] * p.volume[0] / counts
+    speed = np.sqrt(8 * R * state.environment.temperature[0] / (np.pi * 0.04))
+    core = mass[0, :2, 0] / 1000
+
+    def derivative(time, shares):
+        remaining = 1 - shares.sum()
+        fresh, aged = shares[1:3], shares[3:]
+        volume = core + per_particle * (fresh / 1200 + aged / 1600)
+        radius = np.cbrt(3 * volume / (4 * np.pi))
+        collisions = (
+            np.pi * radius**2 * speed * remaining * counts / p.volume[0]
+        )
+        aging = 0.5 * fresh
+        return np.r_[
+            0.25 * remaining,
+            0.006 * collisions - aging,
+            0.002 * collisions + aging,
+        ]
+
+    solution = solve_ivp(
+        derivative,
+        (0, duration),
+        np.zeros(5),
+        method="DOP853",
+        rtol=3e-13,
+        atol=1e-16,
+        max_step=max_step,
+    )
+    assert solution.success
+    shares = solution.y[:, -1]
+    gas[0, 0] += gas[0, 1] * shares[0]
+    gas[0, 1] *= 1 - shares.sum()
+    gas[1, 1] *= np.exp(-0.25 * duration)
+    gas[1, 0] += state.gas.concentration[1, 1] - gas[1, 1]
+    mass[0, :2, 3] = per_particle * shares[1:3]
+    mass[0, :2, 1] = per_particle * shares[3:]
+    return gas, mass
+
+
+def _mixed_experiment():
     state, original, lanes = experiment("uptake")
     state.particles.masses[1] = 0
     state.particles.population[1] = 0
@@ -492,17 +684,24 @@ def test_combined_network_and_empty_population(device):
         ReactionMechanism(record).bind_resolved(state, lanes),
         ChemistrySolver(rtol=1e-10, atol=1e-18),
     )
+    return state, process
+
+
+@pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
+def test_combined_network_and_empty_population(device):
+    """Same mechanism includes gas conversion, uptake and bulk aging."""
+    state, process = _mixed_experiment()
     duration = 1.0
-    expected = state.gas.concentration[1, 1] * np.exp(-0.25 * duration)
+    gas, mass = _mixed_reference(state, duration)
     owner, _ = owner_for(state, process, device, duration)
     with owner as sim:
-        if device == "numpy":
-            sim.step(duration)
-        else:
-            sim.step()
-        result = sim.snapshot()
+        _advance(sim, duration)
+        result = _snapshot(sim, 1, duration)
     np.testing.assert_allclose(
-        result.gas.concentration[1, 1], expected, rtol=1e-8, atol=1e-16
+        result.gas.concentration, gas, rtol=1e-8, atol=1e-16
+    )
+    np.testing.assert_allclose(
+        result.particles.masses, mass, rtol=4e-8, atol=1e-32
     )
     np.testing.assert_allclose(
         result.gas.concentration[1].sum(),
@@ -521,18 +720,22 @@ def test_combined_network_and_empty_population(device):
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
-def test_resident_trial_failure(device):
+@pytest.mark.parametrize("first_box_x", [1e-6, 1e-30])
+def test_resident_trial_failure(device, first_box_x):
     """A failed multi-box device interval marks the owner unusable."""
     state, process, _ = experiment(
         "uptake", solver=ChemistrySolver(first_step=1.0, max_trials=1)
     )
+    state.gas.concentration[0, 1] = first_box_x
+    before = deepcopy(state)
     owner, _ = owner_for(state, process, device, 1.0)
     with owner as sim:
-        with pytest.raises((ValueError, RuntimeError)):
+        with pytest.raises(ValueError, match="failure 110"):
             sim.step()
             sim.synchronize()
-        with pytest.raises((ValueError, RuntimeError)):
+        with pytest.raises(RuntimeError, match="faulted"):
             sim.snapshot()
+    _same_state(state, before)
 
 
 @pytest.mark.parametrize("device", ["numpy", "cpu", "cuda:0"])
