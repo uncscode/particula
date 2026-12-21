@@ -218,6 +218,64 @@ or a millionfold unit error fails the comparison even when a total alone
 could miss the problem. These small closed boxes establish neither
 atmospheric accuracy nor performance on larger mechanisms.
 
+#### Can OH be maintained on CUDA?
+
+Only the **closed, evolving** OH case ran on CUDA. Maintaining OH requires
+an exchange budget on the native CPU path. Even an evolving case with
+`track_budget=True` rejected resident preparation before advancing. Removing
+the prescription would change the chemical question.
+
+The [paired gas boxes](../../../guide/processes/gas-chemistry.md#compare-evolving-and-maintained-oh)
+isolate WACCM `CH2O_OH` from catalog 1.0.0. At 298 K and 95 kPa, CH₂O
+and OH each start at 10⁹ molecules/cm³. Every reaction consumes one of
+each and produces one CO, one H₂O and one H atom. The table shows how
+the OH supply changes the amount of formaldehyde left after 120 s.
+
+| Synthetic OH input | Final CH₂O (molecules/cm³) | Integration checked |
+| --- | ---: | --- |
+| Evolving | 4.99013 × 10⁸ | NumPy and CUDA |
+| Held at its initial value | 3.66427 × 10⁸ | NumPy |
+| Irregular pulse, previous sample | 3.44141 × 10⁸ | NumPy |
+| Modeled linear ramp | 2.00623 × 10⁸ | NumPy |
+
+In molecular units, use $k = 5.5 \times 10^{-12}\exp(125/298)$ cm³
+molecule⁻¹ s⁻¹. Equal evolving concentrations give $c_0/(1+k c_0 t)$.
+For a prescribed history, the answer is $c_0\exp(-k\int_0^t [\mathrm{OH}]\,dt)$.
+Integrate the [pulse samples](https://raw.githubusercontent.com/uncscode/particula/197a6df430c2b9f29859a8707ac4540b770c090e/docs/data/gas-chemistry/oh-targets.json)
+as left rectangles over 0, 17, 53, 91 and 120 s. For the ramp use
+trapezoids on the same grid with OH rising from 10⁹ to 2.2 × 10⁹
+molecules/cm³. Both histories cover only 0–120 s and allow gaps of at most
+40 s. Observations used for scoring supply no OH.
+
+At 53 s the pulse drops from 2 × 10⁹ to 2.5 × 10⁸ molecules/cm³.
+The incoming interval still uses the higher concentration. The jump adds
+no exposure. In 0.25 m³, cumulative chemical replacement was
++2.17977 × 10⁻¹⁰ mol and the target change **from time zero** was
+−3.11351 × 10⁻¹⁰ mol. Their sum gives net OH export despite ongoing
+replacement. Both terms enter the H, O and mass balances.
+
+With library revision `197a6df430c`, float64 RK23 used `rtol=1e-9` and
+`atol=1e-22` mol/m³ in 0.25 and 3 m³. On the RTX 5060 described above,
+one 120 s step and two 60 s steps gave maximum closed CUDA differences
+of 4.03 × 10⁻¹⁹ mol/m³ from theory and 9.31 × 10⁻²⁵ mol/m³ from NumPy.
+The host checked synchronized snapshots by species name, with reversed
+columns in the larger box and unchanged N₂. Only NumPy recorded extents.
+Across the four cases, active concentrations met a relative bound of
+2 × 10⁻⁸ with zero absolute allowance. Prescribed exposure and target
+change met 10⁻¹² relative error with exact zeros. C, H, O and mass closed
+within 10⁻¹² of initial inventories per m³ and per box. Same-backend
+restart reproduced the closed trajectory from 60 s and the prescribed
+CPU trajectories across the 53 s knot at identical stops.
+
+Run the offline tests with a working `cuda:0`. A skipped CUDA test gives
+no device evidence. The negative tests cover duplicate OH owners, unit
+mismatches, excessive sample gaps, changed future targets on restart and
+resident requests for each budget mode.
+
+```bash
+python -m pytest -Werror -ra scripts/tests/closed_gas_box_test.py
+```
+
 #### Where other attempts stop
 
 The first export diagnostic can hide a second dependency. The screen uses
