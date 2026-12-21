@@ -70,6 +70,13 @@ _OTHER_TRANSPORT = _AIR_VISCOSITY | {
     _MEAN_SPEED,
 }
 _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
+_RATE_USES = {
+    mode: _BROWNIAN_TRANSPORT | {coagulation_rate._GAIN, loss}
+    for mode, loss in (
+        ("optimized", coagulation_rate._CONTRACTION),
+        ("reference", coagulation_rate._OUTER),
+    )
+}
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -165,8 +172,15 @@ def run_rate_query(func, process, aerosol):
     if parent is None:
         return call_unobserved(func, process, aerosol)
     with _collection.suppress():
+        mode = (
+            _stored(process, "algorithm_mode")
+            if type(process) is Coagulation
+            else None
+        )
+        expected = _RATE_USES.get(mode) if type(mode) is str else None
         qualified = (
-            not _BROWNIAN_TRANSPORT <= parent.uses
+            expected is not None
+            and not expected <= parent.uses
             and type(aerosol) is Aerosol
             and type(aerosol.particles) is ParticleData
             and native_brownian_transport(process)
@@ -180,7 +194,7 @@ def run_rate_query(func, process, aerosol):
             nonlocal observed
             method = worker._rate_box
             if (
-                observed == _BROWNIAN_TRANSPORT
+                observed == expected
                 or not native_brownian_transport(worker)
                 or not _bound_to(
                     method, worker, _NATIVE_COAGULATION_RATE_HOOKS["_rate_box"]
@@ -244,9 +258,13 @@ def _run_query(stage, func, args, options, eligible):
     if parent is None and not nested:
         return func(*args, **options)
     with nullcontext() if nested else _collection.suppress():
+        expected = _BROWNIAN_TRANSPORT
         if (
-            parent is not None and _BROWNIAN_TRANSPORT <= parent.uses
-        ) or not eligible():
+            stage == "net"
+            and type(mode := options.get("algorithm_mode", "optimized")) is str
+        ):
+            expected = _RATE_USES.get(mode, expected)
+        if (parent is not None and expected <= parent.uses) or not eligible():
             if nested:
                 _child_return.set(())
             return call_unobserved(func, *args, **options)
@@ -418,12 +436,20 @@ class _TransportUse:
             _receipt.set(())
 
     @staticmethod
-    def rate_return(role, function, kernel, result):
+    def rate_return(role, function, kernel, result, mode=None):
         if role == "loss":
             if function is rate_strategy._ORIG_LOSS_DISCRETE and _matches(
                 "selected", kernel
             ):
-                _remember("loss", kernel, result)
+                # Native validation supplies a vector and a square matrix.
+                # Keep these uses provisional through gain and subtraction.
+                loss = (
+                    coagulation_rate._CONTRACTION
+                    if mode == "optimized"
+                    else coagulation_rate._OUTER
+                )
+                uses = _receipt.get()[-1] | {loss}
+                _remember("loss", kernel, result, uses=uses)
         else:
             pending = _receipt.get()
             if (
@@ -432,7 +458,13 @@ class _TransportUse:
                 and pending[0] == "loss"
                 and pending[1]() is kernel
             ):
-                _remember("gain", kernel, pending[2](), result)
+                _remember(
+                    "gain",
+                    kernel,
+                    pending[2](),
+                    result,
+                    uses=pending[-1] | {coagulation_rate._GAIN},
+                )
 
     @staticmethod
     def net(strategy, kernel, loss_method, loss, gain_method, gain, net):

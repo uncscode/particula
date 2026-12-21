@@ -405,9 +405,9 @@ entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
 discrete Brownian process also lists conditional references for air viscosity,
 molecular mean free path, dry-air molar mass, particle Knudsen number,
-Cunningham slip correction, mechanical mobility and mean thermal speed.
-The material and dispatch selected during a step determine whether
-transport runs.
+Cunningham slip correction, mechanical mobility, mean thermal speed and
+discrete coagulation gain and loss. The population and the methods selected
+during a step determine which calculations run.
 Observed CPU process reports still list a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
@@ -621,6 +621,67 @@ The calculation must return positive, finite values in a nonempty result.
 Zero mass still leads to division by zero. Historical priority and an
 implementation paper remain unverified. Statistical reuse, device kernels
 and automatic simulation steps remain outside observed method coverage.
+
+### Cite discrete coagulation rates with a supplied kernel
+
+Collect the rates separately from the kernel calculation to see which
+references support the population balance. Here the kernel is a constant
+in m³/s and each concentration is a number per m³ of air in one bin.
+
+```python
+import numpy as np
+from particula import citations, dynamics
+
+radius = 1e-9 * np.array([10.0, 20.0, 40.0, 70.0])
+number = 1e6 * np.array([2.0, 4.0, 6.0, 6.0])
+kernel = np.full((4, 4), 3e-15)
+with citations.collect(label="bin rates") as calculation:
+    gain = dynamics.get_coagulation_gain_rate_discrete(radius, number, kernel)
+    loss = dynamics.get_coagulation_loss_rate_discrete(number, kernel)
+
+report = calculation.cite()
+print(gain - loss)
+print(report.explain("Norris1999Coagulation"))
+```
+
+Both vectors have units of m⁻³ s⁻¹. The first bin loses 0.108 particles
+per m³ per second. For each target bin $j$, loss is
+$N_j\sum_i N_i K_{ij}$. Each self-collision removes two particles.
+The optimized contraction and reference outer product have separate
+implementation IDs and share the same theory.
+
+For gain, assume additive spherical volume and a symmetric kernel. A
+product of radius $r$ has parents $x$ and $y=(r^3-x^3)^{1/3}$.
+Integrating over the smaller parent from zero to $r/\sqrt[3]{2}$ counts
+each pair once. Converting the other parent's density to product radius
+introduces $dy/dr=r^2/y^2$.
+
+Particula divides the bin concentrations by forward radius spacings,
+repeating the final spacing. It fits a bicubic spline to the kernel times
+both radius densities. Values below the first radius use the spline's
+boundary value. The calculation clips negative interpolated values to zero,
+uses trapezoidal quadrature and multiplies by the product bin width.
+These choices approximate the continuum gain. Their publication and
+the two loss implementations' publications remain unverified.
+
+The report leaves all three priorities available for author review.
+
+- **P1 Software** credits Particula.
+- **P2 Theory** lists [Norris, §§1–2](https://arxiv.org/pdf/math/9801145#page=2)
+  once for both terms. See the discrete sum on manuscript p. 2 and the
+  weak form immediately before Eq. (2.1).
+- **P3 Definition** uses the continuous birth term in
+  [Shima et al., Appendix B, following Eq. (26)](https://arxiv.org/pdf/physics/0701103).
+  This calculation uses no super-droplet sampling.
+
+A supplied matrix gives no evidence for its kernel model. A zero kernel
+still yields two computed rates. An early return that skips gain earns
+no gain credit. A successful direct native discrete Brownian net rate or
+process rate also retains its transport evidence when both terms consume
+the returned kernel. Kernel-only queries earn no rate credit. Coverage
+remains partial for process execution. Preflight, statistical reuse,
+continuous PDF helpers and device implementations remain outside this
+coverage. Run and save still default to capture off.
 
 ## Statistical CPU cycles
 

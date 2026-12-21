@@ -5,9 +5,9 @@ integration) to compute the gain and loss terms in coagulation
 processes. Each function isolates specific calculation details,
 allowing for easier testing and flexibility in usage.
 
-References:
-    - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-      physics, Chapter 13, Equation 13.61.
+The discrete functions use a supplied kernel. See Norris (1999), Sections
+1–2, for the pair balance and Shima et al. (2009), Appendix B, for the
+continuous collision term.
 """
 
 from typing import Union
@@ -16,9 +16,33 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.interpolate import RectBivariateSpline  # type: ignore
 
+from particula._citation_guard import native_real, seen_marks
 from particula.dynamics.coagulation._optimized_cpu import (
     validate_algorithm_mode,
 )
+
+_GAIN = "coagulation.discrete.gain.spline"
+_CONTRACTION = "coagulation.discrete.loss.contraction"
+_OUTER = "coagulation.discrete.loss.outer"
+
+
+def _record_rate(scope, concentration, kernel, result):
+    """Admit only a nonempty finite result with one rate per bin."""
+    from particula.citations._collection import mark
+
+    if (
+        native_real(concentration)
+        and native_real(kernel)
+        and type(result) is np.ndarray
+        and native_real(result)
+        and result.ndim == 1
+        and result.size
+        and np.shape(kernel) == (result.size, result.size)
+        and (scope == _GAIN or np.size(concentration) == result.size)
+        and np.isfinite(np.max(result))
+        and np.isfinite(np.min(result))
+    ):
+        mark(scope)
 
 
 def get_coagulation_loss_rate_discrete(
@@ -29,20 +53,18 @@ def get_coagulation_loss_rate_discrete(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation loss rate via a discrete summation approach.
 
-    This function computes the loss rate of particles from collisions by
-    summing over all size classes. The equation is:
-
-    - loss_rate = ΣᵢΣⱼ [kernel(i, j) × concentration(i) × concentration(j)]
+    For bin j return Lⱼ = Nⱼ Σᵢ Kᵢⱼ Nᵢ. Each self-collision removes two
+    parents, so the removal rate has no factor of one half.
 
     Args:
-        concentration: The distribution of particles.
-        kernel: The coagulation kernel matrix (NDArray[np.float64]).
+        concentration: Number concentrations N per bin [m⁻³], shape (n,).
+        kernel: Symmetric pair kernel K [m³/s], shape (n, n).
         algorithm_mode: Implementation mode: ``"optimized"`` (default, uses
             matrix-vector contraction without allocating an outer-product
             matrix) or ``"reference"`` (original outer-product summation).
 
     Returns:
-        The coagulation loss rate (float or NDArray[np.float64]).
+        Loss magnitudes per bin [m⁻³ s⁻¹], shape (n,).
 
     Examples:
         ```py
@@ -53,13 +75,33 @@ def get_coagulation_loss_rate_discrete(
         kern = np.ones((3, 3))
         loss = par.dynamics.get_coagulation_loss_rate_discrete(conc, kern)
         print(loss)
-        # Example output: 36.0
+        # [ 6. 12. 18.]
         ```
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Chapter 13, Equation 13.61.
+        - Norris (1999), Section 1, discrete loss term, manuscript p. 2.
+          https://arxiv.org/pdf/math/9801145#page=2
     """
+    if seen_marks() is not None:
+        from particula.citations._collection import _current, suppress
+
+        if (frame := _current()) is not None:
+            # Run the same function under a mask, including validation and
+            # NumPy error handlers. The masked call goes straight to the sum.
+            with suppress():
+                result = _native_loss(
+                    concentration, kernel, algorithm_mode=algorithm_mode
+                )
+            if type(algorithm_mode) is str and native_real(concentration):
+                scope = (
+                    _CONTRACTION
+                    if algorithm_mode == "optimized"
+                    and np.ndim(concentration) == 1
+                    else _OUTER
+                )
+                if scope not in frame.uses:
+                    _record_rate(scope, concentration, kernel, result)
+            return result
     mode = validate_algorithm_mode(algorithm_mode)
     if mode == "optimized":
         conc_arr = np.asarray(concentration, dtype=np.float64)
@@ -80,29 +122,28 @@ def get_coagulation_gain_rate_discrete(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation gain rate (using a quasi-continuous approach).
 
-    Though named "discrete," this function converts the discrete distribution
-    to a PDF and uses interpolation (RectBivariateSpline) to approximate the
-    gain term. The concept is:
-
-    - gain_rate(r) = ∫ kernel(r, r') × PDF(r) × PDF(r') dr'
-      (implemented via numeric integration)
+    Convert per-bin number to density per radius using forward spacings
+    (repeat the last). For product radius r and smaller parent x, the other
+    radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
+    cubic pair-density spline times r²/y² over 0 ≤ x ≤ r/∛2. Trapezoidal
+    integration uses n nodes per product. Restore the bin width afterward.
 
     Args:
-        radius: The particle radius array [m].
-        concentration: The particle distribution.
-        kernel: Coagulation kernel matrix.
+        radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
+        concentration: Number concentrations per bin [m⁻³], shape (n,).
+        kernel: Symmetric pair kernel [m³/s], shape (n, n).
 
     Returns:
-        The coagulation gain rate, matched to the shape of radius.
+        Approximate births per bin [m⁻³ s⁻¹], shape (n,).
 
     Examples:
         ```py
         import numpy as np
         import particula as par
 
-        r = np.array([1e-7, 2e-7, 3e-7])
-        conc = np.array([1.0, 0.5, 0.2])
-        kern = np.ones((3, 3)) * 1e-9
+        r = np.array([1e-7, 2e-7, 3e-7, 4e-7])
+        conc = np.array([1.0, 0.5, 0.2, 0.1])
+        kern = np.ones((4, 4)) * 1e-9
 
         gain_val = par.dynamics.get_coagulation_gain_rate_discrete(
             r, conc, kern
@@ -111,11 +152,20 @@ def get_coagulation_gain_rate_discrete(
         ```
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Chapter 13, Equation 13.61.
+        - Norris (1999), Section 2, operator preceding Eq. (2.1).
+          https://doi.org/10.1214/aoap/1029962598
+        - Shima et al. (2009), Appendix B, collision term following
+          Eq. (26). https://arxiv.org/pdf/physics/0701103
     """
-    # Calculate bin widths (delta_x_array)
-    # Handle Union type: ensure radius is an array for indexing
+    if seen_marks() is not None:
+        from particula.citations._collection import _current, suppress
+
+        if (frame := _current()) is not None:
+            with suppress():
+                result = _native_gain(radius, concentration, kernel)
+            if _GAIN not in frame.uses and native_real(radius):
+                _record_rate(_GAIN, concentration, kernel, result)
+            return result
     if not isinstance(radius, np.ndarray):
         radius = np.asarray([radius])
     if not isinstance(concentration, np.ndarray):
@@ -123,7 +173,7 @@ def get_coagulation_gain_rate_discrete(
 
     delta_x_array = np.diff(radius, append=2 * radius[-1] - radius[-2])
 
-    # Convert concentration to a probability density function (PDF)
+    # Convert concentration to number density per unit radius
     concentration_pdf = concentration / delta_x_array
 
     # Prepare interpolation for continuous distribution
@@ -145,8 +195,14 @@ def get_coagulation_gain_rate_discrete(
     integrand = np.maximum(interp.ev(dpd, dpi), 0.0) / dpi**2
     gain = radius**2 * np.trapezoid(integrand, dpd, axis=0)
 
-    # Convert back to original scale (from PDF to PMF)
+    # Convert births per unit radius back to births per bin
     return gain * delta_x_array
+
+
+# Retain the original bindings for masked evaluation even when a caller
+# replaces a module attribute after importing a helper.
+_native_gain = get_coagulation_gain_rate_discrete
+_native_loss = get_coagulation_loss_rate_discrete
 
 
 def get_coagulation_loss_rate_continuous(

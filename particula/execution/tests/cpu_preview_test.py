@@ -41,6 +41,15 @@ BROWNIAN_TRANSPORT = [
 ]
 
 
+def _rate_uses(mode):
+    loss = "contraction" if mode == "optimized" else "outer"
+    return [
+        "coagulation.discrete.gain.spline",
+        f"coagulation.discrete.loss.{loss}",
+        *BROWNIAN_TRANSPORT,
+    ]
+
+
 def _preview_scopes(preview):
     return {
         row["scope"] for row in preview.data()["components"] if "scope" in row
@@ -551,7 +560,7 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     ]
     assert {row["scope"] for row in uses} == {
         scope.removesuffix(".numpy") for scope in BROWNIAN_TRANSPORT
-    }
+    } | {"coagulation.discrete.gain", "coagulation.discrete.loss"}
     for use in uses:
         assert use["basis"] == "conditional"
         assert (
@@ -615,7 +624,7 @@ def test_native_brownian_rate_credits_successful_transport(mode):
     with citations.collect() as query:
         actual = process.rate(state)
     np.testing.assert_array_equal(actual, expected)
-    assert query.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    assert query.cite().snapshots()[0].data()["observed"] == _rate_uses(mode)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -750,9 +759,12 @@ def test_direct_rate_admits_only_reviewed_helper(monkeypatch):
     monkeypatch.setattr(kn, "_record_native_result", another_enrollment)
     state = discrete_state.__wrapped__()
     with citations.collect() as run:
+        process.coagulation_strategy.kernel(state.particles, 300.0, 101325.0)
         process.rate(state)
         process.rate(state)
-    assert run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    assert run.cite().snapshots()[0].data()["observed"] == _rate_uses(
+        "optimized"
+    )
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -775,9 +787,10 @@ def test_public_brownian_queries_commit_only_successful_results(
     for method in (strategy.kernel, strategy.net_rate):
         with citations.collect() as successful:
             method(**options)
-        assert (
-            successful.cite().snapshots()[0].data()["observed"]
-            == BROWNIAN_TRANSPORT
+        assert successful.cite().snapshots()[0].data()["observed"] == (
+            BROWNIAN_TRANSPORT
+            if method == strategy.kernel
+            else _rate_uses(mode)
         )
     system_args = (
         state.particles.radii[0],
@@ -796,9 +809,8 @@ def test_public_brownian_queries_commit_only_successful_results(
     )
     with citations.collect() as successful:
         RunnableABC.rate(self=process, aerosol=state)
-    assert (
-        successful.cite().snapshots()[0].data()["observed"]
-        == BROWNIAN_TRANSPORT
+    assert successful.cite().snapshots()[0].data()["observed"] == _rate_uses(
+        mode
     )
 
     def discard(**kwargs):
@@ -1186,7 +1198,10 @@ def test_validation_can_replace_actual_brownian_dispatch(
     method = getattr(strategy, method_name)
     with citations.collect() as native:
         assert np.any(method(particle, 300.0, 101325.0, algorithm_mode=mode))
-    assert native.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    expected = (
+        _rate_uses(mode) if method_name == "net_rate" else BROWNIAN_TRANSPORT
+    )
+    assert native.cite().snapshots()[0].data()["observed"] == expected
 
 
 def _brownian_query_calls(particle, mode, temperature, pressure):
@@ -1228,15 +1243,18 @@ def _brownian_query_calls(particle, mode, temperature, pressure):
 def test_brownian_native_scalar_controls(mode, scalar):
     """All native integer widths and binary64 accept the same physical inputs."""
     particle = discrete_state.__wrapped__().particles
-    for call in _brownian_query_calls(particle, mode, scalar(100), scalar(100)):
+    calls = _brownian_query_calls(particle, mode, scalar(100), scalar(100))
+    for call, uses in zip(
+        calls,
+        (BROWNIAN_TRANSPORT, _rate_uses(mode), BROWNIAN_TRANSPORT),
+        strict=True,
+    ):
         expected = call()
         with citations.collect() as query:
             result = call()
         assert np.any(expected) and np.all(np.isfinite(expected))
         np.testing.assert_array_equal(result, expected, strict=True)
-        assert (
-            query.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
-        )
+        assert query.cite().snapshots()[0].data()["observed"] == uses
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1349,9 +1367,7 @@ def test_nested_validation_query_preserves_outer_receipt(
     assert count and len(calls) == 2 * count
     np.testing.assert_array_equal(result, expected, strict=True)
     if outer_material:
-        assert (
-            run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
-        )
+        assert run.cite().snapshots()[0].data()["observed"] == _rate_uses(mode)
     else:
         assert run.cite().snapshots() == ()
 
@@ -1577,7 +1593,9 @@ def test_query_adds_missing_transport_after_standalone_use():
     with citations.collect() as scope:
         particles.get_knudsen_number(1.0, 2.0)
         process.rate(state)
-    assert scope.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    assert scope.cite().snapshots()[0].data()["observed"] == _rate_uses(
+        "optimized"
+    )
 
 
 def test_opaque_viscosity_does_not_supply_transport_evidence(monkeypatch):

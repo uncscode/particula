@@ -1,0 +1,32 @@
+[
+  {
+    "id": "Norris1999Coagulation",
+    "type": "article-journal",
+    "title": "Smoluchowski's coagulation equation: uniqueness, nonuniqueness and a hydrodynamic limit for the stochastic coalescent",
+    "author": [{"family": "Norris", "given": "James R."}],
+    "issued": {"date-parts": [[1999, 2]]},
+    "container-title": "The Annals of Applied Probability",
+    "volume": "9",
+    "issue": "1",
+    "page": "78-109",
+    "DOI": "10.1214/aoap/1029962598"
+  },
+  {
+    "id": "Shima2009SuperDroplet",
+    "type": "article-journal",
+    "title": "The super-droplet method for the numerical simulation of clouds and precipitation: a particle-based and probabilistic microphysics model coupled with a non-hydrostatic model",
+    "author": [
+      {"family": "Shima", "given": "S."},
+      {"family": "Kusano", "given": "K."},
+      {"family": "Kawano", "given": "A."},
+      {"family": "Sugiyama", "given": "T."},
+      {"family": "Kawahara", "given": "S."}
+    ],
+    "issued": {"date-parts": [[2009, 6]]},
+    "container-title": "Quarterly Journal of the Royal Meteorological Society",
+    "volume": "135",
+    "issue": "642",
+    "page": "1307-1320",
+    "DOI": "10.1002/qj.441"
+  }
+]
