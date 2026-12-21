@@ -7,7 +7,6 @@ import shlex
 import socket
 from copy import deepcopy
 from itertools import pairwise
-from math import fsum, isclose, ulp
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,6 +23,7 @@ from particula.execution.cpu_restart import (
 )
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
+from scripts.tests import _photolysis_checks as checks
 
 _DOCS = Path(__file__).resolve().parents[1] / "docs"
 _DAYLIGHT = _DOCS / "data/gas-chemistry/daylight.txt"
@@ -35,73 +35,25 @@ _CASES = {
     "aerosol": (357.32859130, 7.3567, 0.0102345907),
 }
 
-# Native column order and molar masses [kg/mol] of the isolated CAMx row.
-_MASSES = {"NO2": 0.046005, "NO": 0.030006, "O": 0.015999}
 _VOLUME = 0.25
 
 
-def _check_amount(amount, density, mass):
-    """Convert kg/m³ independently. Allow roundoff, with no absolute floor."""
-    assert amount["kg_m3"] == density
-    assert amount["kg"] == density * _VOLUME
-    assert isclose(amount["mol_m3"], density / mass, rel_tol=2e-15)
-    assert amount["mol"] == amount["mol_m3"] * _VOLUME
-
-
-def _check_balance(row, initial, contributions):
-    """Check both the reported difference and the native inventory change."""
-    assert row["external"] == row["other_processes"] == 0
-    reported = fsum(
-        (
-            row["final"],
-            -row["initial"],
-            -row["external"],
-            -row["other_processes"],
-        )
-    )
-    native = fsum((*contributions, -initial))
-    # Converting kg to mol and rounding each total separately can change
-    # the last few bits relative to summing all signed terms together.
-    roundoff = 4 * ulp(initial)
-    assert abs(row["residual"]) <= initial * 1e-10
-    for delta in (reported, native):
-        assert abs(delta) <= initial * 1e-10
-        assert abs(delta - row["residual"]) <= roundoff
-    assert abs(row["initial"] - initial) <= roundoff
-    assert abs(row["final"] - fsum(contributions)) <= roundoff
-
-
-def _check_snapshot(report, state):
-    """Match the detached report to the native gas columns."""
-    assert tuple(state.gas.name) == tuple(_MASSES)
-    np.testing.assert_array_equal(state.gas.molar_mass, list(_MASSES.values()))
-    np.testing.assert_array_equal(
-        report["final_kg_m3"], state.gas.concentration[0]
-    )
-
-
 def _check_budget(report, saved, channel_id, interval, *, origin=0):
-    """Verify absolute inventories independently of the ppb normalization."""
-    assert report["solver"]["method"] == "rk23"
-    assert report["backend"] == "cpu"
-    assert report["volume_m3"] == _VOLUME
+    """Check the published day and the illuminated portion of this run."""
     assert report["box"] == saved
-    assert report["origin_s"] == origin
-    assert (report["start_s"], report["time_s"]) == interval
-    ((key, channel),) = report["channels"].items()
-    assert key == channel["reaction_id"] == channel_id
-    assert channel["orders"] == {"gas:NO2": 1}
-    assert channel["net"] == {"gas:NO2": -1, "gas:NO": 1, "gas:O": 1}
-    gases = report["species"]
-    assert set(gases) == set(_MASSES)
-    assert set(report["atoms_mol"]) == {"N", "O"}
-    initial, zero_no, zero_o = saved["initial_kg_m3"]
-    assert zero_no == zero_o == 0
-    start = initial / _MASSES["NO2"]
-    expected = 20e-9 * 79397.239 / (8.31446261815324 * 275.154)
-    assert isclose(start, expected, rel_tol=1e-8)
-    extent = channel["extent_mol_m3"]
-    assert extent >= 0 and channel["extent_mol"] == extent * _VOLUME
+    assert [c["name"] for c in saved["inputs"]["columns"]] == list(
+        checks.MASSES
+    )
+    assert channel_id == checks.CHANNEL
+    checks.check_inventory(
+        report,
+        interval=interval,
+        origin=origin,
+        volume=_VOLUME,
+        initial_mol_m3=20e-9 * 79397.239 / (8.31446261815324 * 275.154),
+        rtol=1e-10,
+    )
+    extent = report["channels"][channel_id]["extent_mol_m3"]
     history = saved["inputs"]["photolysis"]
     # A linear segment is lit inside if either endpoint is positive.
     # Include partial segments, but exclude light before this box started.
@@ -112,54 +64,12 @@ def _check_budget(report, saved, channel_id, interval, *, origin=0):
     )
     assert (extent > 0) == lit
 
-    densities = report["final_kg_m3"]
-    for (name, mass), before, after in zip(
-        _MASSES.items(), saved["initial_kg_m3"], densities, strict=True
-    ):
-        row = gases[name]
-        assert row["mechanism_species"] == f"gas:{name}"
-        assert row["role"] == "evolving" and row["prescribed"] is False
-        assert after >= 0
-        _check_amount(row["initial"], before, mass)
-        _check_amount(row["final"], after, mass)
-        change = -extent if name == "NO2" else extent
-        _check_amount(row["chemistry"], change * mass, mass)
-        for field in ("replacement", "target_change", "other_processes"):
-            _check_amount(row[field], 0, mass)
-        assert (
-            abs(fsum((after / mass, -before / mass, -change))) <= start * 1e-10
-        )
-        if extent == 0:
-            assert after == before
-
-    left, no, oxygen = (
-        v / m for v, m in zip(densities, _MASSES.values(), strict=True)
-    )
-    for basis, scale in (("per_box", _VOLUME), ("per_m3", 1)):
-        _check_balance(
-            report["mass_kg"][basis],
-            initial * scale,
-            [v * scale for v in densities],
-        )
-        _check_balance(
-            report["atoms_mol"]["N"][basis],
-            start * scale,
-            [left * scale, no * scale],
-        )
-        _check_balance(
-            report["atoms_mol"]["O"][basis],
-            2 * start * scale,
-            [2 * left * scale, no * scale, oxygen * scale],
-        )
-
 
 def _check_day(name, daylight):
     """Integrate the published samples separately and check every CSV row."""
     total, morning, peak = _CASES[name]
     saved = json.loads(Path(f"{name}-box.json").read_text())
-    assert saved["selection_sha256"] == (
-        "4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0"
-    )
+    assert saved["selection_sha256"] == checks.SELECTION
     assert saved["close_oxygen"] is False
     inputs = saved["inputs"]
     assert inputs["air_basis"] == "wet" and inputs["units"] == "ppb"
@@ -271,7 +181,7 @@ def test_los_alamos_day(days, monkeypatch):
 
     def checked_report(self, state):
         result = original(self, state)
-        _check_snapshot(result, state)
+        checks.check_snapshot(result, state)
         saved, span = next(intervals)
         _check_budget(result, saved, reaction["id"], span)
         return result
@@ -388,14 +298,16 @@ def test_horizon_ramp(days, name, dawn):
         snapshot = run.snapshot()
         report = gas.report(snapshot)
         assert run.time == time
-        _check_snapshot(report, snapshot)
+        checks.check_snapshot(report, snapshot)
         _check_budget(
             report, saved, reaction["id"], (previous_time, time), origin=start
         )
 
         # Check NO2, both products and the cumulative extent in wet ppb.
         factor = 20 / report["species"]["NO2"]["initial"]["mol"]
-        amounts = [report["species"][k]["final"]["mol"] for k in _MASSES]
+        amounts = [
+            report["species"][k]["final"]["mol"] for k in ("NO2", "NO", "O")
+        ]
         amounts.append(report["channels"][reaction["id"]]["extent_mol"])
         actual = factor * np.array(amounts)
         gain = -20 * np.expm1(-exposure)
@@ -418,12 +330,51 @@ def test_horizon_ramp(days, name, dawn):
                 )
         else:
             resumed.step(time)
-        assert resumed.time == time
-        restored = resumed.snapshot()
-        restored_report = resumed_gas.report(restored)
-        _check_snapshot(restored_report, restored)
-        assert restored_report == report
-        _check_arrays(arrays(snapshot), restored)
+        _check_restart(snapshot, report, resumed, resumed_gas, time)
+
+
+def _check_restart(snapshot, report, resumed, gas, time):
+    """Compare immediately after restore and at identical subsequent stops."""
+    assert resumed.time == time
+    restored = resumed.snapshot()
+    restored_report = gas.report(restored)
+    checks.check_snapshot(restored_report, restored)
+    assert restored_report == report
+    _check_arrays(arrays(snapshot), restored)
+
+
+@pytest.mark.parametrize("name", _CASES)
+def test_day_restart(days, tmp_path, name):
+    """Resume the midnight run at sunrise with the guide's RK23 settings."""
+    root, _, _ = days
+    path = root / f"{name}-box.json"
+    box = bind_closed_box(lock_path=root / "no2.lock", inputs=path)
+    saved = json.loads(path.read_text())
+    times = saved["inputs"]["photolysis"]["times_s"]
+    solver = ChemistrySolver(
+        rtol=1e-7, atol=1e-19, first_step=300, max_step=300
+    )
+    gas = GasChemistry(box.bound, solver)
+    state = box.aerosol(_VOLUME)
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=300)
+    fresh = GasChemistry(box.bound, solver)
+    sunrise = times.index(21436)
+    for time in times[1 : sunrise + 1]:
+        run.step(time)
+    disk = tmp_path / "sunrise.npz"
+    save_cpu_checkpoint(run.checkpoint(), disk)
+    resumed = CPUSimulation.resume(load_cpu_checkpoint(disk), fresh)
+    for previous, time in pairwise(times[sunrise - 1 :]):
+        if time != 21436:
+            run.step(time)
+            resumed.step(time)
+        assert run.time == time
+        snapshot = run.snapshot()
+        report = gas.report(snapshot)
+        checks.check_snapshot(report, snapshot)
+        _check_budget(report, saved, checks.CHANNEL, (previous, time))
+        _check_restart(snapshot, report, resumed, fresh, time)
 
 
 def _check_arrays(before, state):
