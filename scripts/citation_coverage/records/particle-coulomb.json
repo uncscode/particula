@@ -123,7 +123,7 @@
     },
     "_isolate_callbacks": {
       "decisions": [
-        {"branch": "unqualified evaluation", "status": "no-independent-claim", "reason": "The dimensional conversion shares one boundary across both factors and the final arithmetic. Other owners isolate the individual helper calls."}
+        {"branch": "unqualified evaluation", "status": "no-independent-claim", "reason": "Dimensional conversion and the Gatti and Dyachkov kernels each isolate the entire calculation, including local arithmetic and exponentials. Other owners isolate individual helper calls."}
       ],
       "calls": {
         "unqualified": {"status": "reviewed", "reason": "Mask nested observations and transport witnesses during a diagnostic."}
