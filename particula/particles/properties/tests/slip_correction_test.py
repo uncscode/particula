@@ -259,3 +259,60 @@ def test_floating_point_callback_cannot_credit_discarded_calculations(
                 )
     finally:
         np.seterrcall(previous)
+
+
+@pytest.mark.parametrize("prior", [False, True])
+def test_unusual_keywords_preserve_binding_and_prior_marks(prior):
+    """Only the original validator may compare or reject caller keywords."""
+    from contextlib import nullcontext
+
+    from particula import citations, particles
+
+    comparisons = []
+
+    class Keyword(str):
+        __hash__ = str.__hash__
+
+        def __eq__(self, other):
+            comparisons.append(other)
+            if other == "func":
+                get_cunningham_slip_correction(0.5)
+            return str.__eq__(self, other)
+
+    expected_comparisons = None
+    for active in (False, True):
+        comparisons.clear()
+        with citations.collect() if active else nullcontext() as scope:
+            if prior:
+                particles.get_knudsen_number(1.0, 2.0)
+            with pytest.raises(ValueError) as negative:
+                get_cunningham_slip_correction(
+                    **{Keyword("knudsen_number"): -1}
+                )
+            assert (
+                str(negative.value)
+                == "Argument 'knudsen_number' must be nonnegative."
+            )
+        if active:
+            assert comparisons == expected_comparisons
+            assert [s.data()["observed"] for s in scope.cite().snapshots()] == (
+                [["particle.transport.knudsen.numpy"]] if prior else []
+            )
+        else:
+            assert "func" not in comparisons
+            expected_comparisons = list(comparisons)
+
+
+@pytest.mark.parametrize("active", [False, True])
+def test_unexpected_func_keyword_is_rejected_by_original_validator(active):
+    """Extra keywords cannot bind a citation helper's own parameters."""
+    from contextlib import nullcontext
+
+    from particula import citations
+
+    with citations.collect() if active else nullcontext() as scope:
+        with pytest.raises(TypeError) as extra:
+            get_cunningham_slip_correction(0.5, func=None)
+        assert str(extra.value) == "got an unexpected keyword argument 'func'"
+    if active:
+        assert not scope.cite().snapshots()
