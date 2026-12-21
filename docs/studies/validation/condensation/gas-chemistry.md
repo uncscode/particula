@@ -276,6 +276,59 @@ resident requests for each budget mode.
 python -m pytest -Werror -ra scripts/tests/closed_gas_box_test.py
 ```
 
+#### Can the Los Alamos photolysis box run on CUDA?
+
+**The four prescribed light histories run on CPU only.** At library
+revision `eb9c418e956`, the registered gas adapter rejected preparation
+on `cuda:0` (RTX 5060, driver 620.85.02, Warp 1.11.1) before upload
+or advancement. The gas arrays and budget clock stayed unchanged.
+There is no CUDA chemistry result or resident restart for this branch.
+
+The [Los Alamos replay](../../../guide/processes/gas-chemistry.md#replay-a-los-alamos-day)
+isolates CAMx 7.20 CB6r5 row 1 for July 1, 2025, starting at 06:00 UTC.
+The 0.25 m³ box starts with 20 wet ppb NO₂ at 275.154 K and 79,397.239 Pa.
+The host constructs a constant and a half sine. Separately, TUV-x 0.18.0
+supplies cloud-free branch frequencies with zero or fixed aerosol.
+Particula reads those rates in s⁻¹, with branching already included.
+
+Check the morning before the box runs out of NO₂. At 06:30 MDT,
+fixed aerosol left 7.357 ppb NO₂ versus 6.383 ppb without aerosol.
+Both ended below $10^{-8}$ ppb. Setting J to zero at geometric sunrise
+and sunset omits twilight. The tests start a fresh box near sunset
+to check the last 45 s of declining light while enough NO₂ remains
+to detect an error.
+
+At all 291 times in each run, integrate the linear J segments by
+trapezoids to get dose $D$. Compare NO₂ with $20\exp(-D)$ ppb and
+each product, NO and O, with $20(1-\exp(-D))$ ppb. The largest absolute
+error across the four runs was $2.16\times10^{-6}$ ppb, below the
+$2\times10^{-5}$ ppb limit. The guide uses float64 RK23 with
+`rtol=1e-7` and `atol=1e-19` mol/m³. Tightening both by 100 and halving
+the initial and maximum internal step to 150 s reduced the maximum
+error to $3.55\times10^{-8}$ ppb. Mass, nitrogen and oxygen closed
+within $10^{-10}$ of their initial values per m³ and per box, with zero
+exchange. CPU disk restart at 21,436 s reproduced every subsequent
+state and budget at the same stops.
+
+The separate [synthetic spectrum](../../../guide/processes/gas-chemistry.md#calculate-a-synthetic-branch-frequency)
+checks host arithmetic. Integrating the two bins of all-direction photon
+flux with absorption and one branch yield gives a peak of 0.01 s⁻¹.
+This pulse also requires CPU integration. No calibrated local branch J
+or spectral actinic record was available for this comparison.
+Broadband irradiance cannot supply the spectral and angular information.
+The fixed aerosol case cannot respond to changing particles.
+
+Run these offline checks with a working `cuda:0`. A skip leaves the
+device boundary untested. Resident support would require the gas adapter
+to preserve the forcing knots, stage rates, accepted extents and budget
+clock across steps and restarts.
+
+```bash
+python -m pytest -Werror -ra examples_tests/los_alamos_photolysis_test.py \
+    scripts/tests/photolysis_test.py \
+    particula/dynamics/chemistry/tests/spectral_photolysis_test.py
+```
+
 #### Where other attempts stop
 
 The first export diagnostic can hide a second dependency. The screen uses
