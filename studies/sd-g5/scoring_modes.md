@@ -13,7 +13,7 @@ result = workload(
 )
 ```
 
-The selector is keyword-only. Both paths require CUDA and propagate
+The selector is keyword-only. All modes require CUDA and propagate
 failures. Keep the mode with the calling experiment's records. The
 returned fields and workspace calculation are identical. For a paired
 replay, keep samples, counters **and tile sizes** fixed. Changing tile
@@ -37,6 +37,31 @@ grid credits completion. This catches omissions and rectangular
 truncation, including reuse of stale buffers. It cannot detect arbitrary
 interior corruption or compensating duplicates.
 
+## Packing nonzero columns
+
+Choose `algorithm_mode="packed"` to try [striped gathers](scoring_packed.py).
+The GPU computes the same point summaries before changing its private
+copy. For each group, keep a baseline or paired difference whenever its
+minimum or maximum over **all paths** differs from zero. A single nonzero
+path keeps the entire column. Summing either sign of zero starting at +0
+always gives +0. The accumulation kernel writes that value explicitly for
+each omitted column. All 896 contrasts, support flags and heaps remain.
+
+The scorer stages up to 8,192 paths at a time and packs the original
+device storage into 16-column stripes within each strip. The last strip
+uses its actual length. Two launch counts must agree with the strip count
+before sampling. Staging needs 8 MiB, released before allocating the
+heaps. The column maps need at most 7,168 bytes of the existing 1 MiB
+allowance for small arrays.
+
+When `paths` is divisible by 128, one grid can cover up to four contiguous
+chunks using the original tile budget and the released summary scratch.
+The Philox positions, 128-position blocks and left-to-right additions
+stay in order. Other tile widths keep one chunk per grid to preserve
+short blocks. `chunks` counts logical chunks at the requested tile width.
+Completion checks count actual grids. The reference and optimized modes
+keep their original launch geometries and timing protocols.
+
 ## Rechecking the implementation
 
 From the checkout root, run the [paired tests](scoring_optimized_test.py)
@@ -47,6 +72,12 @@ through 100,099,999 and prefix `0x47355354`. They check array bytes,
 scalar metadata and every pre-heap contrast against the reference.
 The independent direct means and sorted quantiles use the original
 absolute tolerance of 1e-10 in allowance units.
+
+Include [packed tests](scoring_packed_test.py) in the same CUDA run.
+They reserve IDs 160,000,000–160,999,999 in blocks of 100,000 per case
+and use prefix `0x53331000` plus the case number. They also check short
+strips, a last-path shift, signed zeros, a rejected Philox word, grouped
+workspace and truncated launches.
 
 ## Development timing on synthetic tables
 

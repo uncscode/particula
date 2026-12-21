@@ -357,13 +357,21 @@ class Sample:
         return n
 
 
+def _summary_bytes(n):
+    return ceil(n / 256) * 224 * 5 * 8
+
+
 def workspace_bytes(sizes, rows, paths, capacity):
     """Bound explicit CUDA arrays, excluding pool and host RAM."""
     # Group data, summary scratch, index tile, partial sums, group sums,
-    # contrasts, both heaps and 1 MiB for stats, ranks, statuses and sizes.
+    # contrasts, both heaps and 1 MiB for stats, ranks, statuses, sizes
+    # and up to 7 pairs of 128 int32 column maps (7168 bytes). Packed
+    # staging uses 8 MiB before allocating the two 1201-entry heaps.
+    # Later, tile_shape bounds grouped chunks by the freed summary space
+    # plus the original index and partial-sum buffers.
     return (
         sum(sizes) * 128 * 8
-        + ceil(max(sizes) / 256) * 224 * 5 * 8
+        + _summary_bytes(max(sizes))
         + rows * paths * 4
         + rows * ceil(paths / 128) * 128 * 8
         + rows * FAMILY * 16
@@ -445,8 +453,11 @@ def _validate_mode(algorithm_mode):
     if type(algorithm_mode) is not str or algorithm_mode not in (
         "reference",
         "optimized",
+        "packed",
     ):
-        raise ValueError("algorithm_mode must be 'reference' or 'optimized'")
+        raise ValueError(
+            "algorithm_mode must be 'reference', 'optimized' or 'packed'"
+        )
 
 
 def _tiles(
@@ -465,9 +476,20 @@ def _tiles(
     stages,
     *,
     partials,
+    layouts=None,
 ):
-    index = wp.zeros((rows, paths), dtype=int, device=DEVICE)
-    work = wp.zeros((rows, ceil(paths / 128), 128), dtype=_D, device=DEVICE)
+    span, width = paths, 128
+    if layouts is not None:
+        from scoring_packed import reduce_chunk, tile_shape
+
+        span, width = tile_shape(
+            max(columns.shape[0] for columns, _, _ in layouts),
+            rows,
+            paths,
+            _summary_bytes(max(x.shape[0] for x in data)),
+        )
+    index = wp.zeros((rows, span), dtype=int, device=DEVICE)
+    work = wp.zeros((rows, ceil(span / 128), width), dtype=_D, device=DEVICE)
     literal = [wp.zeros((1, 1), dtype=int, device=DEVICE)] * 7
     if fixed is not None:
         literal = [wp.array(x, dtype=int, device=DEVICE) for x in fixed]
@@ -477,8 +499,8 @@ def _tiles(
         chunks = 0
         for g, x in enumerate(data):
             n = x.shape[0]
-            for start in range(0, n, paths):
-                size = min(paths, n - start)
+            for start in range(0, n, span):
+                size = min(span, n - start)
                 blocks = ceil(size / 128)
                 _launch(
                     _indices,
@@ -494,6 +516,22 @@ def _tiles(
                     index,
                     stages,
                 )
+                chunks += 1
+                if layouts is not None:
+                    reduce_chunk(
+                        _launch,
+                        layouts[g],
+                        batch,
+                        index,
+                        size,
+                        blocks,
+                        work,
+                        stages,
+                        start,
+                        g,
+                        sums,
+                    )
+                    continue
                 _launch(
                     partials,
                     (batch, blocks, 128)
@@ -517,7 +555,6 @@ def _tiles(
                     sums,
                     stages,
                 )
-                chunks += 1
         _launch(
             _contrasts,
             (batch, FAMILY),
@@ -531,6 +568,10 @@ def _tiles(
         _launch(_retain, 2 * FAMILY, values, batch, heap, stages)
         _check(stages, [chunks, chunks, chunks, 0, 0, 1, 1, 0, 0])
         count += chunks
+    # Receipts count actual grids. Report logical chunks at the requested
+    # geometry even if several contiguous chunks shared each launch.
+    if span != paths:
+        return ceil(draws / rows) * sum(ceil(x.shape[0] / paths) for x in data)
     return count
 
 
@@ -597,6 +638,9 @@ def workload(
     ``scoring_kernels``, subtracts each group's baseline in place on its
     private CUDA copy after point summaries, and dispatches the variant-major
     partial-sum kernel without changing workspace accounting or outputs.
+    ``algorithm_mode="packed"`` packs nonzero columns into stripes after
+    point summaries. It may process several complete chunks in one grid,
+    preserving the logical chunk count, block boundaries and sum order.
     """
     _validate_mode(algorithm_mode)
     counts = _validate(samples, fixed, first, draws, prefix, rows, paths)
@@ -621,9 +665,14 @@ def workload(
     stats = wp.zeros((7, 224, 5), dtype=_D, device=DEVICE)
     sums = wp.zeros((rows, 7, 128), dtype=_D, device=DEVICE)
     values = wp.zeros((rows, FAMILY), dtype=_D, device=DEVICE)
-    heap = wp.full(
-        (2 * FAMILY, capacity), value=np.inf, dtype=_D, device=DEVICE
-    )
+
+    def allocate_heap():
+        return wp.full(
+            (2 * FAMILY, capacity), value=np.inf, dtype=_D, device=DEVICE
+        )
+
+    if algorithm_mode != "packed":
+        heap = allocate_heap()
     result = wp.full((2 * FAMILY, 3), value=np.nan, dtype=_D, device=DEVICE)
     point, summary = _points(data, sizes, stats, sums, values, stages)
     partials = _partials
@@ -636,6 +685,12 @@ def workload(
             _launch(_prepare, (x.shape[0], 3, 32), x, stages)
         _check(stages, [0, 7, 0, 0, 0, 0, 0, 0, 0])
         partials = _partials_fast
+    layouts = None
+    if algorithm_mode == "packed":
+        from scoring_packed import prepare
+
+        layouts = prepare(data, summary, stages, _launch, _check)
+        heap = allocate_heap()
     chunks = _tiles(
         data,
         fixed,
@@ -651,6 +706,7 @@ def workload(
         heap,
         stages,
         partials=partials,
+        layouts=layouts,
     )
     _launch(
         _select,
