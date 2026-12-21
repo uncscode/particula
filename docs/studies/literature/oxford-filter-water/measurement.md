@@ -12,9 +12,15 @@ Oxford's twelve Abu Dhabi filters were collected between 20 March and 21 July 20
 | Departures from Oxford's drawn evaporation line | 92.15 | 41.51 |
 | Departures from our refitted evaporation line | 91.88 | 41.36 |
 
+The reference mass fell during the long step, so attributing the entire loss to water would overstate drying. To check the correction, open the [digitized measurements (ZIP)](../../../../website/public/study-data/oxford-filter-water/filter-water-data.zip) and use these two files under `digitization/`. Subtract the low point from the high point in each case.
+
+1. In `figure1-groups.csv`, choose groups 10 and 17 on the descending branch. Group 17 has a 20% setpoint and a measured mean of 19.442% RH. The two `mass_ug` values give 3421.2245 − 3324.8980 = 96.33 µg after rounding.
+2. In `reference-processing.csv`, choose the `falling` rows for steps `45` and `low`. The signed offsets in `printed_line_Fig1` give 50.6367 − (−41.5099) = 92.15 µg.
+3. For the same rows, `refit_Fig1` gives 50.5167 − (−41.3603) = 91.88 µg. The [main comparison](index.md) rounds this loss to 91.9 µg. The refit removes 4.45 µg from the raw loss.
+
 The final raw loss starts from the last measured 35% group. The corrected low point is the distance below the fitted 35% line at the time of the 19% weighing. These definitions matter because the last 35% group fell about 2 µg above the drawn line. The raw long-step loss spans 86.9–104.5 µg if the full widths of the plotted marks are used. That span describes graphical reading precision. Experimental uncertainty also depends on drift and on covariance between observations that share a reference.
 
-We calibrated the axes of the publisher's Figure 1 image against the printed ticks. Within each visible group of crosses we extracted the median colored-marker position and its full envelope with a one-pixel margin. Marker overlap prevented recovery of the individual subgroup values. We read unobscured red segments to locate the published evaporation lines, then independently refitted lines to the digitized 35% reference groups. Figure 2 gave a further check from the authors' processed, normalized response. Both figures use the same filters. [Figure 1 image](https://amt.copernicus.org/articles/19/7933/2026/amt-19-7933-2026-f01.png) · [Figure 2 image](https://amt.copernicus.org/articles/19/7933/2026/amt-19-7933-2026-f02.png) · [Digitized measurements and figure values (ZIP)](../../../../website/public/study-data/oxford-filter-water/filter-water-data.zip)
+We calibrated the axes of the publisher's Figure 1 image against the printed ticks. Within each visible group of crosses we extracted the median colored-marker position and its full envelope with a one-pixel margin. Marker overlap prevented recovery of the individual subgroup values. We read unobscured red segments to locate the published evaporation lines, then independently refitted lines to the digitized 35% reference groups. Figure 2 gave a further check from the authors' processed, normalized response. Both figures use the same filters. [Figure 1 image](https://amt.copernicus.org/articles/19/7933/2026/amt-19-7933-2026-f01.png) · [Figure 2 image](https://amt.copernicus.org/articles/19/7933/2026/amt-19-7933-2026-f02.png)
 
 ## The published composition correction predicts 83 µg of water at 35% RH
 

@@ -8,6 +8,15 @@ Xiong et al. dried deposited particles of roughly 1 µm lateral dimension after 
 
 We added an empirical organic–salt interaction to the AIOMFAC free energy and chose a small energetic advantage of separation to represent visibility. Restricting the candidate liquids to mixtures of neutral salt formulas gave a coefficient of 0.632 kg/mol at 70% organic volume on sulfate. Allowing sodium and ammonium to redistribute between individually charge-balanced liquids reduced it to 0.167 kg/mol. Even then the calculated energetic advantage was greater on the wetter side of the observed transition. Four of nine concentration-dependent variants recovered the observed drying direction at 70% after calibration there. All four failed at both adjoining compositions. Across the variants and baseline the withheld C8 activation κ was 0.2237–0.2241. Dilution weakens the modeled contribution of the organic–salt interaction as the particle approaches activation.
 
+The direction of the change distinguishes two fits that agree at 62.2% RH. In `direction.csv` from the [figure tables (ZIP)](../../../../website/public/study-data/xiong-coated-salt/plot-data.zip), read each profile from high to low RH. A larger `gap` means a greater free-energy advantage for two liquids. Both profiles reach the chosen threshold of 0.0002 in units of RT per mole of dry formula units at the observed onset.
+
+| Profile (`power`) | 64.8% RH | 62.2% RH | 59.6% RH |
+| --- | ---: | ---: | ---: |
+| 0 | 0.00194 | 0.00020 | 0 |
+| 2 | 0.0000039 | 0.00020 | 0.00084 |
+
+Of these two profiles, only profile 2 crosses from below the threshold to above it as the particle dries. These three columns sample the model around one observed onset. They do not represent three separate microscopy observations.
+
 ## Surface pressure and bulk water uptake compete
 
 At a given dry mass, lowering the outside tension lowers the supersaturation needed to activate. Moving solute from bulk to surface can raise it again by weakening the bulk water-activity depression. We fitted C7 and C8 adsorption to concentration-dependent tension measurements in phosphate buffer, then transferred that law to the finite organic inventory in a droplet. When free monomer activity was capped at the buffer's critical micelle concentration, even the minimum Gibbs tension exceeded the high-humidity pure-particle measurement by about 8 mN/m for C7 and 6 mN/m for C8. Across 128 plausible digitizations of the source symbols at the central buffer concentration, the predicted change in κ from C7 to C8 at 70% organic volume on sulfate remained negative. [Phosphate solution measurements, Figure 11](https://pepite-depot.univ-lille.fr/LIBRE/Autres/2010/50376-2010-Vanhoute.pdf#page=60) · [Pure high-humidity tension and activation data](https://doi.org/10.5281/zenodo.13922548)

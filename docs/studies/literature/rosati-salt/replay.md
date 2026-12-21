@@ -12,9 +12,12 @@ The [chloride budget example](chloride_budget.py) checks the main result on a CP
 
 ## Check the 71 nm measurement and 88 nm prediction
 
-In the digitizations, filter `mechanisms/observations.csv` to `nm = 50` and `heat = 0`. The last two growth factors average 1.4184 at 2.84 hours after lamp onset. Multiplying by 50 nm gives 70.92 nm. In the figure archive, the three-hour row of `chlorine/kinetic_traces.csv` gives `gf50 = 1.75688` for the published OH reaction, or 87.84 nm.
+The 71 nm value comes from two observations. The 88 nm value comes from a model evaluated slightly later. Both refer to the 50 nm dry class at 80% instrument humidity.
 
-For the graphical abstract, open `chlorine/endpoint/parents.csv`. Choose `mode = porous`, `fill = 1`, `law = evaluated` and `factor = 1`. The fill value assumes saturation before the first visible humidity reading. Use 0.99 to test the alternate history. Each trajectory holds sodium fixed. Subtract the fraction replaced at lamp onset (`q0`) from the fitted final fraction (`goal`). Multiply that difference and the simulated loss (`delivered`) by 100 to express both per 100 sodium ions.
+1. In `mechanisms/observations.csv` from the digitizations, select `nm = 50` and `heat = 0`, then sort by increasing `t`. The last two `gf` values, 1.41706 and 1.41979, average 1.4184 at a mean time of 2.84 h after lamp onset. Multiply by 50 nm to get 70.92 nm.
+2. In `chlorine/kinetic_traces.csv` from the figure archive, select `tag = proxy`, `eta = 0` and `t = 3`. The published OH reaction gives `gf50 = 1.75688`, or 87.84 nm. The `proxy` series in `chlorine/curves.csv` instead assumes every arriving OH reacts.
+
+For the graphical abstract, open `chlorine/endpoint/parents.csv`. Choose `mode = porous`, `fill = 1`, `law = evaluated` and `factor = 1`. The fill value assumes saturation before the first visible humidity reading. Use 0.99 to test the alternate history. Each trajectory holds sodium fixed. Subtract the fraction replaced at lamp onset (`q0`) from the fitted final fraction (`goal`). The difference is also stored as `post`. Multiply `post` and the simulated loss (`delivered`) by 100 to express both per 100 sodium ions. To check the percentage of the required loss supplied by the reaction, calculate 100 × `delivered` / `post` before rounding.
 
 | Final dry size | Required by the fit | Supplied by the reaction |
 |---|---:|---:|
