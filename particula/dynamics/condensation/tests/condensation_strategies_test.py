@@ -990,7 +990,9 @@ class TestCondensationIsothermalStaggered(unittest.TestCase):
         )
 
     def test_step_zero_time_step_returns_inputs(self):
-        """time_step=0 returns unchanged particle and gas."""
+        """Zero-duration preflight leaves state and citation history unchanged."""
+        from particula import citations
+
         strategy = CondensationIsothermalStaggered(
             activity_strategy=self.activity_strategy,
             surface_strategy=self.surface_strategy,
@@ -1001,15 +1003,17 @@ class TestCondensationIsothermalStaggered(unittest.TestCase):
         )
         initial_mass = self.particle.masses[0].copy()
         initial_gas = self.gas_species.concentration[0].copy()
-        particle_new, gas_new = strategy.step(
-            self.particle,
-            self.gas_species,
-            self.temperature,
-            self.pressure,
-            time_step=0.0,
-        )
+        with citations.collect() as run:
+            particle_new, gas_new = strategy.step(
+                self.particle,
+                self.gas_species,
+                self.temperature,
+                self.pressure,
+                time_step=0.0,
+            )
         np.testing.assert_allclose(particle_new.masses[0], initial_mass)
         np.testing.assert_allclose(gas_new.concentration[0], initial_gas)
+        self.assertEqual(run.cite().snapshots(), ())
 
     def test_step_empty_particles_noop(self):
         """Zero-particle input returns unchanged gas and empty particle."""

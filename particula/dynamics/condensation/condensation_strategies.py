@@ -31,6 +31,7 @@ from typing import Optional, Sequence, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import unqualified
 from particula.dynamics.condensation._native_step import (
     finalize_native_transfer,
     retire_evaporated_slots,
@@ -69,6 +70,10 @@ from particula.particles.surface_strategies import SurfaceStrategy
 from particula.util.validate_inputs import validate_inputs
 
 logger = logging.getLogger("particula")
+
+# Condensation also evaluates transport during preflight. Keep implicit
+# viscosity calculations private until the owner can certify their use.
+_condensation_mean_free_path = unqualified(get_molecule_mean_free_path)
 
 # Minimum particle radius (0.1 nm) below which continuum mechanics breaks down
 # and condensation equations are no longer physically valid
@@ -500,7 +505,7 @@ class CondensationStrategy(ABC):
         )
         heat = self._native_latent_heat_values(gas, temperature)
         for source, target in zip(sources, targets, strict=True):
-            mean_free_path = get_molecule_mean_free_path(
+            mean_free_path = _condensation_mean_free_path(
                 molar_mass=float(molar[source]),
                 temperature=temperature,
                 pressure=pressure,
@@ -682,7 +687,7 @@ class CondensationStrategy(ABC):
             print(f"{lam:.2e} m")
             ```
         """
-        return get_molecule_mean_free_path(
+        return _condensation_mean_free_path(
             molar_mass=self.molar_mass,
             temperature=temperature,
             pressure=pressure,
