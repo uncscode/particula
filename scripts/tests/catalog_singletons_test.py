@@ -99,6 +99,87 @@ def test_rejections(release, tmp_path, key, label, gap, blocker):
 
 
 @pytest.mark.parametrize(
+    ("key", "label", "primary", "scale", "line"),
+    [
+        ("camx", "156", "1", 0.07, 14),
+        ("pmcamx", "97", "65", 0.0, 11),
+    ],
+)
+def test_secondary_light(release, tmp_path, key, label, primary, scale, line):
+    """Review a source relation without turning it into a new forcing."""
+    snapshot = release[1][key]
+    row = _case(release, tmp_path, key, label)
+    (attempt,) = row["attempts"]
+    assert attempt["binding"] == "rejected"
+    assert attempt["integration"] == "not attempted"
+    assert attempt["dependencies"]["deck_photolysis"].startswith("unknown")
+    deck = attempt["deck_photolysis"]
+    assert deck["role"] == "secondary"
+    assert deck["primary_id"] == snapshot["id"] + "/" + primary
+    assert deck["scale"] == scale and deck["link_line"] == line
+    assert ("zero deck scale" in row["action"]) == (scale == 0)
+    source = snapshot["files"][0]
+    assert (deck["file"], deck["sha256"]) == (source["name"], source["sha256"])
+    parent = _case(release, tmp_path, key, primary)
+    evidence = parent["attempts"][0]["deck_photolysis"]
+    assert evidence["role"] == "primary"
+    assert evidence["primary_id"] == parent["id"]
+    assert evidence["primary_line"] == (10 if key == "camx" else 8)
+    assert "scale" not in evidence
+    altered = dict(snapshot, files=[dict(source, sha256="0" * 64)])
+    with pytest.raises(ValueError, match="deck provenance"):
+        sweep._deck_evidence(key, altered, row)
+
+
+@pytest.mark.parametrize(
+    ("key", "label", "fault"),
+    [
+        ("mcm-full", "1000", "RO2 pool: requires external input"),
+        ("camx", "12", "listed products minus reactants (atoms)"),
+        ("camx", "12", "effective rate law: requires external input"),
+        ("mcm-full", "1000", "field"),
+    ],
+)
+def test_incomplete_denial(release, tmp_path, monkeypatch, key, label, fault):
+    """The rejection must retain every actionable line and its field."""
+    bind = sweep.bind_closed_box
+
+    def corrupt(**kwargs):
+        with pytest.raises(sweep.IncompatibleBoxInputError) as caught:
+            bind(**kwargs)
+        error = caught.value
+        reason = str(error).removeprefix("selection: ")
+        if fault == "field":
+            error.field = "inputs"
+            raise error
+        assert fault in reason
+        lines = [line for line in reason.splitlines() if fault not in line]
+        raise sweep.IncompatibleBoxInputError(error.field, "\n".join(lines))
+
+    monkeypatch.setattr(sweep, "bind_closed_box", corrupt)
+    with pytest.raises(ValueError, match="incorrect selection denial"):
+        _case(release, tmp_path, key, label)
+
+
+@pytest.mark.parametrize(
+    "field", ["replacement", "target_change", "other_processes"]
+)
+@pytest.mark.parametrize("unit", ["mol", "mol_m3"])
+def test_spurious_exchange(release, tmp_path, monkeypatch, field, unit):
+    """Corrupt only one scale while keeping the other at zero."""
+    original = GasChemistry.report
+
+    def corrupt(self, state, **kwargs):
+        report = original(self, state, **kwargs)
+        report["species"]["O"][field][unit] = 1e-8
+        return report
+
+    monkeypatch.setattr(GasChemistry, "report", corrupt)
+    with pytest.raises(ValueError, match="unexpected species exchange"):
+        _case(release, tmp_path, "waccm", "OH_OH")
+
+
+@pytest.mark.parametrize(
     ("fault", "reason"),
     [
         ("drop", "missing channel"),
