@@ -162,6 +162,7 @@ def external_terms(call, volume):
 # %%
 def chamber(volume, vapor, *, coating=0.0, precursor=0.0, empty=False):
     """Make a dry box from m³ air and component densities in kg/m³ air."""
+    volume = np.float64(volume)
     masses = np.array([coating, SEED]) / NUMBER
     return Aerosol(
         particles=ParticleData(
@@ -169,7 +170,7 @@ def chamber(volume, vapor, *, coating=0.0, precursor=0.0, empty=False):
             population=np.array([[0.0 if empty else NUMBER * volume]]),
             density=np.array([1500.0, 1000.0]),
             charge=np.zeros((1, 1)),
-            volume=np.array([volume], dtype=np.float64),
+            volume=np.array([volume]),
             distribution_type="particle_resolved",
         ),
         gas=GasData(

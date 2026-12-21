@@ -184,6 +184,17 @@ def test_integer_box_inputs(demo):
     np.testing.assert_array_equal(state.gas.concentration, [[0.0, 0.0]])
 
 
+def test_float32_box_volume(demo):
+    """Scale count with the stored volume without rounding the product."""
+    volume = np.float32(0.15)
+    particles = demo.chamber(volume, 0).particles
+    assert particles.volume[0] == float(volume)
+    assert particles.population[0, 0] / particles.volume[0] == demo.NUMBER
+    assert particles.species_mass_density[0, 1] == pytest.approx(
+        demo.SEED, rel=1e-15, abs=0
+    )
+
+
 def test_seedless_fraction(demo, monkeypatch):
     """Distinguish pure coating from an empty sample."""
     monkeypatch.setitem(demo.chamber.__globals__, "SEED", 0.0)
