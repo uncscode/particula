@@ -46,7 +46,7 @@ enhancement below 1e-80 is treated as zero, matching device guards.
 
 - `ValueError` — For invalid inputs or unrepresentable rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L30-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L33-L130)
 
 ## particula.dynamics.ions.mobility_attachment.mobility_attachment
 
@@ -60,4 +60,4 @@ Deprecated alias for the mobility-based attachment coefficient.
 
 Use ``get_ion_attachment_coefficient_via_mobility``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L130-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L133-L164)

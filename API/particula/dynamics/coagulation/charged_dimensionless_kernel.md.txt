@@ -35,7 +35,7 @@ the Chahl and Gopalakrishnan (2019) approximation.
 >   Aerosol Science and Technology, 53(8), 933-957.
 >   https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L279-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L277-L326)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_dyachkov2007
 
@@ -65,7 +65,7 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L109-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L111-L163)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_gatti2008
 
@@ -95,7 +95,7 @@ References:
   E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
   https://doi.org/10.1103/PhysRevE.78.046402
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L165-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L166-L228)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_gopalakrishnan2012
 
@@ -125,7 +125,7 @@ References:
   and Soft Matter Physics, 85(2).
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L233-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L231-L274)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_dimensional_kernel
 
@@ -160,7 +160,7 @@ are square matrices, representing all particle-particle interactions.
 >   Aerosol Science and Technology, 53(8), 933-957.
 >   https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L12-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L12-L58)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_hard_sphere_kernel
 
@@ -194,4 +194,4 @@ References:
   equation (5) for the hard-sphere fit and its four coefficients.
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L59-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L61-L108)
