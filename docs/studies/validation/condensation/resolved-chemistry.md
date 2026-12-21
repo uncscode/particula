@@ -79,6 +79,85 @@ rejected work counts per box. Warp CPU tests exercise resident code generation.
 All 76 chemistry and worked-example checks passed on the RTX 5060 host
 with both Warp 1.11.1 and Warp 1.19.0. The published outputs use Warp 1.11.1.
 
+## Which particle processes can run together on CUDA?
+
+The closed resolved mechanism and the dry transfer of one imported
+vapor both ran on CUDA. The [two SOAP gas calculations and filtered
+lamp](gas-chemistry.md#follow-cas3-into-aas3) still need the host.
+The following checks used the library at `127f00c43c0`, Python 3.12.12,
+NumPy 2.3.4, SciPy 1.16.2 and Warp 1.11.1 on an RTX 5060
+(driver 620.85.02). The host bound species and supplied the initial
+state. Prepared runs uploaded it to `cuda:0`, advanced in float64
+and synchronized before reading snapshots.
+
+### Track the products separately
+
+Changing the first box from 1 to 0.25 m³ and quartering its counts
+preserves concentration but quarters the mass in the box. At 0.75 and
+1.5 s, both NumPy and CUDA recovered the changing-volume and shared-gas
+solutions above. Each mole of C accounted for one mole each of A and B.
+In the uptake case, P and Q accounted for 75% and 25% of the X loss
+in both kg/m³ of air and kg per box. No external term was needed.
+The largest uptake errors were $3.46\times10^{-16}$ kg/m³ in gas
+and $3.74\times10^{-29}$ kg per particle. The checks allow a relative
+error of $5\times10^{-8}$ plus $10^{-16}$ kg/m³ in gas and
+$4\times10^{-8}$ plus $10^{-32}$ kg per particle. A separate 45 s
+run also checks the remaining X against radial growth near depletion.
+
+For simultaneous gas conversion and aging, a second gas isomer receives
+X at 0.25 s⁻¹ and P converts to Q at 0.5 s⁻¹. The branching ratio alone
+can no longer predict either particle inventory. An independent DOP853
+calculation tracks five shares of the original X, one for the gas isomer
+and two products at each of two sizes. The unassigned share determines
+the collision flux. Both backends matched every species at 1 s and
+recovered gas-only decay in the empty box.
+
+### Change the order of condensation and uptake
+
+Condensing the spare vapor first increased the area available to X.
+Reversing the order left more X in both boxes. Over 0.05 s the largest
+CUDA difference in remaining X fell from $3.35\times10^{-10}$ to
+$1.67\times10^{-10}$ and $8.35\times10^{-11}$ kg/m³ with one, two
+and four cycles. Each gas loss must match its own material gains.
+CPU uses one condensation increment per cycle and CUDA uses four.
+Compare uptake on the geometry it actually sees in each order.
+
+### Transfer one dry organic vapor
+
+For [CAS3 and AAS3](gas-chemistry.md#reproduce-the-host-endpoint),
+match each 10 s prepared step to four 2.5 s CPU steps and evaluate the
+isothermal flux separately at each increment. Starting with 20 µg/m³
+in either phase gave 6.623734 µg/m³ vapor and 13.376266 µg/m³ coating
+after 3600 s at 300 K. Both phases agreed with the isolated host within
+0.000002 µg/m³. The check also compares radius and coating fraction
+and repeats the last 1800 s from a same-device checkpoint.
+
+Each gas scheme supplied the same 0.769328 µg/m³ of CAS3 in the
+demonstration. Importing it once without X gave only 0.320442 µg/m³ of
+coating. The lamp introduces a separate 20 µg/m³ of X. Its tracked
+gas budget rejects CUDA preparation even when the transfer alone runs.
+The CPU control recomputes the two-band frequency from each accepted
+coating and compares against frozen and transparent light.
+
+Neither scheme closes precursor, oxidant and added oxygen budgets.
+Two aging losses lack products, and the alternative CNSB masses disagree
+between SOAP and AER. Both sets of 71 native gas exports remain blocked.
+Extending the dry result requires a host comparison with competing solutes,
+water and redistribution across at least two occupied sections. Atmospheric
+feedback also needs measured optical properties, validated photochemistry,
+angular spectra or independent channel frequencies and withheld gas,
+composition and size observations.
+
+Run these regressions from the checkout. A CUDA skip leaves the device
+comparison open.
+
+```bash
+python -m pytest -q -Werror --no-cov -ra \
+  particula/dynamics/chemistry/tests/resolved_test.py \
+  examples_tests/resolved_reactive_uptake_test.py \
+  examples_tests/soap_transfer_test.py scripts/tests/catalog_soap_test.py
+```
+
 ## Worked chamber and full-workload cost
 
 The [uptake and aging example](../../examples/custom-processes/resolved_reactive_uptake.py)

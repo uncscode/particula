@@ -311,6 +311,7 @@ def test_identity(locks, frame):
         ("gas", {"SQT": 0}),
         ("bins", {}),
         ("oxidants", dict(O=0, OH=float("nan"), NO3=0, O3=0)),
+        ("fluxes", {"NOx": 1.0}),
         ("fluxes", dict.fromkeys(soap.FLUXES, 0)),
         ("fluxes", dict.fromkeys(soap.FLUXES, -1)),
         *(
