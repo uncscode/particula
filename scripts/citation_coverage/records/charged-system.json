@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/charged_dimensional_kernel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, seen_marks",
+    "from particula.dynamics.coagulation._optimized_cpu import MODEL_CHAHL_2019, MODEL_DYACHKOV_2007, MODEL_GATTI_2008, MODEL_GOPALAKRISHNAN_2012, MODEL_HARD_SPHERE, charged_kernel_matrix_optimized, validate_algorithm_mode",
+    "from particula.dynamics.coagulation.charged_dimensionless_kernel import get_coulomb_kernel_chahl2019, get_coulomb_kernel_dyachkov2007, get_coulomb_kernel_gatti2008, get_coulomb_kernel_gopalakrishnan2012, get_dimensional_kernel, get_hard_sphere_kernel",
+    "from particula.execution._cpu_citations import run_charged_system",
+    "from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity",
+    "from particula.gas.properties.mean_free_path import _unobserved_path",
+    "from particula.particles import get_cunningham_slip_correction, get_knudsen_number",
+    "from particula.particles.properties.coulomb_enhancement import _unobserved_potential",
+    "from particula.particles.properties.diffusive_knudsen_module import _unobserved_diffusive_knudsen",
+    "from particula.particles.properties.friction_factor_module import _unobserved_friction",
+    "from particula.util import get_reduced_self_broadcast",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "matrix boundary", "status": "no-independent-claim", "reason": "Native CPU system queries and the discrete charged material law share _optimized_cpu.charged_kernel_matrix_optimized. Pair-only evaluators, rows, caches and device execution remain outside coverage."}
+      ],
+      "calls": {}
+    },
+    "_gopal_system": {
+      "decisions": [
+        {"branch": "reference and fallback", "status": "pending", "reason": "A None sentinel at preparation or any tile rejects the complete optimized attempt. Reference selection replaces all provisional terms. No contributor publication verified for full-matrix evaluation.", "scope": "coagulation.charged.gopalakrishnan.reference"},
+        {"branch": "optimized matrix", "status": "pending", "reason": "_prepare_charged_transport computes D = k_B T/f and u = k_B T/m. _eval_charged_block pairs Kn₀ = (Dᵢ + Dⱼ)/(R √(uᵢ + uⱼ)). Apply the ratio of enhancements for charged entries. Eq. (8a) becomes (H/Kn_D) R² √(uᵢ + uⱼ) Γ_k. Tiling, mirroring, cancellation guards and fallback lack a verified implementation paper.", "scope": "coagulation.charged.gopalakrishnan.optimized"},
+        {"branch": "neutral and mixed blocks", "status": "no-independent-claim", "reason": "_dimensionless_over_kn_zero_phi uses the exact neutral limit without contact or enhancements. A neutral prefill contributes only when neutral entries remain. _eval_charged_entries inlines contact and both laws for surviving charged entries. Overwritten zero entries do not supply the hard-sphere fit."},
+        {"branch": "attractive entries", "status": "no-independent-claim", "reason": "_eval_attractive_entries and mixed blocks use _gopalakrishnan_attractive_over_kn. Guard bands around both thresholds request a reference retry. The selected subset supplies the correction. Only surviving complementary entries use _hard_sphere_over_kn."},
+        {"branch": "repulsion", "status": "pending", "reason": "_eval_repulsive_entries combines the enhancements as Ψ/expm1(Ψ) and uses the exponential in the dimensional rate. For the log cutoff an entire block can return zero using only contact and the cutoff. At the threshold, rounding exp(Ψ) below 1e−80 also selects zero, using the kinetic law. The mixed mask uses this same limit. The shortcut lacks a verified paper.", "scope": "coagulation.charged.cutoff"}
+      ],
+      "calls": {
+        "_system_state_properties": {"status": "reviewed", "reason": "Calculate the reference transport and pair properties."},
+        "charged_kernel_matrix_optimized": {"status": "reviewed", "reason": "Try the entire symmetric tiled calculation."},
+        "current_witness": {"status": "reviewed", "reason": "Check the provisional matrix context."},
+        "get_coulomb_kernel_gopalakrishnan2012": {"status": "reviewed", "reason": "Select the dimensionless pair terms."},
+        "get_dimensional_kernel": {"status": "reviewed", "reason": "Convert the selected H into m³/s."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Normalize singleton layout."},
+        "validate_algorithm_mode": {"status": "reviewed", "reason": "Validate the requested implementation mode."},
+        "witness.charged_result": {"status": "reviewed", "reason": "Stage the actual returned matrix and implementation."}
+      }
+    },
+    "_system_state_properties": {
+      "decisions": [
+        {"branch": "reference inputs", "status": "no-independent-claim", "reason": "Default gas viscosity, air mean free path, Kn, slip, friction, contact and enhancements. The positive pair Kn formula contributes only if some pair survives. An all-cutoff reference still selects H(0) and applies Eq. (8a)."}
+      ],
+      "calls": {
+        "_unobserved_diffusive_knudsen": {"status": "reviewed", "reason": "Combine reduced quantities and limiting factors."},
+        "_unobserved_friction": {"status": "reviewed", "reason": "Slip-corrected drag per unit speed in kg/s."},
+        "_unobserved_path": {"status": "reviewed", "reason": "Calculate the air path with supplied viscosity."},
+        "_unobserved_potential": {"status": "reviewed", "reason": "Signed thermal contact ratio with the fixed air factor."},
+        "_unobserved_viscosity": {"status": "reviewed", "reason": "Sutherland air viscosity with default parameters."},
+        "get_cunningham_slip_correction": {"status": "reviewed", "reason": "Supply slip to the friction law."},
+        "get_knudsen_number": {"status": "reviewed", "reason": "Calculate the single-particle path to radius ratio."},
+        "get_reduced_self_broadcast": {"status": "reviewed", "reason": "Form the reduced mass or friction matrix."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Normalize singleton layout."}
+      }
+    },
+    "get_coulomb_kernel_chahl2019_via_system_state": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "_system_state_properties": {"status": "unindexed", "reason": "Outside this model selection."},
+        "charged_kernel_matrix_optimized": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_coulomb_kernel_chahl2019": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_dimensional_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.atleast_1d": {"status": "unindexed", "reason": "Outside this model selection."},
+        "validate_algorithm_mode": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_dyachkov2007_via_system_state": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "_system_state_properties": {"status": "unindexed", "reason": "Outside this model selection."},
+        "charged_kernel_matrix_optimized": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_coulomb_kernel_dyachkov2007": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_dimensional_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.atleast_1d": {"status": "unindexed", "reason": "Outside this model selection."},
+        "validate_algorithm_mode": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_gatti2008_via_system_state": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "_system_state_properties": {"status": "unindexed", "reason": "Outside this model selection."},
+        "charged_kernel_matrix_optimized": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_coulomb_kernel_gatti2008": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_dimensional_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.atleast_1d": {"status": "unindexed", "reason": "Outside this model selection."},
+        "validate_algorithm_mode": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_gopalakrishnan2012_via_system_state": {
+      "decisions": [
+        {"branch": "direct matrix", "status": "no-independent-claim", "reason": "An explicit collector stages a native finite calculation through return. No gain, loss or density update follows from a matrix alone."}
+      ],
+      "calls": {
+        "_gopal_system": {"status": "reviewed", "reason": "Run the requested numerical calculation."},
+        "run_charged_system": {"status": "reviewed", "reason": "Isolate provisional terms until the system query succeeds."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."}
+      }
+    },
+    "get_hard_sphere_kernel_via_system_state": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "_system_state_properties": {"status": "unindexed", "reason": "Outside this model selection."},
+        "charged_kernel_matrix_optimized": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_dimensional_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_hard_sphere_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.atleast_1d": {"status": "unindexed", "reason": "Outside this model selection."},
+        "validate_algorithm_mode": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    }
+  }
+}

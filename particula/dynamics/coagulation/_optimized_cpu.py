@@ -12,6 +12,7 @@ from typing import Callable, Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
@@ -149,6 +150,8 @@ def _dimensionless_over_kn_zero_phi(
     ``4*pi*Kn_D / (sqrt(2*pi)*Kn_D + 1/(1 + Kn_D))``. Model 2 (Gatti 2008)
     delegates to the reference when its ``1e-16`` clamp affects the decay.
     """
+    if model == MODEL_GOPALAKRISHNAN_2012 and (witness := current_witness()):
+        witness.charged_neutral()
     if model in (
         MODEL_HARD_SPHERE,
         MODEL_GOPALAKRISHNAN_2012,
@@ -251,6 +254,8 @@ def _gopalakrishnan_attractive_over_kn(
         return None
     high_phi = phi > _GOPAL_PHI_THRESHOLD
     if not np.any(high_phi):
+        if witness := current_witness():
+            witness.charged_terms(fit=True, correction=False)
         return _hard_sphere_over_kn(kn)
     out = np.empty_like(kn)
     idx_phi = np.flatnonzero(high_phi)
@@ -261,6 +266,8 @@ def _gopalakrishnan_attractive_over_kn(
         return None
     use_gopal = min_fxn < _GOPAL_MIN_THRESHOLD
     if not np.any(use_gopal):
+        if witness := current_witness():
+            witness.charged_terms(fit=True, correction=False)
         return _hard_sphere_over_kn(kn)
     mask_flat = np.zeros(kn.size, dtype=bool)
     mask_flat[idx_phi[use_gopal]] = True
@@ -274,6 +281,11 @@ def _gopalakrishnan_attractive_over_kn(
         if hs is None:
             return None
         out[~mask] = hs
+    if witness := current_witness():
+        # Mixed blocks overwrite the fit at kinetic cutoffs (Kn_D = 0).
+        witness.charged_terms(
+            fit=mf.size < np.count_nonzero(kn), correction=True
+        )
     return out if np.all(np.isfinite(out)) else None
 
 
@@ -369,6 +381,10 @@ def _eval_charged_entries(  # noqa: C901
         return None
     result = dim_over_kn * (sum_r * sum_r) * v_th * kinetic
     if not all_valid:
+        if model == MODEL_GOPALAKRISHNAN_2012 and (
+            witness := current_witness()
+        ):
+            witness.charged_cutoff(kinetic=True)
         result = np.where(valid_kin, result, 0.0)
     return result if np.all(np.isfinite(result)) else None
 
@@ -498,17 +514,24 @@ def _eval_repulsive_entries(  # noqa: C901
     model 1 (Dyachkov) evaluates its exact ``phi <= 0`` analytic limit.
     """
     above_cutoff = phi >= _PHI_REPULSION_CUTOFF
+    witness = current_witness() if model == MODEL_GOPALAKRISHNAN_2012 else None
     if not np.any(above_cutoff):
+        if witness is not None:
+            witness.charged_cutoff()
         return np.zeros(sum_r.shape, dtype=np.float64)
 
     if bool(np.all(above_cutoff)):
         kinetic = np.exp(phi)
         valid = kinetic >= _KINETIC_ENHANCE_MIN
         if not np.any(valid):
+            if witness is not None:
+                witness.charged_cutoff(kinetic=True)
             return np.zeros(sum_r.shape, dtype=np.float64)
         expm1_phi = np.where(phi <= -1.0, kinetic - 1.0, np.expm1(phi))
         kn = kn0 * (phi / expm1_phi)
         if not np.all(valid):
+            if witness is not None:
+                witness.charged_cutoff(kinetic=True)
             kn = np.where(valid, kn, 0.0)
         dim_over_kn = _repulsive_dim_over_kn(model, kn, valid)
         if dim_over_kn is None:
@@ -518,11 +541,15 @@ def _eval_repulsive_entries(  # noqa: C901
             result = np.where(valid, result, 0.0)
         return result if np.all(np.isfinite(result)) else None
 
+    if witness is not None:
+        witness.charged_cutoff()
     out = np.zeros(sum_r.shape, dtype=np.float64)
     p = phi[above_cutoff]
     kinetic = np.exp(p)
     valid = kinetic >= _KINETIC_ENHANCE_MIN
     if not np.any(valid):
+        if witness is not None:
+            witness.charged_cutoff(kinetic=True)
         return out
     expm1_phi = np.where(p <= -1.0, kinetic - 1.0, np.expm1(p))
     kn = kn0[above_cutoff] * (p / expm1_phi)
@@ -547,6 +574,8 @@ def _repulsive_dim_over_kn(
     valid: NDArray[np.bool_],
 ) -> Optional[NDArray[np.float64]]:
     """Evaluate ``H / Kn_D`` for repulsive (``phi < 0``) entries."""
+    if model == MODEL_GOPALAKRISHNAN_2012 and (witness := current_witness()):
+        witness.charged_terms(fit=True, correction=False)
     if model in (
         MODEL_HARD_SPHERE,
         MODEL_GATTI_2008,

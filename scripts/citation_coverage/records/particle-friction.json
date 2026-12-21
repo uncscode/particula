@@ -87,7 +87,7 @@
     },
     "_unqualified_friction": {
       "decisions": [
-        {"branch": "unreviewed owner boundaries", "status": "outside-scope", "reason": "CoagulationStrategyABC.friction_factor retains dynamic dispatch and uses the validated calculation without observation. Reference charged transport uses it for diffusive Kn and reduced drag. charged_dimensional_kernel._system_state_properties and the van der Waals kernel call the same unobserved function. The optimized charged evaluator computes friction once and reuses k_B T/f, including before possible fallback. Neither mode establishes an accepted friction use for a charged owner."}
+        {"branch": "unreviewed owner boundaries", "status": "outside-scope", "reason": "CoagulationStrategyABC.friction_factor retains dynamic dispatch and uses the validated calculation without observation. Reference charged transport uses it for diffusive Kn and reduced drag. charged_dimensional_kernel._system_state_properties and the van der Waals kernel call the same unobserved function. The optimized charged evaluator computes friction once and reuses k_B T/f, including before possible fallback. The charged strategy and system records separately cover accepted Gopalakrishnan–Hogan use."}
       ],
       "calls": {}
     }

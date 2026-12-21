@@ -408,7 +408,9 @@ references. These methods include air viscosity, molecular mean free path,
 dry-air molar mass, particle Knudsen number,
 Cunningham slip correction, mechanical mobility, mean thermal speed and
 the Brownian collection length, pair kernel, discrete update, gain and loss.
-The discrete update still lacks a verified contributor reference.
+The [discrete charged kernel](#cite-a-discrete-charged-kernel) has its own
+conditional dependencies. Both fixed-bin updates lack verified contributor
+references.
 The population and the methods selected during a step determine which
 calculations run.
 The preview leaves the clock, scientific state and saved analysis untouched.
@@ -502,7 +504,7 @@ values and check that they describe the same conditions.
 
 Only nonempty, positive, finite native calculations qualify. The report
 leaves the implementation publication pending. These gas credits exclude
-condensation preflights, charged coagulation, settling, particle diffusion,
+condensation preflights, settling, particle diffusion,
 shear, wall loss, ion attachment, parcel motion, inline formulas, cached
 values and device calculations.
 
@@ -619,9 +621,9 @@ for identical inputs. The helper accepts zero radius and returns zero for
 ordinary finite inputs. The reciprocal relation does not apply there.
 
 Only successful, nonempty, finite native results qualify. The implementation
-paper remains pending. Charged and van der Waals kernels, statistical reuse,
-inline drag formulas and device calculations have no friction coverage here.
-A simulation preview does not infer friction from a charged configuration.
+paper remains pending. The [discrete charged kernel](#cite-a-discrete-charged-kernel)
+can also record this use. Van der Waals kernels, statistical reuse, inline
+drag formulas and device calculations have no friction coverage here.
 
 ### Cite Coulomb contact energy and collision limits
 
@@ -674,9 +676,8 @@ P1 and you choose the references for your manuscript.
 Coverage applies to successful direct calls with native real inputs
 and finite, nonempty results. Contact credit requires positive radii
 and temperature and finite charges and clipping floor. Implementation
-papers remain pending. Reference and optimized charged coagulation,
-wall loss, ion attachment and device paths have no automatic Coulomb
-credit. A simulation preview cannot establish which pairs or branches
+papers remain pending. Wall loss, ion attachment and device paths have
+no automatic Coulomb credit. A simulation preview cannot establish which pairs or branches
 contributed.
 
 ### Cite a pairwise diffusive Knudsen number
@@ -709,8 +710,9 @@ positive values wherever the pair formula applies. Only pairs with kinetic
 factor at least $10^{-80}$ use the continuum factor and the pair formula.
 If every pair falls below this cutoff, the helper returns zero for finite
 numerators and records only the kinetic law.
-Implementation credit for the cutoff remains pending. Charged strategies,
-system-state queries and optimized kernels have no pair citation coverage.
+Implementation credit for the cutoff remains pending. The
+[discrete charged kernel](#cite-a-discrete-charged-kernel) also records
+contributing pair calculations.
 
 ### Cite a mean thermal speed calculation
 
@@ -788,8 +790,72 @@ the sum. The standalone Brownian update does not apply to the composite.
 
 Coverage remains partial. The fixed-bin update, numerical implementations
 and process family lack verified contributor papers. Explicit capture adds
-overhead, especially for small calls and composite steps. Charged kernels,
-statistical reuse and device execution remain unqualified.
+overhead, especially for small calls and composite steps. Statistical
+reuse and device execution remain unqualified.
+
+### Cite a discrete charged kernel
+
+Which expression actually supplied the collision rate? Start with two
+dimensionless inputs. For a diffusive Knudsen number of one and an
+attractive contact potential of one, only the attractive correction
+contributes to the result.
+
+```python
+from particula import citations, dynamics
+
+with citations.collect(label="attractive pair") as calculation:
+    h = dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 1.0)
+
+print(h)  # about 4.837
+print(calculation.cite().explain("GopalakrishnanHogan2012Coulomb"))
+```
+
+Change the second argument to 0.5 and collect again. The result is about
+4.127. The report now includes the P2 hard-sphere fit from
+[Gopalakrishnan and Hogan (2011), Eq. (14)](https://doi.org/10.1080/02786826.2011.601775).
+The supplied inputs earn no transport or contact credit. Both reports
+retain the P1 Particula software and P1 selected model. A mixed array can
+use both expressions. The report lists each work once at its highest
+priority and keeps each reason. You choose the manuscript references.
+
+**Where the choice changes.** For spheres, positive $\Psi$ means attraction.
+Particula uses the near-continuum correction from
+[the 2012 Coulomb paper, Eqs. (17)–(18)](https://doi.org/10.1103/PhysRevE.85.026410)
+when $\Psi > 0.5$ and $\min(\mathrm{Kn}_D,3\mathrm{Kn}_D/(2\Psi)) < 2.5$.
+The discussion includes equality. Particula uses the hard-sphere curve
+at both boundaries and elsewhere outside the correction. Its use at high
+potential near the free molecular limit is an extrapolation. The paper
+gives no general fit there.
+
+For a [dimensional kernel](../../theory/dynamics/ion-particle-encounters.md#dimensional-collision-kernel)
+in m³/s, collect `dynamics.get_coulomb_kernel_gopalakrishnan2012_via_system_state`
+with radii in m, masses in kg, signed elementary charge counts,
+temperature in K and pressure in Pa. A native discrete
+`ChargedCoagulationStrategy` with `CoulombGopalakrishnan2012KernelStrategy`
+uses the same model. The report distinguishes the following cases.
+
+- A successful `kernel` query can record air transport, slip-corrected
+  friction, contact, both enhancement laws, diffusive Knudsen number and
+  the P3 dimensional conversion from Eq. (8a). The hard-sphere curve
+  still uses the modified Knudsen number for charged pairs.
+- Optimized tiles record inline methods separately from reference
+  implementations. Neutral pairs skip contact and enhancements. A purely
+  repulsive block below the log cutoff can return zero from contact alone.
+  The reference path instead evaluates the kinetic cutoff, selects the
+  hard-sphere value at zero and applies the dimensional conversion.
+  If any tile requests fallback, only the reference matrix counts.
+- `net_rate` and `Coagulation.rate` add the discrete rates actually used.
+  A positive `step` or `Coagulation.execute` adds the fixed-bin update
+  after success. A composite credits the contributing kernel and computes
+  rates on the sum. Other children can remain unindexed.
+
+By default, `simulation.cite()` shows conditional choices without advancing
+the simulation. Set `capture_citations=True` before running and request
+`simulation.cite(mode="observed")` to see accepted work. A failed cycle
+leaves earlier evidence intact. Capture adds cost, especially for small
+kernels. Contributor papers for the update, cutoff, implementations and
+process family remain pending. Other charged models, other distributions,
+statistical reuse and device paths remain outside this coverage.
 
 ### Cite discrete coagulation rates with a supplied kernel
 

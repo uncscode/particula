@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from ._native_validation import native_kernel",
+    "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_charge, _get_mass, _get_radius",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, strategy_query",
+    "from particula.dynamics.coagulation._optimized_cpu import MODEL_CHAHL_2019, MODEL_DYACHKOV_2007, MODEL_GATTI_2008, MODEL_GOPALAKRISHNAN_2012, MODEL_HARD_SPHERE, charged_kernel_matrix_optimized, validate_algorithm_mode",
+    "from particula.dynamics.coagulation.charged_kernel_strategy import ChargedKernelStrategyABC, CoulombDyachkov2007KernelStrategy, CoulombGatti2008KernelStrategy, CoulombGopalakrishnan2012KernelStrategy, CoulumbChahl2019KernelStrategy, HardSphereKernelStrategy",
+    "from particula.particles.particle_data import ParticleData",
+    "from particula.util.reduced_quantity import get_reduced_self_broadcast",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "owner boundary", "status": "no-independent-claim", "reason": "CPUSimulation.cite() lists conditional choices without reading state. Opt-in capture waits for cycle acceptance. An explicit collector waits for a successful direct return. No credit from preflight, failure or zero-duration validation."}
+      ],
+      "calls": {
+        "logging.getLogger": {"status": "reviewed", "reason": "Configure diagnostics."},
+        "vars": {"status": "reviewed", "reason": "Check native dispatch identities."}
+      }
+    },
+    "ChargedCoagulationStrategy": {
+      "decisions": [
+        {"branch": "positive discrete update", "status": "pending", "reason": "The native fixed-bin density write consumes a witnessed net rate. Mass and charge per bin remain fixed. No contributor source verified.", "scope": "coagulation.charged.discrete"},
+        {"branch": "other models", "status": "outside-scope", "reason": "Only native CPU discrete Gopalakrishnan–Hogan is enrolled. Continuous, resolved, statistical, custom, other kernel strategies and GPU execution remain unqualified."}
+      ],
+      "calls": {}
+    },
+    "ChargedCoagulationStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "No calculation on construction."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Resolve base initialization."},
+        "super().__init__": {"status": "reviewed", "reason": "Store distribution and controls."}
+      }
+    },
+    "ChargedCoagulationStrategy.dimensionless_kernel": {
+      "decisions": [
+        {"branch": "supplied pair inputs", "status": "no-independent-claim", "reason": "CoulombGopalakrishnan2012KernelStrategy.dimensionless dispatches to the same masked formula. No independent transport use."}
+      ],
+      "calls": {
+        "self.kernel_strategy.dimensionless": {"status": "reviewed", "reason": "The selected model delegates to get_coulomb_kernel_gopalakrishnan2012."}
+      }
+    },
+    "ChargedCoagulationStrategy.kernel": {
+      "decisions": [
+        {"branch": "native returned matrix", "status": "mapped", "reason": "Require the exact strategy and model. Observe the implementation selected at return, including a full reference retry. Restore empty rows after computing material pairs. A vacant matrix skips transport. Coagulation.rate and net_rate must consume the witnessed matrix through loss and any applied gain.", "scope": "coagulation.charged.gopalakrishnan"},
+        {"branch": "composite", "status": "no-independent-claim", "reason": "Follow the actual material result through the sum. Gain and loss act on the combined matrix. The standalone charged update does not apply. Unindexed siblings keep their gaps."}
+      ],
+      "calls": {
+        "_get_charge": {"status": "reviewed", "reason": "Read signed elementary charge counts."},
+        "_get_mass": {"status": "reviewed", "reason": "Read total mass per particle in kg."},
+        "_get_radius": {"status": "reviewed", "reason": "Read wet radius in m."},
+        "_unmodified_charged_model_id": {"status": "reviewed", "reason": "Determine optimized eligibility."},
+        "charged_kernel_matrix_optimized": {"status": "reviewed", "reason": "Try the entire symmetric tiled calculation."},
+        "current_witness": {"status": "reviewed", "reason": "Check the provisional matrix context."},
+        "get_reduced_self_broadcast": {"status": "reviewed", "reason": "Form the reduced mass or friction matrix."},
+        "self.coulomb_potential_ratio": {"status": "reviewed", "reason": "Compute signed potential for the material rows."},
+        "self.diffusive_knudsen": {"status": "reviewed", "reason": "Compute pair Kn using potential and friction."},
+        "self.dimensionless_kernel": {"status": "reviewed", "reason": "Dispatch to the selected model."},
+        "self.friction_factor": {"status": "reviewed", "reason": "Supply reduced drag inputs."},
+        "self.kernel_strategy.kernel": {"status": "reviewed", "reason": "Apply the inherited dimensional conversion."},
+        "validate_algorithm_mode": {"status": "reviewed", "reason": "Validate the requested implementation mode."},
+        "witness.charged_result": {"status": "reviewed", "reason": "Stage the actual returned matrix and implementation."}
+      }
+    },
+    "_unmodified_charged_model_id": {
+      "decisions": [
+        {"branch": "selection", "status": "no-independent-claim", "reason": "Native fast-path eligibility alone establishes no accepted work. The observer also checks model and inherited hooks."}
+      ],
+      "calls": {
+        "_CHARGED_MODEL_IDS.get": {"status": "reviewed", "reason": "Look up the selected built-in model."},
+        "getattr": {"status": "reviewed", "reason": "Inspect configured strategy."},
+        "isinstance": {"status": "reviewed", "reason": "Check the model interface."},
+        "type": {"status": "reviewed", "reason": "Check the exact native type."},
+        "vars": {"status": "reviewed", "reason": "Check native dispatch identities."}
+      }
+    }
+  }
+}

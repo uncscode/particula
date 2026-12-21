@@ -7,6 +7,14 @@
     {"id": "coagulation.brownian.kernel", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.brownian.kernel.optimized", "kind": "implementation", "parents": ["coagulation.brownian.kernel"], "pending": "No contributor paper verified for the broadcast and symmetric tiled implementation."},
     {"id": "coagulation.brownian.kernel.reference", "kind": "implementation", "parents": ["coagulation.brownian.kernel"], "pending": "No contributor paper verified for the full-matrix implementation."},
+    {"id": "coagulation.charged.discrete", "kind": "method", "parents": ["coagulation"], "pending": "No contributor publication verified for the fixed-bin charged population update."},
+    {"id": "coagulation.charged.gopalakrishnan", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.charged.gopalakrishnan.reference", "kind": "implementation", "parents": ["coagulation.charged.gopalakrishnan"], "pending": "No contributor paper verified for the full charged reference matrix."},
+    {"id": "coagulation.charged.gopalakrishnan.optimized", "kind": "implementation", "parents": ["coagulation.charged.gopalakrishnan"], "pending": "No contributor paper verified for the tiled H/Kn implementation and fallback guards."},
+    {"id": "coagulation.charged.hard_sphere", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.charged.attraction", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.charged.dimensional", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.charged.cutoff", "kind": "method", "parents": ["coagulation"], "pending": "No source verified for the optimized repulsion cutoff at a kinetic factor of 1e−80 and its log shortcut."},
     {"id": "coagulation.discrete.gain", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.discrete.gain.spline", "kind": "implementation", "parents": ["coagulation.discrete.gain"], "pending": "No publication verified for Particula's forward widths, cubic spline, nonnegative projection and trapezoidal integration."},
     {"id": "coagulation.discrete.loss", "kind": "method", "parents": ["coagulation"]},
@@ -45,6 +53,38 @@
       "priority": "P3",
       "locator": "Section 3.3, p. 1332, Eqs. (21)–(22)",
       "evidence": "Each offset uses its own diameter and particle jump length. Convert the paper's centimetres to metres. This definition gives no credit for the paper's slip coefficients or gas path convention."
+    },
+    {
+      "scope": "coagulation.charged.gopalakrishnan",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Process",
+      "priority": "P1",
+      "locator": "Accepted manuscript, Sec. IV, conclusions 1–3 and Fig. 7",
+      "evidence": "The selected model distinguishes weak interaction and repulsion from strong near-continuum attraction for spherical particles. Potential is positive for attraction. A model selection does not establish use of the attractive fit. The paper supplies no universal high-potential near-free-molecular curve."
+    },
+    {
+      "scope": "coagulation.charged.hard_sphere",
+      "work": "GopalakrishnanHogan2011Passage",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Eq. (14) and regression immediately following it",
+      "evidence": "The selected hard-sphere rational fit uses 25.836, 11.211, 3.502 and 7.211 from mean first passage times for 0.05 < Kn_D < 2. Particula also applies it to modified Kn_D and outside the regression interval. This credit covers the fit, not its range of applicability under attraction."
+    },
+    {
+      "scope": "coagulation.charged.attraction",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Parameterization",
+      "priority": "P1",
+      "locator": "Accepted manuscript, PDF pp. 28–29 (including cover), Eqs. (17)–(18)",
+      "evidence": "The near-continuum fit divides 4π Kn_D² by 1 + 1.598 x^1.1709 with x = min(Kn_D, 3 Kn_D/(2 Ψ)). Particula selects it strictly for Ψ > 0.5 and x < 2.5. The discussion includes equality and warns against extrapolating to the free molecular limit."
+    },
+    {
+      "scope": "coagulation.charged.dimensional",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Accepted manuscript, PDF p. 13 (including cover), Eq. (8a)",
+      "evidence": "Solve for the dimensional collision rate in m³/s using H times reduced friction times cubed contact separation divided by reduced mass, scaled by the squared free molecular factor divided by the continuum factor. The neutral limit sets both factors to one."
     },
     {
       "scope": "coagulation.discrete.loss",

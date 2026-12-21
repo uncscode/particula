@@ -7,6 +7,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness, seen_marks
 from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_CHAHL_2019,
     MODEL_DYACHKOV_2007,
@@ -60,7 +61,7 @@ def _system_state_properties(
     Args:
         particle_radius: The radius of the particles [m].
         particle_mass: The mass of the particles [kg].
-        particle_charge: The charge of the particles [C].
+        particle_charge: Signed elementary charge counts.
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
 
@@ -408,7 +409,7 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
     Args:
         particle_radius: The radius of the particles [m].
         particle_mass: The mass of the particles [kg].
-        particle_charge: The charge of the particles [C].
+        particle_charge: The charge of the particles [elementary charges].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
         algorithm_mode: Implementation mode: ``"optimized"`` (default) or
@@ -422,7 +423,7 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
         ``` py title="Example Usage"
         import particula as par
         kernel_gopal = (
-            par.dyanmics.get_coulomb_kernel_gopalakrishnan2012_via_system_state(
+            par.dynamics.get_coulomb_kernel_gopalakrishnan2012_via_system_state(
                 p_radius, p_mass, p_charge, 298.15, 101325
             )
         )
@@ -435,6 +436,36 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
       and Soft Matter Physics, 85(2).
       https://doi.org/10.1103/PhysRevE.85.026410
     """
+    if seen_marks() is not None:
+        from particula.execution._cpu_citations import run_charged_system
+
+        return run_charged_system(
+            _gopal_system,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+            algorithm_mode,
+        )
+    return _gopal_system(
+        particle_radius,
+        particle_mass,
+        particle_charge,
+        temperature,
+        pressure,
+        algorithm_mode,
+    )
+
+
+def _gopal_system(
+    particle_radius,
+    particle_mass,
+    particle_charge,
+    temperature,
+    pressure,
+    algorithm_mode,
+):
     mode = validate_algorithm_mode(algorithm_mode)
     if mode == "optimized":
         optimized = charged_kernel_matrix_optimized(
@@ -446,6 +477,8 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
             pressure,
         )
         if optimized is not None:
+            if witness := current_witness():
+                witness.charged_result(optimized, "optimized")
             return optimized
     (
         coulomb_potential_ratio,
@@ -468,13 +501,16 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
     # Ensure dimensionless_kernel is an array
     dimensionless_kernel = np.atleast_1d(dimensionless_kernel_raw)
 
-    return get_dimensional_kernel(
+    result = get_dimensional_kernel(
         dimensionless_kernel=dimensionless_kernel,
         coulomb_potential_ratio=coulomb_potential_ratio,
         sum_of_radii=sum_of_radii,
         reduced_mass=reduced_mass,
         reduced_friction_factor=reduced_friction_factor,
     )
+    if witness := current_witness():
+        witness.charged_result(result, "reference")
+    return result
 
 
 def get_coulomb_kernel_chahl2019_via_system_state(

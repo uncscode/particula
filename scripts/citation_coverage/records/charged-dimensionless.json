@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/charged_dimensionless_kernel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, seen_marks",
+    "from particula._citation_guard import native_real",
+    "from particula.citations._collection import _current, mark",
+    "from particula.particles.properties import coulomb_enhancement",
+    "from particula.util.machine_limit import get_safe_exp",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "scope", "status": "no-independent-claim", "reason": "The public dimensionless Gopalakrishnan–Hogan calculation and its accepted native matrix consumers. Standalone generic conversion, ion attachment and standalone hard-sphere calls do not establish this model."}
+      ],
+      "calls": {}
+    },
+    "_record_selection": {
+      "decisions": [
+        {"branch": "supplied inputs", "status": "no-independent-claim", "reason": "Native nonempty finite queries in an explicit collector report the model and selected terms only. Supplied potential and Kn establish no gas, friction, charge or pair calculation."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Check for an active collector."},
+        "coulomb_enhancement._finite": {"status": "reviewed", "reason": "Require finite supplied potential."},
+        "mark": {"status": "reviewed", "reason": "Publish contributing methods."},
+        "native_real": {"status": "reviewed", "reason": "Check native operands."},
+        "np.all": {"status": "reviewed", "reason": "Identify an entirely attractive selection."},
+        "np.any": {"status": "reviewed", "reason": "Check the mask or reject invalid Kn."},
+        "np.isfinite": {"status": "reviewed", "reason": "Require finite values."},
+        "result.max": {"status": "reviewed", "reason": "Check the upper extreme."},
+        "result.min": {"status": "reviewed", "reason": "Check the lower extreme."}
+      }
+    },
+    "get_coulomb_kernel_chahl2019": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "get_hard_sphere_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_safe_exp": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.exp": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.log": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.maximum": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.where": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_dyachkov2007": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "coulomb_enhancement._kinetic": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.exp": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.expm1": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.maximum": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.sqrt": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_gatti2008": {
+      "decisions": [
+        {"branch": "other models", "status": "outside-scope", "reason": "Sibling selection cannot establish a Gopalakrishnan–Hogan use, even when the calculation shares a helper."}
+      ],
+      "calls": {
+        "coulomb_enhancement._continuum": {"status": "unindexed", "reason": "Outside this model selection."},
+        "coulomb_enhancement._kinetic": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_hard_sphere_kernel": {"status": "unindexed", "reason": "Outside this model selection."},
+        "get_safe_exp": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.maximum": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.sqrt": {"status": "unindexed", "reason": "Outside this model selection."},
+        "np.where": {"status": "unindexed", "reason": "Outside this model selection."}
+      }
+    },
+    "get_coulomb_kernel_gopalakrishnan2012": {
+      "decisions": [
+        {"branch": "selected model", "status": "mapped", "reason": "Physical Review E 85, 026410, Fig. 7 and Sec. IV. Positive potential means attraction. No near-free-molecular accuracy claim at high potential.", "scope": "coagulation.charged.gopalakrishnan"},
+        {"branch": "near-continuum attraction", "status": "mapped", "reason": "Eqs. (17)–(18) with coefficients 1.598 and 1.1709. Require Ψ > 0.5 and min(Kn_D, 3 Kn_D/(2 Ψ)) < 2.5. Equality selects the fit. The small positive evaluation floors are implementation choices.", "scope": "coagulation.charged.attraction"}
+      ],
+      "calls": {
+        "_record_selection": {"status": "reviewed", "reason": "Publish a successful standalone selection."},
+        "current_witness": {"status": "reviewed", "reason": "Check the provisional matrix context."},
+        "get_hard_sphere_kernel": {"status": "reviewed", "reason": "Evaluate the rational fit, which may be discarded."},
+        "np.maximum": {"status": "reviewed", "reason": "Guard divisions and fractional powers."},
+        "np.minimum": {"status": "reviewed", "reason": "Choose the smaller of the two Knudsen numbers."},
+        "np.where": {"status": "reviewed", "reason": "Select the actual result elementwise."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."},
+        "type": {"status": "reviewed", "reason": "Check the exact native type."},
+        "witness.charged_reference": {"status": "reviewed", "reason": "Replace provisional tile evidence with the selected full matrix terms."}
+      }
+    },
+    "get_dimensional_kernel": {
+      "decisions": [
+        {"branch": "conversion", "status": "mapped", "reason": "Eq. (8a) inverted. Multiply H by reduced friction in kg/s, cubed summed radii in m³ and the squared kinetic factor. Divide by reduced mass in kg and the continuum factor. Both factors participate in the reference conversion.", "scope": "coagulation.charged.dimensional"}
+      ],
+      "calls": {
+        "coulomb_enhancement._continuum": {"status": "reviewed", "reason": "Continuum factor for dimensional scaling."},
+        "coulomb_enhancement._kinetic": {"status": "reviewed", "reason": "Free molecular factor for dimensional scaling."}
+      }
+    },
+    "get_hard_sphere_kernel": {
+      "decisions": [
+        {"branch": "complement of the correction mask", "status": "mapped", "reason": "2011 mean first passage time regression, Eq. (14), repeated as Eq. (5) of the 2012 Coulomb paper. Includes neutral and Coulomb-modified Kn. Eager evaluation alone earns no credit.", "scope": "coagulation.charged.hard_sphere"}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject invalid input."},
+        "np.any": {"status": "reviewed", "reason": "Check the mask or reject invalid Kn."},
+        "np.isinf": {"status": "reviewed", "reason": "Check for infinite inputs."},
+        "np.isnan": {"status": "reviewed", "reason": "Check for missing values."}
+      }
+    }
+  }
+}
