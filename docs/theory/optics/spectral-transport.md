@@ -4,6 +4,9 @@ A particle that scatters sunlight removes energy from the direct solar beam. Tha
 
 ## From one parcel to a vertical profile
 
+For a binned population, first recover the [number concentration in each bin](../properties/size-distributions.md#theory-3.1.3-eq1). Pair it with
+the number-weighted mean cross section of the particles in that bin.
+
 Divide the column into horizontally uniform layers, ordered from top to bottom. In a layer of vertical thickness $h$ in metres, the extinction coefficient $b_e$ and scattering coefficient $b_s$ have units of m⁻¹. A population of independent particles gives $b_e=\sum_i n_i C_{e,i}$, with number density $n_i$ and particle extinction cross section $C_{e,i}$. Add contributions from all particles and gas molecules to obtain
 
 $$

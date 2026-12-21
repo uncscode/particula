@@ -487,6 +487,15 @@
         "slug": "theory"
       },
       {
+        "label": "3 · Aerosol populations and single-particle mechanics",
+        "items": [
+          {
+            "label": "3.1 Size distributions and coordinate transformations",
+            "slug": "theory/properties/size-distributions"
+          }
+        ]
+      },
+      {
         "label": "Experimental design and inference",
         "slug": "theory/methods/experimental-design"
       },
