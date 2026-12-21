@@ -52,7 +52,7 @@ catalog.path.with_name("release.json").write_text(json.dumps({"snapshots": snaps
 print(len(snapshots), "configurations")
 PY
 } &&
-cd .artifacts/replay &&
+cd "$ROOT/.artifacts/replay" &&
 cp "$ROOT"/docs/data/gas-chemistry/{daylight.txt,oh-targets.json} .
 ```
 

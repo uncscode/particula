@@ -1,6 +1,7 @@
 """Check the catalog guide from the offline selection through CPU endpoints."""
 
 import json
+import os
 import re
 import runpy
 import shlex
@@ -29,12 +30,24 @@ def replay_setup():
     return section.split("```bash")[1].split("```")[0]
 
 
-@pytest.mark.parametrize("existing", [False, True])
-def test_setup_stops_on_failure(replay_setup, existing, tmp_path):
-    """A failed install or mkdir must stop ordinary Bash before cd and cp."""
+def _run_setup(tmp_path, script):
+    """Run the guide in ordinary Bash with errexit off."""
     bash = which("bash")
     if not bash:
         pytest.skip("This guide requires Bash")
+    return subprocess.run(  # noqa: S603 - tracked guide in an isolated directory
+        [bash, "--noprofile", "--norc", "+e", "-c", script],
+        cwd=tmp_path,
+        env={**os.environ, "BASH_ENV": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_setup_stops_on_failure(replay_setup, existing, tmp_path):
+    """A failed install or mkdir must stop ordinary Bash before cd and cp."""
     replay = tmp_path / ".artifacts/replay"
     if existing:
         replay.mkdir(parents=True)
@@ -45,17 +58,35 @@ python() { echo install; return 23; }
 cd() { echo cd; builtin cd "$@"; }
 cp() { echo copy; }
 """
-    result = subprocess.run(  # noqa: S603 - tracked guide in an isolated directory
-        [bash, "--noprofile", "--norc", "+e", "-c", script + replay_setup],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = _run_setup(tmp_path, script + replay_setup)
     assert result.returncode == (1 if existing else 23)
     assert result.stdout.splitlines() == ([] if existing else ["install"])
     if existing:
         assert (replay / "daylight.txt").read_text() == "previous run"
+
+
+def test_setup_ignores_cdpath(replay_setup, tmp_path):
+    """Keep the copied inputs beside the new catalog despite Bash CDPATH."""
+    previous = tmp_path / "elsewhere/.artifacts/replay"
+    previous.mkdir(parents=True)
+    (previous / "daylight.txt").write_text("previous run")
+    data = Path("docs/data/gas-chemistry")
+    (tmp_path / data).mkdir(parents=True)
+    names = ("daylight.txt", "oh-targets.json")
+    for name in names:
+        copyfile(ROOT / data / name, tmp_path / data / name)
+    script = """
+export CDPATH="$PWD/elsewhere"
+python() { : > "$PARTICULA_CHEM_CATALOG"; }
+"""
+    result = _run_setup(tmp_path, script + replay_setup)
+    assert result.returncode == 0, result.stderr
+    assert (previous / "daylight.txt").read_text() == "previous run"
+    assert not (previous / "oh-targets.json").exists()
+    replay = tmp_path / ".artifacts/replay"
+    assert (replay / "catalog.sqlite3").is_file()
+    for name in names:
+        assert (replay / name).read_bytes() == (ROOT / data / name).read_bytes()
 
 
 @pytest.fixture
