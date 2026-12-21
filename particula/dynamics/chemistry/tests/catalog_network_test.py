@@ -1,0 +1,284 @@
+"""Small closed and buffered networks through the catalog and CPU process."""
+
+import json
+from copy import deepcopy
+
+import numpy as np
+import pytest
+from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import (
+    IncompatibleBoxInputError,
+    bind_closed_box,
+)
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.dynamics.chemistry.tests.budget_cases import simulation
+from particula.gas import GasData
+from scipy.linalg import expm
+
+
+def _import(catalog, text, model="test", release="1"):
+    source = catalog.path.with_name("source")
+    source.write_text(text)
+    return catalog.import_file("mcm", source, release=release, mechanism=model)
+
+
+def _inputs(names, amounts, masses):
+    return dict(
+        format="particula.closed-gas-inputs/1",
+        provenance="Synthetic gas network",
+        temperature_K=300,
+        pressure_Pa=95000,
+        duration_s=3,
+        units="mol/m^3",
+        columns=[
+            dict(
+                name=name,
+                initial=value,
+                saturation_ratio=0,
+                molar_mass_kg_per_mol=mass,
+            )
+            for name, value, mass in zip(names, amounts, masses, strict=True)
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "labels,net,reactants,rates",
+    [
+        ("12", [[-1, 1, 0], [-1, 0, 1]], [0, 0], [0.4, 0.3]),
+        (
+            "134",
+            [[-1, 1, 0, 0], [0, -1, 1, 0], [0, 0, -1, 1]],
+            [0, 1, 2],
+            [0.4, 0.2, 0.1],
+        ),
+        ("15", [[-1, 1], [-1, 1]], [0, 0], [0.4, 0.6]),
+    ],
+)
+@pytest.mark.parametrize("volume,buffer", [(0.25, False), (3.0, True)])
+def test_network_trajectory(
+    tmp_path, labels, net, reactants, rates, volume, buffer
+):
+    """Integrate the independent linear concentration and extent system."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog,
+        "#DEFVAR\nA = H + O;\nB = H + O;\nC = H + O;\nD = H + O;\n"
+        "#EQUATIONS\n<1> A = B : 0.4;\n<2> A = C : 0.3;\n"
+        "<3> B = C : 0.2;\n<4> C = D : 0.1;\n<5> A = B : 0.6;\n",
+    )
+    ids = [sid + "/" + label for label in labels]
+    n = len(net[0])
+    names = "ABCD"[:n]
+    initial = np.arange(n, 0, -1) * 1e-6
+    # Top block advances the inventory. Bottom block integrates each
+    # independent source flux, including both same-product branches.
+    size = n + len(ids)
+    law = np.eye(n)[reactants] * np.asarray(rates)[:, None]
+    matrix = np.zeros((size, size))
+    matrix[:n, :n] = np.transpose(net) @ law
+    matrix[n:, :n] = law
+    if buffer:
+        matrix[1] = 0
+    lock = tmp_path / "case.lock"
+    path = tmp_path / "native.json"
+    runs = []
+    for reverse in (False, True):
+        selected = [*reversed(ids), ids[0]] if reverse else ids
+        catalog.export(selected, lock, target="lock")
+        catalog.export([], path, lock_path=lock)
+        sample = _inputs(names, initial.tolist(), [0.017007] * n)
+        if reverse:
+            sample["columns"].reverse()
+        owner, gas = simulation(
+            lock_path=lock,
+            inputs=sample,
+            volume_m3=volume,
+            solver=ChemistrySolver(rtol=1e-10, atol=1e-20),
+            prescribed=("B",) if buffer else (),
+        )
+        assert ReactionMechanism.load(path) == gas.bound.mechanism
+        np.testing.assert_array_equal(gas.bound.stoichiometry, net)
+        np.testing.assert_array_equal(gas.bound.orders, np.eye(n)[reactants])
+        trajectory = []
+        for time in (0.25, 1, 3):
+            owner.step(time)
+            report = gas.report(owner.snapshot())
+            assert list(report["channels"]) == ids
+            actual = [
+                report["species"][name]["final"]["mol_m3"] for name in names
+            ]
+            actual += [report["channels"][rid]["extent_mol_m3"] for rid in ids]
+            expected = expm(time * matrix)[:, :n] @ initial
+            np.testing.assert_allclose(actual, expected, rtol=2e-8, atol=1e-19)
+            trajectory.append(actual)
+            exchange = -(expected[n:] @ np.asarray(net)[:, 1]) if buffer else 0
+            for name in names:
+                replacement = report["species"][name]["replacement"]
+                assert replacement["mol_m3"] == pytest.approx(
+                    exchange if name == "B" else 0, rel=2e-8, abs=1e-19
+                )
+            for budget, weight in [
+                (report["atoms_mol"]["H"], 1),
+                (report["atoms_mol"]["O"], 1),
+                (report["mass_kg"], 0.017007),
+            ]:
+                for basis, scale in (("per_box", volume), ("per_m3", 1)):
+                    row = budget[basis]
+                    assert row["external"] == pytest.approx(
+                        exchange * scale * weight, rel=2e-8, abs=1e-21
+                    )
+                    assert abs(row["residual"]) <= row["initial"] * 1e-12
+        runs.append((lock.read_bytes(), path.read_bytes(), trajectory))
+    assert runs[0] == runs[1]
+
+
+def _denied(catalog, ids, *reasons):
+    lock = catalog.path.with_name("case.lock")
+    dest = catalog.path.with_name("previous.json")
+    dest.write_bytes(b"prior result")
+    catalog.export(ids, lock, target="lock")
+    before = lock.read_bytes()
+    errors = []
+    for selection, replay in ((ids, None), (ids[::-1], None), ([], lock)):
+        with pytest.raises(ValueError) as error:
+            catalog.export(selection, dest, lock_path=replay)
+        errors.append(str(error.value))
+    assert len(set(errors)) == 1
+    with pytest.raises(IncompatibleBoxInputError) as failed:
+        bind_closed_box(lock_path=lock, inputs={})
+    for text in [*ids, *reasons]:
+        assert text in errors[0] and text in str(failed.value)
+    assert dest.read_bytes() == b"prior result" and lock.read_bytes() == before
+
+
+def test_parallel_repeats_and_revisions(tmp_path):
+    """An exact ID counts once, a repeated law under another ID needs review."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    text = "#EQUATIONS\n<1> O = O1D : 0.1;\n<2> O = O1D : 0.10;\n"
+    first = _import(catalog, text)
+    second = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.2;\n", release="2")
+    ids = [first + "/1", first + "/2", second + "/1"]
+    _denied(catalog, ids[:2], "repeated", "parallel")
+    _denied(catalog, ids, "repeated", "revision", "overlapping")
+    lock = catalog.selection([ids[0], ids[0]])
+    assert lock == catalog.selection(ids[0])
+    assert lock["sha256"] != catalog.selection(ids[-1])["sha256"]
+    with pytest.raises(ValueError, match="boolean"):
+        catalog.selection(ids, close_oxygen=1)
+
+
+def test_alias_and_reservoir(tmp_path):
+    """Two reviewed spellings share OH but distinct oxygen states stay apart."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog,
+        "#SETVAR\nO2;\n#EQUATIONS\n<1> HO + O = H + O2 : 1e-12;\n"
+        "<2> OH + O1D = H + O2 : 2e-12;\n",
+    )
+    assert [c["kind"] for c in catalog.requirements(sid)["conflicts"]] == [
+        "alias"
+    ]
+    lock = tmp_path / "alias.lock"
+    catalog.export([sid], lock, target="lock")
+    data = _inputs(
+        ["OH", "O", "O1D", "H", "O2"],
+        [1e-6] * 5,
+        [0.017007, 0.015999, 0.015999, 0.001008, 0.031998],
+    )
+    box = bind_closed_box(lock_path=lock, inputs=data)
+    assert len(box.to_dict()["species_map"]["gas:OH"]["channels"]) == 2
+    assert len(box.bound.indices) == 5
+    original = box.gas.concentration.copy()
+    forcing = dict(
+        format="particula.gas-targets/1",
+        units="mol/m^3",
+        times_s=[0, 3],
+        targets={
+            "OH": dict(
+                source="model",
+                provenance="synthetic ramp",
+                interpolation="linear",
+                max_gap_s=3,
+                values=[1e-6, 2e-6],
+                qc=[0, 0],
+            )
+        },
+    )
+    GasChemistry(box.bound, forcing=forcing)
+    with pytest.raises(
+        IncompatibleBoxInputError, match="duplicate reservoir"
+    ) as error:
+        GasChemistry(box.bound, prescribed=["OH"], forcing=forcing)
+    assert all(rid in str(error.value) for rid in box.bound.catalog_channels)
+    with pytest.raises(ValueError, match="same gas column"):
+        box.bound.mechanism.bind(box.gas, {"gas:O1D": "O"})
+    np.testing.assert_array_equal(original, box.gas.concentration)
+    bad = _import(
+        catalog, "#DEFVAR\nHO = O;\n#EQUATIONS\n<3> HO + O = H + O2 : 1e-12;\n"
+    )
+    _denied(
+        catalog, [sid + "/2", bad + "/3"], "molecular identities", "composition"
+    )
+
+
+def test_conflicts_survive_independent_denials(tmp_path):
+    """An unsupported rate must not mask conflicting owners and compositions."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(catalog, "#DEFVAR\nX = O;\n#EQUATIONS\n<1> X = O : 1;\n")
+    second = _import(
+        catalog,
+        "#DEFVAR\nX = H;\n#DEFFIX\nO = O;\n"
+        "#EQUATIONS\n<2> X = H : 2;\n<3> O = O1D : UNKNOWN;\n",
+    )
+    ids = [first + "/1", second + "/2", second + "/3"]
+    _denied(catalog, ids, "ownership", "composition", "source rate")
+    assert catalog.requirements(ids) == catalog.requirements(ids[::-1])
+
+
+def test_balance_with_unmapped_catalyst_composition(tmp_path):
+    """A cancelling modifier cannot hide an element substitution."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 1;\n<2> O1D = O : 1;\n")
+    path = tmp_path / "valid.json"
+    catalog.export([sid], path)
+    raw = json.loads(path.read_bytes())
+    raw["species"]["gas:O1D"]["elements"] = {"H": 1}
+    raw["species"]["gas:X"] = {}
+    for row in raw["reactions"]:
+        row["orders"]["gas:X"] = 0
+        row["reactants"]["gas:X"] = row["products"]["gas:X"] = 1
+    before = deepcopy(raw)
+    gas = GasData(
+        ["O", "O1D", "X"], np.ones(3), np.zeros((1, 3)), np.zeros(3, bool)
+    )
+    with pytest.raises(ValueError, match="elemental imbalance") as error:
+        ReactionMechanism(raw).bind(gas)
+    assert all(row["id"] in str(error.value) for row in raw["reactions"])
+    assert raw == before
+
+
+@pytest.mark.parametrize("equation", ["HO + OH = H2O2", "HO = OH"])
+def test_alias_collision(tmp_path, equation):
+    """Do not invent a double reactant or erase a net transformation."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, f"#EQUATIONS\n<1> {equation} : 1e-12;\n")
+    _denied(catalog, [sid + "/1"], "multiple aliases")
+
+
+def test_complementary_snapshots(tmp_path):
+    """Nonoverlapping branches need no precedence between source snapshots."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(catalog, "#EQUATIONS\n<1> O = O1D : 1;\n")
+    other = _import(catalog, "#EQUATIONS\n<2> O1D = O : 2;\n")
+    ids = [first + "/1", other + "/2"]
+    path = tmp_path / "case.lock"
+    catalog.export(ids, path, target="lock")
+    before = path.read_bytes()
+    catalog.export(ids[::-1], path, target="lock")
+    assert path.read_bytes() == before
+    data = _inputs(["O1D", "O"], [0, 1e-6], [0.015999] * 2)
+    box = bind_closed_box(lock_path=path, inputs=data)
+    assert list(box.bound.catalog_channels) == sorted(ids)
+    assert [r.name for r in box.bound.mechanism.reactions] == sorted(ids)

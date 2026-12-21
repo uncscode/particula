@@ -35,6 +35,20 @@ _PREFIX = "gas_chemistry."
 _STATS = tuple(asdict(StepStatistics()))
 
 
+def _affected_channels(bound, index):
+    """Identify both net transfers and kinetic uses of a gas column."""
+    ids = bound.catalog_channels or tuple(
+        reaction.name for reaction in bound.mechanism.reactions
+    )
+    return [
+        rid
+        for rid, net, orders in zip(
+            ids, bound.stoichiometry, bound.orders, strict=True
+        )
+        if net[index] or orders[index]
+    ]
+
+
 def _ownership(bound, names, prescribed, schedule):
     if not isinstance(prescribed, (list, tuple)):
         raise IncompatibleBoxInputError(
@@ -48,10 +62,16 @@ def _ownership(bound, names, prescribed, schedule):
             )
         index = names.index(name)
         if fixed[index]:
-            raise IncompatibleBoxInputError(name, "duplicate reservoir owner")
+            raise IncompatibleBoxInputError(
+                name,
+                "duplicate reservoir owner, choose one target or "
+                f"prescription for {_affected_channels(bound, index)}",
+            )
         if name == "O2" and bound.evolving_oxygen:
             raise IncompatibleBoxInputError(
-                name, "the lock requires explicit evolving O2"
+                name,
+                "the lock requires explicit evolving O2 for "
+                f"{_affected_channels(bound, index)}",
             )
         fixed[index] = True
     return tuple(fixed)

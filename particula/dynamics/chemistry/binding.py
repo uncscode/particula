@@ -20,14 +20,7 @@ def _resolve_species(mechanism, gas, overrides):
     species = dict(mechanism.species)
     if overrides.keys() - species.keys():
         raise ValueError("overrides reference unknown mechanism species")
-    indices = []
-    for name in species:
-        target = overrides.get(name, name[4:])
-        if target not in names:
-            raise ValueError(f"unmapped mechanism species {name}: {target!r}")
-        indices.append(names.index(target))
-    if len(set(indices)) != len(indices):
-        raise ValueError("two mechanism species map to the same gas column")
+    indices = _gas_indices(species, names, overrides)
     masses = tuple(float(gas.molar_mass[i]) for i in indices)
     if not all(np.isfinite(m) and m > 0 for m in masses):
         raise ValueError("bound species need finite positive gas molar masses")
@@ -40,6 +33,26 @@ def _resolve_species(mechanism, gas, overrides):
     return names, species, indices, masses
 
 
+def _gas_indices(species, names, overrides):
+    """Report every ambiguous or missing gas target before reading state."""
+    indices = []
+    owners: dict[str, list[str]] = {}
+    errors = []
+    for name in species:
+        target = overrides.get(name, name[4:])
+        if target not in names:
+            errors.append(f"unmapped mechanism species {name}: {target!r}")
+            continue
+        owners.setdefault(target, []).append(name)
+        indices.append(names.index(target))
+    for target, mapped in owners.items():
+        if len(mapped) > 1:
+            errors.append(f"{mapped} map to the same gas column {target!r}")
+    if errors:
+        raise ValueError("\n".join(errors))
+    return indices
+
+
 def _sparse_stoichiometry(rows):
     """Compile reaction offsets, affected columns and signed coefficients."""
     values = np.asarray(rows, dtype=np.int64)
@@ -50,22 +63,10 @@ def _sparse_stoichiometry(rows):
 
 def _compile_network(mechanism, species, masses):
     stoichiometry, orders, parameters = [], [], []
-    mass_by_name = dict(zip(species, masses, strict=True))
+    mechanism._validate_balances(dict(zip(species, masses, strict=True)))
     for reaction in mechanism.reactions:
-        lhs, rhs = dict(reaction.reactants), dict(reaction.products)
         signed = reaction.signed_coefficients()
-        reaction.validate_masses(signed, mass_by_name)
         coeffs = tuple(signed.get(n, 0) for n in species)
-        participants = lhs.keys() | rhs.keys()
-        if all(species[n] for n in participants):
-            atoms: dict[str, int] = {}
-            for n, coefficient in zip(species, coeffs, strict=True):
-                for element, count in species[n]:
-                    atoms[element] = atoms.get(element, 0) + coefficient * count
-            if any(atoms.values()):
-                raise ValueError(
-                    f"reaction {reaction.name}: elemental imbalance"
-                )
         stoichiometry.append(coeffs)
         orders.append(tuple(dict(reaction.orders).get(n, 0) for n in species))
         parameters.append(

@@ -990,3 +990,55 @@ def test_forced_domain_rejection(select, formaldehyde):
         rtol=1e-12,
         atol=0,
     )
+
+
+@pytest.mark.parametrize(
+    "choices, reason",
+    [
+        ([("waccm", "NO_O3"), ("camx", "3")], "overlap"),
+        ([("mcm", "114"), ("mcm-full", "2741")], "RO2"),
+        ([("pmcamx-soap", "SOAP1"), ("pmcamx-soap-alt", "SOAP2")], "SOAP"),
+    ],
+)
+def test_mixed_networks(release, tmp_path, inputs, choices, reason):
+    """Distinct IDs cannot combine competing pathways, pools or schemes."""
+    catalog, snapshots = release
+    ids = [f"{snapshots[key]}/{label}" for key, label in choices]
+    report = catalog.requirements(ids, close_oxygen=True)
+    assert report == catalog.requirements(ids[::-1], close_oxygen=True)
+    assert any(
+        c["kind"] == reason and c["channels"] == sorted(ids)
+        for c in report["conflicts"] + report["source_conflicts"]
+    )
+    path = tmp_path / "mixed.lock"
+    dest = tmp_path / "prior.json"
+    catalog.export(ids, path, target="lock", close_oxygen=True)
+    dest.write_bytes(b"original")
+    before = path.read_bytes(), json.dumps(inputs)
+    with pytest.raises(ValueError, match=reason) as export:
+        catalog.export([], dest, lock_path=path)
+    with pytest.raises(IncompatibleBoxInputError, match=reason) as bind:
+        bind_closed_box(lock_path=path, inputs=inputs)
+    for rid in ids:
+        assert rid in str(export.value) and rid in str(bind.value)
+    assert before == (path.read_bytes(), json.dumps(inputs))
+    assert dest.read_bytes() == b"original"
+
+
+def test_changed_kinetic_orders(select, release, inputs, tmp_path):
+    """Preserving total order and units does not preserve species powers."""
+    from particula.dynamics.chemistry.catalog.store import _fingerprint
+
+    catalog, _ = release
+    path = select(("camx", "3"), close=True)
+    lock = json.loads(path.read_bytes())
+    row = lock["reactions"][0]
+    row["mechanism"]["reactions"][0]["orders"] = {"gas:NO": 2, "gas:O3": 0}
+    del lock["sha256"]
+    path.write_text(json.dumps(dict(lock, sha256=_fingerprint(lock))))
+    dest = tmp_path / "native.json"
+    with pytest.raises(ValueError, match="kinetic orders"):
+        catalog.export([], dest, lock_path=path)
+    with pytest.raises(IncompatibleBoxInputError, match="kinetic orders"):
+        bind_closed_box(lock_path=path, inputs=inputs)
+    assert not dest.exists()

@@ -134,6 +134,21 @@ def _inputs(path, companions, origins):
     return paths, payloads, files
 
 
+def _selection_ids(identifiers, close_oxygen):
+    """Validate the policy and canonicalize IDs before any database read."""
+    if isinstance(identifiers, str):
+        identifiers = [identifiers]
+    try:
+        ids = list(identifiers)
+    except TypeError as exc:
+        raise ValueError("expected reaction or snapshot IDs") from exc
+    if not all(isinstance(i, str) and i.strip() for i in ids):
+        raise ValueError("expected nonempty catalog IDs")
+    if type(close_oxygen) is not bool:
+        raise ValueError("close_oxygen must be a boolean")
+    return sorted(set(ids))
+
+
 class ChemistryCatalog:
     """Import local files once and query the resulting persistent records."""
 
@@ -404,11 +419,16 @@ class ChemistryCatalog:
         )
 
     def selection(self, identifiers, *, close_oxygen=False):
-        """Pin individual channels or every channel in an imported source."""
+        """Pin source records once per ID, including unsupported channels.
+
+        Use requirements to review joint constraints before native export.
+        The lock fingerprint covers source revisions and the oxygen policy.
+        """
+        ids = _selection_ids(identifiers, close_oxygen)
         records = {}
         manifests = {}
         with self._db() as db:
-            for ident in identifiers:
+            for ident in ids:
                 rows = db.execute(
                     "SELECT record FROM reactions WHERE id=? OR snapshot=? "
                     "ORDER BY id",
@@ -434,14 +454,16 @@ class ChemistryCatalog:
             if any("mechanism" in r for r in records.values())
             else LOCK_FORMAT,
             close_oxygen=close_oxygen,
-            snapshots=manifests,
+            snapshots=dict(sorted(manifests.items())),
             reactions=[records[k] for k in sorted(records)],
         )
         return dict(**lock, sha256=_fingerprint(lock))
 
     def _selection(self, identifiers, lock_path, close_oxygen):
-        if lock_path:
-            if identifiers:
+        if lock_path is not None:
+            if not lock_path:
+                raise ValueError("expected a lock path")
+            if _selection_ids(identifiers, close_oxygen):
                 raise ValueError("select IDs or supply one lock")
             lock = json.loads(
                 Path(lock_path).read_text(encoding="utf-8"),
@@ -477,7 +499,8 @@ class ChemistryCatalog:
 
         Returns:
             A detached, versioned JSON-compatible mapping of source evidence,
-            input specifications, affected channels and network conflicts.
+            input specifications, affected channels, pathway conflicts and
+            source_conflicts (repeated laws, revisions, pools and schemes).
             No binding, integration or scientific validation is performed.
 
         Raises:
@@ -491,20 +514,8 @@ class ChemistryCatalog:
         """Inspect and retain the same selection for offline binding."""
         from particula.dynamics.chemistry.catalog.requirements import report
 
-        if isinstance(identifiers, str):
-            identifiers = [identifiers]
         try:
-            ids = list(identifiers)
-        except TypeError as exc:
-            raise ValueError("expected reaction or snapshot IDs") from exc
-        if not all(isinstance(i, str) and i.strip() for i in ids):
-            raise ValueError("expected nonempty catalog IDs")
-        if type(close_oxygen) is not bool:
-            raise ValueError("close_oxygen must be a boolean")
-        if lock_path is not None and not lock_path:
-            raise ValueError("expected a lock path")
-        try:
-            lock = self._selection(ids, lock_path, close_oxygen)
+            lock = self._selection(identifiers, lock_path, close_oxygen)
             # Use the same nested key order as the selection fingerprint.
             lock = json.loads(_json(lock))
             return lock, report(lock)
@@ -558,14 +569,21 @@ class ChemistryCatalog:
             raise ValueError(
                 "destination must differ from the catalog and input lock"
             )
-        lock = self._selection(identifiers, lock_path, close_oxygen)
-        mechanism = (
-            native_mechanism(
-                lock["reactions"], close_oxygen=lock.get("close_oxygen", False)
+        mechanism = None
+        if target == "native":
+            from particula.dynamics.chemistry.catalog.requirements import (
+                assembly_error,
             )
-            if target == "native"
-            else None
-        )
+
+            lock, report = self._inspect(identifiers, lock_path, close_oxygen)
+            issue = assembly_error(report, binding=False)
+            if issue:
+                raise ValueError(issue[1])
+            mechanism = native_mechanism(
+                lock["reactions"], close_oxygen=lock["close_oxygen"]
+            )
+        else:
+            lock = self._selection(identifiers, lock_path, close_oxygen)
         with NamedTemporaryFile(
             dir=dest.parent, suffix=dest.suffix, delete=False
         ) as f:

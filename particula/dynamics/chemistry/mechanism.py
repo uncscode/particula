@@ -381,6 +381,30 @@ class ReactionMechanism:
             raise ValueError("mechanism file must use .json, .yaml or .yml")
         path.write_text(value, encoding="utf-8")
 
+    def _validate_balances(self, masses):
+        """Check every known net element and mass balance before assembly."""
+        species = dict(self.species)
+        errors = []
+        for reaction in self.reactions:
+            signed = reaction.signed_coefficients()
+            try:
+                reaction.validate_masses(signed, masses)
+            except ValueError as exc:
+                errors.append(str(exc))
+            # Unknown compositions on cancelling catalysts cannot mask a
+            # known imbalance. Partial net compositions remain unassessed.
+            if all(species[n] for n in signed):
+                atoms: dict[str, int] = {}
+                for name, coefficient in signed.items():
+                    for atom, count in species[name]:
+                        atoms[atom] = atoms.get(atom, 0) + coefficient * count
+                if any(atoms.values()):
+                    errors.append(
+                        f"reaction {reaction.name}: elemental imbalance {atoms}"
+                    )
+        if errors:
+            raise ValueError("\n".join(sorted(errors)))
+
     def bind(self, gas, overrides=None):
         """Resolve gas identities using exact names and explicit overrides."""
         from particula.dynamics.chemistry.binding import BoundMechanism

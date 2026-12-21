@@ -2,7 +2,7 @@
 
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
@@ -59,13 +59,19 @@ def _elements(name):
 
 
 def _normalize(side, declared):
-    terms: Counter[str] = Counter()
+    terms = {}
     for species, n in side.items():
         if species not in FORMULAS and species not in declared:
             raise ValueError(f"unmapped molecular identity {species}")
         if not float(n).is_integer() or n <= 0:
             raise ValueError("requires fractional or diagnostic stoichiometry")
-        terms[ALIASES.get(species, species)] += int(n)
+        column = ALIASES.get(species, species)
+        if species in declared and species in FORMULAS:
+            if declared[species] != _elements(species):
+                raise ValueError(
+                    f"conflicting molecular identities for {column}"
+                )
+        terms[column] = int(n)
     return dict(sorted(terms.items()))
 
 
@@ -77,14 +83,17 @@ def _is_titration(lhs, rhs):
 
 
 def _reservoirs(record, lhs, rhs, close_oxygen):
-    fixed = set(record["metadata"].get("fixed_species", []))
+    fixed = {
+        ALIASES.get(name, name)
+        for name in record["metadata"].get("fixed_species", [])
+    }
     titration = _is_titration(lhs, rhs)
     if titration and ("O2" not in rhs or "O2" in fixed):
         if not close_oxygen:
             raise ValueError("requires explicit closed-box O2 (--close-oxygen)")
         rhs["O2"] = 1
         fixed.discard("O2")
-    if fixed.intersection(set(record["reactants"]) | set(record["products"])):
+    if fixed.intersection(lhs.keys() | rhs.keys()):
         raise ValueError("requires a prescribed reservoir")
     annotations = re.findall(r"\{([^{}]*)\}", record["equation"])
     if annotations and not (
@@ -119,10 +128,17 @@ def compile_channel(record, *, close_oxygen=False):
 
 def _stoichiometry(record, close_oxygen):
     """Check the material budget independently of how the rate is supplied."""
+    names = record["reactants"].keys() | record["products"].keys()
+    for alias, column in ALIASES.items():
+        if alias in names and column in names:
+            raise ValueError(f"multiple aliases for {column} in one equation")
     declared = record["metadata"].get("elements", {})
     lhs = _normalize(record["reactants"], declared)
     rhs = _normalize(record["products"], declared)
     _reservoirs(record, lhs, rhs, close_oxygen)
+    orders = record["metadata"].get("orders")
+    if orders is not None and orders != record["reactants"]:
+        raise ValueError("requires host kinetic orders or fixed reservoirs")
     order = sum(lhs.values())
     if (
         not lhs
@@ -211,6 +227,16 @@ def selected_channel(record, *, close_oxygen=False):
     rate = reaction.get("rate")
     if isinstance(rate, dict) and rate.get("type") == "e3sm_ho2no2":
         raise ValueError("falloff requires the original isolated HO2NO2f lock")
+    # The released law must still describe the selected source equation.
+    # A changed order can keep the same total order and hence the same units.
+    expected, species, _ = _stoichiometry(record, close_oxygen)
+    if any(reaction[key] != expected[key] for key in ("reactants", "products")):
+        raise ValueError("native sides disagree with the source")
+    orders = reaction["reactants"] | reaction.get("orders", {})
+    if orders != expected["reactants"]:
+        raise ValueError("native kinetic orders disagree with the source")
+    if mechanism["species"] != species:
+        raise ValueError("conflicting molecular identities with the source")
     return reaction, mechanism["species"]
 
 
@@ -230,31 +256,42 @@ def native_mechanism(records, *, close_oxygen=False):
     """Build one validated closed mechanism from a pinned selection."""
     reactions = []
     species: dict[str, dict] = {}
-    seen: dict[tuple, str] = {}
-    for record in records:
+    pathways: dict[tuple, list[dict]] = defaultdict(list)
+    owners: dict[str, list[str]] = defaultdict(list)
+    conflicts = set()
+    errors = []
+    for record in sorted(records, key=lambda row: row["id"]):
         try:
             reaction, catalog = selected_channel(
                 record, close_oxygen=close_oxygen
             )
         except ValueError as error:
-            raise ValueError(f"{record['id']}: {error}") from error
+            errors.append(f"{record['id']}: {error}")
+            continue
         key = (
             tuple(sorted(reaction["reactants"].items())),
             tuple(sorted(reaction["products"].items())),
         )
-        owner = record["snapshot"]
-        if key in seen and seen[key] != owner:
-            raise ValueError(
-                f"{record['id']}: overlapping channel from two snapshots"
-            )
-        seen[key] = owner
+        pathways[key].append(record)
         reactions.append(reaction)
         for name, properties in catalog.items():
-            if name in species and properties != species[name]:
-                raise ValueError(f"conflicting molecular identities for {name}")
-            species[name] = properties
-    return ReactionMechanism.from_dict(
+            owners[name].append(record["id"])
+            if species.setdefault(name, properties) != properties:
+                conflicts.add(name)
+    for group in pathways.values():
+        if len({row["snapshot"] for row in group}) > 1:
+            ids = [row["id"] for row in group]
+            errors.append(f"{ids}: overlapping channel, choose one snapshot")
+    for name in sorted(conflicts):
+        errors.append(
+            f"{owners[name]}: conflicting molecular identities for {name}"
+        )
+    if errors:
+        raise ValueError("\n".join(errors))
+    mechanism = ReactionMechanism.from_dict(
         dict(
             version=1, basis="mol/m^3-air", species=species, reactions=reactions
         )
     )
+    mechanism._validate_balances(dict(mechanism.declared_masses))
+    return mechanism
