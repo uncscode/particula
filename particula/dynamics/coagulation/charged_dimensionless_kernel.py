@@ -108,6 +108,7 @@ def get_hard_sphere_kernel(
     return numerator / denominator
 
 
+@coulomb_enhancement._isolate_callbacks
 def get_coulomb_kernel_dyachkov2007(
     diffusive_knudsen: Union[float, NDArray[np.float64]],
     coulomb_potential_ratio: Union[float, NDArray[np.float64]],
@@ -137,7 +138,7 @@ def get_coulomb_kernel_dyachkov2007(
     )  # Avoid division by zero
 
     continuum_limit = 4 * np.pi * diffusive_knudsen**2
-    kinetic = coulomb_enhancement._unobserved_kinetic(coulomb_potential_ratio)
+    kinetic = coulomb_enhancement._kinetic(coulomb_potential_ratio)
     continuum = coulomb_potential_ratio / -np.expm1(-coulomb_potential_ratio)
 
     ratio_k_c = kinetic / continuum
@@ -162,6 +163,7 @@ def get_coulomb_kernel_dyachkov2007(
     return continuum_limit / (term1 / term2 + term3 / term4)
 
 
+@coulomb_enhancement._isolate_callbacks
 def get_coulomb_kernel_gatti2008(
     diffusive_knudsen: Union[float, NDArray[np.float64]],
     coulomb_potential_ratio: Union[float, NDArray[np.float64]],
@@ -190,10 +192,8 @@ def get_coulomb_kernel_gatti2008(
     # Ensure no division by zero
     coulomb_potential_ratio = np.maximum(coulomb_potential_ratio, 1e-16)
 
-    kinetic = coulomb_enhancement._unobserved_kinetic(coulomb_potential_ratio)
-    continuum = coulomb_enhancement._unobserved_continuum(
-        coulomb_potential_ratio
-    )
+    kinetic = coulomb_enhancement._kinetic(coulomb_potential_ratio)
+    continuum = coulomb_enhancement._continuum(coulomb_potential_ratio)
 
     continuum_limit = 4 * np.pi * diffusive_knudsen**2
     pi_sqrt = np.sqrt(np.pi)

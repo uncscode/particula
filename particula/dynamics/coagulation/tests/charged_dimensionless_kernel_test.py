@@ -32,6 +32,33 @@ def test_dimensional_kernel_does_not_credit_a_diagnostic_contact():
     assert run.cite().snapshots() == ()
 
 
+@pytest.mark.parametrize(
+    "kernel, potential",
+    [
+        (dynamics.get_coulomb_kernel_gatti2008, 1.0),
+        (dynamics.get_coulomb_kernel_dyachkov2007, 1000.0),
+    ],
+)
+def test_charged_kernel_underflow_preserves_only_prior_credit(
+    kernel, potential
+):
+    """A diagnostic contact is not evidence for the supplied potential."""
+    contacts = []
+
+    def diagnostic(error, flag):
+        contacts.append(particles.get_coulomb_enhancement_ratio(1e-7))
+
+    with citations.collect() as run:
+        particles.get_coulomb_kinetic_limit(0.0)
+        with np.errstate(under="call", call=diagnostic):
+            result = kernel(np.array([[0.001]]), np.array([[potential]]))
+    # The exponential vanishes, leaving the continuum limit 4π Kn².
+    np.testing.assert_allclose(result, [[4 * np.pi * 1e-6]], rtol=2e-14, atol=0)
+    assert contacts == [0.0]
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
+
+
 def test_hard_sphere():
     """Test the hard_sphere function with a single value and
     array of diffusive_knudsen values.
