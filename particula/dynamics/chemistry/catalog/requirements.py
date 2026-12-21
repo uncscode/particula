@@ -121,7 +121,17 @@ def _check_record(record, snapshots, selected):
                 or mechanism.reactions[0].name != record["source_id"]
                 or record["native_issue"]
             ):
-                raise ValueError("expected one catalog gas reaction")
+                raise ValueError(
+                    "expected one catalog gas reaction, special laws require "
+                    "the original isolated lock"
+                )
+            if (
+                record["source_id"]
+                != f"{manifest['source_snapshot']}/{record['label']}"
+            ):
+                raise ValueError(
+                    f"{record['id']}: inconsistent source identity"
+                )
         elif not record["native_issue"]:
             raise ValueError("missing conversion diagnostic")
 
@@ -501,6 +511,116 @@ def _variants(channels, inputs):
     return pathways, variants
 
 
+def _source_conflicts(channels, snapshots):
+    """Group by specific source claims, never by formula or label alone."""
+    branches = defaultdict(list)
+    revisions = defaultdict(list)
+    pools = defaultdict(list)
+    schemes = defaultdict(list)
+    for rid, row in channels.items():
+        sid = row["snapshot"]
+        manifest = snapshots[sid]
+        revisions[row["source"], manifest["mechanism"], row["label"]].append(
+            rid
+        )
+        if "RO2" in row["signals"]:
+            pools[sid].append(rid)
+        meta = row["metadata"]
+        if "yield_bins" in meta or meta.get("kind") == "aging":
+            schemes[sid].append(rid)
+        reaction = row["native_reaction"]
+        if reaction:
+            orders = reaction["reactants"] | reaction.get("orders", {})
+            key = (
+                sid,
+                _signature(row),
+                tuple(sorted(orders.items())),
+                tuple(sorted(reaction["rate"].items())),
+            )
+            branches[key].append(rid)
+    for ids in branches.values():
+        if len(ids) > 1:
+            yield dict(kind="repeated", channels=ids)
+    for ids in revisions.values():
+        if len({channels[rid]["revision"] for rid in ids}) > 1:
+            yield dict(kind="revision", channels=ids)
+    yield from _alternative_snapshots(pools, schemes)
+
+
+def _alternative_snapshots(pools, schemes):
+    for kind, groups in (("RO2", pools), ("SOAP", schemes)):
+        if len(groups) > 1:
+            yield dict(
+                kind=kind,
+                channels=sorted(rid for ids in groups.values() for rid in ids),
+                alternatives=[
+                    dict(value=sid, channels=ids)
+                    for sid, ids in sorted(groups.items())
+                ],
+            )
+
+
+def assembly_error(report, *, binding):
+    """Retain the original error field for an isolated input failure."""
+    issues = list(_assembly_issues(report, binding))
+    if not issues:
+        return None
+    if binding and len(issues) == 1:
+        return issues[0]
+    messages = [
+        reason if field == "selection" else f"{field}: {reason}"
+        for field, reason in issues
+    ]
+    return "selection", "\n".join(messages)
+
+
+def _assembly_issues(report, binding):
+    """Explain joint denials while preserving single-law export for review."""
+    if report["network_issue"]:
+        yield "selection", report["network_issue"]
+    actions = {
+        "overlap": "choose one snapshot per pathway",
+        "repeated": "choose one copy of the same parallel law",
+        "revision": "choose a single revision of this source branch",
+        "composition": "resolve the molecular identity",
+        "ownership": "choose one inventory owner and account for exchange",
+        "RO2": "use a single snapshot pool with explicit partners",
+        "SOAP": "select one complete scheme for diagnosis only",
+    }
+    for conflict in (*report["conflicts"], *report["source_conflicts"]):
+        kind = conflict["kind"]
+        # Aliases have passed the molecular checks if convertible. Distinct
+        # parallel laws retain their own rates, IDs and extents.
+        if kind in {"alias", "parallel"}:
+            continue
+        subject = f"{kind} {conflict.get('species', '')}".rstrip()
+        yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"
+    if not binding and len(report["channels"]) == 1:
+        return
+    for rid, row in report["channels"].items():
+        if row["blockers"]:
+            yield rid, str(row["blockers"])
+        if (
+            row["source_atom_delta"]
+            and "external material budget" in row["export_issue"]
+        ):
+            delta = row["source_atom_delta"]
+            yield (
+                rid,
+                f"listed products minus reactants (atoms): {delta}. "
+                "Identify the missing species and stoichiometry first.",
+            )
+    for item in report["inputs"]:
+        if item["status"] == "required" and (
+            item["provider"] in {"host", "measurement"}
+            or item["quantity"] == "RO2 pool"
+        ):
+            yield (
+                item["quantity"],
+                f"requires external input for {item['channels']}",
+            )
+
+
 def _conflicts(channels, inputs):
     pathways, variants = _variants(channels, inputs)
     seen = set()
@@ -625,5 +745,6 @@ def report(lock):
             dict(**asdict(item), channels=ids) for item, ids in inputs.items()
         ],
         conflicts=list(_conflicts(channels, inputs)),
+        source_conflicts=list(_source_conflicts(channels, snapshots)),
         network_issue=issue,
     )

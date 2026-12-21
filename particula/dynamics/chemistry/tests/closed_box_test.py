@@ -304,8 +304,10 @@ def test_exportable_with_unresolved_requirements(
     lock = tmp_path / "case.lock"
     catalog.export([sid], lock, target="lock")
     assert not catalog.requirements(lock_path=lock)["network_issue"]
-    with pytest.raises(IncompatibleBoxInputError, match=reason):
+    with pytest.raises(IncompatibleBoxInputError, match=reason) as error:
         bind_closed_box(lock_path=lock, inputs=inputs)
+    expected = "selection" if len(labels) > 1 else f"{sid}/{labels[0]}"
+    assert error.value.field == expected
 
 
 def test_unresolved_forcing_in_convertible_lock(lock, inputs):
@@ -315,8 +317,11 @@ def test_unresolved_forcing_in_convertible_lock(lock, inputs):
     record["reactions"][0]["expression"] = "J(1)"
     record["sha256"] = store._fingerprint(record)
     lock.write_text(json.dumps(record))
-    with pytest.raises(IncompatibleBoxInputError, match="photolysis frequency"):
+    with pytest.raises(
+        IncompatibleBoxInputError, match="photolysis frequency"
+    ) as error:
         bind_closed_box(lock_path=lock, inputs=inputs)
+    assert error.value.field == "photolysis frequency"
 
 
 @pytest.mark.parametrize(

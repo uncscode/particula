@@ -268,36 +268,13 @@ def _check_fractions(data):
 
 
 def _network(lock, report):
-    if report["network_issue"]:
-        issue = report["network_issue"]
-        for rid, row in report["channels"].items():
-            delta = row["source_atom_delta"]
-            if (
-                issue.startswith(f"{rid}: ")
-                and delta
-                and ("external material budget" in issue)
-            ):
-                issue += (
-                    f"; listed products minus reactants (atoms): {delta}. "
-                    "Identify the missing species and stoichiometry first."
-                )
-        raise IncompatibleBoxInputError("selection", issue)
-    for rid, row in report["channels"].items():
-        if row["blockers"]:
-            raise IncompatibleBoxInputError(rid, str(row["blockers"]))
-    if report["conflicts"]:
-        raise IncompatibleBoxInputError(
-            "selection", f"resolve {report['conflicts'][0]}"
-        )
-    for item in report["inputs"]:
-        if item["status"] == "required" and (
-            item["provider"] in {"host", "measurement"}
-            or item["quantity"] == "RO2 pool"
-        ):
-            raise IncompatibleBoxInputError(
-                item["quantity"],
-                f"requires external input for {item['channels']}",
-            )
+    from particula.dynamics.chemistry.catalog.requirements import (
+        assembly_error,
+    )
+
+    issue = assembly_error(report, binding=True)
+    if issue:
+        raise IncompatibleBoxInputError(*issue)
     return native_mechanism(
         lock["reactions"], close_oxygen=lock["close_oxygen"]
     )

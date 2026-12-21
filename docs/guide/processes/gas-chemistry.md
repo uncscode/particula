@@ -413,11 +413,40 @@ Use the evidence for each channel to decide what to supply.
   describe the uci6 placeholder and suggest complementary contributions
   from lhno3 and uci6. The report cannot establish which host branches ran.
 
-Inspect `conflicts` for overlapping or parallel channels, aliases,
-composition differences and competing inventory owners. Matching equations
-suggest possible double counting even before choosing oxygen closure.
-Parallel branches can contribute different terms. Check both before
-dropping either one.
+### Decide which channels can share a box
+
+For the pair above, both reactions consume O₃ and only one makes NO₂.
+They share columns without duplicating a reaction. Adding CAMx CB6r5
+row 3 to WACCM `NO_O3` would instead count the same titration twice,
+even with explicit O₂. Choose one source and make a new lock.
+Selecting a snapshot and one of its own IDs counts that ID only once.
+Changing the selection order leaves the fingerprint unchanged.
+
+Read both lists in the requirements report before exporting a network.
+Look up each affected ID in `channels` for its source revision, rate
+and blockers.
+
+| Report field | Finding | Decision |
+| --- | --- | --- |
+| `conflicts` | `overlap` | Choose one snapshot for the matching pathway. Rates can differ. |
+| `conflicts` | `parallel` | Distinct laws in one snapshot keep separate IDs, rates and extents. Check for a repeated law below. |
+| `conflicts` | `alias` | Use one reviewed column, such as OH for HO and OH across reactions. O and O1D stay separate even though both contain one O atom. |
+| `conflicts` | `composition` or `ownership` | Reconcile the formula or choose one inventory owner. A prescribed gas needs a signed exchange budget. |
+| `source_conflicts` | `repeated` | Choose one ID for identical native sides, orders and rate parameters in the same snapshot. |
+| `source_conflicts` | `revision` | Choose one revision for a label within the same source and named mechanism. |
+| `source_conflicts` | `RO2` or `SOAP` | Separate the snapshot pools or alternative schemes. The supported calculations remain diagnostic. |
+
+Only `parallel` and `alias` are informational on their own. Check source
+identities explicitly, especially for local species and lumped bins.
+Matching names or formulas alone cannot establish chemical equivalence.
+If a single equation names both HO and OH, resolve the two spellings
+at the source before importing it again.
+Keep both original records for comparison with `--target lock`. A lock
+can preserve rejected combinations. Native network export and gas box
+binding report the affected IDs together and leave prior output intact.
+An isolated numeric gas law can still be exported for inspection when
+its host uptake remains unresolved. Binding rejects that case.
+
 For example, the two PMCAMx-SR `aging-20-19` alternatives transfer CG20
 to CG19 with yields of 1.075 and 1.000. Check the bin yield basis before
 choosing a variant. Precursor tables need bin mapping, the host law and
@@ -429,7 +458,8 @@ declared bins and nonempty active products separately, preserving
 precursor and oxidant roles when rows move. Use units from each
 channel's evidence, especially when combining local and archived tables.
 Resolve each case against the source. An empty `network_issue` means the
-native mechanism could be constructed. The report neither binds a box
+native equations could be constructed. Source conflicts and missing
+host inputs can still prevent assembly. The report neither binds a box
 nor integrates or validates its chemistry. No inputs are filled in.
 Use `--json` for compact output and select individual IDs first, since
 a whole snapshot can produce a large report.
@@ -596,7 +626,11 @@ scenario edit the initial inputs and bind again. A saved box describes
 the initial state only. Record solver settings separately for a run.
 
 Binding stops on unresolved channels, competing owners or overlapping
-pathways. Review the requirements before choosing among parallel branches.
+pathways. A supplied J history belongs to its isolated channel. For OH,
+choose a constant prescription or one target history. Supplying both
+would give the column two owners. A changed history requires a fresh
+process configuration. Keep the selection lock when only the study
+inputs change.
 A missing product raises `MissingBoxInputError`. Inconsistent units or
 an incompatible lock raise `IncompatibleBoxInputError`. With `--json`,
 these errors include `type` and `field` on standard error. A successful
