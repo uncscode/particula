@@ -11,7 +11,7 @@ after EOF or excessive output. Simulation code and CI selections are unchanged.
 Each entry is a count of test families followed by collected cases. A family
 is a file, any class and a function before its parameter suffix.
 
-| Scope | 4279f669 | 99f6ac83 | Revised |
+| Scope | 4279f669 | 726cd615 | Revised |
 | --- | ---: | ---: | ---: |
 | GPU | 114 / 324 | 114 / 324 | 115 / 326 |
 | Conversion | 125 / 217 | 125 / 217 | 126 / 219 |
@@ -53,9 +53,9 @@ Neither the skipped tools nor fake bindings establish profiler measurements.
 The other 26 opt-in benchmark cases were collected only. These results
 do not measure hosted cost, speedup or the full PR suites.
 
-The Python 3.12 default run on main passed 1,097 tests. Comparing exact
+The Python 3.12 default run on 726cd615 passed 1,097 tests. Comparing exact
 sets of executed lines and branch pairs by path, both runs hit 6,282 lines
-and 1,212 branches in gpu, 2,264 and 492 in optics, and 6,553 and 1,246
+and 1,212 branches in gpu, 2,264 and 492 in optics, and 6,684 and 1,246
 in execution. This excludes test helpers and compiled device instructions.
 
 ## Fault checks
@@ -76,7 +76,8 @@ with the revised ones. These are local comparisons within that selection.
 | Return input fp64 masses for the absolute fp32 candidate | mass_precision_metrics with -k candidate_precision |
 | Zero raw Mueller S12 below 1e-20 in magnitude | angular, weak dipole case |
 
-Further checks against `92934eb04aa` caught all-zero pair reports,
+Further checks against the first revision of this patch caught
+all-zero pair reports,
 distinct pairs containing an inactive slot on Warp CPU and CUDA,
 and an omitted wait on overflow. Separate local subprocess probes with
 a 4 KiB cap and a two-second timeout verified closed pipes and reaped
