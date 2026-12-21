@@ -77,6 +77,29 @@ def test_study_table_links_to_the_published_csv():
     assert result == "[Spectra](/study-data/demo/spectra.csv)"
 
 
+def test_theory_template_works_in_a_new_topic(tmp_path, monkeypatch):
+    """Copying the annotated source enables Theory tools on any new slug."""
+    catalog = site.docs_studies.StudyCatalog.load(
+        site.ROOT, site.docs_topics.load()
+    )
+    template = site.ROOT / "docs/contribute/templates/theory-section.md"
+    page = "theory/example/new-question.md"
+    target = tmp_path / "docs" / page
+    target.parent.mkdir(parents=True)
+    target.write_text(template.read_text().replace("0.0", "12.4"))
+    monkeypatch.setattr(site, "ROOT", tmp_path)
+    monkeypatch.setattr(site, "CONTENT", tmp_path / "prepared")
+    site.prepare_article(page, catalog)
+    text = (site.CONTENT / page).read_text()
+    assert "theorySection: true" in text
+    assert "slug: theory/example/new-question" in text
+    assert 'id="theory-12.4.1-eq2"' in text
+    assert "(#theory-12.4.1-eq2)" in text
+    assert "(/images/size-measure/toc.svg)" in text
+    assert "(/guide/data-model/#diameter-spectra)" in text
+    assert "(/theory/properties/size-distributions/" in text
+
+
 def test_archived_protocol_links_to_its_own_study(tmp_path, monkeypatch):
     """Direct visits must show the correction and the CPU report breadcrumb."""
     catalog = site.docs_studies.StudyCatalog.load(

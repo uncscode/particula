@@ -443,6 +443,8 @@ def prepare_article(page, catalog):
         authored = yaml.safe_load(frontmatter[1]) or {}
         if description := authored.get("description"):
             metadata["description"] = description
+        if "theorySection" in authored:
+            metadata["theorySection"] = authored["theorySection"]
         text = text[frontmatter.end() :]
     heading = re.search(r"^# (.+)$", text, re.M)
     title = heading[1] if heading else source.stem.replace("-", " ").title()
@@ -526,6 +528,13 @@ def prepare():
         if target.exists():
             shutil.rmtree(target)
     shutil.copytree(ROOT / "docs/images", SITE / "public/images")
+    # Serve the same annotated source that generates the live showcase.
+    downloads = SITE / "public/downloads"
+    downloads.mkdir()
+    shutil.copyfile(
+        ROOT / "docs/contribute/templates/theory-section.md",
+        downloads / "theory-section.md",
+    )
     for page in PAGES:
         if page == "guide/topics/index.md":
             continue  # The maintained offline entry has a generated explorer.

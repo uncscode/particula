@@ -81,7 +81,7 @@
     img[src$='.webp' i],
     img[src*='/results/'][src$='.png'],
     img[src*='/images/coagulation/'][src$='.png'],
-    img[src*='/images/size-measure/'][src$='.svg'],
+    .theory-section img,
     img[src*='/images/thermodynamics/'][src$='.png'],
     img[src*='/images/gpu/'][src$='.png']
   ) {

@@ -12,6 +12,10 @@ extend an existing topic before adding another page.
 | API | Call signatures and implementation reference | Generated from package docstrings |
 | Contribute | Developers setting up the project, proposing changes and maintaining the package | `docs/contribute/` |
 
+For a numbered Theory page, start with the [live showcase and Markdown
+template](templates/theory-section.md). The [Theory writing guide](Feature_Workflow/Details/Add_Theory.md)
+explains how to adapt the example and check the result.
+
 ## Topic organization and scientific narratives
 
 The [topic explorer](../guide/topics/index.md) connects the existing sections

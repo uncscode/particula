@@ -1,4 +1,5 @@
 ---
+theorySection: true
 description: See why a peak can move without particle growth and recover the same number concentration from linear and logarithmic size distributions.
 ---
 
@@ -54,7 +55,7 @@ $$
 n_r(r)=2n_D(2r).
 $$
 
-<details class="size-proof">
+<details class="theory-proof">
 <summary>Show full derivation · Radius and diameter</summary>
 
 <a id="theory-3.1.1-p3"></a>
@@ -101,7 +102,7 @@ n_x(x)&=(\ln 10)\,D\,n_D(D).
 \end{aligned}
 $$
 
-<details class="size-proof">
+<details class="theory-proof">
 <summary>Show full derivation · Natural logs and decades</summary>
 
 <a id="theory-3.1.2-p3"></a>
@@ -176,7 +177,7 @@ $$
 N_i=\bar n_{x,i}\,\log_{10}(b/a).
 $$
 
-<details class="size-proof">
+<details class="theory-proof">
 <summary>Show full derivation · From a density to a bin</summary>
 
 <a id="theory-3.1.3-p2"></a>

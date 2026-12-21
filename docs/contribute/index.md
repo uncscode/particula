@@ -13,6 +13,7 @@ Start with [contributing](CONTRIBUTING.md) and
 | Follow coding conventions | [Code specifications](Code_Specifications/index.md) |
 | Understand the architecture | [Code concepts](architecture/index.md) |
 | Work on Warp internals | [Warp teaching material](architecture/warp/index.md) |
+| Write a numbered Theory section | [Live template](templates/theory-section.md) · [Writing guide](Feature_Workflow/Details/Add_Theory.md) |
 | Organize or add documentation | [Documentation rules](documentation.md) |
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md). Implementation plans belong

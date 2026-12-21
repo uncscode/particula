@@ -1,0 +1,61 @@
+.theory-section { container: theory-article / inline-size; }
+.theory-section img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  background: white;
+  border-radius: var(--toc-corner-radius);
+}
+.theory-section p:has(> img:is([src$="/toc.svg" i], [src$="/toc.webp" i], [src$="/toc.png" i])) {
+  width: min(100%, 230px);
+  margin: 0 auto 1rem;
+
+  @container theory-article (min-width: 36rem) {
+    float: right;
+    width: min(33%, 230px);
+    margin: 0 0 1rem 1.5rem;
+    & + p { margin-top: 0; }
+  }
+}
+.theory-section :is(.sl-heading-wrapper.level-h2, h2) { clear: both; }
+.theory-section .theory-citation {
+  display: inline-block;
+  padding-inline: .15em;
+  font-size: .9em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.theory-note {
+  position: fixed;
+  z-index: calc(var(--sl-z-index-navbar) + 1);
+  box-sizing: border-box;
+  width: min(23rem, 100% - 1.5rem);
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+  padding: .6rem .85rem;
+  border: 1px solid var(--sl-color-text-accent);
+  border-radius: .5rem;
+  box-shadow: var(--sl-shadow-lg);
+  color: var(--sl-color-text);
+  background: var(--sl-color-bg);
+  font-size: .925rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.theory-section mjx-container[display="true"] > svg:not(:has([data-mml-node="mtable"])) {
+  display: block;
+  margin-inline: auto;
+}
+details.theory-proof mjx-container[display="true"] > svg { max-width: 100%; height: auto; }
+@media screen {
+  details.theory-proof :is(summary:focus-visible, [id]:focus) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: .25rem;
+  }
+}
+@media print {
+  .theory-note { display: none; }
+  details.theory-proof :is(summary, p:has(+ mjx-container)) { break-after: avoid; }
+  details.theory-proof mjx-container[display="true"] { break-inside: avoid; }
+}
