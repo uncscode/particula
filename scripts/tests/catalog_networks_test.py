@@ -3,6 +3,7 @@
 from collections import Counter
 from copy import deepcopy
 from itertools import combinations, permutations, product
+from math import ulp
 
 import pytest
 from particula.dynamics.chemistry.catalog import (
@@ -223,7 +224,7 @@ def test_array():
 
 @pytest.mark.parametrize("label", ["1448", "1938", "5510"])
 def test_connected_alternatives(release, tmp_path, label):
-    """Bind a shared NO alternative to each incidental disjoint match."""
+    """Advance each supplemental shared-NO pair outside the frozen screen."""
     catalog, sources = release
     ids = [sources["mcm-full"] + "/" + n for n in ("10", label)]
     lock = checks.selection(catalog, ids, False)
@@ -232,23 +233,44 @@ def test_connected_alternatives(release, tmp_path, label):
     inputs, _ = checks._inputs(lock["reactions"])
     box = bind_closed_box(lock_path=path, inputs=inputs)
     assert box.to_dict()["species_map"]["gas:NO"]["channels"] == sorted(ids)
+    result = checks.exercise(lock, path, "closed", False)
+    assert set(result["samples"][-1]["observed"]["extent"]) == set(ids)
 
 
-def _mutated_step(release, tmp_path, monkeypatch, mutate):
-    """Change a detached report after simulation and refresh its digest."""
+def test_shifted_subsets(release, tmp_path):
+    """Move every gas column, including the middle of odd-width layouts."""
     catalog, sources = release
     ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
-    lock = checks.selection(catalog, ids, False)
+    path = tmp_path / "shift.lock"
+    for size in (1, 2, 3):
+        for subset in combinations(ids, size):
+            lock = checks.selection(catalog, subset, False)
+            canonical = checks.exercise(lock, path, "closed", False)
+            shifted = checks.exercise(lock, path, "closed", False, shift=True)
+            cols = canonical["inputs"]["columns"]
+            assert shifted["inputs"]["columns"] == cols[1:] + cols[:1]
+            checks.compare(canonical, shifted)
+
+
+def _mutated_report(monkeypatch, mutate):
+    """Change a detached report after simulation and refresh its digest."""
     original = GasChemistry.report
 
     def corrupted(self, aerosol, *, box=0):
         report = original(self, aerosol, box=box)
-        mutate(report["species"])
+        mutate(report, aerosol)
         del report["sha256"]
         report["sha256"] = store._fingerprint(report)
         return report
 
     monkeypatch.setattr(GasChemistry, "report", corrupted)
+
+
+def _mutated_step(release, tmp_path, monkeypatch, mutate):
+    catalog, sources = release
+    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
+    lock = checks.selection(catalog, ids, False)
+    _mutated_report(monkeypatch, lambda report, _: mutate(report["species"]))
     checks.exercise(lock, tmp_path / "lock", "step", True)
 
 
@@ -331,3 +353,130 @@ def test_undeclared_trace(release, tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="NO2 other_processes must be zero"):
         _mutated_step(release, tmp_path, monkeypatch, corrupt)
+
+
+@pytest.mark.parametrize("mode", ["constant", "step"])
+@pytest.mark.parametrize("at_end", [False, True])
+def test_wrong_dose(release, tmp_path, monkeypatch, mode, at_end):
+    """Check cumulative mol s/m³ at both knots, including an incorrect reset."""
+    catalog, sources = release
+    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
+    lock = checks.selection(catalog, ids, False)
+
+    def corrupt(report, _):
+        if (report["start_s"] > 0) == at_end:
+            exposure = report["exposure_mol_s_m3"]
+            exposure["HO2"] = exposure["HO2"] * 0.5 if at_end else -999.0
+
+    _mutated_report(monkeypatch, corrupt)
+    with pytest.raises(ValueError, match="exposure"):
+        checks.exercise(lock, tmp_path / "lock", mode, True)
+
+
+@pytest.mark.parametrize("mode", ["closed", "constant", "step"])
+def test_exposure_identity(release, tmp_path, monkeypatch, mode):
+    """Reject missing, extra and relabeled reservoir doses."""
+    catalog, sources = release
+    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
+    lock = checks.selection(catalog, ids, False)
+
+    def corrupt(report, _):
+        exposure = report["exposure_mol_s_m3"]
+        if mode == "constant":
+            exposure.clear()
+        else:
+            exposure["NO2"] = exposure.pop("HO2", 0)
+
+    _mutated_report(monkeypatch, corrupt)
+    with pytest.raises(ValueError, match="exposure"):
+        checks.exercise(lock, tmp_path / "lock", mode, False)
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("accepted", 0),
+        ("accepted", 7),
+        ("accepted", True),
+        ("rejected", -1),
+        ("rejected", 2000),
+        ("domain_rejected", 2000),
+        ("rate_calls", 0),
+        ("max_trials", 3000),
+        ("method", "ros3"),
+        ("start_s", 0),
+    ],
+)
+def test_interval_work(release, tmp_path, monkeypatch, key, value):
+    """Require a complete second interval under the configured RK23 limits."""
+    catalog, sources = release
+    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
+    lock = checks.selection(catalog, ids, False)
+
+    def corrupt(report, _):
+        if report["start_s"] > 0:
+            for group in (report["statistics"], report["solver"], report):
+                if key in group:
+                    group[key] = value
+                    break
+
+    _mutated_report(monkeypatch, corrupt)
+    with pytest.raises(ValueError, match="trial counts|solver or interval"):
+        checks.exercise(lock, tmp_path / "lock", "step", True)
+
+
+def test_erased_consumption(release, tmp_path, monkeypatch):
+    """Detect trace loss hidden by the relative final concentration bound."""
+    catalog, sources = release
+    ids = [sources["mcm"] + "/" + label for label in ("483", "7")]
+    lock = checks.selection(catalog, ids, True)
+
+    def erase(report, state):
+        for name in ("NO", "O3"):
+            row = report["species"][name]
+            start = row["initial"]["mol_m3"]
+            loss = -row["chemistry"]["mol_m3"]
+            assert 10 * ulp(start) < loss < checks.COMPONENT_RTOL * start
+            row["final"] = row["initial"].copy()
+            i = list(state.gas.name).index(name)
+            report["final_kg_m3"][i] = row["initial"]["kg_m3"]
+            state.gas.concentration[0, i] = row["initial"]["kg_m3"]
+
+    _mutated_report(monkeypatch, erase)
+    with pytest.raises(ValueError, match="unbalanced species change"):
+        checks.exercise(lock, tmp_path / "lock", "closed", True)
+
+
+def test_sub_spacing_change():
+    """An unrepresentable endpoint change still requires a signed ledger."""
+    start = 1e-8
+    trace = ulp(start) / 8
+    row = {
+        k: {"mol_m3": v}
+        for k, v in dict(
+            initial=start,
+            final=start,
+            chemistry=-trace,
+            replacement=0,
+            target_change=0,
+        ).items()
+    }
+    checks._check_change("X", row, start, start)
+    with pytest.raises(ValueError, match="chemistry"):
+        checks._check_chemistry(
+            "X", 0, {"loss": -1}, {"loss": trace}, checks.BUDGET_RTOL
+        )
+
+
+@pytest.mark.parametrize("budgets", [{}, {"N": 0, "O": 0}, {"N": float("nan")}])
+def test_compare_bad_budgets(budgets):
+    """Missing balances, extra elements and NaNs cannot establish parity."""
+    first: dict = dict(
+        lock="fixture",
+        samples=[dict(expected={}, observed={}, budgets={"N": 0.0})],
+    )
+    second = deepcopy(first)
+    second["samples"][0]["budgets"] = budgets
+    for a, b in ((first, second), (second, first)):
+        with pytest.raises(ValueError, match="balance"):
+            checks.compare(a, b)

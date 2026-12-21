@@ -675,8 +675,9 @@ combined mechanisms and device execution untested.
 ### Which reactions have a tested neighbor?
 
 Every one of the **2,311 thermal conversions** advanced with at least
-one other channel from its own configuration on CPU. This covers
-**1,236 distinct pairs**. Choosing two arbitrary entries still requires
+one other channel from its own configuration on CPU. The frozen study
+covers **1,236 distinct pairs**. Both tables exclude supplemental runs.
+Choosing two arbitrary entries still requires
 a joint requirements check and a new binding. For example, CAMx CB6r5
 reaction 3 and WACCM `NO_O3` can each describe ozone titration.
 Adding both would count the same pathway twice.
@@ -725,9 +726,8 @@ The two checks flag 201 and 209 pairs respectively, with 91 in common.
 The search favors a shared species. Only complete MCM 3322, 3929 and
 10709 had no such thermal neighbor in their configuration. Each ran
 beside a disjoint channel. Another three (1448, 1938 and 5510) had already
-been paired with those isolated entries. Their alternatives with MCM 10
-passed a separate shared-NO binding check without integration. In total,
-2,305 IDs advanced with a shared-species neighbor.
+been paired with those isolated entries. In the frozen study, 2,305 IDs
+advanced with a shared-species neighbor.
 
 The graph uses the first applicable topology
 after checking parallel laws. There were 2,319 two-way dependencies,
@@ -758,7 +758,14 @@ out=.artifacts/networks
   done
 )
 python -m pytest -Werror --no-cov scripts/tests/catalog_networks_test.py \
-  particula/dynamics/chemistry/tests/catalog_network_test.py
+  particula/dynamics/chemistry/tests/catalog_network_test.py \
+  -k 'not test_connected_alternatives and not test_shifted_subsets'
+(
+  ulimit -v 1572864
+  timeout 60 python -Werror -m pytest -q -x --no-cov \
+    scripts/tests/catalog_networks_test.py::test_connected_alternatives \
+    scripts/tests/catalog_networks_test.py::test_shifted_subsets
+)
 ```
 
 Read `plan.json` for the ID lists, degrees, profile counts and shard
@@ -786,16 +793,36 @@ controls, maintain the alphabetically first net reactant of any channel.
 The stepped target doubles halfway through and holds its new value.
 Separate the jump from the signed replacement needed to maintain the
 target. Check both against the change in active material, excluding N₂.
+Check cumulative exposure in mol s/m³ at both samples to 10⁻¹² relative.
+For initial prescribed concentration C and duration T, expect CT/2 at
+the midpoint, then CT for constant forcing or 3CT/2 for the step.
+Only the prescribed species has an exposure entry. Closed boxes have none.
 
 The independent DOP853 solution integrates extents scaled by each
 initial molecular rate times duration, restarting at the midpoint
 (relative tolerance 10⁻¹², absolute 10⁻¹⁵). It reconstructs gas amounts
 by species ID from source stoichiometry. Native RK23 uses 10⁻¹⁰ relative,
 10⁻³² mol/m³ absolute, steps no longer than one sixteenth of the duration
-and 2,000 trials per interval. Compare each species, channel extent and
-exchange at midpoint and end within 2 × 10⁻⁸ relative with zero absolute
-allowance. Check mass and each element per m³ and per box to 10⁻¹²
-relative using weights keyed by species.
+and at most 2,000 accepted plus rejected trials per half-duration.
+Check the solver settings, interval boundaries and rate calls. Each
+interval requires at least eight accepted steps.
+
+The component error covers final concentrations, channel extents, signed
+replacement and target jumps at each sample. Require agreement within
+2 × 10⁻⁸ relative with zero absolute allowance. For net chemistry, sum
+signed stoichiometric contributions separately. Bound the discrepancy by
+the sum of their absolute values times 10⁻¹² for native extents or
+2 × 10⁻⁸ for independent extents. This checks changes smaller than the
+spacing between representable concentrations even when the gas appears
+unchanged.
+
+For each species, compare final minus initial concentration with the sum
+of chemistry, replacement and target change. Allow 10⁻¹² times the sum
+of the three absolute contributions plus one floating-point spacing at
+each ledger endpoint. Use two spacings per endpoint for the independent
+check against inputs and state to account for conversion through kg/m³.
+Check mass and each element per m³ and per box to 10⁻¹² relative using
+weights keyed by species.
 
 All 1,244 cases passed in 2,682 runs (386, four groups of 566 and 32).
 There were no skips or unexpected denials. The aligned observations
@@ -805,6 +832,14 @@ was 1.90 × 10⁻¹² or less and maximum relative inventory residual was
 below 3.2 × 10⁻¹⁶. A 12-run pilot took about 18–46 ms per integration
 and check. The full screen and replay took about one minute on Linux
 with Python 3.12.12, NumPy 2.3.4 and SciPy 1.16.2.
+
+The final command above separately tested 17 closed CPU runs under a
+60-second, 1,536 MiB cap with the same tolerances. Complete MCM 10
+advanced once with each of 1448, 1938 and 5510, all sharing NO. For
+each of the seven WACCM subsets, one selection order ran with sorted
+columns and again with a cyclic shift one place left, including N₂.
+This moves even the middle column of an odd-width layout. All three
+pairs passed and all seven shifted results agreed by species ID.
 
 Five adverse extensions of a WACCM pair failed binding in all six
 orders as expected. They cover competing titration, isolated J and
