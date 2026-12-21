@@ -392,6 +392,13 @@ number per decade on the same edges. `get_rebinned_number_spectrum` maps
 integrated densities to a new grid under the assumption of constant dN/dlog₁₀D
 inside each source interval. Continuous radius PDFs require radius quadrature.
 
+For individual particles the inclusive final edge above retains a particle
+exactly on the upper limit. For continuous densities a single endpoint
+contributes zero. On a fixed grid the per-decade values are bin averages.
+To see why a
+midpoint sample can give a different total, see
+[Equation 3.1.3.1 on bin weighting](../../theory/properties/size-distributions.md#theory-3.1.3-eq1).
+
 ## Guidance for current users
 
 - Use package-level imports for public containers and helpers.

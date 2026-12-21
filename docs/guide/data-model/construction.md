@@ -173,6 +173,10 @@ np.testing.assert_allclose(spectrum.slot_concentration_density, [bin_density])
 np.testing.assert_allclose(spectrum.number_density, [602.0599913])
 ```
 
+Here the reported heights are channel averages. The midpoint sets the
+representative particle size. The [channel width](../../theory/properties/size-distributions.md#theory-3.1.3-eq1)
+converts each average to a concentration.
+
 Both channels contribute about 301 m⁻³. The second has half the height but
 twice the logarithmic width. If your export already gives integrated number
 per channel, supply that density directly. Retain the original channel edges

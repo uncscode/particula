@@ -5759,6 +5759,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/size-distributions.md",
+      "title": "3.1 Size distributions and coordinate transformations",
+      "topic": "size",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

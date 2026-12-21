@@ -78,8 +78,10 @@
   }
   :root[data-theme='dark'] .sl-markdown-content :is(
     figure.scientific-figure img,
+    img[src$='.webp' i],
     img[src*='/results/'][src$='.png'],
     img[src*='/images/coagulation/'][src$='.png'],
+    img[src*='/images/size-measure/'][src$='.svg'],
     img[src*='/images/thermodynamics/'][src$='.png'],
     img[src*='/images/gpu/'][src$='.png']
   ) {

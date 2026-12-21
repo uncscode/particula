@@ -1,5 +1,6 @@
 ---
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import SizeProofs from './SizeProofs.astro';
 import catalog from '../../.cache/studies.json';
 import { apiStudySections } from './study-api.mjs';
 
@@ -17,6 +18,7 @@ const sections = links ? apiStudySections(await Astro.slots.render('default'), l
     </aside>}
   </>) : <slot />}
 </DefaultMarkdownContent>
+{route === 'theory/properties/size-distributions/' && <SizeProofs />}
 <style>
   .api-related { border-inline-start: .2rem solid var(--sl-color-accent); padding-inline: .8rem; margin-block: .8rem; }
   .api-related ul { margin: .2rem 0; }

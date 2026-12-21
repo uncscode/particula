@@ -1,0 +1,173 @@
+<script is:inline>
+  (() => {
+    // Markdown puts each empty anchor at the start of its step's paragraph.
+    // Give the text itself the fragment ID and a visible focus target.
+    for (const marker of document.querySelectorAll('details.size-proof p > a[id]:empty:first-child')) {
+      const step = marker.parentElement;
+      step.id = marker.id;
+      step.tabIndex = -1;
+      marker.remove();
+    }
+
+    function revealStep() {
+      const step = document.getElementById(location.hash.slice(1));
+      const proof = step?.closest('details.size-proof');
+      if (!proof) return;
+      proof.open = true;
+      step.focus({ preventScroll: true });
+      step.scrollIntoView({ block: 'start' });
+    }
+
+    window.addEventListener('load', revealStep, { once: true });
+    window.addEventListener('hashchange', revealStep);
+    // Reactivating a link after closing its proof does not fire hashchange.
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey) return;
+      if (event.target.closest('a[href]')?.href === location.href) {
+        requestAnimationFrame(revealStep);
+      }
+    });
+
+    const openedForPrint = new Set();
+    window.addEventListener('beforeprint', () => {
+      for (const proof of document.querySelectorAll('details.size-proof:not([open])')) {
+        openedForPrint.add(proof);
+        proof.open = true;
+      }
+    });
+    window.addEventListener('afterprint', () => {
+      for (const proof of openedForPrint) proof.open = false;
+      openedForPrint.clear();
+    });
+
+    // Each use of a book has its own locator. Leave the fragment links native.
+    let active;
+    function dismiss() {
+      if (active) active.note.hidden = true;
+      active = null;
+    }
+
+    function positionNote() {
+      if (!active) return;
+      const { link, note } = active;
+      const box = link.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      if (!box.width || box.bottom <= 0 || box.top >= clientHeight) return dismiss();
+      const { width, height } = note.getBoundingClientRect();
+      const left = box.left + (box.width - width) / 2;
+      // Touch the marker so there is no dead zone on the way to the note.
+      const top = box.bottom + height + 8 <= clientHeight
+        ? Math.floor(box.bottom) : Math.ceil(box.top - height);
+      note.style.left = Math.max(8, Math.min(left, clientWidth - width - 8)) + 'px';
+      note.style.top = Math.max(8, top) + 'px';
+    }
+
+    const citations = document.querySelectorAll('.sl-markdown-content a[title][href^="#"]');
+    for (const [index, link] of citations.entries()) {
+      if (!/^\[\d+\]$/.test(link.textContent)) continue;
+      const note = document.createElement('span');
+      note.id = 'size-note-' + index;
+      note.className = 'size-note';
+      note.setAttribute('role', 'tooltip');
+      note.hidden = true;
+      note.textContent = link.title;
+      document.body.append(note);
+      link.setAttribute('aria-label', 'Reference ' + link.textContent);
+      link.setAttribute('aria-describedby', note.id);
+      link.removeAttribute('title');
+
+      function show() {
+        dismiss();
+        active = { link, note };
+        note.hidden = false;
+        positionNote();
+      }
+      function leave(event) {
+        if (active?.link !== link || event.relatedTarget === note ||
+            event.relatedTarget === link || document.activeElement === link) return;
+        dismiss();
+      }
+      link.addEventListener('focus', show);
+      link.addEventListener('blur', () => {
+        if (active?.link === link && !link.matches(':hover') && !note.matches(':hover')) dismiss();
+      });
+      link.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'touch') show();
+      });
+      link.addEventListener('pointerleave', leave);
+      note.addEventListener('pointerleave', leave);
+      link.addEventListener('click', dismiss);
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') dismiss();
+    });
+    window.addEventListener('resize', positionNote);
+    window.addEventListener('scroll', positionNote);
+  })();
+</script>
+
+<style is:inline>
+  .sl-markdown-content { container: size-article / inline-size; }
+  .sl-markdown-content img[src*="/images/size-measure/"] {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-inline: auto;
+    background: white;
+    border-radius: var(--toc-corner-radius);
+  }
+  .sl-markdown-content p:has(> img[src$="/toc.svg"]) {
+    width: min(100%, 230px);
+    margin: 0 auto 1rem;
+  }
+  @container size-article (min-width: 36rem) {
+    .sl-markdown-content p:has(> img[src$="/toc.svg"]) {
+      float: right;
+      width: min(33%, 230px);
+      margin: 0 0 1rem 1.5rem;
+    }
+    .sl-markdown-content p:has(> img[src$="/toc.svg"]) + p { margin-top: 0; }
+  }
+  .sl-markdown-content :is(.sl-heading-wrapper.level-h2, h2) { clear: both; }
+  .sl-markdown-content a:is([href="#hz"], [href="#sp"], [href="#wh"], [href="#tb"]) {
+    display: inline-block;
+    padding-inline: .15em;
+    font-size: .9em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .size-note {
+    position: fixed;
+    z-index: calc(var(--sl-z-index-navbar) + 1);
+    box-sizing: border-box;
+    width: min(23rem, 100% - 1.5rem);
+    max-height: calc(100% - 1rem);
+    overflow: auto;
+    padding: .6rem .85rem;
+    border: 1px solid var(--sl-color-text-accent);
+    border-radius: .5rem;
+    box-shadow: var(--sl-shadow-lg);
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    font-size: .925rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .sl-markdown-content mjx-container[display="true"] > svg:not(:has([data-mml-node="mtable"])) {
+    display: block;
+    margin-inline: auto;
+  }
+  details.size-proof mjx-container[display="true"] > svg { max-width: 100%; height: auto; }
+  @media screen {
+    details.size-proof :is(summary:focus-visible, [id]:focus) {
+      outline: 2px solid var(--sl-color-text-accent);
+      outline-offset: .25rem;
+    }
+  }
+  @media print {
+    .size-note { display: none; }
+    details.size-proof :is(summary, p:has(+ mjx-container)) { break-after: avoid; }
+    details.size-proof mjx-container[display="true"] { break-inside: avoid; }
+  }
+</style>

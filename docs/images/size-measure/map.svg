@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" width="560" height="440" role="img" aria-labelledby="title desc">
+<title id="title">How can two mean heights give the same bin concentration?</title>
+<desc id="desc">Hold the particles, actual air volume and physical diameter interval fixed. Both schematic rectangles have the same area, the bin concentration in particles per cubic centimetre. The edges and coordinate determine the positive width in nanometres or decades. Multiply mean density by width to get bin concentration, or divide bin concentration by width to get mean density in the matching units. These are inverse calculations. Sum disjoint bin concentrations directly.</desc>
+<defs>
+<marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#355974" d="M0 0L8 4L0 8Z"/></marker>
+<style>
+text {font:16px 'DejaVu Sans',sans-serif;fill:#15334a;text-anchor:middle}
+.key {font-size:18px;font-weight:bold}
+.note {font-size:15px}
+.link {stroke:#355974;stroke-width:2;marker-end:url(#tip);fill:none}
+</style>
+</defs>
+<rect width="560" height="440" rx="14" fill="#f8fafc"/>
+<g id="population">
+<rect x="12" y="10" width="536" height="80" rx="10" fill="#e1ebf3"/>
+<g fill="#345c80"><circle cx="42" cy="36" r="5"/><circle cx="67" cy="32" r="8"/><circle cx="52" cy="61" r="11"/><circle cx="80" cy="60" r="6"/></g>
+<text class="key" x="313" y="42">Same particles and sampled air volume</text>
+<text x="313" y="67">Hold both physical edges fixed</text>
+</g>
+<path class="link" data-from="population" data-to="bin" d="M370 90V127"/>
+<text x="426" y="114">preserve</text>
+<g id="bin">
+<rect x="192" y="130" width="356" height="88" rx="12" fill="#075854"/>
+<text x="370" y="162" style="font-weight:bold;font-size:21px;fill:white">Same bin concentration</text>
+<text x="370" y="187" style="fill:white">Nᵢ in cm⁻³</text>
+<text x="370" y="208" class="note" style="fill:white">Sum disjoint bins directly</text>
+</g>
+<path class="link" data-from="population" data-to="width" d="M32 90V274"/>
+<text x="112" y="122" class="note">Edges set limits</text>
+<g id="area-sketch">
+<g fill="#0b7770"><rect x="66" y="146" width="24" height="48"/><rect x="112" y="170" width="48" height="24"/></g>
+<text x="112" y="216" class="note">Equal area</text>
+<text x="112" y="235" class="note">Same Nᵢ</text>
+<text x="112" y="255" class="note">(schematic)</text>
+</g>
+<path class="link" data-from="height" data-to="bin" data-operation="multiply by width" d="M340 277V221"/>
+<text x="282" y="255" class="key">× width</text>
+<path class="link" data-from="bin" data-to="height" data-operation="divide by width" d="M400 218V274"/>
+<text x="458" y="255" class="key">÷ width</text>
+<g id="width">
+<rect x="12" y="277" width="166" height="64" rx="10" fill="#faecd9"/>
+<text x="95" y="303" class="key">Width</text>
+<text x="95" y="326">nm or decades</text>
+</g>
+<g id="height">
+<rect x="192" y="277" width="356" height="64" rx="10" fill="#faecd9"/>
+<text x="370" y="303" class="key">Mean height</text>
+<text x="370" y="326">cm⁻³ per nm or per decade</text>
+</g>
+<path class="link" data-from="coordinate" data-to="width" d="M95 391V344"/>
+<text x="174" y="372">sets the width</text>
+<path class="link" data-from="coordinate" data-to="height" d="M310 391V344"/>
+<text x="429" y="372" class="note">rescales mean inversely</text>
+<g id="coordinate">
+<rect x="12" y="391" width="536" height="41" rx="10" fill="#faecd9"/>
+<text x="280" y="418" class="key">Coordinate · Diameter or log₁₀(D/D₀)</text>
+</g>
+</svg>

@@ -8,6 +8,11 @@ Start with the physical quantity you want to predict. Each route below leads
 to equations and their assumptions. For implementation details, use the
 [Guide](../guide/index.md). For runnable comparisons, use the [Studies](../studies/index.md).
 
+## 3 · Aerosol populations and single-particle mechanics
+
+To compare peaks on different size axes, follow the same particles through
+[§3.1 Size distributions and coordinate transformations](properties/size-distributions.md).
+
 ## When do particles form, grow or activate?
 
 - To predict the appearance of new particles, start with the [nucleation rate](dynamics/nucleation-equations.md). To predict vapor uptake or evaporation by existing particles, use the [condensation equations](dynamics/condensation-equations.md).

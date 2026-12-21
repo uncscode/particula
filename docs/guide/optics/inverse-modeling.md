@@ -24,6 +24,9 @@ densities on those edges.
 
 ### Convert a measured size spectrum before fitting
 
+Use [bin averages per decade](../../theory/properties/size-distributions.md#theory-3.1.3-eq1)
+for this conversion. A value sampled at the bin center can bias the result.
+
 Suppose two adjacent diameter bins span 100–125 and 125–250 nm, each with
 a reported dN/dlog₁₀D of 1,000 cm⁻³ per decade. The wider bin contains
 more particles even though both ordinates are equal. Convert the instrument
