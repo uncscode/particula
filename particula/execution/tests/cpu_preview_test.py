@@ -49,13 +49,17 @@ def _kernel_uses(mode):
     ]
 
 
-def _rate_uses(mode):
+def _loss_use(mode):
     loss = "contraction" if mode == "optimized" else "outer"
+    return f"coagulation.discrete.loss.{loss}"
+
+
+def _rate_uses(mode):
     return sorted(
         [
             *_kernel_uses(mode),
             "coagulation.discrete.gain.spline",
-            f"coagulation.discrete.loss.{loss}",
+            _loss_use(mode),
         ]
     )
 
@@ -968,7 +972,7 @@ def test_detached_gas_copy_does_not_supply_rate_evidence(mode):
     )
     with citations.collect() as run:
         assert not np.any(process.rate(state))
-    assert run.cite().snapshots() == ()
+    assert run.cite().snapshots()[0].data()["observed"] == [_loss_use(mode)]
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1416,10 +1420,8 @@ def test_nested_validation_query_preserves_outer_receipt(
         )
     assert count and len(calls) == 2 * count
     np.testing.assert_array_equal(result, expected, strict=True)
-    if outer_material:
-        assert run.cite().snapshots()[0].data()["observed"] == _rate_uses(mode)
-    else:
-        assert run.cite().snapshots() == ()
+    expected_uses = _rate_uses(mode) if outer_material else [_loss_use(mode)]
+    assert run.cite().snapshots()[0].data()["observed"] == expected_uses
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1705,6 +1707,61 @@ def test_zero_gas_path_does_not_earn_length_credit():
         "particle.transport.mobility.numpy",
         "particle.transport.slip.numpy",
     ]
+
+
+def test_vacant_brownian_slots_still_run_loss():
+    """The loss calculation still consumes the native zero matrix."""
+    state = discrete_state.__wrapped__()
+    state.particles.population[:] = 0
+    state.particles.masses[:] = 0
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy)
+    with citations.collect() as validation:
+        process.execute(state, 0.0)
+        assert not np.any(strategy.kernel(state.particles, 300.0, 101325.0))
+    assert not validation.cite().snapshots()
+    with citations.collect() as direct:
+        rate = strategy.net_rate(state.particles, 300.0, 101325.0)
+    np.testing.assert_array_equal(rate, np.zeros(4))
+    loss = "coagulation.discrete.loss.contraction"
+    assert direct.cite().snapshots()[0].data()["observed"] == [loss]
+    owner = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
+    owner.step(0.1)
+    assert owner.cite(mode="observed").snapshots()[0].data()["observed"] == [
+        "coagulation.brownian.discrete",
+        loss,
+        "particula",
+    ]
+
+
+def test_composite_keeps_material_evidence_after_restoring_vacant_slot():
+    """Only the three material bins contribute to the four-slot kernel."""
+    state = discrete_state.__wrapped__()
+    state.particles.population[:] = 0
+    state.particles.masses[:, 0, :] = 0
+    shear = dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2)
+    combined = dynamics.CombineCoagulationStrategy(
+        [dynamics.BrownianCoagulationStrategy("discrete"), shear]
+    )
+    with citations.collect() as direct:
+        kernel = combined.kernel(state.particles, 300.0, 101325.0)
+    expected = np.ones((4, 4), dtype=bool)
+    expected[0, :] = expected[:, 0] = False
+    np.testing.assert_array_equal(kernel > 0, expected)
+    uses = _kernel_uses("optimized")
+    assert direct.cite().snapshots()[0].data()["observed"] == uses
+    owner = CPUSimulation(
+        state,
+        dynamics.Coagulation(combined),
+        time_step=0.1,
+        capture_citations=True,
+    )
+    owner.step(0.1)
+    record = owner.cite(mode="observed").snapshots()[0].data()
+    assert record["observed"] == sorted(
+        [*uses, "coagulation.discrete.loss.contraction", "particula"]
+    )
+    assert any(type(shear).__name__ in gap for gap in record["gaps"])
 
 
 def test_brownian_updates_require_an_accepted_positive_step():

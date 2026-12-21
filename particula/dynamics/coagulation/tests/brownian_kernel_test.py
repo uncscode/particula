@@ -276,3 +276,37 @@ def test_broadcast_fallback_credits_only_returned_kernel():
     assert run.cite().snapshots()[0].data()["observed"] == [
         "coagulation.brownian.kernel.reference"
     ]
+
+
+def test_pair_credit_requires_physical_inputs():
+    """A zero length is valid. Invalid inputs retain their numerical behavior."""
+    from particula import citations, dynamics
+
+    pair = dynamics.get_brownian_kernel
+    with citations.collect() as run:
+        assert pair(2e-8, 3e-9, 0.0, 0.4, algorithm_mode="reference")[0, 0] > 0
+        assert pair(2e-8, 3e-9, 3e-8, 0.4, -0.5)[0, 0] < 0
+        assert pair(2e-8, 3e-9, -3e-8, 0.4)[0, 0] > 0
+        with pytest.warns(RuntimeWarning, match="divide by zero"):
+            zero = dynamics.get_brownian_kernel_via_system_state(
+                np.array([2e-8]), np.array([1e-18]), 300.0, 101325.0, 0.0
+            )
+    np.testing.assert_array_equal(zero, np.zeros((1, 1)))
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.brownian.kernel.reference"
+    ]
+
+
+def test_system_fallback_after_optimized_return():
+    """A Boolean efficiency array requires the reference implementation."""
+    from particula import citations, dynamics
+
+    system = dynamics.get_brownian_kernel_via_system_state
+    args = np.array([2e-8]), np.array([1e-18]), 300.0, 101325.0
+    with citations.collect() as run:
+        optimized = system(*args)
+        fallback = system(*args, alpha_collision_efficiency=np.array(True))
+    np.testing.assert_allclose(fallback, optimized, rtol=2e-15, atol=0)
+    observed = run.cite().snapshots()[0].data()["observed"]
+    assert "coagulation.brownian.kernel.optimized" in observed
+    assert "coagulation.brownian.kernel.reference" in observed

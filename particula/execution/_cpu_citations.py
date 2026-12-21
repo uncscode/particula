@@ -216,7 +216,8 @@ def run_rate_query(func, process, aerosol):
             ):
                 return method(state)
             result, uses = _observe_return("box", method, state)
-            observed |= uses
+            if uses:
+                observed |= uses
             return result
 
         result = func(process, aerosol, box)
@@ -231,18 +232,15 @@ def _native_transport_hooks():
     )
 
 
-def run_supplied_query(func, *args, **options):
+def run_supplied_query(parent, *args, **options):
     """Supplied coefficients establish only the selected pair calculation."""
-    parent = _collection._current()
-    if parent is None:
-        return func(*args, **options)
+    func = brownian_kernel._NATIVE_PAIR
     with _collection.suppress():
         mode = options["algorithm_mode"]
         # Scalar floats cannot trigger the native shape fallback. For
         # arbitrary arrays keep watching until both returns are known.
         if (
-            func is not brownian_kernel._NATIVE_PAIR_KERNEL
-            or type(mode) is not str
+            type(mode) is not str
             or (
                 mode in _PAIR
                 and _PAIR[mode] in parent.uses
@@ -255,7 +253,17 @@ def run_supplied_query(func, *args, **options):
         ):
             return func(*args, **options)
         result, uses = _observe_return("supplied", func, *args, **options)
-    _publish_transport(uses, result)
+    radius, diffusion, length, speed, efficiency = args
+    if (
+        uses
+        and all(
+            _positive_real(x) for x in (radius, diffusion, speed, efficiency)
+        )
+        and np.size(length)
+        and np.min(length) >= 0
+        and np.isfinite(np.max(length))
+    ):
+        _publish_transport(uses, result, positive=True)
     return result
 
 
@@ -340,8 +348,9 @@ def _run_query(stage, func, args, options, eligible):
     with nullcontext() if nested else _collection.suppress():
         mode = options.get("algorithm_mode", "optimized")
         # Admitted strategies supply matching one-dimensional material arrays.
-        # A standalone system query may broadcast an unmatched mass or radius
-        # and select the reference fallback even after an optimized success.
+        # Only skip a repeated system query for the common float64 vector
+        # case. Other shapes or dtypes (including Boolean efficiency) can
+        # select the reference backend after an optimized success.
         complete = (
             parent is not None
             and type(mode) is str
@@ -352,10 +361,12 @@ def _run_query(stage, func, args, options, eligible):
                 or (
                     type(args[0]) is np.ndarray
                     and type(args[1]) is np.ndarray
+                    and args[0].dtype == args[1].dtype == np.float64
                     and args[0].ndim == 1
                     and args[0].shape == args[1].shape
                     and type(args[2]) is float
                     and type(args[3]) is float
+                    and type(args[4]) is float
                 )
             )
             and (_RATE_USES[mode] if stage == "net" else _KERNEL_USES[mode])
@@ -367,16 +378,19 @@ def _run_query(stage, func, args, options, eligible):
             return call_unobserved(func, *args, **options)
         result, observed = _observe_return(stage, func, *args, **options)
     if nested:
-        if observed:
+        if observed is not None:
             _remember(stage, result, target=_child_return, uses=observed)
         else:
             _child_return.set(())
+    elif stage == "system":
+        if observed and _positive_real(args[4]):
+            _publish_transport(observed, result, positive=True)
     else:
         _publish_transport(observed, result)
     return result
 
 
-def _publish_transport(observed, result):
+def _publish_transport(observed, result, *, positive=False):
     if not observed:
         return
     if type(result) is np.ndarray:
@@ -384,7 +398,12 @@ def _publish_transport(observed, result):
             return
     elif type(result) is not float and type(result) is not np.float64:
         return
-    if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
+    minimum = np.min(result)
+    if (
+        (not positive or minimum > 0)
+        and np.isfinite(minimum)
+        and np.isfinite(np.max(result))
+    ):
         for scope in observed:
             _collection.mark(scope)
 
@@ -443,11 +462,14 @@ def _observe_return(stage, func, *args, **kwargs):
     # Owners can request observation without opening a public collector.
     guard = seen.set(frozenset()) if seen.get() is None else None
     child = _child_return.set(())
-    receipt = _receipt.set(())
+    standalone = stage == "system" and current_witness() is None
+    receipt = _receipt.set(("standalone",) if standalone else ())
     token = transport_witness.set(_TransportUse)
     try:
         result = func(*args, **kwargs)
-        uses = _receipt.get()[-1] if _matches(stage, result) else frozenset()
+        # An empty set certifies the native vacant matrix for downstream
+        # rates. None means that the returned object was never witnessed.
+        uses = _receipt.get()[-1] if _matches(stage, result) else None
         return result, uses
     finally:
         transport_witness.reset(token)
@@ -498,7 +520,15 @@ class _TransportUse:
                 if _positive_real(path)
                 else _OTHER_TRANSPORT
             )
-            if not _positive_real(speed):
+            valid_speed = _positive_real(speed)
+            if _receipt.get() == ("standalone",) and not (
+                valid_speed
+                and _positive_real(radius)
+                and _positive_real(diffusivity)
+            ):
+                _receipt.set(())
+                return
+            if not valid_speed:
                 uses = uses - {_MEAN_SPEED}
             _remember("diffusivity", diffusivity, uses=uses)
         else:
@@ -528,7 +558,9 @@ class _TransportUse:
 
     @staticmethod
     def kernel(method, material, matrix):
-        if method is brownian._NATIVE_LAW and _matches("material", material):
+        if method is brownian._NATIVE_LAW and material is None:
+            _remember("kernel", matrix, uses=frozenset())
+        elif method is brownian._NATIVE_LAW and _matches("material", material):
             _remember("kernel", matrix)
         else:
             _receipt.set(())
