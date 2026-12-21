@@ -2328,12 +2328,19 @@ def _existing_diagnostics(attempt, provider):
     "case", ["valid", "damaged", "wrong_id", "wrong_type", "oversized"]
 )
 def test_resume_existing_diagnostics(
-    client, script, provider, monkeypatch, case
+    interrupted_session, script, provider, monkeypatch, case
 ):
     """Leave private diagnostics in place and qualify them independently."""
-    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    root, original = interrupted_session(script, provider, monkeypatch)
+    attempt, record = _interrupted_status(root, lost_reply=True)
+    assert record == original
+    ids = _ids(record)
+    (provider.parent / "events").write_text("")
     status = attempt / "status.json"
+    assert not (attempt / "diagnostics.json").exists()
     path = _existing_diagnostics(attempt, provider)
+    path.chmod(0o600)
+    assert json.loads(path.read_bytes())["stdout"] == "Scaled one value"
     if case == "damaged":
         _edit(path, stdout="unprintable")
     elif case != "valid":
@@ -2350,17 +2357,22 @@ def test_resume_existing_diagnostics(
     _edit(status, diagnostics="unavailable" if case == "valid" else "saved")
     saved = path.stat().st_ino, path.read_bytes()
     monkeypatch.setenv("SCENARIO", "expensive")
-    restarted = ComputeClient(client.root)
+    restarted = ComputeClient(root)
     reply = _call(restarted, "reconcile", **ids)
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < record["deadline"] - cleanup_s
     assert (path.stat().st_ino, path.read_bytes()) == saved
+    assert path.stat().st_mode & 0o777 == 0o600
     assert reply["ok"] and reply["result"]["cleanup"] == "released"
     assert reply["result"]["retention"] == "verified_local"
     expected = "saved" if case == "valid" else "unavailable"
     assert reply["result"]["diagnostics"] == expected
-    assert (
-        _call(restarted, "status", **ids)["result"]["diagnostics"] == expected
-    )
-    assert _call(restarted, "outputs", **ids)["ok"]
+    current = _call(restarted, "status", **ids)
+    assert current["result"]["diagnostics"] == expected
+    outputs = _call(restarted, "outputs", **ids)
+    assert outputs["ok"]
+    assert "Scaled one value" not in str((reply, current, outputs))
+    assert (attempt / "work/result.txt").read_bytes() == b"10.0"
     # Only the manifest, receipt and declared product are missing.
     assert len(_events(provider, "download")) == 3
     assert _events(provider, "stop") == ["stop -s original"]
