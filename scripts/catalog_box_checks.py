@@ -101,9 +101,8 @@ def _titration(mechanism, record, key):
     return dict(missing_oxygen_error=missing, **_compare(actual, a, activation))
 
 
-def _expected_denial(reader, lock, ident, reason):
+def _expected_denial(report, ident, reason):
     """Check the pinned reason plus the atom ledger and input requirements."""
-    report = reader.requirements(lock_path=lock)
     lines = [f"{ident}: {reason}"]
     delta = report["channels"][ident]["source_atom_delta"]
     if delta and "external material budget" in reason:
@@ -122,7 +121,7 @@ def _expected_denial(reader, lock, ident, reason):
     return "\n".join(lines)
 
 
-def attempt(catalog, reader, work, key, record, close):
+def check_export(catalog, reader, work, record, close):
     """Replay one newly written lock against an empty catalog."""
     lock = work / "single.lock.json"
     output = work / "single.json"
@@ -136,12 +135,16 @@ def attempt(catalog, reader, work, key, record, close):
         [record]
     ):
         raise ValueError(f"wrong singleton lock: {ident}")
+    report = reader.requirements(lock_path=lock)
+    if (
+        report["selection_sha256"] != selection["sha256"]
+        or report["close_oxygen"] is not close
+        or report["channels"].keys() != {ident}
+    ):
+        raise ValueError(f"wrong requirements: {ident}")
     result = dict(
         close_oxygen=close,
         lock_sha256=selection["sha256"],
-        binding="untested",
-        integration="untested",
-        comparison="untested",
     )
     expected = record["native_issue"]
     if record["requires_closed_oxygen"] and not close:
@@ -152,16 +155,16 @@ def attempt(catalog, reader, work, key, record, close):
         if (
             not expected
             or output.exists()
-            or str(exc) != _expected_denial(reader, lock, ident, expected)
+            or str(exc) != _expected_denial(report, ident, expected)
         ):
             raise
         primary, *details = str(exc).splitlines()
-        return dict(
-            result,
+        result.update(
             export="rejected",
             error=primary,
             additional_diagnostics=details,
         )
+        return result, report, None
     if expected:
         raise ValueError(f"unexpected native export: {ident}")
     mechanism = ReactionMechanism.load(output)
@@ -170,6 +173,17 @@ def attempt(catalog, reader, work, key, record, close):
     if mechanism.to_dict() != reference.to_dict():
         raise ValueError(f"exported mechanism mismatch: {ident}")
     result["export"] = "passed"
+    return result, report, mechanism
+
+
+def attempt(catalog, reader, work, key, record, close):
+    """Run the original selected binding and titration probes."""
+    result, _, mechanism = check_export(catalog, reader, work, record, close)
+    result.update(
+        binding="untested", integration="untested", comparison="untested"
+    )
+    if mechanism is None:
+        return result
     if key in CHANNELS and record["label"] == CHANNELS[key][0]:
         result.update(_titration(mechanism, record, key))
         result.update(

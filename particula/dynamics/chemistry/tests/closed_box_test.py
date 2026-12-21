@@ -306,6 +306,10 @@ def test_exportable_with_unresolved_requirements(
     assert not catalog.requirements(lock_path=lock)["network_issue"]
     if len(labels) == 1:
         catalog.export([], tmp_path / "inspection.json", lock_path=lock)
+        # The host requirement must also surface without a proposed state.
+        with pytest.raises(IncompatibleBoxInputError, match=reason) as absent:
+            bind_closed_box(lock_path=lock, inputs={})
+        assert absent.value.field == f"{sid}/{labels[0]}"
     with pytest.raises(IncompatibleBoxInputError, match=reason) as error:
         bind_closed_box(lock_path=lock, inputs=inputs)
     expected = "selection" if len(labels) > 1 else f"{sid}/{labels[0]}"
