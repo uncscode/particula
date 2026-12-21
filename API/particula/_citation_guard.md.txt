@@ -14,7 +14,7 @@ Cheap context-local checks shared by numerical helpers and capture.
 _REAL_SCALARS = frozenset((np.dtype(code).type for code in np.typecodes['AllInteger'] + np.typecodes['Float']))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L65-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L85-L88)
 
 ## particula._citation_guard.current_witness
 
@@ -25,6 +25,16 @@ current_witness = transport_witness.get
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L20-L20)
+
+## particula._citation_guard.density_uses
+
+*attribute* · *module attribute*
+
+```python
+density_uses: ContextVar[frozenset[str] | None] = ContextVar('brownian_density_uses', default=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L50-L52)
 
 ## particula._citation_guard.seen
 
@@ -78,7 +88,19 @@ def native_real(value)
 
 Recognize ordinary real operands without invoking numeric overloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L71-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L91-L101)
+
+## particula._citation_guard.observed_step
+
+*function*
+
+```python
+def observed_step(func)
+```
+
+Mask incidental calls and publish only completed native updates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L55-L66)
 
 ## particula._citation_guard.strategy_query
 
@@ -90,7 +112,7 @@ def strategy_query(func)
 
 Stage a direct kernel or net rate through its final validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L49-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_citation_guard.py#L69-L82)
 
 ## particula._citation_guard.unqualified
 

@@ -20,7 +20,7 @@ RNG draws are not rolled back if selection or proposal validation fails.
 _NATIVE_CALL_KERNEL = _call_strategy_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L633-L633)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L648-L648)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._NATIVE_NET_RATE
 
@@ -30,7 +30,7 @@ _NATIVE_CALL_KERNEL = _call_strategy_kernel
 _NATIVE_NET_RATE = net_rate_native
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L634-L634)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L649-L649)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._ORIG_CHARGED_LAWS
 
@@ -78,7 +78,7 @@ Size-dependent composition can produce persistent per-species inventory
 defects. This accepted PMF/PDF limitation is documented separately from
 the resolved merge's species/charge conservation contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L434-L484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L434-L499)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._direct_kernel
 
@@ -166,7 +166,7 @@ def step_native(strategy: Any, particle: ParticleData, temperature: float, press
 
 Apply an admitted native step without changing process/RNG ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L487-L630)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L502-L645)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_bin_controls
 
