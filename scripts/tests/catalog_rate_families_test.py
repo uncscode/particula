@@ -3,7 +3,8 @@
 import json
 from dataclasses import astuple, replace
 from decimal import Decimal, localcontext
-from math import exp, expm1
+from math import exp, expm1, fsum
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -25,6 +26,7 @@ from particula.execution.cpu_restart import (
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
 from scripts.catalog_rate_families import inventory
+from scripts.tests._photolysis_checks import _check_amount, _check_balance
 
 
 @pytest.fixture(scope="module")
@@ -170,6 +172,21 @@ def _check_inventory(state, report, initial, loss, volume):
     assert tuple(state.gas.name) == names
     np.testing.assert_array_equal(state.gas.molar_mass, masses)
     assert state.particles.volume[0] == report["volume_m3"] == volume
+    assert set(report["species"]) == set(names)
+    assert set(report["atoms_mol"]) == {"N", "H", "O"}
+    saved = report["box"]
+    columns = saved["inputs"]["columns"]
+    assert tuple(col["name"] for col in columns) == names
+    assert saved["inputs"]["units"] == "molecule/cm^3"
+    np.testing.assert_array_equal(
+        [col["initial"] / 6.02214076e17 for col in columns], initial
+    )
+    np.testing.assert_allclose(
+        saved["initial_mol_m3"], initial, rtol=2e-15, atol=0
+    )
+    np.testing.assert_allclose(
+        saved["initial_kg_m3"], initial * masses, rtol=2e-15, atol=0
+    )
     density = state.gas.concentration[0]
     np.testing.assert_array_equal(report["final_kg_m3"], density)
     assert np.all(density >= 0)
@@ -188,19 +205,24 @@ def _check_inventory(state, report, initial, loss, volume):
     for i, name in enumerate(names):
         row = report["species"][name]
         assert row["mechanism_species"] == f"gas:{name}"
-        assert row["initial"]["mol_m3"] == pytest.approx(
-            initial[i], rel=2e-13, abs=0
+        assert row["role"] == "evolving" and row["prescribed"] is False
+        mapping = saved["species_map"][row["mechanism_species"]]
+        assert mapping["column"] == i and mapping["channels"] == [key]
+        assert mapping["role"] == (
+            "product" if name == "HO2NO2" else "evolving"
         )
-        assert row["final"]["kg_m3"] == density[i]
-        assert row["final"]["kg"] == density[i] * volume
+        mass = masses[i]
+        _check_amount(row["initial"], saved["initial_kg_m3"][i], mass, volume)
+        _check_amount(row["final"], density[i], mass, volume)
+        assert row["initial"]["mol_m3"] == saved["initial_mol_m3"][i]
         for field in ("replacement", "target_change", "other_processes"):
             assert row[field] == {"mol_m3": 0, "mol": 0, "kg_m3": 0, "kg": 0}
         change = signs[i] * extent
         assert abs(final[i] - initial[i] - change) <= 2e-13 * max(
             initial[i], extent
         )
-        assert row["chemistry"]["kg_m3"] == change * masses[i]
-        assert row["chemistry"]["kg"] == change * masses[i] * volume
+        _check_amount(row["chemistry"], change * mass, mass, volume)
+        assert row["chemistry"]["mol_m3"] == change
 
     for name, weights in (
         ("N", [1, 0, 1]),
@@ -212,14 +234,39 @@ def _check_inventory(state, report, initial, loss, volume):
             report["mass_kg"] if name == "mass" else report["atoms_mol"][name]
         )
         for basis, scale in (("per_m3", 1), ("per_box", volume)):
-            row = budget[basis]
-            assert row["external"] == row["other_processes"] == 0
-            start = (initial @ weights) * scale
-            end = (final @ weights) * scale
-            assert abs(row["residual"]) <= 2e-13 * start
-            np.testing.assert_allclose(
-                [end, row["initial"], row["final"]], start, rtol=2e-13, atol=0
+            _check_balance(
+                budget[basis],
+                fsum(initial * weights * scale),
+                final * weights * scale,
+                rtol=2e-13,
             )
+
+
+def test_falloff_inventory_corruption(case):
+    """Reject reversed molar transfers and inconsistent oxygen totals."""
+    box = bind_closed_box(**case)
+    state = box.aerosol(3)
+    gas = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-24))
+    gas.initialize_budget(state)
+    gas.execute(state, 100)
+    initial = np.array([1e9, 1e9, 0]) / 6.02214076e17
+    dose = 1e9 * _reference(300, 1e5)[5] * 100
+    loss = initial[0] * dose / (1 + dose)
+    _check_inventory(state, gas.report(state), initial, loss, 3)
+    for unit in ("mol", "mol_m3"):
+        report = gas.report(state)
+        report["species"]["NO2"]["chemistry"][unit] *= -1
+        with pytest.raises(AssertionError):
+            _check_inventory(state, report, initial, loss, 3)
+
+    # Each total alone is inside tolerance, but their difference is not.
+    report = gas.report(state)
+    oxygen = report["atoms_mol"]["O"]["per_box"]
+    oxygen["initial"] *= 1 + 1.8e-13
+    oxygen["final"] *= 1 - 1.8e-13
+    oxygen["residual"] = 0
+    with pytest.raises(AssertionError):
+        _check_inventory(state, report, initial, loss, 3)
 
 
 @pytest.mark.parametrize(
@@ -263,6 +310,8 @@ def test_falloff_restart(case, tmp_path, pressure, volume, doses):
         )
 
     selection = json.loads(case["lock_path"].read_bytes())
+    start = run.snapshot()
+    _check_inventory(start, gas.report(start), initial, 0, volume)
     advance(0, 10)
     advance(10, 50)
     path = tmp_path / "association.npz"
@@ -323,6 +372,28 @@ def test_falloff_requires_native_cpu(case, device, initialized):
     wp.init()
     if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
+    from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+    from particula.execution.prepared import PreparedSimulation
+
+    with (
+        mock.patch.object(
+            GasChemistryAdapter,
+            "plan",
+            autospec=True,
+            side_effect=GasChemistryAdapter.plan,
+        ) as plan,
+        mock.patch.object(
+            PreparedSimulation, "_upload", wraps=PreparedSimulation._upload
+        ) as upload,
+    ):
+        _check_falloff_preparation(case, device, initialized)
+    upload.assert_not_called()
+    assert plan.call_count == (0 if initialized else 1)
+
+
+def _check_falloff_preparation(case, device, initialized):
+    """Exercise the real preparation guards and synchronize both sides."""
+    import warp as wp
     from particula import ProcessRegistry
     from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 
