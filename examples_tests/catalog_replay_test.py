@@ -18,8 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/guide/processes/gas-chemistry.md"
 
 
-def test_replay(tmp_path, monkeypatch, capsys):
-    """Use the published locks, reject conflicts and compare source extents."""
+@pytest.fixture
+def offline_catalog(tmp_path, monkeypatch):
+    """Run the guide's local installation with network access disabled."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
 
@@ -28,14 +29,45 @@ def test_replay(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(socket, "getaddrinfo", offline)
     monkeypatch.setattr(socket.socket, "connect", offline)
+    section = GUIDE.read_text().split("## Replay catalog 1.0.0 offline")[1]
+    setup = section.split("```bash")[1].split("```")[0]
+    install = setup.split("<<'PY'\n")[1].split("\nPY\n")[0]
+    exec(compile(install, str(GUIDE), "exec"), {})  # noqa: S102
+    return json.loads(Path("release.json").read_text())["snapshots"]
+
+
+def test_waccm_python_export(offline_catalog, tmp_path, monkeypatch, capsys):
+    """Select from the local manifest, then replay with only the lock."""
+    snapshot = offline_catalog["waccm"]
+    section = GUIDE.read_text().split("#### Export WACCM offline in Python")[1]
+    select, replay = re.findall(
+        r"```python\n(.*?)```", section.split("#### ")[0], re.S
+    )
+    exec(compile(select, str(GUIDE), "exec"), {})  # noqa: S102
+    expected = snapshot["id"] + "/NO_O3"
+    lock = Path("ozone-loss-python.lock.json")
+    selection = json.loads(lock.read_text())
+    assert [row["id"] for row in selection["reactions"]] == [expected]
+    assert selection["close_oxygen"] is False
+
+    Path("release.json").unlink()
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "absent"))
+    capsys.readouterr()
+    exec(compile(replay, str(GUIDE), "exec"), {})  # noqa: S102
+    source = snapshot["source_snapshot"] + "/NO_O3"
+    assert capsys.readouterr().out.strip() == source
+    native = json.loads(Path("ozone-loss-python.json").read_text())
+    assert [row["id"] for row in native["reactions"]] == [source]
+
+
+def test_replay(offline_catalog, tmp_path, monkeypatch, capsys):
+    """Use the published locks, reject conflicts and compare source extents."""
+    snapshots = offline_catalog
     text = GUIDE.read_text()
     section = text.split("## Replay catalog 1.0.0 offline")[1].split(
         "## Write and bind a mechanism"
     )[0]
-    setup, commands, errors = re.findall(r"```bash\n(.*?)```", section, re.S)
-    install = setup.split("<<'PY'\n")[1].split("\nPY\n")[0]
-    exec(compile(install, str(GUIDE), "exec"), {})  # noqa: S102
-    snapshots = json.loads(Path("release.json").read_text())["snapshots"]
+    _, commands, errors = re.findall(r"```bash\n(.*?)```", section, re.S)
     source = text.split("### Bind and replay a closed gas box")[1]
     Path("inputs.json").write_text(source.split("```json")[1].split("```")[0])
     for line in commands.splitlines()[1:]:
