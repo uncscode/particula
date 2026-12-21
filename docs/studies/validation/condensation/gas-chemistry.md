@@ -370,6 +370,73 @@ aerosol state per mode and time, verify the switches and account for the
 listed gain of one H and half an O per event. This interface and material
 exchange remain unavailable in the gas box.
 
+### MCM peroxy pools
+
+Use the [peroxy diagnostic](../../../guide/processes/gas-chemistry.md#diagnose-an-mcm-peroxy-branch)
+to compare instantaneous rates. In the offline inventory, the `pool` tag
+counts affected IDs. Read `dependencies.ro2_pool` against the corresponding
+snapshot's `RO2` list. The separate `ro2` report in `matrix.json` describes
+the single supported diagnostic selection.
+
+| MCM v3.3.1 configuration | KPP pool lines | Members | Pool rows | Rows with a listed atom imbalance |
+| --- | --- | ---: | ---: | ---: |
+| α-pinene, inorganic and generic | 374–391 | 68 | 125 | 125 |
+| Complete | 5893–6241 | 1,228 | 2,525 | 2,522 |
+
+All 125 subset equations and expressions have complete counterparts.
+For example, subset 114 and complete 2741 have different revisions and
+different pool inputs. Keep both variants separate. Complete 12775 mentions
+the pool twice in one sum of terms. Complete 998 uses the named constant
+`KRO2NO3` (line 77 of `constants_mcm.f90`) with no pool dependency.
+In the complete pool rows, 23 reference `KCH3O2` (line 69), including
+68–70 where the temperature dependence is implicit. Another 15 reference
+`K298CH3O2` (line 66), a fixed value. The subset counts are three each.
+These links identify inputs without evaluating source text.
+
+The [York archive](https://mcm.york.ac.uk/MCM/about/archive) identifies
+the September 2023 export. Compare its PC archive digests with the
+snapshot files, including the species table and rate constants. Check
+the following against the complete export before using another generation.
+
+- KPP line 7245 and FACSIMILE line 2284 assign 60% of the collective
+  rate to C66O. KPP 1001 and 1002 each take 20%. The Fortran export uses
+  reaction **11215** for this branch. Lines 42329 and 70931 connect
+  indices 4115 and 3739 to its coefficient on line 18511. The sum includes
+  4115 once on line 6674. KPP includes the same slot on line 5914.
+- Both KPP lists match their species tables' peroxy flags. All 1,228
+  complete slots also match the FACSIMILE and Fortran sums. Only 1,219
+  occur as reactants in pool rows. Retain the other nine in the sum.
+  Shared InChIKeys, for example for CHOMOHCO3 and COHM2CO3, require
+  identity review before combining inventories. Both KPP generators warn
+  about absent structures for NA and SA. Membership here reproduces
+  the exported lists without inferring additional chemistry.
+- Species table lines 1542–1543 and KPP lines 456–457 give C₆H₁₁O₃
+  for C66O and C₆H₁₁O₄ for C66O2. Multiplying the listed atom difference
+  by progress leaves an oxygen deficit of one atom per extent.
+  [Saunders et al. (2003), section 4.6.5](https://doi.org/10.5194/acp-3-161-2003)
+  describe a collective approximation to self and cross reactions.
+  Assigning a particular partner or adding half an O₂ would require
+  independent transfer evidence. Even the three balanced listings
+  (9885, 10239 and 10587) lack partner accounting.
+
+For an independent arithmetic check, set C66O2, CH3O2 and C2H5O2 to
+$(2,3,5)$ then $(2,7,5)$ in units of $10^8$ molecules cm⁻³. Explicitly
+zero the other slots. Progress rises from 100800 to 141120 molecules
+cm⁻³ s⁻¹. For each dynamic member $j$, the derivatives of coefficient
+and progress are $b$ and $bx+k\,\mathbf{1}_{j=\mathrm{C66O2}}$.
+For prescribed $P$, the derivatives with respect to $x$ are zero and
+$k$, and those with respect to $P$ are $b$ and $bx$. These formulas
+remain finite at zero. The tests compare decimal arithmetic to relative
+tolerance $2\times10^{-15}$ with exact zeros and centered differences
+at positive densities to $10^{-9}$. This checks the branch calculation
+only. It supplies no integrated trajectory or atmospheric validation.
+
+Follow [York's citation guidance](https://mcm.york.ac.uk/MCM/about/cite),
+including [Jenkin et al. (1997)](https://doi.org/10.1016/S1352-2310(96)00105-7)
+and Saunders et al. for non-aromatic schemes. Check
+[York's reuse terms](https://www.york.ac.uk/about/legal-statements/)
+and obtain permission before redistributing source material.
+
 ### E3SM forward association
 
 In E3SM v3.0.0, [line 217](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/chem_mech.in#L217)

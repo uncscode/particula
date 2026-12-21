@@ -368,6 +368,10 @@ def test_inventory(tmp_path):
     assert snapshots["e3sm"]["counts"]["paired_fixed_M"] == 10
     assert snapshots["waccm"]["counts"]["paired_fixed_M"] == 32
     assert snapshots["waccm"]["counts"]["adjusted"] == 2
+    assert snapshots["mcm"]["counts"]["pool"] == 125
+    assert snapshots["mcm-full"]["counts"]["pool"] == 2525
+    (channel,) = data["ro2"]["channels"].values()
+    assert channel["dependencies"]["ro2_diagnostic"]["reactant"] == "C66O2"
     _check_cam_routines(cam)
     assert snapshots["mcm-full"]["counts"]["named"] > 6000
     assert snapshots["camx"]["counts"]["orders"] == 13

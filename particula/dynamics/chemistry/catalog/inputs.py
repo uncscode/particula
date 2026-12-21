@@ -276,7 +276,18 @@ def _reservoirs(row, tokens):
             species="M",
             evidence=SOURCE if "M" in extra else PROVISIONAL,
         )
-    if "RO2" in row["signals"]:
+    if pool := row["dependencies"].get("ro2_pool"):
+        yield Input(
+            "RO2 pool",
+            "molecule/cm^3",
+            f"sum all members of {pool['snapshot']}.RO2 once, including "
+            "shared reactants, or prescribe the inclusive total",
+            "derivation",
+            "diagnostic",
+            time_support="each stage",
+            evidence="MCM v3.3.1 KPP lines " + pool["kpp_lines"],
+        )
+    elif "RO2" in row["signals"]:
         yield Input(
             "RO2 pool",
             None,
@@ -306,6 +317,9 @@ def _temperature_evidence(row, tokens):
     if row["source"] == "cmaq":
         # References can name a label such as TEMP without reading temperature.
         return _cmaq_temperature(row["raw_expression"])
+    pool = row["dependencies"].get("ro2_pool")
+    if pool and "KCH3O2" in pool["constants_mcm_lines"]:
+        return "KCH3O2 in constants_mcm.f90 line 69"
     if tokens & {"T", "TEMP"}:
         return "explicit source temperature"
     return _operator_temperature(row)
@@ -760,6 +774,57 @@ def falloff_inputs(reaction):
         )
 
 
+def _ro2_inputs():
+    """Separate diagnostic source quantities from native gas inputs."""
+    for quantity, basis, provider, role, status in (
+        (
+            "C66O2",
+            "once, also part of the pool",
+            "user",
+            "evolving",
+            "required",
+        ),
+        (
+            "RO2 members",
+            "every other snapshot.RO2 member when dynamic",
+            "user",
+            "evolving",
+            "conditional",
+        ),
+        (
+            "prescribed RO2",
+            "inclusive total instead of dynamic sum",
+            "user",
+            "prescribed",
+            "conditional",
+        ),
+    ):
+        yield Input(
+            quantity,
+            "molecule/cm^3",
+            basis,
+            provider,
+            role,
+            dimensions="box, member" if quantity == "RO2 members" else "box",
+            time_support="each stage",
+            status=status,
+            evidence="diagnose_c66o2",
+        )
+    for name, units, basis in (
+        ("rate coefficient", "1/s", "branch times pool"),
+        ("reaction flux", "molecule/cm^3/s", "coefficient times C66O2"),
+    ):
+        yield Input(
+            name,
+            units,
+            basis,
+            "derivation",
+            "diagnostic",
+            time_support="each stage",
+            evidence="diagnose_c66o2",
+        )
+
+
 def channel_inputs(row, consumed):
     """Yield input and derived quantity contracts without supplying values."""
     text = " ".join(
@@ -769,6 +834,11 @@ def channel_inputs(row, consumed):
         ]
     )
     tokens = set(re.findall(r"\b[A-Z_]\w*\b", text.upper()))
+    if "ro2_diagnostic" in row["dependencies"]:
+        yield from _ro2_inputs()
+        yield from _inventory(row, consumed)
+        yield from _reservoirs(row, tokens)
+        return
     yield from _environment(row, tokens)
     yield from _rates(row)
     if "yield_basis" in row["metadata"]:

@@ -16,6 +16,7 @@ from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
 from particula.dynamics.chemistry.catalog.evidence import E3SM_SNAPSHOT
 from particula.dynamics.chemistry.catalog.requirements import report
+from particula.dynamics.chemistry.catalog.ro2 import C66O2_LOCK
 from scripts import audit_chemistry_catalog as audit
 
 # Each ID, source line and unmodified expression is a minimal lookup key.
@@ -225,6 +226,11 @@ def _row(rid, row, inputs):
     needs = [_NEEDS[tag] for tag in tags if tag in _NEEDS]
     links = {}
     label = row["label"]
+    if pool := row["dependencies"].get("ro2_pool"):
+        needs.append(
+            f"check {pool['member_count']} snapshot.RO2 slots in molecule/cm^3 "
+            "at each stage, retaining shared reactants and partner blockers"
+        )
     if row["snapshot"] == _TSMLT1 and label in _CAM_ADJUSTMENTS:
         needs = [_CAM_ADJUSTMENTS[label]]
     if row["snapshot"] == _TSMLT1 and label in _CAM_LAWS:
@@ -333,9 +339,12 @@ def inventory(output: Path) -> None:
         isolated = catalog.requirements([E3SM_SNAPSHOT + "/HO2NO2f"])
         if isolated["selection_sha256"] != HO2NO2_LOCK:
             raise ValueError("unexpected isolated lock")
+        ro2 = catalog.requirements([snapshots["mcm-full"]["id"] + "/1000"])
+        if ro2["selection_sha256"] != C66O2_LOCK:
+            raise ValueError("unexpected complete MCM 1000 lock")
         (output / "matrix.json").write_text(
             json.dumps(
-                dict(snapshots=matrix, isolated=isolated),
+                dict(snapshots=matrix, isolated=isolated, ro2=ro2),
                 sort_keys=True,
                 indent=2,
                 allow_nan=False,

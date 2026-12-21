@@ -1264,6 +1264,79 @@ record. For example, a second-order reaction may use
 The rate coefficient is $A(T/T_{ref})^b\exp[-E_a/(RT)]$. Each box supplies
 its own positive temperature in K, held fixed during its chemistry interval.
 
+## Diagnose an MCM peroxy branch
+
+How fast would C66O2 form C66O at a given instant? In the complete
+[York MCM v3.3.1 export](https://mcm.york.ac.uk/MCM/about/archive), KPP
+reaction 1000 uses the total number density of the peroxy pool. The sum
+includes C66O2 itself and excludes HO2. The
+[source comparison](../../studies/validation/condensation/gas-chemistry.md#mcm-peroxy-pools)
+explains why switching to the α-pinene subset changes the rate calculation.
+
+Select just this reaction from catalog 1.0.0 with the default oxygen
+policy. Use a fresh destination for the lock. After the first fetch, the
+lock contains all the evidence needed for offline diagnostics. Inspect
+the member names under the selected snapshot and the source units and
+remaining blockers under the channel.
+
+```python
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.ro2 import diagnose_c66o2
+
+catalog = ChemistryCatalog()
+release = catalog.fetch(catalog_version="1.0.0")
+snapshot = release["snapshots"]["mcm-full"]["id"]
+reaction = snapshot + "/1000"
+lock = "peroxy.lock.json"
+catalog.export([reaction], lock, target="lock")
+report = catalog.requirements(lock_path=lock)
+members = report["snapshots"][snapshot]["RO2"]
+row = report["channels"][reaction]
+print(len(members), row["dependencies"]["ro2_diagnostic"])
+print(row["blockers"])
+```
+
+Choose one source for the pool at each stage. For a **dynamic sum**,
+supply each of the 1,228 named slots exactly once, in any order. For a
+**prescribed total**, supply only C66O2 and an external RO₂ value that
+already includes it. Use finite nonnegative number densities in molecules
+per cm³ of air throughout. Align measurements to the stage time and
+verify their species coverage. A missing member or gap needs data.
+
+Compare both choices at the same synthetic state. Here we deliberately
+set every other slot to zero. For research data, pass the original
+name–value pairs so duplicate entries can be detected. Rebuild the inputs
+from the current state on every call.
+
+```python
+state = dict.fromkeys(members, 0.0)
+state.update(C66O2=2e8, CH3O2=3e8, C2H5O2=5e8)
+dynamic = diagnose_c66o2(
+    lock, concentrations=list(state.items()), units="molecule/cm^3"
+)
+fixed = diagnose_c66o2(
+    lock, concentrations=[("C66O2", 2e8)], prescribed_ro2=1e9,
+    units="molecule/cm^3",
+)
+for result in (dynamic, fixed):
+    print(result.pool, result.coefficient, result.progress)
+    print(result.d_progress["C66O2"], result.material_blockers)
+```
+
+The branch factor is $b=0.6\times8.40\times10^{-13}$ cm³ molecule⁻¹ s⁻¹.
+At $P=10^9$ molecules cm⁻³, both calculations give $k=bP=5.04\times10^{-4}$
+s⁻¹ and progress $r=kx=100800$ molecules cm⁻³ s⁻¹ for $x=[\mathrm{C66O2}]$.
+Changing $x$ also changes the dynamic pool. Its progress derivative is
+$k+bx=6.048\times10^{-4}$ s⁻¹. Holding the total fixed gives just $k$.
+The prescribed `RO2` derivative measures sensitivity to external forcing.
+
+**Stop before integration.** The listed product has one fewer oxygen
+atom than the reactant. The sum specifies neither a reaction partner
+nor its products. Check identities, oxygen fate and signed exchanges
+before constructing material tendencies. The diagnostic returns the
+listed atom difference and material blockers even at zero progress.
+Native export and box binding remain unavailable for this selection.
+
 ## Check E3SM peroxynitric acid formation
 
 How much HO₂ disappears in 100 s when NO₂ starts at the same number
