@@ -498,10 +498,10 @@ worked example, use the dimensionless model in the test fixtures.</p>
 <p>The first command parses the file without executing it. The second validates
 the records under <code dir="auto">scripts/citation_coverage/records/</code> and prints each review
 beside its candidates. The repository scripts CI shard runs this check and
-the exercise/control tests. The production record
-<code dir="auto">scripts/citation_coverage/records/particle-knudsen.json</code> covers the
-standalone scalar and NumPy particle Knudsen helper. Running or saving a
-simulation does not invoke either command. The
+the exercise/control tests. The production records
+<code dir="auto">particle-knudsen.json</code> and <code dir="auto">particle-slip.json</code> in that directory distinguish
+computing the particle Knudsen number from consuming it in the Davies fit.
+Running or saving a simulation does not invoke either command. The
 default <code dir="auto">simulation.cite()</code> remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request
 <code dir="auto">simulation.cite(mode="observed")</code>.</p>
