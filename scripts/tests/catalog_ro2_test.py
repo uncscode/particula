@@ -148,6 +148,22 @@ def test_selection_and_material(lock, release, tmp_path):
     assert specs["C66O2"]["units"] == specs["RO2 pool"]["units"] == UNITS
     assert specs["rate coefficient"]["units"] == "1/s"
     assert specs["reaction flux"]["units"] == "molecule/cm^3/s"
+    (exchange,) = [
+        item
+        for item in report["inputs"]
+        if item["provider"] in {"host", "measurement"}
+    ]
+    assert exchange["quantity"] == "material exchange"
+    assert exchange["channels"] == [rid]
+    assert exchange["status"] == "conditional"
+    assert exchange["role"] == "external"
+    assert exchange["range"] == "finite signed"
+    combined = catalog.requirements([rid, full["id"] + "/9885"])
+    assert [
+        item
+        for item in combined["inputs"]
+        if item["quantity"] == "material exchange" and rid in item["channels"]
+    ] == [exchange]
     result = diagnose_c66o2(
         lock, units=UNITS, concentrations=[("C66O2", 1)], prescribed_ro2=2
     )

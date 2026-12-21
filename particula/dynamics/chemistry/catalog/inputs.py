@@ -836,11 +836,9 @@ def channel_inputs(row, consumed):
     tokens = set(re.findall(r"\b[A-Z_]\w*\b", text.upper()))
     if "ro2_diagnostic" in row["dependencies"]:
         yield from _ro2_inputs()
-        yield from _inventory(row, consumed)
-        yield from _reservoirs(row, tokens)
-        return
-    yield from _environment(row, tokens)
-    yield from _rates(row)
+    else:
+        yield from _environment(row, tokens)
+        yield from _rates(row)
     if "yield_basis" in row["metadata"]:
         yield from _soap(row)
     else:
