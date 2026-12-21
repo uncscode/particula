@@ -501,7 +501,7 @@ def test_lamp_requires_cpu_budget(demo, initialized, device):
         assert not state.fields.specs
     inputs = deepcopy(state)
     before = demo.observe(state)
-    registry = ProcessRegistry()
+    registry: ProcessRegistry[GasChemistryAdapter] = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
     with pytest.raises(
         NotImplementedError, match="gas budgets require native CPU"
@@ -527,3 +527,27 @@ def test_lamp_requires_cpu_budget(demo, initialized, device):
         assert gas.report(state) == budget
     else:
         assert not state.fields.specs
+
+
+def test_competing_cas3_owners(demo):
+    """Reject a second CAS3 writer in either physical process order."""
+    state = demo.chamber(0.25, 2e-9, precursor=1e-8)
+    gas = GasChemistry(demo.reaction(state, 0.002).bound, prescribed=["CAS3"])
+    gas.initialize_budget(state)
+    transfer = demo.exchange(state)
+    before = demo.observe(state)
+    for process in (transfer | gas, gas | transfer):
+        with pytest.raises(ValueError, match="prescribed"):
+            CPUSimulation(state, process, time_step=1)
+        assert demo.observe(state) == before
+
+
+def test_stale_lamp_control(demo):
+    """An old frequency must fail the interactive optical check after growth."""
+    state = demo.chamber(2.0, 2e-9, precursor=2e-8)
+    frozen = demo.frequency(state.particles)
+    end, _ = demo.interval(state, 0, 30, 5, frozen)
+    assert demo.observe(end)["radius_nm"] > demo.observe(state)["radius_nm"]
+    assert demo.frequency(end.particles) != pytest.approx(
+        frozen, rel=1e-9, abs=0
+    )
