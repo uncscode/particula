@@ -36,7 +36,13 @@ def _samples(case, sizes):
         x[:, :, 2] *= 1.3e-31
         x[:, :, 4:6] -= 0.5
         x[:, :, 4:8] *= 1e-22
-        if case and not (case == 2 and g == 1):
+        if case in (5, 6):
+            # Four baseline columns and three shifts per refinement fit
+            # in one stripe. Keep uptake positive for the exchange scale.
+            x[:, :, 3:6] = 0.0
+            x[:, :, 7:] = 0.0
+            x[:, 1:, 6] = x[:, :1, 6]
+        elif case and not (case == 2 and g == 1):
             # Different masks per group, one shift only at the last path,
             # signed zeros and a subnormal that must survive compaction.
             x[:, :, 25:] = -0.0
@@ -74,6 +80,8 @@ def _index(prefix, g, r, i, n):
         (1, IRREGULAR, 7, 0, 3, 260),
         (2, MIXED, 5, 249, 2, 4096),
         (3, SMALL, 1217, 43, 128, 7),
+        (5, (8192, *SMALL[1:]), 3, 1, 2, 2048),
+        (6, SMALL, 3, 0, 2, 1),
     ],
 )
 def test_packed(monkeypatch, case, sizes, draws, first, rows, paths):
@@ -135,7 +143,9 @@ def test_packed(monkeypatch, case, sizes, draws, first, rows, paths):
         width = np.count_nonzero(np.any(raw != 0, axis=0))
         expected_widths.extend([width] * ceil(len(x) / packed._STRIP))
     assert widths == expected_widths
-    assert max(spans) == (401, 260, 16384, 7)[case]
+    if case in (5, 6):
+        assert widths == [13] * 7
+    assert max(spans) == {0: 401, 1: 260, 2: 16384, 3: 7, 5: 8192, 6: 1}[case]
     assert contrasts.shape == (draws, 896)
     assert np.concatenate(captured).tobytes() == contrasts.tobytes()
     _assert_identical(result, ref)
@@ -229,6 +239,53 @@ def test_receipts(monkeypatch, target, axis):
             algorithm_mode="packed",
         )
     assert seen >= (7 if preparation else 15)
+
+
+@pytest.mark.cuda
+@pytest.mark.usefixtures("cuda")
+@pytest.mark.parametrize(
+    "target", [packed._stage, packed._pack, packed._gather, packed._expand]
+)
+@pytest.mark.parametrize("change", [None, -1, 1])
+def test_grouped_receipts(monkeypatch, target, change):
+    """Omit, truncate or overrun work after the first full strip."""
+    launch = gpu._launch
+    injected = False
+    chunk_start = None
+
+    def inject(kernel, dim, *args):
+        nonlocal injected, chunk_start
+        if kernel is gpu._indices:
+            chunk_start = args[5]
+        if kernel is target and not injected:
+            if kernel in (packed._stage, packed._pack):
+                start, axis = args[1], 0
+            elif kernel is packed._gather:
+                # Four 1024-path chunks share each gather and expansion.
+                assert args[3] == 4096
+                start, axis = chunk_start, 2
+            else:
+                start, axis = args[3], 1
+            if start == packed._STRIP:
+                injected = True
+                if change is None:
+                    return
+                shape = list(dim)
+                shape[axis] += change
+                dim = tuple(shape)
+        launch(kernel, dim, *args)
+
+    monkeypatch.setattr(gpu, "_launch", inject)
+    with pytest.raises(ArithmeticError, match="stages"):
+        gpu.workload(
+            _samples(7, MIXED),
+            3,
+            prefix=PREFIX + 7,
+            rows=3,
+            paths=1024,
+            algorithm_mode="packed",
+        )
+    assert injected
 
 
 @pytest.mark.cuda
