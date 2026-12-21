@@ -511,6 +511,9 @@ after the three gas boxes. Extract its ZIP and run `python example.py`.
 Start with `source("pmcamx-soap")` or `source("pmcamx-soap-alt")`.
 The [isolated comparison](../../studies/validation/condensation/gas-chemistry.md#follow-cas3-into-aas3)
 explains the conversion to kg/m³ of air. Only CAS3 enters the dry sample.
+Keep both `TEMPERATURE` and `state.environment.temperature[0]` at 300 K.
+The example fixes vapor pressure and diffusivity at that temperature.
+Both `equilibration` and `interval` reject other temperatures before exchange.
 
 1. Set `total = imported_mass(call, "CAS3")["final"]` with the result
    of `source` as `call`. Run `equilibration(total, 0.0)` for a gas start

@@ -155,6 +155,8 @@ def external_terms(call, volume):
 # diffusivity as a kinetic sensitivity. The tiny positive surface tension
 # (10⁻¹⁰ N/m) approximates the flat interface in SOAP. It is a numerical
 # control. The host sets a bulk equilibrium without this kinetic clock.
+# Keep both TEMPERATURE and the box at 300 K. The example holds vapor
+# pressure and diffusivity fixed and rejects other temperatures.
 
 
 # %%
@@ -167,13 +169,13 @@ def chamber(volume, vapor, *, coating=0.0, precursor=0.0, empty=False):
             population=np.array([[0.0 if empty else NUMBER * volume]]),
             density=np.array([1500.0, 1000.0]),
             charge=np.zeros((1, 1)),
-            volume=np.array([volume]),
+            volume=np.array([volume], dtype=np.float64),
             distribution_type="particle_resolved",
         ),
         gas=GasData(
             ["X", "CAS3"],
             np.array([MASS, MASS]),
-            np.array([[precursor, vapor]]),
+            np.array([[precursor, vapor]], dtype=np.float64),
             np.array([False, True]),
         ),
         environment=EnvironmentData(
@@ -184,8 +186,11 @@ def chamber(volume, vapor, *, coating=0.0, precursor=0.0, empty=False):
     )
 
 
-def exchange(*, enabled=True):
-    if TEMPERATURE != 300.0:
+def exchange(state, *, enabled=True):
+    """Check the configured and current box temperatures before setup."""
+    if TEMPERATURE != 300.0 or not np.array_equal(
+        state.environment.temperature, [300.0]
+    ):
         raise ValueError("Recompute saturation and transport away from 300 K")
     pairs = ((1, 0),) if enabled else ()
     return MassCondensation(
@@ -220,19 +225,20 @@ def exchange(*, enabled=True):
 def observe(state):
     particles = state.particles
     coating, seed = particles.species_mass_density[0]
+    total = coating + seed
     x, vapor = state.gas.concentration[0]
     return dict(
         x=x,
         vapor=vapor,
         coating=coating,
         radius_nm=particles.radii[0, 0] * 1e9,
-        fraction=coating / (coating + seed) if seed else 0.0,
+        fraction=coating / total if total else 0.0,
     )
 
 
 def equilibration(total, coating):
     state = chamber(0.25, total - coating, coating=coating)
-    owner = CPUSimulation(state, exchange(), time_step=10)
+    owner = CPUSimulation(state, exchange(state), time_step=10)
     while owner.time < 3600:
         owner.step(3600)
     return observe(owner.snapshot())
@@ -316,14 +322,13 @@ def reaction(state, rate):
 
 
 def interval(state, start, stop, step, rate, *, enabled=True):
+    transfer = exchange(state, enabled=enabled)
     gas = reaction(state, rate)
     segment = Aerosol(
         particles=state.particles, gas=state.gas, environment=state.environment
     )
     gas.initialize_budget(segment, time=start)
-    owner = CPUSimulation(
-        segment, gas | exchange(enabled=enabled), time=start, time_step=step
-    )
+    owner = CPUSimulation(segment, gas | transfer, time=start, time_step=step)
     while owner.time < stop:
         owner.step(stop)
     end = owner.snapshot()

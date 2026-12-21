@@ -175,12 +175,52 @@ def test_controls(demo, empty):
     )
 
 
+def test_integer_box_inputs(demo):
+    """Whole m³ and zero gas inventories still use the native schema."""
+    state = demo.chamber(2, 0, precursor=0)
+    assert state.particles.volume.dtype == np.float64
+    assert state.gas.concentration.dtype == np.float64
+    np.testing.assert_array_equal(state.particles.volume, [2.0])
+    np.testing.assert_array_equal(state.gas.concentration, [[0.0, 0.0]])
+
+
+def test_seedless_fraction(demo, monkeypatch):
+    """Distinguish pure coating from an empty sample."""
+    monkeypatch.setitem(demo.chamber.__globals__, "SEED", 0.0)
+    coated = demo.chamber(2.0, 0.0, coating=1e-8)
+    empty = demo.chamber(2.0, 0.0, empty=True)
+    assert demo.observe(coated)["fraction"] == 1.0
+    assert demo.observe(empty)["fraction"] == 0.0
+
+
+@pytest.mark.parametrize("temperature", [298.0, 310.0])
+def test_changed_box_temperature(demo, monkeypatch, temperature):
+    """Both paths reject an edited box before changing either phase."""
+    state = demo.chamber(0.25, 20e-9)
+    state.environment.temperature[0] = temperature
+    gas = state.gas.concentration.copy()
+    masses = state.particles.masses.copy()
+    population = state.particles.population.copy()
+    with pytest.raises(ValueError, match="away from 300 K"):
+        demo.interval(state, 0, 10, 10, 0.0)
+    monkeypatch.setitem(
+        demo.equilibration.__globals__, "chamber", lambda *a, **kw: state
+    )
+    with pytest.raises(ValueError, match="away from 300 K"):
+        demo.equilibration(20e-9, 0.0)
+    np.testing.assert_array_equal(state.environment.temperature, [temperature])
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+    np.testing.assert_array_equal(state.particles.masses, masses)
+    np.testing.assert_array_equal(state.particles.population, population)
+    assert not state.fields.specs
+
+
 def test_rollback(demo):
     """A reversed gas order fails after the gas process stages a change."""
     state = demo.chamber(2.0, 1e-9, precursor=1e-8)
     gas = demo.reaction(state, 0.002)
     gas.initialize_budget(state)
-    transfer = demo.exchange()
+    transfer = demo.exchange(state)
     transfer.condensation_strategy.species_map = CondensationSpeciesMap(
         ("CAS3", "X"), ((0, 0),)
     )
@@ -315,4 +355,4 @@ def test_missing_inputs(demo, monkeypatch):
         )
     monkeypatch.setitem(demo.exchange.__globals__, "TEMPERATURE", 298)
     with pytest.raises(ValueError, match="away from 300 K"):
-        demo.exchange()
+        demo.exchange(state)
