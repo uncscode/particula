@@ -538,6 +538,165 @@ two verified files expose these distinctions.
 [PMCAMx-SR base and alternative sources](https://doi.org/10.5281/zenodo.4071362) ·
 [Model and VBS study](https://gmd.copernicus.org/articles/14/2041/2021/)
 
+### PMCAMx-SR organic gas diagnostics
+
+The [worked boxes](../../examples/custom-processes/soap_yields.py) test
+the gas calculation at the entrance to SOAP. The upstream gas solve,
+transport, aerosol transfer and atmospheric performance remain untested.
+The [input guide](../../../guide/processes/gas-chemistry.md#inspect-organic-gas-production)
+describes the offline matrix and all call arguments.
+
+#### Identify the active source
+
+Use Theodoritsi, Ciarelli and Pandis'
+[versioned deposit](https://doi.org/10.5281/zenodo.4071362). The record
+states CC BY 4.0. Both source trees also include the ENVIRON CAMx
+`LICENSE` covering use, public availability of derivatives at zero cost
+and transmission of the agreement with redistributed software. Consult
+both before reuse. This comparison uses the existing converted tables
+and cites the routines by location.
+
+Verify the SHA-256 values in
+[the source recipes](https://github.com/uncscode/particula/blob/78343734a153ed3f97719a0c507038865d8cd47f/particula/dynamics/chemistry/catalog/sources.json#L139-L199).
+The base tar contains `PMCAMx-SR-CB05/` directly. Unpack the additional
+`PMCAMx-SR-CB05.tar` and `runfiles.tar` for v1.0a. Both top-level
+`CAMx4.chemparam.7.CB5` files match the `pmcamx` digest
+`d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9`.
+The base and alternative `SOAP/soachem.f` hashes start with
+`44562cee761c` and `e169b11c01b1`, respectively.
+
+The archived `runfiles/CAMx_daily` scripts select CMC, chemistry on,
+the top-level deck and LADCO executable (base lines 177–211, alternative
+178–212). The bundled input paths refer to external directories, so this
+establishes a configuration, not a historical run. Ignore older decks
+under the code and July directories and the mechanism-5 `CAMx.in`.
+The Makefile links CB5 EBI and `SOAP/soachem.o` (301–308, 416–419).
+`soachem1.f` and `soachem2.f` do not set the law. Choose LADCO explicitly
+when rebuilding. Its `Inc/camx.prm.ladco` matches the archived include
+link, while the Makefile defaults to OTAG.
+
+The mechanism-7 deck has 103 gases, 67 aerosol entries and 190 reactions.
+`readchm.f` 642–673, 902–919 and 1053–1096 check counts, map names
+and load rates by position. Check all 190 numbers in order. Every gas
+bin maps through `Inc/chmstry.com` 491–513 to the selected deck.
+`chemdriv.f` 235–253 skips covered cells and divides gas µmol/m³ by
+`44.9 (273/T) (P/1013)` to obtain ppm (`chmdat.f` 35). The CMC,
+mechanism-7 branch (428, 707, 746–880) calls SOAP even between aerosol
+updates. The chemistry interval is dt in seconds divided by 3600 (168).
+Only the 58 gas bins return from SOAP (905–969). The separate
+`laero_upd` switch gates `fullaero` later (1022–1027).
+
+#### Reconstruct the source terms
+
+1. **Oxidants and precursors.** Despite the name `avgox`, lines 771–789
+   use the returned radical and gas arrays. `CMC/CB5/ebisolv.f` 403–413
+   computes separate midpoint fields, while 472–477 returns floored final
+   concentrations. O and OH have a 10⁻²⁵ ppm floor (`chmdat.f` 26),
+   O₃ and NO₃ have 10⁻⁹ and 10⁻¹² ppm floors (deck lines 18 and 20).
+   Use returned gases including their own floors, e.g. PAR at 10⁻⁴ ppm.
+   The diagnostic takes arguments directly at the call boundary.
+2. **Regime.** With integrated reaction rate analysis off, use the last
+   rates at the solver iterate `yh` (`ebisolv.f` 253–254, 385–447,
+   `ebirxn7.f` 106–122). The three NO reactions of XO2, XO2N and MEO2
+   give H = R54 + R55 + R68. The high fraction B is H divided by
+   H + R56 + R58 + R57 + R59 + R60 + R69 + R70
+   (`chemdriv.f` 791–795). Count each flux once, even self-reactions.
+   The host has no zero-denominator guard. Reject that case and totals
+   outside positive normal single precision. The IRR call at line 435
+   passes an extra rate argument relative to `ebirxn7.f` line 1.
+   Its behavior is outside this comparison.
+3. **Competing reactions.** Use the data arrays in `SOAP/soachem.f`
+   132–253, including `mox`, `idox` and `idrxn`, over header examples.
+   Lines 255–329 use k = A exp(−E/T) in cm³ molecule⁻¹ s⁻¹, E in K.
+   Multiply by 2.608 × 10¹⁴ (100 P/T) for ppm⁻¹ h⁻¹ with P in mb.
+   Each frequency f is this coefficient times its oxidant in ppm.
+   For each precursor slot with total frequency F > 0, the temporary loss
+   is D = C [1 − exp(−F Δt)]. Skip D below 10⁻¹² ppm. Each channel
+   contributes D (f/F) × 1.4 × [(1 − B) L + B Hᵧ] to each indexed gas
+   bin. L and Hᵧ are the low and high ppm/ppm yields. The organic density
+   adjustment from 1 to 1.4 g/cm³ is applied once. SOAP13 and SOAP16
+   contribute to F even though all four yields vanish.
+4. **Gas ownership.** The parallel CB05 reactions for SOAP1–20 are
+   115, 134, 131, 141, 119–122, 127–130, 144–147 and 153–156, in order
+   (`ebirxn7.f` 167–208). SOAP does not consume their integrated
+   extents. PAR also has signed production terms in `ebirate7.f` 272–280.
+   For SOAP21–23, deck SQT exists but the assignment at line 788 is
+   commented out. Line 789 loads TERP again into slot nine. This gives
+   two independent temporary pools from one gas. Neither temporary loss
+   nor oxidant consumption is written back.
+
+#### Age the gas inventory once
+
+For each scheme, 23 precursor rows and 48 gain rows cover 71 distinct
+IDs. Each aging loss uses the inventory **after** production and **before**
+any aging gain. Multiply that inventory by 1 − exp(−k OH Δt).
+`soachem.f` 344–417 disables losses at CG1, 6, 11, 19, 27, 34, 43 and
+50. The other 50 positions include two losses without a destination.
+
+| SOACHEM gas slots | Aging source → destination | Count | Effective host rule |
+| --- | --- | ---: | --- |
+| 1–5 CAS | 2–5 → preceding bin | 4 | Row 179, factor 1.075 |
+| 6–10 CBS | 7–10 → preceding bin | 4 | Row 174 is zero, despite factor 1.075 |
+| 11–18 CNS | 12–18 → preceding bin | 7 | Row 158, factor 1.075 |
+| 19–26 CNSB | 20–26 → preceding bin | 7 | Row 158, factor 1.075 or 1.000 |
+| 27–34 CPO and 35–42 COO | 28–33 → 35–40 and 36–42 → 35–41 | 13 | Row 158, factor 1.075 |
+| 43–50 CPOB and 51–58 COOB | 44–49 → 51–56 and 52–58 → 51–57 | 13 | Row 158, factor 1.075 or 1.000 |
+
+The first factor is the base value. The alternative changes only the
+CNSB and COOB gains (lines 391 and 415). CG35 and CG51 lose gas even
+though no gain points back to either loss. Track that loss separately.
+The net change across bins in ppm equals external first-generation
+production plus aging gains in excess of paired losses minus these two
+unpaired losses. This balance cannot establish atom or mass conservation.
+
+The driver selects 179, 174 and 158 (lines 767–769), even though
+`ebirxn7.f` stops at 156. These are table coefficients, not EBI progress
+rates. In both top-level decks their type-1, order-2 molecular values are
+10⁻¹¹, zero and 4 × 10⁻¹¹ respectively (lines 367, 362 and 346).
+None is a photolysis override. `exptbl.f` 53–90 multiplies by
+3600 × 2.462 × 10¹³ × (298/T) × (P/1013) at table nodes.
+`ktherm.f` 36–72 interpolates those values. Pressure dependence here
+is linear. Interpolate 1/T on LADCO's 2.4 K steps beginning at 102.4 K,
+extending the first segment down toward 100 K. Do not apply the precursor
+conversion again.
+
+#### Check the isolated routine and the material gap
+
+For an independent CPU comparison, compile each archived `soachem.f`
+with `Inc/soap.com`, extended fixed lines (132 columns) and default
+four-byte real. Use `exptbl.f` and `ktherm.f` with the LADCO include
+and only the three type-1 rows enabled. GNU Fortran 16.2 rejected the
+inconsistent `arren` return types at lines 53 and 140. Compiling lines
+1–134 separately from the remaining function preserves the source and
+avoids calling that function for these rows. Do not infer correctness of
+other rate types. Supply four oxidants, nine precursor slots and 58 bins.
+
+At 298 K, 1013 mb and 1 h, set all ten fluxes to 1 ppm/h, PAR and
+CG20 to 1 ppm each, OH to 10⁻⁷ ppm and everything else to zero. B = 0.3
+gives CAS3 raw yield 0.00391 between 0.0046 and 0.0023, or 0.005474
+after scaling. The isolated routines returned CAS2 and CAS3 at
+3.571365596 × 10⁻⁶ and 3.584590741 × 10⁻⁵ ppm, respectively.
+CG20 ended at 0.7015004158 ppm and CG19 at 0.3208870590 or
+0.2984995842 ppm. Run `pytest scripts/tests/catalog_soap_test.py` to
+compare these values and the independent competition and balance checks.
+The diagnostic rounds the remaining exponential to single precision
+before subtraction to preserve weak-exposure cancellation. Other arithmetic
+uses Python floats. Expect rounding differences near the loss cutoff.
+
+The [model study, section 2](https://doi.org/10.5194/gmd-14-2041-2021)
+attributes base growth to added oxygen. The SOAP call supplies no matching
+reservoir debit. Before using gas mass, reconcile the property arrays.
+`Inc/dynamic.inc` 139–203 and `fullaero.f` 517–574 order the families as
+CPO, COO, CPOB, COOB, CBS, CAS, CNS, CNSB. `SOAP/soapdat.f` 34–55
+assigns 150 g/mol to CAS, 180 to CBS and 250 to the other base gases.
+For alternative CNSB2 → CNSB1 it gives 144 → 149 g/mol even at unit
+mixing-ratio gain. Yet `AER/block.f` 61–76 retains 250 for both gases
+in both schemes, and `AER/eqparto.f` 38–61 converts with that array.
+Keep both conventions distinct. A particle calculation still needs an
+explicit species map and material budget, volatility and temperature
+dependence, absorbing material, transfer law and coupling time. No
+particle yield, growth or radiation feedback follows from this comparison.
+
 ## Warp compatibility
 
 The ROS3 back substitution uses an explicit read, divide and store for its

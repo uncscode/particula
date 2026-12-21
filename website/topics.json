@@ -5865,6 +5865,31 @@
       }
     },
     {
+      "source": "docs/studies/examples/custom-processes/soap_yields.py",
+      "title": "Which organic gases does PMCAMx-SR produce?",
+      "topic": "custom",
+      "also": [],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "soap-yields",
+        "runs": [
+          "soap-yields"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/gas-chemistry.md",
+            "label": "Gas chemistry inputs"
+          },
+          {
+            "target": "docs/studies/validation/condensation/gas-chemistry.md",
+            "label": "SOAP source audit"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/examples/custom-processes/native_gas_chemistry.py",
       "title": "Track a gas reaction through a chamber pulse",
       "topic": "custom",
@@ -10500,6 +10525,7 @@
     }
   ],
   "study_group_exceptions": {
+    "docs/studies/examples/custom-processes": "Keep the SOAP gas diagnosis beside the native chamber and reactive uptake examples so readers can distinguish their gas and particle budgets.",
     "docs/studies/tutorials/coagulation-populations": "Keep both replays beside the population comparisons. The Colab tutorial uses the same box and recipe as the two-volume tutorial so readers can check execution separately from volume scaling.",
     "docs/studies/examples": "Keep the two instrument examples adjacent so a reader can proceed from raw counter records to calibrated concentrations. The five remaining choices are subject collections.",
     "docs/studies/validation/condensation": "The sparse-activity benchmark compares chemistry construction, lookup and fallback costs across both parcel and box workflows. Its reference and timing matrix are shared across integrators.",
