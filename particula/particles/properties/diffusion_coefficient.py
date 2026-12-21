@@ -5,7 +5,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import get_molecule_mean_free_path
 from particula.particles.properties.aerodynamic_mobility_module import (
     get_aerodynamic_mobility,
@@ -107,7 +107,7 @@ def get_diffusion_coefficient_via_system_state(
           https://en.wikipedia.org/wiki/Diffusion#Mass_diffusion
     """
     # Step 1: Calculate gas properties
-    _dynamic_viscosity = get_dynamic_viscosity(temperature=temperature)
+    _dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
     _mean_free_path = get_molecule_mean_free_path(
         temperature=temperature,
         pressure=pressure,

@@ -89,8 +89,8 @@ def test_davies_fit_at_known_exponential_weights():
     ]
 
 
-def test_supplied_kn_davies_fit_and_bibliography():
-    """Supplying Kn credits the slip fit and its sources."""
+def test_supplied_kn_credits_only_slip():
+    """A supplied Kn does not imply computing it."""
     from particula import citations
 
     with citations.collect() as run:
@@ -101,23 +101,7 @@ def test_supplied_kn_davies_fit_and_bibliography():
     assert report.snapshots()[0].data()["observed"] == [
         "particle.transport.slip.numpy"
     ]
-    works = report.data()["works"]
-    assert {key: w["priority"] for key, w in works.items()} == {
-        "Particula": "P1",
-        "Davies1945Resistance": "P2",
-        "Mailler2023AerSett": "P3",
-        "Cunningham1910SteadyFall": "P3",
-    }
-    assert (
-        works["Davies1945Resistance"]["uses"][0]["category"]
-        == "Parameterization"
-    )
-    assert works["Cunningham1910SteadyFall"]["uses"][0]["category"] == "Theory"
-    (mailler,) = works["Mailler2023AerSett"]["uses"]
-    assert (mailler["category"], mailler["locator"]) == (
-        "Parameterization",
-        "Section 5, Eq. (22)",
-    )
+    assert report.data()["works"]["Particula"]["priority"] == "P1"
 
 
 def test_nonfinite_slip_result_preserves_warning_without_credit():

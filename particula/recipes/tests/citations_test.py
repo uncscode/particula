@@ -94,7 +94,7 @@ def test_plain_and_bound_runs(binding, tmp_path, monkeypatch):
     assert data["boundary"] == "step 100, time 10.0 s"
     assert data["observed"] == ["particula"] and data["coverage"] == "partial"
     assert any("coagulation.brownian" in gap for gap in data["gaps"])
-    assert set(observed.data()["works"]) == {"Particula"}
+    assert observed.data()["works"]["Particula"]["priority"] == "P1"
     assert result.arrays.keys() == plain.arrays.keys()
     for key in result.arrays:
         np.testing.assert_array_equal(result.arrays[key], plain.arrays[key])
@@ -294,8 +294,8 @@ print(json.dumps(citations.combine(r, r).data()))
     )
     data = json.loads(result.stdout)
     assert set(data["runs"]) == {selected[1]} and selected[0] != selected[1]
-    assert set(data["works"]) == {"Particula"}
     snap = data["snapshots"][data["runs"][selected[1]]]
+    assert snap["observed"] == ["particula"]
     assert snap["coverage"] == "partial" and any(
         "condensation.isothermal" in gap for gap in snap["gaps"]
     )

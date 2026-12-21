@@ -403,10 +403,10 @@ Each entry explains its configured paths or conditional, input-dependent
 choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
-discrete Brownian process also lists conditional references for the particle
-Knudsen definition and Cunningham slip correction. The material and dispatch
-selected during a step determine whether transport runs. Observed CPU process reports still list
-a coverage gap for Brownian execution.
+discrete Brownian process also lists conditional references for air viscosity,
+the particle Knudsen definition and Cunningham slip correction. The material
+and dispatch selected during a step determine whether transport runs.
+Observed CPU process reports still list a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
 Text and Markdown exports include the configuration and explanations.
@@ -423,6 +423,48 @@ For evidence of accepted numerical work, construct the owner with
 running. Capture defaults to off. Requesting observed history on an owner
 with capture disabled raises `RuntimeError`. Only observed run reports can
 be selected with `particula.citations.combine(...)`.
+
+### Cite a gas viscosity calculation
+
+To see which air parameters contributed, collect a direct calculation and
+inspect the report after leaving the scope. At 300 K the default viscosity
+is about 1.846 × 10⁻⁵ Pa·s.
+
+```python
+from particula import citations, gas
+
+with citations.collect() as run:
+    viscosity = gas.get_dynamic_viscosity(300.0)
+
+report = run.cite()
+print(report.explain("Cantwell2024Propulsion"))
+```
+
+[Sutherland (1893), p. 513, Eq. (3)](https://doi.org/10.1080/14786449308620508)
+supports the temperature dependence for a near-ideal gas (P2 Theory).
+[Cantwell (2024), Section 1.3.4, Eq. (1.40)](https://web.stanford.edu/~cantwell/AA283_Course_Material/AA283_Course_BOOK/AA283_Aircraft_and_Rocket_Propulsion_BOOK_Brian_J_Cantwell_May_28_2024.pdf#page=25)
+documents three air parameters (P3 Parameterization). The report lists the
+work once and explains each use separately.
+
+- Omitting `reference_viscosity` selects 1.716 × 10⁻⁵ Pa·s.
+- Omitting `reference_temperature` selects 273.15 K.
+- The calculation always uses the fixed air constant 110.4 K.
+
+Supplying either reference argument removes its default attribution, even
+if you pass the same value. Supplying both retains the law and the fixed
+constant. Check that the two values describe the same reference state.
+The source gives the air parameters together and does not validate custom
+combinations. The origin of this exact fit and a publication for the code
+remain unverified.
+
+Only positive, finite results from nonempty native inputs qualify.
+Passing an existing viscosity to `gas.get_molecule_mean_free_path` skips
+the viscosity calculation. Omitting it invokes the helper and can record
+viscosity alone. Molecular mean free path has no separate attribution.
+Other paths, including shear, charged coagulation, settling, particle
+diffusion, wall loss, ion attachment, parcel motion, inlined formulas and
+device calculations, remain outside viscosity coverage.
+The report keeps all P1, P2 and P3 references available for author selection.
 
 ### Cite particle Knudsen and slip calculations
 
@@ -442,9 +484,10 @@ print(report.explain("Mailler2023AerSett"))
 ```
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
-Brownian process records both calculations when a completed box rate uses its
-transport and the returned rate is finite. Direct native discrete Brownian
-strategy `kernel` and `net_rate` queries follow the same rule. Net-rate
+Brownian process records default air viscosity, Knudsen number and slip
+when a completed box rate uses this transport and the returned rate is finite.
+Direct native discrete Brownian strategy `kernel` and `net_rate` queries and
+`get_brownian_kernel_via_system_state` follow the same rule. Net-rate
 credit requires the native gain and loss functions to consume the computed
 kernel. Supported native NumPy scalar controls can receive the same credit.
 A calculation invoked during validation has its own boundary. Custom scalar

@@ -236,8 +236,10 @@ def _get_brownian_transport(
         speed (m/s), each with the input member shape.
     """
     # calculations to get particle diffusivity
-    dynamic_viscosity = gas.get_dynamic_viscosity(temperature)
-    air_mean_free_path = gas.get_molecule_mean_free_path(
+    viscosity = gas.get_dynamic_viscosity
+    dynamic_viscosity = viscosity(temperature)
+    gas_path = gas.get_molecule_mean_free_path
+    air_mean_free_path = gas_path(
         temperature=temperature,
         pressure=pressure,
         dynamic_viscosity=dynamic_viscosity,
@@ -279,7 +281,16 @@ def _get_brownian_transport(
             knudsen_number,
             particle_diffusivity,
             (dynamic_viscosity, slip_correction, mean_thermal_speed_particle),
-            (quotient, slip, mobility, diffusion, path, collection),
+            (
+                viscosity,
+                gas_path,
+                quotient,
+                slip,
+                mobility,
+                diffusion,
+                path,
+                collection,
+            ),
         )
     return (
         particle_diffusivity,
@@ -402,6 +413,8 @@ _NATIVE_TRANSPORT_HOOKS = (
     (globals(), "_brownian_diffusivity", _brownian_diffusivity),
     (globals(), "_mean_free_path_l", _mean_free_path_l),
     (globals(), "_g_collection_term", _g_collection_term),
+    (vars(gas), "get_dynamic_viscosity", gas.get_dynamic_viscosity),
+    (vars(gas), "get_molecule_mean_free_path", gas.get_molecule_mean_free_path),
     (vars(particles), "get_knudsen_number", particles.get_knudsen_number),
     (
         vars(particles),
@@ -420,6 +433,8 @@ _NATIVE_PAIR = get_brownian_kernel
 
 _NATIVE_OPTIMIZED = brownian_kernel_optimized
 _NATIVE_TRANSPORT_FUNCTIONS = (
+    gas.get_dynamic_viscosity,
+    gas.get_molecule_mean_free_path,
     particles.get_knudsen_number,
     particles.get_cunningham_slip_correction,
     particles.get_aerodynamic_mobility,

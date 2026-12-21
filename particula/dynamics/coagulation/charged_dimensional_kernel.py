@@ -24,10 +24,8 @@ from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_dimensional_kernel,
     get_hard_sphere_kernel,
 )
-from particula.gas import (
-    get_dynamic_viscosity,
-    get_molecule_mean_free_path,
-)
+from particula.gas import get_molecule_mean_free_path
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles import (
     get_coulomb_enhancement_ratio,
     get_cunningham_slip_correction,
@@ -72,7 +70,7 @@ def _system_state_properties(
     Examples: (This is an internal helper and typically not called directly.)
     """
     # get properties
-    dynamic_viscosity = get_dynamic_viscosity(temperature=temperature)
+    dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
 
     # get knudsen number
     knudsen_number = get_knudsen_number(
@@ -87,7 +85,7 @@ def _system_state_properties(
     # get friction factor
     friction_factor = get_friction_factor(
         particle_radius=particle_radius,
-        dynamic_viscosity=get_dynamic_viscosity(temperature=temperature),
+        dynamic_viscosity=_unobserved_viscosity(temperature=temperature),
         slip_correction=get_cunningham_slip_correction(
             knudsen_number=knudsen_number
         ),

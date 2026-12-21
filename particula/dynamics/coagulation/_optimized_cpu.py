@@ -12,10 +12,8 @@ from typing import Callable, Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.gas import (
-    get_dynamic_viscosity,
-    get_molecule_mean_free_path,
-)
+from particula.gas import get_molecule_mean_free_path
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles import (
     get_cunningham_slip_correction,
     get_friction_factor,
@@ -710,7 +708,7 @@ def _prepare_charged_transport(
     ):
         return None
 
-    dynamic_viscosity = float(get_dynamic_viscosity(temperature=temp_f))
+    dynamic_viscosity = float(_unobserved_viscosity(temperature=temp_f))
     mean_free_path = float(
         get_molecule_mean_free_path(
             temperature=temp_f,

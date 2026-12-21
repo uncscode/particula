@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/dynamic_viscosity.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from math import isfinite",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, mark",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.util.constants import REF_TEMPERATURE_STP, REF_VISCOSITY_AIR_STP, SUTHERLAND_CONSTANT",
+    "from particula.util.validate_inputs import validate_finite, validate_inputs, validate_positive",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "bind defaults and scopes", "status": "no-independent-claim", "reason": "Binding the three air values from util.constants and the default observation set performs no numerical work."}
+      ],
+      "calls": {
+        "frozenset": {"status": "reviewed", "reason": "Stores the distinct uses of the default air calculation."}
+      }
+    },
+    "get_dynamic_viscosity": {
+      "decisions": [
+        {"branch": "temperature dependence", "status": "mapped", "scope": "gas.viscosity.sutherland", "reason": "Sutherland (1893), p. 513, Eq. (3). Taking the ratio of √T/(1+C/T) at two absolute temperatures gives the implemented power and temperature ratio for a near-ideal gas."},
+        {"branch": "fixed air coefficient", "status": "mapped", "scope": "gas.viscosity.air_constant", "reason": "Every evaluation uses S = 110.4 K. Cantwell (2024), Section 1.3.4, Eq. (1.40) and the following line give this value and both reference values."},
+        {"branch": "omitted reference viscosity", "status": "mapped", "scope": "gas.viscosity.reference_viscosity", "reason": "Uses 1.716 × 10⁻⁵ Pa·s. A custom reference temperature changes how it is applied."},
+        {"branch": "omitted reference temperature", "status": "mapped", "scope": "gas.viscosity.reference_temperature", "reason": "Uses 273.15 K. A custom viscosity supplies no evidence for the default viscosity."},
+        {"branch": "historical provenance of the air fit", "status": "unresolved", "reason": "Cantwell documents the values in use. The original measurement or fit establishing this exact triplet has not been verified."},
+        {"branch": "alternative conventions", "status": "outside-scope", "reason": "Sutherland discusses C = 113 for air on p. 516. COMSOL 6.3 CFD Module User’s Guide, Table 5-2, uses 273 K and 111 K. Neither set establishes the implemented air defaults."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Preserves the positive finite temperature constraint for all consumers."}
+      }
+    },
+    "_viscosity_query": {
+      "decisions": [
+        {"branch": "validated fallback", "status": "no-independent-claim", "reason": "Applies the existing temperature constraint and preserves argument binding for general inputs."}
+      ],
+      "calls": {}
+    },
+    "_viscosity_query.wrapped": {
+      "decisions": [
+        {"branch": "accepted scalar or NumPy result", "status": "pending", "scope": "gas.viscosity.sutherland.numpy", "reason": "No publication for this implementation has been verified. The default float shortcut and the general validated path use the same formula."},
+        {"branch": "direct native discrete Brownian queries", "status": "no-independent-claim", "reason": "The system kernel passes the computed viscosity to molecular mean free path and mobility. Native reference and optimized pair calculations share this transport. Only a witnessed finite return can publish the masked uses through a direct kernel or rate."},
+        {"branch": "other execution paths", "status": "outside-scope", "reason": "Supplying viscosity or reading a cache does not evaluate the law. Recipe preflight, rejected queries, automatic process evidence, statistical owners, inline condensation formulas and Warp dynamic_viscosity_wp are outside this enrollment. No independent credit for mean free path, kinematic viscosity or downstream kernels."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Checks for a live unmasked owner."},
+        "_isolated_query": {"status": "reviewed", "reason": "Handles arrays, overrides and nonstandard calls."},
+        "calculate": {"status": "reviewed", "reason": "Evaluates the original formula with both defaults."},
+        "checked": {"status": "reviewed", "reason": "Runs ordinary validation outside capture."},
+        "isfinite": {"status": "reviewed", "reason": "Rejects infinite or NaN results for attribution."},
+        "len": {"status": "reviewed", "reason": "Selects the unary call shape."},
+        "mark": {"status": "reviewed", "reason": "Records the default uses once per collection."},
+        "seen_marks": {"status": "reviewed", "reason": "Skips absent or redundant work."},
+        "type": {"status": "reviewed", "reason": "Restricts the shortcut to Python floats."},
+        "validate_finite": {"status": "reviewed", "reason": "Preserves finite temperature validation."},
+        "validate_positive": {"status": "reviewed", "reason": "Preserves positive temperature validation."},
+        "wraps": {"status": "reviewed", "reason": "Preserves public metadata."}
+      }
+    },
+    "_isolated_query": {
+      "decisions": [
+        {"branch": "general binding", "status": "no-independent-claim", "reason": "After successful validation and arithmetic, positional and keyword omissions select the two defaults independently. Empty, opaque, nonpositive and nonfinite results supply no evidence."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Requires a live unmasked collector."},
+        "_positive_real": {"status": "reviewed", "reason": "Checks inputs and output for attribution only."},
+        "all": {"status": "reviewed", "reason": "Requires ordinary keys and eligible values."},
+        "call_unobserved": {"status": "reviewed", "reason": "Isolates conversions from any enclosing Brownian query."},
+        "kwargs.values": {"status": "reviewed", "reason": "Enumerates keyword inputs."},
+        "len": {"status": "reviewed", "reason": "Identifies positional overrides."},
+        "mark": {"status": "reviewed", "reason": "Records only the applicable scopes."},
+        "suppress": {"status": "reviewed", "reason": "Masks validation, numerical callbacks and warning handlers."},
+        "type": {"status": "reviewed", "reason": "Rejects overloaded keyword comparisons."}
+      }
+    },
+    "_unqualified_law": {
+      "decisions": [
+        {"branch": "unaudited native consumers", "status": "outside-scope", "reason": "Preserves replacements of the public function. Charged, turbulent, van der Waals, sedimentation, wall loss, ion, parcel and kinematic paths use the validated calculation without observing this dependency."}
+      ],
+      "calls": {}
+    },
+    "_invoke": {
+      "decisions": [
+        {"branch": "argument forwarding", "status": "no-independent-claim", "reason": "Avoids binding caller keywords at an intermediate wrapper."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Forwards unchanged arguments to the validated helper."}
+      }
+    },
+    "_positive_real": {
+      "decisions": [
+        {"branch": "numeric eligibility", "status": "no-independent-claim", "reason": "Checks extrema of nonempty native values without per-particle records."}
+      ],
+      "calls": {
+        "native_real": {"status": "reviewed", "reason": "Excludes object data and arithmetic overrides."},
+        "np.isfinite": {"status": "reviewed", "reason": "Excludes infinite maxima."},
+        "np.max": {"status": "reviewed", "reason": "Checks the upper extreme."},
+        "np.min": {"status": "reviewed", "reason": "Requires strictly positive values."},
+        "np.size": {"status": "reviewed", "reason": "Excludes empty arrays."},
+        "type": {"status": "reviewed", "reason": "Checks arbitrary precision Python integers directly."}
+      }
+    }
+  }
+}

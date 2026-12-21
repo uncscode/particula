@@ -43,3 +43,55 @@ def test_dynamic_viscosity_negative_temperature():
     """Test for error handling with negative temperature."""
     with pytest.raises(ValueError):
         get_dynamic_viscosity(-10)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "defaults"),
+    [
+        ({}, {"reference_viscosity", "reference_temperature"}),
+        ({"reference_viscosity": 2e-5}, {"reference_temperature"}),
+        ({"reference_temperature": 300.0}, {"reference_viscosity"}),
+        ({"reference_viscosity": 2e-5, "reference_temperature": 300.0}, set()),
+    ],
+)
+def test_air_viscosity_uses(overrides, defaults):
+    """Normalize Sutherland's original proportionality at the reference point."""
+    from math import sqrt
+
+    from particula import citations
+
+    def scale(t):
+        return sqrt(t) / (1 + 110.4 / t)
+
+    mu = overrides.get("reference_viscosity", 1.716e-5)
+    t0 = overrides.get("reference_temperature", 273.15)
+    with citations.collect() as run:
+        actual = get_dynamic_viscosity(320.0, **overrides)
+    assert actual == pytest.approx(
+        mu * scale(320) / scale(t0), rel=2e-15, abs=0
+    )
+    (snapshot,) = run.cite().snapshots()
+    assert set(snapshot.data()["observed"]) == {
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+        *(f"gas.viscosity.{key}" for key in defaults),
+    }
+
+
+def test_supplied_or_rejected_viscosity_has_no_calculation_credit():
+    """Consuming a supplied value and rejecting a query produce no marks."""
+    from particula import citations, gas
+
+    viscosity = get_dynamic_viscosity(298.15)
+    with citations.collect() as computed:
+        path = gas.get_molecule_mean_free_path()
+    (snapshot,) = computed.cite().snapshots()
+    assert "gas.viscosity.sutherland.numpy" in snapshot.data()["observed"]
+
+    with citations.collect() as supplied:
+        assert (
+            gas.get_molecule_mean_free_path(dynamic_viscosity=viscosity) == path
+        )
+        with pytest.raises(ValueError, match="positive"):
+            get_dynamic_viscosity(temperature=-1.0)
+    assert supplied.cite().snapshots() == ()

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "gas.transport", "kind": "family", "parents": ["particula"], "pending": "No family-wide gas transport work has been verified."},
+    {"id": "gas.viscosity.sutherland", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.viscosity.sutherland.numpy", "kind": "implementation", "parents": ["gas.viscosity.sutherland"], "pending": "No contributor publication for the scalar and NumPy viscosity implementation has been verified."},
+    {"id": "gas.viscosity.air_constant", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.viscosity.reference_viscosity", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.viscosity.reference_temperature", "kind": "method", "parents": ["gas.transport"]}
+  ],
+  "rules": [
+    {
+      "scope": "gas.viscosity.sutherland",
+      "work": "Sutherland1893Viscosity",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "p. 513, Eq. (3)",
+      "evidence": "For a gas near ideal behavior, viscosity varies as √T/(1+C/T). Normalizing at T₀ gives (T/T₀)^(3/2) (T₀+C)/(T+C). This supports the temperature dependence alone."
+    },
+    {
+      "scope": "gas.viscosity.air_constant",
+      "work": "Cantwell2024Propulsion",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Section 1.3.4, p. 1-18, Eq. (1.40), T_su",
+      "evidence": "The air correlation uses the fixed Sutherland constant 110.4 K even when the caller supplies both reference values."
+    },
+    {
+      "scope": "gas.viscosity.reference_viscosity",
+      "work": "Cantwell2024Propulsion",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Section 1.3.4, p. 1-18, Eq. (1.40), μ_ref",
+      "evidence": "The default air viscosity is 1.716 × 10⁻⁵ N·s/m² (Pa·s). This identifies the value used without validating its pairing with a custom temperature."
+    },
+    {
+      "scope": "gas.viscosity.reference_temperature",
+      "work": "Cantwell2024Propulsion",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Section 1.3.4, p. 1-18, Eq. (1.40), T_ref",
+      "evidence": "The default reference temperature for air is 273.15 K. This identifies the value used without validating a custom reference viscosity."
+    }
+  ]
+}

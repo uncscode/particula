@@ -403,6 +403,15 @@ an existing Theory rule. Restrict a rule to known Particula releases with
 optional `since` (inclusive) and `until` (exclusive) in `major.minor.patch`
 form. Ranges for the same scope, work and category must be disjoint.
 
+**Add a reference to an indexed method.** Add the verified work to the
+topic's `works.csl.json` or reuse its existing ID. Append the use to
+`methods.json` with its own priority, category, locator and evidence.
+These are the only files needed for another paper on a mapped method.
+Run the shared offline checks below. No test edits, numerical hooks or
+benchmarks are needed for a paper alone. Test new selection behavior with
+a small calculation and a nearby control. Check the methods used and absent
+in production cases. Use a fixed fixture for exact bibliography comparisons.
+
 For complete synthetic examples, see `scripts/tests/fixtures/citations/`.
 Edit UTF-8 JSON directly, without comments, duplicate fields, floating-point
 numbers or trailing commas. From a checkout with the `dev` and `data` extras,
@@ -430,6 +439,8 @@ beside its candidates. The repository scripts CI shard runs this check and
 the exercise/control tests. The production records
 `particle-knudsen.json` and `particle-slip.json` in that directory distinguish
 computing the particle Knudsen number from consuming it in the Davies fit.
+The `gas-viscosity.json` review separates Sutherland's law, the two optional
+reference values and the fixed air constant.
 Running or saving a simulation does not invoke either command. The
 default `simulation.cite()` remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request

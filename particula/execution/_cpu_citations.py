@@ -38,6 +38,9 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 )
 from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
+from particula.gas.properties.dynamic_viscosity import (
+    _DEFAULT_USES as _AIR_VISCOSITY,
+)
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.knudsen_number_module import (
     _SCOPE as _PARTICLE_KNUDSEN,
@@ -49,8 +52,8 @@ from particula.particles.properties.slip_correction_module import (
     _SCOPE as _SLIP,
 )
 
-# Both native calculations feed the same witnessed Brownian diffusivity.
-_BROWNIAN_TRANSPORT = frozenset((_PARTICLE_KNUDSEN, _SLIP))
+# Native Brownian transport always calls viscosity with both defaults.
+_BROWNIAN_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -250,8 +253,8 @@ def _publish_transport(observed, result):
     elif type(result) is not float and type(result) is not np.float64:
         return
     if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
-        _collection.mark(_PARTICLE_KNUDSEN)
-        _collection.mark(_SLIP)
+        for scope in _BROWNIAN_TRANSPORT:
+            _collection.mark(scope)
 
 
 def _bound_to(method, obj, function):
