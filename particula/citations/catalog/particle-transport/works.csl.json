@@ -70,5 +70,34 @@
     "issue": "11",
     "page": "3513-3526",
     "DOI": "10.5194/amt-15-3513-2022"
+  },
+  {
+    "id": "Moebs2016UniversityPhysics2",
+    "type": "book",
+    "title": "University Physics Volume 2",
+    "author": [
+      {"family": "Moebs", "given": "William"},
+      {"family": "Ling", "given": "Samuel J."},
+      {"family": "Sanny", "given": "Jeff"}
+    ],
+    "issued": {"date-parts": [[2016]]},
+    "publisher": "OpenStax",
+    "ISBN": "9781947172210",
+    "URL": "https://openstax.org/details/books/university-physics-volume-2"
+  },
+  {
+    "id": "Alonso2008Charging",
+    "type": "article-journal",
+    "title": "Particle Size Distribution Modification During and After Electrical Charging: Comparison between a Corona Ionizer and a Radioactive Neutralizer",
+    "author": [
+      {"family": "Alonso", "given": "M."},
+      {"family": "Alguacil", "given": "F. J."}
+    ],
+    "issued": {"date-parts": [[2008, 12]]},
+    "container-title": "Aerosol and Air Quality Research",
+    "volume": "8",
+    "issue": "4",
+    "page": "366-380",
+    "DOI": "10.4209/aaqr.2008.07.0029"
   }
 ]

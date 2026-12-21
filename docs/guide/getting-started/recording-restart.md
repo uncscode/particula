@@ -405,8 +405,9 @@ entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
 discrete Brownian process also lists conditional references for air viscosity,
 molecular mean free path, dry-air molar mass, particle Knudsen number,
-Cunningham slip correction and mechanical mobility. The material and dispatch
-selected during a step determine whether transport runs.
+Cunningham slip correction, mechanical mobility and mean thermal speed.
+The material and dispatch selected during a step determine whether
+transport runs.
 Observed CPU process reports still list a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
@@ -522,10 +523,11 @@ print(report.explain("Mailler2023AerSett"))
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
 Brownian process records default air viscosity, molecular mean free path,
-dry-air molar mass, Knudsen number, slip and mobility when a completed box
-rate uses this transport and the returned rate is finite. The process computes
-viscosity before passing it to the gas path and mobility calculations. A zero path
-can yield a finite kernel but earns no length or air mass credit.
+dry-air molar mass, Knudsen number, slip, mobility and mean thermal speed
+when a completed box rate uses this transport and the returned rate is finite.
+The process computes viscosity before passing it to the gas path and mobility
+calculations. A zero path can yield a finite kernel but earns no length or
+air mass credit.
 Direct native discrete Brownian strategy `kernel` and `net_rate` queries and
 `get_brownian_kernel_via_system_state` follow the same rule. Net-rate
 credit requires the native gain and loss functions to consume the computed
@@ -586,6 +588,39 @@ calculations. An empty, nonfinite, rejected or overloaded result supplies
 no mobility credit. System-state diffusion and wall loss, statistical
 reuse, device kernels and automatic simulation steps remain outside this
 mobility coverage.
+
+### Cite a mean thermal speed calculation
+
+For a particle of mass $10^{-17}$ kg at 300 K, the mean speed relative
+to the fluid is about 0.03248 m/s. Both inputs are required.
+
+```python
+from particula import citations, particles
+
+with citations.collect(label="mean thermal speed") as calculation:
+    speed = particles.get_mean_thermal_speed(1e-17, 300.0)
+print(calculation.cite().explain("Moebs2016UniversityPhysics2"))
+```
+
+The equilibrium mean $\sqrt{8k_B T/(\pi m)}$ is the first moment of the
+Maxwell–Boltzmann speed distribution. It lies between the most probable
+speed $\sqrt{2k_B T/m}$ and the root mean square speed $\sqrt{3k_B T/m}$.
+Use the mass of **one** particle or molecule in kg. For molar mass $M$ in
+kg/mol, pass $m=M/N_A$. The equivalent molar formula uses $R$ in place of
+$k_B$ and $M$ in place of $m$.
+
+The report includes Particula P1 and two supporting references.
+[Moebs, Ling and Sanny, Section 2.4, Eq. (2.16)](https://openstax.org/books/university-physics-volume-2/pages/2-4-distribution-of-molecular-speeds)
+give the mean and both mass conventions (P3 Theory).
+[Alonso and Alguacil, p. 373, Eq. (6)](https://aaqr.org/articles/aaqr-08-07-oa-0029.pdf#page=8)
+apply the definition to an aerosol particle (P3 Definition). The helper
+uses the supplied mass directly, without assuming a density.
+
+Passing a speed to `get_brownian_kernel` alone earns no speed credit.
+The calculation must return positive, finite values in a nonempty result.
+Zero mass still leads to division by zero. Historical priority and an
+implementation paper remain unverified. Statistical reuse, device kernels
+and automatic simulation steps remain outside observed method coverage.
 
 ## Statistical CPU cycles
 
