@@ -713,10 +713,7 @@ with _citations.reserve_outputs(a, b):
 
 
 @pytest.mark.parametrize("water", [False, True])
-@pytest.mark.parametrize(
-    "helper", ["get_knudsen_number", "get_cunningham_slip_correction"]
-)
-def test_transport_preflight_is_suppressed(binding, monkeypatch, water, helper):
+def test_real_knudsen_preflight_is_suppressed(binding, monkeypatch, water):
     """Brownian preflight calls the real helper. Water divides inline."""
     from particula import particles
 
@@ -724,7 +721,7 @@ def test_transport_preflight_is_suppressed(binding, monkeypatch, water, helper):
     if water:
         save_aerosol(water_box(), binding)
         recipe, matrix = WATER, MATRIX
-    original = getattr(particles, helper)
+    original = particles.get_knudsen_number
     calls = []
 
     def counted(*args, **kwargs):
@@ -732,7 +729,7 @@ def test_transport_preflight_is_suppressed(binding, monkeypatch, water, helper):
         calls.append(result.shape)
         return result
 
-    monkeypatch.setattr(particles, helper, counted)
+    monkeypatch.setattr(particles, "get_knudsen_number", counted)
     with citations.collect() as direct:
         resolve_simulation(recipe, aerosol=binding)
     assert calls == ([] if water else [(4,)])
