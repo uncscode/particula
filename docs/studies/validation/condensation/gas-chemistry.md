@@ -218,6 +218,93 @@ or a millionfold unit error fails the comparison even when a total alone
 could miss the problem. These small closed boxes establish neither
 atmospheric accuracy nor performance on larger mechanisms.
 
+#### How many closed boxes ran together?
+
+One, four and eight boxes passed on the same RTX 5060 and software stack
+as the closed comparison above. At revision `37d8dec0c12`, adding a fourth
+WACCM channel increased the cost even at the same trial count. At eight
+boxes the median time for two CUDA steps rose from 99 to 131 ms. Box count
+alone cannot predict the cost of a different mechanism.
+
+The first network combines WACCM TSMLT1 `NO_O3`, `NO_HO2` and `OH_O3`.
+NO and ozone each have competing sinks. OH and HO₂ interconvert. The second
+network adds `NO2_O3`, so NO₂ also feeds a trace NO₃ product. Both use
+catalog 1.0.0 default oxygen policy with evolving O₂. At 298 K and 95 kPa,
+start NO, ozone and HO₂ at 10⁻⁸, 10⁻⁶ and 10⁻¹⁰ mol/m³ respectively.
+Multiply all three by a common factor spaced linearly from 0.5 to 1.5
+across boxes (one for a single box). Other active species start at zero.
+Keep N₂ at 2 × 10⁻⁶ mol/m³. Air volumes span 0.25 to 3 m³ linearly,
+starting at 0.25 m³ even for one box.
+
+Use two 10 s RK23 steps with relative tolerance 10⁻¹⁰ and absolute
+tolerance 10⁻²⁴ mol/m³. For the separate stiff Robertson control use
+two 0.005 s ROS3 steps at 10⁻⁸ and 10⁻¹⁴ mol/m³. Initial A spans 0.1 to
+2 mol/m³ geometrically (one for a single box), with B and C zero at
+298 K and 101325 Pa. Repeat each calculation with four half steps.
+
+Before timing, compare NumPy and CUDA to each other and to Radau and BDF
+at every saved time in every box. The WACCM reference evaluates the three
+or four molecular rate expressions directly. Both backends met the
+2 × 10⁻⁸ relative bound for each active species with no absolute allowance.
+Maximum differences from either reference were 1.08 × 10⁻²⁰ mol/m³
+or less. Robertson met 2 × 10⁻⁶ relative plus 10⁻¹² mol/m³ absolute.
+All cases conserved active mass per m³ and per box within 10⁻¹² relative
+with zero exchange. WACCM also conserved H, N and O separately and kept
+N₂ unchanged. Same-device restart reproduced the last interval exactly.
+
+Each row sums work over two steps and all boxes. Times are medians of
+three warm runs with fresh owners and one CPU math thread. The CUDA range
+covers those three synchronized step totals. Throughput divides twice
+the box count by median CUDA step time. Preparation, snapshots and
+checkpoints are timed separately.
+
+| Case | Boxes | Accepted / rejected | Scratch / peak pool (bytes) | NumPy (ms) | CUDA (ms, range) | Box steps/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WACCM 3 | 1 | 1393 / 0 | 476 / 1664 | 64.07 | 79.52 (79.51–79.54) | 25.2 |
+| WACCM 3 | 4 | 5414 / 2 | 1904 / 4940 | 241.37 | 98.89 (98.87–98.95) | 80.9 |
+| WACCM 3 | 8 | 10904 / 3 | 3808 / 9308 | 502.28 | 98.97 (98.95–98.99) | 161.7 |
+| WACCM 4 | 1 | 1393 / 0 | 556 / 1948 | 65.16 | 103.36 (103.35–103.39) | 19.3 |
+| WACCM 4 | 4 | 5414 / 2 | 2224 / 5632 | 249.87 | 128.79 (128.76–128.79) | 62.1 |
+| WACCM 4 | 8 | 10904 / 3 | 4448 / 10544 | 492.17 | 130.56 (130.55–130.66) | 122.5 |
+| Robertson | 1 | 1011 / 5 | 396 / 1140 | 75.94 | 82.70 (82.67–82.72) | 24.2 |
+| Robertson | 4 | 3752 / 22 | 1584 / 3504 | 288.37 | 101.68 (101.64–101.68) | 78.7 |
+| Robertson | 8 | 7531 / 44 | 3168 / 6656 | 578.80 | 102.39 (102.38–102.43) | 156.3 |
+
+For $n$ active species and $r$ reactions, the adapter requires
+$8(9n+r+2d^2)+4d$ scratch bytes per box. RK23 uses $d=1$ and ROS3
+uses $d=n$ for two dense matrices and pivots. The CUDA pool high-water
+mark includes scratch, native state and mechanism allocations. Whole-device
+use, including allocations outside the pool, reached 159.375 MiB at
+synchronized samples. Those samples cannot bound transient driver use.
+
+Compiling and loading the chemistry and guard modules took 0.39–0.56 s
+with fresh Warp caches and a previously used driver cache. Median warm
+preparation including upload took 1.27–1.80 ms across rows. Two snapshots
+took 1.05–1.37 ms and two in-memory checkpoints took 1.35–1.74 ms.
+The JSON separates these operations from host inputs and reference solves.
+These are fixed pilot measurements. Larger mechanisms, different stiffness,
+prescribed radicals, photolysis, pressure-dependent rates and coupled
+particle or radiation processes need separate checks.
+
+Run each row in a fresh process with a working CUDA memory pool. The
+pilot stops above 8 KiB scratch, 16 MiB pool use, 2 GiB sampled device use
+or 10 s per timed workflow. Each interval permits 100,000 trials per box.
+Allow 180 s per process including compilation. The adapter also rejects a scratch allowance
+one byte below the requirement before upload.
+
+```bash
+set -e
+cache=$(mktemp -d)
+trap 'rm -rf -- "$cache"' EXIT
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+for row in waccm3-1 robertson-1 waccm3-4 robertson-4 waccm4-1 waccm4-4 waccm3-8 robertson-8 waccm4-8
+do
+  WARP_CACHE_PATH="$cache/$row" timeout 180 python -Werror -m scripts.assess_chemistry_cost \
+    --pilot "${row%-*}" --boxes "${row#*-}" --output "$row.json"
+done
+python -m pytest -q -Werror scripts/tests/chemistry_capacity_test.py
+```
+
 #### Can OH be maintained on CUDA?
 
 Only the **closed, evolving** OH case ran on CUDA. Maintaining OH requires
