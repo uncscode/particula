@@ -402,6 +402,110 @@ def test_camx_rate_equivalence(tmp_path):
     ] == [300, 298]
 
 
+def _stored_lock(catalog, ids, native):
+    """Store isolated native payloads in a synthetic selection."""
+    lock = catalog.selection(ids)
+    del lock["sha256"]
+    lock["format"] = store.NATIVE_LOCK_FORMAT
+    for row in lock["reactions"]:
+        sid = row["snapshot"]
+        lock["snapshots"][sid]["source_snapshot"] = sid
+        catalog.export([row["id"]], native)
+        row.update(
+            source_id=row["id"],
+            native_issue="",
+            requires_closed_oxygen=False,
+            mechanism=json.loads(native.read_bytes()),
+        )
+    return lock
+
+
+def _write_lock(path, lock):
+    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
+
+
+def _reject_lock(catalog, path, native, ids, reason):
+    before = path.read_bytes(), native.read_bytes()
+    with pytest.raises(ValueError, match=reason) as error:
+        catalog.export([], native, lock_path=path)
+    with pytest.raises(IncompatibleBoxInputError, match=reason) as failed:
+        bind_closed_box(lock_path=path, inputs={})
+    for rid in ids:
+        assert rid in str(error.value) and rid in str(failed.value)
+    assert before == (path.read_bytes(), native.read_bytes())
+
+
+@pytest.mark.parametrize("field", ["A", "k", "b", "Ea_J_per_mol", "T_ref_K"])
+@pytest.mark.parametrize("step", [1, 2])
+def test_native_precision(tmp_path, field, step):
+    """Compare parsed binary64 rates while retaining original JSON integers."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n<2> O = O1D : 0.2;\n"
+    )
+    path = tmp_path / "numeric.lock"
+    native = tmp_path / "native.json"
+    ids = [sid + "/1", sid + "/2"]
+    lock = _stored_lock(catalog, ids, native)
+    values = [2**53, 2**53 + step]
+    for row, value in zip(lock["reactions"], values, strict=True):
+        reaction = row["mechanism"]["reactions"][0]
+        if field == "k":
+            reaction["rate"] = dict(type="constant", units="1/s", k=value)
+        else:
+            rate = reaction["rate"]
+            rate.update(A=1, b=int(field == "T_ref_K"), T_ref_K=300)
+            rate[field] = value
+    _write_lock(path, lock)
+    before = path.read_bytes()
+    report = catalog.requirements(lock_path=path)
+    assert [
+        row["native_reaction"]["rate"][field]
+        for row in report["channels"].values()
+    ] == values
+    if step == 1:
+        assert report["source_conflicts"] == [
+            dict(kind="repeated", channels=ids)
+        ]
+        _reject_lock(catalog, path, native, ids, "repeated")
+    else:
+        assert not report["source_conflicts"]
+        catalog.export([], native, lock_path=path)
+        rates = json.loads(native.read_bytes())["reactions"]
+        assert [r["rate"][field] for r in rates] == values
+        if field in {"A", "k"}:
+            data = _inputs(["O", "O1D"], [1e-6, 0], [0.015999] * 2)
+            box = bind_closed_box(lock_path=path, inputs=data)
+            assert box.bound.kinetics(300).coefficients.tolist() == values
+    assert path.read_bytes() == before
+
+
+def test_zero_prefactor(tmp_path):
+    """A stored zero law is independent of exponent and activation energy."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n<2> O = O1D : 0.2;\n"
+    )
+    ids = [sid + "/1", sid + "/2"]
+    path = tmp_path / "zero.lock"
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, ids, native)
+    first, second = lock["reactions"]
+    first["mechanism"]["reactions"][0]["rate"] = dict(
+        type="constant", k=0, units="1/s"
+    )
+    second["mechanism"]["reactions"][0]["rate"].update(
+        A=0, b=2, Ea_J_per_mol=300
+    )
+    for row in lock["reactions"]:
+        _write_lock(path, dict(lock, reactions=[row]))
+        report = catalog.requirements(lock_path=path)
+        stored = row["mechanism"]["reactions"][0]
+        assert report["channels"][row["id"]]["native_reaction"] == stored
+    _write_lock(path, lock)
+    _reject_lock(catalog, path, native, ids, "repeated")
+
+
 def test_constant_and_arrhenius_lock(tmp_path):
     """A stored constant can duplicate a converted zero-exponent law."""
     catalog = ChemistryCatalog(tmp_path / "db")
@@ -410,25 +514,12 @@ def test_constant_and_arrhenius_lock(tmp_path):
     )
     path = tmp_path / "constant.lock"
     native = tmp_path / "native.json"
-    catalog.export([sid + "/1"], native)
-    mechanism = json.loads(native.read_bytes())
-    rate = mechanism["reactions"][0]["rate"]
-    mechanism["reactions"][0]["rate"] = dict(
-        type="constant", k=rate["A"], units=rate["units"]
-    )
-    # Exercise a synthetic stored law without changing the release catalog.
-    lock = catalog.selection(sid)
-    del lock["sha256"]
-    lock["format"] = store.NATIVE_LOCK_FORMAT
-    lock["snapshots"][sid]["source_snapshot"] = sid
-    lock["reactions"][0].update(
-        source_id=sid + "/1",
-        native_issue="",
-        requires_closed_oxygen=False,
-        mechanism=mechanism,
-    )
-    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
-    before = path.read_bytes(), native.read_bytes()
+    lock = _stored_lock(catalog, [sid + "/1"], native)
+    lock["reactions"].append(catalog.selection(sid + "/2")["reactions"][0])
+    reaction = lock["reactions"][0]["mechanism"]["reactions"][0]
+    rate = reaction["rate"]
+    reaction["rate"] = dict(type="constant", k=rate["A"], units=rate["units"])
+    _write_lock(path, lock)
     inputs = catalog.requirements(lock_path=path)["inputs"]
     parameters = {
         item["quantity"]: (item["units"], item["channels"])
@@ -445,12 +536,7 @@ def test_constant_and_arrhenius_lock(tmp_path):
     (coefficient,) = [i for i in inputs if i["quantity"] == "rate coefficient"]
     assert coefficient["channels"] == [sid + "/1", sid + "/2"]
     assert coefficient["units"] == "1/s"
-    with pytest.raises(ValueError, match="repeated") as error:
-        catalog.export([], native, lock_path=path)
-    assert all(row["id"] in str(error.value) for row in lock["reactions"])
-    with pytest.raises(IncompatibleBoxInputError, match="repeated"):
-        bind_closed_box(lock_path=path, inputs={})
-    assert before == (path.read_bytes(), native.read_bytes())
+    _reject_lock(catalog, path, native, [sid + "/1", sid + "/2"], "repeated")
 
 
 @pytest.mark.parametrize(
@@ -590,18 +676,32 @@ def test_unknown_product(tmp_path, elements):
     row["products"]["X"] = 1
     row["metadata"]["elements"] = elements
     path = tmp_path / "unknown.lock"
-    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
-    before = path.read_bytes(), native.read_bytes()
+    _write_lock(path, lock)
     report = catalog.requirements(lock_path=path)
     channel = report["channels"][row["id"]]
     assert channel["unknown"] == ["X"] and channel["source_atom_delta"] is None
-    reason = "unmapped molecular identity X"
-    with pytest.raises(ValueError, match=reason) as error:
-        catalog.export([], native, lock_path=path)
-    assert row["id"] in str(error.value)
-    with pytest.raises(IncompatibleBoxInputError, match=reason):
-        bind_closed_box(lock_path=path, inputs={})
-    assert before == (path.read_bytes(), native.read_bytes())
+    _reject_lock(
+        catalog, path, native, [row["id"]], "unmapped molecular identity X"
+    )
+
+
+@pytest.mark.parametrize("elements", [None, [], 1, "O"])
+def test_invalid_element_map(tmp_path, elements):
+    """The elements field is optional, but any declaration must be a map."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n")
+    rid = sid + "/1"
+    lock = catalog.selection(rid)
+    del lock["sha256"]
+    meta = lock["reactions"][0]["metadata"]
+    meta.pop("elements", None)
+    path = tmp_path / "composition.lock"
+    native = tmp_path / "native.json"
+    _write_lock(path, lock)
+    catalog.export([], native, lock_path=path)
+    meta["elements"] = elements
+    _write_lock(path, lock)
+    _reject_lock(catalog, path, native, [rid], "metadata.elements")
 
 
 def test_zero_atom_declaration(tmp_path):
@@ -682,6 +782,34 @@ def test_bimolecular_source_laws(tmp_path, duplicate):
         assert [row["rate"] for row in rows] == rates
         box = bind_closed_box(lock_path=lock, inputs=data)
         assert box.bound.kinetics(768).coefficients.tolist() == [a1 * 3, a2]
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_oversized_source_number(tmp_path, duplicate):
+    """Unusable optional evidence cannot override stored native rates."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625000002)
+    path = tmp_path / "oversized.lock"
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, ids, native)
+    first, second = lock["reactions"]
+    second["kinetics"][0] = second["rate_model"]["A"] = 10**400
+    rate = second["mechanism"]["reactions"][0]["rate"]
+    if duplicate:
+        rate.update(first["mechanism"]["reactions"][0]["rate"])
+    _write_lock(path, lock)
+    report = catalog.requirements(lock_path=path)
+    assert report["channels"][ids[1]]["raw_kinetics"][0] == 10**400
+    if duplicate:
+        _reject_lock(catalog, path, native, ids, "repeated")
+    else:
+        assert not report["source_conflicts"]
+        catalog.export([], native, lock_path=path)
+        assert len(json.loads(native.read_bytes())["reactions"]) == 2
+    rate["A"] = 10**400
+    path = tmp_path / "invalid-native.lock"
+    _write_lock(path, lock)
+    _reject_lock(catalog, path, native, [ids[1]], "invalid native")
 
 
 @pytest.mark.parametrize("field", ["model", "units", "order", "conversion"])

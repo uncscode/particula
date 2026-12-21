@@ -470,8 +470,14 @@ comparison requires an explicit choice.
 
 At `b = 0` the reference temperature drops out. If the activation energy
 is also zero, the law matches a constant with the same coefficient and
-units. The comparison uses the exact stored numbers and preserves the
-original parameters in each export. In the requirements report, a native
+units. A stored zero prefactor gives a zero law regardless of exponent
+or activation energy. This comparison does not authorize a zero source
+placeholder for simulation.
+
+The native comparison uses the exact floating-point values the solver
+reads. For example, the JSON integers `9007199254740992` and
+`9007199254740993` become the same coefficient. The selection lock
+retains the original numbers. In the requirements report, a native
 constant lists `k` in the law's units. Only the Arrhenius channels list
 `A`, `b`, `Ea_J_per_mol` and `T_ref_K` as native parameters.
 

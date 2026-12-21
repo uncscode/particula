@@ -91,6 +91,8 @@ def _check_photolysis_link(record, manifest, selected):
 
 def _check_stoichiometry(record):
     """Validate both sides before any species-specific interpretation."""
+    if not isinstance(record["metadata"].get("elements", {}), dict):
+        raise ValueError(f"{record['id']}: metadata.elements must be a mapping")
     for side in ("reactants", "products"):
         if not isinstance(record[side], dict):
             raise ValueError(f"invalid {side} in {record['id']}")
@@ -119,7 +121,12 @@ def _check_record(record, snapshots, selected):
         if type(record["requires_closed_oxygen"]) is not bool:
             raise ValueError("invalid record oxygen policy")
         if record["mechanism"] is not None:
-            mechanism = ReactionMechanism.from_dict(record["mechanism"])
+            try:
+                mechanism = ReactionMechanism.from_dict(record["mechanism"])
+            except OverflowError as exc:
+                raise ValueError(
+                    f"{record['id']}: invalid native number outside float range"
+                ) from exc
             if (
                 len(mechanism.reactions) != 1
                 or mechanism.version != 1
@@ -542,13 +549,21 @@ def _prefactor_key(a, b, reference):
 
 
 def _rate_key(rate):
-    """Compare exact laws without rewriting either source payload."""
+    """Compare validated rates at the precision used by Reaction.parse."""
+    # JSON integers can differ even when they become the same native float.
+    # Keep the originals in the lock and in the inspection report.
+    rate = {
+        key: float(value) if type(value) is int else value
+        for key, value in rate.items()
+    }
     if rate["type"] == "constant":
         return "arrhenius", rate["units"], 0, 0, rate["k"]
     if rate["type"] != "arrhenius":
         return tuple(sorted(rate.items()))
     a, b = rate["A"], rate["b"]
-    key = _prefactor_key(a, b, rate["T_ref_K"]) if a and b else a
+    if a == 0:
+        return "arrhenius", rate["units"], 0, 0, 0
+    key = _prefactor_key(a, b, rate["T_ref_K"]) if b else a
     return "arrhenius", rate["units"], b, rate["Ea_J_per_mol"], key
 
 
@@ -566,15 +581,19 @@ def _branch_rates(row, order):
         order != 2
         or not isinstance(raw, (list, tuple))
         or len(raw) != 4
-        or not all(type(v) in (int, float) and isfinite(v) for v in raw)
-        or raw[0] <= 0
-        or raw[3] <= 0
+        or not all(type(v) in (int, float) for v in raw)
         or not isinstance(units, dict)
         or model != _rate_model(raw, order, units)
         or model["concentration_unit"] != "molecule/cm^3"
         or model["time_unit"] != "s"
-        or _native_rate(raw, order) != rate
     ):
+        return
+    try:
+        converted = _native_rate(raw, order)
+    except (ValueError, OverflowError):
+        # Optional source evidence may be unusable even for a valid stored law.
+        return
+    if converted != rate:
         return
     a, c, b, reference = raw
     yield "source", (b, c, _prefactor_key(a, b, reference))
