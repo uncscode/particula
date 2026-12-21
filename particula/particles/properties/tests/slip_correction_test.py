@@ -77,7 +77,7 @@ def test_davies_fit_at_known_exponential_weights():
 
     half = 1.10 / np.log(2.0)
     assert get_cunningham_slip_correction(float(half)) == pytest.approx(
-        1 + half * 1.457, rel=2e-15
+        1 + half * 1.457, rel=2e-15, abs=0
     )
     kn = np.array([[0.0, half], [half / 2, -0.0]])
     expected = [[1.0, 1 + half * 1.457], [1 + half / 2 * 1.357, 1.0]]
@@ -95,7 +95,7 @@ def test_supplied_kn_davies_fit_and_bibliography():
 
     with citations.collect() as run:
         assert get_cunningham_slip_correction(0.5) == pytest.approx(
-            1.6506606316724666
+            1.6506606316724666, rel=2e-15, abs=0
         )
     report = run.cite()
     assert report.snapshots()[0].data()["observed"] == [
