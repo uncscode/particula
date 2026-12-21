@@ -512,6 +512,16 @@ def _variants(channels, inputs):
     return pathways, variants
 
 
+def _rate_key(rate):
+    """Compare exact laws without rewriting either source payload."""
+    if rate["type"] == "arrhenius" and rate["b"] == 0:
+        if rate["Ea_J_per_mol"] == 0:
+            rate = dict(type="constant", k=rate["A"], units=rate["units"])
+        else:
+            rate = {k: v for k, v in rate.items() if k != "T_ref_K"}
+    return tuple(sorted(rate.items()))
+
+
 def _source_conflicts(channels, snapshots):
     """Group by specific source claims, never by formula or label alone."""
     branches = defaultdict(list)
@@ -536,7 +546,7 @@ def _source_conflicts(channels, snapshots):
                 sid,
                 _signature(row),
                 tuple(sorted(orders.items())),
-                tuple(sorted(reaction["rate"].items())),
+                _rate_key(reaction["rate"]),
             )
             branches[key].append(rid)
     for ids in branches.values():
@@ -598,10 +608,10 @@ def _assembly_issues(report, binding):
             continue
         subject = f"{kind} {conflict.get('species', '')}".rstrip()
         yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"
-    if not binding and len(report["channels"]) == 1:
-        return
     for rid, row in report["channels"].items():
-        if row["blockers"]:
+        # Isolated numeric laws allow inspection of conditional uptake.
+        # Required external inputs and atom deficits still apply below.
+        if row["blockers"] and (binding or len(report["channels"]) > 1):
             yield rid, str(row["blockers"])
         if (
             row["source_atom_delta"]

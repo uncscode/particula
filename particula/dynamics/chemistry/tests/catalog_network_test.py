@@ -6,7 +6,7 @@ from copy import deepcopy
 import numpy as np
 import pytest
 from particula.dynamics.chemistry import ReactionMechanism
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog import ChemistryCatalog, store
 from particula.dynamics.chemistry.catalog.closed_box import (
     IncompatibleBoxInputError,
     bind_closed_box,
@@ -364,3 +364,73 @@ def test_fixed_alias_ownership(tmp_path, fixed, term):
     (conflict,) = [c for c in report["conflicts"] if c["kind"] == "ownership"]
     assert conflict["channels"] == sorted(ids) and conflict["species"] == "OH"
     _denied(catalog, ids, "ownership OH", "prescribed reservoir")
+
+
+def test_camx_rate_equivalence(tmp_path):
+    """A zero temperature exponent makes only the reference inert."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    deck = tmp_path / "deck"
+    listing = tmp_path / "mech"
+    deck.write_text(
+        "Description | molecular units\nNum Reactions | 7\n"
+        "Reaction Records\nRxn Typ Order\n"
+        "1 1 1 0.1\n2 3 1 0.1 0.0 0.0 298.0\n"
+        "3 3 1 0.1 0.0 1.0 298.0\n4 3 1 0.1 0.0 1.0 300.0\n"
+        "5 1 1 0.10000000000000002\n"
+        "6 3 1 0.1 100.0 0 300\n7 3 1 0.1 100.0 0 298\n"
+    )
+    listing.write_text("".join(f"{i} O = 1 O1D\n" for i in range(1, 8)))
+    sid = catalog.import_file(
+        "camx", deck, release="1", mechanism="test", companions=[listing]
+    )
+    ids = [f"{sid}/{i}" for i in range(1, 8)]
+    _denied(catalog, ids[:2], "repeated")
+    _denied(catalog, ids[-2:], "repeated")
+    selected = [ids[0], *ids[2:6]]
+    path = tmp_path / "distinct.json"
+    catalog.export(selected, path)
+    rates = [row["rate"] for row in json.loads(path.read_bytes())["reactions"]]
+    assert rates[0]["A"] != rates[3]["A"]
+    assert rates[1]["T_ref_K"] == 298 and rates[2]["T_ref_K"] == 300
+    assert rates[1]["b"] == rates[2]["b"] == 1
+    assert rates[-1]["Ea_J_per_mol"] != 0
+    report = catalog.requirements(ids[:2])
+    assert [
+        row["native_reaction"]["rate"]["T_ref_K"]
+        for row in report["channels"].values()
+    ] == [300, 298]
+
+
+def test_constant_and_arrhenius_lock(tmp_path):
+    """A stored constant can duplicate a converted zero-exponent law."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n<2> O = O1D : 0.1;\n"
+    )
+    path = tmp_path / "constant.lock"
+    native = tmp_path / "native.json"
+    catalog.export([sid + "/1"], native)
+    mechanism = json.loads(native.read_bytes())
+    rate = mechanism["reactions"][0]["rate"]
+    mechanism["reactions"][0]["rate"] = dict(
+        type="constant", k=rate["A"], units=rate["units"]
+    )
+    # Exercise a synthetic stored law without changing the release catalog.
+    lock = catalog.selection(sid)
+    del lock["sha256"]
+    lock["format"] = store.NATIVE_LOCK_FORMAT
+    lock["snapshots"][sid]["source_snapshot"] = sid
+    lock["reactions"][0].update(
+        source_id=sid + "/1",
+        native_issue="",
+        requires_closed_oxygen=False,
+        mechanism=mechanism,
+    )
+    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
+    before = path.read_bytes(), native.read_bytes()
+    with pytest.raises(ValueError, match="repeated") as error:
+        catalog.export([], native, lock_path=path)
+    assert all(row["id"] in str(error.value) for row in lock["reactions"])
+    with pytest.raises(IncompatibleBoxInputError, match="repeated"):
+        bind_closed_box(lock_path=path, inputs={})
+    assert before == (path.read_bytes(), native.read_bytes())

@@ -433,7 +433,7 @@ and blockers.
 | `conflicts` | `alias` | Use one reviewed column, such as OH for HO and OH across reactions. O and O1D stay separate even though both contain one O atom. |
 | `conflicts` | `composition` or `ownership` | Reconcile the formula or choose one inventory owner. A prescribed gas needs a signed exchange budget. |
 | `source_conflicts` | `identity` | A local gas label occurs in multiple snapshots. Verify a shared identity in one source or rename distinct species and import again. |
-| `source_conflicts` | `repeated` | Choose one ID for identical native sides, orders and rate parameters in the same snapshot. |
+| `source_conflicts` | `repeated` | Choose one ID for identical native sides, orders and rate laws in the same snapshot. |
 | `source_conflicts` | `revision` | Choose one revision for a label within the same source and named mechanism. |
 | `source_conflicts` | `RO2` or `SOAP` | Separate the snapshot pools or alternative schemes. The supported calculations remain diagnostic. |
 
@@ -447,13 +447,22 @@ source fixes HO, its OH terms also belong to that reservoir. A second
 source that evolves OH creates an ownership conflict.
 If a single equation names both HO and OH, resolve the two spellings
 at the source before importing it again.
+
+The comparison ignores the Arrhenius reference temperature only when
+the temperature exponent is exactly zero. If the activation energy is
+also zero, the law matches a constant with the same coefficient and
+units. The comparison uses no rounding and preserves the original laws.
+
 Keep both original records for comparison with `--target lock`. A lock
 can preserve rejected combinations. Native network export and gas box
 binding report the affected IDs together and leave prior output intact.
 Binding checks joint conflicts before considering `photolysis` or
 `falloff`. Those fields require their respective isolated locks.
-An isolated numeric gas law can still be exported for inspection when
-its host uptake remains unresolved. Binding rejects that case.
+Required host or measurement inputs block native export even for a
+single channel. For example, a numeric coefficient cannot replace a
+required photolysis frequency. When uptake is conditional, an isolated
+numeric gas law can still be exported for inspection. Binding rejects
+that case.
 
 For example, the two PMCAMx-SR `aging-20-19` alternatives transfer CG20
 to CG19 with yields of 1.075 and 1.000. Check the bin yield basis before
