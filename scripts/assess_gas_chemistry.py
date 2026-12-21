@@ -15,19 +15,16 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
-import warp as wp
-from particula import ProcessRegistry
 from particula.dynamics.chemistry import ReactionMechanism
-from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.execution.cpu_simulation import CPUSimulation
 from scipy.integrate import solve_ivp
 from scripts.assess_numerical_methods import cases
-from scripts.docs_examples import import_study
 from scripts.gas_chemistry_checks import WORK, align, check_work, compare
 from scripts.gas_chemistry_fixtures import (
     Fixture,
     _permute,
+    chamber,
     conversion,
     decay,
     selections,
@@ -37,7 +34,7 @@ from scripts.gas_chemistry_fixtures import (
 
 def benchmark():
     """Give the dimensionless Robertson reference explicit benchmark scales."""
-    state = import_study("native-gas-chemistry").chamber()
+    state = chamber()
     gas = state.gas
     gas.name[:] = ["A", "B", "C"]
     gas.molar_mass[:] = 0.1
@@ -112,6 +109,8 @@ def _cpu_step(owner, process, stop, budget):
 
 def _device_step(owner, device, stop):
     """Download a synchronized snapshot and cumulative device work."""
+    import warp as wp
+
     if owner.device.native != device:
         raise RuntimeError("unexpected prepared device")
     owner.step()
@@ -129,8 +128,6 @@ def observe(case, device):
     cpu = device == "numpy"
     budget = cpu and case.source is not None
     state, process = case.state, case.process
-    registry = ProcessRegistry()
-    registry.register(GasChemistry, GasChemistryAdapter())
     if budget:
         state = deepcopy(state)
         process = GasChemistry(process.bound, process.solver, track_budget=True)
@@ -140,6 +137,11 @@ def observe(case, device):
             CPUSimulation(state, process, time_step=case.step)
         )
     else:
+        from particula import ProcessRegistry
+        from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+
+        registry = ProcessRegistry()
+        registry.register(GasChemistry, GasChemistryAdapter())
         context = process.prepare(
             state, device=device, time_step=case.step, process_registry=registry
         )
@@ -173,7 +175,13 @@ def observe(case, device):
         with resumed as owner:
             clock = owner.time if cpu else owner.current_time
             np.testing.assert_equal(clock, case.step * (steps - 1))
+            restored = owner.snapshot()
+            np.testing.assert_array_equal(align(case, restored), rows[-2])
+            np.testing.assert_array_equal(
+                restored.gas.concentration, densities[-2]
+            )
             again, _, repeated, ledger = sample(owner, case.step * steps)
+            np.testing.assert_array_equal(align(case, again), rows[-1])
             np.testing.assert_array_equal(
                 again.gas.concentration, result.gas.concentration
             )
@@ -231,7 +239,11 @@ def assess(case, *, refinement=False):
     for device in ("numpy", "cuda:0"):
         actual, evidence = observe(case, device)
         comparisons = compare(
-            case, actual, evidence["cpu_budget"], refinement=refinement
+            case,
+            actual,
+            evidence["cpu_budget"],
+            device=device,
+            refinement=refinement,
         )
         record[device] = evidence | comparisons
     cpu = np.asarray(record["numpy"]["mol_m3"])
@@ -328,6 +340,8 @@ def main():
         "--output", type=Path, help="Include all cases and save raw JSON"
     )
     args = parser.parse_args()
+    import warp as wp
+
     device = wp.get_device("cuda:0")
     if not device.is_cuda:
         raise RuntimeError("CUDA required")
