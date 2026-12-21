@@ -530,8 +530,9 @@ calculations. A zero path can yield a finite kernel but earns no length or
 air mass credit.
 Direct native discrete Brownian strategy `kernel` and `net_rate` queries and
 `get_brownian_kernel_via_system_state` follow the same rule. Net-rate
-credit requires the native gain and loss functions to consume the computed
-kernel. Supported native NumPy scalar controls can receive the same credit.
+credit follows the native loss and gain returns through subtraction,
+including the [empty-bin shortcut](#cite-discrete-coagulation-rates-with-a-supplied-kernel).
+Supported native NumPy scalar controls can receive the same credit.
 A calculation invoked during validation has its own boundary. Custom scalar
 conversions, overloaded mobility operands, replaced transport laws, and
 nonfinite or failed queries contribute no new evidence. An optimized backend can modify the
@@ -644,8 +645,9 @@ print(gain - loss)
 print(report.explain("Norris1999Coagulation"))
 ```
 
-Both vectors have units of m⁻³ s⁻¹. The first bin loses 0.108 particles
-per m³ per second. For each target bin $j$, loss is
+In the first bin, the gain is about 0.01085483 m⁻³ s⁻¹ and the loss
+magnitude is 0.108 m⁻³ s⁻¹. The first printed value is their difference,
+the net rate of about −0.09714517 m⁻³ s⁻¹. For each target bin $j$, loss is
 $N_j\sum_i N_i K_{ij}$. Each self-collision removes two particles.
 The optimized contraction and reference outer product have separate
 implementation IDs and share the same theory.
@@ -675,13 +677,14 @@ The report leaves all three priorities available for author review.
   This calculation uses no super-droplet sampling.
 
 A supplied matrix gives no evidence for its kernel model. A zero kernel
-still yields two computed rates. An early return that skips gain earns
-no gain credit. A successful direct native discrete Brownian net rate or
-process rate also retains its transport evidence when both terms consume
-the returned kernel. Kernel-only queries earn no rate credit. Coverage
-remains partial for process execution. Preflight, statistical reuse,
-continuous PDF helpers and device implementations remain outside this
-coverage. Run and save still default to capture off.
+still yields two computed rates. With positive radii and zero concentrations
+in every bin, a direct native discrete Brownian `net_rate` or
+`Coagulation.rate` query can still compute transport and loss. The native
+gain shortcut returns zeros without evaluating the spline. The accepted
+rate then records transport and loss only. Kernel-only queries earn no
+rate credit. Coverage remains partial for process execution. Preflight,
+statistical reuse, continuous PDF helpers and device implementations remain
+outside this coverage. Run and save still default to capture off.
 
 ## Statistical CPU cycles
 

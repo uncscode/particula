@@ -628,6 +628,37 @@ def test_native_brownian_rate_credits_successful_transport(mode):
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_empty_bins_keep_brownian_transport_and_loss(mode):
+    """Positive radii still select the kernel and loss when gain is skipped."""
+    state = discrete_state.__wrapped__()
+    state.particles.population[:] = 0
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy, algorithm_mode=mode)
+    expected = _rate_uses(mode)
+    expected.remove("coagulation.discrete.gain.spline")
+
+    with citations.collect() as direct:
+        net = strategy.net_rate(
+            state.particles, 298.15, 101325.0, algorithm_mode=mode
+        )
+    np.testing.assert_array_equal(net, np.zeros(4))
+    assert direct.cite().snapshots()[0].data()["observed"] == expected
+
+    with citations.collect() as query:
+        np.testing.assert_array_equal(process.rate(state), np.zeros((1, 4)))
+    assert query.cite().snapshots()[0].data()["observed"] == expected
+
+    other = "optimized" if mode == "reference" else "reference"
+    populated = dynamics.Coagulation(strategy, algorithm_mode=other)
+    with citations.collect() as combined:
+        process.rate(state)
+        populated.rate(discrete_state.__wrapped__())
+    assert combined.cite().snapshots()[0].data()["observed"] == sorted(
+        set(expected) | set(_rate_uses(other))
+    )
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize("operation", ["execute", "rate", "advance"])
 def test_statistical_boundaries_do_not_collect_transport(mode, operation):
     """Statistical rate, step and cycle never certify nested helper calls."""

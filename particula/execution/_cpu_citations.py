@@ -452,19 +452,19 @@ class _TransportUse:
                 _remember("loss", kernel, result, uses=uses)
         else:
             pending = _receipt.get()
+            skipped = role == "empty_gain" and function is None
             if (
-                function is rate_strategy._ORIG_GAIN_DISCRETE
+                (skipped or function is rate_strategy._ORIG_GAIN_DISCRETE)
                 and pending
                 and pending[0] == "loss"
                 and pending[1]() is kernel
             ):
-                _remember(
-                    "gain",
-                    kernel,
-                    pending[2](),
-                    result,
-                    uses=pending[-1] | {coagulation_rate._GAIN},
-                )
+                # The native empty-population return participates in the
+                # subtraction without evaluating the gain integral.
+                uses = pending[-1]
+                if not skipped:
+                    uses = uses | {coagulation_rate._GAIN}
+                _remember("gain", kernel, pending[2](), result, uses=uses)
 
     @staticmethod
     def net(strategy, kernel, loss_method, loss, gain_method, gain, net):

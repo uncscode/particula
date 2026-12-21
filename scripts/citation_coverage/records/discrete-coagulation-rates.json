@@ -17,7 +17,7 @@
     "<module>": {
       "decisions": [
         {"branch": "public bindings", "status": "no-independent-claim", "reason": "particula.dynamics re-exports both discrete functions. A supplied kernel establishes no kernel model, transport or process use. Imports and saved native bindings earn no credit."},
-        {"branch": "direct consumers", "status": "no-independent-claim", "reason": "Native discrete strategy loss_rate and gain_rate with a supplied matrix reach the same helpers. Empty-population gain returns early. For direct native discrete Brownian net_rate and Coagulation.rate, the existing witness requires both original returns, the same kernel and a finite accepted result. Only conditional method candidates appear in the dry preview."},
+        {"branch": "direct consumers", "status": "no-independent-claim", "reason": "Native discrete strategy loss_rate and gain_rate with a supplied matrix reach the same helpers. Direct native discrete Brownian net_rate and Coagulation.rate require the same kernel, both native returns and a finite accepted result. With positive radii and zero population, the native gain shortcut preserves completed transport and loss without claiming the spline. Only conditional method candidates appear in the dry preview."},
         {"branch": "partial coverage", "status": "outside-scope", "reason": "Kernel and process attribution, statistical reuse, preflight, automatic simulation science credit, other net-rate owners and device paths remain unqualified."},
         {"branch": "earlier textbook reference", "status": "unresolved", "reason": "Seinfeld and Pandis (2016), Eq. (13.61) was not independently verified for these expressions. No historical priority claim."}
       ],
