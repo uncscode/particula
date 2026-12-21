@@ -3,7 +3,9 @@
 import re
 from collections import Counter, defaultdict
 from dataclasses import asdict
+from fractions import Fraction
 from math import isfinite
+from sys import float_info
 
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
@@ -496,7 +498,7 @@ def _variants(channels, inputs):
         for name in row["reactants"].keys() | row["products"].keys():
             column = ALIASES.get(name, name)
             variants["alias"][column][name].add(rid)
-            if name in declared:
+            if isinstance(declared.get(name), dict):
                 variants["composition"][column][
                     tuple(sorted(declared[name].items()))
                 ].add(rid)
@@ -512,14 +514,39 @@ def _variants(channels, inputs):
     return pathways, variants
 
 
+def _binary_parts(value):
+    """Split a positive integer or float into odd part times 2**exponent."""
+    numerator, denominator = value.as_integer_ratio()
+    scale = numerator & -numerator
+    return numerator // scale, scale.bit_length() - denominator.bit_length()
+
+
+def _prefactor_key(a, b, reference):
+    """Compare A / T_ref**b exactly for a common exponent b = p/q."""
+    p, q = b.as_integer_ratio()
+    x, i = _binary_parts(a)
+    y, j = _binary_parts(reference)
+    # Raising to q gives (x**q / y**p) * 2**(i*q - j*p). Keep powers
+    # of two separate, even for subnormal inputs or enormous exponents.
+    scale = i * q - j * p
+    # Since p and q are coprime, differing odd parts could compensate
+    # only if the reduced A ratio is a |p|-th power and the reference
+    # ratio a q-th power. Neither can have a nontrivial component that
+    # big: even integer fields must fit in the finite float range.
+    if max(abs(p), q) >= float_info.max_exp:
+        return scale, x, y
+    return scale, Fraction(x**q) / Fraction(y) ** p
+
+
 def _rate_key(rate):
     """Compare exact laws without rewriting either source payload."""
-    if rate["type"] == "arrhenius" and rate["b"] == 0:
-        if rate["Ea_J_per_mol"] == 0:
-            rate = dict(type="constant", k=rate["A"], units=rate["units"])
-        else:
-            rate = {k: v for k, v in rate.items() if k != "T_ref_K"}
-    return tuple(sorted(rate.items()))
+    if rate["type"] == "constant":
+        return "arrhenius", rate["units"], 0, 0, rate["k"]
+    if rate["type"] != "arrhenius":
+        return tuple(sorted(rate.items()))
+    a, b = rate["A"], rate["b"]
+    key = _prefactor_key(a, b, rate["T_ref_K"]) if a and b else a
+    return "arrhenius", rate["units"], b, rate["Ea_J_per_mol"], key
 
 
 def _source_conflicts(channels, snapshots):

@@ -61,7 +61,7 @@ def _elements(name):
 def _normalize(side, declared):
     terms = {}
     for species, n in side.items():
-        if species not in FORMULAS and species not in declared:
+        if species not in FORMULAS and not declared.get(species):
             raise ValueError(f"unmapped molecular identity {species}")
         if not float(n).is_integer() or n <= 0:
             raise ValueError("requires fractional or diagnostic stoichiometry")

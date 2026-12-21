@@ -164,16 +164,22 @@ def _rates(row):
     native = row["native_reaction"]
     if native:
         rate = native["rate"]
-        for parameter, units, domain in (
-            ("A", rate["units"], NONNEGATIVE),
-            ("b", "1", "finite"),
-            ("Ea_J_per_mol", "J/mol", "finite"),
-            ("T_ref_K", "K", POSITIVE),
-        ):
+        if rate["type"] == "constant":
+            parameters = (("k", rate["units"], NONNEGATIVE),)
+            basis = "native constant rate coefficient"
+        else:
+            parameters = (
+                ("A", rate["units"], NONNEGATIVE),
+                ("b", "1", "finite"),
+                ("Ea_J_per_mol", "J/mol", "finite"),
+                ("T_ref_K", "K", POSITIVE),
+            )
+            basis = "native Arrhenius parameter"
+        for parameter, units, domain in parameters:
             yield Input(
                 parameter,
                 units,
-                "native Arrhenius parameter",
+                basis,
                 "derivation",
                 "prescribed",
                 dimensions="channel",
@@ -225,9 +231,9 @@ def _reservoirs(row, tokens):
     # Brace annotations remain leads in provisional_fixed. Only active
     # concentration references, orders or terms can require a modifier.
     references = {
-        name
-        for name in meta.get("fixed_species", ())
-        if name != "H2O" and f"C_{name}" in tokens
+        reference[2:]
+        for reference in row["concentration_references"]
+        if reference != "C_H2O"
     }
     units = meta.get("source_rate_units", {}).get("concentration_unit")
     if row["oxygen"] == "explicit evolving O2":

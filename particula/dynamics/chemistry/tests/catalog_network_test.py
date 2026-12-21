@@ -428,9 +428,159 @@ def test_constant_and_arrhenius_lock(tmp_path):
     )
     path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
     before = path.read_bytes(), native.read_bytes()
+    inputs = catalog.requirements(lock_path=path)["inputs"]
+    parameters = {
+        item["quantity"]: (item["units"], item["channels"])
+        for item in inputs
+        if item["evidence"] == "native_reaction.rate"
+    }
+    assert parameters == {
+        "k": ("1/s", [sid + "/1"]),
+        "A": ("1/s", [sid + "/2"]),
+        "b": ("1", [sid + "/2"]),
+        "Ea_J_per_mol": ("J/mol", [sid + "/2"]),
+        "T_ref_K": ("K", [sid + "/2"]),
+    }
+    (coefficient,) = [i for i in inputs if i["quantity"] == "rate coefficient"]
+    assert coefficient["channels"] == [sid + "/1", sid + "/2"]
+    assert coefficient["units"] == "1/s"
     with pytest.raises(ValueError, match="repeated") as error:
         catalog.export([], native, lock_path=path)
     assert all(row["id"] in str(error.value) for row in lock["reactions"])
     with pytest.raises(IncompatibleBoxInputError, match="repeated"):
+        bind_closed_box(lock_path=path, inputs={})
+    assert before == (path.read_bytes(), native.read_bytes())
+
+
+@pytest.mark.parametrize(
+    "b, first, second, repeated",
+    [
+        (1, (1, 256), (2, 512), True),
+        (-1, (1, 256), (0.5, 512), True),
+        (3, (8, 256), (27, 384), True),
+        (0.5, (1, 256), (1.5, 576), True),
+        (-1.5, (27, 256), (8, 576), True),
+        (1, (1, 256), (2.0000000000000004, 512), False),
+        (0.5, (1, 256), (1.5, 576.0000000000001), False),
+        (1024, (2.0**-1024, 1), (1, 2), True),
+        (1024, (2.0**-1024, 1), (3, 2), False),
+        (1 / 1024, (1, 2.0**-1024), (2, 1), True),
+        (1e308, (1, 255), (2, 511), False),
+        (5e-324, (1, 255), (1, 511), False),
+    ],
+)
+def test_compensating_reference(tmp_path, b, first, second, repeated):
+    """Check exact equality for all T without evaluating extreme powers."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    deck = tmp_path / "deck"
+    listing = tmp_path / "mech"
+    deck.write_text(
+        "Description | molecular units\nNum Reactions | 2\n"
+        "Reaction Records\nRxn Typ Order\n"
+        f"1 3 1 {first[0]} 0.0 {b} {first[1]}\n"
+        f"2 3 1 {second[0]} 0.0 {b} {second[1]}\n"
+    )
+    listing.write_text("1 O = 1 O1D\n2 O = 1 O1D\n")
+    sid = catalog.import_file(
+        "camx", deck, release="1", mechanism="test", companions=[listing]
+    )
+    ids = [sid + "/1", sid + "/2"]
+    report = catalog.requirements(ids)
+    assert report == catalog.requirements(ids[::-1])
+    dest = tmp_path / "native.json"
+    rates = []
+    for rid, (a, reference) in zip(ids, (first, second), strict=True):
+        catalog.export([rid], dest)
+        rate = json.loads(dest.read_bytes())["reactions"][0]["rate"]
+        assert (rate["A"], rate["b"], rate["T_ref_K"]) == (a, b, reference)
+        rates.append(rate)
+        if b == 1 and repeated:
+            lock = tmp_path / "single.lock"
+            catalog.export([rid], lock, target="lock")
+            data = _inputs(["O", "O1D"], [1e-6, 0], [0.015999] * 2)
+            box = bind_closed_box(lock_path=lock, inputs=data)
+            assert box.bound.kinetics(300).coefficients[0] == 1.171875
+    if repeated:
+        _denied(catalog, ids, "repeated")
+        assert report["source_conflicts"] == [
+            {"kind": "repeated", "channels": ids}
+        ]
+    else:
+        assert not report["source_conflicts"]
+        catalog.export(ids[::-1], dest)
+        rows = json.loads(dest.read_bytes())["reactions"]
+        assert [row["rate"] for row in rows] == rates
+
+
+@pytest.mark.parametrize("fixed, term", [("HO", "OH"), ("OH", "HO")])
+@pytest.mark.parametrize("prefix", ["C_", ""])
+def test_fixed_modifier_alias(tmp_path, fixed, term, prefix):
+    """A rate-only reservoir has an owner but no listed material exchange."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(
+        catalog,
+        f"#DEFFIX\n{fixed} = H + O;\n#EQUATIONS\n"
+        f"<1> O = O1D : 0.4*{prefix}{term};\n",
+    )
+    second = _import(
+        catalog, "#SETVAR\nO2;\n#EQUATIONS\n<2> OH + O = H + O2 : 1;\n"
+    )
+    ids = [first + "/1", second + "/2"]
+    report = catalog.requirements(ids)
+    row = report["channels"][ids[0]]
+    assert fixed in row["metadata"]["fixed_species"]
+    assert row["concentration_references"] == ([f"C_{term}"] if prefix else [])
+    assert row["fixed"] == ([] if prefix else [term])
+    assert {
+        item["quantity"]
+        for item in report["inputs"]
+        if ids[0] in item["channels"] and item["species"] in {"OH", "HO"}
+    } == {"kinetic modifier" if prefix else "reservoir concentration"}
+    (conflict,) = [c for c in report["conflicts"] if c["kind"] == "ownership"]
+    assert conflict["species"] == "OH" and conflict["channels"] == sorted(ids)
+    _denied(catalog, ids, "ownership OH", "source rate")
+
+
+def test_mcm_pool_token_case(tmp_path):
+    """Pool references share MCM's case policy without folding member names."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(
+        catalog, "ro2 = C(ind_HO2)\n#EQUATIONS\n<1> O = O1D : 0.4*ro2;\n"
+    )
+    second = _import(
+        catalog, "RO2 = C(ind_CH3O2)\n#EQUATIONS\n<2> O1D = O : 0.2*RO2;\n"
+    )
+    ids = [first + "/1", second + "/2"]
+    report = catalog.requirements(ids)
+    assert report["snapshots"][first]["RO2"] == ["HO2"]
+    assert report["snapshots"][second]["RO2"] == ["CH3O2"]
+    assert "ro2" in report["channels"][ids[0]]["raw_expression"]
+    (pool,) = [i for i in report["inputs"] if i["quantity"] == "RO2 pool"]
+    assert pool["channels"] == sorted(ids) and pool["status"] == "required"
+    (conflict,) = report["source_conflicts"]
+    assert conflict["kind"] == "RO2" and conflict["channels"] == sorted(ids)
+    _denied(catalog, ids, "single snapshot pool")
+
+
+@pytest.mark.parametrize("elements", [{}, {"X": {}}, {"X": None}])
+def test_unknown_product(tmp_path, elements):
+    """A recomputed lock fingerprint cannot give an extra product zero atoms."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 1;\n")
+    native = tmp_path / "native.json"
+    catalog.export([sid], native)
+    lock = catalog.selection(sid)
+    del lock["sha256"]
+    (row,) = lock["reactions"]
+    row["products"]["X"] = 1
+    row["metadata"]["elements"] = elements
+    path = tmp_path / "unknown.lock"
+    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
+    before = path.read_bytes(), native.read_bytes()
+    reason = "unmapped molecular identity X"
+    with pytest.raises(ValueError, match=reason) as error:
+        catalog.export([], native, lock_path=path)
+    assert row["id"] in str(error.value)
+    with pytest.raises(IncompatibleBoxInputError, match=reason):
         bind_closed_box(lock_path=path, inputs={})
     assert before == (path.read_bytes(), native.read_bytes())
