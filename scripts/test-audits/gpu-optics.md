@@ -78,11 +78,12 @@ with the revised ones. These are local comparisons within that selection.
 | Return input fp64 masses for the absolute fp32 candidate | mass_precision_metrics with -k candidate_precision |
 | Zero raw Mueller S12 below 1e-20 in magnitude | angular, weak dipole case |
 
-Further checks against the first revision of this patch caught
-all-zero pair reports, distinct pairs containing an inactive slot on Warp
-CPU and CUDA, and an omitted wait on overflow. Separate local subprocess probes with
-a 4 KiB cap and a two-second timeout verified closed pipes and reaped
-children on both overflow and timeout.
+The tests in `test(gpu): verify box budgets, timed work and weak optical
+signals` still accepted all-zero collision pairs, distinct pairs with an
+inactive slot and a missing wait after process overflow. The revised tests
+reject both pair faults on Warp CPU and CUDA and detect the omitted wait.
+Separate local subprocess probes with a 4 KiB cap and a two-second timeout
+verified closed pipes and reaped children on both overflow and timeout.
 All 109 cases in the two affected modules then passed on each Python
 version without the perturbations.
 
