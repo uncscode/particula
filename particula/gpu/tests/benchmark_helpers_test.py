@@ -1192,73 +1192,61 @@ def test_benchmark_gpu_wp_funcs_uses_fake_warp_backend(
     benchmark_module,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """GPU wp.func benchmark helper can run against a fake Warp facade."""
-    launch_calls: list[tuple[object, int, str]] = []
+    """Each duration covers its own CUDA launch and completion barrier."""
+    kernels = {
+        "diffusion_coefficient": "_diffusion_coefficient_kernel",
+        "mass_transfer_rate": "_mass_transfer_rate_kernel",
+        "particle_radius_from_volume": "_particle_radius_kernel",
+        "brownian_diffusivity": "_brownian_diffusivity_kernel",
+        "brownian_kernel_pair": "_brownian_kernel_pair_kernel",
+    }
+    events: list[str] = []
+    # Distinct intervals expose timings assigned to the wrong result key.
+    ticks = iter([10.0, 11.0, 20.0, 22.0, 30.0, 33.0, 40.0, 44.0, 50.0, 55.0])
+
+    def clock() -> float:
+        events.append("clock")
+        return next(ticks)
 
     class _FakeWarp:
         float64 = np.float64
 
         @staticmethod
         def array(values, dtype=None, device=None):
+            assert "clock" not in events
             return np.asarray(values, dtype=np.float64)
 
         @staticmethod
         def zeros(shape, dtype=None, device=None):
+            assert "clock" not in events
             return np.zeros(shape, dtype=np.float64)
 
         @staticmethod
         def launch(kernel, dim, inputs=None, outputs=None, device=None):
-            launch_calls.append((kernel, dim, device))
+            assert dim == 4
+            assert device == "cuda"
+            events.append(kernel)
 
         @staticmethod
         def synchronize():
-            return None
+            events.append("sync")
 
     monkeypatch.setattr(benchmark_module, "wp", _FakeWarp())
     monkeypatch.setattr(
-        benchmark_module,
-        "_diffusion_coefficient_kernel",
-        object(),
-        raising=False,
+        benchmark_module, "time", types.SimpleNamespace(perf_counter=clock)
     )
-    monkeypatch.setattr(
-        benchmark_module,
-        "_mass_transfer_rate_kernel",
-        object(),
-        raising=False,
-    )
-    monkeypatch.setattr(
-        benchmark_module,
-        "_particle_radius_kernel",
-        object(),
-        raising=False,
-    )
-    monkeypatch.setattr(
-        benchmark_module,
-        "_brownian_diffusivity_kernel",
-        object(),
-        raising=False,
-    )
-    monkeypatch.setattr(
-        benchmark_module,
-        "_brownian_kernel_pair_kernel",
-        object(),
-        raising=False,
-    )
+    for name, attribute in kernels.items():
+        monkeypatch.setattr(benchmark_module, attribute, name, raising=False)
 
     result = benchmark_module._benchmark_gpu_wp_funcs(
         benchmark_module._build_wp_func_benchmark_inputs(4, seed=11)
     )
 
-    assert len(launch_calls) == 10
-    assert set(result) == {
-        "diffusion_coefficient",
-        "mass_transfer_rate",
-        "particle_radius_from_volume",
-        "brownian_diffusivity",
-        "brownian_kernel_pair",
-    }
-    assert all(value >= 0.0 for value in result.values())
+    expected = [*kernels, "sync"]
+    for name in kernels:
+        expected.extend(["clock", name, "sync", "clock"])
+    assert events == expected
+    assert result == {name: float(i) for i, name in enumerate(kernels, 1)}
 
 
 def test_profile_row_keeps_host_launch_synchronization_outside_clocks(
