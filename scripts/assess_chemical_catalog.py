@@ -2,9 +2,11 @@
 
 Run with python -m scripts.assess_chemical_catalog. The first run downloads
 the published files into the Particula source cache. Results are printed as
-JSON. The SOAP cases compare the archived biomass-burning aging coefficients.
+JSON. Use --soap-only for the offline SOAP diagnostic and input matrix
+from catalog 1.0.0. The original network checks compare stored factors.
 """
 
+import argparse
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,8 +14,10 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from particula.aerosol import Aerosol
 from particula.dynamics.chemistry import ReactionMechanism
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog import ChemistryCatalog, soap
+from particula.dynamics.chemistry.catalog.camx import SR_CB05
 from particula.dynamics.chemistry.catalog.native import compile_channel
+from particula.dynamics.chemistry.catalog.requirements import report
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.gas import EnvironmentData, GasData
 from particula.particles import ParticleData
@@ -143,5 +147,73 @@ def assess(catalog):
     return report
 
 
+def assess_soap():
+    """Join the released requirements and a synthetic call by full row ID."""
+    directory = Path(__file__).resolve().parents[1] / "chemistry_catalog"
+    frame = dict(
+        temperature=298,
+        pressure=1013,
+        duration=1,
+        units=dict(
+            temperature="K",
+            pressure="mb",
+            duration="h",
+            mixing_ratio="ppm",
+            flux="ppm/h",
+        ),
+        gas=dict.fromkeys(soap.GASES, 0.01),
+        oxidants=dict(O=1e-10, OH=1e-7, O3=0.04, NO3=1e-5),
+        bins=dict.fromkeys(soap.BINS, 0.001),
+        fluxes=dict.fromkeys(soap.FLUXES, 1.0),
+    )
+    matrix = {}
+    for key in ("pmcamx-soap", "pmcamx-soap-alt"):
+        lock = soap.soap_selection(directory, key)
+        discovery = report(lock)
+        result = soap.diagnose_soap(lock, scheme=key, **frame)
+        for rid, row in discovery["channels"].items():
+            if rid in result["precursors"]:
+                n = int(row["label"][4:])
+                row["soap_lines"] = [131 + n, 157 + n, 183 + n, 208 + n]
+                row["next"] = (
+                    "resolve duplicated TERP before attributing SQT"
+                    if n > 20
+                    else "include competition despite zero yield"
+                    if not row["metadata"]["product_bins"]
+                    else "reconcile scratch extent with CB05 gas budget"
+                )
+            else:
+                line = row["line"]
+                row["soap_lines"] = (
+                    [line, line + 1] if line in (402, 414) else [line]
+                )
+                row["next"] = (
+                    "account for external material and bin molecular weights"
+                    if result["aging"][rid]["enabled"]
+                    else "retain zero CB05 row 174 despite tabulated gain"
+                )
+        matrix[key] = dict(
+            catalog=discovery,
+            synthetic_input=frame,
+            diagnostic=result,
+            host=dict(
+                source="https://doi.org/10.5281/zenodo.4071362",
+                gas_deck_sha256=SR_CB05,
+                gas_and_bins="post-EBI ppm, chemdriv.f:746–860",
+                oxidants="returned ppm held for dt/3600 h, lines 168,771–774",
+                fluxes="last EBI ppm/h, ebirxn7.f:106–122, IRR off",
+                rates="LADCO exptbl.f:53–90, ktherm.f:53–71, ppm^-1 h^-1",
+                yields="soachem.f:291–329, ppm/ppm, density factor 1.4",
+                aging="soachem.f:344–417, losses frozen after production",
+                limit="synthetic or host inputs only, no material closure",
+            ),
+        )
+    return matrix
+
+
 if __name__ == "__main__":
-    print(json.dumps(assess(ChemistryCatalog()), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--soap-only", action="store_true")
+    args = parser.parse_args()
+    data = assess_soap() if args.soap_only else assess(ChemistryCatalog())
+    print(json.dumps(data, indent=2, allow_nan=False))
