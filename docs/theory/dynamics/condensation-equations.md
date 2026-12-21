@@ -18,6 +18,11 @@ $$
 
 The ideal gas law converts the pressure difference (Pa) into a mass concentration difference (kg/m³) using molar mass $M_i$ (kg/mol), temperature $T$ (K) and the gas constant $R$ (J/(mol K)). Multiplying by the transport coefficient $k_{\rm cond}$ (m³/s) gives kg/s for one particle. A positive result adds material to the particle. Reversing the pressure difference gives evaporation.
 
+The [organic vapor example](../../studies/examples/coupled-populations/radiation/soap_transfer.py)
+uses this pressure difference in both directions. With an approximately
+flat surface and ideal mixing, the surface pressure is the vapor's
+saturation pressure times its mole fraction in the organic material.
+
 ### From one particle to a box
 
 As a unit check, take $k_{\rm cond}=10^{-12}$ m³/s, a pressure difference of 1 Pa, $M_i=0.018$ kg/mol and $T=298.15$ K. The uptake rate is $7.26\times10^{-18}$ kg/s per particle. For a bin representing 100 identical particles in 0.25 m³, multiply by the count to obtain $7.26\times10^{-16}$ kg/s in the box. Divide by the volume to obtain a particle-phase gain of $2.90\times10^{-15}$ kg/(m³ s). In a closed box with exchange enabled, the gas loses mass at that same volumetric rate.

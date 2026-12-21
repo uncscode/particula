@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 5.301994198001921,
+  "package_source_sha256": "7432bb8465e64249ba4037461100f500a9ca6fd521e1e1d76b6c9cb98cb2e13c",
+  "scientific_source_sha256": "887dd0cf5fadb5a5a69610018f7e2e0af0efc1bb4b1a6314fd4be771c683eacd",
+  "input_sha256": {
+    "chemistry_catalog/snapshots.json": "58bce746275c344ae43075fa5dbe3355ba9d3a16fe5730ac618555d9f9af2b5a",
+    "chemistry_catalog/pmcamx-soap.jsonl": "a32967277517b9ca54bbf2e10224af803c4f483994d2a377bdf36bebcf8d61e2",
+    "chemistry_catalog/pmcamx-soap-alt.jsonl": "f73f78d23b1a58c1913bfc12d8ffff55b3c8454f26a7019fc5e33fa086f43ce4"
+  },
+  "example": "soap-transfer",
+  "fingerprint": "efa8e69ec9ffb436ec4655c4a8be0fb6b72e1c9c62e39f147fb076e51d37de2e",
+  "source": "docs/studies/examples/coupled-populations/radiation/soap_transfer.py",
+  "revision": "55e21bb60f6fdabd1668a24e5ee794b1bbbc8418",
+  "package_dirty": false,
+  "executed_at": "2026-12-21T02:07:39.781626+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "pmcamx-soap CAS3 (\u00b5g/m\u00b3)\n  initial 0.0000000\n  production 0.2371379\n  aging_gain 0.5521799\n  aging_loss 0.0199902\n  final 0.7693276\nAging excess 6.568387e-06 ppm\nUnpaired losses 0.0005938003 ppm\nConditional AER budget (kg in 2 m\u00b3)\n  initial 5.280898e-08\n  production 4.742758e-10\n  final 4.130254e-08\n  excess 8.004689e-11\n  COO1 -6.030383e-09\n  COOB1 -6.030383e-09\n"
+      },
+      {
+        "text": "pmcamx-soap-alt CAS3 (\u00b5g/m\u00b3)\n  initial 0.0000000\n  production 0.2371379\n  aging_gain 0.5521799\n  aging_loss 0.0199902\n  final 0.7693276\nAging excess 6.568387e-06 ppm\nUnpaired losses 0.0005938003 ppm\nConditional AER budget (kg in 2 m\u00b3)\n  initial 5.280898e-08\n  production 4.742758e-10\n  final 4.130254e-08\n  excess 8.004689e-11\n  COO1 -6.030383e-09\n  COOB1 -6.030383e-09\nGas and coating [ 6.6237344 13.3762656] \u00b5g/m\u00b3, radius 131.194 nm, AAS3 mass fraction 0.57222\n"
+      },
+      {
+        "text": "Gas and coating [ 6.6237344 13.3762656] \u00b5g/m\u00b3, radius 131.194 nm, AAS3 mass fraction 0.57222\nGas and coating [0.44888526 0.32044232] \u00b5g/m\u00b3, radius 106.829 nm, AAS3 mass fraction 0.03105\n"
+      },
+      {
+        "text": "Clear at 600 s, X 5.4572 \u00b5g/m\u00b3, coating 8.5865 \u00b5g/m\u00b3\nFrozen at 600 s, X 6.0707 \u00b5g/m\u00b3, coating 8.1146 \u00b5g/m\u00b3\nUpdated at 600 s, X 6.4025 \u00b5g/m\u00b3, coating 7.8974 \u00b5g/m\u00b3\nDouble depth at 600 s, X 7.3087 \u00b5g/m\u00b3, coating 7.2586 \u00b5g/m\u00b3\n"
+      },
+      {
+        "image": "figure-7-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "a9cf8047be8210862e7dcae19381dea44234aac10d8ea4c61dd480915ab5ad46",
+    "data.json": "b737f6a4e45ef76babf7065567146d5efdd3f9a104de8915a87054aa48ee7747",
+    "figure-7-1.png": "886e2fe392259050b75dc341e6a225ca1208f2c5680a952af4922a085093d263"
+  },
+  "simulation_fingerprint": "8e49a7837633eb2c241dc70caf832fe64468072487a60b8fc2a45916d8c639d4"
+}

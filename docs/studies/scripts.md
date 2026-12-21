@@ -35,6 +35,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Can a DMA–CCN scan resolve organic co-condensation?](examples/experimental-design/activation.py)
 - [Can a recorded ascent reproduce droplet growth and close two gas budgets?](examples/thermodynamics/parcel-experiments/parcel_replay.py)
 - [Can bulk optics resolve aerosol mixing state?](validation/material-properties/optical-mixing-state/infer_mixing_state.py)
+- [Can growth from one organic vapor change the light driving chemistry?](examples/coupled-populations/radiation/soap_transfer.py)
 - [Can one nucleus per droplet explain the Helmos activation midpoint?](literature/helmos-activation/bound.py)
 - [Can Particula reproduce the cavity’s tracer circulation?](validation/prescribed-flow/cavity_replay.py)
 - [Can partitioning explain two measured isomer time histories?](literature/pinic-isomers/isomer_history.py)

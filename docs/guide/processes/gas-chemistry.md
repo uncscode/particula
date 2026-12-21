@@ -504,6 +504,35 @@ open. These terms cannot be used as a closed native reaction or as particle
 mass. For time integration, select a supported mechanism and use
 `GasChemistry` in `CPUSimulation` with explicit forcing and exchange budgets.
 
+### Transfer one organic vapor
+
+Use the [CAS3 worked example](../../studies/examples/coupled-populations/radiation/soap_transfer.py)
+after the three gas boxes. Extract its ZIP and run `python example.py`.
+Start with `source("pmcamx-soap")` or `source("pmcamx-soap-alt")`.
+The [isolated comparison](../../studies/validation/condensation/gas-chemistry.md#follow-cas3-into-aas3)
+explains the conversion to kg/m³ of air. Only CAS3 enters the dry sample.
+
+1. Set `total = imported_mass(call, "CAS3")["final"]` with the result
+   of `source` as `call`. Run `equilibration(total, 0.0)` for a gas start
+   or `equilibration(total, total)` for evaporation from a coated seed.
+   The one-to-one map pairs gas column 1 (CAS3) with particle column 0
+   (AAS3). Do not add reactive uptake for the same molecules.
+2. For growth, inspect `radius_nm` and `fraction`. Change the count and
+   per-particle seed mass together to keep the same seed mass per m³.
+   Compare both phases at the same elapsed time before changing the step.
+3. For a synthetic return effect, run `experiment(total)`
+   and compare with `frozen=True`. The lamp converts a separate gas X
+   to an equal-mass vapor. It never calls the gas diagnostic again.
+   The two clocks set the frequency of optical updates and of the native
+   `GasChemistry | MassCondensation` cycles. The transparent control
+   (`depth_scale=0`) retains all particles.
+
+The equilibrium check supports one bulk endpoint under the stated
+conditions. The model cannot infer a real photosensitive reaction for
+X, a CAS3 molecular formula or a field light spectrum. For a reviewed
+channel with a supplied J history, follow the
+[isolated photolysis guide](#run-an-isolated-photolysis-box).
+
 ### Bind and replay a closed gas box
 
 To reproduce the isolated WACCM check, start with the `NO_O3` selection
