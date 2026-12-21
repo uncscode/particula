@@ -21,7 +21,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L282-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L293-L428)
 
 ### particula.dynamics.chemistry.ReactionMechanism.declared_masses
 
@@ -31,7 +31,7 @@ Version 2 admits explicit particle materials and reactive gas uptake.
 declared_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L303-L303)
 
 ### particula.dynamics.chemistry.ReactionMechanism.reactions
 
@@ -41,7 +41,7 @@ declared_masses: tuple
 reactions: tuple[Reaction, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L291-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L302-L302)
 
 ### particula.dynamics.chemistry.ReactionMechanism.species
 
@@ -51,7 +51,7 @@ reactions: tuple[Reaction, ...]
 species: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L301-L301)
 
 ### particula.dynamics.chemistry.ReactionMechanism.version
 
@@ -61,7 +61,7 @@ species: tuple
 version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L304-L304)
 
 ### particula.dynamics.chemistry.ReactionMechanism.__init__
 
@@ -73,7 +73,7 @@ def __init__(record: dict)
 
 Validate the versioned fields and copy the reaction definitions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L295-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L306-L346)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind
 
@@ -85,7 +85,7 @@ def bind(gas, overrides=None)
 
 Resolve gas identities using exact names and explicit overrides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L376-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L384-L394)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind_resolved
 
@@ -97,7 +97,7 @@ def bind_resolved(aerosol, particle_columns, gas_overrides=None)
 
 Bind explicit material columns and gas names in resolved state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L386-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L396-L406)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind_statistical
 
@@ -119,7 +119,7 @@ Bind dry material and liquid water lanes for statistical chemistry.
 
 - StatisticalBinding with the ordered material registry and rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L398-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L408-L428)
 
 ### particula.dynamics.chemistry.ReactionMechanism.from_dict
 
@@ -131,7 +131,7 @@ def from_dict(record)
 
 Validate and detach native Python mechanism data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L340-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L348-L351)
 
 ### particula.dynamics.chemistry.ReactionMechanism.load
 
@@ -143,7 +143,7 @@ def load(path)
 
 Read a native .json, .yaml or .yml file with unique mapping keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L360-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L368-L371)
 
 ### particula.dynamics.chemistry.ReactionMechanism.save
 
@@ -155,7 +155,7 @@ def save(path)
 
 Write a normalized native mechanism file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L365-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L373-L382)
 
 ### particula.dynamics.chemistry.ReactionMechanism.to_dict
 
@@ -167,7 +167,7 @@ def to_dict()
 
 Return a detached, normalized representation for interchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L345-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L353-L366)
 
 **Modules**
 

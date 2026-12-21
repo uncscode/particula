@@ -137,12 +137,14 @@ Bases: `particula.box_process.BoxProcess`
 Advance bound gas concentrations in kg/m³ with staged box updates.
 
 Temperature is prescribed and constant within each process interval.
-Supplied photolysis, prescribed gases and optional closed budgets use
+E3SM falloff uses total pressure (Pa) at each interval and requires
+freely evolving gases. Falloff, supplied photolysis and prescribed gases
+enable the closed budget fields automatically. All budget modes use
 scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
 Call initialize_budget once on the native aerosol for those modes. Its
 fields carry accepted extents and roundoff across calls and checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L227-L554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L227-L575)
 
 ### particula.dynamics.chemistry.process.GasChemistry._bound
 
@@ -152,7 +154,7 @@ fields carry accepted extents and roundoff across calls and checkpoints.
 _bound: BoundMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L238-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L240-L240)
 
 ### particula.dynamics.chemistry.process.GasChemistry._budget
 
@@ -162,7 +164,7 @@ _bound: BoundMechanism
 _budget = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L275-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L277-L277)
 
 ### particula.dynamics.chemistry.process.GasChemistry._namespace
 
@@ -172,7 +174,7 @@ _budget = None
 _namespace = 'gas_chemistry'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L237-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L239-L239)
 
 ### particula.dynamics.chemistry.process.GasChemistry.solver
 
@@ -182,7 +184,7 @@ _namespace = 'gas_chemistry'
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L274-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L276-L276)
 
 ### particula.dynamics.chemistry.process.GasChemistry.extension_id
 
@@ -290,7 +292,7 @@ bound
 
 Return the binding used to compile the process and its schedules.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L308-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L315-L317)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__init__
 
@@ -309,9 +311,9 @@ Bind a gas process without retaining any evolving box state.
 - `name` (default: `'chemistry'`) — Unique process name in the sequence.
 - `prescribed` (default: `()`) — List or tuple of bound gas column names to maintain at their concentrations when the budget is initialized.
 - `forcing` (default: `None`) — Absolute concentrations as a particula.gas-targets/1 mapping or JSON path. Targets use elapsed simulation seconds. Optional origin_utc labels time zero and must match on resume.
-- `track_budget` (default: `False`) — Track closed chemistry too. Prescribed gases and supplied photolysis always enable accounting. Requires complete elemental compositions.
+- `track_budget` (default: `False`) — Track closed chemistry too. Prescribed gases, falloff and supplied photolysis require complete elemental compositions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L240-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L242-L312)
 
 ### particula.dynamics.chemistry.process.GasChemistry._advance_gas_row
 
@@ -329,7 +331,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 - `temperature` — Box temperature in K.
 - `time_step` — Duration in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L453-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L474-L492)
 
 ### particula.dynamics.chemistry.process.GasChemistry._require_closed
 
@@ -339,7 +341,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 def _require_closed()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L395-L397)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L403-L405)
 
 ### particula.dynamics.chemistry.process.GasChemistry.advance
 
@@ -351,7 +353,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Convert bound columns to molar units and publish accepted mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L432-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L453-L472)
 
 ### particula.dynamics.chemistry.process.GasChemistry.configuration
 
@@ -363,7 +365,7 @@ def configuration()
 
 Return native mechanism, binding and solver identity for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L324-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L332-L344)
 
 ### particula.dynamics.chemistry.process.GasChemistry.execute
 
@@ -387,7 +389,7 @@ Run gas kinetics without projecting a statistical particle packet.
 
 - The original aerosol with successful gas substeps published.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L473-L554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L494-L575)
 
 ### particula.dynamics.chemistry.process.GasChemistry.initialize_budget
 
@@ -404,7 +406,7 @@ Register transactional fields on a fresh native aerosol.
 - `aerosol` — State with finite nonnegative gas densities in kg/m³ and constant positive represented volumes in m³. At time zero, every box using a catalog binding must match the bound gas densities, temperature (K) and pressure (Pa) at this call.
 - `time` (default: `0.0`) — Accepted starting time in seconds. A supplied history must already match the gas at this instant. No past dose is added.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L338-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L346-L364)
 
 ### particula.dynamics.chemistry.process.GasChemistry.integrate
 
@@ -416,7 +418,7 @@ def integrate(state, temperature, duration)
 
 Advance mol/m³ for one interval and return solver statistics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L417-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L438-L451)
 
 ### particula.dynamics.chemistry.process.GasChemistry.report
 
@@ -440,7 +442,7 @@ Return a detached JSON-compatible budget for one native box.
 - Positive exchange enters the gas. Exposure uses mol s/m³. Work
 - statistics describe only the last accepted process substep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L358-L393)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L366-L401)
 
 ### particula.dynamics.chemistry.process.GasChemistry.validate
 
@@ -452,7 +454,7 @@ def validate(aerosol)
 
 Check bound layout, temperature and all reported gas densities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L399-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L407-L436)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__or__
 

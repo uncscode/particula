@@ -362,7 +362,19 @@ def channel_inputs(row, consumed)
 
 Yield input and derived quantity contracts without supplying values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L729-L745)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L763-L779)
+
+## particula.dynamics.chemistry.catalog.inputs.falloff_inputs
+
+*function*
+
+```python
+def falloff_inputs(reaction)
+```
+
+Describe the opt-in isolated EAM box separately from generic export.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L729-L760)
 
 ## particula.dynamics.chemistry.catalog.inputs.photolysis_inputs
 
