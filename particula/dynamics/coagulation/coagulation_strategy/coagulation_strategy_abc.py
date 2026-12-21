@@ -496,7 +496,11 @@ class CoagulationStrategyABC(ABC):
         kernel = validate_rate_kernel(native_particle, kernel)
         if self.distribution_type in ("discrete", "continuous_pdf"):
             if not np.any(native_particle.population):
-                return np.zeros(native_particle.n_particles, dtype=np.float64)
+                zeros = np.zeros(native_particle.n_particles, dtype=np.float64)
+                witness = current_witness()
+                if witness is not None and self.distribution_type == "discrete":
+                    witness.rate_return("empty_gain", None, kernel, zeros)
+                return zeros
             radius = rate_radius(native_particle)
             if (
                 radius.size < 4
