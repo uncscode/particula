@@ -5,7 +5,9 @@ import json
 import re
 import shlex
 import socket
+from copy import deepcopy
 from itertools import pairwise
+from math import fsum, isclose, ulp
 from pathlib import Path
 
 import numpy as np
@@ -27,12 +29,47 @@ _CASES = {
     "aerosol": (357.32859130, 7.3567, 0.0102345907),
 }
 
+# Native column order and molar masses [kg/mol] of the isolated CAMx row.
+_MASSES = {"NO2": 0.046005, "NO": 0.030006, "O": 0.015999}
+_VOLUME = 0.25
+
+
+def _check_amount(amount, density, mass):
+    """Convert kg/m³ independently. Allow roundoff, with no absolute floor."""
+    assert amount["kg_m3"] == density
+    assert amount["kg"] == density * _VOLUME
+    assert isclose(amount["mol_m3"], density / mass, rel_tol=2e-15)
+    assert amount["mol"] == amount["mol_m3"] * _VOLUME
+
+
+def _check_balance(row, initial, contributions):
+    """Check both the reported difference and the native inventory change."""
+    assert row["external"] == row["other_processes"] == 0
+    reported = fsum(
+        (
+            row["final"],
+            -row["initial"],
+            -row["external"],
+            -row["other_processes"],
+        )
+    )
+    native = fsum((*contributions, -initial))
+    # Converting kg to mol and rounding each total separately can change
+    # the last few bits relative to summing all signed terms together.
+    roundoff = 4 * ulp(initial)
+    assert abs(row["residual"]) <= initial * 1e-10
+    for delta in (reported, native):
+        assert abs(delta) <= initial * 1e-10
+        assert abs(delta - row["residual"]) <= roundoff
+    assert abs(row["initial"] - initial) <= roundoff
+    assert abs(row["final"] - fsum(contributions)) <= roundoff
+
 
 def _check_budget(report, saved, channel_id, interval):
     """Verify absolute inventories independently of the ppb normalization."""
     assert report["solver"]["method"] == "rk23"
     assert report["backend"] == "cpu"
-    assert report["volume_m3"] == 0.25
+    assert report["volume_m3"] == _VOLUME
     assert report["box"] == saved
     assert report["origin_s"] == 0
     assert (report["start_s"], report["time_s"]) == interval
@@ -40,35 +77,61 @@ def _check_budget(report, saved, channel_id, interval):
     assert key == channel["reaction_id"] == channel_id
     assert channel["orders"] == {"gas:NO2": 1}
     assert channel["net"] == {"gas:NO2": -1, "gas:NO": 1, "gas:O": 1}
-    initial = 20e-9 * 79397.239 / (8.31446261815324 * 275.154)
     gases = report["species"]
-    assert set(gases) == {"NO2", "NO", "O"}
+    assert set(gases) == set(_MASSES)
     assert set(report["atoms_mol"]) == {"N", "O"}
-    for basis, unit, scale in (
-        ("per_box", "mol", 0.25),
-        ("per_m3", "mol_m3", 1),
+    initial, zero_no, zero_o = saved["initial_kg_m3"]
+    assert zero_no == zero_o == 0
+    start = initial / _MASSES["NO2"]
+    expected = 20e-9 * 79397.239 / (8.31446261815324 * 275.154)
+    assert isclose(start, expected, rel_tol=1e-8)
+    extent = channel["extent_mol_m3"]
+    assert extent >= 0 and channel["extent_mol"] == extent * _VOLUME
+    history = saved["inputs"]["photolysis"]
+    # Extent is cumulative. Only darkness since midnight implies zero.
+    samples = zip(history["times_s"], history["series"]["values"], strict=True)
+    if interval[1] == 0 or not any(j for t, j in samples if t <= interval[1]):
+        assert extent == 0
+
+    densities = report["final_kg_m3"]
+    for (name, mass), before, after in zip(
+        _MASSES.items(), saved["initial_kg_m3"], densities, strict=True
     ):
-        amount = initial * scale
-        assert gases["NO2"]["initial"][unit] == pytest.approx(
-            amount, rel=1e-8, abs=0
+        row = gases[name]
+        assert row["mechanism_species"] == f"gas:{name}"
+        assert row["role"] == "evolving" and row["prescribed"] is False
+        assert after >= 0
+        _check_amount(row["initial"], before, mass)
+        _check_amount(row["final"], after, mass)
+        change = -extent if name == "NO2" else extent
+        _check_amount(row["chemistry"], change * mass, mass)
+        for field in ("replacement", "target_change", "other_processes"):
+            _check_amount(row[field], 0, mass)
+        assert (
+            abs(fsum((after / mass, -before / mass, -change))) <= start * 1e-10
         )
-        extent = channel["extent_" + unit]
-        start = gases["NO2"]["initial"][unit]
-        left, no, oxygen = (gases[k]["final"][unit] for k in ("NO2", "NO", "O"))
-        assert gases["NO"]["initial"][unit] == gases["O"]["initial"][unit] == 0
-        for gain in (start - left, no, oxygen):
-            assert abs(gain - extent) <= start * 1e-10
-        mass = left * 0.046005 + no * 0.030006 + oxygen * 0.015999
-        for budget, expected, final in (
-            (report["mass_kg"], start * 0.046005, mass),
-            (report["atoms_mol"]["N"], start, left + no),
-            (report["atoms_mol"]["O"], 2 * start, 2 * left + no + oxygen),
-        ):
-            row = budget[basis]
-            assert row["external"] == row["other_processes"] == 0
-            assert abs(row["residual"]) <= expected * 1e-10
-            for value in (row["initial"], row["final"], final):
-                assert abs(value - expected) <= expected * 1e-10
+        if extent == 0:
+            assert after == before
+
+    left, no, oxygen = (
+        v / m for v, m in zip(densities, _MASSES.values(), strict=True)
+    )
+    for basis, scale in (("per_box", _VOLUME), ("per_m3", 1)):
+        _check_balance(
+            report["mass_kg"][basis],
+            initial * scale,
+            [v * scale for v in densities],
+        )
+        _check_balance(
+            report["atoms_mol"]["N"][basis],
+            start * scale,
+            [left * scale, no * scale],
+        )
+        _check_balance(
+            report["atoms_mol"]["O"][basis],
+            2 * start * scale,
+            [2 * left * scale, no * scale, oxygen * scale],
+        )
 
 
 def _check_day(name, daylight):
@@ -189,17 +252,13 @@ def test_los_alamos_day(days, monkeypatch):
 
     def checked_report(self, state):
         result = original(self, state)
-        assert tuple(state.gas.name) == ("NO2", "NO", "O")
+        assert tuple(state.gas.name) == tuple(_MASSES)
+        np.testing.assert_array_equal(
+            state.gas.molar_mass, list(_MASSES.values())
+        )
         np.testing.assert_array_equal(
             result["final_kg_m3"], state.gas.concentration[0]
         )
-        for name, density in zip(
-            state.gas.name, state.gas.concentration[0], strict=True
-        ):
-            final = result["species"][name]["final"]
-            assert final["kg_m3"] == density
-            assert final["kg"] == density * 0.25
-            assert final["mol"] == final["mol_m3"] * 0.25
         saved, span = next(intervals)
         _check_budget(result, saved, reaction["id"], span)
         return result
@@ -211,6 +270,70 @@ def test_los_alamos_day(days, monkeypatch):
     daylight = np.loadtxt(_DAYLIGHT)
     for name in _CASES:
         _check_day(name, daylight)
+
+
+def test_budget_corruption(days):
+    """An accurate trajectory alone cannot certify a detached budget."""
+    root, _, _ = days
+    path = root / "constant-box.json"
+    saved = json.loads(path.read_text())
+    channel = saved["inputs"]["photolysis"]["channel"]
+    box = bind_closed_box(lock_path=root / "no2.lock", inputs=path)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(_VOLUME)
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=300)
+    run.step(300)
+    report = gas.report(run.snapshot())
+
+    def check(result):
+        _check_budget(result, saved, channel, (0, 300))
+
+    check(report)
+    for basis in ("per_m3", "per_box"):
+        for ledger in ("mass_kg", "N", "O"):
+            bad = deepcopy(report)
+            row = bad if ledger == "mass_kg" else bad["atoms_mol"]
+            totals = row[ledger][basis]
+            totals["initial"] *= 1 - 8e-11
+            totals["final"] *= 1 + 8e-11
+            with pytest.raises(AssertionError):
+                check(bad)
+
+    for field, value in (
+        ("role", "buffered reactant"),
+        ("prescribed", True),
+        ("mechanism_species", "gas:O"),
+    ):
+        bad = deepcopy(report)
+        bad["species"]["NO"][field] = value
+        with pytest.raises(AssertionError):
+            check(bad)
+
+    for field in ("other_processes", "replacement", "target_change"):
+        bad = deepcopy(report)
+        bad["species"]["NO"][field]["mol"] = 1
+        with pytest.raises(AssertionError):
+            check(bad)
+
+    bad = deepcopy(report)
+    change = bad["species"]["NO2"]["chemistry"]
+    for unit in change:
+        change[unit] *= -1
+    with pytest.raises(AssertionError):
+        check(bad)
+
+    # Move 1e-6 ppb through the reaction in molar units only. This keeps
+    # both elemental balances and stays inside the kinetic error limit.
+    bad = deepcopy(report)
+    shift = report["species"]["NO2"]["initial"]["mol_m3"] * 1e-6 / 20
+    for unit, delta in (("mol_m3", shift), ("mol", shift * _VOLUME)):
+        bad["channels"][channel]["extent_" + unit] += delta
+        for name, row in bad["species"].items():
+            for field in ("final", "chemistry"):
+                row[field][unit] += -delta if name == "NO2" else delta
+    with pytest.raises(AssertionError):
+        check(bad)
 
 
 @pytest.mark.parametrize("name", ["clear", "aerosol"])
