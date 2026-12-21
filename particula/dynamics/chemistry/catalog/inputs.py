@@ -5,9 +5,9 @@ from dataclasses import dataclass
 
 from particula.dynamics.chemistry.catalog.native import ALIASES
 from particula.dynamics.chemistry.catalog.readers import (
+    _PREFACTOR_UNITS,
     NUMBER,
-    _valid_rate_metadata,
-    _valid_rate_model,
+    _corroborated_rate_model,
     _valid_rate_units,
     number,
 )
@@ -129,16 +129,8 @@ def _prefactor(row):
             return None, "hv is a photon, verify material kinetic order"
         order = 1
         basis = "assuming first-order photolysis with hv as a photon, verify A"
-    units = {
-        ("molecule/cm^3", "s"): {
-            1: "1/s",
-            2: "cm^3/molecule/s",
-            3: "cm^6/molecule^2/s",
-        },
-        ("ppm", "min"): {1: "1/min", 2: "1/ppm/min", 3: "1/ppm^2/min"},
-    }
     key = model["concentration_unit"], model["time_unit"]
-    return units.get(key, {}).get(order), basis
+    return _PREFACTOR_UNITS.get(key, {}).get(order), basis
 
 
 def _source_parameters(row):
@@ -846,8 +838,11 @@ def channel_inputs(row, consumed):
     """Yield input and derived quantity contracts without supplying values."""
     # Retain the original evidence in the report but use only safe fields
     # to infer parameter units and temperature dependencies.
-    if not _valid_rate_model(row["raw_rate_model"]) or not _valid_rate_metadata(
-        row["metadata"]
+    if not _corroborated_rate_model(
+        row["raw_rate_model"],
+        row["raw_kinetics"],
+        row["reactants"],
+        row["metadata"],
     ):
         row = dict(row, raw_rate_model=None)
     text = " ".join(

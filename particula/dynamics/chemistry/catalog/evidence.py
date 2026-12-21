@@ -15,11 +15,11 @@ from particula.dynamics.chemistry.catalog.native import (
     _elements,
     _fixed_columns,
     _valid_elements,
-    _valid_kinetics,
 )
 from particula.dynamics.chemistry.catalog.readers import (
+    _corroborated_rate_model,
+    _valid_kinetics,
     _valid_rate_metadata,
-    _valid_rate_model,
 )
 
 # The first diagnostic suggests an owner. Independent source
@@ -269,7 +269,9 @@ def _input_evidence(record):
     meta = record["metadata"]
     sources = []
     valid_meta = _valid_rate_metadata(meta)
-    if valid_meta and _valid_rate_model(record.get("rate_model")):
+    if _corroborated_rate_model(
+        record.get("rate_model"), record["kinetics"], record["reactants"], meta
+    ):
         sources.append("raw_rate_model")
     inputs = {}
     if (valid_meta and "source_rate_units" in meta) or "yield_unit" in meta:

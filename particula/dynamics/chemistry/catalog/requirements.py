@@ -31,14 +31,14 @@ from particula.dynamics.chemistry.catalog.native import (
     _native_rate,
     _photolysis_mechanism,
     _valid_elements,
-    _valid_kinetics,
     channel_diagnostic,
     native_mechanism,
 )
 from particula.dynamics.chemistry.catalog.operators import pinned_operator
 from particula.dynamics.chemistry.catalog.readers import (
+    _corroborated_rate_model,
     _finite_number,
-    _rate_model,
+    _valid_kinetics,
     _valid_rate_metadata,
     _valid_rate_model,
     _valid_rate_units,
@@ -297,7 +297,7 @@ def _blockers(row):
             "photolysis_conflict", "verify the source diagnostic"
         )
     units = row["metadata"].get("source_rate_units")
-    if units and (
+    if "source_rate_units" in row["metadata"] and (
         not _valid_rate_units(units) or not units["concentration_unit"]
     ):
         blockers["rate_units"] = "verify source concentration and time units"
@@ -614,13 +614,12 @@ def _branch_rates(row, order):
     # recorded convention and the actual conversion before using it.
     raw = row["raw_kinetics"]
     model = row["raw_rate_model"]
-    units = row["metadata"].get("source_rate_units", {})
     if (
         order != 2
-        or not _valid_kinetics(raw)
-        or not _valid_rate_model(model)
-        or not _valid_rate_metadata(row["metadata"])
-        or model != _rate_model(raw, order, units)
+        or not _corroborated_rate_model(
+            model, raw, row["reactants"], row["metadata"]
+        )
+        or model["order"] != order
         or model["concentration_unit"] != "molecule/cm^3"
         or model["time_unit"] != "s"
     ):

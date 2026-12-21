@@ -9,6 +9,14 @@ from dataclasses import asdict, dataclass, field
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eEdD][+-]?\d+)?"
 SOURCES = ("waccm", "e3sm", "mcm", "wrf-chem", "cmaq", "camx", "pmcamx")
 _RATE_FORMULA = "A * (T/Tref)**b * exp(C/T)"
+_PREFACTOR_UNITS = {
+    ("molecule/cm^3", "s"): {
+        1: "1/s",
+        2: "cm^3/molecule/s",
+        3: "cm^6/molecule^2/s",
+    },
+    ("ppm", "min"): {1: "1/min", 2: "1/ppm/min", 3: "1/ppm^2/min"},
+}
 
 
 def _finite_number(value):
@@ -18,6 +26,15 @@ def _finite_number(value):
     except OverflowError:
         # JSON integers can exceed the finite range of a solver parameter.
         return False
+
+
+def _valid_kinetics(kinetics):
+    """Check the source tuple without changing precision or interpreting A."""
+    return (
+        isinstance(kinetics, (list, tuple))
+        and len(kinetics) == 4
+        and all(map(_finite_number, kinetics))
+    )
 
 
 def _valid_rate_units(units):
@@ -67,16 +84,16 @@ class Entry:
         """Return a JSON-compatible source record."""
         record = asdict(self)
         if self.kinetics:
-            units = self.metadata.get("source_rate_units", {})
-            order = self.metadata.get(
-                "kinetic_order", sum(self.reactants.values())
+            record["rate_model"] = _rate_model(
+                self.kinetics, self.reactants, self.metadata
             )
-            record["rate_model"] = _rate_model(self.kinetics, order, units)
         return record
 
 
-def _rate_model(kinetics, order, units):
+def _rate_model(kinetics, reactants, metadata):
     """Describe the source tuple before conversion to a native rate."""
+    units = metadata.get("source_rate_units", {})
+    order = metadata.get("kinetic_order", sum(reactants.values()))
     return {
         "formula": _RATE_FORMULA,
         "temperature_unit": "K",
@@ -85,6 +102,23 @@ def _rate_model(kinetics, order, units):
         "order": order,
         **dict(zip(("A", "C", "b", "Tref"), kinetics, strict=True)),
     }
+
+
+def _corroborated_rate_model(model, kinetics, reactants, metadata):
+    """Require the reader's own convention before inferring source inputs."""
+    if (
+        not _valid_rate_model(model)
+        or not _valid_kinetics(kinetics)
+        or kinetics[3] <= 0
+        or not _valid_rate_metadata(metadata)
+        or not _finite_number(metadata.get("kinetic_order", 0))
+    ):
+        return False
+    units = model["concentration_unit"], model["time_unit"]
+    # Unknown deck units remain unknown. Mixed conventions have no reader.
+    return (units == (None, None) or units in _PREFACTOR_UNITS) and (
+        model == _rate_model(kinetics, reactants, metadata)
+    )
 
 
 def number(value):
