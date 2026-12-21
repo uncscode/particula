@@ -511,6 +511,18 @@ def test_lamp_requires_cpu_budget(demo, initialized, device):
         )
     assert demo.observe(state) == before
     _same_state(state, inputs)
+    # The report omits corrections carried into the next CPU step.
+    fields, saved = state.fields, inputs.fields
+    assert fields.specs == saved.specs
+    for actual, expected in (
+        (dict(fields.items()), dict(saved.items())),
+        (dict(fields.transaction_arrays()), dict(saved.transaction_arrays())),
+    ):
+        assert actual.keys() == expected.keys()
+        for name, values in expected.items():
+            np.testing.assert_array_equal(
+                actual[name], values, strict=True, err_msg=name
+            )
     if initialized:
         assert gas.report(state) == budget
     else:
