@@ -542,7 +542,8 @@ two verified files expose these distinctions.
 
 The [worked boxes](../../examples/custom-processes/soap_yields.py) test
 the gas calculation at the entrance to SOAP. The upstream gas solve,
-transport, aerosol transfer and atmospheric performance remain untested.
+transport and atmospheric performance remain untested. A separate
+[one-bin comparison](#follow-cas3-into-aas3) checks bulk partitioning.
 The [input guide](../../../guide/processes/gas-chemistry.md#inspect-organic-gas-production)
 describes the offline matrix and all call arguments.
 
@@ -692,8 +693,9 @@ The [model study, section 2](https://doi.org/10.5194/gmd-14-2041-2021)
 attributes base growth to added oxygen. The SOAP call supplies no matching
 reservoir debit. Before using gas mass, reconcile the property arrays.
 `Inc/dynamic.inc` 139–203 and `fullaero.f` 517–574 order the families as
-CPO, COO, CPOB, COOB, CBS, CAS, CNS, CNSB. `SOAP/soapdat.f` 34–55
-assigns 150 g/mol to CAS, 180 to CBS and 250 to the other base gases.
+CPO, COO, CPOB, COOB, CBS, CAS, CNS, CNSB. `SOAP/soapdat.f` 34–47
+initializes `mwsoap`. Saturation concentrations begin at line 48. The mass
+table assigns 150 g/mol to CAS, 180 to CBS and 250 to the other base gases.
 For alternative CNSB2 → CNSB1 it gives 144 → 149 g/mol even at unit
 mixing-ratio gain. Yet `AER/block.f` 61–76 retains 250 for both gases
 in both schemes, and `AER/eqparto.f` 38–61 converts with that array.
@@ -701,6 +703,162 @@ Keep both conventions distinct. A particle calculation still needs an
 explicit species map and material budget, volatility and temperature
 dependence, absorbing material, transfer law and coupling time. No
 particle yield, growth or radiation feedback follows from this comparison.
+
+### Follow CAS3 into AAS3
+
+The [CPU example](../../examples/coupled-populations/radiation/soap_transfer.py)
+asks how much of **one** imported gas remains above a dry organic seed.
+Both archived versions give the same answer in these boxes. A separate
+lamp experiment shows how the resulting particle composition and size
+can affect a subsequent gas reaction.
+
+#### Match the two configurations
+
+Use the [deposit and terms above](#identify-the-active-source). SHA-256
+prefixes below distinguish the files in the two verified archives.
+All routine paths are relative to `PMCAMx-SR-CB05/`. The Makefile links
+`SOAP/soapdat.f`, `soap.f`, `spfcn.f`, `AER/block.f`, `eqpart.f` and
+`eqparto.f` (416–419, 435, 446–447). The lookup and alternate versions
+of the routines are outside this path.
+
+| Input or decision | v1.0, pmcamx-soap | v1.0a, pmcamx-soap-alt |
+| --- | --- | --- |
+| Tar SHA-256 prefix | `2fb6d35f0a57` | `ff5d5dd0eb41` |
+| SOAP/soapdat.f | `25805ec7694b` | `5426d83951b4` |
+| SOAP/soap.f and AER/eqparto.f | `11d9060a3bfb`, `d146772db81d` | Same |
+| AER/block.f and fullaero.f | `a896eef677fa`, `848d19280774` | Same |
+| PAR yield and CAS4 → CAS3 → CAS2 | Supplied post-CB05 diagnostic, B = 0.3, gains ×1.075 | Same |
+| CAS3 gas, AAS3 material, POC seed | 150, 150, 220 g/mol | Same |
+| CNSB2 → CNSB1 | 250 → 250 g/mol, ×1.075 with no oxygen debit | 144 → 149 in SOAP, 250 → 250 in AER, ×1 |
+| Native export | All 71 denied | All 71 denied |
+| Qualified comparison | Isolated CAS3 bulk equilibrium | Same |
+| Coupled run | Synthetic lamp only | Same CAS3 import, shared lamp calculation |
+
+The mechanism-7 deck requests ten sections and a nominal 15 min aerosol
+interval (lines 5–6). `aeroset.f` 43–74 selects EQUI and OVSR, enables
+aerosols, aqueous chemistry and gas chemistry, and adjusts that interval
+to hit output boundaries. `chemdriv.f` 168–186 and 1022–1027 accumulate
+chemistry intervals and gate the aerosol call. In a dry cell,
+`fullaero.f` 110–154, 411–429 and 583–602 select mode 2.
+`AER/aerchem.f` 85–100 sends all sections to `eqpart`, which calls
+`eqparto` after water and wet diameter updates (84–86). After an OVSR
+aqueous call, mode 1 reaches `eqparto` directly. The old `lsoap` check
+at `fullaero.f` 507–508 is commented out. Neither the hybrid nor the
+dynamic organic pressure routine sets this equilibrium.
+
+Trace the indices before moving mass. The deck names gas 85 CAS3, aerosol
+40 AAS3 and aerosol 59 POC (100, 159, 178). `chemdriv.f` 799 and 908
+use CG3. `Inc/chmstry.com` 506 and 648–651 and `aeroset.f` 181, 243 and
+263 connect CAS3, the ten AAS3 sections and the POC seed to the driver.
+`fullaero.f` 476, 503, 556, 648, 676 and 720 read and return those lanes.
+In `Inc/dynamic.inc` 31–34, 78, 100, 139 and 183 the organic offset is
+40, so gas index 44 and material index 46 refer to the same pair. The
+seed is material 65. `AER/block.f` 44–76 supplies both mass arrays.
+Deck densities of 1.5 and 1.0 g/cm³ become 1500 and 1000 kg/m³ for the
+example (`readchm.f` 854–867 and `Inc/chmstry.com` 806). These differ
+from the gas yield multiplier 1.4. The host's dry section moment uses
+mass divided by diameter cubed (`AER/aerchem.f` 49–57). It does not
+establish the example's particle counts.
+
+#### Reproduce the host endpoint
+
+1. Use the isolated SOACHEM procedure above at 300 K, 1013.25 mb and
+   1 h. Supply PAR = 1 ppm, OH = 10⁻⁷ ppm, each flux = 1 ppm/h, and
+   CAS4, COO1 and COOB1 each at 0.001 ppm. Zero the other inputs. Both
+   hosts return CAS3 = 0.000126257044 ppm. Retain just this bin.
+2. Compile the two AER files `block.f` and `eqparto.f` with the three
+   linked SOAP partition files and their original includes (GNU Fortran
+   16.2, default real, `-std=legacy -ffixed-line-length-132 -O0
+   -fcheck=bounds -ffpe-trap=invalid,zero,overflow`). Supply a diagnostic
+   `get_param` returning unit 6 and cell indices 1 and a fatal `camxerr`.
+   Set `nsecx2=nsec=10`, temperature 300 K, pressure 1 atm, time zero.
+   Use one occupied test section (first slot, diameter 0.2 µm, dry
+   moment as above) with 10 µg/m³ POC. Set other moments and all other
+   aerosol masses to zero. Use positive placeholder diameters of 0.2 µm
+   throughout. Set the other 57 organic gases to 10⁻¹² ppm to avoid a
+   zero weight sum for empty species. They fall below the solution cutoff.
+3. Load the test gas in ppm at `naer+44` and coating in µg/m³ at 46.
+   Call `eqparto` once and read those same entries. For gas, multiply
+   ppm by 101325 × 150 / (8.3144 × 300) for µg/m³. This follows
+   `fullaero.f` 113–115 and `AER/eqparto.f` 38–63 with `lppm=false`
+   inside SOAP. It differs slightly from the driver conversion back to
+   transported gas. Do not apply both. The isolated comparison ends
+   before diameter changes, redistribution, floors and transport.
+
+`Inc/soap.com` 18–22 enables pre-existing organics. In both versions
+`SOAP/soapdat.f` 48–97 sets C* = 10 µg/m³ at 300 K, ΔH = 30000 J/mol,
+solution group 1 and `lae3=false`. The J/mol interpretation follows
+the active exponent with R = 8.314, despite the kJ/mol include comment.
+`SOAP/soap.f` 159–181 uses
+$C^*(T) = 10 (300/T) \exp[(30000/8.314)(1/300 - 1/T)]$ in µg/m³.
+Lines 241–279 and 337–347 select the single-solute solution above
+10⁻⁶ µg/m³ and seed threshold 1.01 × 10⁻⁹ µg/m³. For AAS3 mass A and
+seed S in µg/m³, gas $G = C^*(T) (A/150)/(A/150 + S/220)$ and $G + A$
+is fixed. Multiple solutes would require the shared mole balance in
+`SOAP/spfcn.f` 22–27. `AER/eqparto.f` 65–165 distributes the bulk
+change using section moments, diameters, accommodation and deviations
+from surface equilibrium. Only one section has weight in these tests.
+
+| Initial gas / coating (µg/m³) | Isolated host gas / coating (both versions) | Native CPU gas / coating after 3600 s |
+| --- | --- | --- |
+| 20 / 0 | 6.62373447 / 13.37626553 | 6.62373440 / 13.37626560 |
+| 0 / 20 | 6.62373447 / 13.37626553 | 6.62373440 / 13.37626560 |
+| Imported CAS3 / 0 | 0.44888544 / 0.32044217 | 0.44888526 / 0.32044232 |
+
+The comparison allows 0.000002 µg/m³ per phase for single-precision
+rounding. The transient is a separate
+[kinetic model](../../../theory/dynamics/condensation-equations.md#condensation-isothermal).
+It uses the initial diffusivity and accommodation entries from
+`AER/block.f` 82–85 as sensitivity inputs. The 3600 s relaxation and
+10 s steps have no correspondence to the host's aerosol clock.
+The dry native radius increases from 106.078 to 131.194 nm for the
+20 µg/m³ vapor start. The final AAS3 mass fraction is 0.57222.
+
+#### Separate external terms from feedback
+
+The 58-gas diagnostic gives 0.237138 µg/m³ of first-generation CAS3,
+0.552180 from CAS4 aging and a 0.019990 loss to CAS2. The resulting
+0.769328 µg/m³ is the only import. Across all bins the additional
+aging gain is 6.568387 × 10⁻⁶ ppm. The two unmatched sinks each remove
+0.0002969002 ppm. The conditional gas totals use AER's 250 g/mol for
+both sinks. Alternative SOAP assigns 194 to COOB1, so only the ppm
+loss is unambiguous there. No sink supplies coating. No elemental
+closure follows from the gas conversion.
+
+In the lamp calculation X, imported CAS3 and coating share a conserved
+manufactured mass of 20.769328 µg/m³ in addition to the inert seed.
+The dry composition sets a Lorentz–Lorenz mixture for spherical Mie
+optics. Each optical interval uses the current direct beam through a
+homogeneous copy of the aerosol, with no gas attenuation or diffuse light
+in the reaction cell. The optical path adds no inventory. Use the
+[branch integral](../../../guide/processes/gas-chemistry.md#calculate-a-synthetic-branch-frequency)
+with the invented cross sections and yields, once per band. Gas chemistry
+uses the resulting constant rate over that interval. The final J is a
+diagnostic. A native gas budget records chemical conversion and exchange
+separately within each interval. Compare X with its initial value times
+exp(−Σ J Δt) using the left endpoints.
+
+| Light update (s) | Chemistry then transfer (s) | X at 600 s (µg/m³) | Coating at 600 s (µg/m³) |
+| ---: | ---: | ---: | ---: |
+| 60 | 5 | 6.38614 | 7.90967 |
+| 30 | 5 | 6.40247 | 7.89740 |
+| 15 | 5 | 6.41063 | 7.89118 |
+| 15 | 2.5 | 6.40814 | 7.86562 |
+| 15 | 1.25 | 6.40689 | 7.85280 |
+
+At 30 s and 5 s, freezing the initial seeded light gives 8.11463 µg/m³
+of coating. Updating light reduces that by 0.21723 µg/m³, more than
+the changes on either refinement. The corresponding transparent and
+double-depth controls give 8.5865 and 7.2586 µg/m³. Run
+`pytest examples_tests/soap_transfer_test.py scripts/tests/catalog_soap_test.py`
+to check each phase, the two volume scales, empty and disabled controls,
+mapping failure and rollback, beam attenuation and both refinements.
+
+| Remaining gap | Decision and next experiment |
+| --- | --- |
+| Full gas yield and material supply | Keep the catalog selections diagnostic. Compare synchronized CB05 rates, precursor and oxidant debits, added oxygen and missing products with an instrumented cell. Resolve the alternative mass tables before extending the map. |
+| Multiple materials and sizes | Restrict exchange to CAS3 at 300 K. Compare two active sections with observed counts, water, component densities, temperature-dependent volatility and activity against the actual redistribution and diameter routines. |
+| Atmospheric feedback | The lamp establishes a synthetic return path only. Measure component indices and compare a full angular actinic spectrum or independent branch J at each update. Couple that to a qualified precursor mechanism and repeat both refinements against simultaneous gas, composition and size measurements. |
 
 ## Warp compatibility
 

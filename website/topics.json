@@ -5865,6 +5865,42 @@
       }
     },
     {
+      "source": "docs/studies/examples/coupled-populations/radiation/soap_transfer.py",
+      "title": "Can growth from one organic vapor change the light driving chemistry?",
+      "topic": "condensation",
+      "also": [
+        "optics",
+        "custom"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "soap-transfer",
+        "runs": [
+          "soap-transfer"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/gas-chemistry.md",
+            "label": "Gas yield inputs"
+          },
+          {
+            "target": "docs/theory/dynamics/condensation-equations.md",
+            "label": "Isothermal exchange"
+          },
+          {
+            "target": "docs/guide/optics/solar-flux.md",
+            "label": "Solar boundary conditions"
+          },
+          {
+            "target": "docs/studies/validation/condensation/gas-chemistry.md",
+            "label": "Isolated gas and partitioning checks"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/examples/custom-processes/soap_yields.py",
       "title": "Which organic gases does PMCAMx-SR produce?",
       "topic": "custom",
