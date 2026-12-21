@@ -160,6 +160,64 @@ mol/m³. The preselected relative bounds were 2 × 10⁻⁸ per endpoint and
 All passed. This tests the numerical solution for these coefficients.
 It does not establish which coefficient best describes observations.
 
+#### Can these two closed reactions run on CUDA?
+
+Yes, for the isolated inputs below. At revision `1623dd1cc86` the registered
+gas process reproduced both titrations on an RTX 5060 with driver 620.85.02,
+Warp 1.11.1 and float64 arithmetic. The comparison used Python 3.12.12,
+NumPy 2.3.4 and SciPy 1.16.2. Run the full check offline from a checkout
+with the GPU dependencies and a working `cuda:0`.
+
+```bash
+python -m scripts.assess_gas_chemistry --output closed-gas.json
+python -m pytest -Werror scripts/tests/assess_gas_chemistry_test.py particula/dynamics/chemistry/tests/device_test.py
+```
+
+Use WACCM `NO_O3` with the default lock or MCM α-pinene `7` with
+`close_oxygen=True`. O₂ evolves from zero in both. The 60 s case above
+uses 95 kPa. The trace case uses 101325 Pa and 10¹⁰ molecules/cm³ of
+each reactant at 298 K. Set the duration to 0.1 divided by the product
+of the molecular rate coefficient and initial molecular concentration.
+This gives 511.593 s for WACCM and 579.454 s for MCM. Trace RK23 uses
+`rtol=1e-9`, `atol=1e-22` mol/m³ and at most 2,000 trials per interval.
+Run each dose in one step and in two equal steps, with 0.25 m³ of air
+and again with reversed columns in 3 m³. N₂ is an unchanged tracer.
+
+The host binds the same lock and starting state for both paths. NumPy
+RK23 tracks reaction extents and a compensated gas budget. The CUDA
+adapter rejects that option. It uploads the closed mechanism and advances
+gas concentrations on the device. After synchronization, the assessment
+downloads snapshots and checkpoint counters. It checks each signed change
+against the analytical extent times (−1, −1, +1, +1) in NO, O₃, NO₂, O₂
+order. It independently sums N, O and active gas mass per m³ and per box,
+with zero external exchange. The concentration, change and conservation
+bounds above apply at every observation. This check provides no resident
+budget, prescribed-gas, photolysis, falloff or graph replay support.
+
+The table gives maximum absolute differences in mol/m³ over all active
+species, boxes and saved times after matching gas names. The Robertson
+row includes both Radau and BDF comparisons at tight settings, including
+four successive 25 s steps. The loose runs above test refinement only.
+
+| Closed case | CUDA vs reference | CUDA vs NumPy |
+| --- | ---: | ---: |
+| First-order RK23, four 0.25 s steps | 2.69 × 10⁻²⁰ | 1.13 × 10⁻²² |
+| Bimolecular RK23, four 0.25 s steps | 6.39 × 10⁻⁹ | 2.00 × 10⁻¹⁵ |
+| Bimolecular ROS3, same steps | 1.72 × 10⁻⁸ | 2.00 × 10⁻¹⁵ |
+| Robertson ROS3 | 2.65 × 10⁻¹¹ | 4.88 × 10⁻¹⁵ |
+| WACCM, both doses | 1.71 × 10⁻¹⁵ | 3.18 × 10⁻²² |
+| MCM, both doses | 1.47 × 10⁻¹⁵ | 6.35 × 10⁻²² |
+
+For each multistep run, resuming just before the last interval reproduced
+the final concentrations, clock, work counts and available CPU budget
+exactly on the same backend. The JSON gives work per interval by
+differencing cumulative device counts. CPU counts come from each solve
+or its budget report. The synthetic controls check mass only because
+their species have no declared elemental compositions. A swapped column
+or a millionfold unit error fails the comparison even when a total alone
+could miss the problem. These small closed boxes establish neither
+atmospheric accuracy nor performance on larger mechanisms.
+
 #### Where other attempts stop
 
 The first export diagnostic can hide a second dependency. The screen uses
