@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 
 from particula import gas, particles
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
+from particula.gas.properties.mean_free_path import _unqualified_path
 from particula.util.validate_inputs import validate_inputs
 
 from .g12_radial_distribution_ao2008 import get_g12_radial_distribution_ao2008
@@ -162,7 +163,7 @@ def get_turbulent_dns_kernel_ao2008_via_system_state(
     kinematic_viscosity = gas.get_kinematic_viscosity(
         dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
     )
-    mean_free_path = gas.get_molecule_mean_free_path(
+    mean_free_path = _unqualified_path(gas.get_molecule_mean_free_path)(
         temperature=temperature, dynamic_viscosity=dynamic_viscosity
     )
 

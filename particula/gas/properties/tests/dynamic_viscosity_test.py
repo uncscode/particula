@@ -79,14 +79,30 @@ def test_air_viscosity_uses(overrides, defaults):
 
 
 def test_supplied_or_rejected_viscosity_has_no_calculation_credit():
-    """Consuming a supplied value and rejecting a query produce no marks."""
+    """Only computing the viscosity earns credit for its air parameters."""
+    from math import pi, sqrt
+
     from particula import citations, gas
 
     viscosity = get_dynamic_viscosity(298.15)
     with citations.collect() as computed:
         path = gas.get_molecule_mean_free_path()
+    # At 298.15 K the dry-air default is 28.9644 kg/kmol.
+    expected = (
+        viscosity
+        / 101325
+        * sqrt(pi * 8.31446261815324 * 298.15 / (2 * 0.0289644))
+    )
+    assert path == pytest.approx(expected, rel=2e-15, abs=0)
     (snapshot,) = computed.cite().snapshots()
-    assert "gas.viscosity.sutherland.numpy" in snapshot.data()["observed"]
+    assert set(snapshot.data()["observed"]) == {
+        "gas.mean_free_path.numpy",
+        "gas.mean_free_path.air_molar_mass",
+        "gas.viscosity.sutherland.numpy",
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+    }
 
     with citations.collect() as supplied:
         assert (
@@ -94,4 +110,8 @@ def test_supplied_or_rejected_viscosity_has_no_calculation_credit():
         )
         with pytest.raises(ValueError, match="positive"):
             get_dynamic_viscosity(temperature=-1.0)
-    assert supplied.cite().snapshots() == ()
+    (snapshot,) = supplied.cite().snapshots()
+    assert set(snapshot.data()["observed"]) == {
+        "gas.mean_free_path.numpy",
+        "gas.mean_free_path.air_molar_mass",
+    }

@@ -28,6 +28,8 @@ from particula.execution.tests.cpu_citations_test import _archive, scenario
 from particula.recipes.tests.conftest import state as discrete_state
 
 BROWNIAN_TRANSPORT = [
+    "gas.mean_free_path.air_molar_mass",
+    "gas.mean_free_path.numpy",
     "gas.viscosity.air_constant",
     "gas.viscosity.reference_temperature",
     "gas.viscosity.reference_viscosity",
@@ -516,7 +518,7 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     """Brownian previews name dependencies without observing a run."""
-    from particula.gas.properties import dynamic_viscosity
+    from particula.gas.properties import dynamic_viscosity, mean_free_path
     from particula.particles.properties import knudsen_number_module as kn
     from particula.particles.properties import slip_correction_module as slip
 
@@ -526,6 +528,7 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     )
     sim = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
     with monkeypatch.context() as patch:
+        patch.setattr(mean_free_path, "seen_marks", forbidden)
         patch.setattr(dynamic_viscosity, "seen_marks", forbidden)
         patch.setattr(kn, "seen_marks", forbidden)
         patch.setattr(slip, "seen_marks", forbidden)
@@ -1602,3 +1605,21 @@ def test_shear_query_and_preview_remain_unqualified():
         )
         assert np.any(process.rate(state))
     assert run.cite().snapshots() == ()
+
+
+def test_zero_gas_path_does_not_earn_length_credit():
+    """Infinite pressure can yield a finite kernel with zero slip argument."""
+    with citations.collect() as run:
+        kernel = dynamics.get_brownian_kernel_via_system_state(
+            np.array([1e-7]), np.array([1e-18]), 300.0, np.inf
+        )
+    assert np.isfinite(kernel).all()
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == [
+        "gas.viscosity.air_constant",
+        "gas.viscosity.reference_temperature",
+        "gas.viscosity.reference_viscosity",
+        "gas.viscosity.sutherland.numpy",
+        "particle.transport.knudsen.numpy",
+        "particle.transport.slip.numpy",
+    ]

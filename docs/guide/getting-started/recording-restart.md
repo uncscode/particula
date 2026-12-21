@@ -404,8 +404,9 @@ choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
 discrete Brownian process also lists conditional references for air viscosity,
-the particle Knudsen definition and Cunningham slip correction. The material
-and dispatch selected during a step determine whether transport runs.
+molecular mean free path, dry-air molar mass, particle Knudsen number and
+Cunningham slip correction. The material and dispatch selected during a
+step determine whether transport runs.
 Observed CPU process reports still list a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
@@ -458,13 +459,49 @@ combinations. The origin of this exact fit and a publication for the code
 remain unverified.
 
 Only positive, finite results from nonempty native inputs qualify.
-Passing an existing viscosity to `gas.get_molecule_mean_free_path` skips
-the viscosity calculation. Omitting it invokes the helper and can record
-viscosity alone. Molecular mean free path has no separate attribution.
-Other paths, including shear, charged coagulation, settling, particle
-diffusion, wall loss, ion attachment, parcel motion, inlined formulas and
-device calculations, remain outside viscosity coverage.
 The report keeps all P1, P2 and P3 references available for author selection.
+
+### Cite a molecular mean free path
+
+At 298.15 K and 101325 Pa, the default air calculation gives about 66.48 nm.
+If you already have a viscosity in Pa·s, pass it directly. This example
+computes viscosity before opening the collection, so the report credits
+the length calculation and the default air molar mass.
+
+```python
+from particula import citations, gas
+
+mu = gas.get_dynamic_viscosity(298.15)
+with citations.collect() as run:
+    length_m = gas.get_molecule_mean_free_path(dynamic_viscosity=mu)
+
+print(length_m * 1e9)
+print(run.cite().explain("Hadjiconstantinou2006Limits"))
+```
+
+[Hadjiconstantinou (2006), Eq. (8)](https://doi.org/10.1063/1.2393436)
+defines the viscosity-based length for a dilute gas (P3 Definition).
+With molar gas constant $R$ and molar mass $M$, the specific gas constant
+is $R/M$. The factor $\mu/P$ has units of seconds and the square root has
+units of speed.
+
+$$
+\lambda = \frac{\mu}{P}\sqrt{\frac{\pi R T}{2M}}.
+$$
+
+The air default matches the dry sea-level composition in the
+[U.S. Standard Atmosphere, 1976, §1.2.4, p. 9](https://ntrs.nasa.gov/api/citations/19770009539/downloads/19770009539.pdf#page=25)
+(P3 Parameterization). Its 28.9644 kg/kmol equals 0.0289644 kg/mol.
+Supplying `molar_mass` removes that credit even for the same value.
+Omitting `dynamic_viscosity` still computes air viscosity and can record
+Sutherland’s law and its parameters. For a different gas supply both
+values and check that they describe the same conditions.
+
+Only nonempty, positive, finite native calculations qualify. The report
+leaves the implementation publication pending. These gas credits exclude
+condensation preflights, charged coagulation, settling, particle diffusion,
+shear, wall loss, ion attachment, parcel motion, inline formulas, cached
+values and device calculations.
 
 ### Cite particle Knudsen and slip calculations
 
@@ -484,8 +521,11 @@ print(report.explain("Mailler2023AerSett"))
 ```
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
-Brownian process records default air viscosity, Knudsen number and slip
-when a completed box rate uses this transport and the returned rate is finite.
+Brownian process records default air viscosity, molecular mean free path,
+dry-air molar mass, Knudsen number and slip when a completed box rate uses
+this transport and the returned rate is finite. The process computes viscosity
+before passing it to the gas path and mobility calculations. A zero path
+can yield a finite kernel but earns no length or air mass credit.
 Direct native discrete Brownian strategy `kernel` and `net_rate` queries and
 `get_brownian_kernel_via_system_state` follow the same rule. Net-rate
 credit requires the native gain and loss functions to consume the computed

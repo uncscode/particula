@@ -6,7 +6,10 @@
     {"id": "gas.viscosity.sutherland.numpy", "kind": "implementation", "parents": ["gas.viscosity.sutherland"], "pending": "No contributor publication for the scalar and NumPy viscosity implementation has been verified."},
     {"id": "gas.viscosity.air_constant", "kind": "method", "parents": ["gas.transport"]},
     {"id": "gas.viscosity.reference_viscosity", "kind": "method", "parents": ["gas.transport"]},
-    {"id": "gas.viscosity.reference_temperature", "kind": "method", "parents": ["gas.transport"]}
+    {"id": "gas.viscosity.reference_temperature", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.mean_free_path", "kind": "method", "parents": ["gas.transport"]},
+    {"id": "gas.mean_free_path.numpy", "kind": "implementation", "parents": ["gas.mean_free_path"], "pending": "No contributor publication for the scalar and NumPy mean free path implementation has been verified."},
+    {"id": "gas.mean_free_path.air_molar_mass", "kind": "method", "parents": ["gas.transport"]}
   ],
   "rules": [
     {
@@ -40,6 +43,22 @@
       "priority": "P3",
       "locator": "Section 1.3.4, p. 1-18, Eq. (1.40), T_ref",
       "evidence": "The default reference temperature for air is 273.15 K. This identifies the value used without validating a custom reference viscosity."
+    },
+    {
+      "scope": "gas.mean_free_path",
+      "work": "Hadjiconstantinou2006Limits",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 111301-4, Eq. (8) and following paragraph",
+      "evidence": "Viscosity-based convention for a dilute gas. With specific gas constant R/M, λ = (μ/P)√(πRT/(2M)). This defines a transport length without assuming an exact hard-sphere collision distance or prescribing a viscosity law."
+    },
+    {
+      "scope": "gas.mean_free_path.air_molar_mass",
+      "work": "USStandardAtmosphere1976",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Part 1, §1.2.4, p. 9, Eq. (21) and following text, with Table 3 on p. 3",
+      "evidence": "The adopted composition of dry air at sea level gives M₀ = 28.9644 kg/kmol = 0.0289644 kg/mol. Only the omitted molar mass selects this value. The calculation uses Particula’s gas constant."
     }
   ]
 }
