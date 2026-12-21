@@ -59,7 +59,9 @@ from `chemistry_catalog/`. Expect ten configurations. If the directory
 exists, choose a fresh path throughout or reuse the completed setup.
 A checksum error needs a matching, unmodified checkout. No upstream
 model downloads or account are needed. For **offline** use skip every
-`particula chem fetch` below. In the OH, peroxy and pressure examples,
+CLI or Python `fetch` call below. The
+[WACCM Python export](#export-waccm-offline-in-python) reads the local
+manifest directly. In the OH, peroxy and pressure examples,
 replace the entire `release = catalog.fetch(...)` line with the following
 three lines. The adjacent lock writer still needs the local index.
 
@@ -271,10 +273,14 @@ time units are null in the record and the study lock.
 
 ### Export a selected gas reaction
 
-Run `particula chem fetch` for the latest stable catalog release. To reproduce
-a study, use `particula chem fetch --catalog-version 1.0.0` or
-`ChemistryCatalog().fetch(catalog_version="1.0.0")`. Catalog data versions
-are independent of the installed Particula version.
+For an **online download**, run `particula chem fetch` for the latest stable
+catalog release. Pin version 1.0.0 as shown below to reproduce this study.
+For an online Python download, replace the `release = json.loads(...)` line
+in the WACCM example with `release = ChemistryCatalog().fetch(catalog_version="1.0.0")`.
+Both request a remote checksum even with a local index. If you followed
+the [offline setup](#replay-catalog-100-offline), go straight to the CLI
+search or [Python export](#export-waccm-offline-in-python). Catalog data
+versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more require
@@ -295,7 +301,7 @@ Set `PARTICULA_CHEM_CATALOG` to choose a SQLite path. The default is
 `particula/chemistry.sqlite3` under the user's cache directory.
 
 ```bash
-particula chem fetch
+particula chem fetch --catalog-version 1.0.0
 particula chem search --source waccm --species NO --role reactant --json
 ```
 
@@ -331,30 +337,63 @@ particula chem export "$REACTION_ID" --target lock --output ozone-loss.lock.json
 particula chem export --lock ozone-loss.lock.json --target native --output ozone-loss.json
 ```
 
-In Python, the WACCM source label can be appended directly to the ID returned
-in the release manifest. This selects the same reaction even when other snapshots have
-been imported.
+Load the CLI output in Python.
 
 ```python
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry import ReactionMechanism
 
-catalog = ChemistryCatalog()
-snapshot = catalog.fetch(catalog_version="1.0.0")["snapshots"]["waccm"]["id"]
-catalog.export([f"{snapshot}/NO_O3"], "ozone-loss-python.json")
+mechanism = ReactionMechanism.load("ozone-loss.json")
 ```
 
-The Python export is an alternative to the CLI native export. If using
-Python alone, load `ozone-loss-python.json` below. Keep the lock and
-native file with the study. The lock identifies the source selection,
-and the native JSON loads offline in a compatible Particula installation.
-For a kinetic check, give an aerosol box gas columns named `NO`, `O3`,
-`NO2` and `O2`. Start NO and O₃ at 1 µmol/m³ each by setting each reactant's
-concentration in kg/m³ to `1e-6 * molar_mass_kg_per_mol`. Set the product
-concentrations to zero and the box temperature to 298 K. With the classes
-imported in the binding example above, advance the gas chemistry alone.
+#### Export WACCM offline in Python
+
+Start in the replay directory from the [offline setup](#replay-catalog-100-offline).
+This alternative needs no CLI export. Use the local `release.json` to
+select the exact snapshot even if other WACCM imports share the index.
+The index supplies the reaction record for the lock.
 
 ```python
-mechanism = ReactionMechanism.load("ozone-loss.json")
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+snapshot = release["snapshots"]["waccm"]["id"]
+catalog.export([f"{snapshot}/NO_O3"], "ozone-loss-python.lock.json", target="lock")
+```
+
+Replay the lock with an empty ID list. This step needs only the lock
+and a compatible Particula installation. It works in a new Python session
+without the index or manifest.
+
+```python
+from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog(read_only=True)
+catalog.export([], "ozone-loss-python.json", lock_path="ozone-loss-python.lock.json")
+mechanism = ReactionMechanism.load("ozone-loss-python.json")
+print(mechanism.to_dict()["reactions"][0]["id"])
+```
+
+Expect the original WACCM `source_snapshot` from `release.json` followed by
+`/NO_O3`. The lock also pins the catalog revision (`:catalog@…`), so its
+reaction ID is longer. Keep both files with the study.
+
+#### Check the WACCM rate
+
+For a complete box calculation, follow the [titration example](#compare-titration-with-a-two-reaction-network).
+If you already have an `aerosol` and loaded either native file as
+`mechanism`, give the box gas columns named `NO`, `O3`,
+`NO2` and `O2`. Start NO and O₃ at 1 µmol/m³ each by setting each reactant's
+concentration in kg/m³ to `1e-6 * molar_mass_kg_per_mol`. Set the product
+concentrations to zero and the box temperature to 298 K. Advance the gas
+chemistry alone.
+
+```python
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+
 solver = ChemistrySolver(method="rk23", rtol=1e-8, atol=1e-16)
 GasChemistry(mechanism.bind(aerosol.gas), solver).execute(aerosol, time_step=60.0)
 ```
