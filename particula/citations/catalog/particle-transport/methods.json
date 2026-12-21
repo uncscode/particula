@@ -3,7 +3,9 @@
   "scopes": [
     {"id": "particle.transport", "kind": "family", "parents": ["particula"], "pending": "No family-wide transport work has been verified."},
     {"id": "particle.transport.knudsen", "kind": "method", "parents": ["particle.transport"]},
-    {"id": "particle.transport.knudsen.numpy", "kind": "implementation", "parents": ["particle.transport.knudsen"], "pending": "No contributor publication for Particula's scalar and NumPy implementation has been verified."}
+    {"id": "particle.transport.knudsen.numpy", "kind": "implementation", "parents": ["particle.transport.knudsen"], "pending": "No contributor publication for Particula's scalar and NumPy implementation has been verified."},
+    {"id": "particle.transport.slip", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.slip.numpy", "kind": "implementation", "parents": ["particle.transport.slip"], "pending": "No contributor publication has been verified for the scalar and NumPy slip implementation."}
   ],
   "rules": [
     {
@@ -13,6 +15,30 @@
       "priority": "P3",
       "locator": "Section 5, Eq. (19)",
       "evidence": "Supporting definition for a spherical particle in a gas. Twice the molecular mean free path divided by diameter equals the mean free path divided by radius. This use covers the size convention only."
+    },
+    {
+      "scope": "particle.transport.slip",
+      "work": "Davies1945Resistance",
+      "category": "Parameterization",
+      "priority": "P2",
+      "locator": "Abstract, slip correction in gases",
+      "evidence": "Davies gives the exponential slip factor with coefficients 1.257, 0.400 and 1.10 for the ratio of molecular mean free path to sphere radius. This rule covers the recommended fit evaluated with the supplied Kn."
+    },
+    {
+      "scope": "particle.transport.slip",
+      "work": "Cunningham1910SteadyFall",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Abstract, first treatment (smooth sphere in a gas)",
+      "evidence": "Historical theoretical basis for correcting Stokes resistance as sphere size approaches the gas mean free path. The numerical coefficients come from Davies."
+    },
+    {
+      "scope": "particle.transport.slip",
+      "work": "Mailler2023AerSett",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "Section 5, Eq. (22)",
+      "evidence": "Later published use of the same Davies expression for spherical aerosols, with the diameter convention defined in Eq. (19). Corroborates the formula without establishing independent experimental validation."
     }
   ]
 }

@@ -27,6 +27,11 @@ from particula.execution.recording import Recorder, run_until
 from particula.execution.tests.cpu_citations_test import _archive, scenario
 from particula.recipes.tests.conftest import state as discrete_state
 
+BROWNIAN_TRANSPORT = [
+    "particle.transport.knudsen.numpy",
+    "particle.transport.slip.numpy",
+]
+
 
 def forbidden(*args, **kwargs):
     """Fail on any call across the boundary under test."""
@@ -497,9 +502,10 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_particle_knudsen_candidate_and_observation(mode, monkeypatch):
-    """The Brownian preview can name the definition before enrolling its owner."""
+def test_particle_transport_candidates_and_observation(mode, monkeypatch):
+    """Brownian previews name both dependencies without observing a run."""
     from particula.particles.properties import knudsen_number_module as kn
+    from particula.particles.properties import slip_correction_module as slip
 
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
@@ -508,15 +514,39 @@ def test_particle_knudsen_candidate_and_observation(mode, monkeypatch):
     sim = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
     with monkeypatch.context() as patch:
         patch.setattr(kn, "seen_marks", forbidden)
+        patch.setattr(slip, "seen_marks", forbidden)
         patch.setattr(CPUSimulation, "step", forbidden)
         preview = sim.cite()
-    assert set(preview.data()["works"]) == {"Mailler2023AerSett", "Particula"}
-    (use,) = preview.data()["works"]["Mailler2023AerSett"]["uses"]
-    assert (use["path"], use["basis"], use["scope"]) == (
-        "processes[0].coagulation_strategy.particle Knudsen number",
-        "conditional",
-        "particle.transport.knudsen",
-    )
+    assert {k: w["priority"] for k, w in preview.data()["works"].items()} == {
+        "Particula": "P1",
+        "Davies1945Resistance": "P2",
+        "Cunningham1910SteadyFall": "P3",
+        "Mailler2023AerSett": "P3",
+    }
+    uses = preview.data()["works"]["Mailler2023AerSett"]["uses"]
+    assert {(u["component"], u["scope"], u["locator"]) for u in uses} == {
+        (
+            "particle Knudsen number",
+            "particle.transport.knudsen",
+            "Section 5, Eq. (19)",
+        ),
+        (
+            "Cunningham slip correction",
+            "particle.transport.slip",
+            "Section 5, Eq. (22)",
+        ),
+    }
+    for key in (
+        "Davies1945Resistance",
+        "Cunningham1910SteadyFall",
+        "Mailler2023AerSett",
+    ):
+        for use in preview.data()["works"][key]["uses"]:
+            assert use["basis"] == "conditional"
+            assert (
+                use["path"]
+                == "processes[0].coagulation_strategy." + use["component"]
+            )
     assert sim.cite(mode="observed").snapshots() == ()
     with citations.collect() as outer:
         sim.step(0.1)
@@ -563,7 +593,7 @@ def test_direct_zero_step_and_rejected_rate_do_not_observe_helpers(monkeypatch):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_native_brownian_rate_credits_successful_transport(mode):
-    """Stage actual Knudsen use through a completed direct rate query."""
+    """Stage both transport helpers through a completed direct rate query."""
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
         dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
@@ -572,9 +602,7 @@ def test_native_brownian_rate_credits_successful_transport(mode):
     with citations.collect() as query:
         actual = process.rate(state)
     np.testing.assert_array_equal(actual, expected)
-    assert query.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert query.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -711,9 +739,7 @@ def test_direct_rate_admits_only_reviewed_helper(monkeypatch):
     with citations.collect() as run:
         process.rate(state)
         process.rate(state)
-    assert run.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -736,9 +762,10 @@ def test_public_brownian_queries_commit_only_successful_results(
     for method in (strategy.kernel, strategy.net_rate):
         with citations.collect() as successful:
             method(**options)
-        assert successful.cite().snapshots()[0].data()["observed"] == [
-            "particle.transport.knudsen.numpy"
-        ]
+        assert (
+            successful.cite().snapshots()[0].data()["observed"]
+            == BROWNIAN_TRANSPORT
+        )
     system_args = (
         state.particles.radii[0],
         state.particles.masses[0, :, 0],
@@ -750,14 +777,16 @@ def test_public_brownian_queries_commit_only_successful_results(
     with citations.collect() as successful:
         actual = system_kernel(*system_args, algorithm_mode=mode)
     np.testing.assert_array_equal(actual, expected)
-    assert successful.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert (
+        successful.cite().snapshots()[0].data()["observed"]
+        == BROWNIAN_TRANSPORT
+    )
     with citations.collect() as successful:
         RunnableABC.rate(self=process, aerosol=state)
-    assert successful.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert (
+        successful.cite().snapshots()[0].data()["observed"]
+        == BROWNIAN_TRANSPORT
+    )
 
     def discard(**kwargs):
         return np.zeros((len(kwargs["particle_radius"]),) * 2)
@@ -850,6 +879,7 @@ def test_detached_gas_copy_does_not_supply_rate_evidence(mode):
     class CopyQuery(GasData):
         def copy(self):
             assert particles.get_knudsen_number(1.0, 2.0) == 0.5
+            assert particles.get_cunningham_slip_correction(0.0) == 1.0
             return super().copy()
 
     gas = state.gas
@@ -1143,9 +1173,7 @@ def test_validation_can_replace_actual_brownian_dispatch(
     method = getattr(strategy, method_name)
     with citations.collect() as native:
         assert np.any(method(particle, 300.0, 101325.0, algorithm_mode=mode))
-    assert native.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert native.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
 
 
 def _brownian_query_calls(particle, mode, temperature, pressure):
@@ -1193,9 +1221,9 @@ def test_brownian_native_scalar_controls(mode, scalar):
             result = call()
         assert np.any(expected) and np.all(np.isfinite(expected))
         np.testing.assert_array_equal(result, expected, strict=True)
-        assert query.cite().snapshots()[0].data()["observed"] == [
-            "particle.transport.knudsen.numpy"
-        ]
+        assert (
+            query.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+        )
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1308,9 +1336,9 @@ def test_nested_validation_query_preserves_outer_receipt(
     assert count and len(calls) == 2 * count
     np.testing.assert_array_equal(result, expected, strict=True)
     if outer_material:
-        assert run.cite().snapshots()[0].data()["observed"] == [
-            "particle.transport.knudsen.numpy"
-        ]
+        assert (
+            run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+        )
     else:
         assert run.cite().snapshots() == ()
 
@@ -1335,9 +1363,7 @@ def test_native_collision_efficiency_scalar(mode, scalar):
         result = method(*args, algorithm_mode=mode)
     np.testing.assert_array_equal(result, expected, strict=True)
     assert np.all(np.isfinite(result)) and np.any(result)
-    assert run.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1389,9 +1415,7 @@ def test_self_restoring_slip_dispatch_discards_quotient(
             particle, 300.0, 101325.0, algorithm_mode=mode
         )
     assert np.any(native_kernel != actual)
-    assert normal.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.knudsen.numpy"
-    ]
+    assert normal.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1524,6 +1548,72 @@ def test_mutating_optimized_backend_requesting_fallback(mode, monkeypatch):
         assert scope.cite().snapshots() == ()
     else:
         np.testing.assert_array_equal(actual, ordinary, strict=True)
-        assert scope.cite().snapshots()[0].data()["observed"] == [
-            "particle.transport.knudsen.numpy"
-        ]
+        assert (
+            scope.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+        )
+
+
+@pytest.mark.parametrize("first", ["knudsen", "slip"])
+def test_query_adds_missing_transport_after_standalone_use(first):
+    """A prior helper never suppresses the other leaf of a native query."""
+    from particula import particles
+
+    process = dynamics.Coagulation(
+        dynamics.BrownianCoagulationStrategy("discrete")
+    )
+    state = discrete_state.__wrapped__()
+    with citations.collect() as scope:
+        if first == "knudsen":
+            particles.get_knudsen_number(1.0, 2.0)
+        else:
+            particles.get_cunningham_slip_correction(0.5)
+        process.rate(state)
+    assert scope.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_opaque_viscosity_cannot_certify_discarded_slip(mode, monkeypatch):
+    """The native mobility function can receive an overloaded divisor."""
+    from particula import gas
+
+    class Divisor(np.ndarray):
+        def __rtruediv__(self, slip):
+            # Model an opaque mobility implementation that ignores its numerator.
+            return 1.0 / np.asarray(self)
+
+    class Viscosity(float):
+        __array_priority__ = 1000
+
+        def __rmul__(self, factor):
+            product = factor * float(self)
+            if factor == 6 * np.pi:
+                return np.asarray(product).view(Divisor)
+            return product
+
+    p = discrete_state.__wrapped__().particles
+    args = (p.radii[0], p.masses[0, :, 0], 300.0, 101325.0)
+    evaluate = dynamics.get_brownian_kernel_via_system_state
+    ordinary = evaluate(*args, algorithm_mode=mode)
+    viscosity = Viscosity(gas.get_dynamic_viscosity(300.0))
+    monkeypatch.setattr(gas, "get_dynamic_viscosity", lambda t: viscosity)
+    baseline = evaluate(*args, algorithm_mode=mode)
+    with citations.collect() as scope:
+        actual = evaluate(*args, algorithm_mode=mode)
+    assert np.any(ordinary != baseline)
+    np.testing.assert_array_equal(actual, baseline, strict=True)
+    assert scope.cite().snapshots() == ()
+
+
+def test_shear_query_and_preview_exclude_particle_slip():
+    """An adjacent discrete kernel has no molecular slip dependency."""
+    state = discrete_state.__wrapped__()
+    process = dynamics.Coagulation(
+        dynamics.TurbulentShearCoagulationStrategy(
+            "discrete", turbulent_dissipation=0.01, fluid_density=1.2
+        )
+    )
+    sim = CPUSimulation(state, process, time_step=0.1)
+    with citations.collect() as run:
+        assert set(sim.cite().data()["works"]) == {"Particula"}
+        assert np.any(process.rate(state))
+    assert run.cite().snapshots() == ()

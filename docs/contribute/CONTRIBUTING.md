@@ -427,10 +427,10 @@ python -m pytest -q -Werror --no-cov scripts/tests/citation_inventory_test.py
 The first command parses the file without executing it. The second validates
 the records under `scripts/citation_coverage/records/` and prints each review
 beside its candidates. The repository scripts CI shard runs this check and
-the exercise/control tests. The production record
-`scripts/citation_coverage/records/particle-knudsen.json` covers the
-standalone scalar and NumPy particle Knudsen helper. Running or saving a
-simulation does not invoke either command. The
+the exercise/control tests. The production records
+`particle-knudsen.json` and `particle-slip.json` in that directory distinguish
+computing the particle Knudsen number from consuming it in the Davies fit.
+Running or saving a simulation does not invoke either command. The
 default `simulation.cite()` remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request
 `simulation.cite(mode="observed")`.

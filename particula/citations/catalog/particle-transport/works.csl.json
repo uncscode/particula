@@ -15,5 +15,29 @@
     "issue": "3",
     "page": "1119-1127",
     "DOI": "10.5194/gmd-16-1119-2023"
+  },
+  {
+    "id": "Davies1945Resistance",
+    "type": "article-journal",
+    "title": "Definitive equations for the fluid resistance of spheres",
+    "author": [{"family": "Davies", "given": "C. N."}],
+    "issued": {"date-parts": [[1945]]},
+    "container-title": "Proceedings of the Physical Society",
+    "volume": "57",
+    "issue": "4",
+    "page": "259-270",
+    "DOI": "10.1088/0959-5309/57/4/301"
+  },
+  {
+    "id": "Cunningham1910SteadyFall",
+    "type": "article-journal",
+    "title": "On the velocity of steady fall of spherical particles through fluid medium",
+    "author": [{"family": "Cunningham", "given": "Ebenezer"}],
+    "issued": {"date-parts": [[1910]]},
+    "container-title": "Proceedings of the Royal Society of London. Series A, Containing Papers of a Mathematical and Physical Character",
+    "volume": "83",
+    "issue": "563",
+    "page": "357-365",
+    "DOI": "10.1098/rspa.1910.0024"
   }
 ]
