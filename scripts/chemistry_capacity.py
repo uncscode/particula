@@ -82,6 +82,7 @@ def _rates(_time, y):
 
 def _references(initial, stiff):
     """Solve at all four observation times, checking two reference methods."""
+    atol: float | list[float]
     if stiff:
         rhs = next(c["rate"] for c in cases() if c["name"] == "robertson")
         rtol, atol = 1e-11, [1e-14, 1e-17, 1e-14]
@@ -109,7 +110,7 @@ def _references(initial, stiff):
             results.append(sol.y.T)
         refs[method] = np.stack(results, axis=1)
     np.testing.assert_allclose(
-        *refs.values(), rtol=agreement[0], atol=agreement[1]
+        refs["Radau"], refs["BDF"], rtol=agreement[0], atol=agreement[1]
     )
     return refs
 

@@ -57,7 +57,8 @@ def test_stiff_control():
     from scripts.assess_chemistry_cost import ensemble, scratch_bytes
 
     amounts = np.geomspace(0.1, 2, 4)
-    case = capacity.robertson(*ensemble(amounts), amounts)
+    state, process = ensemble(amounts)
+    case = capacity.robertson(state, process, amounts)
     assert scratch_bytes(case) == 4 * 396
     actual, record = observe(case, "numpy")
     compare(case, actual)
