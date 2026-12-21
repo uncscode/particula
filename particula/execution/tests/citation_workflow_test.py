@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from particula import citations, dynamics
+from particula import citations, dynamics, gas
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.recipes.tests.conftest import state
 
@@ -44,6 +44,28 @@ def test_shear_records_only_consumed_viscosity_and_rates(mode):
     }
     assert any("shear kernel" in gap for gap in record["gaps"])
     assert any("kinematic viscosity" in gap for gap in record["gaps"])
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_diagnostic_viscosity_preserves_brownian_credit(mode):
+    """Squaring a tiny collection length triggers one benign underflow."""
+    args = tuple(np.array([x]) for x in (1e-7, 1e-10, 1e-200, 0.3))
+    diagnostics = []
+
+    def diagnostic(message, flag):
+        diagnostics.append(message)
+        gas.get_kinematic_viscosity_via_system_state(300.0, 1.2)
+
+    with np.errstate(under="ignore"):
+        expected = dynamics.get_brownian_kernel(*args, algorithm_mode=mode)
+    with citations.collect() as run, np.errstate(under="call", call=diagnostic):
+        actual = dynamics.get_brownian_kernel(*args, algorithm_mode=mode)
+    np.testing.assert_array_equal(actual, expected)
+    assert diagnostics == ["underflow"]
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == [
+        f"coagulation.brownian.kernel.{mode}"
+    ]
 
 
 def test_shear_requires_the_native_air_calculation(monkeypatch):
