@@ -179,7 +179,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L293-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L293-L452)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.declared_masses
 
@@ -233,6 +233,18 @@ Validate the versioned fields and copy the reaction definitions.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L306-L346)
 
+### particula.dynamics.chemistry.mechanism.ReactionMechanism._validate_balances
+
+*method*
+
+```python
+def _validate_balances(masses)
+```
+
+Check every known net element and mass balance before assembly.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L384-L406)
+
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind
 
 *method*
@@ -243,7 +255,7 @@ def bind(gas, overrides=None)
 
 Resolve gas identities using exact names and explicit overrides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L384-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L408-L418)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_resolved
 
@@ -255,7 +267,7 @@ def bind_resolved(aerosol, particle_columns, gas_overrides=None)
 
 Bind explicit material columns and gas names in resolved state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L396-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L420-L430)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_statistical
 
@@ -277,7 +289,7 @@ Bind dry material and liquid water lanes for statistical chemistry.
 
 - StatisticalBinding with the ordered material registry and rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L408-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L432-L452)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.from_dict
 

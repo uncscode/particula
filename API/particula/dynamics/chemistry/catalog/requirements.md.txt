@@ -14,7 +14,7 @@ Build a detached, read-only requirements report for a catalog selection.
 FORMAT = 'particula.chemical-requirements/1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L50-L50)
 
 ## particula.dynamics.chemistry.catalog.requirements.GUIDANCE
 
@@ -24,7 +24,29 @@ FORMAT = 'particula.chemical-requirements/1'
 GUIDANCE = {: FAMILY_INPUTS, 'SOAP': "Map precursors and oxidants to the declared yield bins. Check each table's unit evidence, NOx endpoints and density scaling.", 'aging': "Map source and target gas bins. Verify OH exposure and the aging coefficient against each host's unit evidence."}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L41-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L54-L64)
+
+## particula.dynamics.chemistry.catalog.requirements._alternative_snapshots
+
+*function*
+
+```python
+def _alternative_snapshots(pools, schemes)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L685-L695)
+
+## particula.dynamics.chemistry.catalog.requirements._assembly_issues
+
+*function*
+
+```python
+def _assembly_issues(report, binding)
+```
+
+Explain joint denials while preserving single-law export for review.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L712-L757)
 
 ## particula.dynamics.chemistry.catalog.requirements._bin_blockers
 
@@ -36,7 +58,19 @@ def _bin_blockers(meta)
 
 Distinguish precursor tables from aging transfers and molecular sides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L147-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L202-L228)
+
+## particula.dynamics.chemistry.catalog.requirements._binary_parts
+
+*function*
+
+```python
+def _binary_parts(value)
+```
+
+Split a positive integer or float into odd part times 2**exponent.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L561-L565)
 
 ## particula.dynamics.chemistry.catalog.requirements._blockers
 
@@ -48,7 +82,19 @@ def _blockers(row)
 
 Keep unresolved work distinct from raw flags and the first denial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L199-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L254-L306)
+
+## particula.dynamics.chemistry.catalog.requirements._branch_rates
+
+*function*
+
+```python
+def _branch_rates(row, order)
+```
+
+Compare native laws and corroborated molecular laws independently.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L608-L637)
 
 ## particula.dynamics.chemistry.catalog.requirements._channel
 
@@ -58,7 +104,19 @@ Keep unresolved work distinct from raw flags and the first denial.
 def _channel(record, manifest, close_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L362-L427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L419-L484)
+
+## particula.dynamics.chemistry.catalog.requirements._check_native
+
+*function*
+
+```python
+def _check_native(record, manifest)
+```
+
+Keep the source reaction ID in the native parser's diagnostic.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L157-L181)
 
 ## particula.dynamics.chemistry.catalog.requirements._check_photolysis_link
 
@@ -70,7 +128,7 @@ def _check_photolysis_link(record, manifest, selected)
 
 Check the header link even when the primary row was not selected.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L54-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L67-L95)
 
 ## particula.dynamics.chemistry.catalog.requirements._check_record
 
@@ -80,7 +138,7 @@ Check the header link even when the primary row was not selected.
 def _check_record(record, snapshots, selected)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L98-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L132-L154)
 
 ## particula.dynamics.chemistry.catalog.requirements._check_selection
 
@@ -90,19 +148,31 @@ def _check_record(record, snapshots, selected)
 def _check_selection(lock)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L129-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L184-L199)
 
-## particula.dynamics.chemistry.catalog.requirements._check_stoichiometry
+## particula.dynamics.chemistry.catalog.requirements._check_source
 
 *function*
 
 ```python
-def _check_stoichiometry(record)
+def _check_source(record)
 ```
 
-Validate both sides before any species-specific interpretation.
+Validate the source fields used to construct and inspect a channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L86-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L113-L129)
+
+## particula.dynamics.chemistry.catalog.requirements._check_source_rate
+
+*function*
+
+```python
+def _check_source_rate(record)
+```
+
+Validate rate fields when conversion relies on the source.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L98-L110)
 
 ## particula.dynamics.chemistry.catalog.requirements._conflicts
 
@@ -112,7 +182,7 @@ Validate both sides before any species-specific interpretation.
 def _conflicts(channels, inputs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L504-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L760-L790)
 
 ## particula.dynamics.chemistry.catalog.requirements._host_routine
 
@@ -124,7 +194,7 @@ def _host_routine(record, digest)
 
 Cite conditional chemUCI dependencies separately from the source deck.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L252-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L309-L352)
 
 ## particula.dynamics.chemistry.catalog.requirements._operator_blockers
 
@@ -134,7 +204,7 @@ Cite conditional chemUCI dependencies separately from the source deck.
 def _operator_blockers(row)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L176-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L231-L251)
 
 ## particula.dynamics.chemistry.catalog.requirements._photolysis
 
@@ -144,7 +214,43 @@ def _operator_blockers(row)
 def _photolysis(record, issue, routine, native)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L298-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L355-L377)
+
+## particula.dynamics.chemistry.catalog.requirements._prefactor_key
+
+*function*
+
+```python
+def _prefactor_key(a, b, reference)
+```
+
+Compare A / T_ref**b exactly for a common exponent b = p/q.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L568-L582)
+
+## particula.dynamics.chemistry.catalog.requirements._rate_key
+
+*function*
+
+```python
+def _rate_key(rate)
+```
+
+Compare solver laws, allowing equivalent parameterizations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L595-L605)
+
+## particula.dynamics.chemistry.catalog.requirements._repeated_branches
+
+*function*
+
+```python
+def _repeated_branches(channels)
+```
+
+Report a repeated group once even if both comparisons detect it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L640-L658)
 
 ## particula.dynamics.chemistry.catalog.requirements._signature
 
@@ -156,7 +262,7 @@ def _signature(row)
 
 Screen matching sides, including unsupported and aliased pathways.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L430-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L487-L514)
 
 ## particula.dynamics.chemistry.catalog.requirements._signatures
 
@@ -168,7 +274,31 @@ def _signatures(row)
 
 Index declared slots and active products separately for SOAP.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L460-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L517-L531)
+
+## particula.dynamics.chemistry.catalog.requirements._solver_rate
+
+*function*
+
+```python
+def _solver_rate(rate)
+```
+
+Represent each validated native field at Reaction.parse precision.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L585-L592)
+
+## particula.dynamics.chemistry.catalog.requirements._source_conflicts
+
+*function*
+
+```python
+def _source_conflicts(channels, snapshots)
+```
+
+Group by specific source claims, never by formula or label alone.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L661-L682)
 
 ## particula.dynamics.chemistry.catalog.requirements._source_dependencies
 
@@ -180,7 +310,7 @@ def _source_dependencies(row, manifest)
 
 Interpret deck, heterogeneous and bin evidence on the detached row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L323-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L380-L416)
 
 ## particula.dynamics.chemistry.catalog.requirements._variants
 
@@ -192,7 +322,19 @@ def _variants(channels, inputs)
 
 Index candidates once. Preserve all owners even after a rejection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L477-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L534-L558)
+
+## particula.dynamics.chemistry.catalog.requirements.assembly_error
+
+*function*
+
+```python
+def assembly_error(report, *, binding)
+```
+
+Retain the original error field for an isolated input failure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L698-L709)
 
 ## particula.dynamics.chemistry.catalog.requirements.report
 
@@ -204,4 +346,4 @@ def report(lock)
 
 Describe input needs without binding state or evaluating rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L537-L629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L793-L886)
