@@ -403,10 +403,12 @@ Each entry explains its configured paths or conditional, input-dependent
 choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
-discrete Brownian process also lists conditional references for air viscosity,
-molecular mean free path, dry-air molar mass, particle Knudsen number,
+discrete Brownian process also lists conditional methods and their available
+references. These methods include air viscosity, molecular mean free path,
+dry-air molar mass, particle Knudsen number,
 Cunningham slip correction, mechanical mobility, mean thermal speed and
 the Brownian collection length, pair kernel, discrete update, gain and loss.
+The discrete update still lacks a verified contributor reference.
 The population and the methods selected during a step determine which
 calculations run.
 The preview leaves the clock, scientific state and saved analysis untouched.
@@ -630,6 +632,11 @@ particles have a matching distance of $\sqrt{2}g$ and a relative speed
 of $\sqrt{2}c$. The two factors enter separate terms of the
 [Brownian kernel](../../theory/dynamics/brownian-coagulation.md).
 
+Standalone pair queries earn credit for positive, finite radii,
+diffusivities, speeds, efficiencies and kernel values. Supplied collection
+lengths must be finite and nonnegative. These conditions affect only the
+citation report.
+
 ```python
 from particula import citations, dynamics
 
@@ -721,10 +728,14 @@ still yields two computed rates. With positive radii and zero concentrations
 in every bin, a direct native discrete Brownian `net_rate` or
 `Coagulation.rate` query can still compute transport and loss. The native
 gain shortcut returns zeros without evaluating the spline. The accepted
-rate then records the kernel, transport and loss. Kernel-only queries earn no
-rate credit. Coverage remains partial for process execution. Preflight,
-statistical reuse, continuous PDF helpers and device implementations remain
-outside this coverage. Run and save still default to capture off.
+rate then records the kernel, transport and loss. If all masses and
+populations are zero, the native shortcut supplies a zero matrix. The
+rate records only loss. A partially vacant composite retains the Brownian
+calculation for material slots after restoring the empty rows and columns.
+Kernel-only queries earn no rate credit. Coverage remains partial for
+process execution. Preflight, statistical reuse, continuous PDF helpers and
+device implementations remain outside this coverage. Run and save still
+default to capture off.
 
 ## Statistical CPU cycles
 

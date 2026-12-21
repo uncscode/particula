@@ -7,6 +7,7 @@
     "from numpy.typing import NDArray",
     "from particula import gas, particles",
     "from particula._citation_guard import current_witness, seen_marks",
+    "from particula.citations._collection import _current",
     "from particula.dynamics.coagulation._optimized_cpu import brownian_kernel_optimized, validate_algorithm_mode",
     "from particula.execution._cpu_citations import run_supplied_query",
     "from particula.execution._cpu_citations import run_transport_query",
@@ -64,24 +65,6 @@
       ],
       "calls": {}
     },
-    "_pair_kernel": {
-      "decisions": [
-        {"branch": "optimized return", "status": "pending", "scope": "coagulation.brownian.kernel.optimized", "reason": "_optimized_cpu.brownian_kernel_optimized squares individual g and v and broadcasts pair sums. Above the block size with scalar efficiency it mirrors upper tiles. Both compute the same kernel. Stage one completed matrix without tile credit."},
-        {"branch": "reference and fallback", "status": "pending", "scope": "coagulation.brownian.kernel.reference", "reason": "The tiled copies and transposes supply all ordered pairs. The native optimized None sentinel selects this implementation alone. Errors propagate. A substituted backend can change inputs and invalidates the observation."}
-      ],
-      "calls": {
-        "backend": {"status": "reviewed", "reason": "Try the broadcast or symmetric tiled Brownian matrix."},
-        "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
-        "len": {"status": "reviewed", "reason": "Determine matrix dimensions."},
-        "np.atleast_1d": {"status": "reviewed", "reason": "Accept scalar and array input."},
-        "np.sqrt": {"status": "reviewed", "reason": "Combine squared lengths and squared speeds independently."},
-        "np.tile": {"status": "reviewed", "reason": "Repeat the full coefficient vectors."},
-        "np.transpose": {"status": "reviewed", "reason": "Align the second member of each pair."},
-        "validate_algorithm_mode": {"status": "reviewed", "reason": "Check the requested CPU implementation."},
-        "witness.discard": {"status": "reviewed", "reason": "Reject substituted optimized calculations, including mutations before fallback."},
-        "witness.implementation": {"status": "reviewed", "reason": "Retain only the selected complete matrix."}
-      }
-    },
     "_system_state_kernel": {
       "decisions": [
         {"branch": "transport consumer", "status": "no-independent-claim", "reason": "The selected pair result must consume the actual diffusivity. Both modes share the same transport and collection lengths."}
@@ -96,18 +79,29 @@
     },
     "get_brownian_kernel": {
       "decisions": [
-        {"branch": "supplied transport", "status": "mapped", "scope": "coagulation.brownian.kernel", "reason": "Sum radii R and diffusivities D. Form Δ and relative speed v as separate root sums of squares. The inverse pair kernel is 1/[4πD(R+Δ)] + 1/[πR²αv] in s/m³. A supplied length or speed does not establish its calculation."}
+        {"branch": "supplied transport", "status": "mapped", "scope": "coagulation.brownian.kernel", "reason": "Sum radii R and diffusivities D. Form Δ and relative speed v as separate root sums of squares. The inverse pair kernel is 1/[4πD(R+Δ)] + 1/[πR²αv] in s/m³. A supplied length or speed does not establish its calculation."},
+        {"branch": "optimized return", "status": "pending", "scope": "coagulation.brownian.kernel.optimized", "reason": "_optimized_cpu.brownian_kernel_optimized squares individual g and v and broadcasts pair sums. Above the block size with scalar efficiency it mirrors upper tiles. Both compute the same kernel. Stage one completed matrix without tile credit."},
+        {"branch": "reference and fallback", "status": "pending", "scope": "coagulation.brownian.kernel.reference", "reason": "The tiled copies and transposes supply all ordered pairs. The native optimized None sentinel selects this implementation alone. Errors propagate. A substituted backend can change inputs and invalidates the observation."}
       ],
       "calls": {
-        "_pair_kernel": {"status": "reviewed", "reason": "Dispatch the supplied-coefficient calculation."},
+        "_current": {"status": "reviewed", "reason": "Only an active unmasked collector can start a standalone request."},
+        "backend": {"status": "reviewed", "reason": "Try the broadcast or symmetric tiled Brownian matrix."},
         "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
-        "run_supplied_query": {"status": "reviewed", "reason": "Exclude nested callbacks and publish only a finite return."},
-        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."}
+        "len": {"status": "reviewed", "reason": "Determine matrix dimensions."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Accept scalar and array input."},
+        "np.sqrt": {"status": "reviewed", "reason": "Combine squared lengths and squared speeds independently."},
+        "np.tile": {"status": "reviewed", "reason": "Repeat the full coefficient vectors."},
+        "np.transpose": {"status": "reviewed", "reason": "Align the second member of each pair."},
+        "run_supplied_query": {"status": "reviewed", "reason": "Exclude nested callbacks. Require finite positive radii, diffusivities, speeds, efficiencies and kernel entries, with finite nonnegative collection lengths."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."},
+        "validate_algorithm_mode": {"status": "reviewed", "reason": "Check the requested CPU implementation."},
+        "witness.discard": {"status": "reviewed", "reason": "Reject substituted optimized calculations, including mutations before fallback."},
+        "witness.implementation": {"status": "reviewed", "reason": "Retain only the selected complete matrix."}
       }
     },
     "get_brownian_kernel_via_system_state": {
       "decisions": [
-        {"branch": "computed transport", "status": "no-independent-claim", "reason": "Qualify native inputs and require a nonempty finite result. Viscosity, gas path, Knudsen number, slip, mobility and speed use their own reviewed scopes."}
+        {"branch": "computed transport", "status": "no-independent-claim", "reason": "For standalone queries require positive finite radii, diffusivities, speeds, efficiencies and kernel entries. Observe the actual fallback when shape or dtype changes. Viscosity, gas path, Knudsen number, slip, mobility and speed use their own reviewed scopes."}
       ],
       "calls": {
         "_system_state_kernel": {"status": "reviewed", "reason": "Dispatch the system calculation."},

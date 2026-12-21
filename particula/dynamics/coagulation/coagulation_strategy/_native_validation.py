@@ -170,9 +170,13 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
         validate_controls(self, particle.distribution_type)
         indices = np.flatnonzero(np.sum(particle.masses[0], axis=1) > 0)
         if indices.size == 0:
-            return np.zeros(
+            matrix = np.zeros(
                 (particle.n_particles, particle.n_particles), dtype=np.float64
             )
+            witness = current_witness()
+            if witness is not None:
+                witness.kernel(method, None, matrix)
+            return matrix
         all_occupied = indices.size == particle.n_particles
         # This view is only a material argument to the existing kernel law.
         # Admission above owns population semantics; no density or weight is
@@ -220,6 +224,9 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 (particle.n_particles, particle.n_particles), dtype=np.float64
             )
             matrix[np.ix_(indices, indices)] = values
+            observer = _sum_observer.get()
+            if observer is not None:
+                observer.restore_slots(method, values, matrix)
         witness = current_witness()
         if witness is not None:
             witness.kernel(method, values, matrix)

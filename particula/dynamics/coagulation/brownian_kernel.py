@@ -55,38 +55,26 @@ def get_brownian_kernel(
         - Fuchs (1955), §49, Eqs. (49.15)–(49.19), (49.23).
         - Jacobson et al. (1994), §3.3, Eq. (17) for unit efficiency.
     """
-    if seen_marks() is not None and current_witness() is None:
-        from particula.execution._cpu_citations import run_supplied_query
+    witness = None
+    if seen_marks() is not None:
+        witness = current_witness()
+        if witness is None:
+            from particula.citations._collection import _current
+            from particula.execution._cpu_citations import run_supplied_query
 
-        return run_supplied_query(
-            _pair_kernel,
-            particle_radius,
-            diffusivity_particle,
-            g_collection_term_particle,
-            mean_thermal_speed_particle,
-            alpha_collision_efficiency,
-            algorithm_mode=algorithm_mode,
-        )
-    return _pair_kernel(
-        particle_radius,
-        diffusivity_particle,
-        g_collection_term_particle,
-        mean_thermal_speed_particle,
-        alpha_collision_efficiency,
-        algorithm_mode=algorithm_mode,
-    )
+            # The collector re-enters this law under suppression. Only an
+            # independent request can start a new observation.
+            if (parent := _current()) is not None:
+                return run_supplied_query(
+                    parent,
+                    particle_radius,
+                    diffusivity_particle,
+                    g_collection_term_particle,
+                    mean_thermal_speed_particle,
+                    alpha_collision_efficiency,
+                    algorithm_mode=algorithm_mode,
+                )
 
-
-def _pair_kernel(
-    particle_radius,
-    diffusivity_particle,
-    g_collection_term_particle,
-    mean_thermal_speed_particle,
-    alpha_collision_efficiency,
-    *,
-    algorithm_mode,
-):
-    """Select the implementation only after the complete matrix returns."""
     mode = validate_algorithm_mode(algorithm_mode)
     if mode == "optimized":
         backend = brownian_kernel_optimized
@@ -97,7 +85,6 @@ def _pair_kernel(
             mean_thermal_speed_particle=mean_thermal_speed_particle,
             alpha_collision_efficiency=alpha_collision_efficiency,
         )
-        witness = current_witness()
         if witness is not None:
             if backend is not _NATIVE_OPTIMIZED:
                 # A custom backend may write into the fallback's inputs.
@@ -147,7 +134,6 @@ def _pair_kernel(
         * sum_diffusivity
         / (sum_radius * thermal_speed_sqrt * alpha_collision_efficiency)
     )
-    witness = current_witness()
     if witness is not None:
         witness.implementation(diffusivity_particle, result, "reference")
     return result
@@ -402,7 +388,6 @@ def _brownian_diffusivity(
 # Freeze the transport consumers at definition time. A replaced pair law or
 # slip function can return finite arrays while discarding the quotient.
 _NATIVE_TRANSPORT_HOOKS = (
-    (globals(), "_pair_kernel", _pair_kernel),
     (globals(), "_system_state_kernel", _system_state_kernel),
     (globals(), "_get_brownian_transport", _get_brownian_transport),
     (globals(), "get_brownian_kernel", get_brownian_kernel),
@@ -432,7 +417,6 @@ _NATIVE_TRANSPORT_HOOKS = (
 
 _NATIVE_TRANSPORT = _get_brownian_transport
 _NATIVE_PAIR = get_brownian_kernel
-_NATIVE_PAIR_KERNEL = _pair_kernel
 
 _NATIVE_OPTIMIZED = brownian_kernel_optimized
 _NATIVE_TRANSPORT_FUNCTIONS = (

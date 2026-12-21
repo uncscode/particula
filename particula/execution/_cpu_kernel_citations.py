@@ -170,6 +170,16 @@ class KernelScope:
             _unqualified.set(True)
         return result
 
+    def restore_slots(self, method, material, matrix):
+        """Follow only the native scatter of this exact material sum."""
+        pending = _pending.get()
+        if (
+            method is composite._NATIVE_COMBINE_LAW
+            and pending is not None
+            and pending.kernel() is material
+        ):
+            _pending.set(pending._replace(kernel=ref(matrix)))
+
     def rate_return(self, role, function, kernel, result, mode=None):
         """Pin only a canonical numerical return for this exact matrix."""
         pending = _pending.get()
