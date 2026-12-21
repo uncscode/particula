@@ -14,6 +14,7 @@ from particula.dynamics.chemistry.catalog.native import (
     FORMULAS,
     _elements,
     _fixed_columns,
+    _valid_elements,
 )
 
 # The first diagnostic suggests an owner. Independent source
@@ -244,9 +245,9 @@ def _material(record, paired):
             if name.lower() == "hv" or (name == "M" and paired):
                 continue
             atoms = declared.get(name)
-            if atoms is None and name in FORMULAS:
+            if name not in declared and name in FORMULAS:
                 atoms = _elements(name)
-            if not atoms:
+            if not _valid_elements(atoms):
                 unknown.add(name)
                 continue
             coefficient = sign * Fraction(str(n))

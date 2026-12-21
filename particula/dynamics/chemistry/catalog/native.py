@@ -58,10 +58,27 @@ def _elements(name):
     return dict(counts)
 
 
+def _valid_elements(atoms):
+    """A catalog declaration needs at least one positive integer atom count."""
+    return (
+        isinstance(atoms, dict)
+        and bool(atoms)
+        and all(
+            isinstance(atom, str)
+            and atom.isalpha()
+            and type(count) is int
+            and count > 0
+            for atom, count in atoms.items()
+        )
+    )
+
+
 def _normalize(side, declared):
     terms = {}
     for species, n in side.items():
-        if species not in FORMULAS and not declared.get(species):
+        if (
+            species in declared or species not in FORMULAS
+        ) and not _valid_elements(declared.get(species)):
             raise ValueError(f"unmapped molecular identity {species}")
         if not float(n).is_integer() or n <= 0:
             raise ValueError("requires fractional or diagnostic stoichiometry")
@@ -117,10 +134,16 @@ def compile_channel(record, *, close_oxygen=False):
     if record["kinetics"] is None:
         raise ValueError("requires a source rate implementation")
     reaction, species, order = _stoichiometry(record, close_oxygen)
-    a, c, b, tref = record["kinetics"]
+    reaction["rate"] = _native_rate(record["kinetics"], order)
+    return reaction, species
+
+
+def _native_rate(kinetics, order):
+    """Convert the molecular source law to the native molar basis."""
+    a, c, b, tref = kinetics
     if not all(map(math.isfinite, (a, c, b, tref))) or a <= 0 or tref <= 0:
         raise ValueError("invalid or inactive kinetic coefficient")
-    reaction["rate"] = dict(
+    return dict(
         type="arrhenius",
         A=a * (AVOGADRO_NUMBER * 1e-6) ** (order - 1),
         b=b,
@@ -128,7 +151,6 @@ def compile_channel(record, *, close_oxygen=False):
         T_ref_K=tref,
         units=_units(order),
     )
-    return reaction, species
 
 
 def _stoichiometry(record, close_oxygen):
@@ -266,7 +288,8 @@ def _local_identity_conflicts(rows):
         names = row["reactants"].keys() | row["products"].keys()
         declared = row["metadata"].get("elements", {})
         for name in (names - FORMULAS.keys()) & declared.keys():
-            owners[name][row["snapshot"]].append(rid)
+            if _valid_elements(declared[name]):
+                owners[name][row["snapshot"]].append(rid)
     for name, sources in sorted(owners.items()):
         if len(sources) > 1:
             yield dict(

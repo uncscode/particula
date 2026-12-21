@@ -31,19 +31,20 @@ class Entry:
             order = self.metadata.get(
                 "kinetic_order", sum(self.reactants.values())
             )
-            record["rate_model"] = {
-                "formula": "A * (T/Tref)**b * exp(C/T)",
-                "temperature_unit": "K",
-                "concentration_unit": units.get(
-                    "concentration_unit", "molecule/cm^3"
-                ),
-                "time_unit": units.get("time_unit", "s"),
-                "order": order,
-                **dict(
-                    zip(("A", "C", "b", "Tref"), self.kinetics, strict=True)
-                ),
-            }
+            record["rate_model"] = _rate_model(self.kinetics, order, units)
         return record
+
+
+def _rate_model(kinetics, order, units):
+    """Describe the source tuple before conversion to a native rate."""
+    return {
+        "formula": "A * (T/Tref)**b * exp(C/T)",
+        "temperature_unit": "K",
+        "concentration_unit": units.get("concentration_unit", "molecule/cm^3"),
+        "time_unit": units.get("time_unit", "s"),
+        "order": order,
+        **dict(zip(("A", "C", "b", "Tref"), kinetics, strict=True)),
+    }
 
 
 def number(value):
