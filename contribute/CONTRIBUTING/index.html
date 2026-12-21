@@ -510,7 +510,9 @@ the exercise/control tests. The production records
 <code dir="auto">particle-knudsen.json</code> and <code dir="auto">particle-slip.json</code> in that directory distinguish
 computing the particle Knudsen number from consuming it in the Davies fit.
 The <code dir="auto">gas-viscosity.json</code> review separates Sutherland’s law, the two optional
-reference values and the fixed air constant.
+reference values and the fixed air constant. The <code dir="auto">gas-mean-free-path.json</code>
+review distinguishes the length convention from the default dry-air molar
+mass. It tracks whether viscosity was computed or supplied.
 Running or saving a simulation does not invoke either command. The
 default <code dir="auto">simulation.cite()</code> remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request

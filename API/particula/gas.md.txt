@@ -5586,13 +5586,12 @@ def get_molecule_mean_free_path(molar_mass: Union[float, NDArray[np.float64]] = 
 
 Re-exported from: `particula.gas.properties.mean_free_path`
 
-Calculate the mean free path of a gas molecule in air.
+Calculate the viscosity-based molecular mean free path in a dilute gas.
 
-This function calculates λ based on the input conditions. If
-dynamic_viscosity is not provided, it is computed via
-get_dynamic_viscosity(temperature).
+The specific gas constant is R/M. Changing M alone retains the air
+viscosity model unless you supply the gas viscosity separately.
 
-- λ = (2 × μ / P) / √(8 × M / (π × R × T))
+- λ = (μ / P) √(π R T / (2 M))
     - λ is Mean free path [m].
     - μ is Dynamic viscosity [Pa·s].
     - P is Gas pressure [Pa].
@@ -5602,29 +5601,35 @@ get_dynamic_viscosity(temperature).
 
 **Parameters**
 
-- `molar_mass` (`Union[float, NDArray[np.float64]]`) (default: `MOLECULAR_WEIGHT_AIR`) — The molar mass of the gas molecule [kg/mol].
+- `molar_mass` (`Union[float, NDArray[np.float64]]`) (default: `MOLECULAR_WEIGHT_AIR`) — Positive gas molar mass [kg/mol], scalar or array. Defaults to 0.0289644 kg/mol for dry air.
 - `temperature` (`float`) (default: `298.15`) — The temperature of the gas [K].
 - `pressure` (`float`) (default: `101325`) — The pressure of the gas [Pa].
 - `dynamic_viscosity` (`Optional[float]`) (default: `None`) — The dynamic viscosity of the gas [Pa·s]. If None, it will be calculated based on the temperature.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Mean free path of the gas molecule in meters (m).
+- (`Union[float, NDArray[np.float64]]`) — Mean free path [m], elementwise for an array of molar masses.
+
+**Raises**
+
+- `ValueError` — For nonpositive temperature, pressure or molar mass.
 
 **Examples**
 
 ```py title="Example usage"
 import particula as par
 par.gas.get_molecule_mean_free_path()
-# Returns mean free path at ~298K and 101325Pa, ~6.5e-8 m
+# Returns mean free path at ~298K and 101325Pa, ~6.65e-8 m
 ```
 
 > **References**
 >
-> - "Mean Free Path," Wikipedia, The Free Encyclopedia.
->   https://en.wikipedia.org/wiki/Mean_free_path
+> - N. G. Hadjiconstantinou (2006), p. 111301-4, Eq. (8).
+>   https://doi.org/10.1063/1.2393436
+> - U.S. Standard Atmosphere, 1976, §1.2.4, p. 9, after Eq. (21).
+>   https://ntrs.nasa.gov/citations/19770009539
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/mean_free_path.py#L31-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/mean_free_path.py#L105-L172)
 
 ## particula.gas.get_normalized_accel_variance_ao2008
 
