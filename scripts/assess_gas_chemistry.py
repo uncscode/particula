@@ -82,7 +82,8 @@ def reference(times):
         if not sol.success:
             raise RuntimeError(sol.message)
         results.append(sol.y.T)
-    np.testing.assert_allclose(*results, rtol=1e-8, atol=1e-14)
+    radau, bdf = results
+    np.testing.assert_allclose(radau, bdf, rtol=1e-8, atol=1e-14)
     return results
 
 
@@ -107,7 +108,11 @@ def _cpu_step(owner, process, stop, budget):
     return state, owner.checkpoint(), np.array(counts), report
 
 
-def _device_step(owner, device, stop):
+def _no_check(stage):
+    """Leave device resource monitoring disabled for ordinary assessments."""
+
+
+def _device_step(owner, device, stop, check=_no_check):
     """Download a synchronized snapshot and cumulative device work."""
     import warp as wp
 
@@ -115,9 +120,12 @@ def _device_step(owner, device, stop):
         raise RuntimeError("unexpected prepared device")
     owner.step()
     wp.synchronize_device(device)
+    check("step")
     np.testing.assert_equal(owner.current_time, stop)
     state = owner.snapshot()
+    check("snapshot")
     saved = owner.checkpoint()
+    check("checkpoint")
     (field,) = (p for p in saved.extension_state if p.role == "work_counts")
     counts = np.frombuffer(field.data, dtype=field.dtype).reshape(field.shape)
     # Differencing nonnegative int64 checkpoint counters cannot wrap.
@@ -126,8 +134,8 @@ def _device_step(owner, device, stop):
     return state, saved, counts, None
 
 
-def observe(case, device):
-    """Sample native owners and replay the last interval from a checkpoint."""
+def observe(case, device, *, adapter=None, device_check=None):
+    """Use the same adapter and optional live checks on replay."""
     cpu = device == "numpy"
     budget = cpu and case.source is not None
     state, process = case.state, case.process
@@ -144,20 +152,25 @@ def observe(case, device):
         from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 
         registry = ProcessRegistry()
-        registry.register(GasChemistry, GasChemistryAdapter())
+        registry.register(
+            GasChemistry, GasChemistryAdapter() if adapter is None else adapter
+        )
         context = process.prepare(
             state, device=device, time_step=case.step, process_registry=registry
         )
 
+    check = _no_check if cpu or device_check is None else device_check
+
     def sample(owner, stop):
         if cpu:
             return _cpu_step(owner, process, stop, budget)
-        return _device_step(owner, device, stop)
+        return _device_step(owner, device, stop, check)
 
     steps = len(next(iter(case.expected.values())))
     rows, work, reports, densities = [], [], [], []
     restart = None
     with context as owner:
+        check("prepare")
         for i in range(1, steps + 1):
             result, saved, counts, report = sample(owner, case.step * i)
             rows.append(align(case, result))
@@ -176,9 +189,11 @@ def observe(case, device):
             else process.resume(checkpoint, process_registry=registry)
         )
         with resumed as owner:
+            check("resume")
             clock = owner.time if cpu else owner.current_time
             np.testing.assert_equal(clock, case.step * (steps - 1))
             restored = owner.snapshot()
+            check("restored_snapshot")
             np.testing.assert_array_equal(align(case, restored), rows[-2])
             np.testing.assert_array_equal(
                 restored.gas.concentration, densities[-2]
@@ -216,7 +231,7 @@ def observe(case, device):
     return actual, evidence
 
 
-def assess(case, *, refinement=False):
+def assess(case, *, refinement=False, adapter=None, device_check=None):
     """Compare all sampled states and keep signed residuals and input order."""
     initial = align(case, case.state)
     np.testing.assert_allclose(initial, case.initial, rtol=1e-14, atol=0)
@@ -240,7 +255,9 @@ def assess(case, *, refinement=False):
         reference_mol_m3={k: v.tolist() for k, v in case.expected.items()},
     )
     for device in ("numpy", "cuda:0"):
-        actual, evidence = observe(case, device)
+        actual, evidence = observe(
+            case, device, adapter=adapter, device_check=device_check
+        )
         comparisons = compare(
             case,
             actual,
@@ -286,7 +303,7 @@ def refinement_table(records):
     times = np.array([1e-4, 1e-2, 1.0, 100.0])
     refs = reference(times)
     table = []
-    previous = {}
+    previous: dict[str, np.ndarray] = {}
     for rtol in (1e-5, 1e-8):
         batch = []
         for i, t in enumerate(times):
@@ -348,7 +365,7 @@ def main():
     device = wp.get_device("cuda:0")
     if not device.is_cuda:
         raise RuntimeError("CUDA required")
-    records = []
+    records: list[dict] = []
     table = refinement_table(records)
     if args.output:
         with TemporaryDirectory() as directory:

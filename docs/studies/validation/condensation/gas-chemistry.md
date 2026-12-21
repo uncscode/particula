@@ -286,11 +286,23 @@ These are fixed pilot measurements. Larger mechanisms, different stiffness,
 prescribed radicals, photolysis, pressure-dependent rates and coupled
 particle or radiation processes need separate checks.
 
-Run each row in a fresh process with a working CUDA memory pool. The
-pilot stops above 8 KiB scratch, 16 MiB pool use, 2 GiB sampled device use
-or 10 s per timed workflow. Each interval permits 100,000 trials per box.
-Allow 180 s per process including compilation. The adapter also rejects a scratch allowance
-one byte below the requirement before upload.
+Run each row in a fresh process with a working CUDA memory pool. Each
+interval permits 100,000 trials per box. The adapter rejects a scratch
+allowance one byte below the requirement before upload.
+
+The current pilot applies the 8 KiB scratch cap during verification,
+restart and timing. The original timing study above used the default
+adapter limit during verification. The JSON now records synchronized
+memory samples with both the original and restored owners live. Check
+`primary_live_bytes` and `refined_live_bytes` for preparation, resume,
+steps, snapshots and checkpoints. The pilot stops if the pool high-water
+mark exceeds 16 MiB or a whole-device sample exceeds 2 GiB. Transient
+allocations outside the pool between samples may go undetected.
+
+Each timed workflow has a 10 s limit checked at stage boundaries.
+An overrun stops the next operation and closes the owner. A boundary
+check cannot interrupt a hung operation. The external 180 s timeout
+covers the entire process, including compilation and verification.
 
 ```bash
 set -e

@@ -202,19 +202,32 @@ def _sample(case, backend, expected):
     durations: dict[str, float] = {}
     memory = []
 
-    def timed(key, action, *args):
-        start = perf_counter()
-        result = action(*args)
+    begin = perf_counter()
+
+    def checked_time():
+        now = perf_counter()
+        if now - begin > 10:
+            raise TimeoutError("pilot workflow exceeded 10 s")
+        return now
+
+    def finish(key, start):
+        stop = checked_time()
         if not cpu:
             wp.synchronize_device(backend)
-        elapsed = perf_counter() - start
-        durations[key] = durations.get(key, 0.0) + elapsed
-        if not cpu:
+            stop = checked_time()
             memory.append(_memory(wp.get_device(backend)))
+            checked_time()
+        durations[key] = durations.get(key, 0.0) + (stop - start)
+
+    def timed(key, action, *args):
+        start = checked_time()
+        result = action(*args)
+        finish(key, start)
         return result
 
-    begin = perf_counter()
-    with timed("prepare", _owner, case, backend) as owner:
+    # Install cleanup before any post-allocation check can fail.
+    with _owner(case, backend) as owner:
+        finish("prepare", begin)
         if not cpu and owner.device.native != CUDA:
             raise RuntimeError("expected CUDA owner")
         for i, stop in enumerate(expected["time_s"]):
@@ -231,9 +244,7 @@ def _sample(case, backend, expected):
             np.testing.assert_array_equal(
                 state.gas.concentration, expected["kg_m3"][i]
             )
-    total = perf_counter() - begin
-    if total > 10:
-        raise TimeoutError("pilot workflow exceeded 10 s")
+    total = checked_time() - begin
     return dict(
         seconds=durations,
         checked_workflow_s=total,
@@ -272,6 +283,24 @@ def _load():
     )
 
 
+def _verify(fixture, device):
+    """Sample both live CUDA owners separately from the scientific record."""
+    memory = []
+
+    def check(stage):
+        memory.append(dict(stage=stage, **_memory(device)))
+
+    row = assess(
+        fixture,
+        adapter=GasChemistryAdapter(SCRATCH_LIMIT),
+        device_check=check,
+    )
+    if fixture.name in capacity.LOCKS:
+        for backend in ("numpy", CUDA):
+            capacity.check_elements(fixture, row[backend])
+    return row, memory
+
+
 def pilot(name, boxes):
     """Qualify one fixed batch before comparing warm two-step costs."""
     if boxes not in capacity.BOXES or name not in (
@@ -301,11 +330,7 @@ def pilot(name, boxes):
         inputs_and_references_s=setup,
     )
     for key, fixture in (("primary", case), ("refined", fine)):
-        row = assess(fixture)
-        if name in capacity.LOCKS:
-            for backend in ("numpy", CUDA):
-                capacity.check_elements(fixture, row[backend])
-        result[key] = row
+        result[key], result[key + "_live_bytes"] = _verify(fixture, device)
         result[key + "_bytes"] = _memory(device)
     if result["refined_bytes"]["pool_high"] < scratch:
         raise RuntimeError("missing CUDA allocation evidence")
