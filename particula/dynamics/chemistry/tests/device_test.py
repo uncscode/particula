@@ -74,10 +74,13 @@ def test_resident_chemistry(device, case, method, step, count):
         )
 
 
-def test_workspace_and_failed_trials():
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_workspace_and_failed_trials(device):
     """Reject excess workspace before upload and latch failed device trials."""
     from dataclasses import replace
 
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
     state, base = state_and_process("stiff", "ros3")
     with pytest.raises(ValueError, match="scratch bytes"):
         GasChemistryAdapter(workspace_bytes=1).plan(base, state)
@@ -89,11 +92,14 @@ def test_workspace_and_failed_trials():
     registry = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
     with limited.prepare(
-        state, device="cpu", time_step=1.0, process_registry=registry
+        state, device=device, time_step=1.0, process_registry=registry
     ) as owner:
         owner.step()
         with pytest.raises(ValueError, match="failure 100"):
             owner.snapshot()
+        with pytest.raises(RuntimeError, match="faulted"):
+            owner.checkpoint()
+    np.testing.assert_array_equal(state.gas.concentration, initial)
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])

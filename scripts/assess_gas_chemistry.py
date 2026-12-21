@@ -1,22 +1,38 @@
-"""Compare native ROS3 chemistry on NumPy and CUDA with independent stiff ODEs.
+"""Compare closed native gas chemistry on NumPy and synchronized CUDA.
 
-Run from the checkout with python -m scripts.assess_gas_chemistry. Outputs
-are maximum component errors and solver work for independent integrations
-from t=0 to each requested time. No timings or cross-backend bitwise
-equivalence are assumed.
+Run python -m scripts.assess_gas_chemistry for the original Robertson
+refinement table. Add --output PATH to also check the closed trajectories,
+restart and pinned catalog cases and retain the observations as JSON.
 """
 
+import argparse
 import json
-from dataclasses import replace
+from contextlib import nullcontext
+from copy import deepcopy
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
+import warp as wp
 from particula import ProcessRegistry
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
 from scipy.integrate import solve_ivp
 from scripts.assess_numerical_methods import cases
 from scripts.docs_examples import import_study
+from scripts.gas_chemistry_checks import WORK, align, check_work, compare
+from scripts.gas_chemistry_fixtures import (
+    Fixture,
+    _permute,
+    conversion,
+    decay,
+    selections,
+    titration,
+)
 
 
 def benchmark():
@@ -73,80 +89,265 @@ def reference(times):
     return results
 
 
-def measure(process, state, times, device):
-    """Solve each interval from zero and count the work in box zero."""
-    rows = []
-    work = np.zeros(4, dtype=int)
+def _cpu_step(owner, process, stop, budget):
+    """Record the work returned by each native CPU solve."""
+    counts = []
+    integrate = GasChemistry.integrate
+
+    def counted(*args, **kwargs):
+        result, stats = integrate(*args, **kwargs)
+        counts.append([getattr(stats, key) for key in WORK])
+        return result, stats
+
+    with patch.object(GasChemistry, "integrate", counted):
+        owner.step(stop)
+    np.testing.assert_equal(owner.time, stop)
+    state = owner.snapshot()
+    report = None
+    if budget:
+        report = process.report(state)
+        counts = [[report["statistics"][key] for key in WORK]]
+    return state, owner.checkpoint(), np.array(counts), report
+
+
+def _device_step(owner, device, stop):
+    """Download a synchronized snapshot and cumulative device work."""
+    if owner.device.native != device:
+        raise RuntimeError("unexpected prepared device")
+    owner.step()
+    wp.synchronize_device(device)
+    np.testing.assert_equal(owner.current_time, stop)
+    state = owner.snapshot()
+    saved = owner.checkpoint()
+    (field,) = (p for p in saved.extension_state if p.role == "work_counts")
+    counts = np.frombuffer(field.data, dtype=field.dtype).reshape(field.shape)
+    return state, saved, counts, None
+
+
+def observe(case, device):
+    """Sample native owners and replay the last interval from a checkpoint."""
+    cpu = device == "numpy"
+    budget = cpu and case.source is not None
+    state, process = case.state, case.process
     registry = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
-    for t in times:
-        if device == "numpy":
-            y, stats = process.integrate(np.array([1.0, 0.0, 0.0]), 298.15, t)
-            work += [
-                stats.accepted,
-                stats.rejected,
-                stats.factorizations,
-                stats.linear_solves,
-            ]
-        else:
-            with process.prepare(
-                state,
-                device=device,
-                time_step=float(t),
-                process_registry=registry,
-            ) as sim:
-                sim.step()
-                y = sim.snapshot().gas.concentration[0] / state.gas.molar_mass
-                payload = next(
-                    p
-                    for p in sim.checkpoint().extension_state
-                    if p.role == "work_counts"
-                )
-                work += np.frombuffer(
-                    payload.data, dtype=payload.dtype
-                ).reshape(payload.shape)[0]
-        rows.append(y)
-    return np.array(rows), work
+    if budget:
+        state = deepcopy(state)
+        process = GasChemistry(process.bound, process.solver, track_budget=True)
+        process.initialize_budget(state)
+    if cpu:
+        context = nullcontext(
+            CPUSimulation(state, process, time_step=case.step)
+        )
+    else:
+        context = process.prepare(
+            state, device=device, time_step=case.step, process_registry=registry
+        )
+
+    def sample(owner, stop):
+        if cpu:
+            return _cpu_step(owner, process, stop, budget)
+        return _device_step(owner, device, stop)
+
+    steps = len(next(iter(case.expected.values())))
+    rows, work, reports, densities = [], [], [], []
+    restart = None
+    with context as owner:
+        for i in range(1, steps + 1):
+            result, saved, counts, report = sample(owner, case.step * i)
+            rows.append(align(case, result))
+            densities.append(result.gas.concentration.tolist())
+            work.append(counts)
+            if report is not None:
+                reports.append(report)
+            if i == steps - 1:
+                checkpoint = saved
+    if budget and len(reports) != steps:
+        raise ValueError("missing CPU budget")
+    if steps > 1:
+        resumed = (
+            nullcontext(CPUSimulation.resume(checkpoint, process))
+            if cpu
+            else process.resume(checkpoint, process_registry=registry)
+        )
+        with resumed as owner:
+            clock = owner.time if cpu else owner.current_time
+            np.testing.assert_equal(clock, case.step * (steps - 1))
+            again, _, repeated, ledger = sample(owner, case.step * steps)
+            np.testing.assert_array_equal(
+                again.gas.concentration, result.gas.concentration
+            )
+            np.testing.assert_array_equal(repeated, counts)
+            np.testing.assert_equal(ledger, report)
+            restart = dict(
+                from_s=case.step * (steps - 1),
+                time_s=case.step * steps,
+                kg_m3=again.gas.concentration.tolist(),
+                work_counts=repeated.tolist(),
+                budget_sha256=ledger["sha256"] if ledger else None,
+            )
+    intervals = (
+        np.asarray(work)
+        if cpu
+        else np.diff(work, axis=0, prepend=np.zeros_like(work[:1]))
+    )
+    np.testing.assert_equal(intervals.shape, (steps, len(case.initial), 4))
+    check_work(intervals, process.solver)
+    actual = np.asarray(rows)
+    evidence = dict(
+        time_s=[case.step * i for i in range(1, steps + 1)],
+        kg_m3=densities,
+        mol_m3=actual.tolist(),
+        interval_work=intervals.tolist(),
+        cpu_budget=reports,
+        restart=restart,
+    )
+    return actual, evidence
 
 
-def main():
-    """Compare every species, check tighter tolerances and report solve work."""
+def assess(case, *, refinement=False):
+    """Compare all sampled states and keep signed residuals and input order."""
+    initial = align(case, case.state)
+    np.testing.assert_allclose(initial, case.initial, rtol=1e-14, atol=0)
+    record = dict(
+        case=case.name,
+        refinement_only=refinement,
+        molar_mass_kg_mol=case.state.gas.molar_mass.tolist(),
+        pressure_Pa=case.state.environment.pressure.tolist(),
+        source=case.source,
+        solver=asdict(case.process.solver),
+        mechanism=case.process.bound.mechanism.to_dict(),
+        columns=case.state.gas.name,
+        species=case.names,
+        volume_m3=case.state.particles.volume.tolist(),
+        temperature_K=case.state.environment.temperature.tolist(),
+        initial_kg_m3=case.state.gas.concentration.tolist(),
+        initial_mol_m3=case.initial.tolist(),
+        step_s=case.step,
+        rtol=case.rtol,
+        atol_mol_m3=case.atol,
+        reference_mol_m3={k: v.tolist() for k, v in case.expected.items()},
+    )
+    for device in ("numpy", "cuda:0"):
+        actual, evidence = observe(case, device)
+        comparisons = compare(
+            case, actual, evidence["cpu_budget"], refinement=refinement
+        )
+        record[device] = evidence | comparisons
+    cpu = np.asarray(record["numpy"]["mol_m3"])
+    cuda = np.asarray(record["cuda:0"]["mol_m3"])
+    if not refinement:
+        np.testing.assert_allclose(cuda, cpu, rtol=case.rtol, atol=case.atol)
+    record["cuda_minus_numpy_mol_m3"] = (cuda - cpu).tolist()
+    return record
+
+
+def _stiff(times, refs, rtol, reverse=False):
     state, bound = benchmark()
+    if reverse:
+        _permute(state)
+        bound = bound.mechanism.bind(state.gas)
+    solver = ChemistrySolver(method="ros3", atol=1e-14, max_step=10, rtol=rtol)
+    expected = {
+        name: np.repeat(values[:, None, :], 2, axis=1)
+        for name, values in zip(("Radau", "BDF"), refs, strict=True)
+    }
+    return Fixture(
+        "Robertson",
+        state,
+        GasChemistry(bound, solver),
+        float(times[0]),
+        ("A", "B", "C"),
+        np.full(3, 0.1),
+        np.tile([1.0, 0.0, 0.0], (2, 1)),
+        expected,
+        2e-6,
+        1e-12,
+    )
+
+
+def refinement_table(records):
+    """Retain independent starts, both boxes and the original box-zero table."""
     times = np.array([1e-4, 1e-2, 1.0, 100.0])
     refs = reference(times)
-    base = ChemistrySolver(method="ros3", atol=1e-14, max_step=10)
-    results = []
-    for device in ("numpy", "cuda:0"):
-        previous = None
-        for rtol in (1e-5, 1e-8):
-            process = GasChemistry(bound, replace(base, rtol=rtol))
-            observed, work = measure(process, state, times, device)
-            errors = np.max(np.abs(observed - refs[0]), axis=0)
-            if previous is not None:
-                if not np.all(errors < previous):
-                    raise AssertionError(
-                        f"{device}: refinement gave {errors}, was {previous}"
-                    )
-                for ref in refs:
-                    np.testing.assert_allclose(
-                        observed, ref, rtol=2e-6, atol=1e-12
-                    )
-            if np.min(observed) < 0:
-                raise AssertionError("negative accepted inventory")
-            np.testing.assert_allclose(observed.sum(axis=1), 1.0, rtol=1e-12)
-            previous = errors
-            results.append(
+    table = []
+    previous = {}
+    for rtol in (1e-5, 1e-8):
+        batch = []
+        for i, t in enumerate(times):
+            case = _stiff([t], [ref[i : i + 1] for ref in refs], rtol)
+            batch.append(assess(case, refinement=rtol == 1e-5))
+        records.extend(batch)
+        for device in ("numpy", "cuda:0"):
+            errors = np.max(
+                np.abs(
+                    [row[device]["error_mol_m3"]["Radau"][0] for row in batch]
+                ),
+                axis=0,
+            )
+            work = np.sum(
+                [row[device]["interval_work"][0][0] for row in batch], axis=0
+            )
+            if device in previous and not np.all(errors < previous[device]):
+                raise AssertionError(f"{device}: refinement failed {errors}")
+            previous[device] = errors
+            table.append(
                 dict(
                     device=device,
                     rtol=rtol,
-                    max_abs=errors.tolist(),
+                    max_abs=errors[0].tolist(),
                     accepted=int(work[0]),
                     rejected=int(work[1]),
                     factorizations=int(work[2]),
                     solves=int(work[3]),
                 )
             )
-    print(json.dumps(results, indent=2))
+    return sorted(table, key=lambda row: row["device"] != "numpy")
+
+
+def trajectories(work):
+    """Yield the fixed comparison matrix, including both storage layouts."""
+    times = np.arange(1, 5) * 25.0
+    refs = reference(times)
+    for reverse in (False, True):
+        yield decay(reverse)
+        for method in ("rk23", "ros3"):
+            yield conversion(method, reverse)
+        yield _stiff(times, refs, 1e-8, reverse)
+    for key, path in selections(work):
+        for trace in (True, False):
+            for reverse in (False, True):
+                for steps in (1, 2):
+                    yield titration(key, path, trace, reverse, steps)
+
+
+def main():
+    """Require CUDA and write only complete comparisons."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output", type=Path, help="Include all cases and save raw JSON"
+    )
+    args = parser.parse_args()
+    device = wp.get_device("cuda:0")
+    if not device.is_cuda:
+        raise RuntimeError("CUDA required")
+    records = []
+    table = refinement_table(records)
+    if args.output:
+        with TemporaryDirectory() as directory:
+            for case in trajectories(Path(directory)):
+                records.append(assess(case))
+        data = dict(
+            device=device.name,
+            target="cuda:0",
+            precision="float64",
+            work_columns=WORK,
+            records=records,
+        )
+        args.output.write_text(
+            json.dumps(data, allow_nan=False, indent=2) + "\n"
+        )
+    print(json.dumps(table, indent=2))
 
 
 if __name__ == "__main__":
