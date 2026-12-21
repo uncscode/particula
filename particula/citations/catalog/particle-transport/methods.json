@@ -7,7 +7,9 @@
     {"id": "particle.transport.slip", "kind": "method", "parents": ["particle.transport"]},
     {"id": "particle.transport.slip.numpy", "kind": "implementation", "parents": ["particle.transport.slip"], "pending": "No contributor publication has been verified for the scalar and NumPy slip implementation."},
     {"id": "particle.transport.mobility", "kind": "method", "parents": ["particle.transport"]},
-    {"id": "particle.transport.mobility.numpy", "kind": "implementation", "parents": ["particle.transport.mobility"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mechanical mobility calculation."}
+    {"id": "particle.transport.mobility.numpy", "kind": "implementation", "parents": ["particle.transport.mobility"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mechanical mobility calculation."},
+    {"id": "particle.transport.mean_thermal_speed", "kind": "method", "parents": ["particle.transport"]},
+    {"id": "particle.transport.mean_thermal_speed.numpy", "kind": "implementation", "parents": ["particle.transport.mean_thermal_speed"], "pending": "No contributor publication has been verified for Particula's scalar and NumPy mean thermal speed calculation."}
   ],
   "rules": [
     {
@@ -57,6 +59,22 @@
       "priority": "P3",
       "locator": "Section 2.1.1, p. 3514, Eq. (1) and Appendix A",
       "evidence": "Song et al. identify B as mechanical mobility in Z = qB. For a sphere the mobility diameter is twice the radius. Only the charge-independent factor B is evaluated here."
+    },
+    {
+      "scope": "particle.transport.mean_thermal_speed",
+      "work": "Moebs2016UniversityPhysics2",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Section 2.4, Eq. (2.16), p. 90 in the 2026 digital text",
+      "evidence": "The first moment of the equilibrium Maxwell–Boltzmann speed distribution gives √(8 k_B T / (π m)) for one molecule. The equivalent molar form uses R and molar mass M. The calculation uses the mean, distinct from the RMS and most probable speeds."
+    },
+    {
+      "scope": "particle.transport.mean_thermal_speed",
+      "work": "Alonso2008Charging",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "p. 373, Eq. (6)",
+      "evidence": "The aerosol expression uses the mass of one particle and absolute temperature. The caller supplies that mass in kg. This definition requires no density, charging model or coagulation kernel."
     }
   ]
 }

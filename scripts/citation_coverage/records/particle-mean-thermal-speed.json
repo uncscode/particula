@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/mean_thermal_speed_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from math import isfinite",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.citations._collection import mark",
+    "from particula.util.constants import BOLTZMANN_CONSTANT",
+    "from particula.util.validate_inputs import validate_finite, validate_inputs, validate_nonnegative, validate_positive",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public binding", "status": "no-independent-claim", "reason": "particula.particles re-exports get_mean_thermal_speed. Neither import nor a supplied speed establishes a calculation."}
+      ],
+      "calls": {}
+    },
+    "get_mean_thermal_speed": {
+      "decisions": [
+        {"branch": "mean translational speed", "status": "mapped", "scope": "particle.transport.mean_thermal_speed", "reason": "Moebs, Ling and Sanny, Section 2.4, p. 90, Eq. (2.16) gives the first Maxwell–Boltzmann speed moment √(8 k_B T / (π m)). Alonso and Alguacil (2008), p. 373, Eq. (6) uses the mass of one aerosol particle. At equilibrium in the fluid frame k_B T / m has units J/kg = m²/s². Neither the RMS nor the most probable speed is evaluated."},
+        {"branch": "required inputs and fixed constant", "status": "no-independent-claim", "reason": "Supply absolute temperature in K and mass in kg per particle or molecule. For molar mass M in kg/mol use m = M/N_A. Neither input has a default. BOLTZMANN_CONSTANT is scipy.constants.k, fixed at the SI value 1.380649e-23 J/K. There is no parameter fit or override."},
+        {"branch": "historical attribution", "status": "unresolved", "reason": "The reviewed sources establish the equation and mass convention. Historical priority and the previous Seinfeld and Pandis (2016) Section 9.5.3, Eq. (9.87) locator remain unverified."}
+      ],
+      "calls": {
+        "np.sqrt": {"status": "reviewed", "reason": "Return the nonnegative square root in m/s."},
+        "validate_inputs": {"status": "reviewed", "reason": "Enforce finite nonnegative mass and finite positive temperature. Zero mass retains the original division behavior."}
+      }
+    },
+    "_invoke": {
+      "decisions": [
+        {"branch": "binding", "status": "no-independent-claim", "reason": "Preserve positional, mixed and keyword calls during isolation."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Bind and validate at the original function."}
+      }
+    },
+    "_speed_query": {
+      "decisions": [
+        {"branch": "validated function", "status": "no-independent-claim", "reason": "Both call paths use the same numerical expression."}
+      ],
+      "calls": {}
+    },
+    "_speed_query.wrapped": {
+      "decisions": [
+        {"branch": "scalar and NumPy implementation", "status": "pending", "scope": "particle.transport.mean_thermal_speed.numpy", "reason": "No publication specific to this implementation has been verified."},
+        {"branch": "scalar capture", "status": "no-independent-claim", "reason": "Run the original checks in order for two positional floats. Only a positive finite return qualifies."}
+      ],
+      "calls": {
+        "_observed_speed": {"status": "reviewed", "reason": "Isolate general calls during collection."},
+        "calculate": {"status": "reviewed", "reason": "Use the original formula after scalar validation."},
+        "checked": {"status": "reviewed", "reason": "Call the validated function directly when inactive."},
+        "isfinite": {"status": "reviewed", "reason": "Exclude infinite and undefined results."},
+        "len": {"status": "reviewed", "reason": "Identify two positional arguments."},
+        "mark": {"status": "reviewed", "reason": "Record a successful calculation."},
+        "seen_marks": {"status": "reviewed", "reason": "Read context-local collection state."},
+        "type": {"status": "reviewed", "reason": "Require exact Python floats for scalar validation."},
+        "validate_finite": {"status": "reviewed", "reason": "Check each input for finiteness."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Retain the mass bound."},
+        "validate_positive": {"status": "reviewed", "reason": "Require positive temperature."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the signature and documentation."}
+      }
+    },
+    "_observed_speed": {
+      "decisions": [
+        {"branch": "standalone calculation", "status": "no-independent-claim", "reason": "Record nonempty native positive finite results after successful validation and evaluation. Exclude overloaded calls and nested callbacks."},
+        {"branch": "native Brownian queries", "status": "no-independent-claim", "reason": "Both modes use _get_brownian_transport with wet mass per member. The computed speed enters the particle path and pair kernel. _cpu_citations checks native dispatch and the accepted system-state, kernel, net_rate or Coagulation.rate return. _cpu_preview lists a conditional method for native discrete Brownian configuration."},
+        {"branch": "other consumers", "status": "outside-scope", "reason": "get_brownian_kernel accepts supplied speed. Statistical cache setup and updates, validation, discarded work, automatic owner attribution, inline equivalents and mean_thermal_speed_wp on Warp remain unqualified."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Exclude masked collection."},
+        "all": {"status": "reviewed", "reason": "Require qualifying keys and values."},
+        "call_unobserved": {"status": "reviewed", "reason": "Isolate nested calls from the direct query."},
+        "kwargs.values": {"status": "reviewed", "reason": "Inspect keyword operands."},
+        "mark": {"status": "reviewed", "reason": "Record the implementation after evaluation."},
+        "native_real": {"status": "reviewed", "reason": "Exclude overloaded operands and outputs."},
+        "np.isfinite": {"status": "reviewed", "reason": "Reject nonfinite results."},
+        "np.max": {"status": "reviewed", "reason": "Check the upper limit without a per-particle mask."},
+        "np.min": {"status": "reviewed", "reason": "Require all speeds to be positive."},
+        "np.size": {"status": "reviewed", "reason": "Exclude empty results before reduction."},
+        "suppress": {"status": "reviewed", "reason": "Mask validation and arithmetic callbacks."},
+        "type": {"status": "reviewed", "reason": "Require ordinary keyword names."}
+      }
+    }
+  }
+}

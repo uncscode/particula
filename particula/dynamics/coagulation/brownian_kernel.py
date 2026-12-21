@@ -259,9 +259,8 @@ def _get_brownian_transport(
     particle_diffusivity = diffusion(temperature, aerodynamic_mobility)
 
     # get thermal speed
-    mean_thermal_speed_particle = particles.get_mean_thermal_speed(
-        particle_mass, temperature
-    )
+    speed = particles.get_mean_thermal_speed
+    mean_thermal_speed_particle = speed(particle_mass, temperature)
 
     # get g collection term
     path = _mean_free_path_l
@@ -280,7 +279,8 @@ def _get_brownian_transport(
             particle_radius,
             knudsen_number,
             particle_diffusivity,
-            (dynamic_viscosity, slip_correction, mean_thermal_speed_particle),
+            (dynamic_viscosity, slip_correction),
+            mean_thermal_speed_particle,
             (
                 viscosity,
                 gas_path,
@@ -288,6 +288,7 @@ def _get_brownian_transport(
                 slip,
                 mobility,
                 diffusion,
+                speed,
                 path,
                 collection,
             ),
@@ -426,6 +427,11 @@ _NATIVE_TRANSPORT_HOOKS = (
         "get_aerodynamic_mobility",
         particles.get_aerodynamic_mobility,
     ),
+    (
+        vars(particles),
+        "get_mean_thermal_speed",
+        particles.get_mean_thermal_speed,
+    ),
 )
 
 _NATIVE_TRANSPORT = _get_brownian_transport
@@ -439,6 +445,7 @@ _NATIVE_TRANSPORT_FUNCTIONS = (
     particles.get_cunningham_slip_correction,
     particles.get_aerodynamic_mobility,
     _brownian_diffusivity,
+    particles.get_mean_thermal_speed,
     _mean_free_path_l,
     _g_collection_term,
 )

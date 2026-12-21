@@ -55,12 +55,20 @@ from particula.particles.properties.knudsen_number_module import (
 from particula.particles.properties.knudsen_number_module import (
     _native_quotient,
 )
+from particula.particles.properties.mean_thermal_speed_module import (
+    _SCOPE as _MEAN_SPEED,
+)
 from particula.particles.properties.slip_correction_module import (
     _SCOPE as _SLIP,
 )
 
 # Native Brownian transport uses the default air mass and viscosity law.
-_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP, _MOBILITY}
+_OTHER_TRANSPORT = _AIR_VISCOSITY | {
+    _PARTICLE_KNUDSEN,
+    _SLIP,
+    _MOBILITY,
+    _MEAN_SPEED,
+}
 _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
@@ -338,7 +346,9 @@ class _TransportUse:
         _receipt.set(())
 
     @staticmethod
-    def transport(path, radius, quotient, diffusivity, operands, selected):
+    def transport(
+        path, radius, quotient, diffusivity, operands, speed, selected
+    ):
         native_dispatch = all(
             actual is native
             for actual, native in zip(
@@ -351,6 +361,7 @@ class _TransportUse:
         if (
             native_dispatch
             and all(native_real(value) for value in operands)
+            and native_real(speed)
             and native_real(quotient)
             and _native_quotient(path, radius, quotient)
         ):
@@ -360,6 +371,8 @@ class _TransportUse:
                 if _positive_real(path)
                 else _OTHER_TRANSPORT
             )
+            if not _positive_real(speed):
+                uses = uses - {_MEAN_SPEED}
             _remember("diffusivity", diffusivity, uses=uses)
         else:
             _receipt.set(())

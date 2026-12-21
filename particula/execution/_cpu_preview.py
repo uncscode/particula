@@ -83,6 +83,7 @@ _BROWNIAN_TRANSPORT = {
     "particle Knudsen number": "particle.transport.knudsen",
     "Cunningham slip correction": "particle.transport.slip",
     "mechanical mobility": "particle.transport.mobility",
+    "mean thermal speed": "particle.transport.mean_thermal_speed",
 }
 _SCOPES: dict[tuple[type, str], str] = {
     (brownian.BrownianCoagulationStrategy, name): scope

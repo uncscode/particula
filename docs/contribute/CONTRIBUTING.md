@@ -445,6 +445,8 @@ review distinguishes the length convention from the default dry-air molar
 mass. It tracks whether viscosity was computed or supplied.
 The `particle-mobility.json` review covers mechanical mobility with supplied
 slip factor and viscosity. Neither input automatically selects its own model.
+The `particle-mean-thermal-speed.json` review distinguishes calculating the
+equilibrium mean from passing a speed to a Brownian kernel.
 Running or saving a simulation does not invoke either command. The
 default `simulation.cite()` remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request
