@@ -27,6 +27,7 @@ from particula.execution.cpu_restart import (
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.runnable import RunnableSequence
 from scripts import audit_chemistry_catalog as audit
+from scripts.tests import _photolysis_checks as checks
 
 _TIGHT = ChemistrySolver(rtol=1e-9, atol=1e-20, first_step=100, max_step=120)
 _INITIAL = 20e-9 * 101325 / (8.31446261815324 * 298)
@@ -77,16 +78,31 @@ def _check_components(result, dose):
     np.testing.assert_allclose(actual, expected, rtol=0, atol=_INITIAL * 2e-8)
     if dose == 0:
         assert actual[1:] == [0, 0, 0]
+    else:
+        assert channel["extent_mol_m3"] > 0
 
 
-def _check(result, dose):
-    """Check components and both balances for a closed inventory."""
+def _check(result, dose, state, interval, *, origin=0, volume=0.25):
+    """Check the signed inventory independently of the kinetic tolerance."""
+    checks.check_snapshot(result, state)
+    checks.check_inventory(
+        result,
+        interval=interval,
+        origin=origin,
+        volume=volume,
+        initial_mol_m3=_INITIAL,
+        rtol=1e-12,
+    )
     _check_components(result, dose)
-    assert set(result["atoms_mol"]) == {"N", "O"}
-    for budget in [*result["atoms_mol"].values(), result["mass_kg"]]:
-        for row in budget.values():
-            assert abs(row["residual"]) <= row["initial"] * 1e-12
-            assert row["external"] == row["other_processes"] == 0
+
+
+def _observe(owner, gas, dose, interval, *, origin=0, volume=0.25):
+    """Check the accepted clock and its native state against the report."""
+    assert owner.time == interval[1]
+    state = owner.snapshot()
+    result = gas.report(state)
+    _check(result, dose, state, interval, origin=origin, volume=volume)
+    return result
 
 
 def _triangle(t):
@@ -110,6 +126,7 @@ def test_trajectory(case, volume, mode):
         )
     state, gas = _setup(case, volume=volume)
     owner = CPUSimulation(state, gas, time_step=120)
+    previous = 0
     for t in (20, 40, 55, 103, 120):
         owner.step(t)
         dose = dict(
@@ -118,7 +135,8 @@ def test_trajectory(case, volume, mode):
             pulse=0.01 * max(0, min(t, 100) - 40),
             linear=_triangle(t),
         )[mode]
-        _check(gas.report(owner.snapshot()), dose)
+        _observe(owner, gas, dose, (previous, t), volume=volume)
+        previous = t
 
 
 @pytest.mark.parametrize(
@@ -158,9 +176,8 @@ def test_embedded_error_cancellation(
     state, gas = _setup(case, solver=solver)
     owner = CPUSimulation(state, gas, time_step=times[-1])
     owner.step(stop)
-    result = gas.report(owner.snapshot())
+    result = _observe(owner, gas, dose, (0, stop))
     assert result["statistics"]["rejected"] > 0
-    _check(result, dose)
 
 
 def test_defect_rejection_uses_trial_budget(case):
@@ -203,12 +220,15 @@ def test_restart(case, tmp_path):
     _, fresh = _setup(case)
     other = CPUSimulation.resume(saved, fresh)
     history["series"]["values"][1] = 0
-    for t in (70, 100, 120):
-        run.step(t)
-        other.step(t)
+    previous = 0
+    for t in (55, 70, 100, 120):
+        if t != 55:
+            run.step(t)
+            other.step(t)
         assert continuation(run) == continuation(other)
-        assert gas.report(run.snapshot()) == fresh.report(other.snapshot())
-        _check(gas.report(run.snapshot()), _triangle(t))
+        report = _observe(run, gas, _triangle(t), (previous, t))
+        assert report == _observe(other, fresh, _triangle(t), (previous, t))
+        previous = t
 
 
 def test_binding_is_fixed_at_restart(case):
@@ -227,7 +247,7 @@ def test_binding_is_fixed_at_restart(case):
         CPUSimulation.resume(saved, GasChemistry(light.bound, _TIGHT))
     resumed = CPUSimulation.resume(saved, gas)
     resumed.step(120)
-    _check(gas.report(resumed.snapshot()), 0)
+    _observe(resumed, gas, 0, (55, 120))
 
 
 def test_recompile_before_restart(case):
@@ -255,7 +275,7 @@ def test_recompile_before_restart(case):
     fresh = GasChemistry(replace(bound), _TIGHT)
     resumed = CPUSimulation.resume(saved, fresh)
     resumed.step(120)
-    _check(fresh.report(resumed.snapshot()), _triangle(120))
+    _observe(resumed, fresh, _triangle(120), (55, 120))
 
 
 def test_rehashed_mechanism(case):
@@ -288,13 +308,25 @@ def test_native_steps(case):
     """No prior dose on a late start, no reset on the next substep."""
     state, gas = _setup(case, start=11.5)
     gas.execute(state, 17, time=11.5, sub_steps=3)
-    _check(gas.report(state), _triangle(28.5) - _triangle(11.5))
+    _check(
+        gas.report(state),
+        _triangle(28.5) - _triangle(11.5),
+        state,
+        (11.5 + 2 * (17 / 3), 28.5),
+        origin=11.5,
+    )
     seq = RunnableSequence()
     seq.add_process(gas)
     with pytest.raises(ValueError, match="clock"):
         seq.execute(state, 1)
     seq.execute(state, 85, time=28.5, sub_steps=4)
-    _check(gas.report(state), _triangle(113.5) - _triangle(11.5))
+    _check(
+        gas.report(state),
+        _triangle(113.5) - _triangle(11.5),
+        state,
+        (92.25, 113.5),
+        origin=11.5,
+    )
     before = gas.report(state)
     with pytest.raises(ValueError, match="interval"):
         seq.execute(state, 7, time=113.5, sub_steps=7)
@@ -632,7 +664,7 @@ def test_depleted_tail(case, method, times, values, dose):
     owner = CPUSimulation(state, gas, time_step=times[-1])
     owner.step(times[-1])
     assert owner.time == times[-1]
-    _check(gas.report(owner.snapshot()), dose)
+    _observe(owner, gas, dose, (0, times[-1]))
 
 
 @pytest.mark.parametrize("replenished", [False, True])
@@ -660,7 +692,7 @@ def test_depletion_without_initial_relative_scale(case, replenished):
     assert owner.time == 86400
     result = gas.report(owner.snapshot())
     if not replenished:
-        _check(result, 760)
+        _check(result, 760, owner.snapshot(), (0, 86400))
         return
     _check_components(result, 760)
     addition = result["species"]["NO2"]["other_processes"]["mol_m3"]
@@ -722,8 +754,7 @@ def test_dense_history_is_shared(case, monkeypatch):
         patch.setattr(json, "dumps", check_dumps)
         for stop in (1, 2, 3):
             owner.step(stop)
-    result = gas.report(owner.snapshot())
-    _check(result, 0.03)
+    result = _observe(owner, gas, 0.03, (2, 3))
     assert result["box"]["inputs"] == inputs
     result["box"]["inputs"]["photolysis"]["series"]["values"][0] = 0
     assert gas.report(owner.snapshot())["box"]["inputs"] == inputs
@@ -790,20 +821,79 @@ def _supply_spectral_pulse(case):
     assert history == synthetic_no2_photolysis(
         inputs=inputs, spectrum=dict(reversed(spectrum.items()))
     )
+    assert json.loads(history["series"]["provenance"]) == spectrum
     inputs["photolysis"] = history
-    return spectrum
 
 
-def test_spectral_pulse(case):
-    """Replay the guide spectrum through the released lock and elapsed solver."""
-    spectrum = _supply_spectral_pulse(case)
-    state, gas = _setup(case)
-    owner = CPUSimulation(state, gas, time_step=120)
-    owner.step(55)
-    _check(gas.report(owner.snapshot()), _triangle(55))
-    owner = CPUSimulation.resume(owner.checkpoint(), gas)
-    owner.step(120)
-    result = gas.report(owner.snapshot())
-    _check(result, 0.5)
-    saved = result["box"]["inputs"]["photolysis"]
-    assert json.loads(saved["series"]["provenance"]) == spectrum
+@pytest.mark.parametrize("spectral", [False, True])
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+@pytest.mark.parametrize("start", [0, 11.5])
+def test_spectral_pulse(case, tmp_path, spectral, volume, start):
+    """Compare supplied and spectral pulses with a fresh disk continuation."""
+    if spectral:
+        _supply_spectral_pulse(case)
+    state, gas = _setup(case, volume=volume, start=start)
+    run = CPUSimulation(state, gas, time_step=120, time=start)
+    run.step(55)
+    path = tmp_path / "pulse.npz"
+    save_cpu_checkpoint(run.checkpoint(), path)
+    fresh = GasChemistry(gas.bound, _TIGHT)
+    resumed = CPUSimulation.resume(load_cpu_checkpoint(path), fresh)
+    for interval in ((start, 55), (55, 120)):
+        stop = interval[1]
+        if stop == 120:
+            run.step(stop)
+            resumed.step(stop)
+        dose = _triangle(stop) - _triangle(start)
+        result = _observe(run, gas, dose, interval, origin=start, volume=volume)
+        assert result["box"]["inputs"] == case["inputs"]
+        assert continuation(run) == continuation(resumed)
+        assert result == _observe(
+            resumed, fresh, dose, interval, origin=start, volume=volume
+        )
+
+
+def test_pulse_corruption(case):
+    """Reject a plausible trajectory with a corrupt clock or ledger."""
+    _supply_spectral_pulse(case)
+    state, gas = _setup(case, volume=3.0)
+    run = CPUSimulation(state, gas, time_step=120)
+    run.step(55)
+    resumed = CPUSimulation.resume(run.checkpoint(), gas)
+    resumed.step(120)
+    state = resumed.snapshot()
+    result = gas.report(state)
+
+    def check(report):
+        _check(report, 0.5, state, (55, 120), volume=3.0)
+
+    check(result)
+    channel = checks.CHANNEL
+    product = result["species"]["NO"]["final"]["mol_m3"]
+    bad = deepcopy(result)
+    bad["channels"]["wrong"] = bad["channels"].pop(channel)
+    with pytest.raises(AssertionError):
+        check(bad)
+
+    for keys, value in (
+        (("box", "selection_sha256"), "0" * 64),
+        (("channels", channel, "reaction_id"), "wrong"),
+        (("channels", channel, "orders", "gas:NO2"), 2),
+        (("channels", channel, "net", "gas:O"), -1),
+        (("origin_s",), 55),
+        (("start_s",), 0),
+        (("time_s",), 121),
+        (("volume_m3",), 0.25),
+        (("channels", channel, "extent_mol"), 0),
+        (("species", "NO", "final", "mol_m3"), product + _INITIAL * 1e-8),
+        (("species", "NO2", "chemistry", "mol"), 0),
+        (("species", "NO", "replacement", "kg"), 1e-25),
+        (("mass_kg", "per_box", "initial"), 1),
+    ):
+        bad = deepcopy(result)
+        row = bad
+        for key in keys[:-1]:
+            row = row[key]
+        row[keys[-1]] = value
+        with pytest.raises(AssertionError):
+            check(bad)
