@@ -259,6 +259,86 @@ mol/m³. The preselected relative bounds were 2 × 10⁻⁸ per endpoint and
 10⁻¹² for N, O and total gas mass separately, with zero absolute allowance.
 All passed. This tests the numerical solution for these coefficients.
 It does not establish which coefficient best describes observations.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="can-these-two-closed-reactions-run-on-cuda">Can these two closed reactions run on CUDA?</h4><a class="sl-anchor-link" href="#can-these-two-closed-reactions-run-on-cuda"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Can these two closed reactions run on CUDA?”</span></a></div>
+<p>Yes, for the isolated inputs below. At revision <code dir="auto">1623dd1cc86</code> the registered
+gas process reproduced both titrations on an RTX 5060 with driver 620.85.02,
+Warp 1.11.1 and float64 arithmetic. The comparison used Python 3.12.12,
+NumPy 2.3.4 and SciPy 1.16.2. Run the full check offline from a checkout
+with the GPU dependencies and a working <code dir="auto">cuda:0</code>.</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts.assess_gas_chemistry</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--output</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">closed-gas.json</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts/tests/assess_gas_chemistry_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/dynamics/chemistry/tests/device_test.py</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="python -m scripts.assess_gas_chemistry --output closed-gas.jsonpython -m pytest -Werror scripts/tests/assess_gas_chemistry_test.py particula/dynamics/chemistry/tests/device_test.py"><div></div></button></div></figure></div>
+<p>Use WACCM <code dir="auto">NO_O3</code> with the default lock or MCM α-pinene <code dir="auto">7</code> with
+<code dir="auto">close_oxygen=True</code>. O₂ evolves from zero in both. The 60 s case above
+uses 95 kPa. The trace case uses 101325 Pa and 10¹⁰ molecules/cm³ of
+each reactant at 298 K. Set the duration to 0.1 divided by the product
+of the molecular rate coefficient and initial molecular concentration.
+This gives 511.593 s for WACCM and 579.454 s for MCM. Trace RK23 uses
+<code dir="auto">rtol=1e-9</code>, <code dir="auto">atol=1e-22</code> mol/m³ and at most 2,000 trials per interval.
+Run each dose in one step and in two equal steps, with 0.25 m³ of air
+and again with reversed columns in 3 m³. N₂ is an unchanged tracer.</p>
+<p>The host binds the same lock and starting state for both paths. NumPy
+RK23 tracks reaction extents and a compensated gas budget. The CUDA
+adapter rejects that option. It uploads the closed mechanism and advances
+gas concentrations on the device. After synchronization, the assessment
+downloads snapshots and checkpoint counters. It checks each signed change
+against the analytical extent times (−1, −1, +1, +1) in NO, O₃, NO₂, O₂
+order. It independently sums N, O and active gas mass per m³ and per box,
+with zero external exchange. The concentration, change and conservation
+bounds above apply at every observation. This check provides no resident
+budget, prescribed-gas, photolysis, falloff or graph replay support.</p>
+<p>The table gives maximum absolute differences in mol/m³ over all active
+species, boxes and saved times after matching gas names. The Robertson
+row includes both Radau and BDF comparisons at tight settings, including
+four successive 25 s steps. The loose runs above test refinement only.</p>
+<table>
+<thead>
+<tr>
+<th>Closed case</th>
+<th align="right">CUDA vs reference</th>
+<th align="right">CUDA vs NumPy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First-order RK23, four 0.25 s steps</td>
+<td align="right">2.69 × 10⁻²⁰</td>
+<td align="right">1.12 × 10⁻²²</td>
+</tr>
+<tr>
+<td>Bimolecular RK23, four 0.25 s steps</td>
+<td align="right">6.39 × 10⁻⁹</td>
+<td align="right">2.00 × 10⁻¹⁵</td>
+</tr>
+<tr>
+<td>Bimolecular ROS3, same steps</td>
+<td align="right">1.72 × 10⁻⁸</td>
+<td align="right">2.00 × 10⁻¹⁵</td>
+</tr>
+<tr>
+<td>Robertson ROS3</td>
+<td align="right">2.65 × 10⁻¹¹</td>
+<td align="right">4.88 × 10⁻¹⁵</td>
+</tr>
+<tr>
+<td>WACCM, both doses</td>
+<td align="right">1.71 × 10⁻¹⁵</td>
+<td align="right">3.18 × 10⁻²²</td>
+</tr>
+<tr>
+<td>MCM, both doses</td>
+<td align="right">1.47 × 10⁻¹⁵</td>
+<td align="right">6.35 × 10⁻²²</td>
+</tr>
+</tbody>
+</table>
+<p>For each multistep run, resuming just before the last interval reproduced
+the final concentrations, clock, work counts and available CPU budget
+exactly on the same backend. The JSON gives work per interval by
+differencing cumulative device counts. CPU counts come from each solve
+or its budget report. The synthetic controls check mass only because
+their species have no declared elemental compositions. A swapped column
+or a millionfold unit error fails the comparison even when a total alone
+could miss the problem. These small closed boxes establish neither
+atmospheric accuracy nor performance on larger mechanisms.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="where-other-attempts-stop">Where other attempts stop</h4><a class="sl-anchor-link" href="#where-other-attempts-stop"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Where other attempts stop”</span></a></div>
 <p>The first export diagnostic can hide a second dependency. The screen uses
 declared compositions or the converter’s reviewed table, excludes photons
