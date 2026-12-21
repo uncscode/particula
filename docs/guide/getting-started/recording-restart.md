@@ -675,9 +675,42 @@ Coverage applies to successful direct calls with native real inputs
 and finite, nonempty results. Contact credit requires positive radii
 and temperature and finite charges and clipping floor. Implementation
 papers remain pending. Reference and optimized charged coagulation,
-diffusive Knudsen number, wall loss, ion attachment and device paths
-have no automatic Coulomb credit. A simulation preview cannot establish
-which pairs or branches contributed.
+wall loss, ion attachment and device paths have no automatic Coulomb
+credit. A simulation preview cannot establish which pairs or branches
+contributed.
+
+### Cite a pairwise diffusive Knudsen number
+
+How far does a pair move relative to its collision length scale?
+For two equal neutral particles with radius 50 nm, mass $2 \times 10^{-18}$
+kg each and friction $10^{-11}$ kg/s each, the diffusive Knudsen number
+is about 0.1283 at 298.15 K.
+
+```python
+from particula import citations, particles
+
+with citations.collect(label="neutral pair") as calculation:
+    kn_d = particles.get_diffusive_knudsen_number(50e-9, 2e-18, 1e-11)
+print(kn_d)
+print(calculation.cite().explain("GopalakrishnanHogan2012Coulomb"))
+```
+
+The report groups three P3 uses of [Gopalakrishnan and Hogan](https://doi.org/10.1103/PhysRevE.85.026410)
+under one work. The [pair definition](../../theory/dynamics/ion-particle-encounters.md#diffusive-knudsen-number)
+uses two limiting laws, both evaluated here at zero potential. Supplying
+friction or a potential gives no credit for computing either input.
+The particle Knudsen number $\lambda/r$ is a separate gas transport
+calculation. Particula stays in P1 and you choose the references.
+
+Direct collection covers positive scalar inputs or matching floating-point
+vectors for radius, mass and friction, a positive scalar temperature and
+finite supplied potential. Results must be finite and nonempty, with
+positive values wherever the pair formula applies. Only pairs with kinetic
+factor at least $10^{-80}$ use the continuum factor and the pair formula.
+If every pair falls below this cutoff, the helper returns zero for finite
+numerators and records only the kinetic law.
+Implementation credit for the cutoff remains pending. Charged strategies,
+system-state queries and optimized kernels have no pair citation coverage.
 
 ### Cite a mean thermal speed calculation
 

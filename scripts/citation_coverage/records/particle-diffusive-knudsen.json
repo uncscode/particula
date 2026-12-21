@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/diffusive_knudsen_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-coulomb/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import native_real, seen_marks, unqualified",
+    "from particula.citations._collection import mark",
+    "from particula.particles.properties import coulomb_enhancement",
+    "from particula.util.constants import BOLTZMANN_CONSTANT",
+    "from particula.util.reduced_quantity import get_reduced_self_broadcast",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public entry", "status": "no-independent-claim", "reason": "particula.particles exports get_diffusive_knudsen_number. The standalone definition shares the Coulomb family with the limiting factors. No process credit follows."},
+        {"branch": "optimized CPU algebra", "status": "outside-scope", "reason": "In _optimized_cpu, Dᵢ = k_B T/fᵢ and uᵢ = k_B T/mᵢ give Kn₀ = (Dᵢ + Dⱼ)/[(rᵢ + rⱼ) √(uᵢ + uⱼ)] for tiles, selected pairs and rows. Neutral products use this form directly. Attractive and mixed paths scale by continuum/kinetic using −expm1(−Ψ). The purely repulsive path combines the ratio as Ψ/expm1(Ψ) above the cutoff and can skip both factors below it. Neutral prefills may be overwritten and rejected tiles may fall back. No automatic observations in either mode until owner acceptance is reviewed."},
+        {"branch": "other implementations", "status": "outside-scope", "reason": "Statistical reuse, device functions and the dimensional kernel conversion have no coverage here. No transition kernel or contributor publication has been inferred from a pair calculation."}
+      ],
+      "calls": {
+        "coulomb_enhancement._isolate_callbacks": {"status": "reviewed", "reason": "Protect the entire private computation when NumPy has an error handler."},
+        "frozenset": {"status": "reviewed", "reason": "Group the three possible implementation IDs."},
+        "unqualified": {"status": "reviewed", "reason": "Mask the collector and any transport witness."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original validation to both entry points."}
+      }
+    },
+    "_evaluate": {
+      "decisions": [
+        {"branch": "neutral or enhanced pair", "status": "mapped", "reason": "Gopalakrishnan and Hogan (2012), accepted manuscript Sec. II A, Eqs. (2a,b), (3b) and (8b). For scalar self pairs use 2r, m/2 and f/2. For vectors, xᵢxⱼ/(xᵢ+xⱼ) reduces mass in kg and friction in kg/s. The persistence length √(k_B T mᵣ)/fᵣ in m divided by summed radii in m scales by Γ_c/Γ_k. This dimensionless quantity differs from λ/r.", "scope": "particle.coulomb.diffusive_knudsen"},
+        {"branch": "kinetic selection", "status": "mapped", "reason": "Eqs. (6d,e) give 1 + Ψ for attraction and exp(Ψ) for repulsion. The kinetic factor selects the cutoff even if no entry proceeds to division.", "scope": "particle.coulomb.kinetic"},
+        {"branch": "continuum contribution", "status": "mapped", "reason": "Eq. (6b) gives Ψ/[1 − exp(−Ψ)]. The continuum factor contributes only on selected entries. Both factors equal one at neutrality.", "scope": "particle.coulomb.continuum"},
+        {"branch": "numerical cutoff", "status": "pending", "reason": "The 1e−80 threshold substitutes infinity for the denominator, hence zero for finite numerators. No source verified for this safeguard, broadcasting or reduced-value zero handling.", "scope": "particle.coulomb.diffusive_knudsen.numpy"}
+      ],
+      "calls": {
+        "coulomb_enhancement._continuum": {"status": "reviewed", "reason": "Evaluate the validated continuum enhancement."},
+        "coulomb_enhancement._kinetic": {"status": "reviewed", "reason": "Evaluate the validated free molecular enhancement."},
+        "get_reduced_self_broadcast": {"status": "reviewed", "reason": "Form pairwise reduced masses and friction with the original zero guard."},
+        "isinstance": {"status": "reviewed", "reason": "Select scalar or vector pairing."},
+        "np.divide": {"status": "reviewed", "reason": "Apply the kinetic mask to the effective separation."},
+        "np.full_like": {"status": "reviewed", "reason": "Initialize the guarded denominator to infinity."},
+        "np.sqrt": {"status": "reviewed", "reason": "Take the positive square root of thermal energy times reduced mass."}
+      }
+    },
+    "_observe": {
+      "decisions": [
+        {"branch": "successful use", "status": "no-independent-claim", "reason": "Require native operands, positive physical inputs, a finite nonempty result, safe integer potential arithmetic and positive selected values. All-guarded calls use only the kinetic law. The caller supplies friction and potential, with no inferred friction, contact, air, gas transport or charged model attribution."}
+      ],
+      "calls": {
+        "_positive_quantity": {"status": "reviewed", "reason": "Check physical inputs without changing validation."},
+        "all": {"status": "reviewed", "reason": "Require qualifying operands."},
+        "coulomb_enhancement._finite": {"status": "reviewed", "reason": "Require finite temperature."},
+        "coulomb_enhancement._valid_limit": {"status": "reviewed", "reason": "Exclude integer overflow in the enhancement laws."},
+        "mark": {"status": "reviewed", "reason": "Record contributing implementation IDs."},
+        "native_real": {"status": "reviewed", "reason": "Exclude overloaded arithmetic."},
+        "np.any": {"status": "reviewed", "reason": "Check whether the continuum factor contributed."},
+        "np.isfinite": {"status": "reviewed", "reason": "Reject invalid outputs."},
+        "np.max": {"status": "reviewed", "reason": "Check the result for infinity or NaN."},
+        "np.min": {"status": "reviewed", "reason": "Require positive entries."},
+        "np.ndim": {"status": "reviewed", "reason": "Check scalar temperature."},
+        "np.size": {"status": "reviewed", "reason": "Exclude empty results."}
+      }
+    },
+    "_positive_quantity": {
+      "decisions": [
+        {"branch": "pair inputs", "status": "no-independent-claim", "reason": "Exclude nonpositive values and fixed-width integer array operations that can wrap during self sums and products. Preserve numerical results."}
+      ],
+      "calls": {
+        "np.min": {"status": "reviewed", "reason": "Require positive entries."},
+        "type": {"status": "reviewed", "reason": "Identify native vectors."}
+      }
+    },
+    "_unobserved_diffusive_knudsen": {
+      "decisions": [
+        {"branch": "reference and fallback", "status": "outside-scope", "reason": "charged_dimensional_kernel._system_state_properties uses this validated calculation for the five system-state helpers, including on fallback. No independent pair observation."}
+      ],
+      "calls": {
+        "_checked_callbacks": {"status": "reviewed", "reason": "Run validated owner arithmetic with diagnostic isolation."}
+      }
+    },
+    "_unqualified_diffusive_knudsen": {
+      "decisions": [
+        {"branch": "strategy dispatch", "status": "outside-scope", "reason": "CoagulationStrategyABC.diffusive_knudsen retains dynamic dispatch. The native strategy uses the validated private entry, including reference ChargedCoagulationStrategy.kernel."}
+      ],
+      "calls": {}
+    },
+    "get_diffusive_knudsen_number": {
+      "decisions": [
+        {"branch": "direct query", "status": "no-independent-claim", "reason": "Mask nested computations before publishing successful observations. A repeated call with a registered NumPy error handler still isolates diagnostics. No per-pair or per-step history."}
+      ],
+      "calls": {
+        "_evaluate": {"status": "reviewed", "reason": "Use the same arithmetic when inactive or fully observed without a handler."},
+        "_isolated": {"status": "reviewed", "reason": "Suppress incidental calls during arithmetic."},
+        "_observe": {"status": "reviewed", "reason": "Publish selected uses after return."},
+        "np.geterrcall": {"status": "reviewed", "reason": "Retain isolation on repeated calls with a registered handler."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local uses."}
+      }
+    }
+  }
+}

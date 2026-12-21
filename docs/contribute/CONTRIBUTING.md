@@ -451,6 +451,9 @@ Its reciprocal relation to mobility does not establish use of both helpers.
 The `particle-coulomb.json` review separates the
 [contact potential and two collision limits](../guide/getting-started/recording-restart.md#cite-coulomb-contact-energy-and-collision-limits).
 Only the contact calculation selects the fixed air permittivity source.
+The `particle-diffusive-knudsen.json` review covers the
+[pair calculation](../guide/getting-started/recording-restart.md#cite-a-pairwise-diffusive-knudsen-number)
+and distinguishes the kinetic cutoff from an evaluated ratio of both limits.
 The `particle-mean-thermal-speed.json` review distinguishes calculating the
 equilibrium mean from passing a speed to a Brownian kernel.
 The `discrete-coagulation-rates.json` review separates the birth and removal

@@ -93,7 +93,7 @@ def test_diameter_convention_and_attribution(path_nm, diameter_nm, expected):
 
 
 def test_unselected_or_unqualified_knudsen_calls():
-    """Supplied Kn, pair diffusion and discarded calculations earn no work."""
+    """Pair diffusion and supplied Kn never imply a gas Kn calculation."""
     from particula import citations, particles
     from particula.citations._collection import attempt
 
@@ -117,7 +117,10 @@ def test_unselected_or_unqualified_knudsen_calls():
             assert np.isinf(get_knudsen_number(1.0, np.array([0.0]))).all()
         assert get_knudsen_number(Constant(1.0), 2.0) == 3.0
     assert control.cite().snapshots()[0].data()["observed"] == [
-        "particle.transport.slip.numpy"
+        "particle.coulomb.continuum.numpy",
+        "particle.coulomb.diffusive_knudsen.numpy",
+        "particle.coulomb.kinetic.numpy",
+        "particle.transport.slip.numpy",
     ]
 
 

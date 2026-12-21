@@ -28,11 +28,13 @@ from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
     get_cunningham_slip_correction,
-    get_diffusive_knudsen_number,
     get_knudsen_number,
 )
 from particula.particles.properties.coulomb_enhancement import (
     _unobserved_potential,
+)
+from particula.particles.properties.diffusive_knudsen_module import (
+    _unobserved_diffusive_knudsen,
 )
 from particula.particles.properties.friction_factor_module import (
     _unobserved_friction,
@@ -69,7 +71,7 @@ def _system_state_properties(
         sum_of_radii: The sum of the radii of the particles [m].
         reduced_mass: The reduced mass of the particles [kg].
         reduced_friction_factor: The reduced friction factor of the
-            particles [dimensionless].
+            particles [kg/s].
 
     Examples: (This is an internal helper and typically not called directly.)
     """
@@ -103,7 +105,7 @@ def _system_state_properties(
     )
 
     # get diffusive knudsen number
-    diffusive_knudsen = get_diffusive_knudsen_number(
+    diffusive_knudsen = _unobserved_diffusive_knudsen(
         particle_radius=particle_radius,
         particle_mass=particle_mass,
         friction_factor=friction_factor,
