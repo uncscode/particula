@@ -17,6 +17,10 @@ def align(case, sample):
     np.testing.assert_array_equal(
         sample.environment.temperature, case.state.environment.temperature
     )
+    np.testing.assert_array_equal(
+        sample.environment.pressure, case.state.environment.pressure
+    )
+    np.testing.assert_array_equal(gas.partitioning, initial.partitioning)
     np.testing.assert_array_equal(gas.name, initial.name)
     np.testing.assert_array_equal(gas.molar_mass, initial.molar_mass)
     active = [gas.name.index(n) for n in case.names]
@@ -42,8 +46,15 @@ def check_work(work, solver):
     ):
         raise ValueError("missing or invalid chemistry work")
     if solver.method == "ros3":
-        if np.any(factors < accepted) or np.any(solves < 3 * accepted):
-            raise ValueError("missing ROS3 work")
+        # Each completed trial shares one factorization across three stages.
+        # A stage takes a solve and two corrections. Rejections can exit early.
+        if (
+            np.any(factors < accepted)
+            or np.any(factors > accepted + rejected)
+            or np.any(solves < 9 * accepted)
+            or np.any(solves > 9 * factors)
+        ):
+            raise ValueError("invalid ROS3 work")
     elif np.any(factors) or np.any(solves):
         raise ValueError("unexpected RK23 linear solves")
 
@@ -74,38 +85,66 @@ def _ledger(case, report, expected, actual, time):
         rtol=COMPONENT_RTOL,
         atol=0,
     )
+    np.testing.assert_equal(sorted(report["species"]), sorted(case.names))
+    np.testing.assert_equal(sorted(report["atoms_mol"]), ["N", "O"])
+    gas = case.state.gas
+    density = gas.concentration[0].copy()
+    np.testing.assert_array_equal(report["box"]["initial_kg_m3"], density)
+    np.testing.assert_allclose(
+        report["box"]["initial_mol_m3"],
+        density / gas.molar_mass,
+        rtol=BUDGET_RTOL,
+        atol=0,
+    )
     for index, name in enumerate(case.names):
-        sign = NET[index]
+        mass = case.masses[index]
+        density[gas.name.index(name)] = actual[0, index] * mass
         row = report["species"][name]
-        np.testing.assert_allclose(
-            [row["initial"]["mol_m3"], row["final"]["mol_m3"]],
-            [case.initial[0, index], actual[0, index]],
-            rtol=BUDGET_RTOL,
-            atol=0,
-        )
-        np.testing.assert_allclose(
-            row["chemistry"]["mol_m3"],
-            sign * extent,
-            rtol=COMPONENT_RTOL,
-            atol=0,
-        )
-        for key in ("replacement", "target_change", "other_processes"):
-            np.testing.assert_array_equal(list(row[key].values()), 0)
-    for budget in (
-        report["mass_kg"],
-        report["atoms_mol"]["N"],
-        report["atoms_mol"]["O"],
-    ):
-        for scale in ("per_m3", "per_box"):
-            entry = budget[scale]
-            np.testing.assert_equal(
-                [entry["external"], entry["other_processes"]], [0, 0]
+        for key, amount, rtol in (
+            ("initial", case.initial[0, index], BUDGET_RTOL),
+            ("final", actual[0, index], BUDGET_RTOL),
+            ("chemistry", NET[index] * extent, COMPONENT_RTOL),
+            ("replacement", 0, 0),
+            ("target_change", 0, 0),
+            ("other_processes", 0, 0),
+        ):
+            np.testing.assert_allclose(
+                [row[key][unit] for unit in ("mol_m3", "mol", "kg_m3", "kg")],
+                amount * np.array([1, volume, mass, mass * volume]),
+                rtol=rtol,
+                atol=0,
             )
-            if not abs(entry["residual"]) <= BUDGET_RTOL * entry["initial"]:
-                raise ValueError("unclosed CPU ledger")
+    np.testing.assert_allclose(
+        report["final_kg_m3"], density, rtol=BUDGET_RTOL, atol=0
+    )
 
 
-def compare(case, actual, reports=(), *, refinement=False):
+def _check_totals(report, key, scale, start, end):
+    """Check reported totals against independent active-gas inventories."""
+    budget = (
+        report["mass_kg"]
+        if key == "mass_kg"
+        else report["atoms_mol"][key.removesuffix("_mol")]
+    )
+    entry = budget[scale]
+    np.testing.assert_equal(
+        [entry["external"], entry["other_processes"]], [0, 0]
+    )
+    np.testing.assert_allclose(
+        [entry["initial"], entry["final"]],
+        [start, end],
+        rtol=BUDGET_RTOL,
+        atol=0,
+    )
+    # Judge roundoff against the starting inventory, never a near-zero
+    # residual or a scale supplied by the ledger being checked.
+    residual = entry["residual"]
+    limit = BUDGET_RTOL * start
+    if not (abs(residual) <= limit and abs(residual - (end - start)) <= limit):
+        raise ValueError("unclosed CPU ledger")
+
+
+def compare(case, actual, reports=(), *, device="numpy", refinement=False):
     """Check active lanes and reconstruct closed budgets without inerts."""
     errors = {}
     for key, expected in case.expected.items():
@@ -124,18 +163,23 @@ def compare(case, actual, reports=(), *, refinement=False):
             atol=0,
         )
         weights.update(N_mol=[1, 0, 1, 0], O_mol=[1, 3, 2, 2])
+        required = len(expected) if device == "numpy" else 0
+        if len(reports) != required:
+            raise ValueError("unexpected budget report count")
         for i, report in enumerate(reports):
             _ledger(case, report, expected[i], actual[i], (i + 1) * case.step)
     budgets = {}
     for key, factors in weights.items():
         initial = case.initial @ factors
         values = actual @ factors
-        for suffix, scale in (
-            ("_m3", 1),
-            ("_box", case.state.particles.volume),
+        for suffix, scale, unit in (
+            ("_m3", 1, "per_m3"),
+            ("_box", case.state.particles.volume, "per_box"),
         ):
             start = np.broadcast_to(initial * scale, values.shape)
             end = values * scale
             np.testing.assert_allclose(end, start, rtol=BUDGET_RTOL, atol=0)
+            for i, report in enumerate(reports):
+                _check_totals(report, key, unit, start[i, 0], end[i, 0])
             budgets[key + suffix] = (end - start).tolist()
     return dict(error_mol_m3=errors, closed_residual=budgets)

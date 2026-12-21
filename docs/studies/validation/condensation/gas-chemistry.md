@@ -201,7 +201,7 @@ four successive 25 s steps. The loose runs above test refinement only.
 
 | Closed case | CUDA vs reference | CUDA vs NumPy |
 | --- | ---: | ---: |
-| First-order RK23, four 0.25 s steps | 2.69 × 10⁻²⁰ | 1.13 × 10⁻²² |
+| First-order RK23, four 0.25 s steps | 2.69 × 10⁻²⁰ | 1.12 × 10⁻²² |
 | Bimolecular RK23, four 0.25 s steps | 6.39 × 10⁻⁹ | 2.00 × 10⁻¹⁵ |
 | Bimolecular ROS3, same steps | 1.72 × 10⁻⁸ | 2.00 × 10⁻¹⁵ |
 | Robertson ROS3 | 2.65 × 10⁻¹¹ | 4.88 × 10⁻¹⁵ |

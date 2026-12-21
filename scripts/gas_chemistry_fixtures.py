@@ -16,12 +16,12 @@ from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.gas import EnvironmentData, GasData
+from particula.particles import ParticleData
 from particula.util.constants import GAS_CONSTANT
 from scripts import audit_chemistry_catalog as audit
 from scripts.assess_chemical_catalog import CHANNELS
 from scripts.catalog_box_checks import COMPONENT_RTOL, MASSES
 from scripts.catalog_singleton_checks import _scenario
-from scripts.docs_examples import import_study
 
 LOCKS = {
     "waccm": "147f2d1d8985d75831332f750f1f9de3a3bd79084d19632e6f053c4c80cbc5b0",
@@ -57,19 +57,65 @@ def _permute(state):
     gas.concentration = gas.concentration[:, ::-1].copy()
 
 
+def _particles():
+    return ParticleData(
+        masses=np.full((2, 1, 1), 1e-18),
+        population=np.ones((2, 1)),
+        charge=np.zeros((2, 1)),
+        density=np.array([1000.0]),
+        volume=np.array([1.0, 2.0]),
+        distribution_type="particle_resolved",
+    )
+
+
+def chamber():
+    """Freeze the native chamber inputs without importing the CUDA example."""
+    return Aerosol(
+        particles=_particles(),
+        gas=GasData(
+            ["inert", "precursor", "product"],
+            np.array([0.029, 0.1, 0.1]),
+            np.array([[1e-6, 2e-9, 0.0], [1e-6, 5e-9, 0.0]]),
+            np.zeros(3, dtype=bool),
+        ),
+        environment=EnvironmentData(
+            temperature=np.array([298.15, 288.15]),
+            pressure=np.full(2, 101325.0),
+            saturation_ratio=np.zeros((2, 3)),
+        ),
+    )
+
+
 def decay(reverse):
     """Take only the closed conversion from the chamber example."""
-    example = import_study("native-gas-chemistry")
-    state = example.chamber()
+    state = chamber()
+    mechanism = ReactionMechanism(
+        dict(
+            version=1,
+            basis="mol/m^3-air",
+            species={"gas:A": {}, "gas:B": {}},
+            reactions=[
+                dict(
+                    id="conversion",
+                    reactants={"gas:A": 1},
+                    products={"gas:B": 1},
+                    rate=dict(type="constant", k=0.3, units="1/s"),
+                )
+            ],
+        )
+    )
     if reverse:
         _permute(state)
+    bound = mechanism.bind(
+        state.gas, {"gas:A": "precursor", "gas:B": "product"}
+    )
     initial = np.array([[2e-8, 0], [5e-8, 0]])
     times = np.arange(1, 5)[:, None] * 0.25
     remaining = initial[:, 0] * np.exp(-0.3 * times)
     return Fixture(
         "decay",
         state,
-        example.chemistry(state),
+        GasChemistry(bound, ChemistrySolver(rtol=1e-11, atol=1e-22)),
         0.25,
         ("precursor", "product"),
         np.array([0.1, 0.1]),
@@ -86,7 +132,7 @@ def conversion(method, reverse):
     initial = np.array([[1.0, 1.0, 0.0], [2.0, 2.0, 0.0]])
     temperature = np.array([298.0, 318.0])
     state = Aerosol(
-        particles=import_study("native-gas-chemistry").chamber().particles,
+        particles=_particles(),
         gas=GasData(
             ["A", "B", "C", "inert"],
             np.append(masses, 0.04),
