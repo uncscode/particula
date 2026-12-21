@@ -1,12 +1,14 @@
 """Small native CPU networks with an independent source-unit extent oracle."""
 
 import math
+from copy import deepcopy
 from dataclasses import asdict
 
 import numpy as np
 from particula.dynamics.chemistry.catalog import requirements, store
 from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.tests.budget_cases import simulation
+from particula.execution.ode import StepStatistics
 from scipy.integrate import solve_ivp
 from scripts.catalog_box_checks import BUDGET_RTOL, COMPONENT_RTOL
 from scripts.catalog_singleton_checks import _SCALE, _scenario
@@ -37,7 +39,7 @@ def _inputs(records):
     duration = 86400.0
     for record in records:
         data, ref = _scenario(record, None)
-        refs[record["id"]] = ref
+        refs[record["id"]] = dict(ref, source_id=record["source_id"])
         duration = min(duration, data["duration_s"] / 10)
         for col in data["columns"]:
             name = col["name"]
@@ -296,22 +298,31 @@ def _check_interval(report, duration, stop):
     ):
         raise ValueError("changed solver or interval")
     stats = report["statistics"]
+    if (
+        not isinstance(stats, dict)
+        or stats.keys() != asdict(StepStatistics()).keys()
+        or any(type(v) is not int or v < 0 for v in stats.values())
+    ):
+        raise ValueError("invalid trial counts")
     accepted = stats["accepted"]
     rejected = stats["rejected"]
     domain = stats["domain_rejected"]
     calls = stats["rate_calls"]
-    if any(
-        type(v) is not int or v < 0 for v in (accepted, rejected, domain, calls)
-    ):
-        raise ValueError("invalid trial counts")
     trials = accepted + rejected
-    # Eight maximum-length steps span a half-duration. RK23 evaluates
-    # four rates per complete trial. Domain failures can stop earlier.
+    # Each half is one segment of eight maximum steps. A rejected trial
+    # cuts the retry to at most half, so eight accepts cannot reach stop.
+    # Non-FSAL RK23 evaluates four rates per complete trial. Even a
+    # domain failure starts from the last admissible state and calls k1.
     if (
         accepted < 8
+        or (accepted == 8 and rejected)
         or trials > solver.max_trials
         or domain > rejected
-        or not 4 * (trials - domain) <= calls <= 4 * trials
+        or not 4 * trials - 3 * domain <= calls <= 4 * trials
+        or stats["jacobian_calls"]
+        or stats["time_derivative_calls"]
+        or stats["factorizations"]
+        or stats["linear_solves"]
     ):
         raise ValueError("inconsistent trial counts")
 
@@ -382,6 +393,8 @@ def verify(report, data, refs, expected, state, *, fixed, mode):
 def _check_channels(report, refs, actual):
     for rid, row in report["channels"].items():
         ref = refs[rid]
+        if row["reaction_id"] != ref["source_id"]:
+            raise ValueError("changed source reaction identity")
         if row["orders"] != {
             "gas:" + n: v for n, v in ref["orders"].items()
         } or row["net"] != {"gas:" + n: v for n, v in ref["net"].items() if v}:
@@ -410,6 +423,27 @@ def _component_error(expected, actual):
     return max(errors)
 
 
+def _check_provenance(report, lock, data, controls, bound_record):
+    """Compare the detached box with both the request and native binding."""
+    box = report.get("box")
+    if report.get("format") != "particula.gas-budget/1" or not isinstance(
+        box, dict
+    ):
+        raise ValueError("invalid budget format or box")
+    for record in (report, box):
+        payload = {k: v for k, v in record.items() if k != "sha256"}
+        if record.get("sha256") != store._fingerprint(payload):
+            raise ValueError("invalid budget or box fingerprint")
+    if (
+        box.get("selection_sha256") != lock["sha256"]
+        or box.get("close_oxygen") is not lock["close_oxygen"]
+        or box.get("inputs") != data
+        or report["forcing"] != controls.get("forcing")
+        or store._json(box) != bound_record
+    ):
+        raise ValueError("changed network provenance")
+
+
 def exercise(lock, path, mode, reverse, *, shift=False):
     """Bind each layout separately, then sample the native owner twice."""
     data, refs = _inputs(lock["reactions"])
@@ -428,25 +462,36 @@ def exercise(lock, path, mode, reverse, *, shift=False):
     path.write_text(store._json(lock))
     owner, gas = simulation(
         lock_path=path,
-        inputs=data,
+        inputs=deepcopy(data),
         volume_m3=VOLUME,
         solver=_solver(duration),
-        **controls,
+        **deepcopy(controls),
     )
 
     def inert(state):
         return state.gas.concentration[0, list(state.gas.name).index("N2")]
 
     tracer = inert(owner.snapshot())
+    column = next(c for c in data["columns"] if c["name"] == "N2")
+    # molecules/cm³ to mol/m³, then kg/m³ using the requested N₂ mass.
+    density = column["initial"] / _SCALE * column["molar_mass_kg_per_mol"]
+    if data["units"] != "molecule/cm^3" or not math.isclose(
+        tracer, density, rel_tol=BUDGET_RTOL
+    ):
+        raise ValueError("wrong initial inert density")
     samples = []
     for ref in _reference(data, refs, fixed, mode):
         owner.step(ref["time_s"])
         state = owner.snapshot()
         if not tracer > 0 or inert(state) != tracer:
             raise ValueError("lost inert lane")
+        report = gas.report(state)
+        _check_provenance(
+            report, lock, data, controls, gas.bound.catalog_record
+        )
         samples.append(
             verify(
-                gas.report(state),
+                report,
                 data,
                 refs,
                 ref,
@@ -460,6 +505,22 @@ def exercise(lock, path, mode, reverse, *, shift=False):
     )
 
 
+def _compare_observed(left, right):
+    if left.keys() != right.keys():
+        raise ValueError("changed observation groups")
+    for key, values in left.items():
+        if values.keys() != right[key].keys():
+            raise ValueError(f"changed {key} identities")
+        for name, value in values.items():
+            other = right[key][name]
+            if not (
+                math.isfinite(value)
+                and math.isfinite(other)
+                and math.isclose(value, other, rel_tol=COMPONENT_RTOL)
+            ):
+                raise ValueError(f"changed {key} for {name}")
+
+
 def compare(first, result):
     """Compare aligned inventories, signed exchange, extents and balances."""
     if first["lock"] != result["lock"]:
@@ -467,12 +528,7 @@ def compare(first, result):
     for a, b in zip(first["samples"], result["samples"], strict=True):
         if a["expected"] != b["expected"]:
             raise ValueError("reference changed with layout")
-        for key, values in a["observed"].items():
-            for name, value in values.items():
-                if not math.isclose(
-                    value, b["observed"][key][name], rel_tol=COMPONENT_RTOL
-                ):
-                    raise ValueError(f"changed {key} for {name}")
+        _compare_observed(a["observed"], b["observed"])
         if a["budgets"].keys() != b["budgets"].keys():
             raise ValueError("changed balance keys")
         for key, v in a["budgets"].items():
