@@ -20,6 +20,9 @@ on:
       - scripts/**
       - license
       - website/examples.json
+      - chemistry_catalog/snapshots.json
+      - chemistry_catalog/pmcamx-soap.jsonl
+      - chemistry_catalog/pmcamx-soap-alt.jsonl
       - website/public/study-data/**
       - studies/**
       - "particula/**/tests/**"

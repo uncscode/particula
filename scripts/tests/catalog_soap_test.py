@@ -5,6 +5,7 @@ from copy import deepcopy
 from math import exp, fsum
 from pathlib import Path
 
+import numpy as np
 import pytest
 from particula.dynamics.chemistry.catalog import ChemistryCatalog, soap
 from particula.dynamics.chemistry.catalog.store import _fingerprint
@@ -185,6 +186,18 @@ def test_inventory_and_denials(locks, tmp_path):
                 [], tmp_path / "native.json", lock_path=path
             )
         assert not (tmp_path / "native.json").exists()
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_host_array_scalar(locks, frame, dtype):
+    """Convert a single host cell to a Python scalar before diagnosis."""
+    oh_ppm = np.array([1e-7], dtype=dtype)
+    frame["oxidants"]["OH"] = oh_ppm[0]
+    with pytest.raises(ValueError, match="Python int or float"):
+        soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    frame["oxidants"]["OH"] = float(oh_ppm[0])
+    result = soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    assert result["bins_ppm"]["CNSB1"]["final"] == pytest.approx(0.3208870590)
 
 
 def test_zero_and_cutoff(locks, frame):
