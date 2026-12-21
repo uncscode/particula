@@ -124,24 +124,30 @@ def test_system_state_properties_array_outputs():
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_charged_transport_stays_outside_direct_helper_coverage(mode):
-    """Neither matrix path is an independent friction or Coulomb query."""
+def test_charged_transport_selection(mode):
+    """Weak attraction selects the fit. A sibling earns no charged credit."""
+    args = (
+        np.array([1e-7, 2e-7]),
+        np.array([4e-18, 3.2e-17]),
+        np.array([-1.0, 1.0]),
+        298.15,
+        101325.0,
+    )
     with citations.collect() as run:
         get_coulomb_kernel_gopalakrishnan2012_via_system_state(
-            np.array([1e-7, 2e-7]),
-            np.array([4e-18, 3.2e-17]),
-            np.array([-1.0, 1.0]),
-            298.15,
-            101325.0,
-            algorithm_mode=mode,
+            *args, algorithm_mode=mode
         )
-    (snapshot,) = run.cite().snapshots()
-    assert set(snapshot.data()["observed"]).isdisjoint(
-        {
-            "particle.transport.friction.numpy",
-            "particle.coulomb.diffusive_knudsen.numpy",
-            "particle.coulomb.potential.numpy",
-            "particle.coulomb.kinetic.numpy",
-            "particle.coulomb.continuum.numpy",
-        }
-    )
+    uses = set(run.cite().snapshots()[0].data()["observed"])
+    assert "coagulation.charged.hard_sphere" in uses
+    assert "coagulation.charged.attraction" not in uses
+    assert "particle.transport.friction.numpy" in uses
+    suffix = ".numpy" if mode == "reference" else ""
+    assert "particle.coulomb.diffusive_knudsen" + suffix in uses
+
+    with citations.collect() as sibling:
+        get_hard_sphere_kernel_via_system_state(*args, algorithm_mode=mode)
+    (snapshot,) = sibling.cite().snapshots()
+    assert set(snapshot.data()["observed"]) == {
+        "particle.transport.knudsen.numpy",
+        "particle.transport.slip.numpy",
+    }

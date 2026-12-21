@@ -43,6 +43,7 @@ from particula.execution._cpu_citations import (
     _PROCESS_HOOKS,
     _STRATEGY_HOOKS,
     _fields,
+    _native_charged_strategy,
     _native_dispatch,
     _stored,
     native_brownian_transport,
@@ -73,10 +74,7 @@ _CHILDREN = {
 
 # Future enrollments map exact component types and named variants/dependencies
 # to existing catalog scope IDs.
-_BROWNIAN_DEPENDENCIES = {
-    "discrete Brownian update": "coagulation.brownian.discrete",
-    "Brownian pair kernel": "coagulation.brownian.kernel",
-    "Brownian collection length": "coagulation.brownian.collection",
+_DISCRETE_TRANSPORT = {
     "dynamic viscosity": "gas.viscosity.sutherland",
     "air Sutherland constant": "gas.viscosity.air_constant",
     "reference viscosity": "gas.viscosity.reference_viscosity",
@@ -85,15 +83,51 @@ _BROWNIAN_DEPENDENCIES = {
     "dry air molar mass": "gas.mean_free_path.air_molar_mass",
     "particle Knudsen number": "particle.transport.knudsen",
     "Cunningham slip correction": "particle.transport.slip",
-    "mechanical mobility": "particle.transport.mobility",
-    "mean thermal speed": "particle.transport.mean_thermal_speed",
+}
+_DISCRETE_RATES = {
     "discrete gain": "coagulation.discrete.gain",
     "discrete loss": "coagulation.discrete.loss",
+}
+_BROWNIAN_DEPENDENCIES = {
+    "discrete Brownian update": "coagulation.brownian.discrete",
+    "Brownian pair kernel": "coagulation.brownian.kernel",
+    "Brownian collection length": "coagulation.brownian.collection",
+    **_DISCRETE_TRANSPORT,
+    "mechanical mobility": "particle.transport.mobility",
+    "mean thermal speed": "particle.transport.mean_thermal_speed",
+    **_DISCRETE_RATES,
+}
+_CHARGED_DEPENDENCIES = {
+    **_DISCRETE_TRANSPORT,
+    "particle friction": "particle.transport.friction",
+    "contact potential": "particle.coulomb.potential",
+    "kinetic enhancement": "particle.coulomb.kinetic",
+    "continuum enhancement": "particle.coulomb.continuum",
+    "diffusive Knudsen number": "particle.coulomb.diffusive_knudsen",
+    "hard-sphere fit": "coagulation.charged.hard_sphere",
+    "attractive correction": "coagulation.charged.attraction",
+    "dimensional conversion": "coagulation.charged.dimensional",
+    **_DISCRETE_RATES,
 }
 _SCOPES: dict[tuple[type, str], str] = {
     (brownian.BrownianCoagulationStrategy, name): scope
     for name, scope in _BROWNIAN_DEPENDENCIES.items()
 }
+_SCOPES.update(
+    {
+        (ChargedCoagulationStrategy, name): scope
+        for name, scope in {
+            **_CHARGED_DEPENDENCIES,
+            "CoulombGopalakrishnan2012KernelStrategy": (
+                "coagulation.charged.gopalakrishnan"
+            ),
+            "discrete charged update": "coagulation.charged.discrete",
+            "repulsive cutoff": "coagulation.charged.cutoff",
+            "optimized tile": "coagulation.charged.gopalakrishnan.optimized",
+            "reference matrix": "coagulation.charged.gopalakrishnan.reference",
+        }.items()
+    }
+)
 # (dependency name, basis) for candidates declared by later module enrollments.
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 
@@ -114,7 +148,7 @@ def _opaque(rows, path, component, basis):
     rows.append(dict(path=path, component=component, basis=basis, gap="opaque"))
 
 
-def _children(rows, obj, cls, path, basis, ancestors, mode):
+def _children(rows, obj, cls, path, basis, ancestors, mode, native_process):
     for field in _CHILDREN.get(cls, ()):
         child = _stored(obj, field)
         location = f"{path}.{field}"
@@ -124,7 +158,15 @@ def _children(rows, obj, cls, path, basis, ancestors, mode):
             for i, item in enumerate(child):
                 _visit(rows, item, f"{location}[{i}]", basis, ancestors, mode)
         elif child is not None:
-            _visit(rows, child, location, basis, ancestors, mode)
+            _visit(
+                rows,
+                child,
+                location,
+                basis,
+                ancestors,
+                mode,
+                native_process=native_process and cls is Coagulation,
+            )
 
 
 def _plain_storage(obj):
@@ -283,6 +325,25 @@ def _resolved_pair_candidate(rows, process, path):
     )
 
 
+def _charged_candidates(rows, obj, path, basis, mode, standalone):
+    """Name the configured model once and leave result choices conditional."""
+    cls = ChargedCoagulationStrategy
+    keys = (*_CHARGED_DEPENDENCIES, "reference matrix")
+    if mode == "optimized":
+        keys += ("optimized tile", "repulsive cutoff")
+    if standalone:
+        keys += ("discrete charged update",)
+    model = _stored(obj, "kernel_strategy")
+    if _opaque_dispatch(model):
+        _opaque(rows, f"{path}.kernel_strategy", type(model).__name__, basis)
+        return
+    _candidate(
+        rows, f"{path}.kernel_strategy", cls, type(model).__name__, basis
+    )
+    for key in keys:
+        _candidate(rows, f"{path}.{key}", cls, key, "conditional")
+
+
 def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
     # An unrecognized metaclass may implement hashing, comparisons and even
     # name lookup. Compare identities before inspecting any component storage.
@@ -310,7 +371,16 @@ def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
         distribution = _stored(obj, "distribution_type")
         _selector(rows, path, cls, "distribution_type", distribution, basis)
     dependencies = _DEPENDENCIES.get(cls, ())
-    if cls is ChargedCoagulationStrategy and _has_charged_candidate(obj, mode):
+    if (
+        _native_charged_strategy(obj)
+        and type(mode) is str
+        and mode in ("optimized", "reference")
+    ):
+        _charged_candidates(rows, obj, path, basis, mode, native_process)
+        return
+    elif cls is ChargedCoagulationStrategy and _has_charged_candidate(
+        obj, mode
+    ):
         dependencies += (
             ("optimized matrix", "conditional"),
             ("reference fallback", "conditional"),
@@ -323,7 +393,9 @@ def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False):
             key,
             "conditional" if basis == "conditional" else dependency_basis,
         )
-    _children(rows, obj, cls, path, basis, ancestors | {id(obj)}, mode)
+    _children(
+        rows, obj, cls, path, basis, ancestors | {id(obj)}, mode, native_process
+    )
     if cls is Coagulation and native_process:
         _brownian_transport_candidate(rows, obj, path)
         _resolved_pair_candidate(rows, obj, path)

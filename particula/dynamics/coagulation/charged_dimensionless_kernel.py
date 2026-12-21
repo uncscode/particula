@@ -5,6 +5,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness, seen_marks
 from particula.particles.properties import coulomb_enhancement
 from particula.util.machine_limit import get_safe_exp
 
@@ -30,17 +31,16 @@ def get_dimensional_kernel(
         sum_of_radii: The sum of the radii of the particles [m].
         reduced_mass: The reduced mass of the particles [kg].
         reduced_friction_factor: The reduced friction factor of the
-            particles [dimensionless].
+            particles [kg/s].
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix, of all
             particle-particle interactions [m³/s].
 
     References:
-        - Chahl, H. S., & Gopalakrishnan, R. (2019). High potential, near free
-          molecular regime Coulombic collisions in aerosols and dusty plasmas.
-          Aerosol Science and Technology, 53(8), 933-957.
-          https://doi.org/10.1080/02786826.2019.1614522
+        - Gopalakrishnan and Hogan (2012), Coulomb-influenced collisions in
+          aerosols and dusty plasmas, Eq. (8a) solved for the pair rate.
+          https://doi.org/10.1103/PhysRevE.85.026410
     """
     # The callback boundary covers both factors and the final arithmetic.
     coulomb_kinetic_limit = coulomb_enhancement._kinetic(
@@ -78,6 +78,9 @@ def get_hard_sphere_kernel(
             infinity.
 
     References:
+    - Gopalakrishnan and Hogan (2011), Determination of the Transition
+      Regime Collision Kernel from Mean First Passage Times, Eq. (14).
+      https://doi.org/10.1080/02786826.2011.601775
     - Gopalakrishnan, R., & Hogan, C. J. (2012). Coulomb-influenced
       collisions in aerosols and dusty plasmas. Physical Review E, 85, 026410,
       equation (5) for the hard-sphere fit and its four coefficients.
@@ -235,7 +238,10 @@ def get_coulomb_kernel_gopalakrishnan2012(
     """Gopalakrishnan and Hogan (2012) dimensionless coagulation kernel.
 
     This function accounts for the Coulomb potential between particles using
-    the Gopalakrishnan and Hogan (2012) approximation.
+    the Gopalakrishnan and Hogan (2012) approximation. Positive potential
+    denotes attraction. Particula uses Eqs. (17)–(18) only for potential
+    above 0.5 and minimum Knudsen number below 2.5. Otherwise it uses
+    Eq. (5), including at equality and outside the fitted regime.
 
     Args:
         diffusive_knudsen: The diffusive Knudsen number (K_nD)
@@ -255,23 +261,65 @@ def get_coulomb_kernel_gopalakrishnan2012(
     # Condition for the transition regime
     bool_mask = coulomb_potential_ratio > 0.5
     # Ensure no division by zero
-    coulomb_potential_ratio = np.maximum(coulomb_potential_ratio, 1e-12)
+    safe_potential = np.maximum(coulomb_potential_ratio, 1e-12)
 
     # Calculate the continuum limit
     continuum_limit = 4 * np.pi * diffusive_knudsen**2
     min_fxn = np.minimum(
         diffusive_knudsen,
-        3 * diffusive_knudsen / (2 * coulomb_potential_ratio),
+        3 * diffusive_knudsen / (2 * safe_potential),
     )
     # Ensure min_fxn does not contain invalid values
     min_fxn = np.maximum(min_fxn, 1e-16)
     # Condition for the transition regime
-    condition = min_fxn < 2.5
-    return np.where(
-        condition & bool_mask,
+    selected = (min_fxn < 2.5) & bool_mask
+    result = np.where(
+        selected,
         continuum_limit / (1 + 1.598 * min_fxn**1.1709),
         get_hard_sphere_kernel(diffusive_knudsen),
     )
+    seen = seen_marks()
+    if seen is not None:
+        if (
+            type(selected) is np.bool_
+            and (_CORRECTION if selected else _FIT) in seen
+        ):
+            return result
+        witness = current_witness()
+        if witness is not None:
+            witness.charged_reference(selected, diffusive_knudsen)
+        elif not (_MODEL in seen and _FIT in seen and _CORRECTION in seen):
+            _record_selection(
+                selected, result, diffusive_knudsen, coulomb_potential_ratio
+            )
+    return result
+
+
+_MODEL = "coagulation.charged.gopalakrishnan"
+_FIT = "coagulation.charged.hard_sphere"
+_CORRECTION = "coagulation.charged.attraction"
+
+
+def _record_selection(selected, result, kn, potential):
+    """Credit only selected terms for supplied dimensionless inputs."""
+    from particula._citation_guard import native_real
+    from particula.citations._collection import _current, mark
+
+    if (
+        _current() is None
+        or not native_real(kn)
+        or not native_real(potential)
+        or not result.size
+        or not np.isfinite(result.min())
+        or not np.isfinite(result.max())
+        or not coulomb_enhancement._finite(potential)
+    ):
+        return
+    mark(_MODEL)
+    if not np.all(selected):
+        mark(_FIT)
+    if np.any(selected):
+        mark(_CORRECTION)
 
 
 def get_coulomb_kernel_chahl2019(

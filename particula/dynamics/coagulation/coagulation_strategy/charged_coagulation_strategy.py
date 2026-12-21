@@ -6,6 +6,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness, strategy_query
 from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_CHAHL_2019,
     MODEL_DYACHKOV_2007,
@@ -188,6 +189,7 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
             coulomb_potential_ratio=coulomb_potential_ratio,
         )
 
+    @strategy_query
     @native_kernel
     def kernel(
         self,
@@ -226,9 +228,9 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
             ```
 
         References:
-        - Gopalakrishnan, R. & Hogan, C. J. "Determination of the Transition
-          Regime Collision Kernel from Mean First Passage Times." Aerosol
-          Science and Technology, 46: 887-899, 2012.
+        - For the Gopalakrishnan and Hogan model, see Coulomb-influenced
+          collisions in aerosols and dusty plasmas (2012), Eqs. (5), (8),
+          (17) and (18). https://doi.org/10.1103/PhysRevE.85.026410
         """
         mode = validate_algorithm_mode(algorithm_mode)
         model_id = (
@@ -244,6 +246,8 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
                 pressure=pressure,
             )
             if optimized is not None:
+                if witness := current_witness():
+                    witness.charged_result(optimized, "optimized")
                 return optimized
 
         # Reference textbook implementation (also used for custom kernel
@@ -269,13 +273,16 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
         # square matrix of friction factor
         reduced_friction_factor = get_reduced_self_broadcast(friction_factor)
 
-        return self.kernel_strategy.kernel(
+        result = self.kernel_strategy.kernel(
             dimensionless_kernel=dimensionless_kernel,
             coulomb_potential_ratio=coulomb_potential_ratio,
             sum_of_radii=sum_of_radii,
             reduced_mass=reduced_mass,
             reduced_friction_factor=reduced_friction_factor,
         )
+        if witness := current_witness():
+            witness.charged_result(result, "reference")
+        return result
 
 
 # Retain the defining callables for passive inspection, including when a class
@@ -285,3 +292,4 @@ _NATIVE_MODEL_DIMENSIONLESS = {
 }
 _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
+_NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]

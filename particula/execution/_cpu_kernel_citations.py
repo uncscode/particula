@@ -18,6 +18,9 @@ from particula.dynamics.coagulation.coagulation_strategy import (
     brownian_coagulation_strategy as brownian,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
+    charged_coagulation_strategy as charged,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
     coagulation_strategy_abc as rates,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
@@ -309,17 +312,23 @@ def _execute_child(
         results.update(nested.results)
         return result
     if (
-        type(strategy) is brownian.BrownianCoagulationStrategy
-        and law is brownian._NATIVE_LAW
-        and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
-        and (type(strategy), law) not in _RULES
-    ):
+        (
+            type(strategy) is brownian.BrownianCoagulationStrategy
+            and law is brownian._NATIVE_LAW
+            and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
+        )
+        or (
+            type(strategy) is ChargedCoagulationStrategy
+            and law is charged._NATIVE_LAW
+            and _bound_to(method, strategy, charged._NATIVE_KERNEL)
+        )
+    ) and (type(strategy), law) not in _RULES:
         from particula.execution._cpu_citations import (
-            _native_brownian_strategy,
+            _indexed_strategy,
             _observe_return,
         )
 
-        if _native_brownian_strategy(strategy):
+        if _indexed_strategy(strategy):
             result, uses = _observe_return(
                 "material",
                 law,

@@ -103,8 +103,7 @@ class ChargedKernelStrategyABC(ABC):
                 [dimensionless].
             sum_of_radii: The sum of the two particle radii [m].
             reduced_mass: The reduced mass of the two particles [kg].
-            reduced_friction_factor: The reduced friction factor
-                [dimensionless].
+            reduced_friction_factor: The reduced friction factor [kg/s].
 
         Returns:
             The dimensioned coagulation kernel [m³/s].

@@ -80,7 +80,7 @@
     },
     "_unqualified_path": {
       "decisions": [
-        {"branch": "other numerical consumers", "status": "outside-scope", "reason": "CoagulationStrategyABC.friction_factor and turbulent DNS preserve dynamic lookup. charged_dimensional_kernel, coagulation._optimized_cpu, van_der_waals_kernel, diffusion_coefficient and settling_velocity use the inner calculation with viscosity supplied. No path credit for these consumers."},
+        {"branch": "other numerical consumers", "status": "outside-scope", "reason": "CoagulationStrategyABC.friction_factor and turbulent DNS preserve dynamic lookup. charged_dimensional_kernel, coagulation._optimized_cpu, van_der_waals_kernel, diffusion_coefficient and settling_velocity use the inner calculation with viscosity supplied. The charged system record covers accepted Gopalakrishnan–Hogan matrices separately."},
         {"branch": "independent implementations", "status": "outside-scope", "reason": "condensation._optimized_cpu._air_mean_free_path and its inline variants, ions.mobility_attachment, Warp molecule_mean_free_path_wp and device kernels have no reviewed observation boundary."}
       ],
       "calls": {}

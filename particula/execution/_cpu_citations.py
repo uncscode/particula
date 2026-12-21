@@ -29,11 +29,17 @@ from particula.dynamics import (
     CombineCoagulationStrategy,
 )
 from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
+from particula.dynamics.coagulation import (
+    charged_dimensionless_kernel as dimensionless,
+)
 from particula.dynamics.coagulation.coagulation_strategy import (
     _native_step,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
     brownian_coagulation_strategy as brownian,
+)
+from particula.dynamics.coagulation.coagulation_strategy import (
+    charged_coagulation_strategy as charged,
 )
 from particula.dynamics.coagulation.coagulation_strategy import (
     coagulation_strategy_abc as rate_strategy,
@@ -51,6 +57,7 @@ from particula.particles.particle_data import ParticleData
 from particula.particles.properties.aerodynamic_mobility_module import (
     _SCOPE as _MOBILITY,
 )
+from particula.particles.properties.coulomb_enhancement import _valid_contact
 from particula.particles.properties.knudsen_number_module import (
     _SCOPE as _PARTICLE_KNUDSEN,
 )
@@ -92,6 +99,35 @@ _STEP_USES = {
     mode: uses | {"coagulation.brownian.discrete"}
     for mode, uses in _RATE_USES.items()
 }
+_CHARGED_TRANSPORT = (
+    _AIR_VISCOSITY
+    | _AIR_PATH
+    | {
+        _PARTICLE_KNUDSEN,
+        _SLIP,
+        "particle.transport.friction.numpy",
+        "coagulation.charged.dimensional",
+    }
+)
+_CONTACT = "particle.coulomb.potential"
+_KINETIC = "particle.coulomb.kinetic"
+_CONTINUUM = "particle.coulomb.continuum"
+_DIFFUSIVE = "particle.coulomb.diffusive_knudsen"
+_NEUTRAL = _CHARGED_TRANSPORT | {_DIFFUSIVE, dimensionless._FIT}
+_ENHANCED = _CHARGED_TRANSPORT | {_CONTACT, _KINETIC, _CONTINUUM, _DIFFUSIVE}
+_REFERENCE = _CHARGED_TRANSPORT | {
+    f"{scope}.numpy" for scope in (_CONTACT, _KINETIC, _CONTINUUM)
+}
+# A repeated reference calculation cannot add more than these methods.
+# An optimized one can always encounter a new cutoff or fall back.
+_FULL_REFERENCE = _REFERENCE | {
+    _DIFFUSIVE + ".numpy",
+    dimensionless._FIT,
+    dimensionless._CORRECTION,
+    dimensionless._MODEL + ".reference",
+}
+_FULL_RATE = _FULL_REFERENCE | {coagulation_rate._GAIN, coagulation_rate._OUTER}
+_FULL_STEP = _FULL_RATE | {"coagulation.charged.discrete"}
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -143,7 +179,11 @@ def _unchanged_hooks(obj, hooks):
 
 
 def native_brownian_transport(process):
-    """Identify the native discrete Brownian transport candidate."""
+    return _native_process(process, _native_brownian_strategy)
+
+
+def _native_process(process, accepts):
+    """Identify an admitted native discrete process."""
     if type(process) is not Coagulation:
         return False
     obj = _stored(process, "coagulation_strategy")
@@ -151,7 +191,7 @@ def native_brownian_transport(process):
     return (
         type(mode) is str
         and mode in ("optimized", "reference")
-        and _native_brownian_strategy(obj)
+        and accepts(obj)
     )
 
 
@@ -180,6 +220,58 @@ def _native_brownian_strategy(obj):
     )
 
 
+def _native_charged_strategy(obj):
+    if type(obj) is not ChargedCoagulationStrategy:
+        return False
+    model = _stored(obj, "kernel_strategy")
+    distribution = _stored(obj, "distribution_type")
+    return (
+        type(model) is charged.CoulombGopalakrishnan2012KernelStrategy
+        and type(distribution) is str
+        and distribution == "discrete"
+        and _native_dispatch(obj, _CHARGED_HOOKS, _CHARGED_DISPATCH)
+        and _native_dispatch(model, _MODEL_HOOKS, _MODEL_DISPATCH)
+        and vars(charged._NATIVE_KERNEL).get("_coagulation_material_kernel")
+        is charged._NATIVE_LAW
+        and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
+        and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
+        and _native_step._call_strategy_kernel
+        is _native_step._NATIVE_CALL_KERNEL
+        and _native_rates()
+    )
+
+
+def _indexed_strategy(obj):
+    return _native_brownian_strategy(obj) or _native_charged_strategy(obj)
+
+
+def run_charged_system(func, radius, mass, charge, temperature, pressure, mode):
+    """Keep all provisional tiles local to this system-state query."""
+    args = (radius, mass, charge, temperature, pressure, mode)
+    parent = _collection._current()
+    if parent is None:
+        return call_unobserved(func, *args)
+    with _collection.suppress():
+        if (
+            type(mode) is not str
+            or (mode == "reference" and _FULL_REFERENCE <= parent.uses)
+            or not all(native_real(x) for x in args[:-1])
+        ):
+            return call_unobserved(func, *args)
+        result, uses = _observe_return("material", func, *args)
+    if (
+        uses
+        and not uses <= parent.uses
+        and result.size
+        and _valid_contact(radius, charge, temperature)
+        and _positive_real(mass)
+        and _positive_real(pressure)
+        and (type(mass) is not np.ndarray or mass.dtype.kind == "f")
+    ):
+        _publish_transport(uses, result)
+    return result
+
+
 def run_rate_query(func, process, aerosol):
     """Admit actual helper returns only after the whole query succeeds."""
     parent = _collection._current()
@@ -191,13 +283,18 @@ def run_rate_query(func, process, aerosol):
             if type(process) is Coagulation
             else None
         )
-        expected = _RATE_USES.get(mode) if type(mode) is str else None
+        if type(mode) is not str or mode not in _PAIR:
+            return func(process, aerosol)
+        is_charged = _native_process(process, _native_charged_strategy)
+        if is_charged:
+            expected = _FULL_RATE if mode == "reference" else None
+        else:
+            expected = _RATE_USES[mode]
         qualified = (
-            expected is not None
-            and not expected <= parent.uses
+            (expected is None or not expected <= parent.uses)
             and type(aerosol) is Aerosol
             and type(aerosol.particles) is ParticleData
-            and native_brownian_transport(process)
+            and (is_charged or native_brownian_transport(process))
             and _unchanged_hooks(process, _NATIVE_COAGULATION_RATE_HOOKS)
         )
         if not qualified:
@@ -209,7 +306,7 @@ def run_rate_query(func, process, aerosol):
             method = worker._rate_box
             if (
                 observed == expected
-                or not native_brownian_transport(worker)
+                or not _native_process(worker, _indexed_strategy)
                 or not _bound_to(
                     method, worker, _NATIVE_COAGULATION_RATE_HOOKS["_rate_box"]
                 )
@@ -289,24 +386,18 @@ def run_strategy_query(
             and native_real(temperature)
             and native_real(pressure)
             and type(options.get("algorithm_mode", "optimized")) is str
-            and _native_brownian_strategy(strategy)
+            and _indexed_strategy(strategy)
         )
 
     if (
         type(strategy) is CombineCoagulationStrategy
         and func is _cpu_kernel_citations._NATIVE_KERNEL.__wrapped__
-        and (parent := _collection._current()) is not None
+        and _collection._current() is not None
     ):
         # A later sibling or final validation can reject an earlier child.
         args = (strategy, particle, temperature, pressure)
         with _collection.suppress():
             mode = options.get("algorithm_mode", "optimized")
-            if (
-                type(mode) is str
-                and mode in _PAIR
-                and _KERNEL_USES[mode] <= parent.uses
-            ):
-                return func(*args, **options)
             children = _stored(strategy, "strategies")
             kind = _stored(strategy, "distribution_type")
             if not (
@@ -330,7 +421,14 @@ def run_strategy_query(
             _publish_transport(scope.uses, result)
         return result
 
-    stage = "kernel" if func is brownian._NATIVE_KERNEL.__wrapped__ else "net"
+    stage = (
+        "kernel"
+        if (
+            func is brownian._NATIVE_KERNEL.__wrapped__
+            or func is charged._NATIVE_KERNEL.__wrapped__
+        )
+        else "net"
+    )
     return _run_query(
         stage,
         func,
@@ -347,12 +445,21 @@ def _run_query(stage, func, args, options, eligible):
         return func(*args, **options)
     with nullcontext() if nested else _collection.suppress():
         mode = options.get("algorithm_mode", "optimized")
+        if type(args[0]) is ChargedCoagulationStrategy and parent is not None:
+            expected = _FULL_RATE if stage == "net" else _FULL_REFERENCE
+            if (
+                type(mode) is str
+                and mode == "reference"
+                and expected <= parent.uses
+            ):
+                return call_unobserved(func, *args, **options)
         # Admitted strategies supply matching one-dimensional material arrays.
         # Only skip a repeated system query for the common float64 vector
         # case. Other shapes or dtypes (including Boolean efficiency) can
         # select the reference backend after an optimized success.
         complete = (
             parent is not None
+            and type(args[0]) is not ChargedCoagulationStrategy
             and type(mode) is str
             and mode in _PAIR
             and (
@@ -393,6 +500,9 @@ def _run_query(stage, func, args, options, eligible):
 def _publish_transport(observed, result, *, positive=False):
     if not observed:
         return
+    parent = _collection._current()
+    if parent is None or observed <= parent.uses:
+        return
     if type(result) is np.ndarray:
         if result.dtype.kind not in "fibu" or not result.size:
             return
@@ -404,7 +514,7 @@ def _publish_transport(observed, result, *, positive=False):
         and np.isfinite(minimum)
         and np.isfinite(np.max(result))
     ):
-        for scope in observed:
+        for scope in observed - parent.uses:
             _collection.mark(scope)
 
 
@@ -480,11 +590,63 @@ def _observe_return(stage, func, *args, **kwargs):
 
 
 class _TransportUse:
-    """Follow actual native returns from diffusivity to a kernel or net rate."""
+    """Follow native returns through the selected kernel and net rate."""
 
     @staticmethod
     def discard():
         _receipt.set(("discarded",))
+
+    @staticmethod
+    def _tile(uses):
+        pending = _receipt.get()
+        if pending and pending[0] == "optimized":
+            uses = uses | pending[1]
+        _receipt.set(("optimized", uses))
+
+    @staticmethod
+    def charged_neutral():
+        # The exact zero-product limit bypasses potential and enhancements.
+        _TransportUse._tile(_NEUTRAL)
+
+    @staticmethod
+    def charged_cutoff(*, kinetic=False):
+        # At the log threshold, exp(phi) can still round below 1e-80.
+        uses = frozenset({_CONTACT, "coagulation.charged.cutoff"})
+        _TransportUse._tile(uses | {_KINETIC} if kinetic else uses)
+
+    @staticmethod
+    def charged_terms(*, fit, correction):
+        uses = _ENHANCED
+        if fit:
+            uses = uses | {dimensionless._FIT}
+        if correction:
+            uses = uses | {dimensionless._CORRECTION}
+        _TransportUse._tile(uses)
+
+    @staticmethod
+    def charged_reference(selected, kn):
+        # Replace the entire optimized attempt, even after successful tiles.
+        # The reference conversion uses both factors even for H(0) = 0.
+        uses = _REFERENCE
+        if np.any(kn):
+            uses = uses | {_DIFFUSIVE + ".numpy"}
+        if np.any(selected):
+            uses = uses | {dimensionless._CORRECTION}
+        if not np.all(selected):
+            uses = uses | {dimensionless._FIT}
+        _receipt.set(("reference", uses))
+
+    @staticmethod
+    def charged_result(result, mode):
+        pending = _receipt.get()
+        if pending and pending[0] == mode:
+            _remember(
+                "material",
+                result,
+                uses=pending[1] | {f"{dimensionless._MODEL}.{mode}"},
+            )
+        else:
+            _receipt.set(())
 
     @staticmethod
     def implementation(diffusivity, result, mode):
@@ -558,9 +720,14 @@ class _TransportUse:
 
     @staticmethod
     def kernel(method, material, matrix):
-        if method is brownian._NATIVE_LAW and material is None:
+        if (
+            method is not brownian._NATIVE_LAW
+            and method is not charged._NATIVE_LAW
+        ):
+            _receipt.set(())
+        elif material is None:
             _remember("kernel", matrix, uses=frozenset())
-        elif method is brownian._NATIVE_LAW and _matches("material", material):
+        elif _matches("material", material):
             _remember("kernel", matrix)
         else:
             _receipt.set(())
@@ -568,10 +735,15 @@ class _TransportUse:
     @staticmethod
     def selected_kernel(strategy, method, matrix):
         if (
-            type(strategy) is brownian.BrownianCoagulationStrategy
-            and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
-            and _matches("kernel", matrix, target=_child_return)
-        ):
+            (
+                type(strategy) is brownian.BrownianCoagulationStrategy
+                and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
+            )
+            or (
+                type(strategy) is ChargedCoagulationStrategy
+                and _bound_to(method, strategy, charged._NATIVE_KERNEL)
+            )
+        ) and _matches("kernel", matrix, target=_child_return):
             _remember("selected", matrix, uses=_child_return.get()[-1])
         else:
             _receipt.set(())
@@ -660,6 +832,19 @@ _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 _BROWNIAN_DISPATCH = _hook_inventory(
     brownian.BrownianCoagulationStrategy, _STRATEGY_HOOKS
 )
+_CHARGED_HOOKS = (
+    *_STRATEGY_HOOKS,
+    "dimensionless_kernel",
+    "diffusive_knudsen",
+    "coulomb_potential_ratio",
+    "friction_factor",
+    "__getattribute__",
+)
+_CHARGED_DISPATCH = _hook_inventory(ChargedCoagulationStrategy, _CHARGED_HOOKS)
+_MODEL_HOOKS = ("dimensionless", "kernel", "__getattribute__")
+_MODEL_DISPATCH = _hook_inventory(
+    charged.CoulombGopalakrishnan2012KernelStrategy, _MODEL_HOOKS
+)
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 
 
@@ -729,16 +914,26 @@ class _DensityScope:
         self.uses = density_uses.get() or frozenset()
         density_uses.reset(self.token)
         self.gaps = (
-            set() if self.uses else {"No verified Brownian density update"}
+            set() if self.uses else {"No verified discrete density update"}
         )
 
 
 def observe_density_rate(evaluate, strategy, *args, **kwargs):
     """Check the working strategy after box setup and control validation."""
-    if evaluate is _native_step._NATIVE_NET_RATE and _native_brownian_strategy(
+    if evaluate is _native_step._NATIVE_NET_RATE and _indexed_strategy(
         strategy
     ):
-        return _observe_return("net", evaluate, strategy, *args, **kwargs)
+        result, uses = _observe_return(
+            "net", evaluate, strategy, *args, **kwargs
+        )
+        if uses:
+            update = (
+                "coagulation.charged.discrete"
+                if type(strategy) is ChargedCoagulationStrategy
+                else "coagulation.brownian.discrete"
+            )
+            uses = uses | {update}
+        return result, uses
     return evaluate(strategy, *args, **kwargs), frozenset()
 
 
@@ -756,6 +951,10 @@ def run_step(func, args, kwargs):
             scope = _record_coagulation(
                 obj, _stored(obj, "coagulation_strategy"), set(), parent.uses
             )
+        elif _native_charged_strategy(obj):
+            scope = _charged_density_scope(
+                kwargs.get("algorithm_mode", "optimized"), parent.uses
+            )
         elif _native_brownian_strategy(obj):
             scope = _density_scope(
                 kwargs.get("algorithm_mode", "optimized"), parent.uses
@@ -764,9 +963,15 @@ def run_step(func, args, kwargs):
             return call_unobserved(func, *args, **kwargs)
         with scope:
             result = func(*args, **kwargs)
-    for use in scope.uses:
+    for use in scope.uses - parent.uses:
         _collection.mark(use)
     return result
+
+
+def _charged_density_scope(mode, previous):
+    if type(mode) is str and mode == "reference" and _FULL_STEP <= previous:
+        return None
+    return _DensityScope()
 
 
 def _density_scope(mode, previous):
@@ -783,6 +988,17 @@ def _density_scope(mode, previous):
 
 
 def _record_coagulation(process, strategy, gaps, previous):
+    if (
+        type(strategy) is ChargedCoagulationStrategy
+        and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+        and _native_process(process, _native_charged_strategy)
+    ):
+        gaps.add(
+            "Fixed-bin update and charged implementation lack verified sources"
+        )
+        return _charged_density_scope(
+            _stored(process, "algorithm_mode"), previous
+        )
     if (
         type(strategy) is brownian.BrownianCoagulationStrategy
         and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)

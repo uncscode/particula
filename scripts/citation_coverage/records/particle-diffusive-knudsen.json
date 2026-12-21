@@ -18,7 +18,7 @@
     "<module>": {
       "decisions": [
         {"branch": "public entry", "status": "no-independent-claim", "reason": "particula.particles exports get_diffusive_knudsen_number. The standalone definition shares the Coulomb family with the limiting factors. No process credit follows."},
-        {"branch": "optimized CPU algebra", "status": "outside-scope", "reason": "In _optimized_cpu, Dᵢ = k_B T/fᵢ and uᵢ = k_B T/mᵢ give Kn₀ = (Dᵢ + Dⱼ)/[(rᵢ + rⱼ) √(uᵢ + uⱼ)] for tiles, selected pairs and rows. Neutral products use this form directly. Attractive and mixed paths scale by continuum/kinetic using −expm1(−Ψ). The purely repulsive path combines the ratio as Ψ/expm1(Ψ) above the cutoff and can skip both factors below it. Neutral prefills may be overwritten and rejected tiles may fall back. No automatic observations in either mode until owner acceptance is reviewed."},
+        {"branch": "optimized CPU algebra", "status": "outside-scope", "reason": "In _optimized_cpu, Dᵢ = k_B T/fᵢ and uᵢ = k_B T/mᵢ give Kn₀ = (Dᵢ + Dⱼ)/[(rᵢ + rⱼ) √(uᵢ + uⱼ)] for tiles, selected pairs and rows. Neutral products use this form directly. Attractive and mixed paths scale by continuum/kinetic using −expm1(−Ψ). The purely repulsive path combines the ratio as Ψ/expm1(Ψ) above the cutoff and can skip both factors below it. Neutral prefills may be overwritten and rejected tiles may fall back. See the charged system record for accepted Gopalakrishnan–Hogan matrices."},
         {"branch": "other implementations", "status": "outside-scope", "reason": "Statistical reuse, device functions and the dimensional kernel conversion have no coverage here. No transition kernel or contributor publication has been inferred from a pair calculation."}
       ],
       "calls": {

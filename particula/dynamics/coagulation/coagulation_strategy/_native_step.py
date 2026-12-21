@@ -492,7 +492,7 @@ def _density_step(
         raise ValueError("coagulation step requires a smaller finite time_step")
     write_binned_density(particle, updated)
     if staged is not None and native_dispatch and uses:
-        density_uses.set(staged | uses | {"coagulation.brownian.discrete"})
+        density_uses.set(staged | uses)
     observer = _sum_observer.get()
     if observer is not None:
         observer.updated(rate, native_dispatch)
