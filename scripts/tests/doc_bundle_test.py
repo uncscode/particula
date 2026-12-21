@@ -5,6 +5,7 @@ from __future__ import annotations
 import email
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -135,6 +136,34 @@ def test_citation_resources(artifacts):
         for name, content in expected.items():
             assert package.read(name) == content
             assert source.extractfile(f"{prefix}/{name}").read() == content
+
+
+def test_soap_study_inputs(artifacts):
+    """Ship only the SOAP study inputs, inside the study ZIP in wheels."""
+    _, _, wheel, sdist = artifacts
+    inputs = {
+        "chemistry_catalog/snapshots.json",
+        "chemistry_catalog/pmcamx-soap.jsonl",
+        "chemistry_catalog/pmcamx-soap-alt.jsonl",
+    }
+    with tarfile.open(sdist) as source:
+        assert {
+            name.split("/", 1)[1]
+            for name in source.getnames()
+            if "/chemistry_catalog/" in name
+        } == inputs
+    with zipfile.ZipFile(wheel) as package:
+        assert not any(
+            "chemistry_catalog" in Path(name).parts
+            for name in package.namelist()
+        )
+        archive = package.read(
+            "particula/docs/studies/examples/custom-processes/soap_yields.zip"
+        )
+    with zipfile.ZipFile(io.BytesIO(archive)) as study:
+        assert set(study.namelist()) == {"example.py", "README.txt", *inputs}
+        for name in inputs:
+            assert study.read(name) == (ROOT / name).read_bytes()
 
 
 def test_source_distribution_is_unambiguous_to_pip(artifacts):

@@ -109,7 +109,9 @@ def soap_selection(directory: Path, scheme: str) -> dict:
 
 def _quantity(value, maximum):
     if type(value) not in (int, float) or not 0 <= value <= maximum:
-        raise ValueError(f"expected a finite scalar in [0, {maximum}]")
+        raise ValueError(
+            f"expected a finite Python int or float in [0, {maximum}]"
+        )
     return float(value)
 
 
@@ -264,6 +266,9 @@ def diagnose_soap(
     units: dict[str, str],
 ) -> dict:
     """Evaluate one conditional SOAP call, without advancing native state.
+
+    Supply quantities as built-in Python float or int values. Convert host
+    array scalars, for example ``oxidants["OH"] = float(oh_ppm[cell])``.
 
     Args:
         selection: Full 1.0.0 release lock from selection or soap_selection.

@@ -185,6 +185,10 @@ include = [
     "_particula_build.py", "particula_docs.py",
     "docs/index.md", "docs/guide/", "docs/theory/", "docs/contribute/",
     "docs/studies/", "docs/data/", "docs/images/",
+    # Converted inputs for the offline SOAP example.
+    "chemistry_catalog/snapshots.json",
+    "chemistry_catalog/pmcamx-soap.jsonl",
+    "chemistry_catalog/pmcamx-soap-alt.jsonl",
     "studies/aiomfac-mixing-state/",
     "studies/hyytiala-ice-burst/",
     "studies/wagner-cirrus/",
