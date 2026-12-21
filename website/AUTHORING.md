@@ -2,6 +2,26 @@ Keep an ordinary Python script as the only maintained executable source.
 Use `# %%` for code sections and `# %% [markdown]` for explanatory comments.
 The source remains downloadable and executable with Python.
 
+## Numbered Theory sections
+
+Download the Markdown from the [live showcase](https://particula.science/contribute/templates/theory-section/)
+or copy `docs/contribute/templates/theory-section.md` into `docs/theory/<topic>/`.
+Follow the [writing guide](https://particula.science/contribute/Feature_Workflow/Details/Add_Theory/)
+and compare your page with [§3.1](https://particula.science/theory/properties/size-distributions/).
+
+Keep `theorySection: true` in the YAML header. Preparation preserves this flag
+for Starlight. In `website/src/components/`, `TheorySection.astro` handles
+derivation links, printing and citation previews. `TheoryShowcase.astro`
+adds download and navigation controls only to the contributor example.
+In `website/src/styles/`, `theory.css` controls the opening figure and math.
+The site stylesheet `custom.css` dims article images once on dark screens.
+Use Markdown images and keep captions separate.
+
+After building, run `node website/scripts/check-theory-browser.mjs` with
+Playwright and Chromium to compare both pages at phone and desktop widths.
+See the [browser check setup](https://github.com/uncscode/particula/blob/main/website/README.md)
+for using existing installations.
+
 ## Register a study
 
 Choose one primary home below `docs/studies/`: `examples/`, `tutorials/`,

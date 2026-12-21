@@ -6,6 +6,49 @@ page when it answers the same question. Keep software design in
 [Code Concepts](../../architecture/index.md) and numerical evidence with
 the [study](../../../studies/index.md) that produced it.
 
+## Start a numbered section
+
+Open the [Theory section showcase](../../templates/theory-section.md).
+Try the link into the closed derivation. Focus the numbered citation with
+Tab, dismiss its note with Escape and press Enter to follow the source.
+Download the Markdown from the showcase or copy the same file in a checkout.
+From the repository root, substitute your own topic folder and filename.
+
+```sh
+cp docs/contribute/templates/theory-section.md docs/theory/properties/my-section.md
+```
+
+1. Keep `theorySection: true` in the frontmatter. Replace the description,
+   title and every `0.0` in headings, IDs, equation labels and links with
+   the section number. Replace the example, source notes and images. Check
+   the relative paths if you use a different folder depth.
+2. Open with a question, the result and its conditions. Put the graphical
+   abstract in its own paragraph immediately before the text. Name the image
+   `toc.svg`, `toc.png` or `toc.webp` in the section’s own image folder.
+   Under **Knowledge graph**, show how the ideas relate with a pictorial
+   GRINDE map. Describe one connection and lead into the first calculation.
+3. Carry one example across the numbered subsections. Keep the governing
+   result, assumptions and units visible. Put intermediate steps inside
+   `<details class="theory-proof">` with a descriptive summary. Keep blank
+   lines around Markdown within the disclosure. Use a unique anchor such as
+   `theory-0.0.1-eq2` for each equation and keep existing addresses stable.
+4. Attach a numbered link to the claim it supports. In
+   `[[1]](#source-id "Author (year) · page · supported step")`, the title
+   supplies the hover and focus note. Match the ID in **Sources**, give the
+   full reference and link back to each use. Verify the source and any
+   Particula citation records against the calculation in both directions.
+5. Explain a quantitative plot, check a Particula result independently and
+   change one assumption to show where the result fails. Answer the opening
+   question and connect it to the next one. Link only to pages that exist.
+
+Compare the finished page with [§3.1](../../../theory/properties/size-distributions.md).
+Check the graphical abstract beside the text on wide screens and above it on
+phones. Figures should dim to 80% opacity in dark mode while captions stay
+bright. Check centered single-line equations, aligned multi-line steps and
+a direct link to a closed proof. Inspect light mode and print at full
+brightness. Print should reveal all derivations and restore their prior
+state afterwards.
+
 ## What to include
 
 State the physical question, assumptions and governing equation. Define

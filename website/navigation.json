@@ -625,6 +625,10 @@
         "slug": "contribute/documentation"
       },
       {
+        "label": "Theory section showcase",
+        "slug": "contribute/templates/theory-section"
+      },
+      {
         "label": "Contributor Setup",
         "slug": "contribute/setup"
       },

@@ -1,0 +1,49 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<aside class="not-content print:hidden" aria-label="Authoring tools">
+  <div class="tools">
+    <strong>Theory section showcase</strong>
+    <a class="download" href={base + 'downloads/theory-section.md'} download="theory-section.md">
+      Download Markdown
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4" />
+      </svg>
+    </a>
+  </div>
+  <p>Download this shorter version of <a href={base + 'theory/properties/size-distributions/'}>§3.1</a> and replace 0.0 with your section number.
+    The file includes author notes. See the <a href={base + 'contribute/Feature_Workflow/Details/Add_Theory/'}>writing guide</a> for the full checklist.</p>
+  <nav aria-label="Try the section components">
+    <a href="#knowledge-graph">Knowledge graph</a>
+    <a href="#theory-0.0.1-eq2">Open a derivation step</a>
+    <a href="#theory-0.0.2-fig1">Worked figure</a>
+    <a href="#sources">Sources</a>
+  </nav>
+</aside>
+<style>
+  aside {
+    border: 1px solid var(--sl-color-hairline-light);
+    border-inline-start: .25rem solid var(--sl-color-text-accent);
+    border-radius: .6rem;
+    padding: 1rem 1.2rem;
+    margin-block-end: 1.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  .tools, nav { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+  .tools { justify-content: space-between; }
+  strong { color: var(--sl-color-white); font-size: var(--sl-text-base); }
+  p { margin-block: .7rem; }
+  .download {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    border-radius: .4rem;
+    padding: .5rem .85rem;
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-bg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .download:hover { text-decoration: underline; }
+  @media print { aside { display: none; } }
+</style>

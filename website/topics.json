@@ -10336,6 +10336,10 @@
       "reason": "Supporting contributor workflow; retained in Contribute navigation."
     },
     {
+      "source": "docs/contribute/templates/theory-section.md",
+      "reason": "Live authoring template for numbered Theory sections in Contribute."
+    },
+    {
       "source": "docs/guide/agent-plugins/antigravity.md",
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },

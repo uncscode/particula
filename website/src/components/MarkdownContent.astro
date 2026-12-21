@@ -1,6 +1,6 @@
 ---
 import DefaultMarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
-import SizeProofs from './SizeProofs.astro';
+import TheorySection from './TheorySection.astro';
 import catalog from '../../.cache/studies.json';
 import { apiStudySections } from './study-api.mjs';
 
@@ -16,9 +16,10 @@ const sections = links ? apiStudySections(await Astro.slots.render('default'), l
       <strong>Related studies</strong>
       <ul>{related.map(({ title, url }) => <li><a href={base + url}>{title}</a></li>)}</ul>
     </aside>}
-  </>) : <slot />}
+  </>) : Astro.locals.starlightRoute.entry.data.theorySection ? (
+    <TheorySection showcase={route === 'contribute/templates/theory-section/'}><slot /></TheorySection>
+  ) : <slot />}
 </DefaultMarkdownContent>
-{route === 'theory/properties/size-distributions/' && <SizeProofs />}
 <style>
   .api-related { border-inline-start: .2rem solid var(--sl-color-accent); padding-inline: .8rem; margin-block: .8rem; }
   .api-related ul { margin: .2rem 0; }
