@@ -404,9 +404,29 @@ def test_evolving_oxygen(select, inputs, source, label, prefactor, activation):
         assert abs(totals["residual"]) <= totals["initial"] * 1e-12
 
 
+@pytest.mark.parametrize(
+    "source, label, close",
+    [("waccm", "NO_O3", False), ("camx", "3", True), ("mcm", "7", True)],
+)
+def test_isolated_native_export(select, inputs, source, label, close):
+    """The reviewed titration still replays with its selected O2 policy."""
+    lock = select((source, label), close=close)
+    dest = lock.with_name("native.json")
+    ChemistryCatalog(read_only=True).export([], dest, lock_path=lock)
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    assert json.loads(dest.read_bytes()) == box.bound.mechanism.to_dict()
+
+
 def test_unassigned_atoms(select, inputs):
     """An O deficit is insufficient evidence for naming an O2 reservoir."""
     lock = select(("camx", "12"), close=True)
+    dest = lock.with_name("prior.json")
+    dest.write_bytes(b"previous")
+    before = lock.read_bytes()
+    with pytest.raises(ValueError, match=r"atoms.*'O': -2") as error:
+        ChemistryCatalog(read_only=True).export([], dest, lock_path=lock)
+    assert json.loads(before)["reactions"][0]["id"] in str(error.value)
+    assert dest.read_bytes() == b"previous" and lock.read_bytes() == before
     with pytest.raises(IncompatibleBoxInputError, match=r"atoms.*'O': -2"):
         budget_report(
             lock_path=lock, inputs=inputs, volume_m3=1, prescribed=["O2"]

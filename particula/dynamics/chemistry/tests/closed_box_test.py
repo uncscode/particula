@@ -304,24 +304,37 @@ def test_exportable_with_unresolved_requirements(
     lock = tmp_path / "case.lock"
     catalog.export([sid], lock, target="lock")
     assert not catalog.requirements(lock_path=lock)["network_issue"]
+    if len(labels) == 1:
+        catalog.export([], tmp_path / "inspection.json", lock_path=lock)
     with pytest.raises(IncompatibleBoxInputError, match=reason) as error:
         bind_closed_box(lock_path=lock, inputs=inputs)
     expected = "selection" if len(labels) > 1 else f"{sid}/{labels[0]}"
     assert error.value.field == expected
 
 
-def test_unresolved_forcing_in_convertible_lock(lock, inputs):
-    """Do not treat an explicit photolysis dependency as a thermal rate."""
+@pytest.mark.parametrize(
+    "expression, quantity",
+    [("J(1)", "photolysis frequency"), ("C_H2O", "water concentration")],
+)
+def test_unresolved_forcing_in_convertible_lock(
+    lock, inputs, expression, quantity
+):
+    """A numeric rate cannot replace required measurement or host inputs."""
     record = json.loads(lock.read_bytes())
     del record["sha256"]
-    record["reactions"][0]["expression"] = "J(1)"
+    record["reactions"][0]["expression"] = expression
     record["sha256"] = store._fingerprint(record)
     lock.write_text(json.dumps(record))
-    with pytest.raises(
-        IncompatibleBoxInputError, match="photolysis frequency"
-    ) as error:
+    with pytest.raises(IncompatibleBoxInputError, match=quantity) as error:
         bind_closed_box(lock_path=lock, inputs=inputs)
-    assert error.value.field == "photolysis frequency"
+    assert error.value.field == quantity
+    dest = lock.with_name("prior.json")
+    dest.write_bytes(b"previous")
+    before = lock.read_bytes()
+    with pytest.raises(ValueError, match=quantity) as failed:
+        ChemistryCatalog(read_only=True).export([], dest, lock_path=lock)
+    assert record["reactions"][0]["id"] in str(failed.value)
+    assert dest.read_bytes() == b"previous" and lock.read_bytes() == before
 
 
 @pytest.mark.parametrize(
