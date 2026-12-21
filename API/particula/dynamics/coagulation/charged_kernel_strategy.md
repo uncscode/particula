@@ -66,7 +66,7 @@ dim_kernel = kernel_strategy.kernel(
 > - See references in the individual subclasses for details on specific
 >   Coulomb approximations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L28-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L28-L129)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.ChargedKernelStrategyABC.dimensionless
 
@@ -115,7 +115,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -133,7 +133,7 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)
 
 ## particula.dynamics.coagulation.charged_kernel_strategy.CoulombDyachkov2007KernelStrategy
 
@@ -167,7 +167,7 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L170-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L169-L200)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombDyachkov2007KernelStrategy.dimensionless
 
@@ -177,7 +177,7 @@ References:
 def dimensionless(diffusive_knudsen: NDArray[np.float64], coulomb_potential_ratio: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L194-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L193-L200)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombDyachkov2007KernelStrategy.kernel
 
@@ -200,7 +200,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -218,7 +218,7 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)
 
 ## particula.dynamics.coagulation.charged_kernel_strategy.CoulombGatti2008KernelStrategy
 
@@ -252,7 +252,7 @@ References:
   78(4).
   [DOI](https://doi.org/10.1103/PhysRevE.78.046402)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L204-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L203-L234)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombGatti2008KernelStrategy.dimensionless
 
@@ -262,7 +262,7 @@ References:
 def dimensionless(diffusive_knudsen: NDArray[np.float64], coulomb_potential_ratio: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L228-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L227-L234)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombGatti2008KernelStrategy.kernel
 
@@ -285,7 +285,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -303,7 +303,7 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)
 
 ## particula.dynamics.coagulation.charged_kernel_strategy.CoulombGopalakrishnan2012KernelStrategy
 
@@ -336,7 +336,7 @@ References:
   in aerosols and dusty plasmas. Phys. Rev. E, 85(2).
   [DOI](https://doi.org/10.1103/PhysRevE.85.026410)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L238-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L237-L270)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombGopalakrishnan2012KernelStrategy.dimensionless
 
@@ -346,7 +346,7 @@ References:
 def dimensionless(diffusive_knudsen: NDArray[np.float64], coulomb_potential_ratio: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L261-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L260-L270)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulombGopalakrishnan2012KernelStrategy.kernel
 
@@ -369,7 +369,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -387,7 +387,7 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)
 
 ## particula.dynamics.coagulation.charged_kernel_strategy.CoulumbChahl2019KernelStrategy
 
@@ -421,7 +421,7 @@ References:
   Aerosol Sci. Technol., 53(8).
   [DOI](https://doi.org/10.1080/02786826.2019.1614522)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L274-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L273-L304)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulumbChahl2019KernelStrategy.dimensionless
 
@@ -431,7 +431,7 @@ References:
 def dimensionless(diffusive_knudsen: NDArray[np.float64], coulomb_potential_ratio: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L298-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L297-L304)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.CoulumbChahl2019KernelStrategy.kernel
 
@@ -454,7 +454,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -472,7 +472,7 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)
 
 ## particula.dynamics.coagulation.charged_kernel_strategy.HardSphereKernelStrategy
 
@@ -508,7 +508,7 @@ References:
   in aerosols and dusty plasmas. Phys. Rev. E, 85(2).
   [DOI](https://doi.org/10.1103/PhysRevE.85.026410)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L134-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L133-L166)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.HardSphereKernelStrategy.dimensionless
 
@@ -518,7 +518,7 @@ References:
 def dimensionless(diffusive_knudsen: NDArray[np.float64], coulomb_potential_ratio: NDArray[np.float64]) -> NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L160-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L159-L166)
 
 ### particula.dynamics.coagulation.charged_kernel_strategy.HardSphereKernelStrategy.kernel
 
@@ -541,7 +541,7 @@ of [m³/s] for each particle-particle interaction.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the two particle radii [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the two particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor [kg/s].
 
 **Returns**
 
@@ -559,4 +559,4 @@ dim_kernel = kernel_strategy.kernel(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_kernel_strategy.py#L85-L129)

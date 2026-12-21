@@ -6,6 +6,60 @@ Dimensionless coagulation for the transition regime.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L1-L1)
 
+## particula.dynamics.coagulation.charged_dimensionless_kernel._CORRECTION
+
+*attribute* · *module attribute*
+
+```python
+_CORRECTION = 'coagulation.charged.attraction'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L337-L337)
+
+## particula.dynamics.coagulation.charged_dimensionless_kernel._FIT
+
+*attribute* · *module attribute*
+
+```python
+_FIT = 'coagulation.charged.hard_sphere'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L336-L336)
+
+## particula.dynamics.coagulation.charged_dimensionless_kernel._MODEL
+
+*attribute* · *module attribute*
+
+```python
+_MODEL = 'coagulation.charged.gopalakrishnan'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L335-L335)
+
+## particula.dynamics.coagulation.charged_dimensionless_kernel._mask_diagnostics
+
+*function*
+
+```python
+def _mask_diagnostics()
+```
+
+Hide collection and matrix selection from nested diagnostics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L323-L332)
+
+## particula.dynamics.coagulation.charged_dimensionless_kernel._record_selection
+
+*function*
+
+```python
+def _record_selection(selected, result, kn, potential)
+```
+
+Credit only selected terms for supplied dimensionless inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L340-L359)
+
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_chahl2019
 
 *function*
@@ -35,7 +89,7 @@ the Chahl and Gopalakrishnan (2019) approximation.
 >   Aerosol Science and Technology, 53(8), 933-957.
 >   https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L277-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L362-L411)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_dyachkov2007
 
@@ -65,7 +119,7 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L111-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L123-L175)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_gatti2008
 
@@ -95,7 +149,7 @@ References:
   E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
   https://doi.org/10.1103/PhysRevE.78.046402
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L166-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L178-L240)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_coulomb_kernel_gopalakrishnan2012
 
@@ -108,7 +162,10 @@ def get_coulomb_kernel_gopalakrishnan2012(diffusive_knudsen: Union[float, NDArra
 Gopalakrishnan and Hogan (2012) dimensionless coagulation kernel.
 
 This function accounts for the Coulomb potential between particles using
-the Gopalakrishnan and Hogan (2012) approximation.
+the Gopalakrishnan and Hogan (2012) approximation. Positive potential
+denotes attraction. Particula uses Eqs. (17)–(18) only for potential
+above 0.5 and minimum Knudsen number below 2.5. Otherwise it uses
+Eq. (5), including at equality and outside the fitted regime.
 
 **Parameters**
 
@@ -125,7 +182,7 @@ References:
   and Soft Matter Physics, 85(2).
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L231-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L243-L320)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_dimensional_kernel
 
@@ -147,7 +204,7 @@ are square matrices, representing all particle-particle interactions.
 - `coulomb_potential_ratio` (`NDArray[np.float64]`) — The Coulomb potential ratio [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the radii of the particles [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [kg/s].
 
 **Returns**
 
@@ -155,12 +212,11 @@ are square matrices, representing all particle-particle interactions.
 
 > **References**
 >
-> - Chahl, H. S., & Gopalakrishnan, R. (2019). High potential, near free
->   molecular regime Coulombic collisions in aerosols and dusty plasmas.
->   Aerosol Science and Technology, 53(8), 933-957.
->   https://doi.org/10.1080/02786826.2019.1614522
+> - Gopalakrishnan and Hogan (2012), Coulomb-influenced collisions in
+>   aerosols and dusty plasmas, Eq. (8a) solved for the pair rate.
+>   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L12-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L17-L62)
 
 ## particula.dynamics.coagulation.charged_dimensionless_kernel.get_hard_sphere_kernel
 
@@ -189,9 +245,12 @@ coagulation kernel based on the diffusive Knudsen number.
 infinity.
 
 References:
+- Gopalakrishnan and Hogan (2011), Determination of the Transition
+  Regime Collision Kernel from Mean First Passage Times, Eq. (14).
+  https://doi.org/10.1080/02786826.2011.601775
 - Gopalakrishnan, R., & Hogan, C. J. (2012). Coulomb-influenced
   collisions in aerosols and dusty plasmas. Physical Review E, 85, 026410,
   equation (5) for the hard-sphere fit and its four coefficients.
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L61-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensionless_kernel.py#L65-L120)

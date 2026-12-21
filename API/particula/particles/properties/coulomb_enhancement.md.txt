@@ -34,7 +34,7 @@ _POTENTIAL = 'particle.coulomb.potential.numpy'
 _continuum = _validated_limit(get_coulomb_continuum_limit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L349-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L341-L341)
 
 ## particula.particles.properties.coulomb_enhancement._kinetic
 
@@ -44,7 +44,7 @@ _continuum = _validated_limit(get_coulomb_continuum_limit)
 _kinetic = _validated_limit(get_coulomb_kinetic_limit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L348-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L340-L340)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_continuum
 
@@ -54,7 +54,7 @@ _kinetic = _validated_limit(get_coulomb_kinetic_limit)
 _unobserved_continuum = _isolate_callbacks(_continuum)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L351-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L343-L343)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_kinetic
 
@@ -64,7 +64,7 @@ _unobserved_continuum = _isolate_callbacks(_continuum)
 _unobserved_kinetic = _isolate_callbacks(_kinetic)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L350-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L342-L342)
 
 ## particula.particles.properties.coulomb_enhancement._unobserved_potential
 
@@ -74,7 +74,7 @@ _unobserved_kinetic = _isolate_callbacks(_kinetic)
 _unobserved_potential = _isolate_callbacks(get_coulomb_enhancement_ratio.__wrapped__)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L345-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L337-L339)
 
 ## particula.particles.properties.coulomb_enhancement._coulomb_query
 
@@ -120,9 +120,9 @@ Leave argument binding and error messages to the original validator.
 def _isolate_callbacks(calculate)
 ```
 
-Keep NumPy error handlers inside the unqualified calculation.
+Keep NumPy callbacks and Python warning handlers out of capture.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L316-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L316-L318)
 
 ## particula.particles.properties.coulomb_enhancement._observed_query
 
@@ -146,7 +146,7 @@ def _unqualified_coulomb(law)
 
 Keep dynamic dispatch through the particles namespace intact.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L354-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L346-L354)
 
 ## particula.particles.properties.coulomb_enhancement._valid_contact
 
@@ -182,7 +182,7 @@ def _validated_limit(query)
 
 Keep the original finite check without rebinding array arguments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L329-L341)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/coulomb_enhancement.py#L321-L333)
 
 ## particula.particles.properties.coulomb_enhancement.get_coulomb_continuum_limit
 

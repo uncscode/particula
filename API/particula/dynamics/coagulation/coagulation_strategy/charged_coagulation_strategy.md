@@ -14,7 +14,7 @@ Charged particle coagulation strategy.
 _CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {HardSphereKernelStrategy: MODEL_HARD_SPHERE, CoulombDyachkov2007KernelStrategy: MODEL_DYACHKOV_2007, CoulombGatti2008KernelStrategy: MODEL_GATTI_2008, CoulombGopalakrishnan2012KernelStrategy: MODEL_GOPALAKRISHNAN_2012, CoulumbChahl2019KernelStrategy: MODEL_CHAHL_2019}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L39-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L42-L48)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_DIMENSIONLESS_KERNEL
 
@@ -24,7 +24,7 @@ _CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {HardSphereKerne
 _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L310-L310)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_KERNEL
 
@@ -34,7 +34,17 @@ _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
 _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L309-L309)
+
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_LAW
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L311-L311)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_MODEL_DIMENSIONLESS
 
@@ -44,7 +54,17 @@ _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 _NATIVE_MODEL_DIMENSIONLESS = {cls: cls.dimensionless for cls in _CHARGED_MODEL_IDS}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L283-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L306-L308)
+
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._REFERENCE_HOOKS
+
+*attribute* · *module attribute*
+
+```python
+_REFERENCE_HOOKS = tuple(((vars(module), name, vars(module)[name]) for (module, names) in ((gas, ('get_dynamic_viscosity', 'get_molecule_mean_free_path')), (particles, ('get_knudsen_number', 'get_cunningham_slip_correction', 'get_friction_factor', 'get_coulomb_enhancement_ratio', 'get_diffusive_knudsen_number')), (charged_dimensionless_kernel, ('get_coulomb_kernel_gopalakrishnan2012', 'get_dimensional_kernel'))) for name in names))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L315-L338)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.logger
 
@@ -54,7 +74,7 @@ _NATIVE_MODEL_DIMENSIONLESS = {cls: cls.dimensionless for cls in _CHARGED_MODEL_
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L40-L40)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy
 
@@ -109,7 +129,7 @@ kernel_values = charged_coag.kernel(particle_data, 298.15, 101325)
 > - Seinfeld, J. H., & Pandis, S. N. "Atmospheric Chemistry and
 >   Physics: From Air Pollution to Climate Change." Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L87-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L90-L301)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.kernel_strategy
 
@@ -119,7 +139,7 @@ kernel_values = charged_coag.kernel(particle_data, 298.15, 101325)
 kernel_strategy = kernel_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L156-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L159-L159)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.distribution_type
 
@@ -213,7 +233,7 @@ Initialize the ChargedCoagulationStrategy.
 
 - `result` (`None`) — No return value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L131-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L134-L159)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.dimensionless_kernel
 
@@ -247,7 +267,7 @@ dim_kernel = charged_coag.dimensionless_kernel(kn, phi)
 # dim_kernel -> array of dimensionless kernel values
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L158-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L161-L192)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.kernel
 
@@ -284,11 +304,11 @@ kernel_matrix = charged_coag.kernel(
 ```
 
 References:
-- Gopalakrishnan, R. & Hogan, C. J. "Determination of the Transition
-  Regime Collision Kernel from Mean First Passage Times." Aerosol
-  Science and Technology, 46: 887-899, 2012.
+- For the Gopalakrishnan and Hogan model, see Coulomb-influenced
+  collisions in aerosols and dusty plasmas (2012), Eqs. (5), (8),
+  (17) and (18). https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L191-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L194-L301)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.coulomb_potential_ratio
 
@@ -576,4 +596,4 @@ Return built-in charged model ID only when no physics hook is overridden.
 Checks both class-level method identity (for subclasses) and instance
 attributes (for monkeypatches) on ``strategy`` and its ``kernel_strategy``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L48-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L51-L87)
