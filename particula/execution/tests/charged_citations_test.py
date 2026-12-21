@@ -244,3 +244,99 @@ def test_sibling_and_composite():
         "coagulation.discrete.loss.contraction",
     }
     assert any(type(shear).__name__ in gap for gap in record["gaps"])
+
+
+def test_integer_charge_uses_returned_arithmetic():
+    """The optimized matrix widens charge before forming pair products."""
+    radius = np.array([50e-9, 35e-9])
+    mass = np.array([2e-18, 8e-19])
+    charge = np.array([-20, 20], dtype=np.int8)
+    with citations.collect() as run:
+        k = SYSTEM(radius, mass, charge, 300.0, 101325.0)
+    np.testing.assert_array_equal(
+        k, SYSTEM(radius, mass, charge.astype(np.int64), 300.0, 101325.0)
+    )
+    assert _observed(run) == (_mixed_kernel("optimized") - {FIT}) | {
+        "coagulation.charged.cutoff"
+    }
+    with citations.collect() as raw:
+        SYSTEM(
+            radius, mass, charge, 300.0, 101325.0, algorithm_mode="reference"
+        )
+    assert not raw.cite().snapshots()
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_reference_radius_cube_overflow(mode):
+    """Large radii force fallback. Cubing their sums overflows int8."""
+    with citations.collect() as run:
+        SYSTEM(
+            np.array([5, 6], dtype=np.int8),
+            np.full(2, 2e-18),
+            np.zeros(2),
+            300.0,
+            101325.0,
+            algorithm_mode=mode,
+        )
+    assert not run.cite().snapshots()
+
+
+def test_reference_transport_dispatch(monkeypatch):
+    """Only the optimized matrix still uses the native gas law."""
+    from particula import gas
+
+    monkeypatch.setattr(gas, "get_dynamic_viscosity", lambda temperature: 3e-5)
+    particle = state.__wrapped__().particles
+    with citations.collect() as run:
+        _strategy().kernel(particle, 298.15, 101325.0)
+        _strategy().kernel(
+            particle, 298.15, 101325.0, algorithm_mode="reference"
+        )
+    assert _observed(run) == _mixed_kernel("optimized")
+
+    process = dynamics.Coagulation(_strategy(), algorithm_mode="reference")
+    sim = CPUSimulation(
+        state.__wrapped__(), process, time_step=0.1, capture_citations=True
+    )
+    sim.step(0.1)
+    snapshot = sim.cite(mode="observed").snapshots()[0].data()
+    assert snapshot["observed"] == ["particula"]
+    assert snapshot["gaps"]
+
+
+def test_reference_conversion_dispatch(monkeypatch):
+    """An unrelated conversion can discard the entire dimensionless result."""
+    from particula.dynamics.coagulation import charged_dimensionless_kernel
+
+    monkeypatch.setattr(
+        charged_dimensionless_kernel,
+        "get_dimensional_kernel",
+        lambda **kwargs: np.ones((4, 4)),
+    )
+    process = dynamics.Coagulation(_strategy(), algorithm_mode="reference")
+    with citations.collect() as run:
+        process.rate(state.__wrapped__())
+    assert not run.cite().snapshots()
+
+
+def test_dimensionless_diagnostic():
+    """Deliver the NumPy callback without recording its attractive probe."""
+    kernel = dynamics.get_coulomb_kernel_gopalakrishnan2012
+    calls = []
+
+    def diagnostic(error, flag):
+        calls.append(error)
+        kernel(1.0, 1.0)
+
+    with np.errstate(under="call", call=diagnostic), citations.collect() as run:
+        kernel(np.array([1e-110]), 0.0)
+    assert calls
+    assert _observed(run) == {MODEL, FIT}
+
+
+def test_direct_model_after_system_fit():
+    """The same fit can also be selected by a standalone scalar call."""
+    with citations.collect() as run:
+        SYSTEM(50e-9, 2e-18, 0.0, 300.0, 101325.0)
+        dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 0.5)
+    assert {MODEL + ".optimized", MODEL, FIT} <= _observed(run)

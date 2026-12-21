@@ -6,7 +6,9 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula import gas, particles
 from particula._citation_guard import current_witness, strategy_query
+from particula.dynamics.coagulation import charged_dimensionless_kernel
 from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_CHAHL_2019,
     MODEL_DYACHKOV_2007,
@@ -281,7 +283,7 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
             reduced_friction_factor=reduced_friction_factor,
         )
         if witness := current_witness():
-            witness.charged_result(result, "reference")
+            witness.charged_strategy_result(result)
         return result
 
 
@@ -293,3 +295,30 @@ _NATIVE_MODEL_DIMENSIONLESS = {
 _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
 _NATIVE_LAW = vars(_NATIVE_KERNEL)["_coagulation_material_kernel"]
+
+# The reference strategy looks up these laws through public namespaces.
+# The optimized implementation and direct system query bind their own laws.
+_REFERENCE_HOOKS = tuple(
+    (vars(module), name, vars(module)[name])
+    for module, names in (
+        (gas, ("get_dynamic_viscosity", "get_molecule_mean_free_path")),
+        (
+            particles,
+            (
+                "get_knudsen_number",
+                "get_cunningham_slip_correction",
+                "get_friction_factor",
+                "get_coulomb_enhancement_ratio",
+                "get_diffusive_knudsen_number",
+            ),
+        ),
+        (
+            charged_dimensionless_kernel,
+            (
+                "get_coulomb_kernel_gopalakrishnan2012",
+                "get_dimensional_kernel",
+            ),
+        ),
+    )
+    for name in names
+)

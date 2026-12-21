@@ -5,7 +5,11 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import current_witness, seen_marks
+from particula._citation_guard import (
+    current_witness,
+    seen_marks,
+    transport_witness,
+)
 from particula.particles.properties import coulomb_enhancement
 from particula.util.machine_limit import get_safe_exp
 
@@ -86,7 +90,12 @@ def get_hard_sphere_kernel(
       equation (5) for the hard-sphere fit and its four coefficients.
       https://doi.org/10.1103/PhysRevE.85.026410
     """
-    if np.any(diffusive_knudsen < 0):
+    negative = (
+        diffusive_knudsen < 0
+        if type(diffusive_knudsen) is float
+        else np.any(diffusive_knudsen < 0)
+    )
+    if negative:
         raise ValueError("Particle sizes must be non-negative")
     if np.any(np.isnan(diffusive_knudsen)):
         raise ValueError("Invalid particle sizes")
@@ -258,41 +267,73 @@ def get_coulomb_kernel_gopalakrishnan2012(
       and Soft Matter Physics, 85(2).
       https://doi.org/10.1103/PhysRevE.85.026410
     """
-    # Condition for the transition regime
-    bool_mask = coulomb_potential_ratio > 0.5
-    # Ensure no division by zero
-    safe_potential = np.maximum(coulomb_potential_ratio, 1e-12)
-
-    # Calculate the continuum limit
-    continuum_limit = 4 * np.pi * diffusive_knudsen**2
-    min_fxn = np.minimum(
-        diffusive_knudsen,
-        3 * diffusive_knudsen / (2 * safe_potential),
-    )
-    # Ensure min_fxn does not contain invalid values
-    min_fxn = np.maximum(min_fxn, 1e-16)
-    # Condition for the transition regime
-    selected = (min_fxn < 2.5) & bool_mask
-    result = np.where(
-        selected,
-        continuum_limit / (1 + 1.598 * min_fxn**1.1709),
-        get_hard_sphere_kernel(diffusive_knudsen),
-    )
     seen = seen_marks()
+    guard = None
+    # For ordinary Python floats in this range, even the fourth power
+    # and the ratio with the potential floor stay normal in float64.
+    if (
+        seen is not None
+        and not (
+            type(diffusive_knudsen) is float
+            and type(coulomb_potential_ratio) is float
+            and 1e-40 <= diffusive_knudsen <= 1e40
+            and -1e40 <= coulomb_potential_ratio <= 1e40
+        )
+        and np.geterrcall() is not None
+    ):
+        guard = _mask_diagnostics()
+    try:
+        # Condition for the transition regime
+        bool_mask = coulomb_potential_ratio > 0.5
+        # Ensure no division by zero
+        safe_potential = np.maximum(coulomb_potential_ratio, 1e-12)
+
+        # Calculate the continuum limit
+        continuum_limit = 4 * np.pi * diffusive_knudsen**2
+        min_fxn = np.minimum(
+            diffusive_knudsen,
+            3 * diffusive_knudsen / (2 * safe_potential),
+        )
+        # Ensure min_fxn does not contain invalid values
+        min_fxn = np.maximum(min_fxn, 1e-16)
+        # Condition for the transition regime
+        selected = (min_fxn < 2.5) & bool_mask
+        result = np.where(
+            selected,
+            continuum_limit / (1 + 1.598 * min_fxn**1.1709),
+            get_hard_sphere_kernel(diffusive_knudsen),
+        )
+    finally:
+        if guard is not None:
+            guard.close()
+
     if seen is not None:
-        if (
-            type(selected) is np.bool_
-            and (_CORRECTION if selected else _FIT) in seen
-        ):
-            return result
         witness = current_witness()
         if witness is not None:
             witness.charged_reference(selected, diffusive_knudsen)
+        elif (
+            _MODEL in seen
+            and type(selected) is np.bool_
+            and (_CORRECTION if selected else _FIT) in seen
+        ):
+            return result
         elif not (_MODEL in seen and _FIT in seen and _CORRECTION in seen):
             _record_selection(
                 selected, result, diffusive_knudsen, coulomb_potential_ratio
             )
     return result
+
+
+def _mask_diagnostics():
+    """Hide both the collector and any provisional matrix from callbacks."""
+    from contextlib import ExitStack
+
+    from particula.citations._collection import suppress
+
+    guard = ExitStack()
+    guard.enter_context(suppress())
+    guard.callback(transport_witness.reset, transport_witness.set(None))
+    return guard
 
 
 _MODEL = "coagulation.charged.gopalakrishnan"

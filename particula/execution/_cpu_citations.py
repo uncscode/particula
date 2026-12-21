@@ -245,6 +245,24 @@ def _indexed_strategy(obj):
     return _native_brownian_strategy(obj) or _native_charged_strategy(obj)
 
 
+def _valid_reference_inputs(radius, mass, charge, temperature, pressure):
+    """Bound integer operations on the original reference operands."""
+    dtype = np.asarray(radius).dtype
+    # Positive self pairs bound every cubed contact distance. Widen the
+    # maximum before cubing, including when a wrapped cube would be zero.
+    if (
+        dtype.kind in "iu"
+        and (2 * int(np.max(radius))) ** 3 > np.iinfo(dtype).max
+    ):
+        return False
+    return (
+        _valid_contact(radius, charge, temperature)
+        and _positive_real(mass)
+        and _positive_real(pressure)
+        and (type(mass) is not np.ndarray or mass.dtype.kind == "f")
+    )
+
+
 def run_charged_system(func, radius, mass, charge, temperature, pressure, mode):
     """Keep all provisional tiles local to this system-state query."""
     args = (radius, mass, charge, temperature, pressure, mode)
@@ -263,10 +281,14 @@ def run_charged_system(func, radius, mass, charge, temperature, pressure, mode):
         uses
         and not uses <= parent.uses
         and result.size
-        and _valid_contact(radius, charge, temperature)
-        and _positive_real(mass)
-        and _positive_real(pressure)
-        and (type(mass) is not np.ndarray or mass.dtype.kind == "f")
+        # Optimized preparation already checked the widened float64 inputs.
+        # A fallback instead forms sums and products in the supplied dtype.
+        and (
+            dimensionless._MODEL + ".optimized" in uses
+            or _valid_reference_inputs(
+                radius, mass, charge, temperature, pressure
+            )
+        )
     ):
         _publish_transport(uses, result)
     return result
@@ -635,6 +657,15 @@ class _TransportUse:
         if not np.all(selected):
             uses = uses | {dimensionless._FIT}
         _receipt.set(("reference", uses))
+
+    @staticmethod
+    def charged_strategy_result(result):
+        if all(
+            ns.get(name) is law for ns, name, law in charged._REFERENCE_HOOKS
+        ):
+            _TransportUse.charged_result(result, "reference")
+        else:
+            _TransportUse.discard()
 
     @staticmethod
     def charged_result(result, mode):
