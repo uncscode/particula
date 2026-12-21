@@ -1,5 +1,8 @@
 # Independent chamber references
 
+[The G5d7 admission check](admission.md) refuses the held-out freeze.
+Both simultaneous scenarios exceed one hour on wet reference work alone.
+
 [CUDA growth checks](cuda_growth.md) cover standalone condensation. The
 [CUDA clock](cuda_clock.md) stops at the first event or observation.
 [CUDA paths](cuda_path.md) continue through individual mergers and
