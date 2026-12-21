@@ -404,9 +404,9 @@ choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
 discrete Brownian process also lists conditional references for air viscosity,
-molecular mean free path, dry-air molar mass, particle Knudsen number and
-Cunningham slip correction. The material and dispatch selected during a
-step determine whether transport runs.
+molecular mean free path, dry-air molar mass, particle Knudsen number,
+Cunningham slip correction and mechanical mobility. The material and dispatch
+selected during a step determine whether transport runs.
 Observed CPU process reports still list a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
@@ -522,9 +522,9 @@ print(report.explain("Mailler2023AerSett"))
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
 Brownian process records default air viscosity, molecular mean free path,
-dry-air molar mass, Knudsen number and slip when a completed box rate uses
-this transport and the returned rate is finite. The process computes viscosity
-before passing it to the gas path and mobility calculations. A zero path
+dry-air molar mass, Knudsen number, slip and mobility when a completed box
+rate uses this transport and the returned rate is finite. The process computes
+viscosity before passing it to the gas path and mobility calculations. A zero path
 can yield a finite kernel but earns no length or air mass credit.
 Direct native discrete Brownian strategy `kernel` and `net_rate` queries and
 `get_brownian_kernel_via_system_state` follow the same rule. Net-rate
@@ -555,6 +555,37 @@ Allen and Raabe measured solid spheres and recommended a different coefficient
 set (1.142, 0.558, 0.999), so their fit receives no credit for this helper.
 [Mailler et al. (2023), Section 5](https://gmd.copernicus.org/articles/16/1119/2023/#section5)
 and [Allen and Raabe (1985), abstract](https://doi.org/10.1080/02786828508959055).
+
+### Cite mechanical mobility with supplied inputs
+
+For a sphere of diameter 200 nm, pass a radius of 100 nm. With the
+illustrative slip factor and viscosity below, the steady speed per unit
+force is about $4.42\times10^{10}$ s/kg.
+
+```python
+from particula import citations, particles
+
+with citations.collect(label="mechanical mobility") as calculation:
+    mobility = particles.get_aerodynamic_mobility(100e-9, 1.5, 1.8e-5)
+print(calculation.cite().explain("Song2022Classifiers"))
+```
+
+At low Reynolds number the slip-corrected Stokes balance gives
+$B=C/(3\pi\mu d)=C/(6\pi\mu r)$ in m/(N·s) or s/kg. The report credits
+[Donnelly and Mulholland, Section 2, Eq. (2)](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6935.pdf#page=5)
+for the force balance (P3 Theory) and
+[Song et al., Eq. (1) and Appendix A](https://amt.copernicus.org/articles/15/3513/2022/amt-15-3513-2022.pdf#page=2)
+for the mechanical factor in electrical mobility $qB$ (P3 Definition).
+For positive $C$, friction is $1/B$ in kg/s. Diffusivity $k_B T B$ has
+units of m²/s.
+
+The example records only the mobility calculation and inherits Particula
+P1. Supply $C$ and $\mu$ directly to omit credit for computing them.
+Calling their helpers inside the collection records their own successful
+calculations. An empty, nonfinite, rejected or overloaded result supplies
+no mobility credit. System-state diffusion and wall loss, statistical
+reuse, device kernels and automatic simulation steps remain outside this
+mobility coverage.
 
 ## Statistical CPU cycles
 

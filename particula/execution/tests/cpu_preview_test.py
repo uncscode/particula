@@ -35,6 +35,7 @@ BROWNIAN_TRANSPORT = [
     "gas.viscosity.reference_viscosity",
     "gas.viscosity.sutherland.numpy",
     "particle.transport.knudsen.numpy",
+    "particle.transport.mobility.numpy",
     "particle.transport.slip.numpy",
 ]
 
@@ -519,6 +520,9 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
 def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     """Brownian previews name dependencies without observing a run."""
     from particula.gas.properties import dynamic_viscosity, mean_free_path
+    from particula.particles.properties import (
+        aerodynamic_mobility_module as mobility,
+    )
     from particula.particles.properties import knudsen_number_module as kn
     from particula.particles.properties import slip_correction_module as slip
 
@@ -532,6 +536,7 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
         patch.setattr(dynamic_viscosity, "seen_marks", forbidden)
         patch.setattr(kn, "seen_marks", forbidden)
         patch.setattr(slip, "seen_marks", forbidden)
+        patch.setattr(mobility, "seen_marks", forbidden)
         patch.setattr(CPUSimulation, "step", forbidden)
         preview = sim.cite()
     uses = [
@@ -1621,5 +1626,6 @@ def test_zero_gas_path_does_not_earn_length_credit():
         "gas.viscosity.reference_viscosity",
         "gas.viscosity.sutherland.numpy",
         "particle.transport.knudsen.numpy",
+        "particle.transport.mobility.numpy",
         "particle.transport.slip.numpy",
     ]

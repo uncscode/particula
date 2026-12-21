@@ -82,6 +82,7 @@ _BROWNIAN_TRANSPORT = {
     "dry air molar mass": "gas.mean_free_path.air_molar_mass",
     "particle Knudsen number": "particle.transport.knudsen",
     "Cunningham slip correction": "particle.transport.slip",
+    "mechanical mobility": "particle.transport.mobility",
 }
 _SCOPES: dict[tuple[type, str], str] = {
     (brownian.BrownianCoagulationStrategy, name): scope

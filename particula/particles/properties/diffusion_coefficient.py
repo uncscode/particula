@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles.properties.aerodynamic_mobility_module import (
-    get_aerodynamic_mobility,
+    _unobserved_mobility,
 )
 from particula.particles.properties.knudsen_number_module import (
     get_knudsen_number,
@@ -40,11 +40,11 @@ def get_diffusion_coefficient(
         - D is the diffusion coefficient in m²/s,
         - k_B is the Boltzmann constant in J/K,
         - T is the temperature in Kelvin,
-        - B is the aerodynamic mobility in m²/s.
+        - B is the mechanical mobility in s/kg.
 
     Args:
         temperature: Temperature in Kelvin (K).
-        aerodynamic_mobility: Aerodynamic mobility in m²/s.
+        aerodynamic_mobility: Mechanical mobility in s/kg.
         boltzmann_constant: Boltzmann constant in J/K.
 
     Returns:
@@ -121,7 +121,7 @@ def get_diffusion_coefficient_via_system_state(
     _slip_correction_factor = get_cunningham_slip_correction(
         knudsen_number=_knudsen_number,
     )
-    _aerodynamic_mobility = get_aerodynamic_mobility(
+    _aerodynamic_mobility = _unobserved_mobility(
         particle_radius=particle_radius,
         slip_correction_factor=_slip_correction_factor,
         dynamic_viscosity=_dynamic_viscosity,

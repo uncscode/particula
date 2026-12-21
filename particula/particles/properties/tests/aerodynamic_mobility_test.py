@@ -1,9 +1,11 @@
 """Tests for the aerodynamic_mobility module."""
 
 from contextlib import nullcontext
+from math import pi
 
 import numpy as np
 import pytest
+from particula import citations, particles
 from particula.particles.properties.aerodynamic_mobility_module import (
     get_aerodynamic_mobility,
 )
@@ -37,10 +39,13 @@ def test_particle_aerodynamic_mobility_array_input():
     expected_mobility = slip_correction_factor / (
         6 * np.pi * dynamic_viscosity * radius
     )
-    actual_mobility = get_aerodynamic_mobility(
-        radius, slip_correction_factor, dynamic_viscosity
-    )
+    with citations.collect() as run:
+        actual_mobility = particles.get_aerodynamic_mobility(
+            radius, slip_correction_factor, dynamic_viscosity=dynamic_viscosity
+        )
     assert np.allclose(actual_mobility, expected_mobility)
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.transport.mobility.numpy"]
 
 
 def test_particle_aerodynamic_mobility_type_error():
@@ -78,3 +83,21 @@ def test_particle_aerodynamic_mobility_extreme_values(radius: float) -> None:
             assert np.isclose(actual_mobility, expected_mobility), (
                 f"The value does not match for radius {radius}."
             )
+
+
+def test_mechanical_mobility_credits_only_the_calculation():
+    """Use the diameter form and supply both transport inputs."""
+    diameter, slip, viscosity = 200e-9, 1.5, 1.8e-5
+    with citations.collect() as run:
+        mobility = particles.get_aerodynamic_mobility(
+            diameter / 2, slip, viscosity
+        )
+    assert mobility == pytest.approx(
+        slip / (3 * pi * viscosity * diameter), rel=2e-15, abs=0
+    )
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.transport.mobility.numpy"]
+
+    with citations.collect() as rejected, pytest.raises(ValueError):
+        particles.get_aerodynamic_mobility(0.0, slip, viscosity)
+    assert rejected.cite().snapshots() == ()

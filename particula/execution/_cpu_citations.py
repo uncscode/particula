@@ -46,6 +46,9 @@ from particula.gas.properties.mean_free_path import (
     _DEFAULT_USES as _AIR_PATH,
 )
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.aerodynamic_mobility_module import (
+    _SCOPE as _MOBILITY,
+)
 from particula.particles.properties.knudsen_number_module import (
     _SCOPE as _PARTICLE_KNUDSEN,
 )
@@ -57,7 +60,7 @@ from particula.particles.properties.slip_correction_module import (
 )
 
 # Native Brownian transport uses the default air mass and viscosity law.
-_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
+_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP, _MOBILITY}
 _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
