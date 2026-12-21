@@ -3,6 +3,8 @@
 from contextvars import ContextVar
 from functools import wraps
 
+import numpy as np
+
 # None means there are no collection frames. A set contains only marks
 # known to be redundant for every owner that can see this context.
 seen: ContextVar[frozenset[str] | None] = ContextVar(
@@ -58,3 +60,22 @@ def strategy_query(func):
         )
 
     return wrapped
+
+
+_REAL_SCALARS = frozenset(
+    np.dtype(code).type
+    for code in np.typecodes["AllInteger"] + np.typecodes["Float"]
+)
+
+
+def native_real(value):
+    """Recognize ordinary real operands without invoking numeric overloads."""
+    cls = type(value)
+    if cls is np.ndarray:
+        return value.dtype.kind in "fibu"
+    # A custom scalar metaclass can override hashing and equality.
+    return (
+        cls is float
+        or cls is int
+        or (type(cls) is type and cls in _REAL_SCALARS)
+    )

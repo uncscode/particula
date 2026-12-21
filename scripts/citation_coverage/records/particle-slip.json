@@ -4,17 +4,21 @@
   "catalog": "particula/citations/catalog",
   "topic": "particle-transport/methods.json",
   "imports": [
+    "from functools import wraps",
     "from numpy.typing import NDArray",
-    "from particula._citation_guard import seen_marks",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current",
     "from particula.citations._collection import _current, mark",
-    "from particula.citations._numeric import native_real",
-    "from particula.util.validate_inputs import validate_inputs",
+    "from particula.citations._collection import suppress",
+    "from particula.util.validate_inputs import _validation_value, validate_finite, validate_inputs, validate_nonnegative",
     "from typing import Union",
     "import numpy as np"
   ],
   "symbols": {
     "<module>": {
-      "decisions": [{"branch": "module setup", "status": "no-independent-claim", "reason": "Binding the scope and defining the helper evaluates no slip factor."}],
+      "decisions": [
+        {"branch": "module setup", "status": "no-independent-claim", "reason": "Binding the scope and defining the helper evaluates no slip factor."}
+      ],
       "calls": {}
     },
     "get_cunningham_slip_correction": {
@@ -24,12 +28,9 @@
         {"branch": "alternative fits and upstream transport", "status": "outside-scope", "reason": "Allen and Raabe (1985), DOI 10.1080/02786828508959055, abstract, fit solid spheres with 1.142, 0.558 and 0.999. Those constants, the molecular mean free path model and computation of Kn are not selected by this function."}
       ],
       "calls": {
-        "_record_slip": {"status": "reviewed", "reason": "Checks the completed numeric result in a live collector."},
         "np.divide": {"status": "reviewed", "reason": "Forms -1.1/Kn at nonzero entries only."},
         "np.exp": {"status": "reviewed", "reason": "Evaluates the exponential term in the Davies fit."},
-        "np.full_like": {"status": "reviewed", "reason": "Initializes the exponent buffer to negative infinity."},
-        "seen_marks": {"status": "reviewed", "reason": "Context-local cheap check for absent or redundant observation."},
-        "validate_inputs": {"status": "reviewed", "reason": "Checks finite nonnegative Kn before evaluation."}
+        "np.full_like": {"status": "reviewed", "reason": "Initializes the exponent buffer to negative infinity."}
       }
     },
     "_record_slip": {
@@ -44,6 +45,65 @@
         "np.isfinite": {"status": "reviewed", "reason": "Checks the largest slip factor for overflow or NaN."},
         "np.max": {"status": "reviewed", "reason": "Native factors are positive. Their maximum detects overflow without allocating a mask."},
         "np.size": {"status": "reviewed", "reason": "Empty operands provide no calculated factor."}
+      }
+    },
+    "_validate_and_calculate": {
+      "decisions": [
+        {"branch": "shared unary validation", "status": "no-independent-claim", "reason": "Uses the same coercion and finite, nonnegative checks as the numerical API before evaluating the slip expression."}
+      ],
+      "calls": {
+        "_validation_value": {"status": "reviewed", "reason": "Preserves the existing scalar and array coercions."},
+        "calculate": {"status": "reviewed", "reason": "Runs the supplied slip calculation only after validation."},
+        "validate_finite": {"status": "reviewed", "reason": "Retains rejection of infinities and NaNs."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Retains rejection of negative inputs."}
+      }
+    },
+    "_opaque_call": {
+      "decisions": [
+        {"branch": "opaque argument boundary", "status": "no-independent-claim", "reason": "Masks all nested work during argument handling and arithmetic on unqualified operands."}
+      ],
+      "calls": {
+        "call_unobserved": {"status": "reviewed", "reason": "Isolates nested calls from any pending native Brownian return."},
+        "suppress": {"status": "reviewed", "reason": "Excludes nested calculations from the enclosing collector."}
+      }
+    },
+    "_slip_query": {
+      "decisions": [
+        {"branch": "bind validated callable", "status": "no-independent-claim", "reason": "Builds the binding fallback once and preserves the public numerical signature."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Constructs the normal validator for nonstandard call shapes."},
+        "validate_inputs({'knudsen_number': 'nonnegative'})": {"status": "reviewed", "reason": "Applies the fallback validator to the original function."}
+      }
+    },
+    "_slip_query.wrapped": {
+      "decisions": [
+        {"branch": "declared numeric input boundary", "status": "no-independent-claim", "reason": "Selects ordinary native operands, or masks every callback of an opaque input, before validation can call user code."}
+      ],
+      "calls": {
+        "_opaque_call": {"status": "reviewed", "reason": "Masks numeric overloads and unusual argument binding."},
+        "_record_slip": {"status": "reviewed", "reason": "Checks the returned factor before recording use."},
+        "_validate_and_calculate": {"status": "reviewed", "reason": "Validates the supplied Kn before numerical work."},
+        "checked": {"status": "reviewed", "reason": "Preserves the original binding and error behavior."},
+        "iter": {"status": "reviewed", "reason": "Inspects dictionary keys without coercing values."},
+        "len": {"status": "reviewed", "reason": "Recognizes ordinary call shapes."},
+        "next": {"status": "reviewed", "reason": "Reads the sole keyword name."},
+        "seen_marks": {"status": "reviewed", "reason": "Skips recording when capture is inactive or already contains the use."},
+        "type": {"status": "reviewed", "reason": "Tests exact native types before comparing a keyword or computing on an operand."},
+        "wraps": {"status": "reviewed", "reason": "Preserves the public function metadata and signature."},
+        "_isolated_slip": {"status": "reviewed", "reason": "Isolates inputs that may invoke user code or floating-point handlers."}
+      }
+    },
+    "_isolated_slip": {
+      "decisions": [
+        {"branch": "potential callbacks", "status": "no-independent-claim", "reason": "Isolates the whole evaluation. Only the completed, qualifying outer result can supply evidence."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Detects an already masked or unowned frame."},
+        "call_unobserved": {"status": "reviewed", "reason": "Protects any outer Brownian receipt during a masked evaluation."},
+        "native_real": {"status": "reviewed", "reason": "Classifies the supplied operand before any user conversions."},
+        "_opaque_call": {"status": "reviewed", "reason": "Masks nested callbacks during validation and evaluation."},
+        "_record_slip": {"status": "reviewed", "reason": "Records only the selected outer factor."}
       }
     }
   }

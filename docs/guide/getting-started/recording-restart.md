@@ -456,8 +456,11 @@ Statistical rates, steps and coupling cycles remain outside observed coverage.
 
 Project software receives P1 credit. Calling the slip helper with a supplied
 Knudsen number records only the slip implementation. For $Kn=0$ it returns
-exactly one. For $Kn=1$ it gives about 2.390. Davies recommended the fitted
-coefficients 1.257, 0.400 and 1.10 for $Kn=\lambda/r$, making his paper the
+exactly one. For $Kn=1$ it gives about 2.390. A custom input may call
+other helpers while converting to an array or multiplying. Those nested
+calculations supply no evidence for the surrounding slip query. The same
+rule applies to callbacks invoked by floating-point warnings or errors.
+Davies recommended the fitted coefficients 1.257, 0.400 and 1.10 for $Kn=\lambda/r$, making his paper the
 P2 parameterization reference. The P3 theory reference credits Cunningham's
 earlier treatment of a smooth sphere in a gas. [Davies (1945), abstract](https://doi.org/10.1088/0959-5309/57/4/301)
 and [Cunningham (1910), abstract](https://doi.org/10.1098/rspa.1910.0024).

@@ -15,12 +15,12 @@ from particula import citations
 from particula._citation_guard import (
     call_unobserved,
     current_witness,
+    native_real,
     transport_witness,
 )
 from particula.aerosol import Aerosol
 from particula.citations import _collection, _runs
 from particula.citations._catalog import load_catalog
-from particula.citations._numeric import native_real
 from particula.dynamics import (
     ChargedCoagulationStrategy,
     Coagulation,
