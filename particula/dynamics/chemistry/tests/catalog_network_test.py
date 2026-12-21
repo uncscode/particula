@@ -964,3 +964,149 @@ def test_repeated_group_reported_once(tmp_path):
     assert catalog.requirements(ids)["source_conflicts"] == [
         dict(kind="repeated", channels=ids)
     ]
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        (None, 1),
+        (None, ["invalid"]),
+        (None, {}),
+        ("order", True),
+        pytest.param("order", 10**400, id="oversized-order"),
+        ("order", [2]),
+        ("A", "1"),
+        ("C", False),
+        ("b", True),
+        pytest.param("Tref", 10**400, id="oversized-Tref"),
+        ("concentration_unit", []),
+        ("time_unit", {}),
+        ("temperature_unit", "C"),
+        ("source_rate_units", 1),
+        ("source_rate_units", {"time_unit": "s", "concentration_unit": []}),
+    ],
+)
+def test_invalid_rate_model(tmp_path, field, value):
+    """An unusable model cannot assert units or obscure a stored native law."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625)
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, ids, native)
+    first, second = lock["reactions"]
+    reason = "rate_model"
+    if field == "source_rate_units":
+        second["metadata"][field] = value
+        reason = "source_rate_units"
+    elif field is None:
+        second["rate_model"] = value
+    else:
+        second["rate_model"][field] = value
+    path = tmp_path / "optional.lock"
+    _write_lock(path, lock)
+    report = catalog.requirements(lock_path=path)
+    row = report["channels"][ids[1]]
+    assert row["raw_rate_model"] == second["rate_model"]
+    assert "raw_rate_model" not in row["unit_evidence"]
+    assert not report["source_conflicts"]
+    assert not any(
+        item["quantity"].startswith("source ") and ids[1] in item["channels"]
+        for item in report["inputs"]
+    )
+    catalog.export([], native, lock_path=path)
+    assert len(json.loads(native.read_bytes())["reactions"]) == 2
+
+    second["mechanism"]["reactions"][0]["rate"] = first["mechanism"][
+        "reactions"
+    ][0]["rate"]
+    path = tmp_path / "duplicate.lock"
+    _write_lock(path, lock)
+    _reject_lock(catalog, path, native, ids, "repeated")
+
+    source = catalog.selection(ids)
+    del source["sha256"]
+    source["reactions"][1].update(
+        rate_model=second["rate_model"], metadata=second["metadata"]
+    )
+    path = tmp_path / "source.lock"
+    _write_lock(path, source)
+    with pytest.raises(ValueError, match=reason) as error:
+        catalog.requirements(lock_path=path)
+    assert ids[1] in str(error.value)
+    _reject_lock(catalog, path, native, ids[1:], reason)
+
+
+def test_optional_model_temperature(tmp_path):
+    """An invalid optional source parameter cannot require a temperature."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625)
+    lock = _stored_lock(catalog, ids[1:], tmp_path / "native.json")
+    row = lock["reactions"][0]
+    row.update(mechanism=None, native_issue="unavailable host law")
+    row["rate_model"]["b"] = True
+    path = tmp_path / "temperature.lock"
+    _write_lock(path, lock)
+    report = catalog.requirements(lock_path=path)
+    (temperature,) = [
+        i for i in report["inputs"] if i["quantity"] == "temperature"
+    ]
+    assert temperature["status"] == "conditional"
+
+
+@pytest.mark.parametrize(
+    "field, reason", [("species", "nonempty mapping"), ("A", "nonnegative")]
+)
+def test_invalid_stored_mechanism(tmp_path, field, reason):
+    """Preserve native details and the selected ID when source IDs differ."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625000002)
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, ids, native)
+    snapshot = lock["reactions"][0]["snapshot"]
+    source = snapshot + "-original"
+    lock["snapshots"][snapshot]["source_snapshot"] = source
+    for row in lock["reactions"]:
+        row["source_id"] = source + "/" + row["label"]
+        row["mechanism"]["reactions"][0]["id"] = row["source_id"]
+    path = tmp_path / "invalid-mechanism.lock"
+    _write_lock(path, lock)
+    catalog.export([], native, lock_path=path)
+    second = lock["reactions"][1]["mechanism"]
+    if field == "species":
+        second["species"] = {}
+    else:
+        second["reactions"][0]["rate"]["A"] = -1
+    _write_lock(path, lock)
+    with pytest.raises(ValueError, match=reason) as error:
+        catalog.requirements(lock_path=path)
+    assert str(error.value).startswith(ids[1])
+    if field == "A":
+        assert source + "/2" in str(error.value)
+    _reject_lock(catalog, path, native, ids[1:], reason)
+
+
+def test_invalid_declared_order(tmp_path):
+    """The source order checked against native reactants cannot be boolean."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n")
+    rid = sid + "/1"
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, [rid], native)
+    lock["reactions"][0]["metadata"]["kinetic_order"] = True
+    path = tmp_path / "bad-order.lock"
+    _write_lock(path, lock)
+    _reject_lock(catalog, path, native, [rid], "kinetic_order")
+
+
+def test_camx_order_overflow(tmp_path):
+    """A direct deck import reports the row and rolls back the snapshot."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    deck = tmp_path / "deck"
+    deck.write_text(
+        "Description | molecular units\nNum Reactions | 2\n"
+        "Reaction Records\nRxn Typ Order\n1 1 1 0.1\n"
+        f"2 1 {10**400} 0.1\n"
+    )
+    with pytest.raises(ValueError, match="order") as error:
+        catalog.import_file("camx", deck, release="1", mechanism="test")
+    assert "2" in str(error.value)
+    assert not catalog.search()

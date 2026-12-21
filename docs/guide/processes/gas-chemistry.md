@@ -470,9 +470,11 @@ comparison requires an explicit choice.
 
 When the source supplies the rate, its `kinetics` field must contain
 four finite numbers in the order `A, C, b, Tref`. A missing law can
-still be inspected. When a lock already contains a native law, the
-catalog checks that law independently and keeps unusable source
-evidence out of the duplicate comparison.
+still be inspected. A malformed source rate model blocks conversion
+and the error identifies the selected channel. When a lock already
+contains a native law, the catalog checks that law independently.
+The report preserves malformed optional evidence in `raw_rate_model`
+and excludes it from unit, temperature and duplicate checks.
 
 At `b = 0` the reference temperature drops out. If the activation energy
 is also zero, the law matches a constant with the same coefficient and

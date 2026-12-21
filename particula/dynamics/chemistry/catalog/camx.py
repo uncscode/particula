@@ -6,6 +6,7 @@ from math import isfinite
 from particula.dynamics.chemistry.catalog.readers import (
     NUMBER,
     Entry,
+    _finite_number,
     channel,
     number,
 )
@@ -157,6 +158,12 @@ def _deck_units(pinned, header):
 
 def _deck_entry(raw, line_num, pinned, units, photo, listings, tables):
     label, kind, order, *values = raw.split()
+    try:
+        kinetic_order = int(order)
+    except ValueError as exc:
+        raise ValueError(f"invalid CAMx order for reaction {label}") from exc
+    if not _finite_number(kinetic_order):
+        raise ValueError(f"CAMx order outside float range for reaction {label}")
     eq = listings.get(label, "")
     if pinned and label == "3" and not listings:
         eq = "O3 + NO -> NO2"
@@ -189,7 +196,7 @@ def _deck_entry(raw, line_num, pinned, units, photo, listings, tables):
         raw.strip(),
         kinetics,
         reason,
-        kinetic_order=int(order),
+        kinetic_order=kinetic_order,
         rate_type=kind,
         source_rate_units=dict(
             concentration_unit=concentration, time_unit=time, evidence=evidence

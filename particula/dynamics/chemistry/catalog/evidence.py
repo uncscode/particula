@@ -17,6 +17,10 @@ from particula.dynamics.chemistry.catalog.native import (
     _valid_elements,
     _valid_kinetics,
 )
+from particula.dynamics.chemistry.catalog.readers import (
+    _valid_rate_metadata,
+    _valid_rate_model,
+)
 
 # The first diagnostic suggests an owner. Independent source
 # screens below can identify simultaneous obstacles even on a different path.
@@ -264,10 +268,11 @@ def _input_evidence(record):
     """Retain deck and SOAP inputs even without a simple rate model."""
     meta = record["metadata"]
     sources = []
-    if record.get("rate_model"):
+    valid_meta = _valid_rate_metadata(meta)
+    if valid_meta and _valid_rate_model(record.get("rate_model")):
         sources.append("raw_rate_model")
     inputs = {}
-    if "source_rate_units" in meta or "yield_unit" in meta:
+    if (valid_meta and "source_rate_units" in meta) or "yield_unit" in meta:
         inputs = meta
         sources.append("input_metadata")
     return dict(
