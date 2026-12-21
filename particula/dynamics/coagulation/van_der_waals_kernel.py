@@ -12,8 +12,8 @@ from particula.dynamics.coagulation._pair_potential import (
 from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_hard_sphere_kernel,
 )
-from particula.gas import get_molecule_mean_free_path
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
+from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
     get_cunningham_slip_correction,
     get_friction_factor,
@@ -245,7 +245,7 @@ def get_van_der_waals_kernel_via_system_state(
     )
     radius, mass, charge = states.T
     viscosity = _unobserved_viscosity(temperature)
-    path = get_molecule_mean_free_path(
+    path = _unobserved_path(
         temperature=temperature, pressure=pressure, dynamic_viscosity=viscosity
     )
     slip = get_cunningham_slip_correction(get_knudsen_number(path, radius))

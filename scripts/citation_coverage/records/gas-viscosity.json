@@ -45,7 +45,7 @@
       "decisions": [
         {"branch": "accepted scalar or NumPy result", "status": "pending", "scope": "gas.viscosity.sutherland.numpy", "reason": "No publication for this implementation has been verified. The default float shortcut and the general validated path use the same formula."},
         {"branch": "direct native discrete Brownian queries", "status": "no-independent-claim", "reason": "The system kernel passes the computed viscosity to molecular mean free path and mobility. Native reference and optimized pair calculations share this transport. Only a witnessed finite return can publish the masked uses through a direct kernel or rate."},
-        {"branch": "other execution paths", "status": "outside-scope", "reason": "Supplying viscosity or reading a cache does not evaluate the law. Recipe preflight, rejected queries, automatic process evidence, statistical owners, inline condensation formulas and Warp dynamic_viscosity_wp are outside this enrollment. No independent credit for mean free path, kinematic viscosity or downstream kernels."}
+        {"branch": "other execution paths", "status": "outside-scope", "reason": "Supplying viscosity or reading a cache does not evaluate the law. Recipe preflight, rejected queries, automatic process evidence, statistical owners, inline condensation formulas and Warp dynamic_viscosity_wp are outside this enrollment. The separate molecular mean free path review covers its own calculation. No independent credit here for kinematic viscosity or downstream kernels."}
       ],
       "calls": {
         "_current": {"status": "reviewed", "reason": "Checks for a live unmasked owner."},

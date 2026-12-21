@@ -41,6 +41,10 @@ from particula.execution import _cpu_kernel_citations
 from particula.gas.properties.dynamic_viscosity import (
     _DEFAULT_USES as _AIR_VISCOSITY,
 )
+from particula.gas.properties.dynamic_viscosity import _positive_real
+from particula.gas.properties.mean_free_path import (
+    _DEFAULT_USES as _AIR_PATH,
+)
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.knudsen_number_module import (
     _SCOPE as _PARTICLE_KNUDSEN,
@@ -52,8 +56,9 @@ from particula.particles.properties.slip_correction_module import (
     _SCOPE as _SLIP,
 )
 
-# Native Brownian transport always calls viscosity with both defaults.
-_BROWNIAN_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
+# Native Brownian transport uses the default air mass and viscosity law.
+_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
+_BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -158,20 +163,21 @@ def run_rate_query(func, process, aerosol):
         )
         if not qualified:
             return func(process, aerosol)
-        observed = False
+        observed: frozenset[str] = frozenset()
 
         def box(worker, state):
             nonlocal observed
             method = worker._rate_box
             if (
-                observed
+                observed == _BROWNIAN_TRANSPORT
                 or not native_brownian_transport(worker)
                 or not _bound_to(
                     method, worker, _NATIVE_COAGULATION_RATE_HOOKS["_rate_box"]
                 )
             ):
                 return method(state)
-            result, observed = _observe_return("box", method, state)
+            result, uses = _observe_return("box", method, state)
+            observed |= uses
             return result
 
         result = func(process, aerosol, box)
@@ -236,7 +242,7 @@ def _run_query(stage, func, args, options, eligible):
         result, observed = _observe_return(stage, func, *args, **options)
     if nested:
         if observed:
-            _remember(stage, result, target=_child_return)
+            _remember(stage, result, target=_child_return, uses=observed)
         else:
             _child_return.set(())
     else:
@@ -253,7 +259,7 @@ def _publish_transport(observed, result):
     elif type(result) is not float and type(result) is not np.float64:
         return
     if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
-        for scope in _BROWNIAN_TRANSPORT:
+        for scope in observed:
             _collection.mark(scope)
 
 
@@ -279,7 +285,11 @@ _child_return: ContextVar[tuple] = ContextVar(
 )
 
 
-def _remember(stage, *values, target=_receipt):
+def _remember(stage, *values, target=_receipt, uses=None):
+    # Carry the selected method set with the actual numerical returns.
+    # A new transport or nested query supplies its own set.
+    if uses is None:
+        uses = _receipt.get()[-1]
     refs = []
     for value in values:
         if type(value) is np.ndarray:
@@ -289,16 +299,16 @@ def _remember(stage, *values, target=_receipt):
         else:
             target.set(())
             return
-    target.set((stage, *refs))
+    target.set((stage, *refs, uses))
 
 
 def _matches(stage, *values, target=_receipt):
     saved = target.get()
     return (
-        len(saved) == len(values) + 1
+        len(saved) == len(values) + 2
         and saved[0] == stage
         and all(
-            r() is value for r, value in zip(saved[1:], values, strict=True)
+            r() is value for r, value in zip(saved[1:-1], values, strict=True)
         )
     )
 
@@ -309,7 +319,8 @@ def _observe_return(stage, func, *args, **kwargs):
     token = transport_witness.set(_TransportUse)
     try:
         result = func(*args, **kwargs)
-        return result, _matches(stage, result)
+        uses = _receipt.get()[-1] if _matches(stage, result) else frozenset()
+        return result, uses
     finally:
         transport_witness.reset(token)
         _receipt.reset(receipt)
@@ -340,7 +351,13 @@ class _TransportUse:
             and native_real(quotient)
             and _native_quotient(path, radius, quotient)
         ):
-            _remember("diffusivity", diffusivity)
+            # A zero length can produce valid Kn = 0 and slip = 1.
+            uses = (
+                _BROWNIAN_TRANSPORT
+                if _positive_real(path)
+                else _OTHER_TRANSPORT
+            )
+            _remember("diffusivity", diffusivity, uses=uses)
         else:
             _receipt.set(())
 
@@ -362,7 +379,7 @@ class _TransportUse:
             and system is brownian._NATIVE_SYSTEM_KERNEL
             and _matches("system", result, target=_child_return)
         ):
-            _remember("material", result)
+            _remember("material", result, uses=_child_return.get()[-1])
         else:
             _receipt.set(())
 
@@ -380,7 +397,7 @@ class _TransportUse:
             and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
             and _matches("kernel", matrix, target=_child_return)
         ):
-            _remember("selected", matrix)
+            _remember("selected", matrix, uses=_child_return.get()[-1])
         else:
             _receipt.set(())
 

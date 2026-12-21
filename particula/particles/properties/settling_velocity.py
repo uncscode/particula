@@ -11,7 +11,7 @@ from particula.gas.properties.kinematic_viscosity import (
     get_kinematic_viscosity,
 )
 from particula.gas.properties.mean_free_path import (
-    get_molecule_mean_free_path,
+    _unobserved_path,
 )
 from particula.particles.properties.knudsen_number_module import (
     get_knudsen_number,
@@ -217,7 +217,7 @@ def get_particle_settling_velocity_via_system_state(
     dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
 
     # Step 2: Calculate the mean free path of the gas molecules
-    mean_free_path = get_molecule_mean_free_path(
+    mean_free_path = _unobserved_path(
         temperature=temperature,
         pressure=pressure,
         dynamic_viscosity=dynamic_viscosity,

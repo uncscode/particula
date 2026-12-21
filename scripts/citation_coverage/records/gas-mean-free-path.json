@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "module": "particula/gas/properties/mean_free_path.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "gas-transport/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import call_unobserved, seen_marks",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.gas.properties.dynamic_viscosity import _DEFAULT_USES as _AIR_VISCOSITY",
+    "from particula.gas.properties.dynamic_viscosity import _positive_real, get_dynamic_viscosity",
+    "from particula.util.constants import GAS_CONSTANT, MOLECULAR_WEIGHT_AIR",
+    "from typing import Optional, Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public binding", "status": "no-independent-claim", "reason": "particula.gas re-exports get_molecule_mean_free_path. Binding constants, the native viscosity function and distinct scope IDs performs no calculation."}
+      ],
+      "calls": {
+        "frozenset": {"status": "reviewed", "reason": "Groups the two default path uses."},
+        "logging.getLogger": {"status": "reviewed", "reason": "Retains the existing validation logger."}
+      }
+    },
+    "get_molecule_mean_free_path": {
+      "decisions": [
+        {"branch": "viscosity-based length", "status": "mapped", "reason": "Hadjiconstantinou (2006), p. 111301-4, Eq. (8) uses a specific gas constant. With R = k_B N_A and M in kg/mol, (2μ/P)/√(8M/(πRT)) = (μ/P)√(πRT/(2M)). Pa·s divided by Pa gives seconds, and √(RT/M) gives m/s. This dilute-gas convention scales as 1/P at fixed μ, T and M.", "scope": "gas.mean_free_path"},
+        {"branch": "omitted molar mass", "status": "mapped", "reason": "U.S. Standard Atmosphere, 1976, Table 3 and §1.2.4, p. 9, after Eq. (21) give dry sea-level air at 28.9644 kg/kmol, or 0.0289644 kg/mol. No other constants are taken from this source.", "scope": "gas.mean_free_path.air_molar_mass"},
+        {"branch": "supplied molar mass or viscosity", "status": "no-independent-claim", "reason": "A supplied scalar or array overrides the air mass even at the same value. Changing M alone retains the air viscosity law. A supplied viscosity bypasses that law. The caller owns consistency of gas composition and viscosity."},
+        {"branch": "other definitions", "status": "outside-scope", "reason": "Mailler et al. (2023), Eq. (20) uses 0.4987445 where this convention implies 0.5 for ideal-gas density. Neither an exact hard-sphere collision distance nor the Brownian particle path _mean_free_path_l is inferred."},
+        {"branch": "historical origin", "status": "unresolved", "reason": "The cited review defines the convention. Priority for its derivation and the original source of the code’s air value are unverified."}
+      ],
+      "calls": {
+        "ValueError": {"status": "reviewed", "reason": "Reject nonpositive temperature, pressure or mass."},
+        "float": {"status": "reviewed", "reason": "Use the molar gas constant in SI units."},
+        "get_dynamic_viscosity": {"status": "reviewed", "reason": "The separate gas-viscosity review covers Sutherland’s law and its air defaults. Invoked only for absent viscosity."},
+        "logger.error": {"status": "reviewed", "reason": "Report existing domain failures."},
+        "np.any": {"status": "reviewed", "reason": "Reject nonpositive entries in molar mass arrays."},
+        "type": {"status": "reviewed", "reason": "Limit scalar shortcuts to exact built-in types."}
+      }
+    },
+    "_path_query": {
+      "decisions": [
+        {"branch": "preserve defaults", "status": "no-independent-claim", "reason": "Distinguish omission from explicit supply without numeric comparison or array coercion."}
+      ],
+      "calls": {
+        "object": {"status": "reviewed", "reason": "Identify an omitted argument."}
+      }
+    },
+    "_path_query.wrapped": {
+      "decisions": [
+        {"branch": "validated scalar and NumPy implementation", "status": "pending", "reason": "Both use the same formula. No publication specific to the implementation has been verified.", "scope": "gas.mean_free_path.numpy"},
+        {"branch": "repeat and disabled calls", "status": "no-independent-claim", "reason": "When no scope is open, calculate directly. A repeat with ordinary scalar inputs can avoid collecting uses already present in this context."}
+      ],
+      "calls": {
+        "_observed_path": {"status": "reviewed", "reason": "Stage the selected inputs and return."},
+        "calculate": {"status": "reviewed", "reason": "Run the original length formula and validation."},
+        "seen_marks": {"status": "reviewed", "reason": "Read the context-local uses."},
+        "type": {"status": "reviewed", "reason": "Limit scalar shortcuts to exact built-in types."},
+        "wraps": {"status": "reviewed", "reason": "Retain the public signature and documentation."}
+      }
+    },
+    "_observed_path": {
+      "decisions": [
+        {"branch": "accepted public query", "status": "no-independent-claim", "reason": "Mask nested work, then publish only for nonempty positive finite native inputs and output. Credit the native Sutherland law and its three parameters only on implicit calculation."},
+        {"branch": "native discrete Brownian queries", "status": "no-independent-claim", "reason": "brownian_kernel._get_brownian_transport computes viscosity, supplies it to the default-air path and uses that length for particle Knudsen number. _cpu_citations checks actual transport and pair consumers for reference and optimized system, kernel, net_rate and Coagulation.rate returns. An accepted query adds the two path uses only for a positive finite length. Zero length can still give Kn = 0 and slip = 1. Preview candidates are conditional."},
+        {"branch": "preflight and discarded work", "status": "outside-scope", "reason": "recipes.simulation suppresses _condensation._check_transport and Brownian checks. condensation_strategies guards both gas path calls, including zero-duration staggered validation. Statistical coagulation masks transport setup and cached reuse. Rejected queries, automatic process capture and substituted consumers supply no path evidence."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Check the live collector before staging work."},
+        "_positive_real": {"status": "reviewed", "reason": "Check scalar or array eligibility without coercing opaque values."},
+        "all": {"status": "reviewed", "reason": "Require every operand and the result to qualify."},
+        "call_unobserved": {"status": "reviewed", "reason": "Isolate arithmetic from enclosing Brownian queries."},
+        "mark": {"status": "reviewed", "reason": "Publish distinct accepted scopes."},
+        "suppress": {"status": "reviewed", "reason": "Mask nested observations while evaluating the path."}
+      }
+    },
+    "_unqualified_path": {
+      "decisions": [
+        {"branch": "other numerical consumers", "status": "outside-scope", "reason": "CoagulationStrategyABC.friction_factor and turbulent DNS preserve dynamic lookup. charged_dimensional_kernel, coagulation._optimized_cpu, van_der_waals_kernel, diffusion_coefficient and settling_velocity use the inner calculation with viscosity supplied. No path credit for these consumers."},
+        {"branch": "independent implementations", "status": "outside-scope", "reason": "condensation._optimized_cpu._air_mean_free_path and its inline variants, ions.mobility_attachment, Warp molecule_mean_free_path_wp and device kernels have no reviewed observation boundary."}
+      ],
+      "calls": {}
+    }
+  }
+}

@@ -20,5 +20,29 @@
     "publisher": "Stanford University",
     "note": "AA283 course reader, Department of Aeronautics and Astronautics",
     "URL": "https://web.stanford.edu/~cantwell/AA283_Course_Material/AA283_Course_BOOK/AA283_Aircraft_and_Rocket_Propulsion_BOOK_Brian_J_Cantwell_May_28_2024.pdf"
+  },
+  {
+    "id": "Hadjiconstantinou2006Limits",
+    "type": "article-journal",
+    "title": "The limits of Navier-Stokes theory and kinetic extensions for describing small-scale gaseous hydrodynamics",
+    "author": [{"family": "Hadjiconstantinou", "given": "Nicolas G."}],
+    "issued": {"date-parts": [[2006, 11, 27]]},
+    "container-title": "Physics of Fluids",
+    "volume": "18",
+    "issue": "11",
+    "page": "111301",
+    "DOI": "10.1063/1.2393436"
+  },
+  {
+    "id": "USStandardAtmosphere1976",
+    "type": "document",
+    "title": "U.S. Standard Atmosphere, 1976",
+    "author": [
+      {"literal": "National Oceanic and Atmospheric Administration"},
+      {"literal": "National Aeronautics and Space Administration"},
+      {"literal": "United States Air Force"}
+    ],
+    "issued": {"date-parts": [[1976, 10]]},
+    "URL": "https://ntrs.nasa.gov/citations/19770009539"
   }
 ]

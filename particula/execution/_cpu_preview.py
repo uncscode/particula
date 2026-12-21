@@ -78,6 +78,8 @@ _BROWNIAN_TRANSPORT = {
     "air Sutherland constant": "gas.viscosity.air_constant",
     "reference viscosity": "gas.viscosity.reference_viscosity",
     "reference temperature": "gas.viscosity.reference_temperature",
+    "molecular mean free path": "gas.mean_free_path",
+    "dry air molar mass": "gas.mean_free_path.air_molar_mass",
     "particle Knudsen number": "particle.transport.knudsen",
     "Cunningham slip correction": "particle.transport.slip",
 }

@@ -24,6 +24,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
     validate_algorithm_mode,
 )
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
+from particula.gas.properties.mean_free_path import _unqualified_path
 from particula.particles.particle_data import ParticleData
 
 from ._native_step import (
@@ -754,7 +755,7 @@ class CoagulationStrategyABC(ABC):
         dynamic_viscosity = _unqualified_law(gas.get_dynamic_viscosity)(
             temperature=temperature
         )
-        mean_free_path = gas.get_molecule_mean_free_path(
+        mean_free_path = _unqualified_path(gas.get_molecule_mean_free_path)(
             temperature=temperature,
             pressure=pressure,
             dynamic_viscosity=dynamic_viscosity,

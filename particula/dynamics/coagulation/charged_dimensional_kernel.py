@@ -24,8 +24,8 @@ from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_dimensional_kernel,
     get_hard_sphere_kernel,
 )
-from particula.gas import get_molecule_mean_free_path
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
+from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
     get_coulomb_enhancement_ratio,
     get_cunningham_slip_correction,
@@ -74,7 +74,7 @@ def _system_state_properties(
 
     # get knudsen number
     knudsen_number = get_knudsen_number(
-        mean_free_path=get_molecule_mean_free_path(
+        mean_free_path=_unobserved_path(
             temperature=temperature,
             dynamic_viscosity=dynamic_viscosity,
             pressure=pressure,
