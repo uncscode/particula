@@ -3,10 +3,11 @@
 import json
 from dataclasses import astuple, replace
 from decimal import Decimal, localcontext
-from math import exp
+from math import exp, expm1
 
 import numpy as np
 import pytest
+from particula._cpu_batch import arrays
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
@@ -17,6 +18,10 @@ from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
 from particula.dynamics.chemistry.catalog.store import _fingerprint
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
 from scripts.catalog_rate_families import inventory
@@ -114,6 +119,9 @@ def test_falloff(case, temp, regime):
     box = bind_closed_box(**case)
     rate = ho2no2_rate(temperature_k=temp, pressure_pa=pressure)
     ref = _reference(temp, pressure)
+    assert (
+        0 < rate.effective < min(rate.low * rate.air_molecules_cm3, rate.high)
+    )
     kin = box.bound.kinetics(
         box.environment.temperature[0], pressure=box.environment.pressure[0]
     )
@@ -145,6 +153,205 @@ def test_falloff(case, temp, regime):
             )
         )
     )
+
+
+def _stored(state):
+    """Include the native clock, compensation and cumulative extents."""
+    return tuple(state.gas.name), {
+        key: (value.shape, value.dtype, value.tobytes())
+        for key, value in arrays(state).items()
+    }
+
+
+def _check_inventory(state, report, initial, loss, volume):
+    """Reconstruct signed transfers and totals in NO2, HO2, HO2NO2 order."""
+    names = ("NO2", "HO2", "HO2NO2")
+    masses = np.array([0.046005, 0.033006, 0.079011])
+    assert tuple(state.gas.name) == names
+    np.testing.assert_array_equal(state.gas.molar_mass, masses)
+    assert state.particles.volume[0] == report["volume_m3"] == volume
+    density = state.gas.concentration[0]
+    np.testing.assert_array_equal(report["final_kg_m3"], density)
+    assert np.all(density >= 0)
+    final = density / masses
+    ((key, channel),) = report["channels"].items()
+    assert key == channel["reaction_id"] and key.endswith("/HO2NO2f")
+    assert channel["orders"] == {"gas:NO2": 1, "gas:HO2": 1}
+    assert channel["net"] == {"gas:NO2": -1, "gas:HO2": -1, "gas:HO2NO2": 1}
+    extent = channel["extent_mol_m3"]
+    assert extent >= 0 and channel["extent_mol"] == volume * extent
+    signs = np.array([-1, -1, 1])
+    expected = initial + signs * loss
+    np.testing.assert_allclose(
+        [*final, extent], [*expected, loss], rtol=3e-8, atol=1e-24
+    )
+    for i, name in enumerate(names):
+        row = report["species"][name]
+        assert row["mechanism_species"] == f"gas:{name}"
+        assert row["initial"]["mol_m3"] == pytest.approx(
+            initial[i], rel=2e-13, abs=0
+        )
+        assert row["final"]["kg_m3"] == density[i]
+        assert row["final"]["kg"] == density[i] * volume
+        for field in ("replacement", "target_change", "other_processes"):
+            assert row[field] == {"mol_m3": 0, "mol": 0, "kg_m3": 0, "kg": 0}
+        change = signs[i] * extent
+        assert abs(final[i] - initial[i] - change) <= 2e-13 * max(
+            initial[i], extent
+        )
+        assert row["chemistry"]["kg_m3"] == change * masses[i]
+        assert row["chemistry"]["kg"] == change * masses[i] * volume
+
+    for name, weights in (
+        ("N", [1, 0, 1]),
+        ("H", [0, 1, 1]),
+        ("O", [2, 2, 4]),
+        ("mass", masses),
+    ):
+        budget = (
+            report["mass_kg"] if name == "mass" else report["atoms_mol"][name]
+        )
+        for basis, scale in (("per_m3", 1), ("per_box", volume)):
+            row = budget[basis]
+            assert row["external"] == row["other_processes"] == 0
+            start = (initial @ weights) * scale
+            end = (final @ weights) * scale
+            assert abs(row["residual"]) <= 2e-13 * start
+            np.testing.assert_allclose(
+                [end, row["initial"], row["final"]], start, rtol=2e-13, atol=0
+            )
+
+
+@pytest.mark.parametrize(
+    "pressure", [100, 1.38065e-17 * 300 * 4e-12 / 1.9e-31, 1e7]
+)
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+@pytest.mark.parametrize("doses", [(1e9, 1e9, 0), (2e9, 3e8, 5e7)])
+def test_falloff_restart(case, tmp_path, pressure, volume, doses):
+    """Compare every saved component to the integrated association law."""
+    a, b, product = doses
+    data = case["inputs"]
+    data["pressure_Pa"] = pressure
+    for col, value in zip(data["columns"], doses, strict=True):
+        col["initial"] = value
+    box = bind_closed_box(**case)
+    state = box.aerosol(volume)
+    solver = ChemistrySolver(rtol=1e-10, atol=1e-24)
+    gas = GasChemistry(box.bound, solver)
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=100)
+    k = _reference(300, pressure)[5]
+    initial = np.array([a, b, product]) / 6.02214076e17
+
+    def advance(start, stop):
+        run.step(stop)
+        if a == b:
+            loss = a * a * k * stop / (1 + a * k * stop)
+        else:
+            # The difference a-b is constant and B/A decays exponentially.
+            u = -expm1(-(a - b) * k * stop)
+            loss = a * b * u / (a - b + b * u)
+        snapshot = run.snapshot()
+        report = gas.report(snapshot)
+        assert report["box"]["inputs"] == data
+        assert report["origin_s"] == 0 and report["start_s"] == start
+        assert run.time == report["time_s"] == stop
+        assert report["box"]["selection_sha256"] == selection["sha256"]
+        assert list(report["channels"]) == [selection["reactions"][0]["id"]]
+        _check_inventory(
+            snapshot, report, initial, loss / 6.02214076e17, volume
+        )
+
+    selection = json.loads(case["lock_path"].read_bytes())
+    advance(0, 10)
+    advance(10, 50)
+    path = tmp_path / "association.npz"
+    save_cpu_checkpoint(run.checkpoint(), path)
+    saved = load_cpu_checkpoint(path)
+    fresh = GasChemistry(bind_closed_box(**case).bound, solver)
+    restored = CPUSimulation.resume(saved, fresh)
+
+    def compare_restart():
+        resumed, original = restored.snapshot(), run.snapshot()
+        assert restored.time == run.time
+        assert _stored(resumed) == _stored(original)
+        assert fresh.report(resumed) == gas.report(original)
+
+    compare_restart()
+    advance(50, 100)
+    restored.step(100)
+    compare_restart()
+
+    data["pressure_Pa"] = 1e5
+    changed = GasChemistry(bind_closed_box(**case).bound, solver)
+    with pytest.raises(ValueError, match="configuration|incompatible"):
+        CPUSimulation.resume(saved, changed)
+
+
+def test_stale_falloff_map(case):
+    """Reject a changed gas layout before touching the ledger or densities."""
+    box = bind_closed_box(**case)
+    state = box.aerosol(3)
+    gas = GasChemistry(box.bound)
+    gas.initialize_budget(state)
+    state.gas.name.reverse()
+    before = _stored(state)
+    with pytest.raises(ValueError, match="layout"):
+        gas.execute(state, 10)
+    assert _stored(state) == before
+
+
+def test_trial_exhaustion(case):
+    """One 1 s trial cannot commit any part of the requested 10 s."""
+    box = bind_closed_box(**case)
+    state = box.aerosol(3)
+    gas = GasChemistry(box.bound, ChemistrySolver(max_trials=1, first_step=1))
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=10)
+    before = _stored(run.snapshot())
+    with pytest.raises(RuntimeError, match="trial budget"):
+        run.step(10)
+    assert (run.time, run.completed_steps) == (0, 0)
+    assert _stored(run.snapshot()) == before
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("initialized", [False, True])
+def test_falloff_requires_native_cpu(case, device, initialized):
+    """Reject at adapter planning or, with a budget, state preflight."""
+    wp = pytest.importorskip("warp")
+    wp.init()
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    from particula import ProcessRegistry
+    from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+
+    box = bind_closed_box(**case)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(0.25)
+    registry: ProcessRegistry[GasChemistryAdapter] = ProcessRegistry()
+    registry.register(GasChemistry, GasChemistryAdapter())
+    if initialized:
+        gas.initialize_budget(state)
+        gas.execute(state, 10)
+    before = _stored(state)
+    wp.synchronize_device(device)
+    with pytest.raises(
+        NotImplementedError, match="gas budgets require native CPU"
+    ):
+        gas.prepare(
+            state,
+            time=10 if initialized else 0,
+            time_step=1,
+            device=device,
+            process_registry=registry,
+        )
+    wp.synchronize_device(device)
+    assert _stored(state) == before
+    if initialized:
+        assert gas.report(state)["time_s"] == 10
+    else:
+        assert not state.fields.specs
 
 
 def test_signed_activation(release):
