@@ -124,8 +124,8 @@ def test_system_state_properties_array_outputs():
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_charged_transport_stays_outside_direct_friction_coverage(mode):
-    """Neither matrix path is an independent friction query."""
+def test_charged_transport_stays_outside_direct_helper_coverage(mode):
+    """Neither matrix path is an independent friction or Coulomb query."""
     with citations.collect() as run:
         get_coulomb_kernel_gopalakrishnan2012_via_system_state(
             np.array([1e-7, 2e-7]),
@@ -136,6 +136,11 @@ def test_charged_transport_stays_outside_direct_friction_coverage(mode):
             algorithm_mode=mode,
         )
     (snapshot,) = run.cite().snapshots()
-    assert (
-        "particle.transport.friction.numpy" not in snapshot.data()["observed"]
+    assert set(snapshot.data()["observed"]).isdisjoint(
+        {
+            "particle.transport.friction.numpy",
+            "particle.coulomb.potential.numpy",
+            "particle.coulomb.kinetic.numpy",
+            "particle.coulomb.continuum.numpy",
+        }
     )

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/coulomb_enhancement.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-coulomb/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE",
+    "from particula.util.machine_limit import get_safe_exp",
+    "from particula.util.validate_inputs import validate_finite, validate_inputs, validate_nonnegative",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "standalone queries", "status": "no-independent-claim", "reason": "particula.particles re-exports the three independent helpers. The private aliases preserve validation for unqualified owners. The implementation IDs share a family, with no process parent."},
+        {"branch": "optimized CPU equivalents", "status": "outside-scope", "reason": "_optimized_cpu._eval_charged_entries inlines the ratio with a −200 floor for charged pairs and falls back near cancellation. Attractive and mixed paths use −expm1(−Ψ) for the continuum denominator. The repulsive path combines the factors into Ψ / expm1(Ψ) and can return zero below log(1e−80) without evaluating either factor. Zero products use a separate neutral path. No accepted tile, fallback or process attribution is established in either mode."},
+        {"branch": "reference and other consumers", "status": "outside-scope", "reason": "_system_state_properties, diffusive Knudsen number, dimensional conversion and the Dyachkov and Gatti kernels call validated private aliases. The wall strategy uses an absolute diagonal with separate clipping. Statistical reuse, device kernels and other inline expressions have no direct helper coverage."},
+        {"branch": "priority of discovery", "status": "unresolved", "reason": "The accepted manuscript collects the limiting relations from earlier work. No claim about historical origin has been verified."}
+      ],
+      "calls": {}
+    },
+    "_coulomb_query": {
+      "decisions": [
+        {"branch": "scope binding", "status": "no-independent-claim", "reason": "Attach one implementation identity to each independent query."}
+      ],
+      "calls": {}
+    },
+    "_coulomb_query.decorate": {
+      "decisions": [
+        {"branch": "validated entry", "status": "no-independent-claim", "reason": "Retain the validated calculation for general calls and the arithmetic for exact scalar calls."}
+      ],
+      "calls": {}
+    },
+    "_coulomb_query.decorate.wrapped": {
+      "decisions": [
+        {"branch": "scalar validation", "status": "no-independent-claim", "reason": "For a single Python float or a float radius, integer charge and float temperature, repeat precisely the original radius or potential checks without argument binding when inactive or already credited."}
+      ],
+      "calls": {
+        "_observed_query": {"status": "reviewed", "reason": "Isolate general calls and observe only on success."},
+        "calculate": {"status": "reviewed", "reason": "Execute the original expression after scalar validation."},
+        "checked": {"status": "reviewed", "reason": "Invoke the original validated function."},
+        "len": {"status": "reviewed", "reason": "Determine positional arity or vector length."},
+        "seen_marks": {"status": "reviewed", "reason": "Check scope-local observations."},
+        "type": {"status": "reviewed", "reason": "Require exact built-in types."},
+        "validate_finite": {"status": "reviewed", "reason": "Check the validated scalar for finiteness."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Check the radius bound."},
+        "wraps": {"status": "reviewed", "reason": "Preserve public metadata."}
+      }
+    },
+    "_finite": {
+      "decisions": [
+        {"branch": "finite reduction", "status": "no-independent-claim", "reason": "Use extrema rather than a pair-sized temporary. Python integers are finite."}
+      ],
+      "calls": {
+        "np.isfinite": {"status": "reviewed", "reason": "Check the extremum."},
+        "np.max": {"status": "reviewed", "reason": "Include positive infinity and NaN."},
+        "np.min": {"status": "reviewed", "reason": "Check the lower bound."},
+        "type": {"status": "reviewed", "reason": "Require exact built-in types."}
+      }
+    },
+    "_valid_contact": {
+      "decisions": [
+        {"branch": "singular inputs", "status": "no-independent-claim", "reason": "Require positive radius and temperature and finite inputs for contact credit even when clipping would hide an infinity. The numerical API keeps its original validation."}
+      ],
+      "calls": {
+        "_finite": {"status": "reviewed", "reason": "Require finite values."},
+        "np.min": {"status": "reviewed", "reason": "Check the lower bound."}
+      }
+    },
+    "_invoke": {
+      "decisions": [
+        {"branch": "binding", "status": "no-independent-claim", "reason": "Preserve positional and keyword arguments at the validator."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Invoke the original validated function."}
+      }
+    },
+    "_observed_query": {
+      "decisions": [
+        {"branch": "successful calls", "status": "no-independent-claim", "reason": "Exclude failed, empty, nonfinite and overloaded results. Suppress nested calls during validation and evaluation. Repeated successful uses coalesce per collection."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Check the active collector."},
+        "_finite": {"status": "reviewed", "reason": "Require finite values."},
+        "_valid_contact": {"status": "reviewed", "reason": "Exclude singular contacts and invalid inputs."},
+        "all": {"status": "reviewed", "reason": "Require every operand to qualify."},
+        "call_unobserved": {"status": "reviewed", "reason": "Mask any surrounding Brownian witness."},
+        "kwargs.values": {"status": "reviewed", "reason": "Inspect supplied keyword arguments."},
+        "mark": {"status": "reviewed", "reason": "Publish one successful implementation."},
+        "native_real": {"status": "reviewed", "reason": "Exclude overloaded arithmetic."},
+        "np.size": {"status": "reviewed", "reason": "Reject empty results."},
+        "suppress": {"status": "reviewed", "reason": "Isolate nested calculations."},
+        "type": {"status": "reviewed", "reason": "Require exact built-in types."}
+      }
+    },
+    "_unqualified_coulomb": {
+      "decisions": [
+        {"branch": "dynamic consumers", "status": "outside-scope", "reason": "CoagulationStrategyABC.coulomb_potential_ratio and ion mobility attachment keep their dynamic dispatch. The latter uses its own ±200 contact clipping. Neither qualifies these calls as direct queries."}
+      ],
+      "calls": {}
+    },
+    "get_coulomb_enhancement_ratio": {
+      "decisions": [
+        {"branch": "signed contact energy", "status": "mapped", "reason": "Gopalakrishnan and Hogan (2012), accepted manuscript Eq. (6f), uses signed elementary charge counts, contact separation in m and k_B T in J. Like charges give negative Ψ, opposite charges positive and zero product zero before clipping. Cular, SAND2014-20536PE slide 17, gives the fixed multiplier 1.000530569 at 296.15 K, 101325 Pa and 40% relative humidity.", "scope": "particle.coulomb.potential"},
+        {"branch": "scalar and pair matrix", "status": "pending", "reason": "Self pairs and tiled vectors use the same fixed air factor times vacuum permittivity in F/m. The configurable ratio_lower_limit (default −200) and float64 upper clip are numerical choices without verified implementation attribution.", "scope": "particle.coulomb.potential.numpy"}
+      ],
+      "calls": {
+        "_coulomb_query": {"status": "reviewed", "reason": "Select the standalone calculation."},
+        "isinstance": {"status": "reviewed", "reason": "Select array pairing."},
+        "len": {"status": "reviewed", "reason": "Determine positional arity or vector length."},
+        "np.array": {"status": "reviewed", "reason": "Convert to an array for pairing."},
+        "np.clip": {"status": "reviewed", "reason": "Apply the requested floor and float64 maximum."},
+        "np.finfo": {"status": "reviewed", "reason": "Obtain the numerical upper bound."},
+        "np.tile": {"status": "reviewed", "reason": "Construct the square pair operands."},
+        "np.transpose": {"status": "reviewed", "reason": "Pair each entry with its partner."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original input constraints."}
+      }
+    },
+    "get_coulomb_kinetic_limit": {
+      "decisions": [
+        {"branch": "free molecular limit", "status": "mapped", "reason": "Gopalakrishnan and Hogan (2012), accepted manuscript Eqs. (6d,e), give 1 + Ψ for attraction and exp(Ψ) for repulsion. Both approach one at zero. Supplied Ψ implies no contact calculation.", "scope": "particle.coulomb.kinetic"},
+        {"branch": "selection and exponential cap", "status": "pending", "reason": "The eager exponential is unused at Ψ ≥ 0. The safe exponential caps its input above and may underflow for strong repulsion. No separate implementation paper verified.", "scope": "particle.coulomb.kinetic.numpy"}
+      ],
+      "calls": {
+        "_coulomb_query": {"status": "reviewed", "reason": "Select the standalone calculation."},
+        "get_safe_exp": {"status": "reviewed", "reason": "Cap the float64 exponent at log(float64 max)."},
+        "np.where": {"status": "reviewed", "reason": "Select by sign of the supplied potential."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original input constraints."}
+      }
+    },
+    "get_coulomb_continuum_limit": {
+      "decisions": [
+        {"branch": "continuum limit", "status": "mapped", "reason": "Gopalakrishnan and Hogan (2012), accepted manuscript Eq. (6b), gives Ψ / [1 − exp(−Ψ)] with limit one at zero. Supplied Ψ implies no kinetic or contact calculation.", "scope": "particle.coulomb.continuum"},
+        {"branch": "guarded ratio", "status": "pending", "reason": "The exponential is capped and masked division leaves one wherever the denominator is zero, including cancellation near neutrality. No separate implementation paper verified.", "scope": "particle.coulomb.continuum.numpy"}
+      ],
+      "calls": {
+        "_coulomb_query": {"status": "reviewed", "reason": "Select the standalone calculation."},
+        "get_safe_exp": {"status": "reviewed", "reason": "Cap the float64 exponent at log(float64 max)."},
+        "np.divide": {"status": "reviewed", "reason": "Divide only for nonzero denominator."},
+        "np.ones_like": {"status": "reviewed", "reason": "Initialize to the neutral limit."},
+        "validate_inputs": {"status": "reviewed", "reason": "Apply the original input constraints."}
+      }
+    }
+  }
+}

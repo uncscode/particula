@@ -27,10 +27,12 @@ from particula.dynamics.coagulation.charged_dimensionless_kernel import (
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
-    get_coulomb_enhancement_ratio,
     get_cunningham_slip_correction,
     get_diffusive_knudsen_number,
     get_knudsen_number,
+)
+from particula.particles.properties.coulomb_enhancement import (
+    _unobserved_potential,
 )
 from particula.particles.properties.friction_factor_module import (
     _unobserved_friction,
@@ -94,7 +96,7 @@ def _system_state_properties(
     )
 
     # get coulomb potential ratio
-    coulomb_potential_ratio = get_coulomb_enhancement_ratio(
+    coulomb_potential_ratio = _unobserved_potential(
         particle_radius=particle_radius,
         charge=particle_charge,  # type: ignore
         temperature=temperature,

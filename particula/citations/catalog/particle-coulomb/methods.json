@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "particle.coulomb", "kind": "family", "parents": ["particula"], "pending": "No family-wide Coulomb implementation paper has been verified."},
+    {"id": "particle.coulomb.potential", "kind": "method", "parents": ["particle.coulomb"]},
+    {"id": "particle.coulomb.potential.numpy", "kind": "implementation", "parents": ["particle.coulomb.potential"], "pending": "No contributor paper has been verified for the pair construction and numerical clipping."},
+    {"id": "particle.coulomb.kinetic", "kind": "method", "parents": ["particle.coulomb"]},
+    {"id": "particle.coulomb.kinetic.numpy", "kind": "implementation", "parents": ["particle.coulomb.kinetic"], "pending": "No contributor paper has been verified for the NumPy selection and exponential safeguard."},
+    {"id": "particle.coulomb.continuum", "kind": "method", "parents": ["particle.coulomb"]},
+    {"id": "particle.coulomb.continuum.numpy", "kind": "implementation", "parents": ["particle.coulomb.continuum"], "pending": "No contributor paper has been verified for the guarded continuum division."}
+  ],
+  "rules": [
+    {
+      "scope": "particle.coulomb.potential",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Accepted manuscript, PDF p. 12 (including cover), Eq. (6f)",
+      "evidence": "Before numerical clipping, Ψ is minus the contact energy of two signed charges zᵢe and zⱼe at separation rᵢ + rⱼ divided by k_B T. The paper uses background-gas permittivity. Attraction is positive and repulsion negative."
+    },
+    {
+      "scope": "particle.coulomb.potential",
+      "work": "Cular2014AirCapacitors",
+      "category": "Parameterization",
+      "priority": "P3",
+      "locator": "SAND2014-20536PE, slide 17, 296.15 K and 101325 Pa column, 40% RH row",
+      "evidence": "The calculation multiplies vacuum permittivity by the tabulated air factor 1.000530569. This factor is held fixed when the supplied temperature changes. The table supplies neither the collision law nor a humidity correction at run time."
+    },
+    {
+      "scope": "particle.coulomb.kinetic",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Accepted manuscript, PDF p. 12 (including cover), Eqs. (6d) and (6e)",
+      "evidence": "For supplied Ψ the free molecular factor is 1 + Ψ for attraction or exp(Ψ) for repulsion. Both approach one at neutrality. This use covers only the limiting law selected by the input."
+    },
+    {
+      "scope": "particle.coulomb.continuum",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Theory",
+      "priority": "P3",
+      "locator": "Accepted manuscript, PDF p. 12 (including cover), Eq. (6b)",
+      "evidence": "The continuum factor for supplied signed Ψ is Ψ / [1 − exp(−Ψ)], with limit one at neutrality. The numerical treatment of a rounded zero denominator is separate."
+    }
+  ]
+}

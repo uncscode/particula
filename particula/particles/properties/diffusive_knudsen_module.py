@@ -113,10 +113,10 @@ def get_diffusive_knudsen_number(
         reduced_friction_factor = 0.5 * friction_factor
 
     # Calculate the kinetic and continuum enhancements
-    kinetic_enhance = coulomb_enhancement.get_coulomb_kinetic_limit(
+    kinetic_enhance = coulomb_enhancement._unobserved_kinetic(
         coulomb_potential_ratio
     )
-    continuum_enhance = coulomb_enhancement.get_coulomb_continuum_limit(
+    continuum_enhance = coulomb_enhancement._unobserved_continuum(
         coulomb_potential_ratio
     )
 
