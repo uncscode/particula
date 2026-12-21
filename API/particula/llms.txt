@@ -44218,11 +44218,11 @@ Get the system state properties for charged particles.
 - `diffusive_knudsen` (`NDArray[np.float64]`) — The diffusive knudsen number [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the radii of the particles [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [kg/s].
 
 Examples: (This is an internal helper and typically not called directly.)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L43-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L45-L134)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_chahl2019_via_system_state
 
@@ -44265,7 +44265,7 @@ References:
     Aerosol Science and Technology, 53(8), 933-957.
     https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L478-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L480-L560)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_dyachkov2007_via_system_state
 
@@ -44308,7 +44308,7 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L229-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L231-L311)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gatti2008_via_system_state
 
@@ -44351,7 +44351,7 @@ References:
   E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
   https://doi.org/10.1103/PhysRevE.78.046402
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L312-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L314-L394)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gopalakrishnan2012_via_system_state
 
@@ -44394,7 +44394,7 @@ References:
   and Soft Matter Physics, 85(2).
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L395-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L397-L477)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_hard_sphere_kernel_via_system_state
 
@@ -44443,7 +44443,7 @@ References:
   equation (5) for the hard-sphere fit and its four coefficients.
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L135-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L137-L228)
 
 ---
 
@@ -48506,7 +48506,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.particle_resolved_bins_number
 
@@ -48518,7 +48518,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -48530,7 +48530,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.particle_resolved_radius
 
@@ -48542,7 +48542,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.random_generator
 
@@ -48554,7 +48554,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.use_direct_kernel
 
@@ -48566,7 +48566,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.__init__
 
@@ -48677,7 +48677,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.diffusive_knudsen
 
@@ -48689,7 +48689,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -48715,7 +48715,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.friction_factor
 
@@ -48753,7 +48753,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.gain_rate
 
@@ -48791,7 +48791,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.loss_rate
 
@@ -48830,7 +48830,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.net_rate
 
@@ -48871,7 +48871,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy.BrownianCoagulationStrategy.step
 
@@ -48913,7 +48913,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ## particula.dynamics.coagulation.coagulation_strategy.brownian_coagulation_strategy._material_kernel
 
@@ -49062,7 +49062,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.particle_resolved_bins_number
 
@@ -49074,7 +49074,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -49086,7 +49086,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.particle_resolved_radius
 
@@ -49098,7 +49098,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.random_generator
 
@@ -49110,7 +49110,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.use_direct_kernel
 
@@ -49122,7 +49122,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.__init__
 
@@ -49256,7 +49256,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.diffusive_knudsen
 
@@ -49268,7 +49268,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -49294,7 +49294,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.friction_factor
 
@@ -49332,7 +49332,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.gain_rate
 
@@ -49370,7 +49370,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.loss_rate
 
@@ -49409,7 +49409,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.net_rate
 
@@ -49450,7 +49450,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.step
 
@@ -49492,7 +49492,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._unmodified_charged_model_id
 
@@ -49530,7 +49530,7 @@ coagulation processes in aerosol simulations.
 _NATIVE_STEP = CoagulationStrategyABC.step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L798-L798)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L803-L803)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_GAIN_DISCRETE
 
@@ -49540,7 +49540,7 @@ _NATIVE_STEP = CoagulationStrategyABC.step
 _ORIG_GAIN_DISCRETE = coagulation_rate.get_coagulation_gain_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L55-L55)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_LOSS_CONTINUOUS
 
@@ -49550,7 +49550,7 @@ _ORIG_GAIN_DISCRETE = coagulation_rate.get_coagulation_gain_rate_discrete
 _ORIG_LOSS_CONTINUOUS = coagulation_rate.get_coagulation_loss_rate_continuous
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L57-L57)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._ORIG_LOSS_DISCRETE
 
@@ -49560,7 +49560,7 @@ _ORIG_LOSS_CONTINUOUS = coagulation_rate.get_coagulation_loss_rate_continuous
 _ORIG_LOSS_DISCRETE = coagulation_rate.get_coagulation_loss_rate_discrete
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L56-L56)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.logger
 
@@ -49570,7 +49570,7 @@ _ORIG_LOSS_DISCRETE = coagulation_rate.get_coagulation_loss_rate_discrete
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L53-L53)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC
 
@@ -49620,7 +49620,7 @@ strategy = ExampleCoagulation("discrete")
 > Seinfeld, J. H. & Pandis, S. N. (2016). Atmospheric Chemistry and
 > Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L246-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L249-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.distribution_type
 
@@ -49630,7 +49630,7 @@ strategy = ExampleCoagulation("discrete")
 distribution_type = distribution_type
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.particle_resolved_bins_number
 
@@ -49640,7 +49640,7 @@ distribution_type = distribution_type
 particle_resolved_bins_number = particle_resolved_kernel_bins_number
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.particle_resolved_bins_per_decade
 
@@ -49650,7 +49650,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.particle_resolved_radius
 
@@ -49660,7 +49660,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 particle_resolved_radius = particle_resolved_kernel_radius
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.random_generator
 
@@ -49670,7 +49670,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 random_generator = np.random.default_rng()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.use_direct_kernel
 
@@ -49680,7 +49680,7 @@ random_generator = np.random.default_rng()
 use_direct_kernel = use_direct_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.__init__
 
@@ -49704,7 +49704,7 @@ Initialize the coagulation strategy.
 
 - `ValueError` — If distribution_type is not valid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L285-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L288-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.coulomb_potential_ratio
 
@@ -49739,7 +49739,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.diffusive_knudsen
 
@@ -49749,7 +49749,7 @@ phi = strategy.coulomb_potential_ratio(particle, 298.15)
 def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: float) -> NDArray[np.float64]
 ```
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -49775,7 +49775,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.dimensionless_kernel
 
@@ -49803,7 +49803,7 @@ H = strategy.dimensionless_kernel(kn_array, phi_array)
 # H might be array([...]) representing the dimensionless kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L331-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L334-L357)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.friction_factor
 
@@ -49839,7 +49839,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.gain_rate
 
@@ -49875,7 +49875,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.kernel
 
@@ -49912,7 +49912,7 @@ k_val = strategy.kernel(particle, 298.15, 101325)
 # k_val can be a scalar or array
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L356-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L359-L389)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.loss_rate
 
@@ -49949,7 +49949,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.net_rate
 
@@ -49988,7 +49988,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC.step
 
@@ -50028,7 +50028,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._build_direct_kernel_index_func
 
@@ -50040,7 +50040,7 @@ def _build_direct_kernel_index_func(particle_radius: NDArray[np.float64], partic
 
 Build an index-based kernel function for particle-resolved sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L192-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L195-L246)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_binned_kernel_data_from_particle_data
 
@@ -50061,7 +50061,7 @@ Bin particle-resolved ParticleData into a kernel-friendly container.
 
 - (`ParticleData`) — ParticleData with binned masses, concentration, and charge.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L146-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L149-L162)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_charge
 
@@ -50073,7 +50073,7 @@ def _get_charge(particle: ParticleData) -> NDArray[np.float64]
 
 Return explicit material charge lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L99-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L102-L104)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_concentration
 
@@ -50085,7 +50085,7 @@ def _get_concentration(particle: ParticleData) -> NDArray[np.float64]
 
 Interpret explicitly tagged population state as slot number density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L92-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L95-L99)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_effective_density
 
@@ -50097,7 +50097,7 @@ def _get_effective_density(particle: ParticleData) -> NDArray[np.float64]
 
 Return per-particle effective material density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L109-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L112-L114)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_mass
 
@@ -50109,7 +50109,7 @@ def _get_mass(particle: ParticleData) -> NDArray[np.float64]
 
 Return total per-particle material mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L90-L92)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_mean_effective_density
 
@@ -50121,7 +50121,7 @@ def _get_mean_effective_density(particle: ParticleData) -> float
 
 Return arithmetic mean effective density excluding zero-mass slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L114-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L117-L123)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_particle_resolved_kernel_radius_data
 
@@ -50148,7 +50148,7 @@ Determine binned radii for ParticleData kernel calculations.
 
 - `ValueError` — If finite radii cannot be determined for binning.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L123-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L126-L146)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_radius
 
@@ -50160,7 +50160,7 @@ def _get_radius(particle: ParticleData) -> NDArray[np.float64]
 
 Return material radii from single-box native storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L82-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L85-L87)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._get_volume
 
@@ -50172,7 +50172,7 @@ def _get_volume(particle: ParticleData) -> float
 
 Return the explicit single-box volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L104-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L107-L109)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._require_single_box_particle_data
 
@@ -50196,7 +50196,7 @@ Validate that ParticleData uses the supported single-box CPU layout.
 
 - `ValueError` — If ``particle.n_boxes`` is not 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L57-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L60-L82)
 
 ## particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc._resolve_radius_indices
 
@@ -50221,7 +50221,7 @@ Resolve radius values to unique particle indices.
 
 - `ValueError` — If a lookup value has zero or multiple matches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L162-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L165-L192)
 
 ---
 
@@ -50341,7 +50341,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.particle_resolved_bins_number
 
@@ -50353,7 +50353,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -50365,7 +50365,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.particle_resolved_radius
 
@@ -50377,7 +50377,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.random_generator
 
@@ -50389,7 +50389,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.use_direct_kernel
 
@@ -50401,7 +50401,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.__init__
 
@@ -50526,7 +50526,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.diffusive_knudsen
 
@@ -50538,7 +50538,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -50564,7 +50564,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.friction_factor
 
@@ -50602,7 +50602,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.gain_rate
 
@@ -50640,7 +50640,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.loss_rate
 
@@ -50679,7 +50679,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.net_rate
 
@@ -50720,7 +50720,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy.CombineCoagulationStrategy.step
 
@@ -50762,7 +50762,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ## particula.dynamics.coagulation.coagulation_strategy.combine_coagulation_strategy._sum_children
 
@@ -50857,7 +50857,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.particle_resolved_bins_number
 
@@ -50869,7 +50869,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -50881,7 +50881,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.particle_resolved_radius
 
@@ -50893,7 +50893,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.random_generator
 
@@ -50905,7 +50905,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.use_direct_kernel
 
@@ -50917,7 +50917,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.__init__
 
@@ -51028,7 +51028,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.diffusive_knudsen
 
@@ -51040,7 +51040,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -51066,7 +51066,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.friction_factor
 
@@ -51104,7 +51104,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.gain_rate
 
@@ -51142,7 +51142,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.loss_rate
 
@@ -51181,7 +51181,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.net_rate
 
@@ -51222,7 +51222,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.sedimentation_coagulation_strategy.SedimentationCoagulationStrategy.step
 
@@ -51264,7 +51264,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ---
 
@@ -51401,7 +51401,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.particle_resolved_bins_number
 
@@ -51413,7 +51413,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -51425,7 +51425,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.particle_resolved_radius
 
@@ -51437,7 +51437,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.random_generator
 
@@ -51449,7 +51449,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.use_direct_kernel
 
@@ -51461,7 +51461,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.__init__
 
@@ -51674,7 +51674,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.diffusive_knudsen
 
@@ -51686,7 +51686,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -51712,7 +51712,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.friction_factor
 
@@ -51750,7 +51750,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.gain_rate
 
@@ -51788,7 +51788,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.loss_rate
 
@@ -51827,7 +51827,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.net_rate
 
@@ -51868,7 +51868,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_dns_coagulation_strategy.TurbulentDNSCoagulationStrategy.step
 
@@ -51910,7 +51910,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ---
 
@@ -52026,7 +52026,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.particle_resolved_bins_number
 
@@ -52038,7 +52038,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -52050,7 +52050,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.particle_resolved_radius
 
@@ -52062,7 +52062,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.random_generator
 
@@ -52074,7 +52074,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.use_direct_kernel
 
@@ -52086,7 +52086,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.__init__
 
@@ -52253,7 +52253,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.diffusive_knudsen
 
@@ -52265,7 +52265,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -52291,7 +52291,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.friction_factor
 
@@ -52329,7 +52329,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.gain_rate
 
@@ -52367,7 +52367,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.loss_rate
 
@@ -52406,7 +52406,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.net_rate
 
@@ -52447,7 +52447,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.turbulent_shear_coagulation_strategy.TurbulentShearCoagulationStrategy.step
 
@@ -52489,7 +52489,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ---
 
@@ -52558,7 +52558,7 @@ distribution_type = distribution_type
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L319-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.particle_resolved_bins_number
 
@@ -52570,7 +52570,7 @@ particle_resolved_bins_number = particle_resolved_kernel_bins_number
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.particle_resolved_bins_per_decade
 
@@ -52582,7 +52582,7 @@ particle_resolved_bins_per_decade = particle_resolved_kernel_bins_per_decade
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L326-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L331)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.particle_resolved_radius
 
@@ -52594,7 +52594,7 @@ particle_resolved_radius = particle_resolved_kernel_radius
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L322-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L325-L325)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.random_generator
 
@@ -52606,7 +52606,7 @@ random_generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L320-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L323-L323)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.use_direct_kernel
 
@@ -52618,7 +52618,7 @@ use_direct_kernel = use_direct_kernel
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L329-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L332-L332)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.__init__
 
@@ -52691,7 +52691,7 @@ for ``n_boxes == 1``.
 phi = strategy.coulomb_potential_ratio(particle, 298.15)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L701-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L706-L741)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.diffusive_knudsen
 
@@ -52703,7 +52703,7 @@ def diffusive_knudsen(particle: ParticleData, temperature: float, pressure: floa
 
 Inherited from: `particula.dynamics.coagulation.coagulation_strategy.coagulation_strategy_abc.CoagulationStrategyABC`
 
-Calculate the diffusive Knudsen number for each particle.
+Calculate the diffusive Knudsen number for each particle pair.
 
 The Knudsen number is used to characterize the relative importance of
 diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -52729,7 +52729,7 @@ supported only for ``n_boxes == 1``.
 knudsen_nums = strategy.diffusive_knudsen(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L650-L699)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L653-L704)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.friction_factor
 
@@ -52767,7 +52767,7 @@ inputs are supported only for ``n_boxes == 1``.
 fr = strategy.friction_factor(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L738-L794)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L743-L799)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.gain_rate
 
@@ -52805,7 +52805,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 gain = strategy.gain_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L474-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L477-L556)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.loss_rate
 
@@ -52844,7 +52844,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 loss = strategy.loss_rate(particle, k_val)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L388-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L391-L475)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.net_rate
 
@@ -52885,7 +52885,7 @@ CPU ``ParticleData`` inputs are supported only for ``n_boxes == 1``.
 net = strategy.net_rate(particle, 298.15, 101325)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L555-L596)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L558-L599)
 
 ### particula.dynamics.coagulation.coagulation_strategy.van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy.step
 
@@ -52927,7 +52927,7 @@ or if a CPU ParticleData input has ``n_boxes != 1``.
 updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L598-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
 ---
 
@@ -228333,7 +228333,7 @@ par.particles.get_diffusion_coefficient_via_system_state(
 
 *module*
 
-Module for the diffusive knudsen number.
+Pair diffusion with continuum and kinetic Coulomb enhancements.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L1-L1)
 
@@ -228347,6 +228347,136 @@ KINETIC_ENHANCE_MIN = 1e-80
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L15-L15)
 
+## particula.particles.properties.diffusive_knudsen_module._CONTINUUM
+
+*attribute* · *module attribute*
+
+```python
+_CONTINUUM = 'particle.coulomb.continuum.numpy'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L19-L19)
+
+## particula.particles.properties.diffusive_knudsen_module._KINETIC
+
+*attribute* · *module attribute*
+
+```python
+_KINETIC = 'particle.coulomb.kinetic.numpy'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L18-L18)
+
+## particula.particles.properties.diffusive_knudsen_module._PAIR
+
+*attribute* · *module attribute*
+
+```python
+_PAIR = 'particle.coulomb.diffusive_knudsen.numpy'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L17-L17)
+
+## particula.particles.properties.diffusive_knudsen_module._USES
+
+*attribute* · *module attribute*
+
+```python
+_USES = frozenset((_PAIR, _KINETIC, _CONTINUUM))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L20-L20)
+
+## particula.particles.properties.diffusive_knudsen_module._checked_callbacks
+
+*attribute* · *module attribute*
+
+```python
+_checked_callbacks = coulomb_enhancement._isolate_callbacks(_evaluate)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L83-L83)
+
+## particula.particles.properties.diffusive_knudsen_module._isolated
+
+*attribute* · *module attribute*
+
+```python
+_isolated = unqualified(_evaluate)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L82-L82)
+
+## particula.particles.properties.diffusive_knudsen_module._validate
+
+*attribute* · *module attribute*
+
+```python
+_validate = validate_inputs({'particle_radius': 'nonnegative', 'particle_mass': 'nonnegative', 'friction_factor': 'nonnegative'})
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L21-L27)
+
+## particula.particles.properties.diffusive_knudsen_module._evaluate
+
+*function*
+
+```python
+def _evaluate(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], friction_factor: Union[float, NDArray[np.float64]], coulomb_potential_ratio: Union[float, NDArray[np.float64]], temperature: float) -> tuple[Union[float, NDArray[np.float64]], Union[np.bool_, NDArray[np.bool_]]]
+```
+
+Return the numerical result and the mask already used for division.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L30-L78)
+
+## particula.particles.properties.diffusive_knudsen_module._observe
+
+*function*
+
+```python
+def _observe(result, selected, radius, mass, friction, potential, temperature)
+```
+
+Publish only the dependencies that contributed to a usable result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L93-L118)
+
+## particula.particles.properties.diffusive_knudsen_module._positive_quantity
+
+*function*
+
+```python
+def _positive_quantity(value)
+```
+
+Require positive physical inputs and avoid fixed-width pair overflow.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L86-L90)
+
+## particula.particles.properties.diffusive_knudsen_module._unobserved_diffusive_knudsen
+
+*function*
+
+```python
+def _unobserved_diffusive_knudsen(particle_radius, particle_mass, friction_factor, coulomb_potential_ratio=0.0, temperature=298.15)
+```
+
+Keep unqualified charged owners on the validated numerical path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L189-L204)
+
+## particula.particles.properties.diffusive_knudsen_module._unqualified_diffusive_knudsen
+
+*function*
+
+```python
+def _unqualified_diffusive_knudsen(law)
+```
+
+Preserve dynamic strategy dispatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L207-L211)
+
 ## particula.particles.properties.diffusive_knudsen_module.get_diffusive_knudsen_number
 
 *function*
@@ -228355,72 +228485,47 @@ KINETIC_ENHANCE_MIN = 1e-80
 def get_diffusive_knudsen_number(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], friction_factor: Union[float, NDArray[np.float64]], coulomb_potential_ratio: Union[float, NDArray[np.float64]] = 0.0, temperature: float = 298.15) -> Union[float, NDArray[np.float64]]
 ```
 
-Compute the diffusive Knudsen number for particle-particle interactions.
+Return the dimensionless diffusive Knudsen number of each pair.
 
-The *diffusive* Knudsen number (Kn_d) differs from the standard Knudsen
-number. It represents the ratio of the mean particle persistence
-distance to the effective Coulombic interaction scale. Mathematically:
-
-- Kn_d = [ √(k_B × T × μ_red) / f_red ] / [ (rᵢ + rⱼ) × (Γ_k / Γ_c) ]
-    - k_B is the Boltzmann constant (J/K).
-    - T is the temperature (K).
-    - μ_red is the reduced mass of particles (kg).
-    - f_red is the reduced friction factor (dimensionless).
-    - rᵢ + rⱼ is the sum of radii for the interacting particles (m).
-    - Γ_c is the continuum-limit Coulomb enhancement factor(dimensionless).
-    - Γ_k is the kinetic-limit Coulomb enhancement factor (dimensionless).
+Kn_D = √(k_B T mᵣ) Γ_c / [fᵣ (rᵢ + rⱼ) Γ_k]. Both reduced mass
+and reduced friction use xᵣ = xᵢ xⱼ / (xᵢ + xⱼ). The continuum (Γ_c)
+and kinetic (Γ_k) factors equal one at neutrality. The gas mean
+free path used for the particle Knudsen number does not enter here.
 
 **Parameters**
 
-- `particle_radius` (`Union[float, NDArray[np.float64]]`) — Radius of the particle(s) in meters (m).
-- `particle_mass` (`Union[float, NDArray[np.float64]]`) — Mass of the particle(s) in kilograms (kg).
-- `friction_factor` (`Union[float, NDArray[np.float64]]`) — Friction factor(s) (dimensionless).
-- `coulomb_potential_ratio` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Coulomb potential ratio (dimensionless), zero if no charge.
-- `temperature` (`float`) (default: `298.15`) — Temperature of the system in Kelvin (K).
+- `particle_radius` (`Union[float, NDArray[np.float64]]`) — Particle radii in m, scalar or length N.
+- `particle_mass` (`Union[float, NDArray[np.float64]]`) — Mass per particle in kg, scalar or length N.
+- `friction_factor` (`Union[float, NDArray[np.float64]]`) — Drag per unit relative speed in kg/s, scalar or length N. Physical pairs require positive radii, masses and friction.
+- `coulomb_potential_ratio` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Supplied dimensionless potential Ψ, positive for attraction. Supply a scalar or a matrix of pair values. The default zero gives the neutral limit.
+- `temperature` (`float`) (default: `298.15`) — Absolute temperature T in K, physically positive.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The diffusive Knudsen number, either a float or NDArray[np.float64].
+- (`Union[float, NDArray[np.float64]]`) — Self-pair value for scalars or an N × N array for matching
+- (`Union[float, NDArray[np.float64]]`) — vectors. Pairs with Γ_k below 1e-80 use an infinite denominator
+- (`Union[float, NDArray[np.float64]]`) — and return zero for a finite numerator.
+
+**Raises**
+
+- `ValueError` — For negative radii, masses or friction, nonfinite
+values of these inputs or nonfinite potential.
 
 **Examples**
 
-```py title="Single Particle Example"
-import numpy as np
-import particula as par
-par.particles.get_diffusive_knudsen_number(
-    particle_radius=1e-7,
-    particle_mass=1e-17,
-    friction_factor=0.8,
-    coulomb_potential_ratio=0.3,
-    temperature=300
-)
-# Output: 0.12...
-```
-```py title="Multiple Particles Example"
-import numpy as np
-import particula as par
-# Multiple particles example
-radius_arr = np.array([1e-7, 2e-7])
-mass_arr = np.array([1e-17, 2e-17])
-friction_arr = np.array([0.8, 1.1])
-potential_arr = np.array([0.3, 0.5])
-par.particles.par.get_diffusive_knudsen_number(
-    radius_arr, mass_arr, friction_arr, potential_arr
-)
-# Output: array([...])
+```py
+from particula import particles
+particles.get_diffusive_knudsen_number(50e-9, 2e-18, 1e-11)
+# Approximately 0.1283 for two equal neutral particles.
 ```
 
 > **References**
 >
-> - Chahl, H. S., & Gopalakrishnan, R. (2019). "High potential, near free
->   molecular regime Coulombic collisions in aerosols and dusty plasmas."
->   Aerosol Science and Technology, 53(8), 933-957.
->   https://doi.org/10.1080/02786826.2019.1614522
-> - Gopalakrishnan, R., & Hogan, C. J. (2012). "Coulomb-influenced
->   collisions in aerosols and dusty plasmas." Physical Review E, 85(2).
+> - Gopalakrishnan and Hogan (2012), accepted manuscript, Sec. II A,
+>   Eqs. (2a,b), (3b), (6b,d,e) and (8b).
 >   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L18-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/diffusive_knudsen_module.py#L121-L186)
 
 ---
 

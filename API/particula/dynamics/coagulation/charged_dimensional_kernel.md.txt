@@ -30,11 +30,11 @@ Get the system state properties for charged particles.
 - `diffusive_knudsen` (`NDArray[np.float64]`) — The diffusive knudsen number [dimensionless].
 - `sum_of_radii` (`NDArray[np.float64]`) — The sum of the radii of the particles [m].
 - `reduced_mass` (`NDArray[np.float64]`) — The reduced mass of the particles [kg].
-- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [dimensionless].
+- `reduced_friction_factor` (`NDArray[np.float64]`) — The reduced friction factor of the particles [kg/s].
 
 Examples: (This is an internal helper and typically not called directly.)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L43-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L45-L134)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_chahl2019_via_system_state
 
@@ -77,7 +77,7 @@ References:
     Aerosol Science and Technology, 53(8), 933-957.
     https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L478-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L480-L560)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_dyachkov2007_via_system_state
 
@@ -120,7 +120,7 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L229-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L231-L311)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gatti2008_via_system_state
 
@@ -163,7 +163,7 @@ References:
   E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
   https://doi.org/10.1103/PhysRevE.78.046402
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L312-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L314-L394)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gopalakrishnan2012_via_system_state
 
@@ -206,7 +206,7 @@ References:
   and Soft Matter Physics, 85(2).
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L395-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L397-L477)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_hard_sphere_kernel_via_system_state
 
@@ -255,4 +255,4 @@ References:
   equation (5) for the hard-sphere fit and its four coefficients.
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L135-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L137-L228)
