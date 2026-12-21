@@ -39,7 +39,7 @@ python -m pytest --collect-only --benchmark -Werror -q "${files[@]}"
 python -m coverage run --branch --source=particula -m pytest -q -Werror -ra "${files[@]}"
 python -m coverage json --include='particula/gpu/*,particula/optics/*,particula/execution/*' --omit='*/tests/*'
 python -m pytest --benchmark -q -Werror -ra particula/gpu/tests/benchmark_safety_test.py particula/gpu/tests/benchmark_test.py::test_mass_precision_projection_benchmark
-python -m pytest --benchmark -q -Werror -ra 'particula/gpu/tests/benchmark_test.py::test_condensation_scaling[1x1k]' 'particula/gpu/tests/benchmark_test.py::test_coagulation_scaling[1x500]' particula/gpu/tests/profiling_smoke_test.py
+python -m pytest --benchmark -q -Werror -ra 'particula/gpu/tests/benchmark_test.py::test_condensation_scaling[1x1k]' 'particula/gpu/tests/benchmark_test.py::test_coagulation_scaling[1x500]' particula/gpu/tests/benchmark_test.py::test_wp_func_benchmarks particula/gpu/tests/profiling_smoke_test.py
 ```
 
 On Linux with NumPy, Warp CPU and a GeForce RTX 5060, the default selection
@@ -47,10 +47,11 @@ passed 1,103 tests on each of Python 3.12, 3.13 and 3.14. Four skips include
 two module skips and two Nsight nodes. The normal slow and performance
 filter retained all 1,105 collected IDs. The safety and projection command
 passed 19 more on each version. Python 3.12 also passed both small CUDA
-benchmarks. Both Nsight probes skipped on unexpected version banners.
+benchmarks and the five Warp function timings with 100,000 CUDA evaluations
+per function. Both Nsight probes skipped on unexpected version banners.
 The probes previously raised unclosed pipe warnings under -Werror.
 Neither the skipped tools nor fake bindings establish profiler measurements.
-The other 26 opt-in benchmark cases were collected only. These results
+The other 25 opt-in benchmark cases were collected only. These results
 do not measure hosted cost, speedup or the full PR suites.
 
 The Python 3.12 default run on 726cd615 passed 1,097 tests. Comparing exact
@@ -71,15 +72,15 @@ with the revised ones. These are local comparisons within that selection.
 | Reverse uploaded box volumes | conversion on CPU and CUDA |
 | Collapse the inspection mask to the last row | conversion with -k partitioning |
 | Start the clock before the warmup barrier | benchmark_helpers with -k timing_helpers |
+| Stop the diffusion clock before launch and synchronization | benchmark_helpers with -k benchmark_gpu_wp_funcs |
 | Run one projection while reporting 5,000 | benchmark_helpers with -k projection_benchmark |
 | Perform one operation per sample regardless of replay count | benchmark_helpers with -k profile_row |
 | Return input fp64 masses for the absolute fp32 candidate | mass_precision_metrics with -k candidate_precision |
 | Zero raw Mueller S12 below 1e-20 in magnitude | angular, weak dipole case |
 
 Further checks against the first revision of this patch caught
-all-zero pair reports,
-distinct pairs containing an inactive slot on Warp CPU and CUDA,
-and an omitted wait on overflow. Separate local subprocess probes with
+all-zero pair reports, distinct pairs containing an inactive slot on Warp
+CPU and CUDA, and an omitted wait on overflow. Separate local subprocess probes with
 a 4 KiB cap and a two-second timeout verified closed pipes and reaped
 children on both overflow and timeout.
 All 109 cases in the two affected modules then passed on each Python
@@ -939,10 +940,11 @@ test_byte_sizing_helpers_cover_numpy_and_warp_paths
 test_warp_dtype_nbytes_rejects_unsupported_dtype
 ```
 
-Strengthen loop timing, mass projections and resident sampling. Scripted clocks distinguish fixture setup, warmup and completion. Count all real projections and every requested enqueue or replay, including synchronization placement.
+Strengthen loop timing, mass projections and resident sampling. Scripted clocks distinguish fixture setup, warmup and completion. Count all real projections and every requested enqueue or replay, including synchronization placement. For each GPU function, require its own kernel and barrier between clock reads. Distinct intervals expose swapped duration labels.
 
 ```text
 test_timing_helpers_run_expected_iterations
+test_benchmark_gpu_wp_funcs_uses_fake_warp_backend
 test_mass_precision_projection_benchmark_records_bounded_result
 test_profile_row_keeps_host_launch_synchronization_outside_clocks
 test_profile_row_synchronizes_once_inside_elapsed_interval
@@ -964,7 +966,6 @@ test_project_mass_precision_candidate_rejects_unsupported_candidate
 test_cpu_mass_transfer_reuses_output_buffer_for_active_particles
 test_cpu_coagulation_step_handles_empty_collision_pairs
 test_benchmark_cpu_wp_funcs_returns_timing_keys
-test_benchmark_gpu_wp_funcs_uses_fake_warp_backend
 ```
 
 Keep replay-major normalization and artifact publication against raw samples, generation files and injected failures. Reject bad clocks and preserve provenance when a tool or revision is unavailable.
