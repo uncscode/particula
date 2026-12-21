@@ -27,13 +27,17 @@ from scripts import catalog_singleton_checks as checks
 
 BASELINE = "9b44ed5cca90ce95cce0d298c775aa89d86143e1b039f1e8372e2e204bc3e2c0"
 # Independently reviewed 1.0.0 evidence by full ID and oxygen policy.
-# Reconcile changes against the source before revising either digest.
+# Reconcile changes against the source before revising any digest.
 REQUIRED_INPUTS = (
     "a5840a7fe87c56fc2dd2ebf27cd2a75411c5fa7f69d46b776dde8ebfd152e44c"
 )
 ATOM_LEDGERS = (
     "15f85c9c4b4b7dfa14e9eaddb2d010524418eb25c9dd60cb6ecf9c9f39362134"
 )
+BLOCKER_KEYS = (
+    "9a08ca4c26337b816cbe448349238f190408d20075f0cf8d761619dfe273212d"
+)
+GAP_KEYS = "f1e783435e0a1f1adc3ba23390d4f379e62b6a8b20a9c23a2cbf72573678f24b"
 ISOLATED = {NO2_PHOTOLYSIS_LOCK: "supplied J", HO2NO2_LOCK: "falloff"}
 
 # Reviewed header assignments missing from 1.0.0 channel metadata. The
@@ -195,10 +199,11 @@ def _uptake_basis(key, label, row):
     if key == "cmaq" and evidence == "source operator, verify host law":
         return "source operator"
     if key == "waccm":
-        if (
-            evidence == "provisional routine name"
-            and "heterogeneous_uptake" in row["blockers"]
-        ):
+        if evidence == "provisional routine name":
+            if "heterogeneous_uptake" not in row["blockers"]:
+                raise ValueError(
+                    f"missing heterogeneous_uptake for WACCM {label}"
+                )
             return "provisional routine name with uptake blocker"
         if re.fullmatch(r"het(?:[1-9]|1[0-7])", label):
             return "label only"
@@ -460,11 +465,13 @@ def _canonical(value):
     )
 
 
-def _check_evidence(inputs, atoms):
+def _check_evidence(inputs, atoms, blockers, gaps):
     """Check semantic fields only, independently of diagnostic wording."""
     for data, expected, name in (
         (inputs, REQUIRED_INPUTS, "required external inputs"),
         (atoms, ATOM_LEDGERS, "source atom ledgers"),
+        (blockers, BLOCKER_KEYS, "blocker keys"),
+        (gaps, GAP_KEYS, "review flags"),
     ):
         if hashlib.sha256(_canonical(data).encode()).hexdigest() != expected:
             raise ValueError(
@@ -473,11 +480,30 @@ def _check_evidence(inputs, atoms):
             )
 
 
+def _ordered_attempts(row, outcome):
+    """Check count, order and exact booleans before indexing by policy."""
+    expected = [False, True] if outcome == "oxygen_only" else [False]
+    attempts = row.get("attempts")
+    if (
+        not isinstance(attempts, list)
+        or len(attempts) != len(expected)
+        or any(
+            not isinstance(attempt, dict)
+            or attempt.get("close_oxygen") is not close
+            for attempt, close in zip(attempts, expected, strict=True)
+        )
+    ):
+        raise ValueError(f"expected oxygen policies {expected} for {row['id']}")
+    return attempts
+
+
 def _verify_rows(path, before):
     """Check written rows, including denials, against each original ID."""
     remaining = set(before)
     inputs: dict[str, dict[str, list[dict]]] = {}
     atoms: dict[str, dict[str, dict | None]] = {}
+    blockers: dict[str, dict[str, list[str]]] = {}
+    gaps: dict[str, dict[str, list[str]]] = {}
     fields = ("quantity", "provider", "species", "units", "role", "channels")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -496,7 +522,8 @@ def _verify_rows(path, before):
             ):
                 raise ValueError(f"mismatched result: {rid}")
             inputs[rid], atoms[rid] = {}, {}
-            for attempt in row["attempts"]:
+            blockers[rid], gaps[rid] = {}, {}
+            for attempt in _ordered_attempts(row, before[rid]["outcome"]):
                 policy = "oxygen" if attempt["close_oxygen"] else "default"
                 inputs[rid][policy] = sorted(
                     (
@@ -507,9 +534,11 @@ def _verify_rows(path, before):
                     key=_canonical,
                 )
                 atoms[rid][policy] = attempt["source_atom_delta"]
+                blockers[rid][policy] = sorted(attempt["blockers"])
+                gaps[rid][policy] = sorted(attempt["gaps"])
     if remaining:
         raise ValueError(f"missing results: {sorted(remaining)}")
-    _check_evidence(inputs, atoms)
+    _check_evidence(inputs, atoms, blockers, gaps)
     return digest.hexdigest()
 
 
