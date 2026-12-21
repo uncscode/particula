@@ -33,6 +33,14 @@ Both later thresholds give identical values at the sampled humidities. Moreover,
 
 We evaluated the five phase assignments at 71 humidity–temperature points on wetting and 74 on drying. The refined grid required 2,533 liquid-water equilibrium solves on an AMD Ryzen AI 9 HX 370 CPU. The grid includes each measured humidity and each prescribed phase boundary, with at most 0.5 percentage points RH between neighbors. Within continuous segments the largest difference between a directly solved half-step and a line through the coarser 1-point results was 0.092 µg. All five assignments recovered their original offsets at the eight branch conditions to within 0.000001 µg.
 
+To check the 48% prediction, open `figures/refined-cycle.csv` in the
+[figure data](../../../../website/public/study-data/oxford-filter-water/filter-water-data.zip)
+or [recompute the paths](aiomfac_drying.py). Select `rh_pct` equal to 48
+and compare `offset_ug` for `delayed_46` and `delayed_50` within each
+branch. On the way up only the 46% case has wetted. On the way down
+both have passed 50% and retained liquid. Pooling the two visits would
+halve the predicted difference between cases.
+
 Each gain uses the 35% reference on the same branch. Adding a rising 48% weighing would test the predicted 13.2 µg gap. Repeated cycles with known filter composition and a phase measurement during that hold would help distinguish a change of phase from water taken up by other material.
 
 ## This one cycle had little power to resolve a 10 µg branch difference

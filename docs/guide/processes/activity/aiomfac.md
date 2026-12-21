@@ -96,11 +96,21 @@ can therefore coexist with quite different compositions.
 
 In the humidity-controlled calculation, the particle phases take up about
 6.67 µg/m³ of water in total. Sum `result.water_content` to recover that
-amount. The gas also takes up about 23.33 g/m³ of water vapor from the
-reservoir. Consequently, `result.water_exchanged` is positive and reports
-approximately 2.3331 × 10⁷ µg/m³ for the combined gas and liquids. To close the water budget,
-omit `relative_humidity` and supply the total water inventory. List every
-exchanging neutral, including water, in `saturation_concentrations`.
+amount. To compare with the fixed mixture above, divide by the total
+condensed mass. The water fraction is about 6.67 / (6.67 + 7 + 3) = 0.40.
+Both calculations give nearly the same composition because the dry mass
+ratio is the same and the imposed RH is close to the first mixture’s
+water activity.
+
+Why is `result.water_exchanged` so much larger? The system starts with
+zero water. The reservoir supplies vapor as well as liquid water. Multiply
+0.77 by the saturation concentration of 3.03 × 10⁷ µg/m³ to get the vapor
+concentration alone, 23.331 g/m³. Add the condensed water in the same
+units to check the total exchange.
+
+For a sealed box, omit `relative_humidity` and supply the initial gas
+and condensed water together in the water entry of `inventories`. List
+every exchanging neutral, including water, in `saturation_concentrations`.
 
 Inspect the convergence diagnostics before interpreting the phase amounts,
 per-phase chemistry and gas inventories. If `result.liquids` is `None`,

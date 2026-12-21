@@ -7,6 +7,13 @@
 # AIOMFAC predictions for eight candidate filter inventories at nominal volume.
 # The ZIP supplies the measurements, model results and digitization record.
 #
+# To redraw the figures, install Matplotlib with
+# `python -m pip install matplotlib` in a Python 3.12+ environment.
+# Extract the complete download and leave `filter-water-data.zip`
+# beside `example.py`. This script reads the archived predictions.
+# To change the humidity grid and solve again, use the separate
+# [AIOMFAC calculation](aiomfac_drying.py).
+#
 # ## Read the retained results
 #
 # Each drying row gives the mass difference between two descending
@@ -78,6 +85,12 @@ def report_summary():
 # Teal shows the explicitly modeled salts. Hatching shows the fitted water
 # loss from the remaining deposit in the sodium-bearing case. Both panels
 # use the same mass axis. The vertical line marks the observed loss.
+#
+# In the 45% to 19% panel, the sodium-bearing bar reaches the measured
+# loss only after adding 26.8 µg of fitted background to 65.3 µg from
+# the salts. Check the shorter interval on the right. The same model
+# gives 47.7 µg against 41.4 µg measured, so matching the longer interval
+# leaves too much loss at low humidity.
 
 
 # %%
@@ -327,10 +340,9 @@ def cycle_figure(observations, predictions):
 # %% [markdown]
 # ## Replay from the download
 #
-# Run the script to print the primary comparisons. Add
-# `--output-dir figures` to redraw both figures from the compact tables.
-# The sodium-bearing case matches the long drying step after fitting the
-# background. The shorter step still overpredicts the loss. Wetting after
+# From the extracted directory, run `python example.py --output-dir figures`.
+# Open `figures/drying.png` and `figures/humidity-cycle.png`. Omitting
+# the flag prints a summary without writing either image. Wetting after
 # 45% produces a branch separation of the observed sign, but the aggregate
 # measurements leave the composition and transition humidity uncertain.
 

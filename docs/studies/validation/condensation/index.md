@@ -15,6 +15,22 @@ Suppose two calculations conserve total material but predict different particle 
 | Does a fixed step resolve the growth or evaporation? | Use the [condensation timestep study](stiffness.md). Hold the initial state and physical duration fixed and compare the endpoint at smaller steps. Two implementations can agree while sharing the same timestep error. |
 | Can the interval between coupled process updates explain the difference? | Follow the [split-step refinement procedure](../../../guide/processes/numerical-integration.md#check-the-split-interval-against-the-accuracy-you-need). Reduce the outer interval with fixed component tolerances, then check the component tolerances separately. |
 
+## When two vapors move in opposite directions
+
+If a droplet gains water and loses an organic, its radius alone can hide
+an error in either transfer. In the [two-vapor box](../../examples/thermodynamics/activity/aiomfac_closed_box.py),
+check each initial gas pressure against that vapor’s equilibrium pressure
+over the curved droplet. In the first case the gas is 2% above equilibrium
+for water and 20% below for butanediol. The particle fluxes should start
+positive for water and negative for butanediol.
+
+Next add the gas and particle mass concentrations for each species at
+each observation. If both sums stay constant but the radius drifts from
+the reference, compare the individual reservoir changes at finer steps.
+When using an [activity table](aiomfac-sparse/index.md), repeat with
+direct activities at the same step size to isolate the effect of
+interpolation.
+
 ## When the starting size is the unknown
 
 If a fit returns an unexpected starting radius, first run the growth model

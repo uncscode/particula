@@ -68,6 +68,22 @@ workload has no observed amortization point. [Matched end-to-end timing pairs](.
 
 Nsight captured the warmed hybrid box and parcel RK23 replays together. Two graph launches executed 454 kernels, including 24 table lookups. The capture range contained zero CUDA memory copies and zero allocation calls. Setup, requested observations and checkpoint I/O fall outside this range. [Replay trace counts](../../../../../website/public/study-data/aiomfac-sparse/replay-profile.json)
 
+## How many runs would repay a table build?
+
+Match the solver, slot count and devices in the
+[break-even table](../../../../../website/public/study-data/aiomfac-sparse/amortization.csv).
+For the 16-slot box running fixed steps on CUDA, the CPU-built table
+cost 107.8 ms to prepare. The median saving across paired runs was
+23.74 ms per run. Divide the build time by that saving and round up.
+Four runs save about 95 ms, so the fifth run covers the build if you
+can reuse the same table.
+
+Switch only the solver to host-controlled RK23 for that box and the
+median saving becomes negative. Each hybrid run costs about 62 ms extra.
+The `none` entry means that even a free build would leave the hybrid
+run slower. Use the paired savings for this calculation. Subtracting
+the two separate median times can give a different answer.
+
 ## ROS3 stage fluxes and physical derivatives
 
 ROS3 interpolates both neutral activities for eligible stage fluxes. Its
