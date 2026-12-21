@@ -1,0 +1,332 @@
+"""Small native CPU networks with an independent source-unit extent oracle."""
+
+import math
+
+import numpy as np
+from particula.dynamics.chemistry.catalog import requirements, store
+from particula.dynamics.chemistry.process import ChemistrySolver
+from particula.dynamics.chemistry.tests.budget_cases import simulation
+from scipy.integrate import solve_ivp
+from scripts.catalog_box_checks import BUDGET_RTOL, COMPONENT_RTOL
+from scripts.catalog_singleton_checks import _SCALE, _scenario
+
+DOSE = 1e10  # molecules/cm³
+VOLUME = 0.25  # m³
+TRIO = ("NO_O3", "NO_HO2", "OH_O3")
+
+
+def selection(catalog, ids, oxygen):
+    """Require identical locks and assembly decisions after reorder/repeat."""
+    lock = catalog.selection(ids, close_oxygen=oxygen)
+    repeat = catalog.selection([*reversed(ids), ids[0]], close_oxygen=oxygen)
+    if store._json(lock) != store._json(repeat) or [
+        r["id"] for r in lock["reactions"]
+    ] != sorted(set(ids)):
+        raise ValueError("changed selection")
+    issue = requirements.assembly_error(requirements.report(lock), binding=True)
+    if issue:
+        raise ValueError(issue)
+    return lock
+
+
+def _inputs(records):
+    """Join source sides by species name. Exclude N₂ from the ledger."""
+    refs = {}
+    columns: dict[str, dict] = {}
+    duration = 86400.0
+    for record in records:
+        data, ref = _scenario(record, None)
+        refs[record["id"]] = ref
+        duration = min(duration, data["duration_s"] / 10)
+        for col in data["columns"]:
+            name = col["name"]
+            prior = columns.setdefault(name, col)
+            if prior["molar_mass_kg_per_mol"] != col["molar_mass_kg_per_mol"]:
+                raise ValueError("ambiguous gas identity")
+            prior["initial"] = max(prior["initial"], col["initial"])
+    data.update(
+        columns=[columns[n] for n in sorted(columns)], duration_s=duration
+    )
+    return data, refs
+
+
+def _control(mode, fixed, duration):
+    if mode == "closed":
+        return {}
+    if mode == "constant":
+        return dict(prescribed=[fixed])
+    if mode != "step":
+        raise ValueError(mode)
+    return dict(
+        forcing=dict(
+            format="particula.gas-targets/1",
+            units="molecule/cm^3",
+            times_s=[0, duration / 2, duration],
+            targets={
+                fixed: dict(
+                    source="model",
+                    provenance="Synthetic step",
+                    interpolation="previous",
+                    max_gap_s=duration,
+                    values=[DOSE, 2 * DOSE, 2 * DOSE],
+                    qc=[0, 0, 0],
+                )
+            },
+        )
+    )
+
+
+def _reference(data, refs, fixed, mode):
+    """Solve for scaled extents, independent of the native molar gas ODE."""
+    start = {
+        c["name"]: c["initial"] for c in data["columns"] if c["name"] != "N2"
+    }
+    duration = data["duration_s"]
+    # Normalize each extent by its own initial rate so very slow channels
+    # have comparable relative accuracy, even alongside a fast loss.
+    scales = {
+        rid: r["molecular_k"] * DOSE ** sum(r["orders"].values()) * duration
+        for rid, r in refs.items()
+    }
+
+    def amounts(z, shift):
+        extent = {
+            rid: float(x * scales[rid]) for rid, x in zip(refs, z, strict=True)
+        }
+        delta = {
+            n: math.fsum(
+                r["net"].get(n, 0) * extent[rid] for rid, r in refs.items()
+            )
+            for n in start
+        }
+        final = {
+            n: value + (shift if n == fixed else delta[n])
+            for n, value in start.items()
+        }
+        return final, delta, extent
+
+    def rhs(_, z):
+        values, _, _ = amounts(z, shift)
+        return [
+            math.prod(
+                (values[n] / DOSE) ** order for n, order in r["orders"].items()
+            )
+            for r in refs.values()
+        ]
+
+    z = np.zeros(len(refs))
+    shift = 0.0
+    for stop in (0.5, 1.0):
+        sol = solve_ivp(
+            rhs, (stop - 0.5, stop), z, method="DOP853", rtol=1e-12, atol=1e-15
+        )
+        if not sol.success:
+            raise ValueError(sol.message)
+        z = sol.y[:, -1]
+        if mode == "step":
+            shift = DOSE
+        final, delta, extent = amounts(z, shift)
+        yield dict(
+            time_s=stop * duration,
+            final={n: v / _SCALE for n, v in final.items()},
+            replacement={
+                n: -v / _SCALE if n == fixed else 0 for n, v in delta.items()
+            },
+            target={n: shift / _SCALE if n == fixed else 0 for n in start},
+            extent={rid: v / _SCALE for rid, v in extent.items()},
+        )
+
+
+def _budgets(report, refs, data):
+    atoms = {n: comp for r in refs.values() for n, comp in r["atoms"].items()}
+    factors = {
+        a: {n: c.get(a, 0) for n, c in atoms.items()}
+        for a in sorted(set().union(*atoms.values()))
+    }
+    if report["atoms_mol"].keys() != factors.keys():
+        raise ValueError("missing element")
+    factors["mass"] = {
+        c["name"]: c["molar_mass_kg_per_mol"]
+        for c in data["columns"]
+        if c["name"] in atoms
+    }
+    errors = {}
+    for key, weights in factors.items():
+        ledger = (
+            report["mass_kg"] if key == "mass" else report["atoms_mol"][key]
+        )
+        start, end, ext = (
+            math.fsum(
+                report["species"][n][f]["mol_m3"] * weights[n]
+                for n in atoms
+                for f in fields
+            )
+            for fields in (
+                ("initial",),
+                ("final",),
+                ("replacement", "target_change"),
+            )
+        )
+        for unit, scale in (("per_m3", 1), ("per_box", VOLUME)):
+            row = ledger[unit]
+            np.testing.assert_allclose(
+                [row["initial"], row["final"], row["external"]],
+                np.array([start, end, ext]) * scale,
+                rtol=BUDGET_RTOL,
+                atol=0,
+            )
+            if (
+                row["other_processes"]
+                or not abs(row["residual"]) <= BUDGET_RTOL * start * scale
+            ):
+                raise ValueError("unclosed ledger")
+        errors[key] = abs(math.fsum([end, -start, -ext])) / start
+        if not errors[key] <= BUDGET_RTOL:
+            raise ValueError("unclosed active inventory")
+    return errors
+
+
+def verify(report, data, refs, expected, state):
+    """Check individual components, including trace products and signed flux."""
+    if (
+        report["backend"] != "cpu"
+        or report["volume_m3"] != VOLUME
+        or report["time_s"] != expected["time_s"]
+        or report["channels"].keys() != refs.keys()
+        or report["species"].keys() != expected["final"].keys()
+    ):
+        raise ValueError("wrong network")
+    density = state.gas.concentration[0]
+    if (
+        not np.isfinite(density).all()
+        or (density < 0).any()
+        or list(state.gas.name) != [c["name"] for c in data["columns"]]
+        or not np.array_equal(density, report["final_kg_m3"])
+    ):
+        raise ValueError("invalid state")
+    actual: dict[str, dict] = {
+        k: {} for k in ("final", "extent", "replacement", "target")
+    }
+    for value, col in zip(density, data["columns"], strict=True):
+        n = col["name"]
+        if n == "N2":
+            continue
+        row = report["species"][n]
+        if row["other_processes"]["mol_m3"]:
+            raise ValueError("undeclared process")
+        actual["final"][n] = float(value / col["molar_mass_kg_per_mol"])
+        actual["replacement"][n] = row["replacement"]["mol_m3"]
+        actual["target"][n] = row["target_change"]["mol_m3"]
+        np.testing.assert_allclose(
+            [row["initial"]["mol_m3"], row["final"]["mol_m3"]],
+            [col["initial"] / _SCALE, actual["final"][n]],
+            rtol=BUDGET_RTOL,
+            atol=0,
+        )
+        for key in ("replacement", "target_change", "final"):
+            if not math.isclose(
+                row[key]["mol"],
+                row[key]["mol_m3"] * VOLUME,
+                rel_tol=BUDGET_RTOL,
+            ):
+                raise ValueError("per-box amount mismatch")
+    _check_channels(report, refs, actual)
+    return dict(
+        observed=actual,
+        expected=expected,
+        error=_component_error(expected, actual),
+        budgets=_budgets(report, refs, data),
+        report=report,
+    )
+
+
+def _check_channels(report, refs, actual):
+    for rid, row in report["channels"].items():
+        ref = refs[rid]
+        if row["orders"] != {
+            "gas:" + n: v for n, v in ref["orders"].items()
+        } or row["net"] != {"gas:" + n: v for n, v in ref["net"].items() if v}:
+            raise ValueError("changed kinetic orders or signed stoichiometry")
+        if not row["extent_mol_m3"] > 0:
+            raise ValueError("missing trace extent")
+        if not math.isclose(
+            row["extent_mol"],
+            row["extent_mol_m3"] * VOLUME,
+            rel_tol=BUDGET_RTOL,
+        ):
+            raise ValueError("per-box extent mismatch")
+        actual["extent"][rid] = row["extent_mol_m3"]
+
+
+def _component_error(expected, actual):
+    errors = []
+    for key, values in actual.items():
+        if values.keys() != expected[key].keys():
+            raise ValueError(f"changed {key} identities")
+        for name, v in values.items():
+            ref = expected[key][name]
+            if not math.isclose(v, ref, rel_tol=COMPONENT_RTOL):
+                raise ValueError(f"{key} {name}: {v} vs {ref}")
+            errors.append(abs(v / ref - 1) if ref else 0.0)
+    return max(errors)
+
+
+def exercise(lock, path, mode, reverse):
+    """Bind each layout separately, then sample the native owner twice."""
+    data, refs = _inputs(lock["reactions"])
+    if reverse:
+        data["columns"].reverse()
+    fixed = (
+        None
+        if mode == "closed"
+        else min(n for r in refs.values() for n, v in r["net"].items() if v < 0)
+    )
+    duration = data["duration_s"]
+    controls = _control(mode, fixed, duration)
+    path.write_text(store._json(lock))
+    owner, gas = simulation(
+        lock_path=path,
+        inputs=data,
+        volume_m3=VOLUME,
+        solver=ChemistrySolver(
+            rtol=1e-10,
+            atol=1e-32,
+            first_step=duration / 16,
+            max_step=duration / 16,
+            max_trials=2000,
+        ),
+        **controls,
+    )
+
+    def inert(state):
+        return state.gas.concentration[0, list(state.gas.name).index("N2")]
+
+    tracer = inert(owner.snapshot())
+    samples = []
+    for ref in _reference(data, refs, fixed, mode):
+        owner.step(ref["time_s"])
+        state = owner.snapshot()
+        if not tracer > 0 or inert(state) != tracer:
+            raise ValueError("lost inert lane")
+        samples.append(verify(gas.report(state), data, refs, ref, state))
+    return dict(
+        lock=lock["sha256"], inputs=data, controls=controls, samples=samples
+    )
+
+
+def compare(first, result):
+    """Compare aligned inventories, signed exchange, extents and balances."""
+    if first["lock"] != result["lock"]:
+        raise ValueError("selection drift")
+    for a, b in zip(first["samples"], result["samples"], strict=True):
+        if a["expected"] != b["expected"]:
+            raise ValueError("reference changed with layout")
+        for key, values in a["observed"].items():
+            for name, value in values.items():
+                if not math.isclose(
+                    value, b["observed"][key][name], rel_tol=COMPONENT_RTOL
+                ):
+                    raise ValueError(f"changed {key} for {name}")
+        for key, v in a["budgets"].items():
+            if abs(v - b["budgets"][key]) > BUDGET_RTOL:
+                raise ValueError(f"changed {key} balance")

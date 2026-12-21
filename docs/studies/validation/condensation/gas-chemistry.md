@@ -672,6 +672,154 @@ These comparisons check execution given the pinned interpretation of each
 law. They leave the original import, full host chemistry, field accuracy,
 combined mechanisms and device execution untested.
 
+### Which reactions have a tested neighbor?
+
+Every one of the **2,311 thermal conversions** advanced with at least
+one other channel from its own configuration on CPU. This covers
+**1,236 distinct pairs**. Choosing two arbitrary entries still requires
+a joint requirements check and a new binding. For example, CAMx CB6r5
+reaction 3 and WACCM `NO_O3` can each describe ozone titration.
+Adding both would count the same pathway twice.
+
+The offline screen joins the [singleton results](#which-single-reactions-advance-on-cpu)
+to catalog 1.0.0 by full ID, source ID and revision. It keeps the seven
+explicit oxygen cases. The 17,342 denied entries and the two isolated
+bindings for J and falloff cannot enter this thermal test.
+
+| First applicable condition | Unordered pairs | Disposition |
+| --- | ---: | --- |
+| At least one entry outside the thermal set | 190,480,480 | Excluded |
+| Thermal pair with a structural conflict | 319 | Flagged before binding |
+| Other thermal pair spanning snapshots | 347,004 | Held for source review |
+| Thermal pair within one snapshot | 2,321,882 | 1,236 advanced, 2,320,646 unintegrated |
+| Total | 193,149,685 | Each pair of distinct IDs counted once |
+
+For each channel, the screen intersects sets of IDs sharing species,
+pathways, rate laws or source claims. It counts only later IDs. A second
+pass over the same pair is unnecessary even if multiple warnings apply.
+For example, 1,621 pairs across the whole catalog share a pathway across
+snapshots and 5,041 mix SOAP schemes. Those counts can overlap.
+Reviewed aliases share a column. A local name alone cannot establish
+identity across snapshots. Identical IDs collapse in the lock, repeated
+laws under different IDs need review, and distinct same-source parallel
+laws keep separate extents. The tests compare grouped counts with
+individual requirements reports on small released and synthetic sets.
+As a separate check, stream the 2,669,205 thermal pairs from the
+singleton references. Compare reactant orders and reconstructed products,
+then look for the same locally declared name in different snapshots.
+The two checks flag 201 and 209 pairs respectively, with 91 in common.
+
+| Configuration | Entries | Thermal IDs | Candidate pairs | Pairs advanced |
+| --- | ---: | ---: | ---: | ---: |
+| CAMx | 234 | 6 | 15 | 8 |
+| CMAQ | 531 | 4 | 6 | 4 |
+| E3SM | 104 | 4 | 6 | 4 |
+| MCM α-pinene | 881 | 95 | 4,465 | 63 |
+| Complete MCM inventory | 16,698 | 2,153 | 2,316,628 | 1,107 |
+| PMCAMx | 190 | 6 | 15 | 9 |
+| SOAP, original | 71 | 0 | 0 | 0 |
+| SOAP, alternative | 71 | 0 | 0 | 0 |
+| WACCM | 583 | 39 | 741 | 37 |
+| WRF-Chem | 292 | 4 | 6 | 4 |
+
+The search favors a shared species. Only complete MCM 3322, 3929 and
+10709 had no such thermal neighbor in their configuration. Each ran
+beside a disjoint channel. Another three (1448, 1938 and 5510) had already
+been paired with those isolated entries. Their alternatives with MCM 10
+passed a separate shared-NO binding check without integration. In total,
+2,305 IDs advanced with a shared-species neighbor.
+
+The graph uses the first applicable topology
+after checking parallel laws. There were 2,319 two-way dependencies,
+136,623 one-way chains, 969,096 pairs sharing a reactant, 135,700
+sharing only products and 1,078,144 disjoint pairs. A dependency can
+include a regenerated reactant.
+
+#### How to reproduce the order checks
+
+Use a source checkout and the singleton file above. Choose a fresh output
+directory. Keep the six shards in order so the 16 held-out pairings run
+last. A changed design, failed assembly or numerical mismatch stops the
+replay. On Linux the following limits each stage to 120 seconds and
+1,536 MiB of virtual memory. These are offline limits.
+
+```bash
+set -e
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+out=.artifacts/networks
+(
+  ulimit -v 1572864
+  timeout 120 python -Werror -m scripts.assess_catalog_networks \
+    --singletons .artifacts/singletons/singletons.jsonl --output "$out"
+  for i in 0 1 2 3 4 5
+  do
+    timeout 120 python -Werror -m scripts.assess_catalog_networks \
+      --output "$out" --shard "$i"
+  done
+)
+python -m pytest -Werror --no-cov scripts/tests/catalog_networks_test.py \
+  particula/dynamics/chemistry/tests/catalog_network_test.py
+```
+
+Read `plan.json` for the ID lists, degrees, profile counts and shard
+assignments. Seed 20261221 orders IDs by SHA-256. The design covers
+all 85 observed combinations of configuration, source law class pair,
+topology and oxygen policy. A greedy covering array selects the row
+adding the most unseen factor pairs, breaking ties in generation order.
+It includes closed, constant-reservoir and stepped-reservoir controls,
+then fills any missing structural profiles. The 89 rows cover all 183
+feasible pairs of factor levels across these five factors.
+
+Shard 0 also exhausts the seven nonempty subsets of WACCM `NO_O3`,
+`NO_HO2` and `OH_O3`. All 15 ordered selections ran with sorted and
+reversed gas columns. Each array row also ran both selection orders
+and both layouts. Shards 1–4 add 283 pairs each. These and shard 5
+use both layouts and compare the lock with a reversed selection
+containing a repeated ID. Every run binds the complete selection.
+Reordering IDs leaves the physical process sequence unchanged.
+
+Inspect `shard-*.jsonl` for each lock digest, inputs, references and
+native ledger. The 0.25 m³ box starts at 298 K and 101,325 Pa with
+10¹⁰ molecules/cm³ per reactant and inert N₂, and zero for product-only
+gases. Run for one tenth of the shortest singleton duration. For open
+controls, maintain the alphabetically first net reactant of any channel.
+The stepped target doubles halfway through and holds its new value.
+Separate the jump from the signed replacement needed to maintain the
+target. Check both against the change in active material, excluding N₂.
+
+The independent DOP853 solution integrates extents scaled by each
+initial molecular rate times duration, restarting at the midpoint
+(relative tolerance 10⁻¹², absolute 10⁻¹⁵). It reconstructs gas amounts
+by species ID from source stoichiometry. Native RK23 uses 10⁻¹⁰ relative,
+10⁻³² mol/m³ absolute, steps no longer than one sixteenth of the duration
+and 2,000 trials per interval. Compare each species, channel extent and
+exchange at midpoint and end within 2 × 10⁻⁸ relative with zero absolute
+allowance. Check mass and each element per m³ and per box to 10⁻¹²
+relative using weights keyed by species.
+
+All 1,244 cases passed in 2,682 runs (386, four groups of 566 and 32).
+There were no skips or unexpected denials. The aligned observations
+matched exactly across the tested orders. The smallest positive active
+concentration was 8.65 × 10⁻²⁵ mol/m³. Maximum relative component error
+was 1.90 × 10⁻¹² or less and maximum relative inventory residual was
+below 3.2 × 10⁻¹⁶. A 12-run pilot took about 18–46 ms per integration
+and check. The full screen and replay took about one minute on Linux
+with Python 3.12.12, NumPy 2.3.4 and SciPy 1.16.2.
+
+Five adverse extensions of a WACCM pair failed binding in all six
+orders as expected. They cover competing titration, isolated J and
+falloff, unresolved RO₂ transfers and SOAP yields. The dry transfer
+control rejects a competing CAS3 owner in either process order.
+The filtered lamp distinguishes a stale frequency from one recomputed
+after growth. Field light, interactive atmospheric feedback, closed SOAP
+budgets and wet multisection transfer remain unverified.
+
+The [nine CUDA fixtures](#how-many-closed-boxes-ran-together) reproduced
+their primary and refined results on RTX 5060 `cuda:0` at engine revision
+`18d907c`. Those limits apply only to the specified WACCM and synthetic
+stiff controls. New layouts ran only on CPU. No full configuration
+or larger custom mechanism was qualified or run on either backend.
+
 ### Source rate families
 
 From the checkout, run
