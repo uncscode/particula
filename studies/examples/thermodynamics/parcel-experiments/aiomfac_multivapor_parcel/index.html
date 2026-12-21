@@ -44,7 +44,7 @@ We then start a separate parcel at 82% relative humidity and follow it
 1,500 m through cloud formation, tracking water saturation and activation
 of each nucleus class. Both ascents are controlled numerical experiments.
 From the repository root, install both local projects with
-<code dir="auto">python -m pip install ./packages/particula-aiomfac ".[aiomfac,plot]"</code>, then run
+<code dir="auto">python -m pip install ./packages/particula-aiomfac ".[aiomfac,gpu,plot]"</code>, then run
 <code dir="auto">python docs/studies/examples/thermodynamics/parcel-experiments/aiomfac_multivapor_parcel.py</code>.
 The full example runs on a CUDA device with conditional graph support.
 <a href="https://github.com/andizuend/AIOMFAC/blob/24041a1b0db090de1285008814a5285b4b9b746b/Examples_Input/input_0008.txt">Pinned analytical mixture</a></p>
@@ -151,11 +151,15 @@ critical value and continuing water uptake and radius growth over 10 m.
 and organic gas reservoirs first, then follow the temperature, water
 supersaturation, and radius of each class as the parcel gains altitude.
 The water-only control keeps its initial organic vapor mixing ratio.</p>
-<p>The second figure follows the longer parcel. Its vertical dotted lines
-mark saturation. The supersaturation panel zooms in near cloud base, and
-filled markers on the radius panel show each class crossing its evolving
-critical radius. Liquid water content counts condensed water per physical
-parcel volume.</p>
+<p>In the separate 1,500 m ascent, both classes activate after the peak
+in supersaturation. Read the second figure from the dotted saturation
+line at 400 m through the peak at 422 m to the filled markers on the
+radius curves. At those markers, the smaller core has grown to a wet
+radius of 7.66 µm and the larger to 13.73 µm. Compare these values
+with <code dir="auto">critical_radius_um</code> in the two printed class records. The air
+can pass its peak supersaturation while the droplets are still growing
+toward their critical sizes. Liquid water content counts condensed
+water per physical parcel volume.</p>
 <details>
 <summary>Python · section 4</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">plot_results</span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#7FDBCA;--1:#096E72">report</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Show both temperature and phase-transfer histories against height.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> matplotlib.pyplot </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> plt</span></div></div><div class="ec-line"><div class="code">

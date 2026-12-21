@@ -42,9 +42,13 @@ below its own, and repeat with the offsets reversed. Each vapor has a finite
 reservoir. Vanillic acid and sodium chloride stay in the particle and affect
 both equilibrium pressures. From the repository root, install the model
 and plotting dependencies with
-<code dir="auto">python -m pip install ./packages/particula-aiomfac ".[aiomfac,plot]"</code>, then run
+<code dir="auto">python -m pip install ./packages/particula-aiomfac ".[aiomfac,gpu,plot]"</code>, then run
 <code dir="auto">python docs/studies/examples/thermodynamics/activity/aiomfac_closed_box.py</code>.
-The complete solver comparison requires an NVIDIA GPU.</p>
+The script runs the complete comparison on an NVIDIA GPU. To check
+the CPU reference and fixed steps alone, change to the directory
+containing <code dir="auto">aiomfac_closed_box.py</code> in the checkout and run
+<code dir="auto">python -c "import aiomfac_closed_box as box; print(box.simulate(cuda=False)['reservoirs'][0]['metrics'])"</code>.
+This prints the first pressure case and skips the CUDA and restart tests.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="define-one-mixture-and-two-gas-reservoirs">Define one mixture and two gas reservoirs</h2><a class="sl-anchor-link" href="#define-one-mixture-and-two-gas-reservoirs"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Define one mixture and two gas reservoirs”</span></a></div>
 <p>The mixture and neutral activities come from the 298 K row of pinned
 AIOMFAC-web v3.15 example 0008. We use the independent Fortran outputs
@@ -205,8 +209,14 @@ water at 143 pg/s initially while releasing butanediol at 0.00181 pg/s.
 The two lower curves for each pressure offset should mirror each other as
 mass leaves one reservoir and appears in the other. The Fortran activities
 constrain the starting pressure only. Tracking the later radius and both
-phase inventories tests the numerical treatment of the changing mixture.
-Varying the salt loading at fixed organic abundance would distinguish the
+phase inventories tests the numerical treatment of the changing mixture.</p>
+<p>A closed budget can accompany a radius error. In the first pressure
+case, both CPU runs conserve each species to within 10⁻¹⁵ relative
+error. Going from four to eight steps per 0.5 ms observation interval
+cuts the maximum relative radius error against Radau from 2.03 × 10⁻⁵
+to 1.01 × 10⁻⁵. Use the <code dir="auto">radius</code> entry to judge time resolution and
+<code dir="auto">budget</code> to check whether mass went missing.</p>
+<p>Varying the salt loading at fixed organic abundance would distinguish the
 electrolyte contribution to the two fluxes.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="study-resources">Study resources</h2><a class="sl-anchor-link" href="#study-resources"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Study resources”</span></a></div>
 <ul>

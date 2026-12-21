@@ -43,7 +43,11 @@ We prescribe the liquid inventory and use AIOMFAC to solve for its water
 content at the measured temperatures and relative humidities.</p>
 <p>Run the full example download with Python 3.12+ and the Particula AIOMFAC
 companion installed. From the Particula checkout, install it with
-<code dir="auto">python -m pip install ./packages/particula-aiomfac</code>. The input archive
+<code dir="auto">python -m pip install ./packages/particula-aiomfac</code>. Extract the full
+download and keep <code dir="auto">aiomfac-inputs.zip</code> intact beside <code dir="auto">example.py</code> and
+<code dir="auto">humidity_cycle.py</code>. Run <code dir="auto">python example.py</code> there for the two drying
+steps. To redraw the <a href="/studies/literature/oxford-filter-water/filter_water/">published figures</a> from saved
+tables, use that example’s separate download instead. The input archive
 credits the SPARTAN Abu Dhabi site and central laboratory and describes
 how the two salt assignments were derived at 7.2 m³ per candidate filter.
 <a href="https://doi.org/10.5194/amt-19-7933-2026">Oxford et al.</a></p>
@@ -127,8 +131,14 @@ determined from the measured 20 and 25 °C solubility curves and ammonium
 and sulfate balances. On ascent this fraction waits until its prescribed
 onset. After the peak it retains brine down to the lower solubility limit.
 The same fitted inventory fractions apply to all three onset assumptions.
-Paired rows at a threshold show the phase states on either side. The
-sodium-bearing composition keeps its original phase assignment throughout.</p>
+The sodium-bearing composition keeps its original phase assignment
+throughout.</p>
+<p>Keep both rows where <code dir="auto">branch</code> is <code dir="auto">ascending</code>, <code dir="auto">case</code> is <code dir="auto">delayed_46</code> and
+<code dir="auto">rh_pct</code> is 46. The <code dir="auto">state</code> column marks the values just before and
+after the prescribed switch. The mass gain (<code dir="auto">offset_ug</code>) jumps from
+41.7 to 53.7 µg at the same humidity. Averaging these rows would erase
+the modeled change. See the <a href="/studies/literature/oxford-filter-water/phase-history/">phase histories</a> for
+a comparison at a humidity between two possible onsets.</p>
 <details>
 <summary>Python · section 5</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">run_humidity_cycle</span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#7FDBCA;--1:#096E72">step=</span><span style="--0:#F78C6C;--1:#AA0982">0.5</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">output=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">humidity-cycle.csv</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Recompute the branch paths and save a plot-ready table.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> runpy </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> run_path</span></div></div><div class="ec-line"><div class="code">

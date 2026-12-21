@@ -10,7 +10,11 @@
 #
 # Run the full example download with Python 3.12+ and the Particula AIOMFAC
 # companion installed. From the Particula checkout, install it with
-# `python -m pip install ./packages/particula-aiomfac`. The input archive
+# `python -m pip install ./packages/particula-aiomfac`. Extract the full
+# download and keep `aiomfac-inputs.zip` intact beside `example.py` and
+# `humidity_cycle.py`. Run `python example.py` there for the two drying
+# steps. To redraw the [published figures](filter_water.py) from saved
+# tables, use that example’s separate download instead. The input archive
 # credits the SPARTAN Abu Dhabi site and central laboratory and describes
 # how the two salt assignments were derived at 7.2 m³ per candidate filter.
 # [Oxford et al.](https://doi.org/10.5194/amt-19-7933-2026)
@@ -233,8 +237,15 @@ for start, losses in zip(
 # and sulfate balances. On ascent this fraction waits until its prescribed
 # onset. After the peak it retains brine down to the lower solubility limit.
 # The same fitted inventory fractions apply to all three onset assumptions.
-# Paired rows at a threshold show the phase states on either side. The
-# sodium-bearing composition keeps its original phase assignment throughout.
+# The sodium-bearing composition keeps its original phase assignment
+# throughout.
+#
+# Keep both rows where `branch` is `ascending`, `case` is `delayed_46` and
+# `rh_pct` is 46. The `state` column marks the values just before and
+# after the prescribed switch. The mass gain (`offset_ug`) jumps from
+# 41.7 to 53.7 µg at the same humidity. Averaging these rows would erase
+# the modeled change. See the [phase histories](phase-history.md) for
+# a comparison at a humidity between two possible onsets.
 
 
 # %%
