@@ -38,7 +38,7 @@ def _run_setup(tmp_path, script):
     return subprocess.run(  # noqa: S603 - tracked guide in an isolated directory
         [bash, "--noprofile", "--norc", "+e", "-c", script],
         cwd=tmp_path,
-        env={**os.environ, "BASH_ENV": ""},
+        env={"PATH": os.environ.get("PATH", os.defpath)},
         capture_output=True,
         text=True,
         check=False,
