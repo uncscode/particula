@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 924" width="760" height="924" role="img" aria-labelledby="title desc">
+<title id="title">Same particles, different bar heights</title>
+<desc id="desc">Five particles in one cubic centimetre fall into two size bins. The ring marks a particle of radius 25 nm. Changing the ruler preserves each bar’s area and reverses which bar is taller. Moving the boundary from 40 to 60 nm puts the 50 nm particle in the first bin.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:16px}
+.head{font:bold 35px "Liberation Serif",Georgia,serif}
+.topic{font:bold 23px "Liberation Serif",Georgia,serif}
+.teal{fill:#086865}.copper{fill:#98421f}.fine{font-size:15px}.bold{font-weight:bold}
+path,circle,rect,ellipse{stroke-linecap:round;stroke-linejoin:round}
+.pen,.query,.rule,.leader{fill:none;stroke:#193951;stroke-width:2}
+.query{stroke:#965131;stroke-width:1.8;stroke-dasharray:5 6}
+.rule{stroke:#116965;stroke-width:2.1}
+.leader{stroke-width:1.45}
+</style>
+<radialGradient id="enamel" cx=".29" cy=".25" r=".76">
+<stop stop-color="#ceebe0"/><stop offset=".38" stop-color="#68bbae"/><stop offset=".76" stop-color="#148580"/><stop offset="1" stop-color="#09505a"/>
+</radialGradient>
+<radialGradient id="indigo" cx=".29" cy=".25" r=".76">
+<stop stop-color="#d9e5f7"/><stop offset=".38" stop-color="#83a4ce"/><stop offset=".8" stop-color="#456892"/><stop offset="1" stop-color="#243f62"/>
+</radialGradient>
+<g id="core">
+<circle r="24.3" stroke="#183e53" stroke-width="1.4"/>
+<path d="M-17 -9 Q-14 -16 -6 -18" fill="none" stroke="#fffef5" stroke-width="3"/>
+<path d="M-9 20 Q14 27 22 4 Q13 20 -9 20" fill="#c8e8dd" opacity=".65"/>
+</g>
+<g id="marked"><circle r="29" fill="none" stroke="#aa6209" stroke-width="4.5"/><circle r="29" fill="none" stroke="#ffce55" stroke-width="2.5"/><use xlink:href="#core" fill="url(#indigo)"/></g>
+<g id="small"><use xlink:href="#core" fill="url(#enamel)" transform="scale(.5)"/></g>
+<g id="medium"><use xlink:href="#core" fill="url(#enamel)" transform="scale(.7)"/></g>
+<g id="large"><use xlink:href="#core" fill="url(#indigo)" transform="scale(1.28)"/></g>
+<g id="largest"><use xlink:href="#core" fill="url(#indigo)" transform="scale(1.48)"/></g>
+<g id="pair"><use xlink:href="#small" x="-15" y="-13"/><use xlink:href="#medium" x="10" y="12"/></g>
+<g id="trio"><use xlink:href="#marked" x="-49" y="-15"/><use xlink:href="#large" x="1" y="29"/><use xlink:href="#largest" x="38" y="-34"/></g>
+<marker id="pointer" viewBox="0 0 10 8" refX="9" refY="4" orient="auto" markerWidth="6" markerHeight="6"><path d="M0 0L10 4L0 8L2 4Z" fill="#116965"/></marker>
+
+<marker id="rust" viewBox="0 0 10 8" refX="9" refY="4" orient="auto" markerWidth="5" markerHeight="5"><path d="M0 0L10 4L0 8L2 4Z" fill="#98421f"/></marker>
+</defs>
+<rect width="760" height="924" fill="#fcfaf2"/>
+<g id="bins" data-node="bin">
+<text x="380" y="46" class="head">Same particles, different bar heights</text>
+<text x="380" y="77">One sample in 1 cm³ of air   ·   Same diameter boundaries at 20, 40 and 80 nm</text>
+<g transform="translate(380 182)">
+<path d="M-94 -52L-55 -81H94V44L55 73H-94Z" fill="#edf4f1" stroke="#527383" stroke-width="1.7"/>
+<path d="M-94 -52L-55 -81H94L55 -52Z" fill="#dae8e6" stroke="#527383" stroke-width="1.5"/>
+<path d="M55 -52L94 -81V44L55 73Z" fill="#bfd6da" stroke="#527383" stroke-width="1.5"/>
+<path d="M-55 -81V44L-94 73M-55 44H94" fill="none" stroke="#7a969f" stroke-width="1.25" stroke-dasharray="4 5"/>
+<path d="M-84 -41V17M-77 -41V-13" stroke="#fffef8" stroke-width="4"/>
+<use xlink:href="#small" x="-65" y="-23"/><use xlink:href="#medium" x="-61" y="28"/>
+<use xlink:href="#marked" x="-11" y="-8"/><use xlink:href="#large" x="37" y="32"/><use xlink:href="#largest" x="52" y="-40"/>
+</g>
+<text x="380" y="282" class="bold">Five particles</text>
+</g>
+<g id="density" data-node="density">
+<g transform="translate(33 244)">
+<text class="topic" x="96" y="-131">Per nanometre</text>
+<path fill="#c5e8dc" stroke="#086865" stroke-width="1.8" d="M0 0V-112H64V0Z"/>
+<path fill="#d4e1f1" stroke="#355879" stroke-width="1.8" d="M64 0V-84H192V0Z"/>
+<use xlink:href="#pair" transform="translate(32 -56) scale(.52)"/>
+<use xlink:href="#trio" transform="translate(128 -39) scale(.52)"/>
+<path class="pen" d="M0 6V0H192V6M64 0V6"/>
+<text x="0" y="25">20</text><text x="64" y="25">40</text><text x="192" y="25">80</text>
+<text x="96" y="49" class="fine">Diameter (nm) · linear scale</text>
+</g>
+<g transform="translate(535 244)">
+<text class="topic" x="96" y="-131">Per decade</text>
+<path fill="#c5e8dc" stroke="#086865" stroke-width="1.8" d="M0 0V-74.666667H96V0Z"/>
+<path fill="#d4e1f1" stroke="#355879" stroke-width="1.8" d="M96 0V-112H192V0Z"/>
+<use xlink:href="#pair" transform="translate(48 -37) scale(.52)"/>
+<use xlink:href="#trio" transform="translate(144 -52) scale(.52)"/>
+<path class="pen" d="M0 6V0H192V6M96 0V6"/>
+<text x="0" y="25">20</text><text x="96" y="25">40</text><text x="192" y="25">80</text>
+<text x="96" y="49" class="fine">Diameter (nm) · log scale</text>
+</g>
+</g>
+<g data-from="bins" data-to="density">
+<path class="rule" marker-end="url(#pointer)" d="M275 191H237"/>
+<path class="rule" marker-end="url(#pointer)" d="M485 191H523"/>
+<text x="380" y="326" class="bold teal" style="font-size:21px">Bar areas stay at 2 and 3 cm⁻³. The taller bar switches sides.</text>
+</g>
+<path d="M0 418Q72 357 179 385T380 396Q605 312 760 429V924H0Z" fill="#f6ebd9"/>
+<g id="widths" data-node="width">
+<text x="130" y="358" class="teal">Widths of 20 and 40 nm</text>
+<text x="625" y="358" class="teal">One doubling in each bin</text>
+</g>
+<g data-from="widths" data-to="density">
+<path class="rule" d="M226 351Q287 351 301 375M523 351Q464 351 450 375"/>
+<text x="380" y="399" class="topic teal">Mean height × width = bin concentration</text>
+</g>
+<g transform="translate(-8 32)">
+<g id="size" data-node="coordinate">
+<g transform="translate(137 496)">
+<use xlink:href="#marked" transform="scale(1.35)"/>
+<path class="pen" d="M-33 -28V-51M33 -28V-51M-33 -46H33M-27 -50L-33 -46L-27 -42"/>
+<path class="pen" d="M0 0H33M26 -4L33 0L26 4"/>
+<circle r="3" fill="#193951"/>
+<text x="0" y="-58" class="bold">50 nm</text><text x="72" y="5">25 nm</text>
+</g>
+<text x="137" y="572" class="topic">Diameter and radius</text>
+</g>
+<g data-from="size" data-to="mean">
+<path class="rule" marker-end="url(#pointer)" d="M250 496H421"/>
+<text x="344" y="457" class="teal">Half the width</text><text x="344" y="479" class="teal">in nanometres</text>
+<text x="344" y="521" class="teal">doubles the</text><text x="344" y="543" class="teal">mean height.</text>
+</g>
+</g>
+<g transform="translate(0 60)">
+<g id="mean" data-node="mean">
+<g transform="translate(430 538)">
+<path fill="#d4e1f1" stroke="#355879" stroke-width="1.8" d="M0 0V-74.666667H144V0Z"/>
+<use xlink:href="#trio" transform="translate(72 -35) scale(.43)"/>
+<path class="pen" d="M0 5V0H144V5"/>
+<text x="0" y="23">40</text><text x="144" y="23">80</text>
+<text x="72" y="45" class="bold">Diameter (nm)</text>
+</g>
+<g transform="translate(631 538)">
+<path fill="#d4e1f1" stroke="#355879" stroke-width="1.8" d="M0 0V-149.333333H72V0Z"/>
+<use xlink:href="#trio" transform="translate(36 -72) scale(.43)"/>
+<path class="pen" d="M0 5V0H72V5"/>
+<text x="0" y="23">20</text><text x="72" y="23">40</text>
+<text x="36" y="45" class="bold">Radius (nm)</text>
+</g>
+</g>
+<g data-from="mean" data-to="widths">
+<text x="502" y="434" class="bold">Same 3 cm⁻³</text>
+<path class="leader" d="M502 442V454M560 428H619"/>
+</g>
+<g data-from="size" data-to="membership">
+<path class="rule" d="M130 559Q130 631 186 631"/>
+<text x="307" y="637" class="topic">The particle stays put.</text>
+</g>
+<g id="boundary-change">
+<path d="M490 646Q380 646 380 698" stroke="#98421f" stroke-width="2" fill="none"/>
+<text x="558" y="637" class="topic copper">Move the bin edge.</text>
+</g>
+<g id="membership" data-node="membership">
+<g transform="translate(380 739)">
+<path fill="#c5e8dc" d="M-270 -47H-90V-37H-270Z"/>
+<path fill="#d4e1f1" d="M-90 -47H270V-37H-90Z"/>
+<path fill="#c5e8dc" d="M-270 37H90V47H-270Z"/>
+<path fill="#d4e1f1" d="M90 37H270V47H90Z"/>
+<path class="rule" d="M-270 -36V-47H-90M-270 36V47H90"/>
+<path class="pen" d="M-90 -47H270V-36M90 47H270V36"/>
+<text x="-180" y="-58" class="bold teal">2 particles</text>
+<text x="90" y="-58" class="bold">3 particles</text>
+<text x="-90" y="69" class="bold teal">3 particles</text>
+<text x="180" y="69" class="bold">2 particles</text>
+<path class="query" d="M-90 -50V22"/>
+<path d="M90 -24V50" fill="none" stroke="#98421f" stroke-width="2.4"/>
+<path d="M-90 -25Q0 -43 90 -25" fill="none" stroke="#98421f" stroke-width="2.4" marker-end="url(#rust)"/>
+<text x="-90" y="-58" class="bold copper">40</text><text x="90" y="69" class="bold copper">60</text>
+<path class="leader" d="M-270 -6V6M270 -6V6"/>
+<text x="-293" y="5">20</text><text x="293" y="5">80</text>
+<g transform="scale(.80)">
+<use xlink:href="#small" x="-281.25"/><use xlink:href="#medium" x="-168.75"/>
+<use xlink:href="#marked"/>
+<use xlink:href="#large" x="157.5"/><use xlink:href="#largest" x="270"/>
+</g></g>
+<text x="380" y="843">Diameter (nm)   ·   The 50 nm particle now belongs to the first bin.</text>
+</g>
+</g>
+</svg>
