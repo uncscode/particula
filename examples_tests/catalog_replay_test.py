@@ -5,10 +5,11 @@ import re
 import runpy
 import shlex
 import socket
+import subprocess
 import sys
 from math import exp
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, which
 
 import numpy as np
 import pytest
@@ -22,7 +23,43 @@ STUDY = ROOT / "docs/studies/validation/condensation/gas-chemistry.md"
 
 
 @pytest.fixture
-def offline_catalog(tmp_path, monkeypatch):
+def replay_setup():
+    """Read the complete Bash block, including its Python heredoc."""
+    section = GUIDE.read_text().split("## Replay catalog 1.0.0 offline")[1]
+    return section.split("```bash")[1].split("```")[0]
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_setup_stops_on_failure(replay_setup, existing, tmp_path):
+    """A failed install or mkdir must stop ordinary Bash before cd and cp."""
+    bash = which("bash")
+    if not bash:
+        pytest.skip("This guide requires Bash")
+    replay = tmp_path / ".artifacts/replay"
+    if existing:
+        replay.mkdir(parents=True)
+        (replay / "daylight.txt").write_text("previous run")
+    # Trace the commands that must be skipped without installing a catalog.
+    script = """
+python() { echo install; return 23; }
+cd() { echo cd; builtin cd "$@"; }
+cp() { echo copy; }
+"""
+    result = subprocess.run(  # noqa: S603 - tracked guide in an isolated directory
+        [bash, "--noprofile", "--norc", "+e", "-c", script + replay_setup],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == (1 if existing else 23)
+    assert result.stdout.splitlines() == ([] if existing else ["install"])
+    if existing:
+        assert (replay / "daylight.txt").read_text() == "previous run"
+
+
+@pytest.fixture
+def offline_catalog(tmp_path, monkeypatch, replay_setup):
     """Run the guide's local installation with network access disabled."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
@@ -32,9 +69,7 @@ def offline_catalog(tmp_path, monkeypatch):
 
     monkeypatch.setattr(socket, "getaddrinfo", offline)
     monkeypatch.setattr(socket.socket, "connect", offline)
-    section = GUIDE.read_text().split("## Replay catalog 1.0.0 offline")[1]
-    setup = section.split("```bash")[1].split("```")[0]
-    install = setup.split("<<'PY'\n")[1].split("\nPY\n")[0]
+    install = replay_setup.split("<<'PY'\n")[1].split("\nPY\n")[0]
     exec(compile(install, str(GUIDE), "exec"), {})  # noqa: S102
     return json.loads(Path("release.json").read_text())["snapshots"]
 

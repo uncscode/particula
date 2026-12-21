@@ -35,9 +35,10 @@ Python use the same isolated catalog.
 ```bash
 export ROOT="$PWD"
 export PARTICULA_CHEM_CATALOG="$ROOT/.artifacts/replay/catalog.sqlite3"
-mkdir -p .artifacts
-mkdir .artifacts/replay
-python - <<'PY'
+mkdir -p .artifacts &&
+mkdir .artifacts/replay &&
+{
+    python - <<'PY'
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -50,14 +51,19 @@ with TemporaryDirectory() as tmp:
 catalog.path.with_name("release.json").write_text(json.dumps({"snapshots": snapshots}))
 print(len(snapshots), "configurations")
 PY
-cd .artifacts/replay
+} &&
+cd .artifacts/replay &&
 cp "$ROOT"/docs/data/gas-chemistry/{daylight.txt,oh-targets.json} .
 ```
 
 This checkout-only audit helper rebuilds and checks the archive locally
-from `chemistry_catalog/`. Expect ten configurations. If the directory
-exists, choose a fresh path throughout or reuse the completed setup.
-A checksum error needs a matching, unmodified checkout. No upstream
+from `chemistry_catalog/`. Expect `10 configurations` and a successful
+copy of both files. **Stop if any step fails.** A failed install can
+leave a partial catalog. For a checksum error, restore a matching,
+unmodified checkout. To retry, return to the checkout root with
+`cd "$ROOT"` and replace `.artifacts/replay` with a fresh path such as
+`.artifacts/replay-2` in the setup and later examples. Leave any
+previous run intact. No upstream
 model downloads or account are needed. For **offline** use skip every
 CLI or Python `fetch` call below. The
 [WACCM Python export](#export-waccm-offline-in-python) reads the local
