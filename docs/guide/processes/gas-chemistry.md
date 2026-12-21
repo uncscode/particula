@@ -468,11 +468,20 @@ catalog compares the source laws as well when their units, order and
 parameters agree with the recorded conversion. A duplicate in either
 comparison requires an explicit choice.
 
+When the source supplies the rate, its `kinetics` field must contain
+four finite numbers in the order `A, C, b, Tref`. A missing law can
+still be inspected. When a lock already contains a native law, the
+catalog checks that law independently and keeps unusable source
+evidence out of the duplicate comparison.
+
 At `b = 0` the reference temperature drops out. If the activation energy
 is also zero, the law matches a constant with the same coefficient and
-units. A stored zero prefactor gives a zero law regardless of exponent
-or activation energy. This comparison does not authorize a zero source
-placeholder for simulation.
+units. For duplicate detection, a stored zero prefactor matches a zero
+constant regardless of exponent or activation energy. The selected law
+must still evaluate at the study temperature. For example, at 300 K with
+`A = 0`, `b = 2048`, `T_ref_K = 1` and zero activation energy, the
+intermediate power overflows before multiplication by zero. Binding
+rejects this case. A zero source placeholder still needs resolution.
 
 The native comparison uses the exact floating-point values the solver
 reads. For example, the JSON integers `9007199254740992` and
