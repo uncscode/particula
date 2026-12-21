@@ -325,6 +325,26 @@ report, including required external inputs and any explicit atom deficit
 for an external material budget. A missing requirement or wrong error
 field fails the check even if binding still rejects the channel.
 
+Export and binding share a report. To catch omissions in both paths,
+the full sweep also compares two SHA-256 digests against the original
+reviewed 1.0.0 results. Each uses full channel IDs and oxygen policies.
+One covers required external inputs by quantity, provider, species,
+units, role and channel list. The other covers signed source atom
+differences, keeping unknown and balanced inventories distinct.
+Diagnostic wording and input order are excluded. Investigate any
+change against the pinned equations and host requirements before
+updating a digest.
+
+Of 211 particle exchange review flags, 13 also carry a light flag.
+Those E3SM and WACCM modal SOA rows list photolysis without products.
+Check the fate of that material. Eleven CMAQ rows list ASOATJ, ATRPNJ,
+AHONITJ or AHOMJ, and four WRF-Chem rows call humidity-dependent
+routines. Verify phase ownership and host rates before interpreting
+these terms as uptake. The other flags cover 142 SOAP entries, 11 CMAQ
+operators, 13 provisional WACCM routine names with an uptake blocker
+and 17 WACCM labels alone. All 211 remain blocked. The union with
+the light flags gives 3,288 conditional feedback questions.
+
 #### How to check progress
 
 The reference run used Python 3.12 on Linux with the chemistry at
