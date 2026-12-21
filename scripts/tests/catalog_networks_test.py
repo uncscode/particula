@@ -5,7 +5,11 @@ from copy import deepcopy
 from itertools import combinations, permutations, product
 
 import pytest
-from particula.dynamics.chemistry.catalog import ChemistryCatalog, requirements
+from particula.dynamics.chemistry.catalog import (
+    ChemistryCatalog,
+    requirements,
+    store,
+)
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
 from particula.dynamics.chemistry.process import GasChemistry
 from scripts import assess_catalog_networks as study
@@ -228,3 +232,102 @@ def test_connected_alternatives(release, tmp_path, label):
     inputs, _ = checks._inputs(lock["reactions"])
     box = bind_closed_box(lock_path=path, inputs=inputs)
     assert box.to_dict()["species_map"]["gas:NO"]["channels"] == sorted(ids)
+
+
+def _mutated_step(release, tmp_path, monkeypatch, mutate):
+    """Change a detached report after simulation and refresh its digest."""
+    catalog, sources = release
+    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
+    lock = checks.selection(catalog, ids, False)
+    original = GasChemistry.report
+
+    def corrupted(self, aerosol, *, box=0):
+        report = original(self, aerosol, box=box)
+        mutate(report["species"])
+        del report["sha256"]
+        report["sha256"] = store._fingerprint(report)
+        return report
+
+    monkeypatch.setattr(GasChemistry, "report", corrupted)
+    checks.exercise(lock, tmp_path / "lock", "step", True)
+
+
+def test_reversed_chemistry(release, tmp_path, monkeypatch):
+    """Consistent units and correct extents cannot excuse a flipped sign."""
+
+    def reverse(rows):
+        chemistry = rows["NO2"]["chemistry"]
+        assert chemistry["mol_m3"] > 0
+        for unit in chemistry:
+            chemistry[unit] *= -1
+
+    with pytest.raises(ValueError, match="NO2 chemistry"):
+        _mutated_step(release, tmp_path, monkeypatch, reverse)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "initial",
+        "final",
+        "chemistry",
+        "replacement",
+        "target_change",
+        "other_processes",
+    ],
+)
+@pytest.mark.parametrize("unit", ["mol_m3", "mol", "kg_m3", "kg"])
+def test_ledger_units(release, tmp_path, monkeypatch, field, unit):
+    """Every unit must agree, including the four undeclared exchange lanes."""
+
+    def corrupt(rows):
+        name = "NO2" if field == "other_processes" else "HO2"
+        rows[name][field][unit] = 0.01
+
+    with pytest.raises(ValueError, match=field):
+        _mutated_step(release, tmp_path, monkeypatch, corrupt)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("role", "buffered reactant"),
+        ("prescribed", False),
+        ("mechanism_species", "gas:OH"),
+    ],
+)
+def test_ledger_identity(release, tmp_path, monkeypatch, field, value):
+    """The stepped HO₂ reservoir both feeds and receives material."""
+
+    def corrupt(rows):
+        assert rows["HO2"]["role"] == "shared reservoir"
+        rows["HO2"][field] = value
+
+    with pytest.raises(ValueError, match="HO2 identity"):
+        _mutated_step(release, tmp_path, monkeypatch, corrupt)
+
+
+def test_signed_cancellation():
+    """Allow small cancellation error without hiding an isolated trace."""
+    net = {"source": 1, "sink": -1}
+    near = {"source": 1.0, "sink": 1.0 - 1e-14}
+    checks._check_chemistry("X", 0.0, net, near, checks.BUDGET_RTOL)
+    for extents in (
+        {"source": 1e-25, "sink": 0.0},
+        {"source": 1.0, "sink": 0.999},
+    ):
+        with pytest.raises(ValueError, match="X chemistry"):
+            checks._check_chemistry("X", 0.0, net, extents, checks.BUDGET_RTOL)
+
+
+def test_undeclared_trace(release, tmp_path, monkeypatch):
+    """Even a unit-consistent trace cannot invent a second gas writer."""
+
+    def corrupt(rows):
+        row = rows["NO2"]
+        row["other_processes"] = {
+            unit: amount * 1e-20 for unit, amount in row["chemistry"].items()
+        }
+
+    with pytest.raises(ValueError, match="NO2 other_processes must be zero"):
+        _mutated_step(release, tmp_path, monkeypatch, corrupt)
