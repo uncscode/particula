@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/aerodynamic_mobility_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from functools import wraps",
+    "from math import isfinite",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula.citations._collection import _current, mark, suppress",
+    "from particula.citations._collection import mark",
+    "from particula.util.validate_inputs import validate_finite, validate_inputs, validate_nonnegative, validate_positive",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public binding", "status": "no-independent-claim", "reason": "particula.particles re-exports get_aerodynamic_mobility. The private _unobserved_mobility retains the same input validation for unqualified consumers."}
+      ],
+      "calls": {}
+    },
+    "get_aerodynamic_mobility": {
+      "decisions": [
+        {"branch": "slip-corrected Stokes mobility", "status": "mapped", "reason": "Donnelly and Mulholland (2003), NISTIR 6935, Section 2, Eq. (2) gives F = 3πμdU/C for steady motion of a sphere. At low Reynolds number, with diameter d = 2r, B = U/F = C/(6πμr). Viscosity in Pa·s times radius in m gives kg/s, so B has units m/(N·s) = s/kg. Song et al. (2022), Eq. (1) and Appendix A identify this factor in qB.", "scope": "particle.transport.mobility"},
+        {"branch": "supplied quantities", "status": "no-independent-claim", "reason": "The caller supplies C and μ. No slip fit or viscosity calculation follows from the values. The API allows zero C, which gives zero mobility for a finite positive denominator. Physical slip factors are positive."},
+        {"branch": "other quantities", "status": "outside-scope", "reason": "Electrical mobility qB, diffusivity k_B T B and friction 1/B for positive B are separate quantities. Charged transport and ions.mobility_attachment use friction expressions. They do not establish a call to this helper."},
+        {"branch": "historical origin", "status": "unresolved", "reason": "These applications support the relation and its conventions. Historical priority remains unverified."}
+      ],
+      "calls": {
+        "validate_inputs": {"status": "reviewed", "reason": "Validate radius, factor and viscosity before division."}
+      }
+    },
+    "_invoke": {
+      "decisions": [
+        {"branch": "binding", "status": "no-independent-claim", "reason": "Preserve mixed and keyword arguments during isolated validation."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Pass the call to the original validated calculation."}
+      }
+    },
+    "_mobility_query": {
+      "decisions": [
+        {"branch": "validated function", "status": "no-independent-claim", "reason": "Keep the original arithmetic available after scalar validation."}
+      ],
+      "calls": {}
+    },
+    "_mobility_query.wrapped": {
+      "decisions": [
+        {"branch": "scalar and NumPy implementation", "status": "pending", "reason": "The same division follows validation for exact positional floats and general calls. No publication specific to the implementation has been verified.", "scope": "particle.transport.mobility.numpy"},
+        {"branch": "scalar capture", "status": "no-independent-claim", "reason": "Use the same checks in parameter order for three ordinary floats. Publish a finite result once per active scope."}
+      ],
+      "calls": {
+        "_observed_mobility": {"status": "reviewed", "reason": "Isolate general argument handling and arithmetic."},
+        "calculate": {"status": "reviewed", "reason": "Evaluate the unchanged formula after validation."},
+        "checked": {"status": "reviewed", "reason": "Pass the call to the original validated calculation."},
+        "isfinite": {"status": "reviewed", "reason": "Require a finite scalar result."},
+        "len": {"status": "reviewed", "reason": "Select the three-argument positional path."},
+        "mark": {"status": "reviewed", "reason": "Record the successful implementation once."},
+        "seen_marks": {"status": "reviewed", "reason": "Check context-local collection state."},
+        "type": {"status": "reviewed", "reason": "Check exact built-in types."},
+        "validate_finite": {"status": "reviewed", "reason": "Check every input for finiteness."},
+        "validate_nonnegative": {"status": "reviewed", "reason": "Enforce the original slip factor bound."},
+        "validate_positive": {"status": "reviewed", "reason": "Enforce positive radius and viscosity."},
+        "wraps": {"status": "reviewed", "reason": "Preserve the public signature and documentation."}
+      }
+    },
+    "_observed_mobility": {
+      "decisions": [
+        {"branch": "general capture", "status": "no-independent-claim", "reason": "Isolate validation and evaluation before recording a nonempty finite native result. Masked, failed and overloaded calls supply no independent evidence."},
+        {"branch": "direct Brownian queries", "status": "no-independent-claim", "reason": "brownian_kernel._get_brownian_transport uses computed viscosity and slip for mobility and passes mobility to _brownian_diffusivity. _cpu_citations checks native functions and consumed returns through accepted system, kernel, net_rate and Coagulation.rate queries in reference and optimized modes. _cpu_preview lists a conditional candidate for native discrete Brownian configuration."},
+        {"branch": "unqualified consumers", "status": "outside-scope", "reason": "System-state diffusion uses _unobserved_mobility, including wall loss. Statistical coagulation suppresses cache construction and updates. Preflights, rejected attempts, nonnative dispatch, automatic simulation attribution, inline equivalents and aerodynamic_mobility_wp on Warp remain outside this coverage."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Detect a masked or inactive collection."},
+        "all": {"status": "reviewed", "reason": "Require each supplied operand to qualify."},
+        "call_unobserved": {"status": "reviewed", "reason": "Protect outer Brownian observations from nested callbacks."},
+        "kwargs.values": {"status": "reviewed", "reason": "Inspect supplied keyword operands."},
+        "mark": {"status": "reviewed", "reason": "Record the successful implementation once."},
+        "native_real": {"status": "reviewed", "reason": "Exclude object arrays and overloaded arithmetic."},
+        "np.isfinite": {"status": "reviewed", "reason": "Reject nonfinite mobility."},
+        "np.max": {"status": "reviewed", "reason": "The ratio is nonnegative, so its maximum detects infinity or NaN without a separate array mask."},
+        "np.size": {"status": "reviewed", "reason": "Require a nonempty result."},
+        "suppress": {"status": "reviewed", "reason": "Mask validation and nested calculations."},
+        "type": {"status": "reviewed", "reason": "Check exact built-in types."}
+      }
+    }
+  }
+}

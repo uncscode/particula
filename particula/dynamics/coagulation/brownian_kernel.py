@@ -385,12 +385,12 @@ def _brownian_diffusivity(
         - D is the diffusivity of the particles [m²/s].
         - k is the Boltzmann constant [J/K].
         - T is the temperature of the air [K].
-        - B is the aerodynamic mobility of the particles [m²/s].
+        - B is the mechanical mobility of the particles [s/kg].
 
     Args:
         temperature: The temperature of the air [K].
-        aerodynamic_mobility: The aerodynamic mobility of the particles
-            [m²/s].
+        aerodynamic_mobility: The mechanical mobility of the particles
+            [s/kg].
 
     Returns:
         The diffusivity of the particles due to Brownian motion [m²/s].
