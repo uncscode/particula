@@ -7,6 +7,7 @@ import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from math import exp
+from threading import Barrier
 
 import pytest
 from particula.dynamics.chemistry import ReactionMechanism
@@ -81,6 +82,29 @@ def test_gas_dialects(tmp_path, source, source_text, a, e):
         assert k == pytest.approx(
             a * 6.02214076e17 * exp(-e / temperature), rel=1e-8
         )
+
+
+def test_concurrent_partial_schema_recovery(tmp_path):
+    """Two openers can finish an interrupted catalog and keep cached bytes."""
+    path = tmp_path / "partial.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "CREATE TABLE files(digest TEXT PRIMARY KEY, data BLOB NOT NULL)"
+        )
+        db.execute("INSERT INTO files VALUES (?, ?)", ("saved", b"original"))
+
+    start = Barrier(2, timeout=30)
+
+    def reopen():
+        start.wait()
+        catalog = ChemistryCatalog(path)
+        assert catalog.source_bytes("saved") == b"original"
+        assert catalog.search(species="NO") == []
+
+    with ThreadPoolExecutor(2) as pool:
+        futures = [pool.submit(reopen) for _ in range(2)]
+        for future in futures:
+            future.result()
 
 
 def test_schema_failure_preserves_existing_database(tmp_path):
