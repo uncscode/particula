@@ -473,8 +473,15 @@ four finite numbers in the order `A, C, b, Tref`. A missing law can
 still be inspected. A malformed source rate model blocks conversion
 and the error identifies the selected channel. When a lock already
 contains a native law, the catalog checks that law independently.
-The report preserves malformed optional evidence in `raw_rate_model`
-and excludes it from unit, temperature and duplicate checks.
+The report keeps `raw_rate_model` visible even when it disagrees with the
+source. To infer source parameters, units or a temperature requirement,
+the model must match the source tuple, order and unit convention and
+have a positive reference temperature. The reader uses the declared
+kinetic order when present and otherwise sums the source reactants.
+For example, a first-order model on a second-order NO + O₃ record cannot
+justify listing `A` in s⁻¹. An omitted unit declaration allows the
+reader default. An explicitly invalid one leaves a `rate_units` blocker
+on an unresolved gas channel.
 
 At `b = 0` the reference temperature drops out. If the activation energy
 is also zero, the law matches a constant with the same coefficient and

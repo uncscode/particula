@@ -901,8 +901,14 @@ def test_optional_source_kinetics(tmp_path, duplicate, raw):
         rate.update(first["mechanism"]["reactions"][0]["rate"])
     _write_lock(path, lock)
     report = catalog.requirements(lock_path=path)
-    assert report["channels"][ids[1]]["raw_kinetics"] == raw
-    assert "zero_deck_prefactor" not in report["channels"][ids[1]]["signals"]
+    channel = report["channels"][ids[1]]
+    assert channel["raw_kinetics"] == raw
+    assert "zero_deck_prefactor" not in channel["signals"]
+    assert channel["unit_evidence"] == ["input_metadata"]
+    assert not any(
+        item["quantity"].startswith("source ") and ids[1] in item["channels"]
+        for item in report["inputs"]
+    )
     if duplicate:
         _reject_lock(catalog, path, native, ids, "repeated")
     else:
@@ -950,6 +956,88 @@ def test_unverified_source_law(tmp_path, field):
     report = catalog.requirements(lock_path=path)
     assert not report["source_conflicts"]
     assert report["conflicts"] == [dict(kind="parallel", channels=ids)]
+    channel = report["channels"][ids[1]]
+    assert channel["raw_rate_model"] == model
+    # A stale native conversion does not invalidate the source description.
+    assert ("raw_rate_model" in channel["unit_evidence"]) == (
+        field == "conversion"
+    )
+    assert any(
+        item["quantity"] == "source A" and ids[1] in item["channels"]
+        for item in report["inputs"]
+    ) == (field == "conversion")
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("order", 1),
+        ("Tref", 0),
+        ("Tref", -1),
+        ("C", 1),
+        ("time_unit", "min"),
+        ("concentration_unit", "ppm"),
+    ],
+)
+def test_stored_model_evidence(tmp_path, field, value):
+    """Only corroborated source parameters can describe a stored rate."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625000002)
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, ids, native)
+    path = tmp_path / "model.lock"
+    _write_lock(path, lock)
+    catalog.export([], native, lock_path=path)
+    original = native.read_bytes()
+    second = lock["reactions"][1]
+    second["rate_model"][field] = value
+    if field == "Tref":
+        # Even a matching tuple cannot corroborate an invalid reference.
+        second["kinetics"][3] = value
+    _write_lock(path, lock)
+    before = path.read_bytes()
+    report = catalog.requirements(lock_path=path)
+    row = report["channels"][ids[1]]
+    assert row["raw_rate_model"] == second["rate_model"]
+    assert row["raw_kinetics"] == second["kinetics"]
+    assert row["unit_evidence"] == ["input_metadata"]
+    assert [
+        (item["units"], item["channels"])
+        for item in report["inputs"]
+        if item["quantity"] == "source A"
+    ] == [("cm^3/molecule/s", ids[:1])]
+    catalog.export([], native, lock_path=path)
+    assert (path.read_bytes(), native.read_bytes()) == (before, original)
+
+
+@pytest.mark.parametrize(
+    "raw_b, model_b, status, verified",
+    [
+        (0, 0, "conditional", True),
+        (0, 1, "conditional", False),
+        (1, 1, "required", True),
+    ],
+)
+def test_diagnostic_model_temperature(
+    tmp_path, raw_b, model_b, status, verified
+):
+    """A diagnostic without a native law needs independent thermal evidence."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    rid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n") + "/1"
+    lock = _stored_lock(catalog, [rid], tmp_path / "native.json")
+    row = lock["reactions"][0]
+    row.update(mechanism=None, native_issue="unavailable host law")
+    row["kinetics"][2] = raw_b
+    row["rate_model"]["b"] = model_b
+    path = tmp_path / "diagnostic.lock"
+    _write_lock(path, lock)
+    report = catalog.requirements(lock_path=path)
+    channel = report["channels"][rid]
+    assert channel["raw_rate_model"]["b"] == model_b
+    assert ("raw_rate_model" in channel["unit_evidence"]) == verified
+    specs = {item["quantity"]: item for item in report["inputs"]}
+    assert specs["temperature"]["status"] == status
+    assert ("source b" in specs) == verified
 
 
 def test_repeated_group_reported_once(tmp_path):
@@ -1036,6 +1124,30 @@ def test_invalid_rate_model(tmp_path, field, value):
     _reject_lock(catalog, path, native, ids[1:], reason)
 
 
+@pytest.mark.parametrize("units", [1, {}, None, 0, False, [], "", "omitted"])
+def test_diagnostic_unit_blocker(tmp_path, units):
+    """Explicitly invalid units cannot fall back to the reader default."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    rid = _bimolecular_pair(catalog, 0.008056640625)[1]
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, [rid], native)
+    row = lock["reactions"][0]
+    row.update(mechanism=None, native_issue="unavailable host law")
+    if units == "omitted":
+        del row["metadata"]["source_rate_units"]
+    else:
+        row["metadata"]["source_rate_units"] = units
+    path = tmp_path / "units.lock"
+    _write_lock(path, lock)
+    channel = catalog.requirements(lock_path=path)["channels"][rid]
+    assert channel["blockers"]["native_conversion"] == "unavailable host law"
+    assert ("rate_units" in channel["blockers"]) == (units != "omitted")
+    assert ("raw_rate_model" in channel["unit_evidence"]) == (
+        units == "omitted"
+    )
+    _reject_lock(catalog, path, native, [rid], "unavailable host law")
+
+
 def test_optional_model_temperature(tmp_path):
     """An invalid optional source parameter cannot require a temperature."""
     catalog = ChemistryCatalog(tmp_path / "db")
@@ -1096,6 +1208,22 @@ def test_invalid_declared_order(tmp_path):
     path = tmp_path / "bad-order.lock"
     _write_lock(path, lock)
     _reject_lock(catalog, path, native, [rid], "kinetic_order")
+
+
+@pytest.mark.parametrize(
+    "invalid", [True, pytest.param(10**400, id="oversized")]
+)
+def test_direct_declared_order(tmp_path, invalid):
+    """Direct assembly must check declared order before numeric equality."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n")
+    row = catalog.selection(sid)["reactions"][0]
+    row["metadata"]["kinetic_order"] = 1
+    assert native_mechanism([row]).reactions[0].coefficient == 0.1
+    row["metadata"]["kinetic_order"] = invalid
+    with pytest.raises(ValueError, match="kinetic_order") as error:
+        native_mechanism([row])
+    assert row["id"] in str(error.value)
 
 
 def test_camx_order_overflow(tmp_path):

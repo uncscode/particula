@@ -4,7 +4,10 @@ import re
 from collections import Counter, defaultdict
 
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
-from particula.dynamics.chemistry.catalog.readers import _finite_number
+from particula.dynamics.chemistry.catalog.readers import (
+    _finite_number,
+    _valid_kinetics,
+)
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
 from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
@@ -140,15 +143,6 @@ def compile_channel(record, *, close_oxygen=False):
     return reaction, species
 
 
-def _valid_kinetics(kinetics):
-    """Check the source tuple without changing precision or interpreting A."""
-    return (
-        isinstance(kinetics, (list, tuple))
-        and len(kinetics) == 4
-        and all(map(_finite_number, kinetics))
-    )
-
-
 def _native_rate(kinetics, order):
     """Convert the molecular source law to the native molar basis."""
     if not _valid_kinetics(kinetics):
@@ -180,12 +174,10 @@ def _stoichiometry(record, close_oxygen):
     if orders is not None and orders != record["reactants"]:
         raise ValueError("requires host kinetic orders or fixed reservoirs")
     order = sum(lhs.values())
-    if (
-        not lhs
-        or not rhs
-        or order not in (1, 2)
-        or order != record["metadata"].get("kinetic_order", order)
-    ):
+    declared_order = record["metadata"].get("kinetic_order", order)
+    if not _finite_number(declared_order):
+        raise ValueError("invalid kinetic_order")
+    if not lhs or not rhs or order not in (1, 2) or order != declared_order:
         raise ValueError(
             "requires a different reaction order or an open budget"
         )
