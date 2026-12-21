@@ -1,6 +1,7 @@
 """Independent checks for the isolated CAS3 transfer and filtered lamp."""
 
 import runpy
+from copy import deepcopy
 from itertools import pairwise
 from math import exp, expm1, pi, sqrt
 from pathlib import Path
@@ -379,6 +380,56 @@ def test_missing_inputs(demo, monkeypatch):
         demo.exchange(state)
 
 
+def _check_dry_phases(demo, result, volume, total, coating, stop, host):
+    """Check each phase against the flux integral and the isolated endpoint."""
+    measured = demo.observe(result)
+    assert result.particles.population[0, 0] == volume * 2e9
+    assert measured["x"] == 0
+    phases = np.array([measured["vapor"], measured["coating"]])
+    assert np.all(phases >= 0)
+    np.testing.assert_allclose(
+        phases, [total - coating, coating], rtol=1e-9, atol=1e-22
+    )
+    assert phases.sum() == pytest.approx(total, rel=1e-12, abs=0)
+    np.testing.assert_allclose(
+        result.particles.species_mass_inventory[0],
+        np.array([coating, 1e-8]) * volume,
+        rtol=1e-9,
+        atol=1e-22 * volume,
+    )
+    assert measured["radius_nm"] == pytest.approx(
+        _radius(coating) * 1e9, rel=1e-9
+    )
+    assert measured["fraction"] == pytest.approx(
+        coating / (coating + 1e-8), abs=1e-9
+    )
+    if stop == 3600:
+        np.testing.assert_allclose(phases * 1e9, host, atol=2e-6, rtol=0)
+
+
+def _check_dry_restarts(process, device, checkpoints, references):
+    """Compare each restore and continuation with the uninterrupted run."""
+    from particula.dynamics.chemistry.tests.resolved_test import (
+        _same_state,
+        _snapshot,
+    )
+
+    for start, checkpoint in checkpoints.items():
+        with process.resume(checkpoint, device=device) as restored:
+            _same_state(
+                _snapshot(restored, start // 10, start), references[start]
+            )
+            if device == "cuda:0":
+                restored.capture()
+                _same_state(
+                    _snapshot(restored, start // 10, start), references[start]
+                )
+            for stop, expected in references.items():
+                if stop > start:
+                    restored.run(stop // 10 - restored.completed_steps)
+                    _same_state(_snapshot(restored, stop // 10, stop), expected)
+
+
 @pytest.mark.parametrize(
     "volume,total,coating,host",
     [
@@ -387,81 +438,68 @@ def test_missing_inputs(demo, monkeypatch):
         (2.0, 0.76932757507e-9, 0.0, (0.448885441, 0.320442171)),
     ],
 )
-def test_prepared_dry_exchange(demo, volume, total, coating, host):
-    """Check four CUDA substeps against matched CPU steps and hand fluxes."""
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_prepared_dry_exchange(demo, volume, total, coating, host, device):
+    """Check four prepared substeps against matched NumPy steps and hand fluxes."""
     wp = pytest.importorskip("warp")
-    if not wp.is_cuda_available():
+    if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
+    from particula.dynamics.chemistry.tests.resolved_test import (
+        _check_metadata,
+        _snapshot,
+    )
+
     state = demo.chamber(volume, total - coating, coating=coating)
+    inputs = deepcopy(state)
+    vapor_pressure = 10e-9 * R * 300 / 0.150
     process = demo.exchange(state)
     cpu = CPUSimulation(state, process, time_step=2.5)
-    with process.prepare(state, device="cuda:0", time_step=10.0) as gpu:
-        gpu.capture()
-        for stop in (0, 10, 1800, 3600):
+    references = {}
+    checkpoints = {}
+    with process.prepare(state, device=device, time_step=10.0) as prepared:
+        if device == "cuda:0":
+            prepared.capture()
+        for stop in (0, 10, 180, 360, 1800, 3600):
             if stop:
-                gpu.run(stop // 10 - gpu.completed_steps)
-            gpu.synchronize()
+                prepared.run(stop // 10 - prepared.completed_steps)
             while cpu.time < stop:
                 coating += 2.5 * 2e9 * _flux(total - coating, coating)
                 cpu.step(stop)
-            assert cpu.time == gpu.current_time == stop
-            for result in (cpu.snapshot(), gpu.snapshot()):
-                measured = demo.observe(result)
-                assert result.particles.population[0, 0] == volume * 2e9
-                assert measured["x"] == 0
-                phases = np.array([measured["vapor"], measured["coating"]])
-                assert np.all(phases >= 0)
-                np.testing.assert_allclose(
-                    phases, [total - coating, coating], rtol=1e-9, atol=1e-22
+            host_state = _snapshot(cpu, int(stop / 2.5), stop)
+            device_state = _snapshot(prepared, stop // 10, stop)
+            _check_metadata(host_state, inputs)
+            _check_metadata(device_state, inputs, vapor_pressure=vapor_pressure)
+            for result in (host_state, device_state):
+                _check_dry_phases(
+                    demo, result, volume, total, coating, stop, host
                 )
-                assert phases.sum() == pytest.approx(total, rel=1e-12, abs=0)
-                np.testing.assert_allclose(
-                    result.particles.species_mass_inventory[0],
-                    np.array([coating, 1e-8]) * volume,
-                    rtol=1e-9,
-                    atol=1e-22 * volume,
-                )
-                assert measured["radius_nm"] == pytest.approx(
-                    _radius(coating) * 1e9, rel=1e-9
-                )
-                assert measured["fraction"] == pytest.approx(
-                    coating / (coating + 1e-8), abs=1e-9
-                )
-                if stop == 3600:
-                    np.testing.assert_allclose(
-                        phases * 1e9, host, atol=2e-6, rtol=0
-                    )
-            if stop == 1800:
-                checkpoint = gpu.checkpoint()
-        final = gpu.snapshot()
-    with process.resume(checkpoint) as restored:
-        restored.capture()
-        assert restored.current_time == 1800
-        restored.run(180)
-        restored.synchronize()
-        assert restored.current_time == 3600
-        replay = restored.snapshot()
-        np.testing.assert_array_equal(
-            replay.gas.concentration, final.gas.concentration
-        )
-        np.testing.assert_array_equal(
-            replay.particles.masses, final.particles.masses
-        )
+            if stop >= 180:
+                references[stop] = deepcopy(device_state)
+            if stop in (180, 1800):
+                checkpoints[stop] = prepared.checkpoint()
+
+    _check_dry_restarts(process, device, checkpoints, references)
 
 
 @pytest.mark.parametrize("initialized", [False, True])
-def test_lamp_requires_cpu_budget(demo, initialized):
-    """The same transfer cannot bring a tracked gas budget onto CUDA."""
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_lamp_requires_cpu_budget(demo, initialized, device):
+    """Prepared exchange must reject the lamp without changing its budget."""
     wp = pytest.importorskip("warp")
-    if not wp.is_cuda_available():
+    if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
     from particula import ProcessRegistry
     from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+    from particula.dynamics.chemistry.tests.resolved_test import _same_state
 
     state = demo.chamber(2.0, 0.76932757507e-9, precursor=20e-9)
     gas = demo.reaction(state, demo.frequency(state.particles))
     if initialized:
         gas.initialize_budget(state)
+        budget = deepcopy(gas.report(state))
+    else:
+        assert not state.fields.specs
+    inputs = deepcopy(state)
     before = demo.observe(state)
     registry = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
@@ -469,6 +507,11 @@ def test_lamp_requires_cpu_budget(demo, initialized):
         NotImplementedError, match="gas budgets require native CPU"
     ):
         (gas | demo.exchange(state)).prepare(
-            state, time_step=5.0, device="cuda:0", process_registry=registry
+            state, time_step=5.0, device=device, process_registry=registry
         )
     assert demo.observe(state) == before
+    _same_state(state, inputs)
+    if initialized:
+        assert gas.report(state) == budget
+    else:
+        assert not state.fields.specs
