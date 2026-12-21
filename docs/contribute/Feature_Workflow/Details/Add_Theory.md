@@ -8,6 +8,8 @@ the [study](../../../studies/index.md) that produced it.
 
 ## Start a numbered section
 
+Use the [scientific style guide and notation registry](../../theory-style.md)
+to set the learning objectives, symbols and checks for your example.
 Open the [Theory section showcase](../../templates/theory-section.md).
 Try the link into the closed derivation. Focus the numbered citation with
 Tab, dismiss its note with Escape and press Enter to follow the source.

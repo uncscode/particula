@@ -10340,6 +10340,10 @@
       "reason": "Live authoring template for numbered Theory sections in Contribute."
     },
     {
+      "source": "docs/contribute/theory-style.md",
+      "reason": "Scientific writing and notation conventions for Theory contributors."
+    },
+    {
       "source": "docs/guide/agent-plugins/antigravity.md",
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },

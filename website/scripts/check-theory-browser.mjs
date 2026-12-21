@@ -4,12 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const source = new URL('../../docs/contribute/templates/theory-section.md', import.meta.url);
 const origin = 'https://preview.test';
 const showcase = '/contribute/templates/theory-section/';
-const example = '/theory/properties/size-distributions/';
+const report = JSON.parse(await readFile(new URL('../.cache/verification.json', import.meta.url)));
+const routes = Object.values(report.theory_sections);
+assert.ok(routes.includes(showcase) && routes.length > 1, 'Build the Theory pages first');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
 try {
@@ -24,11 +26,20 @@ try {
       return route.fulfill({ path });
     });
 
-    for (const [path, id] of [[showcase, 'theory-0.0.1-eq2'], [example, 'theory-3.1.2-eq2']]) {
-      await page.goto(origin + path + '#' + id);
+    for (const path of routes) {
+      await page.goto(origin + path);
       const article = page.locator('.theory-section');
-      assert.equal(await page.locator('details.theory-proof[open]').count(), 1);
-      assert.equal(await page.evaluate(() => document.activeElement.id), id);
+      const steps = await article.locator('details.theory-proof [id*="-eq"]').evaluateAll(
+        nodes => nodes.map(node => node.id));
+      assert.ok(steps.length, path);
+      // Load a deep link from a different document, then test each remaining hash.
+      await page.goto('about:blank');
+      for (const id of steps) {
+        await page.goto(origin + path + '#' + id);
+        await page.waitForFunction(target => document.activeElement.id === target, id);
+        assert.equal(await article.locator('details.theory-proof[open]').count(), 1);
+        if (id !== steps.at(-1)) await article.locator('details.theory-proof[open] summary').click();
+      }
       assert.equal(await page.locator('[aria-label="Authoring tools"]').count(), Number(path === showcase));
       if (path === showcase) {
         const download = page.locator('a[download="theory-section.md"]');
@@ -39,7 +50,7 @@ try {
 
       const links = article.locator('.theory-citation');
       assert.ok(await links.count());
-      const link = links.first();
+      const link = article.locator('.theory-citation:visible').first();
       await link.scrollIntoViewIfNeeded();
       await link.focus();
       const note = page.getByRole('tooltip');

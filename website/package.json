@@ -7,6 +7,7 @@
     "dev": "npm run prepare:content && ASTRO_TELEMETRY_DISABLED=1 astro dev --host 127.0.0.1",
     "build": "npm run prepare:content && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/python.mjs ../scripts/docs_site.py verify",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview --host 127.0.0.1",
+    "test:theory": "node scripts/check-theory-browser.mjs",
     "test:js": "node --test scripts/*.test.mjs",
     "test": "node scripts/python.mjs -m pytest ../scripts/tests/docs_*_test.py -q --no-cov && npm run test:js"
   },
@@ -27,5 +28,8 @@
   },
   "overrides": {
     "katex": "0.18.10"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
   }
 }

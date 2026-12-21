@@ -1,6 +1,7 @@
 -c requirements-lock.txt
 # Site preparation and optional explicit example execution.
 # Install the repository with [data,thermo,gpu] for the scientific examples themselves.
+beautifulsoup4==4.14.2
 griffe==1.14.0
 jupytext==1.17.3
 nbclient==0.10.2

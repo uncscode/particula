@@ -6,6 +6,7 @@ The source remains downloadable and executable with Python.
 
 Download the Markdown from the [live showcase](https://particula.science/contribute/templates/theory-section/)
 or copy `docs/contribute/templates/theory-section.md` into `docs/theory/<topic>/`.
+Use the [scientific style and notation registry](https://particula.science/contribute/theory-style/).
 Follow the [writing guide](https://particula.science/contribute/Feature_Workflow/Details/Add_Theory/)
 and compare your page with [§3.1](https://particula.science/theory/properties/size-distributions/).
 
@@ -17,10 +18,16 @@ In `website/src/styles/`, `theory.css` controls the opening figure and math.
 The site stylesheet `custom.css` dims article images once on dark screens.
 Use Markdown images and keep captions separate.
 
-After building, run `node website/scripts/check-theory-browser.mjs` with
-Playwright and Chromium to compare both pages at phone and desktop widths.
-See the [browser check setup](https://github.com/uncscode/particula/blob/main/website/README.md)
-for using existing installations.
+The build validates each numbered article and the template. Each display
+letter needs a `theorySymbols` entry naming its meaning and defining paragraph.
+The simple symbol check treats d, e and Δ as operators or constants. Review
+these, compound notation and inline symbols manually. Keep local meanings
+explicit. Reviewers check the science and all private material before staging.
+
+After building, set `CHROMIUM_EXECUTABLE` to the path of Chrome or Chromium
+and run `npm --prefix website run test:theory`. This uses the installed
+Playwright Core and the routes in `website/.cache/verification.json`.
+Documentation CI runs the same browser check after the build.
 
 ## Register a study
 

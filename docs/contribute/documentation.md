@@ -14,7 +14,8 @@ extend an existing topic before adding another page.
 
 For a numbered Theory page, start with the [live showcase and Markdown
 template](templates/theory-section.md). The [Theory writing guide](Feature_Workflow/Details/Add_Theory.md)
-explains how to adapt the example and check the result.
+explains how to adapt the example and check the result. Use the
+[scientific style guide](theory-style.md) for notation, figures and evidence.
 
 ## Topic organization and scientific narratives
 

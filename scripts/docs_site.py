@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import docs_studies
+import docs_theory
 import docs_topics
 import yaml
 from docs_examples import (
@@ -1018,6 +1019,10 @@ def verify():
         errors.append("Published CNAME does not match the website domain")
     errors.extend(api_errors)
     errors.extend(check_inventory(dist, pages))
+    theory, issues = docs_theory.verify(
+        ROOT, dist, {page: route(page) for page in PAGES}
+    )
+    errors.extend(issues)
     studies = (
         route(r["source"])
         for r in docs_topics.load()["resources"]
@@ -1042,6 +1047,7 @@ def verify():
         errors.append("Missing Pagefind search index")
     report = {
         "html_pages": len(pages),
+        "theory_sections": theory,
         "api_modules": len(modules),
         "legacy_api_anchors": sum(map(len, api_anchors.values())),
         "redirects": redirected,

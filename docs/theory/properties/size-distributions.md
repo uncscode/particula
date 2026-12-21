@@ -1,5 +1,16 @@
 ---
 theorySection: true
+theorySymbols:
+  D: diameter@theory-3.1.1-p2
+  r: radius@theory-3.1.1-p5
+  a: lower-edge@theory-3.1.1-p1
+  b: upper-edge@theory-3.1.1-p1
+  N: number-concentration@theory-3.1-p2
+  i: bin-index@theory-3.1-p2
+  n: number-spectrum@theory-3.1.1-p1
+  u: natural-log-size@theory-3.1.2-p1
+  x: decade-size@theory-3.1.2-p1
+  q: size-coordinate@theory-3.1.3-p2
 description: See why a peak can move without particle growth and recover the same number concentration from linear and logarithmic size distributions.
 ---
 
