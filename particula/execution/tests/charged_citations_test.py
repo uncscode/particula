@@ -1,5 +1,7 @@
 """Selected terms and accepted native charged coagulation work."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -319,18 +321,31 @@ def test_reference_conversion_dispatch(monkeypatch):
     assert not run.cite().snapshots()
 
 
-def test_dimensionless_diagnostic():
-    """Deliver the NumPy callback without recording its attractive probe."""
-    kernel = dynamics.get_coulomb_kernel_gopalakrishnan2012
+@pytest.fixture(params=["call", "warn"])
+def diagnostics(request):
+    """Probe attraction from either a NumPy callback or a Python warning."""
     calls = []
 
-    def diagnostic(error, flag):
-        calls.append(error)
-        kernel(1.0, 1.0)
+    def diagnostic(error, *args, **kwargs):
+        calls.append(str(error).split()[0])
+        dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 1.0)
 
-    with np.errstate(under="call", call=diagnostic), citations.collect() as run:
-        kernel(np.array([1e-110]), 0.0)
-    assert calls
+    handler = diagnostic if request.param == "call" else None
+    with (
+        warnings.catch_warnings(),
+        np.errstate(under=request.param, call=handler),
+    ):
+        if request.param == "warn":
+            warnings.simplefilter("always", RuntimeWarning)
+            warnings.showwarning = diagnostic
+        yield calls
+
+
+def test_dimensionless_diagnostic(diagnostics):
+    """Deliver diagnostics without recording the attractive probe."""
+    with citations.collect() as run:
+        dynamics.get_coulomb_kernel_gopalakrishnan2012(np.array([1e-110]), 0.0)
+    assert diagnostics == ["underflow"] * 3
     assert _observed(run) == {MODEL, FIT}
 
 
@@ -356,7 +371,7 @@ def test_scalar_mass_overflow_on_fallback():
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_reduced_mass_diagnostic(mode):
+def test_reduced_mass_diagnostic(mode, diagnostics):
     """A late diagnostic cannot replace the neutral kernel's selection."""
     from particula.particles import ParticleData
 
@@ -368,13 +383,7 @@ def test_reduced_mass_diagnostic(mode):
         volume=np.ones(1),
         distribution_type="discrete",
     )
-    calls = []
-
-    def diagnostic(error, flag):
-        calls.append(error)
-        dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 1.0)
-
-    with np.errstate(under="call", call=diagnostic), citations.collect() as run:
+    with citations.collect() as run:
         _strategy().kernel(particle, 300.0, 101325.0, algorithm_mode=mode)
-    assert calls == ["underflow", "underflow"]
+    assert diagnostics == ["underflow"] * 2
     assert _observed(run) == _mixed_kernel("reference") - {CORRECTION}

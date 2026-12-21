@@ -267,9 +267,11 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
         # A NumPy diagnostic during pair reduction or conversion can call
         # another kernel. Keep the selected dimensionless terms intact.
         witness = current_witness()
-        guard = None
-        if witness is not None and np.geterrcall() is not None:
-            guard = charged_dimensionless_kernel._mask_diagnostics()
+        guard = (
+            charged_dimensionless_kernel._mask_diagnostics()
+            if witness is not None
+            else None
+        )
         try:
             friction_factor = self.friction_factor(
                 particle=particle, temperature=temperature, pressure=pressure
