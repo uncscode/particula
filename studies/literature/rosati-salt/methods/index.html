@@ -71,7 +71,33 @@
 </tr>
 </tbody>
 </table>
-<p>For 200 nm, the image calibration is t = (x − 355.5)/120.4 h and GF = 2 − (y − 798)/733. Three pixels correspond to 0.0041 in GF and 0.025 h. We included the isolated early 200 nm point in the pre-exposure median before −0.4 h. The fresh medians were 1.923 at 50 nm and 1.937 at 200 nm. The control windows cover −0.6 to 0 h and 2.7–3.2 h, except for experiment 2 where the onset window spans −0.11 to 0.16 h to avoid heat. For model endpoints we use the last two unheated points at each size, treating them as nominal 3 h. Their means are 1.4184 and 1.7080. Moving the late window changes the inert-coating prediction at 50 nm from 0.553% to 0.560%. Timing uncertainty beyond the plot remains unresolved.</p>
+<p>For 200 nm, the image calibration is t = (x − 355.5)/120.4 h and GF = 2 − (y − 798)/733. Three pixels correspond to 0.0041 in GF and 0.025 h. We included the isolated early 200 nm point in the pre-exposure median before −0.4 h. The fresh medians were 1.923 at 50 nm and 1.937 at 200 nm. The control windows cover −0.6 to 0 h and 2.7–3.2 h, except for experiment 2 where the onset window spans −0.11 to 0.16 h to avoid heat. The two reported growth factors at 200 nm differ because they use different late observations.</p>
+<p>To recover the <a href="/studies/literature/rosati-salt/#water-uptake-fell-before-the-lamps-came-on">control comparison</a>, select <code dir="auto">nm = 200</code> and <code dir="auto">heat = 0</code> in <code dir="auto">mechanisms/observations.csv</code> from the <a href="/study-data/rosati-salt/digitizations.zip">digitizations (ZIP)</a>. The 2.7–3.2 h window includes three points. For the model endpoint we used the last two unheated points at each size and treated them as nominally three hours after lamp onset.</p>
+<table>
+<thead>
+<tr>
+<th>Use at 200 nm</th>
+<th>Times after lamp onset (h)</th>
+<th align="right">Mean growth factor</th>
+<th align="right">Mean wet diameter (nm)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compare chamber runs</td>
+<td>2.745, 2.961, 3.036</td>
+<td align="right">1.7153</td>
+<td align="right">343.1</td>
+</tr>
+<tr>
+<td>Fit the particle model</td>
+<td>2.961, 3.036</td>
+<td align="right">1.7080</td>
+<td align="right">341.6</td>
+</tr>
+</tbody>
+</table>
+<p>The earlier point raises the window mean because growth was still declining. At 50 nm both selections give 1.4184. Testing other late windows at 50 nm changed the inert-coating prediction from 0.553% to 0.560%. Timing uncertainty beyond the plot remains unresolved.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="selection-and-mass-conservation">Selection and mass conservation</h2><a class="sl-anchor-link" href="#selection-and-mass-conservation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Selection and mass conservation”</span></a></div>
 <p>We used <a href="https://github.com/uncscode/particula/tree/af46a56b2c66f3e037c6fa5c4ba0f17c0430da4e/packages/particula-aiomfac">Particula AIOMFAC</a> for water activity and ion products, including the <a href="https://doi.org/10.5194/acp-22-973-2022">bicarbonate extension</a>. The simulation uses 293.15 K liquid properties and 291 K gas speeds. The starting dry volume available to compact material, V₀, is the volume of anhydrous salt inferred from each early plateau. It occupies 96.3% of the nominal mobility sphere at 50 nm and 93.2% at 200 nm. This empirical conversion includes shape and calibration. It is fixed within size and cannot measure a change of shape.</p>
 <table>

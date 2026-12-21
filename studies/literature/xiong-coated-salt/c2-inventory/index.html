@@ -37,6 +37,29 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="freezing-a-c7-interaction">Freezing a C7 interaction</h2><a class="sl-anchor-link" href="#freezing-a-c7-interaction"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Freezing a C7 interaction”</span></a></div>
 <p>We represented each sulfonate as a sodium counterion and an organic ion built from a methanesulfonate group plus one methylene group for C2 or six for C7. The two directional water–alkyl interaction energies changed together, preserving their ratio. At the four source diameters, we calculated the maximum equilibrium supersaturation, converted each to apparent κ using water surface tension and averaged the four values with equal weights. The modeled comparison used 298.15 K, 72 mN/m and initially the full nominal salt and organic inventories. The reported measurements provide a single mean and descriptive standard deviation for each mixture. <a href="https://doi.org/10.1029/2024JD041920">Experimental method and composition convention</a></p>
 <p>Multiplying the water–alkyl interaction by 2.73 fitted the four-size C7 mean at 70% organic dry volume on ammonium sulfate. Its smaller effect on C2 was consistent with the smaller number of alkyl groups in the representation. Across six C2 mixtures on sulfate and NaCl, the mean absolute κ error rose from 0.0681 to 0.0700. Fitting C2 alone drove the nonnegative interaction to zero. That gave an error of 0.0677 versus 0.0650 for the authors’ additive reference. At 25% organic dry volume on sodium chloride (NaCl), the independent full-data fits still predicted too much activation for both chains. They gave κ of 1.036 for C2 and 1.004 for C7 against 0.85 ± 0.10 and 0.72 ± 0.10 measured.</p>
+<p>At 70% organic volume on ammonium sulfate, fitting C7 slightly increases the C2 error. In the <a href="/study-data/xiong-coated-salt/plot-data.zip">figure tables (ZIP)</a>, select ammonium sulfate (<code dir="auto">host = AS</code>) and 70% organic volume in both files. In <code dir="auto">activation.csv</code>, use <code dir="auto">v = 0.7</code> and numeric chain 2. In <code dir="auto">transfer.csv</code>, use <code dir="auto">ovf = 0.7</code> and chain <code dir="auto">C2</code>.</p>
+<table>
+<thead>
+<tr>
+<th>C2 prediction</th>
+<th align="right">Predicted κ</th>
+<th align="right">Prediction minus the measured mean of 0.46</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original interaction (<code dir="auto">original</code>)</td>
+<td align="right">0.4193</td>
+<td align="right">−0.0407</td>
+</tr>
+<tr>
+<td>Interaction fitted to one C7 mixture (<code dir="auto">primary</code>)</td>
+<td align="right">0.4161</td>
+<td align="right">−0.0439</td>
+</tr>
+</tbody>
+</table>
+<p>Dividing −0.0439 by the reported spread of 0.05 gives the residual of about −0.88 plotted in Figure 1. This is a scale for comparing mixtures. The spread across sizes does not give the uncertainty of the mean.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="two-explanations-for-the-same-missing-water-uptake">Two explanations for the same missing water uptake</h2><a class="sl-anchor-link" href="#two-explanations-for-the-same-missing-water-uptake"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Two explanations for the same missing water uptake”</span></a></div>
 <p>A common change in the modeled salt contribution or dry volume described the mixtures better. Each fit allowed a separate effective organic inventory for C2 and C7. The first assigned 77.85% of the host salt to the active solution. The second kept the entire salt inventory at the smaller dry volume implied by a diameter 92.02% of nominal. Withholding one coating fraction at a time gave the same mean absolute κ error of 0.022. On the nominally 100 nm sulfate particle at 70% organics the two fits imply total sulfate masses differing by 0.061 fg per particle. A composition-resolved dry mass at that size would distinguish those inventories.</p>
 <p>The inferred C2 organic inventory was 1.33 times nominal. Density or dry-size error can change that fitted factor even if every molecule dissolves. At the pure end of the series the fitted model predicts κ from 0.442 to 0.455 across sizes, above the reported pure-C2 mean of 0.37 ± 0.03. The source does not identify the size weighting for that endpoint. <a href="https://doi.org/10.1029/2024JD041920">Xiong et al., pure compounds and mixtures</a></p>
