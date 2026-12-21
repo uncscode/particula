@@ -801,6 +801,59 @@ relative and 10⁻²⁴ mol/m³ absolute. Agreement checks the implementation
 of the pinned equations. No host execution, CUDA comparison or atmospheric
 validation was performed for this law.
 
+#### Can falloff or the peroxy diagnostic run on CUDA?
+
+**Use CPU integration for the isolated E3SM association.** On Linux at
+`a67af95bd53` (Python 3.12.12, Warp 1.11.1, RTX 5060, driver 620.85.02),
+the native adapter rejected a fresh `HO2NO2f` request during planning.
+After 10 s of CPU chemistry, the stored gas budget caused rejection at
+state preflight. We synchronized `cuda:0` before and after each
+`prepare` call and verified that state and clock stayed unchanged. Neither request reached upload.
+There is no device trajectory, restart or graph comparison. The gas
+kinetics adapter would need to evaluate the pressure law with total air
+once and preserve accepted extents and the budget clock across restart.
+
+To reproduce the CPU comparison, use 300 K and total pressures of 100 Pa,
+$k_0 M/k_\infty=1$ (about 87,199 Pa) and 10⁷ Pa. In separate 0.25 and
+3 m³ boxes start NO₂, HO₂ and HO₂NO₂ at $(10^9,10^9,0)$ or
+$(2\times10^9,3\times10^8,5\times10^7)$ molecules cm⁻³. For unequal
+reactant doses $A_0>B_0$, their difference stays constant and their ratio
+$B/A$ follows $(B_0/A_0)\exp[-(A_0-B_0)bMt]$.
+The common loss gives the cumulative extent and the gain over the
+initial product.
+
+At 10, 50 and 100 s, the largest absolute error across the three gases
+and extent was below $1.13\times10^{-20}$ mol/m³ with the RK23 tolerances
+above. Tightening both tolerances by 100 and reducing the maximum step
+from 1 to 0.5 s brought it below $1.14\times10^{-22}$ mol/m³. Nitrogen,
+hydrogen, oxygen and mass closed within $2\times10^{-13}$ of their initial
+inventories per m³ and per box, with zero external exchange. A CPU disk
+restart at 50 s reproduced the uninterrupted final state, clock and
+budget exactly at the same stops.
+
+**Complete MCM 1000 remains a host diagnostic.** Even with all 1,228
+inputs, `diagnose_c66o2` returns instantaneous quantities only. An arithmetic
+stress test sets C66O2 to $2^{53}$ and each other member to 0.125
+molecules cm⁻³. Summing the small contributions first or last gave
+the same rounded decimal total. Separately, a prescribed total of $2^{53}$
+failed for $2^{53}+1$ reactant molecules cm⁻³ despite identical
+floating-point representations. At the first
+[three-member control](#mcm-peroxy-pools), the listed oxygen tendency
+is −100,800 atoms cm⁻³ s⁻¹. York's Fortran reaction 11215 debits only C66O2 and
+credits only C66O. The pool supplies no partner debit or oxygen transfer.
+Native export and box binding remain blocked. Catalog maintainers need
+independent evidence for balanced partner products and signed exchanges
+before integration. A device diagnostic would separately require a
+pool reduction and derivative checks on CUDA.
+
+Run both tests with Warp and a working `cuda:0`. A skipped device test
+leaves the rejection boundary unverified.
+
+```bash
+python -m pytest -Werror -ra scripts/tests/catalog_rate_families_test.py \
+    scripts/tests/catalog_ro2_test.py
+```
+
 ### Unit evidence for CAMx and PMCAMx imports
 
 Both model readers select one unit system for the entire gas rate deck.

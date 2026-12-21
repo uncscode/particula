@@ -159,6 +159,37 @@ def test_all_slots_and_fresh_stages(lock, release):
     assert sample() == base
 
 
+def test_fractional_pool(lock, release):
+    """Keep sub-ulp contributions when the shared reactant dominates."""
+    _, full, _ = release
+    x = 2**53
+    state = [("C66O2", x)]
+    state.extend((name, 0.125) for name in full["RO2"] if name != "C66O2")
+    assert len(state) == 1228
+    total = Decimal(x) + 1227 * Decimal("0.125")
+    branch = Decimal("8.40e-13") * Decimal("0.6")
+    dynamic = diagnose_c66o2(lock, units=UNITS, concentrations=state)
+    assert dynamic == diagnose_c66o2(
+        lock, units=UNITS, concentrations=state[::-1]
+    )
+    fixed = diagnose_c66o2(
+        lock, units=UNITS, concentrations=state[:1], prescribed_ro2=float(total)
+    )
+    for result in (dynamic, fixed):
+        assert result.pool == float(total)
+        assert result.coefficient == _near(branch * total)
+        assert result.progress == _near(branch * total * x)
+        assert result.source_atom_delta == {"O": -1}
+        assert set(result.material_blockers) == {"atom_residual", "partner"}
+    for name, _ in state:
+        assert dynamic.d_coefficient[name] == _near(branch)
+        slope = branch * (x + total if name == "C66O2" else x)
+        assert dynamic.d_progress[name] == _near(slope)
+    assert fixed.d_progress["C66O2"] == _near(branch * total)
+    with pytest.raises(ValueError, match="duplicate"):
+        diagnose_c66o2(lock, units=UNITS, concentrations=state + state[:1])
+
+
 def test_selection_and_material(lock, release, tmp_path):
     """A rate cannot close a partner transfer or enable oxygen repair."""
     catalog, full, _ = release
