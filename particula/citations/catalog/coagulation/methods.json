@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {"id": "coagulation", "kind": "family", "parents": ["particula"], "pending": "No family-wide Particula coagulation publication has been verified."},
+    {"id": "coagulation.discrete.gain", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.discrete.gain.spline", "kind": "implementation", "parents": ["coagulation.discrete.gain"], "pending": "No publication verified for Particula's forward widths, cubic spline, nonnegative projection and trapezoidal integration."},
+    {"id": "coagulation.discrete.loss", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.discrete.loss.contraction", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's matrix contraction."},
+    {"id": "coagulation.discrete.loss.outer", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's outer-product reduction."}
+  ],
+  "rules": [
+    {
+      "scope": "coagulation.discrete.loss",
+      "work": "Norris1999Coagulation",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 1, discrete equation on p. 2 of arXiv:math/9801145v1",
+      "evidence": "Removal of each size class equals its concentration times the sum of kernel-weighted partner concentrations. Particula sums over represented bins with the supplied kernel. Self-collisions remove two parents, so loss has no factor of one half."
+    },
+    {
+      "scope": "coagulation.discrete.gain",
+      "work": "Norris1999Coagulation",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 2, weak operator preceding Eq. (2.1)",
+      "evidence": "The birth term counts unordered pairs at their summed size. With additive spherical volume and symmetric kernel, integrating over the smaller parent counts each pair once. This supports the continuum balance underlying the bin approximation."
+    },
+    {
+      "scope": "coagulation.discrete.gain",
+      "work": "Shima2009SuperDroplet",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Appendix B, collision term immediately following Eq. (26) in the arXiv:physics/0701103 manuscript",
+      "evidence": "The continuous birth integral pairs each parent with the complement forming the product. Using volume as the additive attribute gives y³ = r³ − x³ for spherical radii. This use excludes the super-droplet algorithm and the choice of kernel."
+    }
+  ]
+}

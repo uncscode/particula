@@ -73,7 +73,7 @@ _CHILDREN = {
 
 # Future enrollments map exact component types and named variants/dependencies
 # to existing catalog scope IDs.
-_BROWNIAN_TRANSPORT = {
+_BROWNIAN_DEPENDENCIES = {
     "dynamic viscosity": "gas.viscosity.sutherland",
     "air Sutherland constant": "gas.viscosity.air_constant",
     "reference viscosity": "gas.viscosity.reference_viscosity",
@@ -84,10 +84,12 @@ _BROWNIAN_TRANSPORT = {
     "Cunningham slip correction": "particle.transport.slip",
     "mechanical mobility": "particle.transport.mobility",
     "mean thermal speed": "particle.transport.mean_thermal_speed",
+    "discrete gain": "coagulation.discrete.gain",
+    "discrete loss": "coagulation.discrete.loss",
 }
 _SCOPES: dict[tuple[type, str], str] = {
     (brownian.BrownianCoagulationStrategy, name): scope
-    for name, scope in _BROWNIAN_TRANSPORT.items()
+    for name, scope in _BROWNIAN_DEPENDENCIES.items()
 }
 # (dependency name, basis) for candidates declared by later module enrollments.
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
@@ -224,7 +226,7 @@ def _brownian_transport_candidate(rows, process, path):
         and not _opaque_dispatch(obj)
         and native_brownian_transport(process)
     ):
-        for component in _BROWNIAN_TRANSPORT:
+        for component in _BROWNIAN_DEPENDENCIES:
             _candidate(
                 rows,
                 f"{path}.coagulation_strategy.{component}",

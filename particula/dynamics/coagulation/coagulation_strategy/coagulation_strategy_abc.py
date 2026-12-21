@@ -435,7 +435,9 @@ class CoagulationStrategyABC(ABC):
                 observer.rate_return("loss", discrete_loss_fn, kernel, result)
             witness = current_witness()
             if witness is not None:
-                witness.rate_return("loss", discrete_loss_fn, kernel, result)
+                witness.rate_return(
+                    "loss", discrete_loss_fn, kernel, result, mode
+                )
             return result
         if self.distribution_type == "continuous_pdf":
             continuous_loss_fn = (
