@@ -20,6 +20,7 @@ from particula.util.validate_inputs import (
 )
 
 _POTENTIAL = "particle.coulomb.potential.numpy"
+_KINETIC = "particle.coulomb.kinetic.numpy"
 
 
 def _finite(value):
@@ -32,7 +33,18 @@ def _finite(value):
 def _valid_contact(
     particle_radius, charge=0, temperature=298.15, ratio_lower_limit=-200
 ):
-    """Clipping can hide infinities from singular or nonfinite inputs."""
+    """Exclude singular contacts and integer wrap before float conversion."""
+    # Self pairs bound every sum and product. Widen only the extrema to
+    # Python integers, before negating, squaring or doubling them.
+    radius_dtype = np.asarray(particle_radius).dtype
+    if radius_dtype.kind in "iu":
+        if 2 * int(np.max(particle_radius)) > np.iinfo(radius_dtype).max:
+            return False
+    charge_dtype = np.asarray(charge).dtype
+    if charge_dtype.kind in "iu":
+        largest = max(-int(np.min(charge)), int(np.max(charge)))
+        if largest**2 > np.iinfo(charge_dtype).max:
+            return False
     return (
         np.min(particle_radius) > 0
         and np.min(temperature) > 0
@@ -40,6 +52,18 @@ def _valid_contact(
         and _finite(charge)
         and _finite(ratio_lower_limit)
     )
+
+
+def _valid_limit(scope, coulomb_potential):
+    """Check the integer operation that precedes the floating-point limit."""
+    if type(coulomb_potential) in (int, float):
+        return True
+    dtype = coulomb_potential.dtype
+    if dtype.kind not in "iu":
+        return True
+    if scope == _KINETIC:
+        return np.max(coulomb_potential) < np.iinfo(dtype).max
+    return np.min(coulomb_potential) > np.iinfo(dtype).min
 
 
 def _invoke(checked, args, kwargs):
@@ -62,7 +86,11 @@ def _observed_query(scope, checked, args, kwargs):
         and native_real(result)
         and np.size(result)
         and _finite(result)
-        and (scope != _POTENTIAL or _valid_contact(*args, **kwargs))
+        and (
+            _valid_contact(*args, **kwargs)
+            if scope == _POTENTIAL
+            else _valid_limit(scope, *args, **kwargs)
+        )
     ):
         mark(scope)
     return result
@@ -77,30 +105,47 @@ def _coulomb_query(scope):
         @wraps(checked)
         def wrapped(*args, **kwargs):
             seen = seen_marks()
-            # Exact positional floats pass unchanged through validate_inputs.
-            # Avoid generic binding on the common scalar paths.
-            if seen is None or scope in seen:
-                if not kwargs and len(args) == 1 and type(args[0]) is float:
-                    if scope == _POTENTIAL:
-                        validate_nonnegative(args[0], "particle_radius")
-                        validate_finite(args[0], "particle_radius")
-                    else:
-                        validate_finite(args[0], "coulomb_potential")
-                    return calculate(args[0])
-                if (
-                    scope == _POTENTIAL
-                    and not kwargs
-                    and len(args) == 3
-                    and type(args[0]) is float
-                    and type(args[1]) is int
-                    and type(args[2]) is float
-                ):
-                    validate_nonnegative(args[0], "particle_radius")
-                    validate_finite(args[0], "particle_radius")
-                    return calculate(*args)
+            # Only bypass isolation where no NumPy error callback can fire.
+            # exp(±700) stays normal in float64. For contact, the bounds
+            # keep charge products in int64 and nonzero intermediates normal.
+            if (
+                scope != _POTENTIAL
+                and not kwargs
+                and len(args) == 1
+                and type(args[0]) is float
+                and -700.0 <= args[0] <= 700.0
+            ):
+                validate_finite(args[0], "coulomb_potential")
+                result = calculate(args[0])
+            elif (
+                scope == _POTENTIAL
+                and not kwargs
+                and len(args) in (1, 3)
+                and type(args[0]) is float
+                and 1e-100 <= args[0] <= 1e100
+                and (
+                    len(args) == 1
+                    or (
+                        type(args[1]) is int
+                        and -(2**31) <= args[1] < 2**31
+                        and type(args[2]) is float
+                        and 1e-100 <= args[2] <= 1e100
+                    )
+                )
+            ):
+                validate_nonnegative(args[0], "particle_radius")
+                validate_finite(args[0], "particle_radius")
+                result = calculate(*args)
+            else:
                 if seen is None:
                     return checked(*args, **kwargs)
-            return _observed_query(scope, checked, args, kwargs)
+                return _observed_query(scope, checked, args, kwargs)
+
+            if seen is not None and scope not in seen:
+                from particula.citations._collection import mark
+
+                mark(scope)
+            return result
 
         return wrapped
 
@@ -181,7 +226,7 @@ def get_coulomb_enhancement_ratio(
     )
 
 
-@_coulomb_query("particle.coulomb.kinetic.numpy")
+@_coulomb_query(_KINETIC)
 @validate_inputs(
     {"coulomb_potential": "finite"},
 )

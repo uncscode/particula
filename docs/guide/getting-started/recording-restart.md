@@ -652,6 +652,15 @@ collisions. With a neutral partner, $\Psi=0$ and both factors equal one.
 The contact helper clips $\Psi$ from below at `ratio_lower_limit`
 (default −200). The limit helpers use the potential you supply.
 
+Use `float64` arrays for radii, charges and supplied potentials when
+integer arithmetic could overflow. For example, convert charges with
+`np.asarray(charge, dtype=np.float64)` before calculating $\Psi$.
+With `int8` charges of +12 and −12, the product can wrap and reverse
+the sign of the interaction. Adding radii, adding one in the kinetic
+limit or negating a potential in the continuum limit can also overflow.
+Particula preserves the numerical result and withholds method credit
+for the affected call, even if the result is finite.
+
 The report groups three P3 uses of [Gopalakrishnan and Hogan](https://doi.org/10.1103/PhysRevE.85.026410)
 under one work. In the accepted manuscript, Eq. (6f) defines minus the
 contact energy divided by $k_B T$, Eqs. (6d,e) give the kinetic limit and

@@ -78,6 +78,53 @@ def test_clipping_does_not_qualify_a_singular_contact():
     assert run.cite().snapshots() == ()
 
 
+def test_integer_pair_arithmetic_must_fit_before_contact_credit():
+    """The signed product and radius sum can wrap before float conversion."""
+    ratio = particles.get_coulomb_enhancement_ratio
+    radii = np.full(2, 100e-9)
+    charges = np.array([12, -12], dtype=np.int8)
+    large_radius = np.array([64], dtype=np.int8)
+    with citations.collect() as unsafe:
+        product = ratio(radii, charges)
+        distance = ratio(large_radius, np.array([1]))
+    np.testing.assert_array_equal(product, ratio(radii, charges), strict=True)
+    np.testing.assert_array_equal(
+        distance, ratio(large_radius, np.array([1])), strict=True
+    )
+    assert unsafe.cite().snapshots() == ()
+
+    safe = np.array([11, -11], dtype=np.int8)
+    with citations.collect() as run:
+        result = ratio(radii, charge=safe)
+    assert_allclose(result, ratio(radii, safe.astype(float)), rtol=2e-14)
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.potential.numpy"]
+
+
+@pytest.mark.parametrize(
+    "limit, unsafe, safe, method",
+    [
+        (particles.get_coulomb_kinetic_limit, 127, -128, "kinetic"),
+        (particles.get_coulomb_continuum_limit, -128, 127, "continuum"),
+    ],
+)
+def test_integer_limit_credit_depends_on_the_operation(
+    limit, unsafe, safe, method
+):
+    """Adding one and negating have different unsafe endpoints."""
+    potential = np.array([unsafe], dtype=np.int8)
+    with citations.collect() as wrapped:
+        result = limit(coulomb_potential=potential)
+    np.testing.assert_array_equal(result, limit(potential), strict=True)
+    assert wrapped.cite().snapshots() == ()
+
+    with citations.collect() as run:
+        result = limit(np.array([safe], dtype=np.int8))
+    assert_allclose(result, limit(np.array([float(safe)])), rtol=2e-14, atol=0)
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == [f"particle.coulomb.{method}.numpy"]
+
+
 def test_coulomb_kinetic_limit_resolves_strong_repulsion():
     """The ballistic barrier gives Boltzmann suppression even far below 1."""
     potential = np.array([-45.0, -12.0, 0.0, 12.0, 45.0])
@@ -85,6 +132,22 @@ def test_coulomb_kinetic_limit_resolves_strong_repulsion():
     assert_allclose(
         get_coulomb_kinetic_limit(potential), expected, rtol=2e-14, atol=0.0
     )
+
+
+def test_repeated_kinetic_call_keeps_underflow_callback_isolated():
+    """Deliver the callback without counting its diagnostic calculation."""
+    contacts = []
+
+    def diagnostic(error, flag):
+        contacts.append(particles.get_coulomb_enhancement_ratio(1e-7))
+
+    with citations.collect() as run:
+        assert particles.get_coulomb_kinetic_limit(0.0) == 1
+        with np.errstate(under="call", call=diagnostic):
+            assert particles.get_coulomb_kinetic_limit(-1000.0) == 0
+    assert contacts == [0.0]
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
 
 
 def test_coulomb_continuum_limit_obeys_attraction_repulsion_identity():

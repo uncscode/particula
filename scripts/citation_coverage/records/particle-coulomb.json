@@ -8,6 +8,7 @@
     "from numpy.typing import NDArray",
     "from particula._citation_guard import call_unobserved, native_real, seen_marks",
     "from particula.citations._collection import _current, mark, suppress",
+    "from particula.citations._collection import mark",
     "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE",
     "from particula.util.machine_limit import get_safe_exp",
     "from particula.util.validate_inputs import validate_finite, validate_inputs, validate_nonnegative",
@@ -38,13 +39,14 @@
     },
     "_coulomb_query.decorate.wrapped": {
       "decisions": [
-        {"branch": "scalar validation", "status": "no-independent-claim", "reason": "For a single Python float or a float radius, integer charge and float temperature, repeat precisely the original radius or potential checks without argument binding when inactive or already credited."}
+        {"branch": "scalar validation", "status": "no-independent-claim", "reason": "Repeat the original checks without argument binding for ordinary positional scalars. Restrict this shortcut to bounded inputs so that a NumPy error callback on a repeated call still runs in isolation. These bounds do not restrict the numerical API or citation eligibility."}
       ],
       "calls": {
         "_observed_query": {"status": "reviewed", "reason": "Isolate general calls and observe only on success."},
         "calculate": {"status": "reviewed", "reason": "Execute the original expression after scalar validation."},
         "checked": {"status": "reviewed", "reason": "Invoke the original validated function."},
         "len": {"status": "reviewed", "reason": "Determine positional arity or vector length."},
+        "mark": {"status": "reviewed", "reason": "Publish a successful bounded scalar calculation once."},
         "seen_marks": {"status": "reviewed", "reason": "Check scope-local observations."},
         "type": {"status": "reviewed", "reason": "Require exact built-in types."},
         "validate_finite": {"status": "reviewed", "reason": "Check the validated scalar for finiteness."},
@@ -65,11 +67,28 @@
     },
     "_valid_contact": {
       "decisions": [
-        {"branch": "singular inputs", "status": "no-independent-claim", "reason": "Require positive radius and temperature and finite inputs for contact credit even when clipping would hide an infinity. The numerical API keeps its original validation."}
+        {"branch": "singular inputs", "status": "no-independent-claim", "reason": "Require positive radius and temperature and finite inputs for contact credit even when clipping would hide an infinity. The numerical API keeps its original validation."},
+        {"branch": "integer pairs", "status": "no-independent-claim", "reason": "The largest self sum and squared charge magnitude bound all pairs. Check them as Python integers before crediting a result that could have wrapped in the input dtype."}
       ],
       "calls": {
         "_finite": {"status": "reviewed", "reason": "Require finite values."},
+        "int": {"status": "reviewed", "reason": "Widen extrema before arithmetic."},
+        "max": {"status": "reviewed", "reason": "Find the largest absolute charge."},
+        "np.asarray": {"status": "reviewed", "reason": "Identify the dtype used for pairing."},
+        "np.iinfo": {"status": "reviewed", "reason": "Check the representable integer range."},
+        "np.max": {"status": "reviewed", "reason": "Bound the radius sum and charge product."},
         "np.min": {"status": "reviewed", "reason": "Check the lower bound."}
+      }
+    },
+    "_valid_limit": {
+      "decisions": [
+        {"branch": "integer potential", "status": "no-independent-claim", "reason": "Exclude overflow of 1 + Ψ for the kinetic limit or −Ψ for the continuum limit. Native Python integers have no fixed width."}
+      ],
+      "calls": {
+        "np.iinfo": {"status": "reviewed", "reason": "Identify the unsafe integer endpoint."},
+        "np.max": {"status": "reviewed", "reason": "Check addition of one."},
+        "np.min": {"status": "reviewed", "reason": "Check negation."},
+        "type": {"status": "reviewed", "reason": "Distinguish Python scalars from NumPy operands."}
       }
     },
     "_invoke": {
@@ -88,6 +107,7 @@
         "_current": {"status": "reviewed", "reason": "Check the active collector."},
         "_finite": {"status": "reviewed", "reason": "Require finite values."},
         "_valid_contact": {"status": "reviewed", "reason": "Exclude singular contacts and invalid inputs."},
+        "_valid_limit": {"status": "reviewed", "reason": "Check fixed-width arithmetic for the requested limit."},
         "all": {"status": "reviewed", "reason": "Require every operand to qualify."},
         "call_unobserved": {"status": "reviewed", "reason": "Mask any surrounding Brownian witness."},
         "kwargs.values": {"status": "reviewed", "reason": "Inspect supplied keyword arguments."},
