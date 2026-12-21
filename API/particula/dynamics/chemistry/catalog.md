@@ -18,7 +18,7 @@ Re-exported from: `particula.dynamics.chemistry.catalog.store`
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L152-L602)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L152-L606)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._read_only
 
@@ -50,7 +50,7 @@ def __init__(path=None, *, read_only=False)
 
 Use read_only=True to skip creation and open SQLite read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L155-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L155-L189)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._db
 
@@ -60,7 +60,7 @@ Use read_only=True to skip creation and open SQLite read-only.
 def _db()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L187-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L191-L211)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._inspect
 
@@ -72,7 +72,7 @@ def _inspect(identifiers, lock_path, close_oxygen)
 
 Inspect and retain the same selection for offline binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L514-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L518-L536)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._selection
 
@@ -82,7 +82,7 @@ Inspect and retain the same selection for offline binding.
 def _selection(identifiers, lock_path, close_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L462-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L466-L489)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.export
 
@@ -107,7 +107,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L534-L602)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L538-L606)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.fetch
 
@@ -129,7 +129,7 @@ Fetch catalog records for offline search and export.
 - The release manifest for a prebuilt catalog, or the immutable
 - snapshot ID for a named source import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L217-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L221-L245)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.import_file
 
@@ -141,7 +141,7 @@ def import_file(source, path, *, release, mechanism, companions=(), aerosol=None
 
 Pin a source and optional companion files; return its snapshot ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L243-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L247-L340)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.requirements
 
@@ -173,7 +173,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L487-L512)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L491-L516)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.search
 
@@ -185,7 +185,7 @@ def search(species=None, source=None, role=None, snapshot=None)
 
 Search exact source species and roles across imported snapshots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L338-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L342-L394)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.selection
 
@@ -200,7 +200,7 @@ Pin source records once per ID, including unsupported channels.
 Use requirements to review joint constraints before native export.
 The lock fingerprint covers source revisions and the oxygen policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L421-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L425-L464)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.show
 
@@ -212,7 +212,7 @@ def show(identifier)
 
 Inspect source parameters, provenance and export diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L392-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L396-L423)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.source_bytes
 
@@ -224,7 +224,7 @@ def source_bytes(digest)
 
 Read a cached upstream file by its SHA-256 digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L209-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L213-L219)
 
 **Modules**
 

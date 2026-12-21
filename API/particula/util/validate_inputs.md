@@ -19,6 +19,26 @@ def example_function(radius, concentration):
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L1-L1)
 
+## particula.util.validate_inputs._ALL
+
+*attribute* · *module attribute*
+
+```python
+_ALL = np.logical_and.reduce
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L23-L23)
+
+## particula.util.validate_inputs._ANY
+
+*attribute* · *module attribute*
+
+```python
+_ANY = np.logical_or.reduce
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L22-L22)
+
 ## particula.util.validate_inputs._reduce_mask
 
 *function*
@@ -29,7 +49,7 @@ def _reduce_mask(mask, reduction)
 
 A single comparison already determines the reduction of a singleton.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L23-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L26-L36)
 
 ## particula.util.validate_inputs._validation_value
 
@@ -41,7 +61,7 @@ def _validation_value(value)
 
 Check singleton doubles without allocating array comparison masks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L123-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L127-L136)
 
 ## particula.util.validate_inputs.validate_finite
 
@@ -62,7 +82,7 @@ Validate that a numeric array or scalar has no infinities or NaNs.
 
 - `ValueError` — If any element is inf or NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L105-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L109-L124)
 
 ## particula.util.validate_inputs.validate_inputs
 
@@ -98,7 +118,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L135-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L139-L229)
 
 ## particula.util.validate_inputs.validate_negative
 
@@ -119,7 +139,7 @@ Validate that a numeric array or scalar is strictly negative.
 
 - `ValueError` — If any element is >= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L49-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L53-L64)
 
 ## particula.util.validate_inputs.validate_nonnegative
 
@@ -140,7 +160,7 @@ Validate that a numeric array or scalar is nonnegative (>= 0).
 
 - `ValueError` — If any element is < 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L77-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L81-L92)
 
 ## particula.util.validate_inputs.validate_nonpositive
 
@@ -161,7 +181,7 @@ Validate that a numeric array or scalar is nonpositive (<= 0).
 
 - `ValueError` — If any element is > 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L63-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L67-L78)
 
 ## particula.util.validate_inputs.validate_nonzero
 
@@ -182,7 +202,7 @@ Validate that a numeric array or scalar is nonzero.
 
 - `ValueError` — If any element is 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L91-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L95-L106)
 
 ## particula.util.validate_inputs.validate_positive
 
@@ -203,4 +223,4 @@ Validate that a numeric array or scalar is strictly positive.
 
 - `ValueError` — If any element is <= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L35-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L39-L50)
