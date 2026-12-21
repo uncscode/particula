@@ -27,6 +27,115 @@ from scripts import catalog_singleton_checks as checks
 BASELINE = "9b44ed5cca90ce95cce0d298c775aa89d86143e1b039f1e8372e2e204bc3e2c0"
 ISOLATED = {NO2_PHOTOLYSIS_LOCK: "supplied J", HO2NO2_LOCK: "falloff"}
 
+# Reviewed header assignments missing from 1.0.0 channel metadata. The
+# secondary tuples give the primary channel, dimensionless scale and line.
+_DECKS = {
+    "camx": (
+        "CAMx7.2.chemparam.CB6r5_CF2E_NH3Rscale0",
+        "8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454aa7a9807bfe25",
+        10,
+        {
+            1,
+            8,
+            9,
+            21,
+            27,
+            28,
+            38,
+            43,
+            47,
+            50,
+            56,
+            88,
+            92,
+            97,
+            98,
+            106,
+            109,
+            111,
+            114,
+            116,
+            125,
+            126,
+            154,
+        },
+        {
+            64: (56, 1.0, 12),
+            90: (88, 1.0, 13),
+            156: (1, 0.07, 14),
+            188: (1, 0.015, 15),
+            189: (1, 0.08, 16),
+            193: (1, 0.08, 17),
+            209: (27, 0.922, 18),
+            210: (1, 10.1, 19),
+            212: (1, 18.7, 20),
+            217: (27, 0.908, 21),
+            223: (98, 463.0, 22),
+        },
+    ),
+    "pmcamx": (
+        "CAMx4.chemparam.7.CB5",
+        "d0a18f9beff7538e20238220e7f57dbc3a49e7ceb134001db6d49b6b4cd1fec9",
+        8,
+        {
+            1,
+            8,
+            9,
+            14,
+            15,
+            25,
+            36,
+            51,
+            52,
+            53,
+            62,
+            65,
+            75,
+            76,
+            87,
+            91,
+            102,
+            143,
+            152,
+        },
+        {
+            72: (65, 1.0, 10),
+            97: (65, 0.0, 11),
+            106: (91, 1.0, 12),
+            138: (75, 9.0, 13),
+        },
+    ),
+}
+
+
+def _deck_evidence(key, snapshot, record):
+    """Qualify a light flag by the pinned deck, without providing forcing."""
+    name, digest, line, primaries, links = _DECKS[key]
+    label = record["label"]
+    if (
+        record["id"] != f"{snapshot['id']}/{label}"
+        or record["source_id"] != f"{snapshot['source_snapshot']}/{label}"
+        or not any(
+            f["name"] == name and f["sha256"] == digest
+            for f in snapshot["files"]
+        )
+    ):
+        raise ValueError("photolysis deck provenance mismatch")
+    number = int(label)
+    evidence = dict(file=name, sha256=digest, primary_line=line)
+    if number in primaries:
+        return dict(evidence, role="primary", primary_id=record["id"])
+    primary, scale, link_line = links[number]
+    if primary not in primaries:
+        raise ValueError("missing deck primary")
+    return dict(
+        evidence,
+        role="secondary",
+        primary_id=f"{snapshot['id']}/{primary}",
+        scale=scale,
+        link_line=link_line,
+    )
+
 
 def _baseline(path):
     with path.open("rb") as stream:
@@ -99,18 +208,44 @@ def _dependencies(key, row, tags):
     return gaps
 
 
-def _denial(lock, rid, row):
-    """Require the selection error before any scenario fields are read."""
+def _denial(lock, rid, row, network_issue, external):
+    """Reconstruct the singleton failure from the pre-binding report."""
+    issues = []
+    if network_issue:
+        issues.append(("selection", network_issue))
+    if row["blockers"]:
+        issues.append((rid, str(row["blockers"])))
+    delta = row["source_atom_delta"]
+    if delta and "external material budget" in row["export_issue"]:
+        issues.append(
+            (
+                rid,
+                f"listed products minus reactants (atoms): {delta}. "
+                "Identify the missing species and stoichiometry first.",
+            )
+        )
+    for item in external:
+        if item["status"] == "required":
+            issues.append(
+                (
+                    item["quantity"],
+                    f"requires external input for {item['channels']}",
+                )
+            )
+    if not issues:
+        raise ValueError(f"no expected selection failure: {rid}")
+    if len(issues) == 1:
+        field, reason = issues[0]
+    else:
+        field = "selection"
+        reason = "\n".join(
+            text if key == field else f"{key}: {text}" for key, text in issues
+        )
     try:
         bind_closed_box(lock_path=lock, inputs={})
     except IncompatibleBoxInputError as exc:
-        if (
-            not row["blockers"]
-            or rid not in str(exc)
-            or str(row["blockers"]) not in str(exc)
-            or row["export_issue"] not in str(exc)
-        ):
-            raise
+        if exc.field != field or str(exc) != f"{field}: {reason}":
+            raise ValueError(f"incorrect selection denial: {rid}") from exc
         return str(exc)
     raise ValueError(f"unexpected successful binding: {rid}")
 
@@ -156,7 +291,9 @@ def _attempt(catalog, reader, work, key, record, close):
         result.update(
             binding="rejected",
             integration="not attempted",
-            binding_error=_denial(lock, rid, row),
+            binding_error=_denial(
+                lock, rid, row, report["network_issue"], external
+            ),
         )
     else:
         if (result["export"] == "rejected") != bool(isolated):
@@ -177,6 +314,15 @@ def _singleton(catalog, reader, work, key, record, audit_row):
         attempts.append(_attempt(catalog, reader, work, key, record, True))
     result = attempts[-1]
     _, owner, action = discovery._route(audit_row, result["signals"])
+    if key in _DECKS and "light" in result["gaps"]:
+        deck = _deck_evidence(key, catalog.show(audit_row["snapshot"]), record)
+        result["deck_photolysis"] = deck
+        if deck["role"] == "secondary":
+            action = (
+                "verify zero deck scale and host switches before assigning J"
+                if deck["scale"] == 0
+                else "verify primary J, deck scale and host mapping"
+            )
     return dict(
         id=record["id"],
         configuration=key,
@@ -221,6 +367,8 @@ def _count(counts, row):
         counts[f"{policy}_binding"][attempt["binding"]] += 1
     result = row["attempts"][-1]
     counts["gaps"].update(result["gaps"].keys())
+    if "deck_photolysis" in result:
+        counts["deck_photolysis"][result["deck_photolysis"]["role"]] += 1
     counts["blockers"].update(result["blockers"].keys())
     counts["route"][result.get("route", "blocked")] += 1
 
@@ -293,6 +441,7 @@ def _sweep(work, output, before):
     }
     if (
         totals["route"] != expected
+        or totals["deck_photolysis"] != {"primary": 42, "secondary": 15}
         or totals["integration"] != {"passed": 2313, "not attempted": 17342}
         or len(current) != audit.TOTALS["records"]
     ):

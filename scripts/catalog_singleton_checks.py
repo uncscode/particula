@@ -240,8 +240,9 @@ def _verify(rid, data, ref, solver, state, report, before):
         errors.append(_relative(gas["chemistry"]["mol"], change * _VOLUME))
         _relative(start / mass, initial[name], BUDGET_RTOL)
         if any(
-            gas[field]["mol_m3"]
+            gas[field][unit] != 0
             for field in ("replacement", "target_change", "other_processes")
+            for unit in ("mol_m3", "mol")
         ):
             raise ValueError("unexpected species exchange")
         errors.append(

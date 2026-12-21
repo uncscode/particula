@@ -309,6 +309,22 @@ atmospheric coupling. Use the [source inventory](#source-rate-families)
 for rate provenance and the [binding guide](../../../guide/processes/gas-chemistry.md#bind-and-replay-a-closed-gas-box)
 to replace a test state with study inputs.
 
+For CAMx CB6r5 and PMCAMx CB05, check each light flag's
+`deck_photolysis` annotation before looking for measurements. The
+assessment identifies 42 primary channels and 15 secondary channels
+from the pinned parameter decks. It records the file hash, header
+lines, full primary ID and each secondary's dimensionless scale.
+CAMx 156 uses 0.07 times the frequency for CAMx 1. PMCAMx 97 has a
+zero scale on PMCAMx 65. Verify that switch with the host before
+assigning any frequency. Neither secondary needs an independent
+measurement under its listed relation. These annotations leave the
+release requirements and locks intact and supply no forcing to the box.
+
+The check reconstructs each expected binding error from the selection
+report, including required external inputs and any explicit atom deficit
+for an external material budget. A missing requirement or wrong error
+field fails the check even if binding still rejects the channel.
+
 #### How to check progress
 
 The reference run used Python 3.12 on Linux with the chemistry at
@@ -346,7 +362,8 @@ The largest relative error across extents, nonzero changes and endpoints
 was 1.61 × 10⁻¹⁰ or less against 2 × 10⁻⁸, with zero absolute allowance.
 The maximum relative change in active mass or any elemental inventory
 was below 4.5 × 10⁻¹⁶. The checks require closure within 10⁻¹² per m³
-and per box with zero external exchange. Removing a flux, changing its
+and per box. Replacement, target change and other process contributions
+must each be zero in mol/m³ and mol. Removing a flux, changing its
 unit scale or reporting a missing channel fails the assessment.
 
 These comparisons check execution given the pinned interpretation of each
