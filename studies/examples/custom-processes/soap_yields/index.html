@@ -45,6 +45,12 @@ version of Particula and Matplotlib. The ZIP includes the two converted
 catalog tables and their manifest. The
 <a href="/studies/validation/condensation/gas-chemistry/#pmcamx-sr-organic-gas-diagnostics">source audit</a>
 identifies the archived routines behind the calculations.</p>
+<p>From a source checkout, follow the
+<a href="/guide/processes/gas-chemistry/#replay-catalog-100-offline">offline setup</a>
+and run <code dir="auto">python docs/studies/examples/custom-processes/soap_yields.py</code>
+from the repository root. Compare the printed ppm losses before
+<a href="/studies/examples/coupled-populations/radiation/soap_transfer/">transferring CAS3</a>.
+The transfer example starts a new box with its own input mixture.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="specify-the-box-at-the-gas-solver-return">Specify the box at the gas solver return</h2><a class="sl-anchor-link" href="#specify-the-box-at-the-gas-solver-return"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Specify the box at the gas solver return”</span></a></div>
 <p>Start at 298 K and 1013 mb. Hold OH at 10⁻⁷ ppm for one hour.
 Explicit zeros isolate one channel, even where the full host applies
