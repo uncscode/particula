@@ -82,11 +82,16 @@ def _is_titration(lhs, rhs):
     )
 
 
-def _reservoirs(record, lhs, rhs, close_oxygen):
-    fixed = {
+def _fixed_columns(record):
+    """Resolve fixed declarations using the same aliases as gas columns."""
+    return {
         ALIASES.get(name, name)
         for name in record["metadata"].get("fixed_species", [])
     }
+
+
+def _reservoirs(record, lhs, rhs, close_oxygen):
+    fixed = _fixed_columns(record)
     titration = _is_titration(lhs, rhs)
     if titration and ("O2" not in rhs or "O2" in fixed):
         if not close_oxygen:
@@ -252,6 +257,29 @@ def channel_diagnostic(record, *, close_oxygen=False):
     return reaction, ""
 
 
+def _local_identity_conflicts(rows):
+    """Local declarations identify species within their snapshot only."""
+    owners: dict[str, dict[str, list[str]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for rid, row in rows:
+        names = row["reactants"].keys() | row["products"].keys()
+        declared = row["metadata"].get("elements", {})
+        for name in (names - FORMULAS.keys()) & declared.keys():
+            owners[name][row["snapshot"]].append(rid)
+    for name, sources in sorted(owners.items()):
+        if len(sources) > 1:
+            yield dict(
+                kind="identity",
+                species=name,
+                channels=sorted(rid for ids in sources.values() for rid in ids),
+                alternatives=[
+                    dict(value=sid, channels=ids)
+                    for sid, ids in sorted(sources.items())
+                ],
+            )
+
+
 def native_mechanism(records, *, close_oxygen=False):
     """Build one validated closed mechanism from a pinned selection."""
     reactions = []
@@ -260,7 +288,8 @@ def native_mechanism(records, *, close_oxygen=False):
     owners: dict[str, list[str]] = defaultdict(list)
     conflicts = set()
     errors = []
-    for record in sorted(records, key=lambda row: row["id"]):
+    records = sorted(records, key=lambda row: row["id"])
+    for record in records:
         try:
             reaction, catalog = selected_channel(
                 record, close_oxygen=close_oxygen
@@ -285,6 +314,12 @@ def native_mechanism(records, *, close_oxygen=False):
     for name in sorted(conflicts):
         errors.append(
             f"{owners[name]}: conflicting molecular identities for {name}"
+        )
+    for conflict in _local_identity_conflicts((r["id"], r) for r in records):
+        errors.append(
+            f"{conflict['channels']}: unverified "
+            f"identity {conflict['species']} "
+            "across snapshots, verify in one source or rename distinct species"
         )
     if errors:
         raise ValueError("\n".join(errors))

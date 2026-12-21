@@ -446,6 +446,31 @@ def _check_falloff_binding(bound):
         raise ValueError("falloff binding differs from the locked box")
 
 
+def _resolve_selection(lock, report, inputs):
+    """Check joint requirements before dispatching isolated input routes."""
+    mechanism = _network(lock, report) if len(lock["reactions"]) > 1 else None
+    data, replay = _read_inputs(inputs, lock["sha256"])
+    if lock["sha256"] == HO2NO2_LOCK:
+        return data, replay, None
+    supplied = isinstance(data, dict) and "photolysis" in data
+    if (
+        lock["sha256"] == NO2_PHOTOLYSIS_LOCK
+        and replay is None
+        and data.get("format") == INPUT_FORMAT
+        and not supplied
+    ):
+        raise MissingBoxInputError(
+            "inputs.photolysis",
+            "supply the branch photolysis frequency in 1/s "
+            "using particula.photolysis/1",
+        )
+    if supplied:
+        mechanism = _photolysis_mechanism(lock)
+    elif mechanism is None:
+        mechanism = _network(lock, report)
+    return data, replay, mechanism
+
+
 def bind_closed_box(
     *, lock_path: str | Path, inputs: dict | str | Path
 ) -> ClosedGasBox:
@@ -479,24 +504,10 @@ def bind_closed_box(
     except ValueError as exc:
         raise IncompatibleBoxInputError("lock", str(exc)) from exc
     try:
-        data, replay = _read_inputs(inputs, lock["sha256"])
-        if lock["sha256"] == HO2NO2_LOCK:
+        data, replay, mechanism = _resolve_selection(lock, report, inputs)
+        if mechanism is None:
             return _falloff_box(data, replay)
         supplied = isinstance(data, dict) and "photolysis" in data
-        if (
-            lock["sha256"] == NO2_PHOTOLYSIS_LOCK
-            and replay is None
-            and data.get("format") == INPUT_FORMAT
-            and not supplied
-        ):
-            raise MissingBoxInputError(
-                "inputs.photolysis",
-                "supply the branch photolysis frequency in 1/s "
-                "using particula.photolysis/1",
-            )
-        mechanism = (
-            _photolysis_mechanism(lock) if supplied else _network(lock, report)
-        )
         temperature, pressure, duration = _conditions(data)
         if supplied:
             from particula.dynamics.chemistry.catalog.photolysis import (

@@ -181,6 +181,20 @@ def test_shared_product(select, inputs):
     )
 
 
+@pytest.mark.parametrize(
+    "field, reason",
+    [
+        ({"photolysis": {}}, "isolated CAMx"),
+        ({"falloff": "e3sm_ho2no2"}, "isolated HO2NO2f"),
+    ],
+)
+def test_isolated_fields_on_network(select, inputs, field, reason):
+    """An otherwise compatible pair still cannot use an isolated route."""
+    lock = select(("waccm", "NO_O3"), ("waccm", "NO2_O3"))
+    with pytest.raises(IncompatibleBoxInputError, match=reason):
+        bind_closed_box(lock_path=lock, inputs=inputs | field)
+
+
 def test_oxygen_policy(select, inputs):
     """An evolving oxygen product requires both the lock policy and inventory."""
     mcm = ("mcm", "7")
@@ -1021,6 +1035,10 @@ def test_mixed_networks(release, tmp_path, inputs, choices, reason):
         bind_closed_box(lock_path=path, inputs=inputs)
     for rid in ids:
         assert rid in str(export.value) and rid in str(bind.value)
+    for fields in ({"photolysis": {}}, {"falloff": "e3sm_ho2no2"}):
+        with pytest.raises(IncompatibleBoxInputError) as failed:
+            bind_closed_box(lock_path=path, inputs=fields)
+        assert str(failed.value) == str(bind.value)
     assert before == (path.read_bytes(), json.dumps(inputs))
     assert dest.read_bytes() == b"original"
 

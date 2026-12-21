@@ -25,6 +25,7 @@ from particula.dynamics.chemistry.catalog.native import (
     _elements,
     _falloff_mechanism,
     _is_titration,
+    _local_identity_conflicts,
     _photolysis_mechanism,
     channel_diagnostic,
     native_mechanism,
@@ -544,6 +545,7 @@ def _source_conflicts(channels, snapshots):
     for ids in revisions.values():
         if len({channels[rid]["revision"] for rid in ids}) > 1:
             yield dict(kind="revision", channels=ids)
+    yield from _local_identity_conflicts(channels.items())
     yield from _alternative_snapshots(pools, schemes)
 
 
@@ -590,8 +592,9 @@ def _assembly_issues(report, binding):
     for conflict in (*report["conflicts"], *report["source_conflicts"]):
         kind = conflict["kind"]
         # Aliases have passed the molecular checks if convertible. Distinct
-        # parallel laws retain their own rates, IDs and extents.
-        if kind in {"alias", "parallel"}:
+        # parallel laws retain their own rates, IDs and extents. Local
+        # identity denials are already in the native network diagnostic.
+        if kind in {"alias", "parallel", "identity"}:
             continue
         subject = f"{kind} {conflict.get('species', '')}".rstrip()
         yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"

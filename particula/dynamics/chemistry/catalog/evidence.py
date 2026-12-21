@@ -9,7 +9,12 @@ from collections import defaultdict
 from fractions import Fraction
 from math import inf
 
-from particula.dynamics.chemistry.catalog.native import FORMULAS, _elements
+from particula.dynamics.chemistry.catalog.native import (
+    ALIASES,
+    FORMULAS,
+    _elements,
+    _fixed_columns,
+)
 
 # The first diagnostic suggests an owner. Independent source
 # screens below can identify simultaneous obstacles even on a different path.
@@ -328,7 +333,13 @@ def _screen(record, *, digest=None):
     text = " ".join([record["expression"], *definitions.values()])
     tokens = set(re.findall(r"\b[A-Za-z_]\w*\b", text))
     declared = set(meta.get("fixed_species", []))
-    fixed = declared & (lhs.keys() | rhs.keys() | tokens)
+    # Retain the term spelling for the source inventory and exchange ledger.
+    columns = _fixed_columns(record)
+    fixed = (declared & tokens) | {
+        name
+        for name in lhs.keys() | rhs.keys()
+        if ALIASES.get(name, name) in columns
+    }
     annotations = re.findall(r"\{[^{}]*\}", record["equation"])
     candidates = declared & set(re.findall(r"\b\w+\b", " ".join(annotations)))
     references = {name for name in declared if f"C_{name}" in tokens}

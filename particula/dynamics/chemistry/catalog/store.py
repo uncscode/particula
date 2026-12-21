@@ -500,7 +500,8 @@ class ChemistryCatalog:
         Returns:
             A detached, versioned JSON-compatible mapping of source evidence,
             input specifications, affected channels, pathway conflicts and
-            source_conflicts (repeated laws, revisions, pools and schemes).
+            source_conflicts (local identities, repeated laws, revisions,
+            pools and schemes).
             No binding, integration or scientific validation is performed.
 
         Raises:

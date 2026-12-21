@@ -432,6 +432,7 @@ and blockers.
 | `conflicts` | `parallel` | Distinct laws in one snapshot keep separate IDs, rates and extents. Check for a repeated law below. |
 | `conflicts` | `alias` | Use one reviewed column, such as OH for HO and OH across reactions. O and O1D stay separate even though both contain one O atom. |
 | `conflicts` | `composition` or `ownership` | Reconcile the formula or choose one inventory owner. A prescribed gas needs a signed exchange budget. |
+| `source_conflicts` | `identity` | A local gas label occurs in multiple snapshots. Verify a shared identity in one source or rename distinct species and import again. |
 | `source_conflicts` | `repeated` | Choose one ID for identical native sides, orders and rate parameters in the same snapshot. |
 | `source_conflicts` | `revision` | Choose one revision for a label within the same source and named mechanism. |
 | `source_conflicts` | `RO2` or `SOAP` | Separate the snapshot pools or alternative schemes. The supported calculations remain diagnostic. |
@@ -439,11 +440,18 @@ and blockers.
 Only `parallel` and `alias` are informational on their own. Check source
 identities explicitly, especially for local species and lumped bins.
 Matching names or formulas alone cannot establish chemical equivalence.
+For example, two sources can call different isomers X and give both
+the same atom counts. The catalog keeps X local to one snapshot.
+Different snapshots can share reviewed gases such as OH. If one
+source fixes HO, its OH terms also belong to that reservoir. A second
+source that evolves OH creates an ownership conflict.
 If a single equation names both HO and OH, resolve the two spellings
 at the source before importing it again.
 Keep both original records for comparison with `--target lock`. A lock
 can preserve rejected combinations. Native network export and gas box
 binding report the affected IDs together and leave prior output intact.
+Binding checks joint conflicts before considering `photolysis` or
+`falloff`. Those fields require their respective isolated locks.
 An isolated numeric gas law can still be exported for inspection when
 its host uptake remains unresolved. Binding rejects that case.
 

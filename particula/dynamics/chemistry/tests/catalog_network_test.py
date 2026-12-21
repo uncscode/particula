@@ -190,6 +190,16 @@ def test_alias_and_reservoir(tmp_path):
     box = bind_closed_box(lock_path=lock, inputs=data)
     assert len(box.to_dict()["species_map"]["gas:OH"]["channels"]) == 2
     assert len(box.bound.indices) == 5
+    second = _import(
+        catalog,
+        "#SETVAR\nO2;\n#EQUATIONS\n<2> OH + O1D = H + O2 : 2e-12;\n",
+        model="other",
+    )
+    cross = tmp_path / "cross.lock"
+    ids = [sid + "/1", second + "/2"]
+    catalog.export(ids, cross, target="lock")
+    shared = bind_closed_box(lock_path=cross, inputs=data)
+    assert shared.to_dict()["species_map"]["gas:OH"]["channels"] == sorted(ids)
     original = box.gas.concentration.copy()
     forcing = dict(
         format="particula.gas-targets/1",
@@ -282,3 +292,75 @@ def test_complementary_snapshots(tmp_path):
     box = bind_closed_box(lock_path=path, inputs=data)
     assert list(box.bound.catalog_channels) == sorted(ids)
     assert [r.name for r in box.bound.mechanism.reactions] == sorted(ids)
+
+
+@pytest.mark.parametrize("other", ["X", "Y"])
+def test_local_identity(tmp_path, other):
+    """Equal composition and a local spelling cannot identify an isomer."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(
+        catalog,
+        "#DEFVAR\nA = C + 2O + 2H;\nX = C + 2O + 2H;\n"
+        "#EQUATIONS\n<1> A = X : 1;\n",
+        model="A",
+    )
+    second = _import(
+        catalog,
+        f"#DEFVAR\n{other} = C + 2O + 2H;\nB = C + 2O + 2H;\n"
+        f"#EQUATIONS\n<2> {other} = B : 2;\n",
+        model="B",
+    )
+    ids = [first + "/1", second + "/2"]
+    report = catalog.requirements(ids)
+    assert report == catalog.requirements(ids[::-1])
+    path = tmp_path / "case.lock"
+    catalog.export(ids[::-1], path, target="lock")
+    assert catalog.requirements(lock_path=path) == report
+    names = "AXB" if other == "X" else "AXYB"
+    data = _inputs(names, [1e-6] * len(names), [0.046025] * len(names))
+    if other == "Y":
+        catalog.export(ids, tmp_path / "native.json")
+        box = bind_closed_box(lock_path=path, inputs=data)
+        assert len(box.bound.indices) == 4
+        return
+    before = deepcopy(data), path.read_bytes()
+    with pytest.raises(IncompatibleBoxInputError, match="identity X") as error:
+        bind_closed_box(lock_path=path, inputs=data)
+    assert all(rid in str(error.value) for rid in ids)
+    assert (data, path.read_bytes()) == before
+    _denied(catalog, ids, "identity X", "rename")
+    assert "X" in report["network_issue"]
+    (conflict,) = report["source_conflicts"]
+    assert conflict["kind"] == "identity" and conflict["species"] == "X"
+    assert conflict["channels"] == sorted(ids)
+    assert [a["value"] for a in conflict["alternatives"]] == sorted(
+        [first, second]
+    )
+
+
+@pytest.mark.parametrize("fixed, term", [("HO", "OH"), ("OH", "HO")])
+def test_fixed_alias_ownership(tmp_path, fixed, term):
+    """A reviewed alias cannot turn a fixed reservoir into an evolving gas."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    first = _import(
+        catalog,
+        f"#DEFFIX\n{fixed} = H + O;\n#SETVAR\nO2;\n"
+        f"#EQUATIONS\n<1> {term} + O = H + O2 : 1e-12;\n",
+    )
+    second = _import(
+        catalog, "#SETVAR\nO2;\n#EQUATIONS\n<2> H + O2 = OH + O1D : 2e-12;\n"
+    )
+    ids = [first + "/1", second + "/2"]
+    report = catalog.requirements(ids)
+    assert report == catalog.requirements(ids[::-1])
+    row = report["channels"][ids[0]]
+    assert fixed in row["metadata"]["fixed_species"]
+    assert term in row["reactants"] and term in row["fixed"]
+    assert {
+        item["quantity"]
+        for item in report["inputs"]
+        if ids[0] in item["channels"] and item["species"] in {"OH", "HO"}
+    } == {"reservoir concentration", "reservoir exchange"}
+    (conflict,) = [c for c in report["conflicts"] if c["kind"] == "ownership"]
+    assert conflict["channels"] == sorted(ids) and conflict["species"] == "OH"
+    _denied(catalog, ids, "ownership OH", "prescribed reservoir")
