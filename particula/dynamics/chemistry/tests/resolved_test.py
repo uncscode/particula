@@ -15,6 +15,7 @@ from particula.dynamics.chemistry.resolved_adapter import (
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.gas import EnvironmentData, GasData
 from particula.particles import ParticleData
+from scipy.constants import R
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
@@ -227,18 +228,57 @@ def _snapshot(sim, step, time):
     return sim.snapshot()
 
 
-def _same_state(actual, expected):
+def _check_metadata(actual, expected, *, vapor_pressure=None):
+    """Check fixed inputs, with saturation derived by prepared condensation."""
     assert actual.gas.name == expected.gas.name
-    for field in ("concentration", "molar_mass", "partitioning"):
+    for field in ("molar_mass", "partitioning"):
         np.testing.assert_array_equal(
             getattr(actual.gas, field), getattr(expected.gas, field)
         )
-    for field in ("temperature", "pressure", "saturation_ratio"):
+    for field in ("temperature", "pressure"):
         np.testing.assert_array_equal(
             getattr(actual.environment, field),
             getattr(expected.environment, field),
         )
-    for field in ("masses", "population", "volume", "density", "charge"):
+    if vapor_pressure is None:
+        np.testing.assert_array_equal(
+            actual.environment.saturation_ratio,
+            expected.environment.saturation_ratio,
+        )
+    else:
+        partial_pressure = (
+            actual.gas.concentration
+            / expected.gas.molar_mass
+            * R
+            * expected.environment.temperature[:, None]
+        )
+        np.testing.assert_allclose(
+            actual.environment.saturation_ratio,
+            partial_pressure / vapor_pressure,
+            rtol=8 * np.finfo(float).eps,
+            atol=0,
+        )
+    assert (
+        actual.particles.distribution_type
+        == expected.particles.distribution_type
+    )
+    for field in ("population", "volume", "density", "charge"):
+        np.testing.assert_array_equal(
+            getattr(actual.particles, field), getattr(expected.particles, field)
+        )
+
+
+def _same_state(actual, expected):
+    """Compare same-device state, including each phase in kg/m³ and kg."""
+    _check_metadata(actual, expected)
+    np.testing.assert_array_equal(
+        actual.gas.concentration, expected.gas.concentration
+    )
+    np.testing.assert_array_equal(
+        actual.gas.concentration * actual.particles.volume[:, None],
+        expected.gas.concentration * expected.particles.volume[:, None],
+    )
+    for field in ("masses", "species_mass_density", "species_mass_inventory"):
         np.testing.assert_array_equal(
             getattr(actual.particles, field), getattr(expected.particles, field)
         )
@@ -251,16 +291,9 @@ def _check_interval(state, result, case, duration):
     initial_mass = state.particles.masses
     volume = state.particles.volume
     initial_gas = state.gas.concentration
-    assert result.gas.name == state.gas.name
+    _check_metadata(result, state)
     assert np.all(result.gas.concentration >= 0)
     assert np.all(result.particles.masses >= 0)
-    np.testing.assert_array_equal(result.particles.volume, volume)
-    np.testing.assert_array_equal(
-        result.particles.charge, state.particles.charge
-    )
-    np.testing.assert_array_equal(
-        result.particles.density, state.particles.density
-    )
     if case == "bulk":
         np.testing.assert_array_equal(result.gas.concentration, initial_gas)
     else:
@@ -291,7 +324,6 @@ def _check_interval(state, result, case, duration):
         result.particles.masses[:, :, 0], initial_mass[:, :, 0]
     )
     np.testing.assert_array_equal(result.particles.masses[:, 2], 0.0)
-    np.testing.assert_array_equal(result.particles.population, counts)
     np.testing.assert_array_equal(
         result.gas.concentration[:, 0], initial_gas[:, 0]
     )
@@ -391,6 +423,7 @@ def test_depletion_and_refinement(device):
         state, process, _ = experiment(
             "uptake", solver=ChemistrySolver(rtol=tol, atol=1e-18)
         )
+        inputs = deepcopy(state)
         g, p = reference(state, "uptake", 3.0)
         initial = state.gas.concentration.copy()
         owner, _ = owner_for(state, process, device, 3.0)
@@ -399,7 +432,8 @@ def test_depletion_and_refinement(device):
                 sim.step(3.0)
             else:
                 sim.step()
-            result = sim.snapshot()
+            result = _snapshot(sim, 1, 3.0)
+            _check_metadata(result, inputs)
         errors.append(
             (
                 np.max(np.abs(result.gas.concentration - g)),
@@ -412,9 +446,10 @@ def test_depletion_and_refinement(device):
                 sim.step(45.0)
             else:
                 sim.step()
-            depleted = sim.snapshot()
+            depleted = _snapshot(sim, 1, 45.0)
+            _check_metadata(depleted, inputs)
         if tol == 1e-8:
-            _check_interval(state, depleted, "uptake", 45.0)
+            _check_interval(inputs, depleted, "uptake", 45.0)
         left = depleted.gas.concentration[:, 1]
         assert np.all((left >= 0) & (left < 1e-6 * initial[:, 1]))
         added = (depleted.particles.masses - state.particles.masses).sum(axis=2)
@@ -430,6 +465,7 @@ def test_depletion_and_refinement(device):
 def test_capture_and_configuration_identity():
     """Compare actual CUDA graph replay with ordinary launches and restore."""
     state, process, lanes = experiment("uptake")
+    inputs = deepcopy(state)
     eager, registry = owner_for(state, process, "cuda:0", 0.25)
     captured, _ = owner_for(state, process, "cuda:0", 0.25)
     with eager as baseline, captured as graph:
@@ -438,15 +474,17 @@ def test_capture_and_configuration_identity():
         for _ in range(2):
             graph.step()
             baseline.step()
-        a, b = graph.snapshot(), baseline.snapshot()
-        np.testing.assert_array_equal(a.gas.concentration, b.gas.concentration)
-        np.testing.assert_array_equal(a.particles.masses, b.particles.masses)
+        a, b = _snapshot(graph, 2, 0.5), _snapshot(baseline, 2, 0.5)
+        _check_metadata(a, inputs)
+        _same_state(a, b)
         cp = graph.checkpoint()
         graph.step()
         with process.resume(cp, process_registry=registry) as restored:
             restored.capture()
             restored.step()
-            _same_state(_snapshot(restored, 3, 0.75), _snapshot(graph, 3, 0.75))
+            final = _snapshot(graph, 3, 0.75)
+            _check_metadata(final, inputs)
+            _same_state(_snapshot(restored, 3, 0.75), final)
         changed = ResolvedChemistry(
             process.bound.mechanism.bind_resolved(
                 state, {k: 4 - v for k, v in lanes.items()}
@@ -521,6 +559,7 @@ def test_condensation_precedes_reactive_uptake(device):
     state.gas.partitioning[0] = True
     duration = 0.05
     cond = _condensation(state)
+    inputs = deepcopy(state)
     solo, _ = owner_for(state, cond, device, duration)
     combined, _ = owner_for(state, cond | chemistry, device, duration)
     with solo as first, combined as run:
@@ -530,8 +569,12 @@ def test_condensation_precedes_reactive_uptake(device):
         else:
             first.step()
             run.step()
-        mid = first.snapshot()
-        actual = run.snapshot()
+        mid = _snapshot(first, 1, duration)
+        actual = _snapshot(run, 1, duration)
+    for result in (mid, actual):
+        _check_metadata(
+            result, inputs, vapor_pressure=None if device == "numpy" else 1e-20
+        )
     assert np.all(mid.gas.concentration[:, 0] < state.gas.concentration[:, 0])
     np.testing.assert_array_equal(
         mid.gas.concentration[:, 1], state.gas.concentration[:, 1]
@@ -557,20 +600,28 @@ def test_condensation_precedes_reactive_uptake(device):
 
 def _split(state, pipeline, device, steps):
     dt = 0.05 / steps
+    inputs = deepcopy(state)
     owner, _ = owner_for(state, pipeline, device, dt)
     with owner as sim:
         for _ in range(steps):
             _advance(sim, 0.05)
         result = _snapshot(sim, steps, 0.05)
-    volume = state.particles.volume
-    gas_loss = state.gas.concentration - result.gas.concentration
+    _check_metadata(
+        result, inputs, vapor_pressure=None if device == "numpy" else 1e-20
+    )
+    np.testing.assert_array_equal(
+        result.particles.masses[:, :, 0], inputs.particles.masses[:, :, 0]
+    )
+    np.testing.assert_array_equal(result.particles.masses[:, 2], 0.0)
+    volume = inputs.particles.volume
+    gas_loss = inputs.gas.concentration - result.gas.concentration
     assert np.all(gas_loss > 0)
     for field, scale in (
         ("species_mass_density", np.ones_like(volume)),
         ("species_mass_inventory", volume),
     ):
         gain = getattr(result.particles, field) - getattr(
-            state.particles, field
+            inputs.particles, field
         )
         # Distinct vapor inventories must close even if the total is correct.
         expected = np.column_stack(
@@ -615,8 +666,6 @@ def test_split_order_refinement(device):
 
 def _mixed_reference(state, duration, max_step=np.inf):
     """Track shares of initial X converted to gas isomer, fresh and aged."""
-    from scipy.constants import R
-
     p = state.particles
     gas = state.gas.concentration.copy()
     mass = p.masses.copy()
@@ -691,12 +740,14 @@ def _mixed_experiment():
 def test_combined_network_and_empty_population(device):
     """Same mechanism includes gas conversion, uptake and bulk aging."""
     state, process = _mixed_experiment()
+    inputs = deepcopy(state)
     duration = 1.0
     gas, mass = _mixed_reference(state, duration)
     owner, _ = owner_for(state, process, device, duration)
     with owner as sim:
         _advance(sim, duration)
         result = _snapshot(sim, 1, duration)
+    _check_metadata(result, inputs)
     np.testing.assert_allclose(
         result.gas.concentration, gas, rtol=1e-8, atol=1e-16
     )

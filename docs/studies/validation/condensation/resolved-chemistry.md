@@ -98,7 +98,7 @@ preserves concentration but quarters the mass in the box. At 0.75 and
 solutions above. Each mole of C accounted for one mole each of A and B.
 In the uptake case, P and Q accounted for 75% and 25% of the X loss
 in both kg/m³ of air and kg per box. No external term was needed.
-The largest uptake errors were $3.46\times10^{-16}$ kg/m³ in gas
+The largest uptake errors were below $3.46\times10^{-16}$ kg/m³ in gas
 and $3.74\times10^{-29}$ kg per particle. The checks allow a relative
 error of $5\times10^{-8}$ plus $10^{-16}$ kg/m³ in gas and
 $4\times10^{-8}$ plus $10^{-32}$ kg per particle. A separate 45 s
@@ -119,23 +119,29 @@ Reversing the order left more X in both boxes. Over 0.05 s the largest
 CUDA difference in remaining X fell from $3.35\times10^{-10}$ to
 $1.67\times10^{-10}$ and $8.35\times10^{-11}$ kg/m³ with one, two
 and four cycles. Each gas loss must match its own material gains.
-CPU uses one condensation increment per cycle and CUDA uses four.
+NumPy uses one condensation increment per cycle and prepared runs use four.
 Compare uptake on the geometry it actually sees in each order.
 
 ### Transfer one dry organic vapor
 
 For [CAS3 and AAS3](gas-chemistry.md#reproduce-the-host-endpoint),
-match each 10 s prepared step to four 2.5 s CPU steps and evaluate the
+match each 10 s prepared step to four 2.5 s NumPy steps and evaluate the
 isothermal flux separately at each increment. Starting with 20 µg/m³
 in either phase gave 6.623734 µg/m³ vapor and 13.376266 µg/m³ coating
 after 3600 s at 300 K. Both phases agreed with the isolated host within
-0.000002 µg/m³. The check also compares radius and coating fraction
-and repeats the last 1800 s from a same-device checkpoint.
+0.000002 µg/m³. The check also compares radius and coating fraction.
+
+Warp CPU and CUDA each resumed from their own checkpoints at 180 and
+1800 s. The early restart checks the coating while it is still changing.
+At restore and through 3600 s, the clock, step count, gas and particle
+state, and both phase inventories matched the uninterrupted run exactly.
+Checking kg per box catches a change in sample volume even when
+concentrations and masses per particle agree. Only CUDA used graph replay.
 
 Each gas scheme supplied the same 0.769328 µg/m³ of CAS3 in the
 demonstration. Importing it once without X gave only 0.320442 µg/m³ of
 coating. The lamp introduces a separate 20 µg/m³ of X. Its tracked
-gas budget rejects CUDA preparation even when the transfer alone runs.
+gas budget rejects preparation on both Warp devices before advancing.
 The CPU control recomputes the two-band frequency from each accepted
 coating and compares against frozen and transparent light.
 
