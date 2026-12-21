@@ -30,6 +30,7 @@ from particula.dynamics.chemistry.catalog.native import (
     native_mechanism,
 )
 from particula.dynamics.chemistry.catalog.operators import pinned_operator
+from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
 
@@ -544,6 +545,7 @@ def report(lock):
         channels[record["id"]] = _channel(
             record, snapshots[record["snapshot"]], oxygen
         )
+    describe_pools(lock, channels)
     supplied = lock["sha256"] == NO2_PHOTOLYSIS_LOCK
     if supplied:
         (photo,) = channels.values()
