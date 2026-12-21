@@ -13,6 +13,13 @@
 # [source audit](../../validation/condensation/gas-chemistry.md#pmcamx-sr-organic-gas-diagnostics)
 # identifies the archived routines behind the calculations.
 #
+# From a source checkout, follow the
+# [offline setup](../../../guide/processes/gas-chemistry.md#replay-catalog-100-offline)
+# and run `python docs/studies/examples/custom-processes/soap_yields.py`
+# from the repository root. Compare the printed ppm losses before
+# [transferring CAS3](../coupled-populations/radiation/soap_transfer.py).
+# The transfer example starts a new box with its own input mixture.
+#
 # ## Specify the box at the gas solver return
 #
 # Start at 298 K and 1013 mb. Hold OH at 10⁻⁷ ppm for one hour.

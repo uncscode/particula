@@ -11,6 +11,156 @@ Keep each reaction in one mechanism to avoid counting it twice.
 The [chamber pulse example](../../studies/examples/custom-processes/native_gas_chemistry.py)
 contains a complete two-box simulation.
 
+## Replay catalog 1.0.0 offline
+
+Start here to take a named reaction through a box calculation. The
+[catalog release](https://github.com/uncscode/particula/tree/74b72439b0eb9a621014a249112d51ad6e5f9ba8/chemistry_catalog)
+pins **data**. These instructions use the **development checkout** for
+the CLI, Python, example files and assessment scripts. A wheel with the
+same library version need not have these features.
+
+Use the complete [Particula source tree](https://github.com/uncscode/particula)
+containing this guide revision, including `docs/data` and `chemistry_catalog`.
+The older revision linked above identifies the reference data only.
+Record the checkout commit with `git rev-parse HEAD` or keep the source
+archive and its revision together. Install dependencies once. From the
+checkout root in a fresh Python 3.12 environment, run
+`python -m pip install -e '.[plot]'` (or `uv pip install -e '.[plot]'`).
+A base install suffices for the gas calculations. Use the plotting
+extra for the aerosol examples. The optional pytest commands in the
+validation study also need pytest and pytest-cov. The shell commands
+use Bash. Set up a new directory for each replay. Keep this shell open so the CLI and
+Python use the same isolated catalog.
+
+```bash
+export ROOT="$PWD"
+export PARTICULA_CHEM_CATALOG="$ROOT/.artifacts/replay/catalog.sqlite3"
+mkdir -p .artifacts
+mkdir .artifacts/replay
+python - <<'PY'
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from scripts import audit_chemistry_catalog as audit
+
+catalog = ChemistryCatalog()
+with TemporaryDirectory() as tmp:
+    snapshots = audit._install(catalog, Path(tmp) / "assets")
+catalog.path.with_name("release.json").write_text(json.dumps({"snapshots": snapshots}))
+print(len(snapshots), "configurations")
+PY
+cd .artifacts/replay
+cp "$ROOT"/docs/data/gas-chemistry/{daylight.txt,oh-targets.json} .
+```
+
+This checkout-only audit helper rebuilds and checks the archive locally
+from `chemistry_catalog/`. Expect ten configurations. If the directory
+exists, choose a fresh path throughout or reuse the completed setup.
+A checksum error needs a matching, unmodified checkout. No upstream
+model downloads or account are needed. For **offline** use skip every
+`particula chem fetch` below. In the OH, peroxy and pressure examples,
+replace the entire `release = catalog.fetch(...)` line with the following
+three lines. The adjacent lock writer still needs the local index.
+
+```python
+import json
+from pathlib import Path
+release = json.loads(Path("release.json").read_text())
+```
+
+Choose a calculation. Run only the indicated sections, keeping consecutive
+Python blocks for each calculation in one session. Use fresh output names
+on repeats. The tables in the [input assessment](../../studies/validation/condensation/gas-chemistry.md#offline-box-checks)
+and [per-record results](../../studies/validation/condensation/gas-chemistry.md#catalog-100-coverage)
+describe the supported range and how to inspect any other ID.
+
+| Question | Path through this guide |
+| --- | --- |
+| Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
+| What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
+| Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
+| Can pressure supply a collider? | Run the three blocks for [E3SM association](#check-e3sm-peroxynitric-acid-formation). |
+| What does 20 ppb NO₂ become? | Run the [pulse](#run-an-isolated-photolysis-box), [synthetic spectrum](#calculate-a-synthetic-branch-frequency) and [Los Alamos day](#replay-a-los-alamos-day) through the results table. Test a copy of `no2.json` with the frequency units changed to `W/m^2`. |
+| Do the organic yields predict particle growth? | Follow [organic gas production](#inspect-organic-gas-production) and [vapor transfer](#transfer-one-organic-vapor). Run the examples from the checkout root. |
+
+### Compare titration with a two-reaction network
+
+Select WACCM TSMLT1 by its pinned ID. Inspect the requirements before
+binding. Save the [four-column input block](#bind-and-replay-a-closed-gas-box)
+as `inputs.json` in the replay directory. Run these commands here once,
+skipping the duplicate bind commands in that section.
+
+```bash
+W=$(python -c 'import json, sys; print(json.load(sys.stdin)["snapshots"]["waccm"]["id"])' < release.json)
+particula chem search --snapshot "$W" --species NO --role reactant
+particula chem export "$W/NO_O3" --target lock --output ozone-loss.lock.json
+particula chem requirements --lock ozone-loss.lock.json --json
+particula chem bind --lock ozone-loss.lock.json --inputs inputs.json --output box.json
+particula chem bind --lock ozone-loss.lock.json --inputs box.json --json
+```
+
+The last command checks the saved initial state. Advance it on CPU
+with no external exchanges. Repeat with [MCM α-pinene 7](#export-a-selected-gas-reaction)
+under explicit evolving oxygen closure. Finally add WACCM `NO2_O3` to
+the original WACCM loss. NO₂ now feeds a second reaction that produces
+NO₃. Give this product its own initially empty column. All three runs
+use the same 0.25 m³ volume, 298 K, 95 kPa and 60 elapsed seconds.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+snapshots = json.loads(Path("release.json").read_text())["snapshots"]
+w = snapshots["waccm"]["id"]
+m = snapshots["mcm"]["id"]
+catalog.export([m + "/7"], "implicit.lock", target="lock")
+catalog.export([m + "/7"], "oxygen.lock", target="lock", close_oxygen=True)
+pair = [w + "/NO_O3", w + "/NO2_O3"]
+catalog.export(pair, "pair.lock", target="lock")
+catalog.export([pair[0], m + "/7"], "overlap.lock", target="lock", close_oxygen=True)
+
+def advance(lock, inputs):
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    state = box.aerosol(volume_m3=0.25)
+    solver = ChemistrySolver(method="rk23", rtol=1e-9, atol=1e-22)
+    gas = GasChemistry(box.bound, solver, track_budget=True)
+    gas.initialize_budget(state)
+    run = CPUSimulation(state, gas, time_step=box.duration_s)
+    run.step(box.duration_s)
+    report = gas.report(run.snapshot())
+    return {k: v["final"]["mol_m3"] * 1e6 for k, v in report["species"].items()}
+
+print(advance("ozone-loss.lock.json", "box.json"))
+print(advance("oxygen.lock", "inputs.json"))
+network = json.loads(Path("inputs.json").read_text())
+network["columns"].append(dict(name="NO3", initial=0,
+    molar_mass_kg_per_mol=0.062004, saturation_ratio=0))
+print(advance("pair.lock", network))
+```
+
+In µmol/m³, expect about 0.586070 NO and O₃ for WACCM and 0.615928
+for MCM. In the pair, NO₃ should reach about 0.00019858 µmol/m³ and
+NO + NO₂ + NO₃ must stay at 1 µmol/m³. Keep the lock with its inputs. Once selected, `advance` needs
+only the lock and inputs, even on a machine without the SQLite index.
+
+Run each command separately. Expect exit status 2. The first needs
+the explicit O₂ policy at **lock creation**. The second double counts
+titration even with O₂, so choose one source. The third needs the
+NO₃ column added in Python above. A saved lock alone proves none of
+these conditions.
+
+```bash
+particula chem bind --lock implicit.lock --inputs inputs.json --json
+particula chem bind --lock overlap.lock --inputs inputs.json --json
+particula chem bind --lock pair.lock --inputs inputs.json --json
+```
+
 ## Write and bind a mechanism
 
 Save this as `combine.yaml`. It describes a closed bimolecular reaction.
@@ -189,11 +339,13 @@ been imported.
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
 
 catalog = ChemistryCatalog()
-snapshot = catalog.fetch()["snapshots"]["waccm"]["id"]
-catalog.export([f"{snapshot}/NO_O3"], "ozone-loss.json")
+snapshot = catalog.fetch(catalog_version="1.0.0")["snapshots"]["waccm"]["id"]
+catalog.export([f"{snapshot}/NO_O3"], "ozone-loss-python.json")
 ```
 
-Keep both files with the study. The lock identifies the source selection,
+The Python export is an alternative to the CLI native export. If using
+Python alone, load `ozone-loss-python.json` below. Keep the lock and
+native file with the study. The lock identifies the source selection,
 and the native JSON loads offline in a compatible Particula installation.
 For a kinetic check, give an aerosol box gas columns named `NO`, `O3`,
 `NO2` and `O2`. Start NO and O₃ at 1 µmol/m³ each by setting each reactant's
@@ -539,6 +691,58 @@ PMCAMx-SR biomass-burning aging coefficients.
 
 ### Inspect organic gas production
 
+For the checkout replay, run these commands from the repository root
+after [setup](#replay-catalog-100-offline). The two scripts read the
+tracked SOAP tables directly. Run each calculation without opening
+a figure on a headless machine. For interactive plots instead, run
+each script directly with Python.
+
+```bash
+cd "$ROOT"
+MPLBACKEND=Agg python -Werror - <<'PY'
+import runpy
+for source in ("custom-processes/soap_yields.py",
+               "coupled-populations/radiation/soap_transfer.py"):
+    print(source)
+    example = runpy.run_path("docs/studies/examples/" + source)
+    example["calculate"]()
+PY
+python -m scripts.assess_chemical_catalog --soap-only > .artifacts/replay/soap.json
+```
+
+Read these as three different experiments. Each uses one hour of
+synthetic exposure. Carry the starting concentration and units with
+each result.
+
+| Output | Starting mixture | Quantity to check |
+| --- | --- | --- |
+| `soap_yields.py` | Separate 298 K cases with 1 ppm PAR, OLE or CNSB2 | At high NOₓ weight 0.3, raw PAR to CAS3 yield is 0.00391 ppm/ppm. Both schemes lose 0.2985 ppm CNSB2. Only the base scheme adds about 0.0224 ppm above that loss to CNSB1. |
+| `soap_transfer.py` | 300 K, 1 ppm PAR and 0.001 ppm each of CAS4, COO1 and COOB1 | Only 0.76933 µg/m³ CAS3 enters the dry box from this call. Separate the synthetic X source from that import when interpreting growth. |
+| `soap.json` | 298 K, 0.01 ppm per precursor and 0.001 ppm per gas bin | The CNSB2 aging loss is 0.0002985 ppm. Its starting amount is one thousandth of the aging example above. |
+
+In the transfer output, also look for a **separate** 20 µg/m³ dry
+control. The equilibrium split is about 6.62373 vapor and 13.37627
+coating in µg/m³ from either start. Compare updated, frozen and
+transparent light at 600 s in the runs with X.
+
+Check the saved assessment's starting value and loss, then try omitting
+the ten host rates from the base case. An empty rate map must fail
+even if you know the NOₓ concentration.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import soap
+
+scheme = "pmcamx-soap"
+case = json.loads(Path(".artifacts/replay/soap.json").read_text())[scheme]
+frame = case["synthetic_input"]
+print(frame["bins"]["CNSB2"], case["diagnostic"]["bins_ppm"]["CNSB2"]["aging_loss"])
+selection = soap.soap_selection(Path("chemistry_catalog"), scheme)
+frame["fluxes"] = {}
+soap.diagnose_soap(selection, scheme=scheme, **frame)
+```
+
 Choose `pmcamx-soap` for the original biomass-burning treatment or
 `pmcamx-soap-alt` for the alternative. They predict different gains for 20
 aging transfers. Their 23 first-generation channels use identical tables.
@@ -546,9 +750,7 @@ The [three worked boxes](../../studies/examples/custom-processes/soap_yields.py)
 isolate NOₓ branching, competition between OH and ozone, and aging of
 CNSB2. They require only CPU and the supplied catalog files.
 
-For an offline audit from the checkout, run
-`python -m scripts.assess_chemical_catalog --soap-only > soap.json`.
-Each scheme has its own 71 full IDs. Look up `SOAP1` or `aging-20-19`
+In the saved `soap.json`, each scheme has its own 71 full IDs. Look up `SOAP1` or `aging-20-19`
 in `catalog.channels`. Follow the same ID into `diagnostic.precursors` or
 `diagnostic.aging` and then the gas name into `diagnostic.bins_ppm`.
 The catalog describes source fields and native blockers. The diagnostic
@@ -622,6 +824,39 @@ Both `equilibration` and `interval` reject other temperatures before exchange.
    The two clocks set the frequency of optical updates and of the native
    `GasChemistry | MassCondensation` cycles. The transparent control
    (`depth_scale=0`) retains all particles.
+
+To see where the dry calculation stops, run this from the checkout
+root. The example must reject the changed temperature before transfer.
+Recompute vapor pressure and diffusivity and check them against the
+host before studying another temperature.
+
+```python
+import runpy
+
+demo = runpy.run_path("docs/studies/examples/coupled-populations/radiation/soap_transfer.py")
+sample = demo["chamber"](0.25, 20e-9)
+sample.environment.temperature[0] = 299
+demo["exchange"](sample)
+```
+
+For a second check, load the same script again and start a fresh
+2 m³ box at 300 K with 2 µg/m³ CAS3 and 20 µg/m³ X. Test whether the
+original frequency would still represent the particles 30 s later.
+The particles grow, so the old rate would describe a frozen sensitivity
+run. The check below detects the difference explicitly.
+
+```python
+import runpy
+from math import isclose
+
+demo = runpy.run_path("docs/studies/examples/coupled-populations/radiation/soap_transfer.py")
+start = demo["chamber"](2.0, 2e-9, precursor=20e-9)
+old = demo["frequency"](start.particles)
+end, _ = demo["interval"](start, 0, 30, 5, old)
+updated = demo["frequency"](end.particles)
+print("Initial and updated J (1/s)", old, updated)
+assert not isclose(old, updated, rel_tol=1e-9, abs_tol=0)
+```
 
 The equilibrium check supports one bulk endpoint under the stated
 conditions. The model cannot infer a real photosensitive reaction for
@@ -797,7 +1032,9 @@ give one NO and one O per NO₂ consumed. Supply the frequency for this
 branch after accounting for branching. Particula applies no additional
 yield or scaling.
 
-Create the lock in an empty directory. The full identifier pins the
+For the offline route stay in the replay directory, use fresh filenames
+and skip the fetch below. Otherwise start in an empty directory.
+The full identifier pins the
 source snapshot and the released conversion record. The selection digest
 should be `4789707a3a77cdfbe31fd4255efe194da18245d3020b43b5327077fb21ea39a0`.
 For this lock, the requirements report lists the inputs for `chem bind`.
@@ -1161,6 +1398,7 @@ for name in ("constant", "sine", "clear", "aerosol"):
     gas.initialize_budget(state)
     run = CPUSimulation(state, gas, time_step=300)
     dose = 0.0
+    max_error = 0.0
     with open(f"{name}.csv", "w", newline="") as output:
         table = csv.writer(output)
         table.writerow(
@@ -1189,8 +1427,15 @@ for name in ("constant", "sine", "clear", "aerosol"):
             ]
             gain = -20 * expm1(-dose)
             errors = [ppb[0] - 20 * exp(-dose), ppb[1] - gain, ppb[2] - gain]
+            max_error = max(max_error, *map(abs, errors))
             table.writerow([run.time, rates[i], dose, *ppb, *errors])
-    print(name, round(dose, 6), [round(x, 6) for x in ppb])
+            if t == 23400:
+                print(name, "06:30 NO2 (ppb)", ppb[0])
+    print(name, "dose", dose, "final NO2, NO, O (ppb)", ppb)
+    print("Maximum absolute error (ppb)", max_error)
+    assert max_error < 2e-5
+    if name != "constant":
+        assert ppb[0] < 1e-8
 ```
 
 Expect the following results. The early sample at 06:30 MDT is 23,400 s

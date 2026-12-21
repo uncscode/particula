@@ -12,6 +12,12 @@
 # Run the ZIP from its extracted directory with the development version of
 # Particula, NumPy, SciPy and Matplotlib on CPU. All inputs are local.
 #
+# From the checkout root, follow the
+# [offline replay](../../../../guide/processes/gas-chemistry.md#inspect-organic-gas-production).
+# Compare the two 20 µg/m³ controls before interpreting the smaller
+# CAS3 import. The dry seed has one size section. The lamp uses invented
+# properties and cannot supply atmospheric NO₂ photolysis frequencies.
+#
 # ## Bring in just one gas
 #
 # Supply a synthetic post-CB05 cell at 300 K and 1013.25 mb. Set PAR to
