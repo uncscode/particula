@@ -279,10 +279,12 @@ python -m pytest -Werror -ra scripts/tests/closed_gas_box_test.py
 #### Can the Los Alamos photolysis box run on CUDA?
 
 **The four prescribed light histories run on CPU only.** At library
-revision `eb9c418e956`, the registered gas adapter rejected preparation
-on `cuda:0` (RTX 5060, driver 620.85.02, Warp 1.11.1) before upload
-or advancement. The gas arrays and budget clock stayed unchanged.
-There is no CUDA chemistry result or resident restart for this branch.
+revision `eb9c418e956`, preparation on `cuda:0` (RTX 5060, driver
+620.85.02, Warp 1.11.1) stopped before upload or advancement. For a
+fresh box the registered gas adapter rejected the budget. For a box
+with a budget already initialized, the simulation rejected the state
+before adapter planning. The arrays and any existing budget clock
+stayed unchanged. Neither case produced a CUDA chemistry result.
 
 The [Los Alamos replay](../../../guide/processes/gas-chemistry.md#replay-a-los-alamos-day)
 isolates CAMx 7.20 CB6r5 row 1 for July 1, 2025, starting at 06:00 UTC.
@@ -309,6 +311,15 @@ error to $3.55\times10^{-8}$ ppb. Mass, nitrogen and oxygen closed
 within $10^{-10}$ of their initial values per m³ and per box, with zero
 exchange. CPU disk restart at 21,436 s reproduced every subsequent
 state and budget at the same stops.
+
+To repeat the restart check in the guide's replay loop, immediately
+after `run.step(21436)` save `run.checkpoint()` with
+`particula.execution.cpu_restart.save_cpu_checkpoint(checkpoint, path)`.
+Load the file with `load_cpu_checkpoint(path)` from the same module.
+Create a fresh `GasChemistry(box.bound, solver)` and pass it with the
+loaded checkpoint to `CPUSimulation.resume(checkpoint, fresh_gas)`.
+Compare the clocks, snapshots and gas reports immediately, then advance
+both runs to each remaining sample time and repeat the comparison.
 
 The separate [synthetic spectrum](../../../guide/processes/gas-chemistry.md#calculate-a-synthetic-branch-frequency)
 checks host arithmetic. Integrating the two bins of all-direction photon
