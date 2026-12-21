@@ -3,7 +3,9 @@
 import hashlib
 import io
 import json
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from math import exp
 
 import pytest
@@ -79,6 +81,21 @@ def test_gas_dialects(tmp_path, source, source_text, a, e):
         assert k == pytest.approx(
             a * 6.02214076e17 * exp(-e / temperature), rel=1e-8
         )
+
+
+def test_schema_failure_preserves_existing_database(tmp_path):
+    """A conflict at the final index must leave no partial catalog."""
+    path = tmp_path / "catalog.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE terms (species TEXT)")
+        db.execute("INSERT INTO terms VALUES ('O3')")
+    with pytest.raises(sqlite3.OperationalError, match="no such column"):
+        ChemistryCatalog(path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT name FROM sqlite_master").fetchall() == [
+            ("terms",)
+        ]
+        assert db.execute("SELECT * FROM terms").fetchall() == [("O3",)]
 
 
 def test_snapshots_and_rollback(tmp_path):
