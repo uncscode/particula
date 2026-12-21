@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.2277245519217104,
+  "package_source_sha256": "5f6766f664f1494e817740aa38891c851ddc70c652690bb6833c584eab86fe67",
+  "scientific_source_sha256": "21745aa5873075fb1e736bd93da23d762a428d69452ecfa37818f02a0008d959",
+  "input_sha256": {
+    "chemistry_catalog/snapshots.json": "58bce746275c344ae43075fa5dbe3355ba9d3a16fe5730ac618555d9f9af2b5a",
+    "chemistry_catalog/pmcamx-soap.jsonl": "a32967277517b9ca54bbf2e10224af803c4f483994d2a377bdf36bebcf8d61e2",
+    "chemistry_catalog/pmcamx-soap-alt.jsonl": "f73f78d23b1a58c1913bfc12d8ffff55b3c8454f26a7019fc5e33fa086f43ce4"
+  },
+  "example": "soap-yields",
+  "fingerprint": "00ff155972369adf6dda75e57d46734b234c6432d1a371aab3932c2f0cc01de4",
+  "source": "docs/studies/examples/custom-processes/soap_yields.py",
+  "revision": "938c6593bf9a747dbacbebbe9a56506804bfa816",
+  "package_dirty": false,
+  "executed_at": "2026-12-21T01:14:16.178372+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "B = 0.0, raw 0.00460, scaled 0.006440 ppm/ppm\nCAS2 + CAS3 after aging 4.637326e-05 ppm\nB = 0.3, raw 0.00391, scaled 0.005474 ppm/ppm\nCAS2 + CAS3 after aging 3.941727e-05 ppm\nB = 1.0, raw 0.00230, scaled 0.003220 ppm/ppm\nCAS2 + CAS3 after aging 2.318663e-05 ppm\nOLE reacted via OH 0.242445 ppm and O\u2083 0.0335308 ppm\npmcamx-soap lost 0.298500, gained 0.320887, excess 0.022387 ppm\n"
+      },
+      {
+        "text": "pmcamx-soap-alt lost 0.298500, gained 0.298500, excess 0.000000 ppm\n"
+      },
+      {
+        "image": "figure-6-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "9d474f54ee5e08a1120d1706fa5e59fa26aa2cb59fe9b77b6626f78e37c17f8a",
+    "data.json": "aa90ce9093230313b66bf67ec6d002420fa07a882a9b649ad8d0e1487094c3a7",
+    "figure-6-1.png": "6f2d9ef2adc528ca6f6740f46bbf249b78930c123ac3cacda290f5a063b1ef49"
+  },
+  "simulation_fingerprint": "5061776958a90162711d7e502faf90ef38ea3325fde15ad2a0cffc03e9803b7c"
+}
