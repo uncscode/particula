@@ -340,3 +340,41 @@ def test_direct_model_after_system_fit():
         SYSTEM(50e-9, 2e-18, 0.0, 300.0, 101325.0)
         dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 0.5)
     assert {MODEL + ".optimized", MODEL, FIT} <= _observed(run)
+
+
+def test_scalar_mass_overflow_on_fallback():
+    """The reference self product wraps in int8 but fits in int16."""
+    with citations.collect() as raw:
+        wrapped = SYSTEM(2.0, np.int8(25), 0.0, 300.0, 101325.0)
+    with citations.collect() as safe:
+        widened = SYSTEM(2.0, np.int16(25), 0.0, 300.0, 101325.0)
+    expected = SYSTEM(2.0, 25.0, 0.0, 300.0, 101325.0)
+    np.testing.assert_array_equal(widened, expected)
+    assert wrapped.item() != expected.item()
+    assert not raw.cite().snapshots()
+    assert MODEL + ".reference" in _observed(safe)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_reduced_mass_diagnostic(mode):
+    """A late diagnostic cannot replace the neutral kernel's selection."""
+    from particula.particles import ParticleData
+
+    particle = ParticleData(
+        masses=np.array([[[1e-160], [2e-160]]]),
+        population=np.full((1, 2), 1e6),
+        charge=np.zeros((1, 2)),
+        density=np.array([1e-136]),
+        volume=np.ones(1),
+        distribution_type="discrete",
+    )
+    calls = []
+
+    def diagnostic(error, flag):
+        calls.append(error)
+        dynamics.get_coulomb_kernel_gopalakrishnan2012(1.0, 1.0)
+
+    with np.errstate(under="call", call=diagnostic), citations.collect() as run:
+        _strategy().kernel(particle, 300.0, 101325.0, algorithm_mode=mode)
+    assert calls == ["underflow", "underflow"]
+    assert _observed(run) == _mixed_kernel("reference") - {CORRECTION}
