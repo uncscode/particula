@@ -53,7 +53,7 @@
     "BrownianCoagulationStrategy.kernel": {
       "decisions": [
         {"branch": "native matrix", "status": "mapped", "scope": "coagulation.brownian.kernel", "reason": "Use only admitted material rows. Direct requests require a validated kernel. For native discrete net rates and process rates, match the exact loss and gain returns through subtraction. The all-zero population shortcut skips spline gain. With no material slots the native zero matrix still feeds discrete loss, with no transport or pair calculation."},
-        {"branch": "composite child", "status": "no-independent-claim", "reason": "_cpu_kernel_citations follows the native material return through the exact sum and native restoration of vacant slots. Direct queries require that validated matrix. Updates also require the consumed rates and accepted write. Other children remain independently unqualified."}
+        {"branch": "composite child", "status": "no-independent-claim", "reason": "_cpu_kernel_citations follows the native material return through the exact sum, native float64 conversion and restoration of vacant slots. Direct queries require that validated matrix. Updates also require the consumed rates and accepted write. With no material slots the composite records only consumed loss, with no child or standalone update credit."}
       ],
       "calls": {
         "current_witness": {"status": "reviewed", "reason": "Check for an active native query."},
