@@ -131,7 +131,9 @@ def test_unselected_or_unqualified_knudsen_calls():
         with np.errstate(divide="ignore"):
             assert np.isinf(get_knudsen_number(1.0, np.array([0.0]))).all()
         assert get_knudsen_number(Constant(1.0), 2.0) == 3.0
-    assert control.cite().snapshots() == ()
+    assert control.cite().snapshots()[0].data()["observed"] == [
+        "particle.transport.slip.numpy"
+    ]
 
 
 def test_repeated_calls_in_independent_scopes():

@@ -278,6 +278,7 @@ def _get_brownian_transport(
             particle_radius,
             knudsen_number,
             particle_diffusivity,
+            (dynamic_viscosity, slip_correction, mean_thermal_speed_particle),
             (quotient, slip, mobility, diffusion, path, collection),
         )
     return (

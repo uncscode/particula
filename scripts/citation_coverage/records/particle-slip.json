@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "module": "particula/particles/properties/slip_correction_module.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "particle-transport/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import seen_marks",
+    "from particula.citations._collection import _current, mark",
+    "from particula.citations._numeric import native_real",
+    "from particula.util.validate_inputs import validate_inputs",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [{"branch": "module setup", "status": "no-independent-claim", "reason": "Binding the scope and defining the helper evaluates no slip factor."}],
+      "calls": {}
+    },
+    "get_cunningham_slip_correction": {
+      "decisions": [
+        {"branch": "positive supplied Kn", "scope": "particle.transport.slip", "status": "mapped", "reason": "Davies gives the 1.257, 0.400 and 1.10 fit for mean free path over sphere radius. Mailler et al. reproduce it in Eq. (22). The helper receives the dimensionless ratio and evaluates the fit elementwise."},
+        {"branch": "zero and signed zero", "scope": "particle.transport.slip", "status": "mapped", "reason": "The masked exponent stays at negative infinity, giving exactly one at the continuum limit, including mixed arrays."},
+        {"branch": "alternative fits and upstream transport", "status": "outside-scope", "reason": "Allen and Raabe (1985), DOI 10.1080/02786828508959055, abstract, fit solid spheres with 1.142, 0.558 and 0.999. Those constants, the molecular mean free path model and computation of Kn are not selected by this function."}
+      ],
+      "calls": {
+        "_record_slip": {"status": "reviewed", "reason": "Checks the completed numeric result in a live collector."},
+        "np.divide": {"status": "reviewed", "reason": "Forms -1.1/Kn at nonzero entries only."},
+        "np.exp": {"status": "reviewed", "reason": "Evaluates the exponential term in the Davies fit."},
+        "np.full_like": {"status": "reviewed", "reason": "Initializes the exponent buffer to negative infinity."},
+        "seen_marks": {"status": "reviewed", "reason": "Context-local cheap check for absent or redundant observation."},
+        "validate_inputs": {"status": "reviewed", "reason": "Checks finite nonnegative Kn before evaluation."}
+      }
+    },
+    "_record_slip": {
+      "decisions": [
+        {"branch": "completed native return", "scope": "particle.transport.slip.numpy", "status": "pending", "reason": "Records the scalar or array implementation identity. No contributor publication for this code has been verified."},
+        {"branch": "masked, failed, empty, nonfinite or opaque result", "status": "outside-scope", "reason": "These cases supply no independent use. Only the audited direct Brownian query may publish this leaf across its masked boundary. Cached, device, inlined and automatic CPU process attribution remain unqualified."}
+      ],
+      "calls": {
+        "_current": {"status": "reviewed", "reason": "Requires the current owner to have an active unmasked collection."},
+        "mark": {"status": "reviewed", "reason": "Records one distinct implementation use."},
+        "native_real": {"status": "reviewed", "reason": "Excludes overloaded arithmetic and object data before reduction."},
+        "np.isfinite": {"status": "reviewed", "reason": "Checks the largest slip factor for overflow or NaN."},
+        "np.max": {"status": "reviewed", "reason": "Native factors are positive. Their maximum detects overflow without allocating a mask."},
+        "np.size": {"status": "reviewed", "reason": "Empty operands provide no calculated factor."}
+      }
+    }
+  }
+}

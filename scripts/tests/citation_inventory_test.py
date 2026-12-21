@@ -354,3 +354,24 @@ def test_particle_knudsen_review_matches_exercised_paths():
     assert {row["scope"] for row in checks if row["status"] == "pending"} == {
         "particle.transport.knudsen.numpy"
     }
+
+
+def test_particle_slip_review_covers_only_the_davies_fit():
+    """A record for another transport method cannot stand in for this fit."""
+    reviews = inventory.check_records(sorted(inventory.RECORDS.glob("*.json")))
+    (record,) = (
+        item["review"]
+        for item in reviews
+        if item["review"]["module"]
+        == "particula/particles/properties/slip_correction_module.py"
+    )
+    decisions = record["symbols"]["get_cunningham_slip_correction"]["decisions"]
+    assert {d["branch"]: (d["status"], d.get("scope")) for d in decisions} == {
+        "positive supplied Kn": ("mapped", "particle.transport.slip"),
+        "zero and signed zero": ("mapped", "particle.transport.slip"),
+        "alternative fits and upstream transport": ("outside-scope", None),
+    }
+    checks = record["symbols"]["_record_slip"]["decisions"]
+    assert {d["scope"] for d in checks if d["status"] == "pending"} == {
+        "particle.transport.slip.numpy"
+    }

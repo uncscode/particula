@@ -76,7 +76,10 @@ _CHILDREN = {
 _SCOPES: dict[tuple[type, str], str] = {
     (brownian.BrownianCoagulationStrategy, "particle Knudsen number"): (
         "particle.transport.knudsen"
-    )
+    ),
+    (brownian.BrownianCoagulationStrategy, "Cunningham slip correction"): (
+        "particle.transport.slip"
+    ),
 }
 # (dependency name, basis) for candidates declared by later module enrollments.
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
@@ -213,13 +216,17 @@ def _brownian_transport_candidate(rows, process, path):
         and not _opaque_dispatch(obj)
         and native_brownian_transport(process)
     ):
-        _candidate(
-            rows,
-            f"{path}.coagulation_strategy.particle Knudsen number",
-            cls,
+        for component in (
             "particle Knudsen number",
-            "conditional",
-        )
+            "Cunningham slip correction",
+        ):
+            _candidate(
+                rows,
+                f"{path}.coagulation_strategy.{component}",
+                cls,
+                component,
+                "conditional",
+            )
 
 
 def _resolved_pair_candidate(rows, process, path):

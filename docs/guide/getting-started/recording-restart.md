@@ -403,9 +403,9 @@ Each entry explains its configured paths or conditional, input-dependent
 choices. An **unindexed** component lacks a reviewed mapping. An **opaque**
 entry identifies a component whose internals the preview cannot inspect.
 Every preview includes the Particula software reference. A top-level native
-discrete Brownian process also lists the particle Knudsen definition as a
-conditional P3 reference. The material and dispatch selected during a step
-determine whether transport runs. Observed CPU process reports still list
+discrete Brownian process also lists conditional references for the particle
+Knudsen definition and Cunningham slip correction. The material and dispatch
+selected during a step determine whether transport runs. Observed CPU process reports still list
 a coverage gap for Brownian execution.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
@@ -424,7 +424,7 @@ running. Capture defaults to off. Requesting observed history on an owner
 with capture disabled raises `RuntimeError`. Only observed run reports can
 be selected with `particula.citations.combine(...)`.
 
-### Cite a standalone particle Knudsen calculation
+### Cite particle Knudsen and slip calculations
 
 For a spherical particle of diameter 120 nm in a gas with a 60 nm molecular
 mean free path, the particle Knudsen number is one. Supply the radius in
@@ -436,29 +436,39 @@ from particula import citations, particles
 
 with citations.collect(label="particle transport") as calculation:
     kn = particles.get_knudsen_number(60e-9, 60e-9)
+    slip = particles.get_cunningham_slip_correction(kn)
 report = calculation.cite()
 print(report.explain("Mailler2023AerSett"))
 ```
 
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
-Brownian process records the helper when a completed box rate uses its
+Brownian process records both calculations when a completed box rate uses its
 transport and the returned rate is finite. Direct native discrete Brownian
 strategy `kernel` and `net_rate` queries follow the same rule. Net-rate
 credit requires the native gain and loss functions to consume the computed
 kernel. Supported native NumPy scalar controls can receive the same credit.
 A calculation invoked during validation has its own boundary. Custom scalar
-conversions, replaced transport laws, object-valued results, and nonfinite or
-failed queries contribute no new evidence. An optimized backend can modify the
+conversions, overloaded mobility operands, replaced transport laws, and
+nonfinite or failed queries contribute no new evidence. An optimized backend can modify the
 transport inputs before requesting a reference fallback. Such a fallback
 receives credit only when the selected backend is native.
 Statistical rates, steps and coupling cycles remain outside observed coverage.
 
-Project software receives P1 credit. Mailler et al. receive P3 Definition
-credit for the convention $Kn=2\lambda/D=\lambda/r$. The report keeps the
-transport-family and implementation publications pending. The particle-pair
-diffusive Knudsen number and slip correction with a supplied Kn have separate
-scientific meanings and do not activate this helper. [Mailler et al. (2023),
-Section 5, Eq. (19)](https://doi.org/10.5194/gmd-16-1119-2023).
+Project software receives P1 credit. Calling the slip helper with a supplied
+Knudsen number records only the slip implementation. For $Kn=0$ it returns
+exactly one. For $Kn=1$ it gives about 2.390. Davies recommended the fitted
+coefficients 1.257, 0.400 and 1.10 for $Kn=\lambda/r$, making his paper the
+P2 parameterization reference. The P3 theory reference credits Cunningham's
+earlier treatment of a smooth sphere in a gas. [Davies (1945), abstract](https://doi.org/10.1088/0959-5309/57/4/301)
+and [Cunningham (1910), abstract](https://doi.org/10.1098/rspa.1910.0024).
+
+Mailler et al. give the same slip fit in Eq. (22). When the calculation also
+computes $Kn=2\lambda/D$, the report lists their paper once and explains
+both P3 uses. Equation (19) defines Kn and Eq. (22) restates the fit. The transport-family and implementation publications remain pending.
+Allen and Raabe measured solid spheres and recommended a different coefficient
+set (1.142, 0.558, 0.999), so their fit receives no credit for this helper.
+[Mailler et al. (2023), Section 5](https://gmd.copernicus.org/articles/16/1119/2023/#section5)
+and [Allen and Raabe (1985), abstract](https://doi.org/10.1080/02786828508959055).
 
 ## Statistical CPU cycles
 

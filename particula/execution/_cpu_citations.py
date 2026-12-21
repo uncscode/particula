@@ -20,6 +20,7 @@ from particula._citation_guard import (
 from particula.aerosol import Aerosol
 from particula.citations import _collection, _runs
 from particula.citations._catalog import load_catalog
+from particula.citations._numeric import native_real
 from particula.dynamics import (
     ChargedCoagulationStrategy,
     Coagulation,
@@ -44,7 +45,12 @@ from particula.particles.properties.knudsen_number_module import (
 from particula.particles.properties.knudsen_number_module import (
     _native_quotient,
 )
+from particula.particles.properties.slip_correction_module import (
+    _SCOPE as _SLIP,
+)
 
+# Both native calculations feed the same witnessed Brownian diffusivity.
+_BROWNIAN_TRANSPORT = frozenset((_PARTICLE_KNUDSEN, _SLIP))
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
 
@@ -141,7 +147,7 @@ def run_rate_query(func, process, aerosol):
         return call_unobserved(func, process, aerosol)
     with _collection.suppress():
         qualified = (
-            _PARTICLE_KNUDSEN not in parent.uses
+            not _BROWNIAN_TRANSPORT <= parent.uses
             and type(aerosol) is Aerosol
             and type(aerosol.particles) is ParticleData
             and native_brownian_transport(process)
@@ -177,29 +183,11 @@ def _native_transport_hooks():
     )
 
 
-_REAL_SCALARS = frozenset(
-    np.dtype(code).type
-    for code in np.typecodes["AllInteger"] + np.typecodes["Float"]
-)
-
-
-def _numeric(value):
-    cls = type(value)
-    if cls is np.ndarray:
-        return value.dtype.kind in "fibu"
-    # A custom scalar metaclass can override hashing and equality.
-    return (
-        cls is float
-        or cls is int
-        or (type(cls) is type and cls in _REAL_SCALARS)
-    )
-
-
 def run_transport_query(func, *args, **kwargs):
     def eligible():
         return (
             type(kwargs.get("algorithm_mode")) is str
-            and all(_numeric(arg) for arg in args)
+            and all(native_real(arg) for arg in args)
             and _native_transport_hooks()
         )
 
@@ -214,8 +202,8 @@ def run_strategy_query(
     def eligible():
         return (
             type(particle) is ParticleData
-            and _numeric(temperature)
-            and _numeric(pressure)
+            and native_real(temperature)
+            and native_real(pressure)
             and type(options.get("algorithm_mode", "optimized")) is str
             and _native_brownian_strategy(strategy)
         )
@@ -237,7 +225,7 @@ def _run_query(stage, func, args, options, eligible):
         return func(*args, **options)
     with nullcontext() if nested else _collection.suppress():
         if (
-            parent is not None and _PARTICLE_KNUDSEN in parent.uses
+            parent is not None and _BROWNIAN_TRANSPORT <= parent.uses
         ) or not eligible():
             if nested:
                 _child_return.set(())
@@ -263,6 +251,7 @@ def _publish_transport(observed, result):
         return
     if np.isfinite(np.max(result)) and np.isfinite(np.min(result)):
         _collection.mark(_PARTICLE_KNUDSEN)
+        _collection.mark(_SLIP)
 
 
 def _bound_to(method, obj, function):
@@ -332,7 +321,7 @@ class _TransportUse:
         _receipt.set(())
 
     @staticmethod
-    def transport(path, radius, quotient, diffusivity, selected):
+    def transport(path, radius, quotient, diffusivity, operands, selected):
         native_dispatch = all(
             actual is native
             for actual, native in zip(
@@ -344,7 +333,8 @@ class _TransportUse:
         # Never dispatch a citation-only NumPy reduction on an opaque return.
         if (
             native_dispatch
-            and _numeric(quotient)
+            and all(native_real(value) for value in operands)
+            and native_real(quotient)
             and _native_quotient(path, radius, quotient)
         ):
             _remember("diffusivity", diffusivity)
