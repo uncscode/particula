@@ -627,7 +627,12 @@ def _observe_return(stage, func, *args, **kwargs):
     guard = seen.set(frozenset()) if seen.get() is None else None
     child = _child_return.set(())
     standalone = stage == "system" and current_witness() is None
-    receipt = _receipt.set(("standalone",) if standalone else ())
+    # Only an admitted shear density update can start the air-to-kernel
+    # chain. A diagnostic call in another calculation shares its witness.
+    if stage == "net" and type(args[0]) is TurbulentShearCoagulationStrategy:
+        receipt = _receipt.set(("shear",))
+    else:
+        receipt = _receipt.set(("standalone",) if standalone else ())
     token = transport_witness.set(_TransportUse)
     try:
         result = func(*args, **kwargs)
@@ -786,13 +791,12 @@ class _TransportUse:
         # Native shear omits both air reference arguments. Only the
         # dynamic viscosity has reviewed rules along this part of the path.
         if (
-            law is dynamic_viscosity._unobserved_viscosity
+            _receipt.get() == ("shear",)
+            and law is dynamic_viscosity._unobserved_viscosity
             and convert is kinematic_viscosity._NATIVE_CONVERSION
             and _positive_real(dynamic)
         ):
             _remember("air", kinematic, uses=_AIR_VISCOSITY)
-        else:
-            _receipt.set(())
 
     @staticmethod
     def shear(air, kernel, kinematic, result):
@@ -801,23 +805,24 @@ class _TransportUse:
             and kernel is shear._NATIVE_PAIR
             and _matches("air", kinematic)
         ):
-            _remember("shear", result)
-        else:
-            _receipt.set(())
+            _remember("shear_pair", result)
 
     @staticmethod
     def shear_material(system, result):
-        if system is shear._NATIVE_SYSTEM and _matches("shear", result):
-            _remember("material", result)
-        else:
-            _receipt.set(())
+        if system is shear._NATIVE_SYSTEM and _matches("shear_pair", result):
+            _remember("shear_material", result)
 
     @staticmethod
     def kernel(method, material, matrix):
+        if method is _cpu_kernel_citations._SHEAR_LAW:
+            if material is None and _receipt.get() == ("shear",):
+                _remember("shear_kernel", matrix, uses=frozenset())
+            elif _matches("shear_material", material):
+                _remember("shear_kernel", matrix)
+            return
         if (
             method is not brownian._NATIVE_LAW
             and method is not charged._NATIVE_LAW
-            and method is not _cpu_kernel_citations._SHEAR_LAW
         ):
             _receipt.set(())
         elif material is None:
@@ -831,12 +836,11 @@ class _TransportUse:
     def selected_kernel(strategy, method, matrix):
         # Shear has no standalone query wrapper. Its validated return
         # belongs to this density update's own observation frame.
-        if (
-            type(strategy) is TurbulentShearCoagulationStrategy
-            and _bound_to(method, strategy, _cpu_kernel_citations._SHEAR_KERNEL)
-            and _matches("kernel", matrix)
-        ):
-            _remember("selected", matrix)
+        if type(strategy) is TurbulentShearCoagulationStrategy:
+            if _bound_to(
+                method, strategy, _cpu_kernel_citations._SHEAR_KERNEL
+            ) and _matches("shear_kernel", matrix):
+                _remember("selected", matrix)
             return
         if (
             (
