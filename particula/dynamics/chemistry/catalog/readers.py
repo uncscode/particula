@@ -1,12 +1,52 @@
 """Read source mechanisms as data; preserve source expressions and locations."""
 
 import hashlib
+import math
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eEdD][+-]?\d+)?"
 SOURCES = ("waccm", "e3sm", "mcm", "wrf-chem", "cmaq", "camx", "pmcamx")
+_RATE_FORMULA = "A * (T/Tref)**b * exp(C/T)"
+
+
+def _finite_number(value):
+    """Accept finite source numbers without coercing booleans or strings."""
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        # JSON integers can exceed the finite range of a solver parameter.
+        return False
+
+
+def _valid_rate_units(units):
+    """Unknown deck units are recorded as a pair of nulls."""
+    keys = {"concentration_unit", "time_unit"}
+    if not isinstance(units, dict) or not keys.issubset(units):
+        return False
+    pair = units["concentration_unit"], units["time_unit"]
+    return pair == (None, None) or all(isinstance(v, str) and v for v in pair)
+
+
+def _valid_rate_metadata(meta):
+    """Allow omitted deck units where the reader supplies its defaults."""
+    return "source_rate_units" not in meta or _valid_rate_units(
+        meta["source_rate_units"]
+    )
+
+
+def _valid_rate_model(model):
+    """Check the reader's description before using it as evidence."""
+    return (
+        _valid_rate_units(model)
+        and model.get("temperature_unit") == "K"
+        and model.get("formula") == _RATE_FORMULA
+        and all(
+            _finite_number(model.get(k))
+            for k in ("order", "A", "C", "b", "Tref")
+        )
+    )
 
 
 @dataclass
@@ -38,7 +78,7 @@ class Entry:
 def _rate_model(kinetics, order, units):
     """Describe the source tuple before conversion to a native rate."""
     return {
-        "formula": "A * (T/Tref)**b * exp(C/T)",
+        "formula": _RATE_FORMULA,
         "temperature_unit": "K",
         "concentration_unit": units.get("concentration_unit", "molecule/cm^3"),
         "time_unit": units.get("time_unit", "s"),

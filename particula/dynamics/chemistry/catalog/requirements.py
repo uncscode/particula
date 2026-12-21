@@ -26,7 +26,6 @@ from particula.dynamics.chemistry.catalog.native import (
     FORMULAS,
     _elements,
     _falloff_mechanism,
-    _finite_number,
     _is_titration,
     _local_identity_conflicts,
     _native_rate,
@@ -37,7 +36,13 @@ from particula.dynamics.chemistry.catalog.native import (
     native_mechanism,
 )
 from particula.dynamics.chemistry.catalog.operators import pinned_operator
-from particula.dynamics.chemistry.catalog.readers import _rate_model
+from particula.dynamics.chemistry.catalog.readers import (
+    _finite_number,
+    _rate_model,
+    _valid_rate_metadata,
+    _valid_rate_model,
+    _valid_rate_units,
+)
 from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
@@ -90,17 +95,29 @@ def _check_photolysis_link(record, manifest, selected):
         raise ValueError("photolysis link does not reference a primary row")
 
 
-def _check_source(record):
-    """Validate the source fields used to construct and inspect a channel."""
-    if (
-        "mechanism" not in record
-        and record["kinetics"] is not None
-        and not _valid_kinetics(record["kinetics"])
+def _check_source_rate(record):
+    """Validate rate fields when conversion relies on the source."""
+    if record["kinetics"] is not None and not _valid_kinetics(
+        record["kinetics"]
     ):
         raise ValueError(
             f"{record['id']}: source kinetics must contain four finite numbers"
         )
-    if not isinstance(record["metadata"].get("elements", {}), dict):
+    model = record.get("rate_model")
+    if model is not None and not _valid_rate_model(model):
+        raise ValueError(f"{record['id']}: invalid source rate_model")
+    if not _valid_rate_metadata(record["metadata"]):
+        raise ValueError(f"{record['id']}: invalid source_rate_units")
+
+
+def _check_source(record):
+    """Validate the source fields used to construct and inspect a channel."""
+    meta = record["metadata"]
+    if "kinetic_order" in meta and not _finite_number(meta["kinetic_order"]):
+        raise ValueError(f"{record['id']}: invalid kinetic_order")
+    if "mechanism" not in record:
+        _check_source_rate(record)
+    if not isinstance(meta.get("elements", {}), dict):
         raise ValueError(f"{record['id']}: metadata.elements must be a mapping")
     for side in ("reactants", "products"):
         if not isinstance(record[side], dict):
@@ -127,35 +144,41 @@ def _check_record(record, snapshots, selected):
     if "photolysis_link" in record["metadata"]:
         _check_photolysis_link(record, manifest, selected)
     if "mechanism" in record:
-        if type(record["requires_closed_oxygen"]) is not bool:
-            raise ValueError("invalid record oxygen policy")
-        if record["mechanism"] is not None:
-            try:
-                mechanism = ReactionMechanism.from_dict(record["mechanism"])
-            except OverflowError as exc:
-                raise ValueError(
-                    f"{record['id']}: invalid native number outside float range"
-                ) from exc
-            if (
-                len(mechanism.reactions) != 1
-                or mechanism.version != 1
-                or mechanism.reactions[0].law in ("photolysis", "e3sm_ho2no2")
-                or mechanism.reactions[0].name != record["source_id"]
-                or record["native_issue"]
-            ):
-                raise ValueError(
-                    "expected one catalog gas reaction, special laws require "
-                    "the original isolated lock"
-                )
-            if (
-                record["source_id"]
-                != f"{manifest['source_snapshot']}/{record['label']}"
-            ):
-                raise ValueError(
-                    f"{record['id']}: inconsistent source identity"
-                )
-        elif not record["native_issue"]:
+        try:
+            _check_native(record, manifest)
+        except OverflowError as exc:
+            raise ValueError(
+                f"{record['id']}: invalid native number outside float range"
+            ) from exc
+        except ValueError as exc:
+            raise ValueError(f"{record['id']}: {exc}") from exc
+
+
+def _check_native(record, manifest):
+    """Keep the source reaction ID in the native parser's diagnostic."""
+    if type(record["requires_closed_oxygen"]) is not bool:
+        raise ValueError("invalid record oxygen policy")
+    if record["mechanism"] is None:
+        if not record["native_issue"]:
             raise ValueError("missing conversion diagnostic")
+        return
+    mechanism = ReactionMechanism.from_dict(record["mechanism"])
+    if (
+        len(mechanism.reactions) != 1
+        or mechanism.version != 1
+        or mechanism.reactions[0].law in ("photolysis", "e3sm_ho2no2")
+        or mechanism.reactions[0].name != record["source_id"]
+        or record["native_issue"]
+    ):
+        raise ValueError(
+            "expected one catalog gas reaction, special laws require "
+            "the original isolated lock"
+        )
+    if (
+        record["source_id"]
+        != f"{manifest['source_snapshot']}/{record['label']}"
+    ):
+        raise ValueError("inconsistent source identity")
 
 
 def _check_selection(lock):
@@ -274,7 +297,9 @@ def _blockers(row):
             "photolysis_conflict", "verify the source diagnostic"
         )
     units = row["metadata"].get("source_rate_units")
-    if units and not units["concentration_unit"]:
+    if units and (
+        not _valid_rate_units(units) or not units["concentration_unit"]
+    ):
         blockers["rate_units"] = "verify source concentration and time units"
     if "no_simple_rate" in signals:
         blockers["rate_law"] = "recover and implement host kinetics"
@@ -593,7 +618,8 @@ def _branch_rates(row, order):
     if (
         order != 2
         or not _valid_kinetics(raw)
-        or not isinstance(units, dict)
+        or not _valid_rate_model(model)
+        or not _valid_rate_metadata(row["metadata"])
         or model != _rate_model(raw, order, units)
         or model["concentration_unit"] != "molecule/cm^3"
         or model["time_unit"] != "s"

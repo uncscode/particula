@@ -4,7 +4,13 @@ import re
 from dataclasses import dataclass
 
 from particula.dynamics.chemistry.catalog.native import ALIASES
-from particula.dynamics.chemistry.catalog.readers import NUMBER, number
+from particula.dynamics.chemistry.catalog.readers import (
+    NUMBER,
+    _valid_rate_metadata,
+    _valid_rate_model,
+    _valid_rate_units,
+    number,
+)
 
 NONNEGATIVE = "finite >= 0"
 POSITIVE = "finite > 0"
@@ -235,7 +241,12 @@ def _reservoirs(row, tokens):
         for reference in row["concentration_references"]
         if reference != "C_H2O"
     }
-    units = meta.get("source_rate_units", {}).get("concentration_unit")
+    source_units = meta.get("source_rate_units")
+    units = (
+        source_units["concentration_unit"]
+        if _valid_rate_units(source_units)
+        else None
+    )
     if row["oxygen"] == "explicit evolving O2":
         fixed.discard("O2")
         references.discard("O2")
@@ -833,6 +844,12 @@ def _ro2_inputs():
 
 def channel_inputs(row, consumed):
     """Yield input and derived quantity contracts without supplying values."""
+    # Retain the original evidence in the report but use only safe fields
+    # to infer parameter units and temperature dependencies.
+    if not _valid_rate_model(row["raw_rate_model"]) or not _valid_rate_metadata(
+        row["metadata"]
+    ):
+        row = dict(row, raw_rate_model=None)
     text = " ".join(
         [
             row["raw_expression"],

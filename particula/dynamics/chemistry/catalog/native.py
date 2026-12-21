@@ -1,10 +1,10 @@
 """Compile selected closed gas channels to Particula's native schema."""
 
-import math
 import re
 from collections import Counter, defaultdict
 
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
+from particula.dynamics.chemistry.catalog.readers import _finite_number
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
 from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
@@ -136,15 +136,6 @@ def compile_channel(record, *, close_oxygen=False):
     reaction, species, order = _stoichiometry(record, close_oxygen)
     reaction["rate"] = _native_rate(record["kinetics"], order)
     return reaction, species
-
-
-def _finite_number(value):
-    """Accept finite source numbers without coercing booleans or strings."""
-    try:
-        return type(value) in (int, float) and math.isfinite(value)
-    except OverflowError:
-        # JSON integers can exceed the finite range of a solver parameter.
-        return False
 
 
 def _valid_kinetics(kinetics):
