@@ -1,8 +1,11 @@
 """Exercise isolated catalog routes and corrupt the native CPU evidence."""
 
+import hashlib
+import json
+
 import pytest
 from particula.dynamics.chemistry.binding import MolarKinetics
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog import ChemistryCatalog, requirements
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from scripts import assess_catalog_singletons as sweep
 from scripts import audit_chemistry_catalog as audit
@@ -96,6 +99,116 @@ def test_rejections(release, tmp_path, key, label, gap, blocker):
     assert gap in attempt["gaps"]
     assert blocker in attempt["blockers"]
     assert blocker in attempt["binding_error"]
+
+
+@pytest.mark.parametrize(
+    ("key", "label", "evidence", "light"),
+    [
+        ("e3sm", "jsoa_a1", "soa_a1", True),
+        ("waccm", "jsoa5_a2", "soa5_a2", True),
+        ("cmaq", "R073", "ASOATJ", False),
+        ("cmaq", "TRP58", "AHOMJ, ATRPNJ", False),
+        ("cmaq", "TRP59", "AHOMJ, AHONITJ", False),
+        ("wrf-chem", "T031", "usr16(rh,temp)", False),
+        ("wrf-chem", "T033", "usr17a(rh,temp)", False),
+        ("cmaq", "HET_GLY", "source operator", False),
+        ("waccm", "usr_NO2_aer", "provisional routine", False),
+        ("waccm", "het1", "label only", False),
+    ],
+)
+def test_particle_questions(release, tmp_path, key, label, evidence, light):
+    """Preserve the source clue and distinguish overlapping light flags."""
+    (attempt,) = _case(release, tmp_path, key, label)["attempts"]
+    gaps = attempt["gaps"]
+    assert evidence in gaps["particle_exchange"]
+    assert "feedback" in gaps and ("light" in gaps) == light
+    assert attempt["binding"] == "rejected"
+    assert attempt["integration"] == "not attempted"
+
+
+@pytest.mark.parametrize(
+    ("key", "label"),
+    [("e3sm", "vsoag0_oh"), ("waccm", "ISOP_OH_vbs"), ("wrf-chem", "T030")],
+)
+def test_no_particle_inference(release, tmp_path, key, label):
+    """Organic gas products and unrelated host laws do not imply exchange."""
+    (attempt,) = _case(release, tmp_path, key, label)["attempts"]
+    assert "particle_exchange" not in attempt["gaps"]
+    assert "feedback" not in attempt["gaps"]
+
+
+@pytest.mark.parametrize(
+    ("key", "label"),
+    [("cmaq", "het1"), ("waccm", "het18"), ("e3sm", "het_other")],
+)
+def test_bare_heterogeneous_tag(key, label):
+    """An unqualified label cannot establish a particle review lead."""
+    record = dict(label=label, reactants={}, products={})
+    row = dict(dependencies={"photolysis": "absent"}, blockers={})
+    assert not sweep._dependencies(key, row, ["heterogeneous"], record)
+
+
+@pytest.mark.parametrize(
+    ("key", "label", "reason"),
+    [
+        ("mcm-full", "1000", "missing required RO2 pool"),
+        ("camx", "12", "missing source atom ledger"),
+    ],
+)
+def test_shared_omission(release, tmp_path, monkeypatch, key, label, reason):
+    """Remove the same obligation from export and binding upstream."""
+    original = requirements.report
+
+    def omit(*args, **kwargs):
+        report = original(*args, **kwargs)
+        if key == "mcm-full":
+            report["inputs"] = [
+                i for i in report["inputs"] if i["quantity"] != "RO2 pool"
+            ]
+        else:
+            (row,) = report["channels"].values()
+            row["source_atom_delta"] = None
+        return report
+
+    monkeypatch.setattr(requirements, "report", omit)
+    with pytest.raises(ValueError, match=reason + ".*/" + label):
+        _case(release, tmp_path, key, label)
+
+
+def test_semantic_evidence(release, tmp_path, monkeypatch):
+    """Ignore presentation, detect lost host inputs and reversed atom signs."""
+    row = _case(release, tmp_path, "camx", "12")
+    rid = row["id"]
+    (attempt,) = row["attempts"]
+    before = {rid: dict(row, outcome=row["conversion"])}
+    (rate,) = [i for i in attempt["external"] if i["status"] == "required"]
+    fields = ("quantity", "provider", "species", "units", "role", "channels")
+
+    def pin(value):
+        data = {rid: {"default": value}}
+        text = json.dumps(data, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    monkeypatch.setattr(
+        sweep, "REQUIRED_INPUTS", pin([{k: rate[k] for k in fields}])
+    )
+    monkeypatch.setattr(sweep, "ATOM_LEDGERS", pin({"O": -2.0}))
+
+    def check():
+        path = tmp_path / "rows.jsonl"
+        path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        sweep._verify_rows(path, before)
+
+    rate["evidence"] = "different wording"
+    attempt["external"].reverse()
+    check()
+    rate["status"] = "conditional"
+    with pytest.raises(ValueError, match="required external inputs"):
+        check()
+    rate["status"] = "required"
+    attempt["source_atom_delta"]["O"] = 2.0
+    with pytest.raises(ValueError, match="source atom ledgers"):
+        check()
 
 
 @pytest.mark.parametrize(

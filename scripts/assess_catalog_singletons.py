@@ -7,6 +7,7 @@ See the gas chemistry validation study for reproduction and interpretation.
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,6 +26,14 @@ from scripts import catalog_rate_families as families
 from scripts import catalog_singleton_checks as checks
 
 BASELINE = "9b44ed5cca90ce95cce0d298c775aa89d86143e1b039f1e8372e2e204bc3e2c0"
+# Independently reviewed 1.0.0 evidence by full ID and oxygen policy.
+# Reconcile changes against the source before revising either digest.
+REQUIRED_INPUTS = (
+    "a5840a7fe87c56fc2dd2ebf27cd2a75411c5fa7f69d46b776dde8ebfd152e44c"
+)
+ATOM_LEDGERS = (
+    "15f85c9c4b4b7dfa14e9eaddb2d010524418eb25c9dd60cb6ecf9c9f39362134"
+)
 ISOLATED = {NO2_PHOTOLYSIS_LOCK: "supplied J", HO2NO2_LOCK: "falloff"}
 
 # Reviewed header assignments missing from 1.0.0 channel metadata. The
@@ -180,7 +189,61 @@ def _soap_links(number):
     return {}
 
 
-def _dependencies(key, row, tags):
+def _uptake_basis(key, label, row):
+    """Keep source operators, provisional routines and label clues distinct."""
+    evidence = row["dependencies"].get("heterogeneous")
+    if key == "cmaq" and evidence == "source operator, verify host law":
+        return "source operator"
+    if key == "waccm":
+        if (
+            evidence == "provisional routine name"
+            and "heterogeneous_uptake" in row["blockers"]
+        ):
+            return "provisional routine name with uptake blocker"
+        if re.fullmatch(r"het(?:[1-9]|1[0-7])", label):
+            return "label only"
+    return None
+
+
+def _particle_review(key, record, row):
+    """Identify specific unresolved source terms, without assuming uptake."""
+    label = record["label"]
+    basis = _uptake_basis(key, label, row)
+    if basis:
+        return f"{basis}, verify host uptake and particle state"
+    if key in {"e3sm", "waccm"} and label.startswith("j"):
+        mode = label.removeprefix("j")
+        if (
+            re.fullmatch(
+                r"soa_a[123]" if key == "e3sm" else r"soa[1-5]_a[12]", mode
+            )
+            and record["reactants"] == {mode: 1, "hv": 1}
+            and record["metadata"].get("source_tag") == f"j{mode}->,.0004*jno2"
+        ):
+            return f"verify modal {mode} loss and products under .0004*jno2"
+    if key == "cmaq":
+        names = record["reactants"].keys() | record["products"].keys()
+        terms = names & {"ASOATJ", "ATRPNJ", "AHONITJ", "AHOMJ"}
+        if terms:
+            return "verify phase and inventory for " + ", ".join(sorted(terms))
+    if key == "wrf-chem":
+        routine = {
+            "T031": "usr16",
+            "T032": "usr17",
+            "T033": "usr17a",
+            "T217": "usr26",
+        }.get(label)
+        if (
+            routine
+            and "".join(record["expression"].split()) == f"{routine}(rh,temp)"
+        ):
+            return (
+                f"check {routine}(rh,temp) for host uptake and phase ownership"
+            )
+    return None
+
+
+def _dependencies(key, row, tags, record):
     """Map review questions independently of the first export diagnostic."""
     gaps = {}
     photo = row["dependencies"]["photolysis"]
@@ -201,8 +264,9 @@ def _dependencies(key, row, tags):
         gaps["particle_exchange"] = "downstream bin masses and phase ownership"
     if key == "pmcamx":
         gaps.update(_soap_links(int(row["label"])))
-    if "heterogeneous" in tags:
-        gaps["particle_exchange"] = "verify host uptake and particle state"
+    review = _particle_review(key, record, row)
+    if review:
+        gaps["particle_exchange"] = review
     if "light" in gaps or "particle_exchange" in gaps:
         gaps["feedback"] = "conditional on a particle-to-light coupling"
     return gaps
@@ -265,6 +329,23 @@ def _attempt(catalog, reader, work, key, record, close):
         if item["provider"] in {"host", "measurement"}
         or item["quantity"] == "RO2 pool"
     ]
+    # Export and binding both use the requirements report. Check these
+    # source obligations even if both paths lose the same diagnostic.
+    if (
+        key in {"mcm", "mcm-full"}
+        and re.search(r"\bRO2\b", record["expression"])
+        and not any(
+            i["quantity"] == "RO2 pool"
+            and i["status"] == "required"
+            and i["channels"] == [rid]
+            for i in external
+        )
+    ):
+        raise ValueError(f"missing required RO2 pool input for {rid}")
+    if "external material budget" in (
+        record.get("native_issue") or ""
+    ) and not row.get("source_atom_delta"):
+        raise ValueError(f"missing source atom ledger for {rid}")
     evidence = families._row(rid, row, external)
     result.update(
         blockers=row["blockers"],
@@ -277,7 +358,7 @@ def _attempt(catalog, reader, work, key, record, close):
         source_atom_delta=row["source_atom_delta"],
         unknown=row["unknown"],
         signals=row["signals"],
-        gaps=_dependencies(key, row, evidence["tags"]),
+        gaps=_dependencies(key, row, evidence["tags"], record),
     )
     if "forward_id" in evidence:
         result["forward_id"] = evidence["forward_id"]
@@ -373,9 +454,31 @@ def _count(counts, row):
     counts["route"][result.get("route", "blocked")] += 1
 
 
+def _canonical(value):
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+
+
+def _check_evidence(inputs, atoms):
+    """Check semantic fields only, independently of diagnostic wording."""
+    for data, expected, name in (
+        (inputs, REQUIRED_INPUTS, "required external inputs"),
+        (atoms, ATOM_LEDGERS, "source atom ledgers"),
+    ):
+        if hashlib.sha256(_canonical(data).encode()).hexdigest() != expected:
+            raise ValueError(
+                f"changed {name}: compare each ID and oxygen policy with the "
+                "reviewed 1.0.0 requirements and source equations"
+            )
+
+
 def _verify_rows(path, before):
     """Check written rows, including denials, against each original ID."""
     remaining = set(before)
+    inputs: dict[str, dict[str, list[dict]]] = {}
+    atoms: dict[str, dict[str, dict | None]] = {}
+    fields = ("quantity", "provider", "species", "units", "role", "channels")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for line in stream:
@@ -392,8 +495,21 @@ def _verify_rows(path, before):
                 or row["first_diagnostic"] != before[rid]["first_diagnostic"]
             ):
                 raise ValueError(f"mismatched result: {rid}")
+            inputs[rid], atoms[rid] = {}, {}
+            for attempt in row["attempts"]:
+                policy = "oxygen" if attempt["close_oxygen"] else "default"
+                inputs[rid][policy] = sorted(
+                    (
+                        {k: i[k] for k in fields}
+                        for i in attempt["external"]
+                        if i["status"] == "required"
+                    ),
+                    key=_canonical,
+                )
+                atoms[rid][policy] = attempt["source_atom_delta"]
     if remaining:
         raise ValueError(f"missing results: {sorted(remaining)}")
+    _check_evidence(inputs, atoms)
     return digest.hexdigest()
 
 
