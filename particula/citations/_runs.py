@@ -329,6 +329,20 @@ class Report:
         """
         return _export.export(self.data(), Path(path), format)
 
+    def refresh(self) -> tuple["Report", Record]:
+        """Resolve recorded observations against the installed catalog.
+
+        Returns:
+            A new report and changes keyed by execution ID. The original
+            snapshots and files remain unchanged.
+
+        Raises:
+            ValueError: If this report is a configuration preview.
+        """
+        from ._catalog import load_catalog
+
+        return refresh(self, load_catalog())
+
     def save(self, path: str | Path) -> None:
         """Save this report atomically, retaining its labels and evidence."""
         save(Path(path), self)

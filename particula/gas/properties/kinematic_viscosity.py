@@ -20,6 +20,7 @@ References:
 
 """
 
+from particula._citation_guard import current_witness
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.util.constants import (
     REF_TEMPERATURE_STP,
@@ -107,12 +108,20 @@ def get_kinematic_viscosity_via_system_state(
         - "Sutherland's Formula," Wolfram Formula Repository,
           https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
     """
-    # This unqualified path forwards its own defaults as explicit arguments.
-    dynamic_viscosity = _unobserved_viscosity(
+    law = _unobserved_viscosity
+    dynamic_viscosity = law(
         temperature=temperature,
         reference_viscosity=reference_viscosity,
         reference_temperature=reference_temperature,
     )
-    return get_kinematic_viscosity(
+    convert = get_kinematic_viscosity
+    result = convert(
         dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
     )
+    if witness := current_witness():
+        witness.viscosity(law, convert, dynamic_viscosity, result)
+    return result
+
+
+_NATIVE_CONVERSION = get_kinematic_viscosity
+_NATIVE_AIR = get_kinematic_viscosity_via_system_state

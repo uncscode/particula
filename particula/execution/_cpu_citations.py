@@ -27,11 +27,13 @@ from particula.dynamics import (
     ChargedCoagulationStrategy,
     Coagulation,
     CombineCoagulationStrategy,
+    TurbulentShearCoagulationStrategy,
 )
 from particula.dynamics.coagulation import brownian_kernel, coagulation_rate
 from particula.dynamics.coagulation import (
     charged_dimensionless_kernel as dimensionless,
 )
+from particula.dynamics.coagulation import turbulent_shear_kernel as shear
 from particula.dynamics.coagulation.coagulation_strategy import (
     _native_step,
 )
@@ -46,6 +48,7 @@ from particula.dynamics.coagulation.coagulation_strategy import (
 )
 from particula.dynamics.particle_process import _NATIVE_COAGULATION_RATE_HOOKS
 from particula.execution import _cpu_kernel_citations
+from particula.gas.properties import dynamic_viscosity, kinematic_viscosity
 from particula.gas.properties.dynamic_viscosity import (
     _DEFAULT_USES as _AIR_VISCOSITY,
 )
@@ -94,6 +97,10 @@ _RATE_USES = {
         ("optimized", coagulation_rate._CONTRACTION),
         ("reference", coagulation_rate._OUTER),
     )
+}
+_SHEAR_USES = {
+    mode: _AIR_VISCOSITY | (uses - _KERNEL_USES[mode])
+    for mode, uses in _RATE_USES.items()
 }
 _STEP_USES = {
     mode: uses | {"coagulation.brownian.discrete"}
@@ -235,6 +242,22 @@ def _native_charged_strategy(obj):
         is charged._NATIVE_LAW
         and rate_strategy.net_rate_native is _native_step._NATIVE_NET_RATE
         and _native_step.net_rate_native is _native_step._NATIVE_NET_RATE
+        and _native_step._call_strategy_kernel
+        is _native_step._NATIVE_CALL_KERNEL
+        and _native_rates()
+    )
+
+
+def _native_shear_strategy(obj):
+    if type(obj) is not TurbulentShearCoagulationStrategy:
+        return False
+    distribution = _stored(obj, "distribution_type")
+    return (
+        type(distribution) is str
+        and distribution == "discrete"
+        and native_real(_stored(obj, "fluid_density"))
+        and native_real(_stored(obj, "turbulent_dissipation"))
+        and _native_dispatch(obj, _STRATEGY_HOOKS, _SHEAR_DISPATCH)
         and _native_step._call_strategy_kernel
         is _native_step._NATIVE_CALL_KERNEL
         and _native_rates()
@@ -759,10 +782,42 @@ class _TransportUse:
             _receipt.set(())
 
     @staticmethod
+    def viscosity(law, convert, dynamic, kinematic):
+        # Native shear omits both air reference arguments. Only the
+        # dynamic viscosity has reviewed rules along this part of the path.
+        if (
+            law is dynamic_viscosity._unobserved_viscosity
+            and convert is kinematic_viscosity._NATIVE_CONVERSION
+            and _positive_real(dynamic)
+        ):
+            _remember("air", kinematic, uses=_AIR_VISCOSITY)
+        else:
+            _receipt.set(())
+
+    @staticmethod
+    def shear(air, kernel, kinematic, result):
+        if (
+            air is kinematic_viscosity._NATIVE_AIR
+            and kernel is shear._NATIVE_PAIR
+            and _matches("air", kinematic)
+        ):
+            _remember("shear", result)
+        else:
+            _receipt.set(())
+
+    @staticmethod
+    def shear_material(system, result):
+        if system is shear._NATIVE_SYSTEM and _matches("shear", result):
+            _remember("material", result)
+        else:
+            _receipt.set(())
+
+    @staticmethod
     def kernel(method, material, matrix):
         if (
             method is not brownian._NATIVE_LAW
             and method is not charged._NATIVE_LAW
+            and method is not _cpu_kernel_citations._SHEAR_LAW
         ):
             _receipt.set(())
         elif material is None:
@@ -774,6 +829,15 @@ class _TransportUse:
 
     @staticmethod
     def selected_kernel(strategy, method, matrix):
+        # Shear has no standalone query wrapper. Its validated return
+        # belongs to this density update's own observation frame.
+        if (
+            type(strategy) is TurbulentShearCoagulationStrategy
+            and _bound_to(method, strategy, _cpu_kernel_citations._SHEAR_KERNEL)
+            and _matches("kernel", matrix)
+        ):
+            _remember("selected", matrix)
+            return
         if (
             (
                 type(strategy) is brownian.BrownianCoagulationStrategy
@@ -885,6 +949,9 @@ _MODEL_HOOKS = ("dimensionless", "kernel", "__getattribute__")
 _MODEL_DISPATCH = _hook_inventory(
     charged.CoulombGopalakrishnan2012KernelStrategy, _MODEL_HOOKS
 )
+_SHEAR_DISPATCH = _hook_inventory(
+    TurbulentShearCoagulationStrategy, _STRATEGY_HOOKS
+)
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 
 
@@ -960,6 +1027,14 @@ class _DensityScope:
 
 def observe_density_rate(evaluate, strategy, *args, **kwargs):
     """Check the working strategy after box setup and control validation."""
+    if evaluate is _native_step._NATIVE_NET_RATE and _native_shear_strategy(
+        strategy
+    ):
+        # The rate uses survive only a successful write. No shear update ID.
+        result, uses = _observe_return(
+            "net", evaluate, strategy, *args, **kwargs
+        )
+        return result, uses or frozenset()
     if evaluate is _native_step._NATIVE_NET_RATE and _indexed_strategy(
         strategy
     ):
@@ -1122,6 +1197,16 @@ class AcceptedEvidence:
                 uses.add(observed)
         gaps.add(f"Incomplete method coverage for process: {_name(process)}")
         if type(process) is Coagulation:
+            if (
+                type(strategy) is TurbulentShearCoagulationStrategy
+                and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+                and _native_process(process, _native_shear_strategy)
+            ):
+                gaps.add("Unindexed shear kernel and kinematic viscosity")
+                mode = _stored(process, "algorithm_mode")
+                if previous is not None and _SHEAR_USES[mode] <= previous:
+                    return None
+                return _DensityScope()
             return _record_coagulation(
                 process, strategy, gaps, uses if previous is None else previous
             )
