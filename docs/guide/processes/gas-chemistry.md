@@ -485,11 +485,15 @@ modified table or mixed selection cannot establish this call. The
 Use finite, nonnegative Python `float` or `int` values, including inside
 each dictionary. Convert NumPy scalars explicitly. For example, if
 `oh_ppm` is a host array in ppm, set `oxidants["OH"] = float(oh_ppm[cell])`.
-Use Python `int` keys for the reaction IDs in `fluxes`.
+Use Python `int` keys for the reaction IDs in `fluxes`. Temperature and
+pressure must stay strictly inside the table bounds when rounded to
+single precision. The rate total must fit the positive normal range of
+single precision both before rounding and after adding the rounded rates
+in `soap.FLUXES` order.
 
 Supply either synchronized host outputs or explicit experimental inputs
-for a sensitivity calculation. Zero OH
-isolates non-OH reactions and turns off aging. The diagnostic accepts
+for a sensitivity calculation. Zero OH isolates non-OH reactions and
+turns off aging. The diagnostic accepts
 synthetic zeros without imposing host floors. No profiles, missing bins,
 photolysis or external material exchanges are inferred.
 

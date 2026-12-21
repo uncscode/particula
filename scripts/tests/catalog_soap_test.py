@@ -2,7 +2,7 @@
 
 import json
 from copy import deepcopy
-from math import exp, fsum
+from math import exp, fsum, nextafter
 from pathlib import Path
 
 import numpy as np
@@ -186,6 +186,58 @@ def test_inventory_and_denials(locks, tmp_path):
                 [], tmp_path / "native.json", lock_path=path
             )
         assert not (tmp_path / "native.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("field", "edge", "inside"),
+    [
+        ("temperature", 100.0, 298.0),
+        ("temperature", 340.0, 298.0),
+        ("pressure", 50.0, 1013.0),
+        ("pressure", 1100.0, 1013.0),
+    ],
+)
+def test_host_lookup_edges(locks, frame, field, edge, inside):
+    """The first double inside the edge still hits the host's strict bound."""
+    frame[field] = nextafter(edge, inside)
+    with pytest.raises(ValueError, match="LADCO"):
+        soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    frame[field] = float(np.nextafter(np.float32(edge), np.float32(inside)))
+    result = soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    assert result["high_fraction"] == 0.3
+
+
+def test_host_flux_overflow(locks, frame):
+    """Rounded increments overflow in source order despite a finite sum."""
+    step = 2.0**104
+    rates = frame["fluxes"] = dict.fromkeys(reversed(soap.FLUXES), 0)
+    rates[54] = 2.0**128 - 4 * step
+    for i in (55, 68, 56, 58):
+        rates[i] = 0.51 * step
+    assert fsum(rates.values()) < float(np.finfo(np.float32).max)
+    with pytest.raises(ValueError, match="branching"):
+        soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    # Three increments reach the largest finite float32. Keep double B.
+    rates[58] = 0
+    result = soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    assert result["high_fraction"] == fsum(
+        rates[i] for i in (54, 55, 68)
+    ) / fsum(rates.values())
+
+
+def test_host_flux_underflow(locks, frame):
+    """A normal double sum can become subnormal after input rounding."""
+    step = 2.0**-149
+    rates = frame["fluxes"] = dict.fromkeys(soap.FLUXES, 0)
+    rates[54] = 2.0**-126 - step
+    for i in (55, 68, 56):
+        rates[i] = 0.375 * step
+    assert fsum(rates.values()) > 2.0**-126
+    with pytest.raises(ValueError, match="branching"):
+        soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    rates[54] = 2.0**-126
+    result = soap.diagnose_soap(locks[BASE], scheme=BASE, **frame)
+    assert 0 < result["high_fraction"] < 1
 
 
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])

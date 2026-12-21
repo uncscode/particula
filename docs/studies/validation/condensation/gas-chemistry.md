@@ -679,9 +679,14 @@ after scaling. The isolated routines returned CAS2 and CAS3 at
 CG20 ended at 0.7015004158 ppm and CG19 at 0.3208870590 or
 0.2984995842 ppm. Run `pytest scripts/tests/catalog_soap_test.py` to
 compare these values and the independent competition and balance checks.
-The diagnostic rounds the remaining exponential to single precision
-before subtraction to preserve weak-exposure cancellation. Other arithmetic
-uses Python floats. Expect rounding differences near the loss cutoff.
+The diagnostic checks temperature and pressure against the strict
+`ktherm.f` limits (36–49) after rounding to single precision. It also
+checks the denominator with each flux and each addition rounded to single
+precision in the order above. These checks leave the Python float inputs
+unchanged for the rate and branching calculations. The diagnostic rounds
+the remaining exponential to single precision before subtraction to
+preserve weak-exposure cancellation. Expect rounding differences near
+the loss cutoff.
 
 The [model study, section 2](https://doi.org/10.5194/gmd-14-2041-2021)
 attributes base growth to added oxygen. The SOAP call supplies no matching

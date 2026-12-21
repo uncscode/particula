@@ -125,6 +125,27 @@ def _inputs(values, names, maximum=1e6):
     return {key: _quantity(values[key], maximum) for key in names}
 
 
+def _high_fraction(fluxes):
+    """Guard the host denominator before calculating B in double precision."""
+    bounds = np.finfo(np.float32)
+    rates = _inputs(fluxes, FLUXES, float(bounds.max))
+    total = fsum(rates.values())
+    if not float(bounds.tiny) <= total <= float(bounds.max):
+        raise ValueError("undefined SOAP branching ratio")
+
+    # chemdriv.f:792–795. Round each input and addition in source order.
+    host_total = np.float32(0)
+    try:
+        with np.errstate(over="raise"):
+            for index in FLUXES:
+                host_total += np.float32(rates[index])
+    except FloatingPointError as exc:
+        raise ValueError("undefined SOAP branching ratio") from exc
+    if not bounds.tiny <= host_total <= bounds.max:
+        raise ValueError("undefined SOAP branching ratio")
+    return fsum(rates[i] for i in FLUXES[:3]) / total
+
+
 def _aging_rates(temperature, pressure):
     # LADCO exptbl.f:53–90 and ktherm.f:53–71. Type 1, order 2 is
     # linear in pressure. Interpolate 1/T, starting one step above TEMPLO.
@@ -269,6 +290,8 @@ def diagnose_soap(
 
     Supply quantities as built-in Python float or int values. Convert host
     array scalars, for example ``oxidants["OH"] = float(oh_ppm[cell])``.
+    Temperature and pressure must remain inside the lookup bounds after
+    rounding to single precision.
 
     Args:
         selection: Full 1.0.0 release lock from selection or soap_selection.
@@ -281,7 +304,8 @@ def diagnose_soap(
         bins: All 58 BINS in ppm at entry to SOAP, keyed by gas name.
             All mixing ratios are finite scalars in [0, 1e6] ppm.
         fluxes: FLUXES keyed by integer CB05 ID, last EBI rates in ppm/h.
-            Require a positive normal single-precision sum.
+            Require a positive normal sum in single precision, including
+            input rounding and each addition in FLUXES order.
         units: Exact temperature, pressure, duration, mixing_ratio and flux
             units K, mb, h, ppm and ppm/h. Explicit synthetic zeros allowed.
 
@@ -299,18 +323,13 @@ def diagnose_soap(
         raise ValueError(f"expected units {_UNITS}")
     t = _quantity(temperature, 340)
     p = _quantity(pressure, 1100)
-    if not (100 < t < 340 and 50 < p < 1100):
+    if not (100 < np.float32(t) < 340 and 50 < np.float32(p) < 1100):
         raise ValueError("outside LADCO lookup domain")
     hours = _quantity(duration, 1)
     gas = _inputs(gas, GASES)
     oxidants = _inputs(oxidants, OXIDANTS)
     bins = _inputs(bins, BINS)
-    bounds = np.finfo(np.float32)
-    fluxes = _inputs(fluxes, FLUXES, float(bounds.max))
-    total = fsum(fluxes.values())
-    if not float(bounds.tiny) <= total <= float(bounds.max):
-        raise ValueError("undefined SOAP branching ratio")
-    branch = fsum(fluxes[i] for i in FLUXES[:3]) / total
+    branch = _high_fraction(fluxes)
     rows = {row["label"]: row for row in lock["reactions"]}
     precursors, production = _production(
         rows, gas, oxidants, t, p, hours, branch
