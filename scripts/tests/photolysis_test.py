@@ -554,26 +554,35 @@ def test_duplicate_owner(case):
     assert gas.report(state) == before
 
 
-def test_prepared_rejection(case):
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("spectral", [False, True], ids=["supplied", "derived"])
+def test_prepared_rejection(case, device, spectral):
     """Reject device execution and CPU transfer before preparation."""
-    pytest.importorskip("warp")
+    wp = pytest.importorskip("warp")
+    wp.init()
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
     from particula import ProcessRegistry
     from particula.cpu_transfer import CPUTransfer
     from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 
+    if spectral:
+        _supply_spectral_pulse(case)
     box = bind_closed_box(**case)
     gas = GasChemistry(box.bound)
     state = box.aerosol(1)
     before = state.gas.concentration.copy()
-    registry = ProcessRegistry()
+    registry: ProcessRegistry[GasChemistryAdapter] = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
+    wp.synchronize_device(device)
     for process in (gas, CPUTransfer(gas)):
         with pytest.raises(NotImplementedError, match="native CPU"):
             process.prepare(
-                state, time_step=1, device="cpu", process_registry=registry
+                state, time_step=1, device=device, process_registry=registry
             )
-    np.testing.assert_array_equal(state.gas.concentration, before)
-    assert not state.fields.specs
+        wp.synchronize_device(device)
+        np.testing.assert_array_equal(state.gas.concentration, before)
+        assert not state.fields.specs
 
 
 def test_statistical_rejection(case):
@@ -750,8 +759,8 @@ def test_refinement(case):
     assert error(120, 1e-9) < error(120, 1e-7) < error(120, 1e-5)
 
 
-def test_spectral_pulse(case):
-    """Replay the guide spectrum through the released lock and elapsed solver."""
+def _supply_spectral_pulse(case):
+    """Build the same branch from the guide's synthetic actinic bins."""
     from ast import literal_eval
 
     from particula.dynamics.chemistry.catalog.spectral_photolysis import (
@@ -778,7 +787,16 @@ def test_spectral_pulse(case):
         rtol=1e-14,
         atol=0,
     )
+    assert history == synthetic_no2_photolysis(
+        inputs=inputs, spectrum=dict(reversed(spectrum.items()))
+    )
     inputs["photolysis"] = history
+    return spectrum
+
+
+def test_spectral_pulse(case):
+    """Replay the guide spectrum through the released lock and elapsed solver."""
+    spectrum = _supply_spectral_pulse(case)
     state, gas = _setup(case)
     owner = CPUSimulation(state, gas, time_step=120)
     owner.step(55)
