@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
+from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.util.validate_inputs import validate_inputs
 
 from .g12_radial_distribution_ao2008 import get_g12_radial_distribution_ao2008
@@ -157,7 +158,7 @@ def get_turbulent_dns_kernel_ao2008_via_system_state(
           https://doi.org/10.1088/1367-2630/10/7/075016
     """
     # 1. Basic fluid properties
-    dynamic_viscosity = gas.get_dynamic_viscosity(temperature)
+    dynamic_viscosity = _unqualified_law(gas.get_dynamic_viscosity)(temperature)
     kinematic_viscosity = gas.get_kinematic_viscosity(
         dynamic_viscosity=dynamic_viscosity, fluid_density=fluid_density
     )

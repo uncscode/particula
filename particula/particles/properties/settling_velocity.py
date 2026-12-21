@@ -6,9 +6,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import fminbound
 
-from particula.gas.properties.dynamic_viscosity import (
-    get_dynamic_viscosity,
-)
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.kinematic_viscosity import (
     get_kinematic_viscosity,
 )
@@ -216,7 +214,7 @@ def get_particle_settling_velocity_via_system_state(
           Chemistry and Physics. Wiley-Interscience.
     """
     # Step 1: Calculate the dynamic viscosity of the gas
-    dynamic_viscosity = get_dynamic_viscosity(temperature=temperature)
+    dynamic_viscosity = _unobserved_viscosity(temperature=temperature)
 
     # Step 2: Calculate the mean free path of the gas molecules
     mean_free_path = get_molecule_mean_free_path(

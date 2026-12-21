@@ -17,6 +17,7 @@ from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_dimensional_kernel,
     get_hard_sphere_kernel,
 )
+from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
@@ -78,7 +79,7 @@ def get_ion_attachment_coefficient_via_mobility(
         or np.any(q != np.round(q))
     ):
         raise ValueError("invalid mobility attachment inputs")
-    viscosity = gas.get_dynamic_viscosity(t)
+    viscosity = _unqualified_law(gas.get_dynamic_viscosity)(t)
     mean_free_path = (2 * viscosity / p) / np.sqrt(
         8 * MOLECULAR_WEIGHT_AIR / (np.pi * GAS_CONSTANT * t)
     )

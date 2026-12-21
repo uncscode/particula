@@ -37,7 +37,7 @@ from particula.dynamics.properties.wall_loss_coefficient import (
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient_via_system_state,
 )
-from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.coulomb_enhancement import (
     get_coulomb_enhancement_ratio,
@@ -695,7 +695,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
         electric_field = self._resolve_electric_field()
         if electric_field == 0:
             return np.zeros_like(particle_radius, dtype=np.float64)
-        viscosity = get_dynamic_viscosity(temperature=temperature)
+        viscosity = _unobserved_viscosity(temperature=temperature)
         diameter = 2.0 * np.clip(particle_radius, 1e-30, None)
         mobility = (
             np.abs(particle_charge)

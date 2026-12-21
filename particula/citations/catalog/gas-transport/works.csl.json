@@ -1,0 +1,24 @@
+[
+  {
+    "id": "Sutherland1893Viscosity",
+    "type": "article-journal",
+    "title": "LII. The viscosity of gases and molecular force",
+    "author": [{"family": "Sutherland", "given": "William"}],
+    "issued": {"date-parts": [[1893]]},
+    "container-title": "Philosophical Magazine Series 5",
+    "volume": "36",
+    "issue": "223",
+    "page": "507-531",
+    "DOI": "10.1080/14786449308620508"
+  },
+  {
+    "id": "Cantwell2024Propulsion",
+    "type": "document",
+    "title": "Aircraft and Rocket Propulsion",
+    "author": [{"family": "Cantwell", "given": "Brian J."}],
+    "issued": {"date-parts": [[2024, 5, 28]]},
+    "publisher": "Stanford University",
+    "note": "AA283 course reader, Department of Aeronautics and Astronautics",
+    "URL": "https://web.stanford.edu/~cantwell/AA283_Course_Material/AA283_Course_BOOK/AA283_Aircraft_and_Rocket_Propulsion_BOOK_Brian_J_Cantwell_May_28_2024.pdf"
+  }
+]

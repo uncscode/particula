@@ -28,9 +28,19 @@ from particula.execution.tests.cpu_citations_test import _archive, scenario
 from particula.recipes.tests.conftest import state as discrete_state
 
 BROWNIAN_TRANSPORT = [
+    "gas.viscosity.air_constant",
+    "gas.viscosity.reference_temperature",
+    "gas.viscosity.reference_viscosity",
+    "gas.viscosity.sutherland.numpy",
     "particle.transport.knudsen.numpy",
     "particle.transport.slip.numpy",
 ]
+
+
+def _preview_scopes(preview):
+    return {
+        row["scope"] for row in preview.data()["components"] if "scope" in row
+    }
 
 
 def forbidden(*args, **kwargs):
@@ -90,7 +100,7 @@ def test_run_save_then_preview(monkeypatch, tmp_path):
     assert {p: p.read_bytes() for p in tmp_path.iterdir()} == files
     assert _archive(simulation, tmp_path / "after.npz") == checkpoint
     assert simulation.completed_steps == 2 and simulation.time == 2 * dt
-    assert set(before.data()["works"]) == {"Particula"}
+    assert _preview_scopes(before) == {"particula"}
 
 
 def test_nested_candidates_and_observed_separation(monkeypatch, tmp_path):
@@ -195,7 +205,9 @@ def test_nested_candidates_and_observed_separation(monkeypatch, tmp_path):
             _collection.inherit(reloaded)
     assert outer.cite().snapshots() == ()
     assert simulation.cite(mode="observed") is observed
-    assert set(citations.combine(observed).data()["works"]) == {"Particula"}
+    assert citations.combine(observed).snapshots()[0].data()["observed"] == [
+        "particula"
+    ]
     data["works"]["Brownian"]["uses"][0]["basis"] = "observed"
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="Inconsistent configuration"):
@@ -281,9 +293,9 @@ report.export(sys.argv[2], format="csl-json")
         preview.export(path, format="csl-json")
     with ZipFile(path) as archive:
         assert set(archive.namelist()) == {"references.json", "provenance.json"}
-        assert (
-            json.loads(archive.read("references.json"))[0]["id"] == "Particula"
-        )
+        assert "Particula" in {
+            w["id"] for w in json.loads(archive.read("references.json"))
+        }
         assert (
             citations.load(archive.extract("provenance.json", tmp_path))
             == preview
@@ -503,7 +515,8 @@ def test_resolved_evaluator_requires_native_inherited_step(monkeypatch):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_particle_transport_candidates_and_observation(mode, monkeypatch):
-    """Brownian previews name both dependencies without observing a run."""
+    """Brownian previews name dependencies without observing a run."""
+    from particula.gas.properties import dynamic_viscosity
     from particula.particles.properties import knudsen_number_module as kn
     from particula.particles.properties import slip_correction_module as slip
 
@@ -513,21 +526,18 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     )
     sim = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
     with monkeypatch.context() as patch:
+        patch.setattr(dynamic_viscosity, "seen_marks", forbidden)
         patch.setattr(kn, "seen_marks", forbidden)
         patch.setattr(slip, "seen_marks", forbidden)
         patch.setattr(CPUSimulation, "step", forbidden)
         preview = sim.cite()
-    works = preview.data()["works"]
-    assert set(works) == {
-        "Particula",
-        "Davies1945Resistance",
-        "Cunningham1910SteadyFall",
-        "Mailler2023AerSett",
-    }
-    uses = works["Mailler2023AerSett"]["uses"]
-    assert {(u["scope"], u["locator"]) for u in uses} == {
-        ("particle.transport.knudsen", "Section 5, Eq. (19)"),
-        ("particle.transport.slip", "Section 5, Eq. (22)"),
+    uses = [
+        row
+        for row in preview.data()["components"]
+        if row.get("scope") not in (None, "particula")
+    ]
+    assert {row["scope"] for row in uses} == {
+        scope.removesuffix(".numpy") for scope in BROWNIAN_TRANSPORT
     }
     for use in uses:
         assert use["basis"] == "conditional"
@@ -538,11 +548,13 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     assert sim.cite(mode="observed").snapshots() == ()
     with citations.collect() as outer:
         sim.step(0.1)
-    assert set(outer.cite().data()["works"]) == {"Particula"}
+    assert outer.cite().snapshots()[0].data()["observed"] == ["particula"]
     assert sim.cite() == preview
-    assert set(sim.cite(mode="observed").data()["works"]) == {"Particula"}
+    assert sim.cite(mode="observed").snapshots()[0].data()["observed"] == [
+        "particula"
+    ]
     sim._processes[0].coagulation_strategy.kernel = forbidden
-    assert set(sim.cite().data()["works"]) == {"Particula"}
+    assert _preview_scopes(sim.cite()) == {"particula"}
 
 
 def test_direct_zero_step_and_rejected_rate_do_not_observe_helpers(monkeypatch):
@@ -581,7 +593,7 @@ def test_direct_zero_step_and_rejected_rate_do_not_observe_helpers(monkeypatch):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_native_brownian_rate_credits_successful_transport(mode):
-    """Stage both transport helpers through a completed direct rate query."""
+    """Stage transport helpers through a completed direct rate query."""
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
         dynamics.BrownianCoagulationStrategy("discrete"), algorithm_mode=mode
@@ -793,7 +805,7 @@ def test_public_brownian_queries_commit_only_successful_results(
         )
     assert opaque.cite().snapshots() == ()
     sim = CPUSimulation(state, process, time_step=0.01)
-    assert set(sim.cite().data()["works"]) == {"Particula"}
+    assert _preview_scopes(sim.cite()) == {"particula"}
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1428,12 +1440,13 @@ def test_late_opaque_quotient_is_never_reduced(
     """A replacement's array is consumed normally, without citation reductions."""
     import warnings
 
-    from particula import gas, particles
+    from particula import particles
+    from particula.dynamics.coagulation import brownian_kernel
 
     p = discrete_state.__wrapped__().particles
     args = (p.radii[0], p.masses[0, :, 0], 300.0, 101325.0)
     method = dynamics.get_brownian_kernel_via_system_state
-    viscosity = gas.get_dynamic_viscosity
+    validate = brownian_kernel.validate_algorithm_mode
     native_knudsen = particles.get_knudsen_number
 
     class Opaque(np.ndarray):
@@ -1463,13 +1476,13 @@ def test_late_opaque_quotient_is_never_reduced(
 
         def install(*args, **kwargs):
             patch.setattr(particles, "get_knudsen_number", replacement)
-            return viscosity(*args, **kwargs)
+            return validate(*args, **kwargs)
 
         with (
             monkeypatch.context() as patch,
             warnings.catch_warnings(record=True) as emitted,
         ):
-            patch.setattr(gas, "get_dynamic_viscosity", install)
+            patch.setattr(brownian_kernel, "validate_algorithm_mode", install)
             warnings.simplefilter("always")
             result = method(*args, algorithm_mode=mode)
         assert calls == ["quotient"]
@@ -1489,14 +1502,13 @@ def test_mutating_optimized_backend_requesting_fallback(mode, monkeypatch):
     """The fallback uses modified arrays whenever the opaque backend ran."""
     import warnings
 
-    from particula import gas
     from particula.dynamics.coagulation import brownian_kernel
 
     p = discrete_state.__wrapped__().particles
     args = (p.radii[0], p.masses[0, :, 0], 300.0, 101325.0)
     method = dynamics.get_brownian_kernel_via_system_state
     ordinary = method(*args, algorithm_mode=mode)
-    viscosity = gas.get_dynamic_viscosity
+    validate = brownian_kernel.validate_algorithm_mode
     backend = brownian_kernel.brownian_kernel_optimized
 
     def evaluate():
@@ -1513,14 +1525,14 @@ def test_mutating_optimized_backend_requesting_fallback(mode, monkeypatch):
             patch.setattr(
                 brownian_kernel, "brownian_kernel_optimized", modified
             )
-            return viscosity(*args, **kwargs)
+            return validate(*args, **kwargs)
 
         with (
             monkeypatch.context() as patch,
             warnings.catch_warnings(record=True) as emitted,
         ):
             warnings.simplefilter("always")
-            patch.setattr(gas, "get_dynamic_viscosity", install)
+            patch.setattr(brownian_kernel, "validate_algorithm_mode", install)
             value = method(*args, algorithm_mode=mode)
         assert calls == (["backend"] if mode == "optimized" else [])
         return value, [(w.category, str(w.message)) for w in emitted]
@@ -1572,8 +1584,8 @@ def test_opaque_viscosity_does_not_supply_transport_evidence(monkeypatch):
     assert scope.cite().snapshots() == ()
 
 
-def test_shear_query_and_preview_exclude_particle_slip():
-    """An adjacent discrete kernel has no molecular slip dependency."""
+def test_shear_query_and_preview_remain_unqualified():
+    """The unreviewed shear owner cannot publish its nested viscosity."""
     state = discrete_state.__wrapped__()
     process = dynamics.Coagulation(
         dynamics.TurbulentShearCoagulationStrategy(
@@ -1582,6 +1594,11 @@ def test_shear_query_and_preview_exclude_particle_slip():
     )
     sim = CPUSimulation(state, process, time_step=0.1)
     with citations.collect() as run:
-        assert set(sim.cite().data()["works"]) == {"Particula"}
+        assert _preview_scopes(sim.cite()) == {"particula"}
+        assert np.any(
+            process.coagulation_strategy.kernel(
+                state.particles, 300.0, 101325.0
+            )
+        )
         assert np.any(process.rate(state))
     assert run.cite().snapshots() == ()

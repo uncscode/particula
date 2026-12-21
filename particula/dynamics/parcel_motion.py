@@ -12,7 +12,7 @@ import numpy as np
 import warp as wp
 
 from particula.dynamics.parcel import RD
-from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
+from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gpu.kernels.parcel_motion import arrivals, displace
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
@@ -196,7 +196,7 @@ def _initial_motion(
             raise ValueError("particle lies outside its claimed cell")
         positions[k] = np.clip(x, *b)
     speed = {}
-    viscosity = get_dynamic_viscosity(temperature)
+    viscosity = _unobserved_viscosity(temperature)
     for k, p in live.items():
         v = float(
             get_particle_settling_velocity_via_system_state(
