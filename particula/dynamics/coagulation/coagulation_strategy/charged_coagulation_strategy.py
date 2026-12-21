@@ -264,25 +264,37 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
             diffusive_knudsen=diffusive_knudsen,
             coulomb_potential_ratio=coulomb_potential_ratio,
         )
-        friction_factor = self.friction_factor(
-            particle=particle, temperature=temperature, pressure=pressure
-        )
-        # Calculate the pairwise sum of radii
-        radius = _get_radius(particle)
-        sum_of_radii = radius[:, np.newaxis] + radius
-        # square matrix of mass
-        reduced_mass = get_reduced_self_broadcast(_get_mass(particle))
-        # square matrix of friction factor
-        reduced_friction_factor = get_reduced_self_broadcast(friction_factor)
+        # A NumPy diagnostic during pair reduction or conversion can call
+        # another kernel. Keep the selected dimensionless terms intact.
+        witness = current_witness()
+        guard = None
+        if witness is not None and np.geterrcall() is not None:
+            guard = charged_dimensionless_kernel._mask_diagnostics()
+        try:
+            friction_factor = self.friction_factor(
+                particle=particle, temperature=temperature, pressure=pressure
+            )
+            # Calculate the pairwise sum of radii
+            radius = _get_radius(particle)
+            sum_of_radii = radius[:, np.newaxis] + radius
+            # square matrix of mass
+            reduced_mass = get_reduced_self_broadcast(_get_mass(particle))
+            # square matrix of friction factor
+            reduced_friction_factor = get_reduced_self_broadcast(
+                friction_factor
+            )
 
-        result = self.kernel_strategy.kernel(
-            dimensionless_kernel=dimensionless_kernel,
-            coulomb_potential_ratio=coulomb_potential_ratio,
-            sum_of_radii=sum_of_radii,
-            reduced_mass=reduced_mass,
-            reduced_friction_factor=reduced_friction_factor,
-        )
-        if witness := current_witness():
+            result = self.kernel_strategy.kernel(
+                dimensionless_kernel=dimensionless_kernel,
+                coulomb_potential_ratio=coulomb_potential_ratio,
+                sum_of_radii=sum_of_radii,
+                reduced_mass=reduced_mass,
+                reduced_friction_factor=reduced_friction_factor,
+            )
+        finally:
+            if guard is not None:
+                guard.close()
+        if witness is not None:
             witness.charged_strategy_result(result)
         return result
 

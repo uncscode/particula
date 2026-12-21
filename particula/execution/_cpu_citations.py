@@ -255,6 +255,15 @@ def _valid_reference_inputs(radius, mass, charge, temperature, pressure):
         and (2 * int(np.max(radius))) ** 3 > np.iinfo(dtype).max
     ):
         return False
+    # Reference conversion promotes a scalar to a one-element array,
+    # retaining its integer width for both reduced-mass operations.
+    if type(mass) is int or isinstance(mass, np.integer):
+        mass_dtype = np.asarray(mass).dtype
+        if mass_dtype.kind not in "iu":
+            return False
+        value = int(mass)
+        if max(2 * value, value**2) > np.iinfo(mass_dtype).max:
+            return False
     return (
         _valid_contact(radius, charge, temperature)
         and _positive_real(mass)

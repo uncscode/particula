@@ -102,7 +102,7 @@
     },
     "get_coulomb_kernel_gopalakrishnan2012_via_system_state": {
       "decisions": [
-        {"branch": "direct matrix", "status": "no-independent-claim", "reason": "An explicit collector stages a native finite calculation through return. Optimized preparation validates widened float64 inputs. A reference return, including fallback, requires safe charge products and cubed contact distances in the original dtype. No gain, loss or density update follows from a matrix alone."}
+        {"branch": "direct matrix", "status": "no-independent-claim", "reason": "An explicit collector stages a native finite calculation through return. Optimized preparation validates widened float64 inputs. A reference return, including fallback, requires safe charge products, cubed contact distances and reduced scalar mass sums and products in the original dtype. No gain, loss or density update follows from a matrix alone."}
       ],
       "calls": {
         "_gopal_system": {"status": "reviewed", "reason": "Run the requested numerical calculation."},
