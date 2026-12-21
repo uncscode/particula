@@ -480,8 +480,9 @@ def test_native_precision(tmp_path, field, step):
     assert path.read_bytes() == before
 
 
-def test_zero_prefactor(tmp_path):
-    """A stored zero law is independent of exponent and activation energy."""
+@pytest.mark.parametrize("b, energy, reference", [(2, 300, 300), (2048, 0, 1)])
+def test_zero_prefactor(tmp_path, b, energy, reference):
+    """A zero duplicate still needs a numerically evaluable isolated law."""
     catalog = ChemistryCatalog(tmp_path / "db")
     sid = _import(
         catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n<2> O = O1D : 0.2;\n"
@@ -495,13 +496,17 @@ def test_zero_prefactor(tmp_path):
         type="constant", k=0, units="1/s"
     )
     second["mechanism"]["reactions"][0]["rate"].update(
-        A=0, b=2, Ea_J_per_mol=300
+        A=0, b=b, Ea_J_per_mol=energy, T_ref_K=reference
     )
     for row in lock["reactions"]:
         _write_lock(path, dict(lock, reactions=[row]))
         report = catalog.requirements(lock_path=path)
         stored = row["mechanism"]["reactions"][0]
         assert report["channels"][row["id"]]["native_reaction"] == stored
+    if b == 2048:
+        data = _inputs(["O", "O1D"], [1e-6, 0], [0.015999] * 2)
+        with pytest.raises(IncompatibleBoxInputError, match="overflow"):
+            bind_closed_box(lock_path=path, inputs=data)
     _write_lock(path, lock)
     _reject_lock(catalog, path, native, ids, "repeated")
 
@@ -718,13 +723,13 @@ def test_zero_atom_declaration(tmp_path):
     _denied(catalog, [rid], "unmapped molecular identity X")
 
 
-def _bimolecular_pair(catalog, second):
+def _bimolecular_pair(catalog, second, *, first=0.002685546875):
     deck = catalog.path.with_name("deck")
     listing = catalog.path.with_name("mech")
     deck.write_text(
         "Description | molecular units\nNum Reactions | 2\n"
         "Reaction Records\nRxn Typ Order\n"
-        "1 3 2 0.002685546875 0 1 256\n"
+        f"1 3 2 {first} 0 1 256\n"
         f"2 3 2 {second} 0 1 768\n"
     )
     listing.write_text("1 NO O3 = 1 NO2 1 O2\n2 NO O3 = 1 NO2 1 O2\n")
@@ -784,8 +789,102 @@ def test_bimolecular_source_laws(tmp_path, duplicate):
         assert box.bound.kinetics(768).coefficients.tolist() == [a1 * 3, a2]
 
 
+@pytest.mark.parametrize(
+    "stored, duplicate",
+    [
+        (9703644779296876.0, True),
+        (9703644779296877, True),
+        (9703644779296878, False),
+    ],
+)
+def test_stored_bimolecular(tmp_path, stored, duplicate):
+    """Verify source conversion at the precision used by the native solver."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.01611328125, first=0.00537109375)
+    path = tmp_path / "stored.lock"
+    native = tmp_path / "native.json"
+    for order in (ids, ids[::-1]):
+        lock = _stored_lock(catalog, order, native)
+        first, second = lock["reactions"]
+        for row in (first, second):
+            a, _, _, ref = row["kinetics"]
+            assert Fraction(a) / ref == Fraction(11, 524288)
+        rate = second["mechanism"]["reactions"][0]["rate"]
+        assert rate["A"] == 9703644779296876.0
+        rate["A"] = stored
+        _write_lock(path, lock)
+        before = path.read_bytes()
+        report = catalog.requirements(lock_path=path)
+        channel = report["channels"][ids[1]]
+        assert channel["native_reaction"]["rate"]["A"] == stored
+        assert channel["raw_rate_model"] == second["rate_model"]
+        if duplicate:
+            assert report["source_conflicts"] == [
+                dict(kind="repeated", channels=ids)
+            ]
+            _reject_lock(catalog, path, native, ids, "repeated")
+        else:
+            # This native value differs by one float. Its source tuple is stale.
+            assert not report["source_conflicts"]
+            catalog.export([], native, lock_path=path)
+            rates = json.loads(native.read_bytes())["reactions"]
+            assert rates[1]["rate"]["A"] == stored
+            data = _inputs(
+                ["NO", "O3", "NO2", "O2"],
+                [1e-6, 1e-6, 0, 0],
+                [0.030006, 0.047997, 0.046005, 0.031998],
+            )
+            box = bind_closed_box(lock_path=path, inputs=data)
+            assert box.bound.kinetics(768).coefficients.tolist() == [
+                9703644779296876.0,
+                stored,
+            ]
+        assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "kinetics",
+    [
+        [True, False, 0, 300],
+        [1, False, 0, 300],
+        [1, 0, True, 300],
+        [1, 0, 0, True],
+        [10**400, 0, 0, 300],
+        ["1", 0, 0, 300],
+        [1, 0, 0],
+        [1, 0, 0, 300, 1],
+        1,
+    ],
+)
+def test_authoritative_kinetics(tmp_path, kinetics):
+    """A source-only lock needs four real numbers before SI conversion."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog,
+        "#SETVAR\nO2;\n#EQUATIONS\n<1> NO + O3 = NO2 + O2 : 1e-12;\n"
+        "<2> NO + O3 = NO2 + O2 : 2e-12;\n",
+    )
+    native = tmp_path / "native.json"
+    catalog.export(sid, native)
+    lock = catalog.selection(sid)
+    del lock["sha256"]
+    row = lock["reactions"][1]
+    row["kinetics"] = kinetics
+    if isinstance(kinetics, list) and len(kinetics) == 4:
+        row["rate_model"].update(
+            zip(("A", "C", "b", "Tref"), kinetics, strict=True)
+        )
+    path = tmp_path / "source.lock"
+    _write_lock(path, lock)
+    with pytest.raises(ValueError, match="source kinetics") as error:
+        catalog.requirements(lock_path=path)
+    assert row["id"] in str(error.value)
+    _reject_lock(catalog, path, native, [row["id"]], "source kinetics")
+
+
 @pytest.mark.parametrize("duplicate", [False, True])
-def test_oversized_source_number(tmp_path, duplicate):
+@pytest.mark.parametrize("raw", [[10**400, 0, 1, 768], 1, [False, 0, 1, 768]])
+def test_optional_source_kinetics(tmp_path, duplicate, raw):
     """Unusable optional evidence cannot override stored native rates."""
     catalog = ChemistryCatalog(tmp_path / "db")
     ids = _bimolecular_pair(catalog, 0.008056640625000002)
@@ -793,13 +892,16 @@ def test_oversized_source_number(tmp_path, duplicate):
     native = tmp_path / "native.json"
     lock = _stored_lock(catalog, ids, native)
     first, second = lock["reactions"]
-    second["kinetics"][0] = second["rate_model"]["A"] = 10**400
+    second["kinetics"] = raw
+    if isinstance(raw, list):
+        second["rate_model"]["A"] = raw[0]
     rate = second["mechanism"]["reactions"][0]["rate"]
     if duplicate:
         rate.update(first["mechanism"]["reactions"][0]["rate"])
     _write_lock(path, lock)
     report = catalog.requirements(lock_path=path)
-    assert report["channels"][ids[1]]["raw_kinetics"][0] == 10**400
+    assert report["channels"][ids[1]]["raw_kinetics"] == raw
+    assert "zero_deck_prefactor" not in report["channels"][ids[1]]["signals"]
     if duplicate:
         _reject_lock(catalog, path, native, ids, "repeated")
     else:

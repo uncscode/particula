@@ -26,11 +26,13 @@ from particula.dynamics.chemistry.catalog.native import (
     FORMULAS,
     _elements,
     _falloff_mechanism,
+    _finite_number,
     _is_titration,
     _local_identity_conflicts,
     _native_rate,
     _photolysis_mechanism,
     _valid_elements,
+    _valid_kinetics,
     channel_diagnostic,
     native_mechanism,
 )
@@ -68,9 +70,8 @@ def _check_photolysis_link(record, manifest, selected):
         or link.keys() != {"primary", "scale"}
     ):
         raise ValueError("invalid secondary photolysis link")
-    scale = link["scale"]
-    if type(scale) not in (int, float) or not isfinite(scale):
-        raise ValueError("invalid secondary photolysis scale")
+    if not _finite_number(link["scale"]):
+        raise ValueError(f"{record['id']}: invalid secondary photolysis scale")
     primary = link["primary"]
     count = manifest.get("count")
     if (
@@ -89,15 +90,23 @@ def _check_photolysis_link(record, manifest, selected):
         raise ValueError("photolysis link does not reference a primary row")
 
 
-def _check_stoichiometry(record):
-    """Validate both sides before any species-specific interpretation."""
+def _check_source(record):
+    """Validate the source fields used to construct and inspect a channel."""
+    if (
+        "mechanism" not in record
+        and record["kinetics"] is not None
+        and not _valid_kinetics(record["kinetics"])
+    ):
+        raise ValueError(
+            f"{record['id']}: source kinetics must contain four finite numbers"
+        )
     if not isinstance(record["metadata"].get("elements", {}), dict):
         raise ValueError(f"{record['id']}: metadata.elements must be a mapping")
     for side in ("reactants", "products"):
         if not isinstance(record[side], dict):
             raise ValueError(f"invalid {side} in {record['id']}")
         for name, value in record[side].items():
-            if type(value) not in (int, float) or not isfinite(value):
+            if not _finite_number(value):
                 raise ValueError(
                     f"invalid coefficient for {name} in {record['id']} {side}"
                 )
@@ -114,7 +123,7 @@ def _check_record(record, snapshots, selected):
         or not isinstance(record["metadata"], dict)
     ):
         raise ValueError("invalid selection record")
-    _check_stoichiometry(record)
+    _check_source(record)
     if "photolysis_link" in record["metadata"]:
         _check_photolysis_link(record, manifest, selected)
     if "mechanism" in record:
@@ -548,14 +557,18 @@ def _prefactor_key(a, b, reference):
     return scale, Fraction(x**q) / Fraction(y) ** p
 
 
-def _rate_key(rate):
-    """Compare validated rates at the precision used by Reaction.parse."""
+def _solver_rate(rate):
+    """Represent each validated native field at Reaction.parse precision."""
     # JSON integers can differ even when they become the same native float.
     # Keep the originals in the lock and in the inspection report.
-    rate = {
+    return {
         key: float(value) if type(value) is int else value
         for key, value in rate.items()
     }
+
+
+def _rate_key(rate):
+    """Compare solver laws, allowing equivalent parameterizations."""
     if rate["type"] == "constant":
         return "arrhenius", rate["units"], 0, 0, rate["k"]
     if rate["type"] != "arrhenius":
@@ -569,7 +582,7 @@ def _rate_key(rate):
 
 def _branch_rates(row, order):
     """Compare native laws and corroborated molecular laws independently."""
-    rate = row["native_reaction"]["rate"]
+    rate = _solver_rate(row["native_reaction"]["rate"])
     yield "native", _rate_key(rate)
     # Scaling A for bimolecular rates can round two equivalent source
     # prefactors differently. Verify the source tuple against both the
@@ -579,9 +592,7 @@ def _branch_rates(row, order):
     units = row["metadata"].get("source_rate_units", {})
     if (
         order != 2
-        or not isinstance(raw, (list, tuple))
-        or len(raw) != 4
-        or not all(type(v) in (int, float) for v in raw)
+        or not _valid_kinetics(raw)
         or not isinstance(units, dict)
         or model != _rate_model(raw, order, units)
         or model["concentration_unit"] != "molecule/cm^3"
@@ -589,10 +600,12 @@ def _branch_rates(row, order):
     ):
         return
     try:
-        converted = _native_rate(raw, order)
+        converted = _solver_rate(_native_rate(raw, order))
     except (ValueError, OverflowError):
         # Optional source evidence may be unusable even for a valid stored law.
         return
+    # Corroboration requires every field, even parameters that are inert
+    # for duplicate detection. Keep the source arithmetic below exact.
     if converted != rate:
         return
     a, c, b, reference = raw

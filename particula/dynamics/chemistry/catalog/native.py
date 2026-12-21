@@ -138,10 +138,30 @@ def compile_channel(record, *, close_oxygen=False):
     return reaction, species
 
 
+def _finite_number(value):
+    """Accept finite source numbers without coercing booleans or strings."""
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        # JSON integers can exceed the finite range of a solver parameter.
+        return False
+
+
+def _valid_kinetics(kinetics):
+    """Check the source tuple without changing precision or interpreting A."""
+    return (
+        isinstance(kinetics, (list, tuple))
+        and len(kinetics) == 4
+        and all(map(_finite_number, kinetics))
+    )
+
+
 def _native_rate(kinetics, order):
     """Convert the molecular source law to the native molar basis."""
+    if not _valid_kinetics(kinetics):
+        raise ValueError("source kinetics must contain four finite numbers")
     a, c, b, tref = kinetics
-    if not all(map(math.isfinite, (a, c, b, tref))) or a <= 0 or tref <= 0:
+    if a <= 0 or tref <= 0:
         raise ValueError("invalid or inactive kinetic coefficient")
     return dict(
         type="arrhenius",

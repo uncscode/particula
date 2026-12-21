@@ -153,6 +153,8 @@ def test_invalid(local, tmp_path, capsys):
         ("reactants", "NO2", True),
         ("reactants", "hv", True),
         ("reactants", "APINENE", True),
+        pytest.param("reactants", "O", 10**400, id="oversized-reactant"),
+        pytest.param("products", "O1D", 10**400, id="oversized-product"),
         ("products", "POOL", True),
         ("products", "POOL", False),
         ("products", "POOL", "0.5"),
@@ -169,6 +171,7 @@ def test_cli_invalid_lock_coefficient(
         "#EQUATIONS\n<1> NO + O3 = NO2 + O2 : 1e-14;\n"
         "<2> NO2 + hv = NO + O : 8.0E-3;\n"
         "<3> APINENE + OH = 0.5*POOL - 0.25*X : 8.0E-12;\n"
+        "<4> O = O1D : 0.1;\n"
     )
     sid = catalog.import_file("mcm", source, release="1", mechanism="case")
     lock = tmp_path / "study.lock"
@@ -185,13 +188,18 @@ def test_cli_invalid_lock_coefficient(
     row[side][name] = coefficient
     data["sha256"] = store._fingerprint(data)
     lock.write_text(json.dumps(data))
-    with pytest.raises(ValueError, match=f"invalid coefficient for {name}"):
+    with pytest.raises(
+        ValueError, match=f"invalid coefficient for {name}"
+    ) as error:
         catalog.requirements(lock_path=lock)
+    assert row["id"] in str(error.value) and side in str(error.value)
     with pytest.raises(SystemExit) as exc:
         main(["chem", "requirements", "--lock", str(lock), "--json"])
     assert exc.value.code == 2
     output = capsys.readouterr()
-    assert not output.out and name in json.loads(output.err)["error"]
+    assert (
+        not output.out and str(error.value) in json.loads(output.err)["error"]
+    )
     assert lock.read_text() == json.dumps(data)
 
 
@@ -381,6 +389,7 @@ def test_malformed_locked_photolysis_link(tmp_path, capsys):
         ("photolysis_link", {"primary": "1", "scale": 1, "snapshot": "x"}),
         ("deck_photolysis", "primary"),
         ("deck_photolysis", True),
+        ("scale", 10**400),
         ("scale", True),
         ("scale", False),
         ("scale", "0.1"),
@@ -403,8 +412,11 @@ def test_malformed_locked_photolysis_link(tmp_path, capsys):
             meta[field] = value
         data["sha256"] = store._fingerprint(data)
         lock.write_text(json.dumps(data))
-        with pytest.raises(ValueError, match="photolysis"):
+        with pytest.raises(ValueError, match="photolysis") as error:
             catalog.requirements(lock_path=lock)
+        if field == "scale":
+            assert sid + "/2" in str(error.value)
+            assert "invalid secondary photolysis scale" in str(error.value)
         with pytest.raises(SystemExit) as exc:
             main(["chem", "requirements", "--lock", str(lock), "--json"])
         assert exc.value.code == 2

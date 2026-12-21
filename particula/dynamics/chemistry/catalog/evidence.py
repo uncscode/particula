@@ -15,6 +15,7 @@ from particula.dynamics.chemistry.catalog.native import (
     _elements,
     _fixed_columns,
     _valid_elements,
+    _valid_kinetics,
 )
 
 # The first diagnostic suggests an owner. Independent source
@@ -292,7 +293,7 @@ def _rate_review(record, text, digest=None):
             )
         }
     kinetics = record["kinetics"]
-    if not kinetics:
+    if not _valid_kinetics(kinetics):
         return {}
     designation = record["metadata"].get("deck_photolysis")
     photo = record[
