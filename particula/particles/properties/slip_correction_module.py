@@ -47,6 +47,11 @@ def _isolated_slip(calculate, kn, seen):
     return result
 
 
+def _invoke_with_arguments(checked, args, kwargs):
+    """Unpack caller keywords only at the original validated function."""
+    return checked(*args, **kwargs)
+
+
 def _slip_query(calculate):
     """Place validation and the formula inside the same citation boundary."""
     # Retain the normal validator's binding and errors for unusual calls.
@@ -67,7 +72,7 @@ def _slip_query(calculate):
         else:
             if seen is None:
                 return checked(*args, **kwargs)
-            return _opaque_call(checked, *args, **kwargs)
+            return _opaque_call(_invoke_with_arguments, checked, args, kwargs)
 
         # For a Python float in this interval, the exponent lies between
         # -110 and -1.1e-300. Every intermediate is finite and normal, so

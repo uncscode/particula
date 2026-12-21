@@ -67,6 +67,14 @@
         "suppress": {"status": "reviewed", "reason": "Excludes nested calculations from the enclosing collector."}
       }
     },
+    "_invoke_with_arguments": {
+      "decisions": [
+        {"branch": "unusual argument binding", "status": "no-independent-claim", "reason": "Passes the original call to the validator inside the isolated boundary."}
+      ],
+      "calls": {
+        "checked": {"status": "reviewed", "reason": "Only the original validated function binds caller keywords."}
+      }
+    },
     "_slip_query": {
       "decisions": [
         {"branch": "bind validated callable", "status": "no-independent-claim", "reason": "Builds the binding fallback once and preserves the public numerical signature."}
