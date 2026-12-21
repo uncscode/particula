@@ -15,6 +15,7 @@ from typing import List, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import strategy_query
 from particula.dynamics.coagulation._optimized_cpu import (
     validate_algorithm_mode,
 )
@@ -128,6 +129,7 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
         logger.error(message)
         raise NotImplementedError(message)
 
+    @strategy_query
     @native_kernel
     def kernel(
         self,

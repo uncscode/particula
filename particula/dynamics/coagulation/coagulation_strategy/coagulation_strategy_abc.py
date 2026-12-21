@@ -14,8 +14,8 @@ from numpy.typing import NDArray
 from particula import gas, particles
 from particula._citation_guard import (
     current_witness,
+    observed_step,
     strategy_query,
-    unqualified,
 )
 from particula.dynamics.coagulation import (
     coagulation_rate,
@@ -432,7 +432,9 @@ class CoagulationStrategyABC(ABC):
                 )
             observer = _sum_observer.get()
             if observer is not None:
-                observer.rate_return("loss", discrete_loss_fn, kernel, result)
+                observer.rate_return(
+                    "loss", discrete_loss_fn, kernel, result, mode
+                )
             witness = current_witness()
             if witness is not None:
                 witness.rate_return(
@@ -497,6 +499,12 @@ class CoagulationStrategyABC(ABC):
         if self.distribution_type in ("discrete", "continuous_pdf"):
             if not np.any(native_particle.population):
                 zeros = np.zeros(native_particle.n_particles, dtype=np.float64)
+                observer = _sum_observer.get()
+                if (
+                    observer is not None
+                    and self.distribution_type == "discrete"
+                ):
+                    observer.rate_return("empty_gain", None, kernel, zeros)
                 witness = current_witness()
                 if witness is not None and self.distribution_type == "discrete":
                     witness.rate_return("empty_gain", None, kernel, zeros)
@@ -581,7 +589,7 @@ class CoagulationStrategyABC(ABC):
             algorithm_mode=algorithm_mode,
         )
 
-    @unqualified
+    @observed_step
     def step(
         self,
         particle: ParticleData,

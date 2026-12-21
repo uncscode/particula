@@ -92,7 +92,12 @@ def test_plain_and_bound_runs(binding, tmp_path, monkeypatch):
         data["artifact_digest"] == hashlib.sha256(path.read_bytes()).hexdigest()
     )
     assert data["boundary"] == "step 100, time 10.0 s"
-    assert data["observed"] == ["particula"] and data["coverage"] == "partial"
+    assert data["coverage"] == "partial"
+    assert {
+        "particula",
+        "coagulation.brownian.kernel.optimized",
+        "coagulation.discrete.gain.spline",
+    } <= set(data["observed"])
     assert any("coagulation.brownian" in gap for gap in data["gaps"])
     assert observed.data()["works"]["Particula"]["priority"] == "P1"
     assert result.arrays.keys() == plain.arrays.keys()
@@ -234,10 +239,9 @@ def test_accepted_dispatch_and_abort(companion, tmp_path, binding, monkeypatch):
         source = citations.load(sidecar, analysis=output)
         assert source.data()["runs"].items() <= report.data()["runs"].items()
         report = source
-    assert report.snapshots()[0].data()["observed"] == [
-        "particula",
-        "synthetic",
-    ]
+    assert {"particula", "synthetic"} <= set(
+        report.snapshots()[0].data()["observed"]
+    )
     originals = {p: p.read_bytes() for p in tmp_path.iterdir()}
     record = simulation.Recorder.record
 

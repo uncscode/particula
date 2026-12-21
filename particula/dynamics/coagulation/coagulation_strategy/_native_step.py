@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from particula._citation_guard import current_witness
+from particula._citation_guard import current_witness, density_uses
 from particula.dynamics.coagulation import charged_dimensional_kernel as laws
 from particula.dynamics.coagulation import charged_kernel_strategy as models
 from particula.dynamics.coagulation._optimized_cpu import (
@@ -452,7 +452,20 @@ def _density_step(
         "net_rate" not in vars(strategy)
         and type(strategy).net_rate is CoagulationStrategyABC.net_rate
     )
-    if native_dispatch:
+    staged = density_uses.get()
+    if staged is not None and native_dispatch:
+        from particula.execution._cpu_citations import observe_density_rate
+
+        value, uses = observe_density_rate(
+            net_rate_native,
+            strategy,
+            particle,
+            temperature,
+            pressure,
+            algorithm_mode=algorithm_mode,
+        )
+        rate = np.asarray(value)
+    elif native_dispatch:
         rate = np.asarray(
             net_rate_native(
                 strategy,
@@ -478,6 +491,8 @@ def _density_step(
     if not np.all(np.isfinite(updated)) or np.any(updated < 0):
         raise ValueError("coagulation step requires a smaller finite time_step")
     write_binned_density(particle, updated)
+    if staged is not None and native_dispatch and uses:
+        density_uses.set(staged | uses | {"coagulation.brownian.discrete"})
     observer = _sum_observer.get()
     if observer is not None:
         observer.updated(rate, native_dispatch)

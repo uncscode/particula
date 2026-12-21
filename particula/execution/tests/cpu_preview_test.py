@@ -41,13 +41,27 @@ BROWNIAN_TRANSPORT = [
 ]
 
 
-def _rate_uses(mode):
-    loss = "contraction" if mode == "optimized" else "outer"
+def _kernel_uses(mode):
     return [
-        "coagulation.discrete.gain.spline",
-        f"coagulation.discrete.loss.{loss}",
+        "coagulation.brownian.collection",
+        f"coagulation.brownian.kernel.{mode}",
         *BROWNIAN_TRANSPORT,
     ]
+
+
+def _rate_uses(mode):
+    loss = "contraction" if mode == "optimized" else "outer"
+    return sorted(
+        [
+            *_kernel_uses(mode),
+            "coagulation.discrete.gain.spline",
+            f"coagulation.discrete.loss.{loss}",
+        ]
+    )
+
+
+def _step_uses(mode):
+    return sorted([*_rate_uses(mode), "coagulation.brownian.discrete"])
 
 
 def _preview_scopes(preview):
@@ -218,9 +232,9 @@ def test_nested_candidates_and_observed_separation(monkeypatch, tmp_path):
             _collection.inherit(reloaded)
     assert outer.cite().snapshots() == ()
     assert simulation.cite(mode="observed") is observed
-    assert citations.combine(observed).snapshots()[0].data()["observed"] == [
-        "particula"
-    ]
+    assert citations.combine(observed).snapshots()[0].data()[
+        "observed"
+    ] == sorted([*_rate_uses("optimized"), "particula"])
     data["works"]["Brownian"]["uses"][0]["basis"] = "observed"
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="Inconsistent configuration"):
@@ -560,7 +574,13 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
     ]
     assert {row["scope"] for row in uses} == {
         scope.removesuffix(".numpy") for scope in BROWNIAN_TRANSPORT
-    } | {"coagulation.discrete.gain", "coagulation.discrete.loss"}
+    } | {
+        "coagulation.discrete.gain",
+        "coagulation.discrete.loss",
+        "coagulation.brownian.collection",
+        "coagulation.brownian.kernel",
+        "coagulation.brownian.discrete",
+    }
     for use in uses:
         assert use["basis"] == "conditional"
         assert (
@@ -572,9 +592,9 @@ def test_particle_transport_candidates_and_observation(mode, monkeypatch):
         sim.step(0.1)
     assert outer.cite().snapshots()[0].data()["observed"] == ["particula"]
     assert sim.cite() == preview
-    assert sim.cite(mode="observed").snapshots()[0].data()["observed"] == [
-        "particula"
-    ]
+    assert sim.cite(mode="observed").snapshots()[0].data()[
+        "observed"
+    ] == sorted([*_step_uses(mode), "particula"])
     sim._processes[0].coagulation_strategy.kernel = forbidden
     assert _preview_scopes(sim.cite()) == {"particula"}
 
@@ -819,7 +839,7 @@ def test_public_brownian_queries_commit_only_successful_results(
         with citations.collect() as successful:
             method(**options)
         assert successful.cite().snapshots()[0].data()["observed"] == (
-            BROWNIAN_TRANSPORT
+            _kernel_uses(mode)
             if method == strategy.kernel
             else _rate_uses(mode)
         )
@@ -834,9 +854,8 @@ def test_public_brownian_queries_commit_only_successful_results(
     with citations.collect() as successful:
         actual = system_kernel(*system_args, algorithm_mode=mode)
     np.testing.assert_array_equal(actual, expected)
-    assert (
-        successful.cite().snapshots()[0].data()["observed"]
-        == BROWNIAN_TRANSPORT
+    assert successful.cite().snapshots()[0].data()["observed"] == _kernel_uses(
+        mode
     )
     with citations.collect() as successful:
         RunnableABC.rate(self=process, aerosol=state)
@@ -1230,7 +1249,7 @@ def test_validation_can_replace_actual_brownian_dispatch(
     with citations.collect() as native:
         assert np.any(method(particle, 300.0, 101325.0, algorithm_mode=mode))
     expected = (
-        _rate_uses(mode) if method_name == "net_rate" else BROWNIAN_TRANSPORT
+        _rate_uses(mode) if method_name == "net_rate" else _kernel_uses(mode)
     )
     assert native.cite().snapshots()[0].data()["observed"] == expected
 
@@ -1277,7 +1296,7 @@ def test_brownian_native_scalar_controls(mode, scalar):
     calls = _brownian_query_calls(particle, mode, scalar(100), scalar(100))
     for call, uses in zip(
         calls,
-        (BROWNIAN_TRANSPORT, _rate_uses(mode), BROWNIAN_TRANSPORT),
+        (_kernel_uses(mode), _rate_uses(mode), _kernel_uses(mode)),
         strict=True,
     ):
         expected = call()
@@ -1423,7 +1442,7 @@ def test_native_collision_efficiency_scalar(mode, scalar):
         result = method(*args, algorithm_mode=mode)
     np.testing.assert_array_equal(result, expected, strict=True)
     assert np.all(np.isfinite(result)) and np.any(result)
-    assert run.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    assert run.cite().snapshots()[0].data()["observed"] == _kernel_uses(mode)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1475,7 +1494,7 @@ def test_self_restoring_slip_dispatch_discards_quotient(
             particle, 300.0, 101325.0, algorithm_mode=mode
         )
     assert np.any(native_kernel != actual)
-    assert normal.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+    assert normal.cite().snapshots()[0].data()["observed"] == _kernel_uses(mode)
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
@@ -1608,8 +1627,8 @@ def test_mutating_optimized_backend_requesting_fallback(mode, monkeypatch):
         assert scope.cite().snapshots() == ()
     else:
         np.testing.assert_array_equal(actual, ordinary, strict=True)
-        assert (
-            scope.cite().snapshots()[0].data()["observed"] == BROWNIAN_TRANSPORT
+        assert scope.cite().snapshots()[0].data()["observed"] == _kernel_uses(
+            mode
         )
 
 
@@ -1675,6 +1694,8 @@ def test_zero_gas_path_does_not_earn_length_credit():
     assert np.isfinite(kernel).all()
     (snapshot,) = run.cite().snapshots()
     assert snapshot.data()["observed"] == [
+        "coagulation.brownian.collection",
+        "coagulation.brownian.kernel.optimized",
         "gas.viscosity.air_constant",
         "gas.viscosity.reference_temperature",
         "gas.viscosity.reference_viscosity",
@@ -1684,3 +1705,53 @@ def test_zero_gas_path_does_not_earn_length_credit():
         "particle.transport.mobility.numpy",
         "particle.transport.slip.numpy",
     ]
+
+
+def test_brownian_updates_require_an_accepted_positive_step():
+    """A rejected step leaves the earlier accepted implementation intact."""
+    state = discrete_state.__wrapped__()
+    strategy = dynamics.BrownianCoagulationStrategy("discrete")
+    process = dynamics.Coagulation(strategy)
+    with citations.collect() as run:
+        process.execute(state, 0.0)
+        strategy.step(
+            state.particles, 300.0, 101325.0, 0.1, algorithm_mode="reference"
+        )
+        before = state.particles.population.copy()
+        with pytest.raises(ValueError, match="smaller finite"):
+            process.execute(state, 1e30)
+    np.testing.assert_array_equal(state.particles.population, before)
+    assert run.cite().snapshots()[0].data()["observed"] == _step_uses(
+        "reference"
+    )
+    with citations.collect() as accepted:
+        process.execute(state, 0.1)
+    assert accepted.cite().snapshots()[0].data()["observed"] == _step_uses(
+        "optimized"
+    )
+
+
+def test_composite_kernel_waits_for_the_last_child(monkeypatch):
+    """An earlier Brownian return alone cannot establish a successful sum."""
+    brown = dynamics.BrownianCoagulationStrategy("discrete")
+    shear = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", turbulent_dissipation=0.01, fluid_density=1.2
+    )
+    combined = dynamics.CombineCoagulationStrategy([brown, shear])
+    args = discrete_state.__wrapped__().particles, 300.0, 101325.0
+    with citations.collect() as accepted:
+        combined.kernel(*args)
+    assert accepted.cite().snapshots()[0].data()["observed"] == _kernel_uses(
+        "optimized"
+    )
+
+    def reject(**kwargs):
+        raise ValueError("rejected sibling")
+
+    monkeypatch.setattr(shear, "kernel", reject)
+    with (
+        citations.collect() as rejected,
+        pytest.raises(ValueError, match="rejected sibling"),
+    ):
+        combined.kernel(*args)
+    assert not rejected.cite().snapshots()

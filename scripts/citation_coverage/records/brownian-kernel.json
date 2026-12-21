@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/brownian_kernel.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from numpy.typing import NDArray",
+    "from particula import gas, particles",
+    "from particula._citation_guard import current_witness, seen_marks",
+    "from particula.dynamics.coagulation._optimized_cpu import brownian_kernel_optimized, validate_algorithm_mode",
+    "from particula.execution._cpu_citations import run_supplied_query",
+    "from particula.execution._cpu_citations import run_transport_query",
+    "from particula.util.constants import BOLTZMANN_CONSTANT",
+    "from typing import Union",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "public exports", "status": "no-independent-claim", "reason": "particula.dynamics exports both entry points. An explicit collector admits successful native results. No claims follow from imports or configuration."},
+        {"branch": "historical attribution", "status": "unresolved", "reason": "Differences between the second and third Seinfeld and Pandis editions and a suspected typo were not verified from the editions. The matching distances here follow the cited Russian edition and unequal-pair paper."},
+        {"branch": "other backends", "status": "outside-scope", "reason": "The optimized row helper for statistical updates, cache reuse, particle-resolved sampling and Warp implementations have separate execution boundaries."}
+      ],
+      "calls": {
+        "globals": {"status": "reviewed", "reason": "Pin local functions at module definition."},
+        "vars": {"status": "reviewed", "reason": "Pin public transport functions without descriptor binding."}
+      }
+    },
+    "_brownian_diffusivity": {
+      "decisions": [
+        {"branch": "diffusion relation", "status": "mapped", "scope": "coagulation.brownian.collection", "reason": "Fuchs (1955), p. 262 following Eq. (49.12). Boltzmann constant times absolute temperature times mechanical mobility (s/kg) gives diffusivity (m²/s)."}
+      ],
+      "calls": {
+        "float": {"status": "reviewed", "reason": "Use the package Boltzmann constant in J/K."}
+      }
+    },
+    "_g_collection_term": {
+      "decisions": [
+        {"branch": "single-particle overshoot", "status": "mapped", "scope": "coagulation.brownian.collection", "reason": "Fuchs (1955), Eq. (49.13), and Jacobson et al. (1994), Eq. (21). Use diameter 2r in the cubic difference and subtract 2r. The result is in metres. Only the pair combination yields √2 g for equal lengths."}
+      ],
+      "calls": {}
+    },
+    "_get_brownian_transport": {
+      "decisions": [
+        {"branch": "computed coefficients", "status": "no-independent-claim", "reason": "Use air defaults, slip-corrected mobility and the wet particle mass. Keep the individual calculations provisional until the pair kernel returns."}
+      ],
+      "calls": {
+        "collection": {"status": "reviewed", "reason": "Compute the overshoot from jump length and radius."},
+        "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
+        "diffusion": {"status": "reviewed", "reason": "Convert mechanical mobility to Brownian diffusivity."},
+        "gas_path": {"status": "reviewed", "reason": "Use computed viscosity, default dry-air molar mass and absolute pressure."},
+        "mobility": {"status": "reviewed", "reason": "Use the slip correction, radius and air viscosity."},
+        "path": {"status": "reviewed", "reason": "Form the effective particle jump length."},
+        "quotient": {"status": "reviewed", "reason": "Divide gas molecular path by radius."},
+        "slip": {"status": "reviewed", "reason": "Use the particle Knudsen number for Cunningham slip."},
+        "speed": {"status": "reviewed", "reason": "Use per-member mass and absolute temperature."},
+        "viscosity": {"status": "reviewed", "reason": "Compute the default air viscosity."},
+        "witness.transport": {"status": "reviewed", "reason": "Check the actual transport dispatch and retain the diffusivity."}
+      }
+    },
+    "_mean_free_path_l": {
+      "decisions": [
+        {"branch": "particle jump", "status": "mapped", "scope": "coagulation.brownian.collection", "reason": "Jacobson et al. (1994), Eq. (22). Divide 8D by π times the particle mean thermal speed to obtain a length in metres, distinct from the molecular gas path."}
+      ],
+      "calls": {}
+    },
+    "_pair_kernel": {
+      "decisions": [
+        {"branch": "optimized return", "status": "pending", "scope": "coagulation.brownian.kernel.optimized", "reason": "_optimized_cpu.brownian_kernel_optimized squares individual g and v and broadcasts pair sums. Above the block size with scalar efficiency it mirrors upper tiles. Both compute the same kernel. Stage one completed matrix without tile credit."},
+        {"branch": "reference and fallback", "status": "pending", "scope": "coagulation.brownian.kernel.reference", "reason": "The tiled copies and transposes supply all ordered pairs. The native optimized None sentinel selects this implementation alone. Errors propagate. A substituted backend can change inputs and invalidates the observation."}
+      ],
+      "calls": {
+        "backend": {"status": "reviewed", "reason": "Try the broadcast or symmetric tiled Brownian matrix."},
+        "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
+        "len": {"status": "reviewed", "reason": "Determine matrix dimensions."},
+        "np.atleast_1d": {"status": "reviewed", "reason": "Accept scalar and array input."},
+        "np.sqrt": {"status": "reviewed", "reason": "Combine squared lengths and squared speeds independently."},
+        "np.tile": {"status": "reviewed", "reason": "Repeat the full coefficient vectors."},
+        "np.transpose": {"status": "reviewed", "reason": "Align the second member of each pair."},
+        "validate_algorithm_mode": {"status": "reviewed", "reason": "Check the requested CPU implementation."},
+        "witness.discard": {"status": "reviewed", "reason": "Reject substituted optimized calculations, including mutations before fallback."},
+        "witness.implementation": {"status": "reviewed", "reason": "Retain only the selected complete matrix."}
+      }
+    },
+    "_system_state_kernel": {
+      "decisions": [
+        {"branch": "transport consumer", "status": "no-independent-claim", "reason": "The selected pair result must consume the actual diffusivity. Both modes share the same transport and collection lengths."}
+      ],
+      "calls": {
+        "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
+        "pair_kernel": {"status": "reviewed", "reason": "Evaluate using all computed coefficients."},
+        "transport": {"status": "reviewed", "reason": "Obtain the computed coefficients."},
+        "validate_algorithm_mode": {"status": "reviewed", "reason": "Check the requested CPU implementation."},
+        "witness.pair": {"status": "reviewed", "reason": "Match the system return to the actual pair result."}
+      }
+    },
+    "get_brownian_kernel": {
+      "decisions": [
+        {"branch": "supplied transport", "status": "mapped", "scope": "coagulation.brownian.kernel", "reason": "Sum radii R and diffusivities D. Form Δ and relative speed v as separate root sums of squares. The inverse pair kernel is 1/[4πD(R+Δ)] + 1/[πR²αv] in s/m³. A supplied length or speed does not establish its calculation."}
+      ],
+      "calls": {
+        "_pair_kernel": {"status": "reviewed", "reason": "Dispatch the supplied-coefficient calculation."},
+        "current_witness": {"status": "reviewed", "reason": "Read the context-local consumer of this result."},
+        "run_supplied_query": {"status": "reviewed", "reason": "Exclude nested callbacks and publish only a finite return."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."}
+      }
+    },
+    "get_brownian_kernel_via_system_state": {
+      "decisions": [
+        {"branch": "computed transport", "status": "no-independent-claim", "reason": "Qualify native inputs and require a nonempty finite result. Viscosity, gas path, Knudsen number, slip, mobility and speed use their own reviewed scopes."}
+      ],
+      "calls": {
+        "_system_state_kernel": {"status": "reviewed", "reason": "Dispatch the system calculation."},
+        "run_transport_query": {"status": "reviewed", "reason": "Stage native transport until final success."},
+        "seen_marks": {"status": "reviewed", "reason": "Check for active collection."}
+      }
+    }
+  }
+}

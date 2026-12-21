@@ -61,8 +61,8 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
 
     References:
         - `get_brownian_kernel_via_system_state`
-        - Seinfeld, J. H., & Pandis, S. N. (2016). "Atmospheric chemistry
-          and physics," Section 13, Table 13.1.
+        - Jacobson et al. (1994), §3.3, Eqs. (17), (20)–(22),
+          doi:10.1016/1352-2310(94)90280-1.
     """
 
     def __init__(self, distribution_type: str):

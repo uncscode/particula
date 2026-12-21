@@ -75,7 +75,7 @@ Adding the variances of independent displacements motivates the
 root-sum-square. Applying it to mean geometric overshoots makes it an
 approximation. Jacobson et al. and PartMC use the same placement of the factor.
 PartMC uses mobility radii to calculate the individual overshoots.
-[Jacobson et al. (1994), §3.3, Eqs. 17 and 20–22](https://web.stanford.edu/group/efmh/jacobson/Articles/VII/ModCoag.pdf#page=4) ·
+[Jacobson et al. (1994), §3.3, pp. 1331–1332, Eqs. 17 and 20–22](https://web.stanford.edu/group/efmh/jacobson/Articles/VII/ModCoag.pdf#page=5) ·
 [PartMC 2.6.1 implementation](https://lagrange.mechse.illinois.edu/partmc/partmc-2.6.1/doc/html/coag__kernel__brown_8_f90_source.html)
 
 The ballistic flux depends on the mean relative speed. For independent

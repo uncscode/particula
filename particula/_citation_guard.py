@@ -46,6 +46,26 @@ def unqualified(func):
     return wrapped
 
 
+# Immutable provisional uses, isolated from other tasks and nested calls.
+density_uses: ContextVar[frozenset[str] | None] = ContextVar(
+    "brownian_density_uses", default=None
+)
+
+
+def observed_step(func):
+    """Mask incidental calls and publish only completed native updates."""
+
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        if seen_marks() is None:
+            return func(*args, **kwargs)
+        from particula.execution._cpu_citations import run_step
+
+        return run_step(func, args, kwargs)
+
+    return wrapped
+
+
 def strategy_query(func):
     """Stage a direct kernel or net rate through its final validation."""
 

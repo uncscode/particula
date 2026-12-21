@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "module": "particula/dynamics/coagulation/coagulation_strategy/brownian_coagulation_strategy.py",
+  "catalog": "particula/citations/catalog",
+  "topic": "coagulation/methods.json",
+  "imports": [
+    "from ._native_validation import native_kernel",
+    "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_mass, _get_radius",
+    "from numpy.typing import NDArray",
+    "from particula._citation_guard import current_witness, strategy_query",
+    "from particula.dynamics.coagulation.brownian_kernel import get_brownian_kernel_via_system_state",
+    "from particula.particles.particle_data import ParticleData",
+    "from typing import Union",
+    "import logging",
+    "import numpy as np"
+  ],
+  "symbols": {
+    "<module>": {
+      "decisions": [
+        {"branch": "process boundary", "status": "no-independent-claim", "reason": "Coagulation.execute and the inherited step use _native_step._density_step. A positive write must consume the witnessed net rate. Direct scopes wait for normal return, CPUSimulation for cycle acceptance and recipe companions for completed execution. No method use follows from zero-duration validation."}
+      ],
+      "calls": {
+        "getattr": {"status": "reviewed", "reason": "Pin inherited hooks."},
+        "logging.getLogger": {"status": "reviewed", "reason": "Configure diagnostics."},
+        "vars": {"status": "reviewed", "reason": "Read the native material law."}
+      }
+    },
+    "BrownianCoagulationStrategy": {
+      "decisions": [
+        {"branch": "native discrete update", "status": "pending", "scope": "coagulation.brownian.discrete", "reason": "Fixed masses and charges, number densities derived from bin counts and represented air volume. No verified paper for the population update. A combined kernel uses its own sum and does not receive this standalone update ID."},
+        {"branch": "other distributions", "status": "outside-scope", "reason": "Continuous, statistical and resolved processes and device implementations are unqualified."}
+      ],
+      "calls": {}
+    },
+    "BrownianCoagulationStrategy.__init__": {
+      "decisions": [
+        {"branch": "configuration", "status": "no-independent-claim", "reason": "Store controls. The top-level dry preview lists conditional method candidates."}
+      ],
+      "calls": {
+        "super": {"status": "reviewed", "reason": "Delegate configuration to the strategy base."},
+        "super().__init__": {"status": "reviewed", "reason": "Initialize distribution controls."}
+      }
+    },
+    "BrownianCoagulationStrategy.dimensionless_kernel": {
+      "decisions": [
+        {"branch": "unavailable", "status": "outside-scope", "reason": "Raises without producing a kernel."}
+      ],
+      "calls": {
+        "NotImplementedError": {"status": "reviewed", "reason": "No dimensionless branch."},
+        "logger.error": {"status": "reviewed", "reason": "Report an unsupported request."}
+      }
+    },
+    "BrownianCoagulationStrategy.kernel": {
+      "decisions": [
+        {"branch": "native matrix", "status": "mapped", "scope": "coagulation.brownian.kernel", "reason": "Use only admitted material rows. Direct requests require a validated kernel. For native discrete net rates and process rates, match the exact loss and gain returns through subtraction. The all-zero population shortcut skips spline gain."},
+        {"branch": "composite child", "status": "no-independent-claim", "reason": "_cpu_kernel_citations follows the native material return through the sum, both discrete rates and the accepted write. Other children remain independently unqualified."}
+      ],
+      "calls": {
+        "current_witness": {"status": "reviewed", "reason": "Check for an active native query."},
+        "law": {"status": "reviewed", "reason": "Invoke the material calculation."},
+        "witness.material": {"status": "reviewed", "reason": "Match actual material and system returns."}
+      }
+    },
+    "_material_kernel": {
+      "decisions": [
+        {"branch": "material rows", "status": "no-independent-claim", "reason": "Derive wet sphere-equivalent radius and total wet mass per particle before evaluating the system law. No separate publication for container access."}
+      ],
+      "calls": {
+        "_get_mass": {"status": "reviewed", "reason": "Get wet mass per member in kg."},
+        "_get_radius": {"status": "reviewed", "reason": "Get wet radius in m."},
+        "system_kernel": {"status": "reviewed", "reason": "Use the selected system-state method."}
+      }
+    }
+  }
+}

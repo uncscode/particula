@@ -10,6 +10,10 @@ import numpy as np
 
 from particula.citations._collection import _owner
 from particula.dynamics import ChargedCoagulationStrategy
+from particula.dynamics.coagulation import coagulation_rate
+from particula.dynamics.coagulation.coagulation_strategy import (
+    brownian_coagulation_strategy as brownian,
+)
 from particula.dynamics.coagulation.coagulation_strategy import (
     coagulation_strategy_abc as rates,
 )
@@ -28,6 +32,8 @@ class _PendingRates(NamedTuple):
     results: frozenset
     loss: ReferenceType | None = None
     gain: ReferenceType | None = None
+    loss_scope: str | None = None
+    empty_gain: bool = False
 
 
 _pending: ContextVar[_PendingRates | None] = ContextVar(
@@ -105,6 +111,9 @@ class KernelScope:
                     "Native gain/loss use of the composite kernel is unverified"
                 )
             for cls, target in results if self.qualified else ():
+                if type(target) is frozenset:
+                    self.uses.update(target)
+                    continue
                 if issubclass(cls, ChargedCoagulationStrategy):
                     self.gaps.add(
                         "Charged child dimensionless_kernel and "
@@ -161,7 +170,7 @@ class KernelScope:
             _unqualified.set(True)
         return result
 
-    def rate_return(self, role, function, kernel, result):
+    def rate_return(self, role, function, kernel, result, mode=None):
         """Pin only a canonical numerical return for this exact matrix."""
         pending = _pending.get()
         if pending is None or pending.kernel() is not kernel:
@@ -173,7 +182,14 @@ class KernelScope:
                 and type(result) is np.ndarray
                 else None
             )
-            _pending.set(pending._replace(loss=value))
+            loss = (
+                coagulation_rate._CONTRACTION
+                if mode == "optimized"
+                else coagulation_rate._OUTER
+            )
+            _pending.set(pending._replace(loss=value, loss_scope=loss))
+        elif role == "empty_gain":
+            _pending.set(pending._replace(gain=ref(result), empty_gain=True))
         elif role == "gain":
             value = (
                 ref(result)
@@ -204,7 +220,14 @@ class KernelScope:
             and _bound_to(loss_method, strategy, _NATIVE_LOSS)
             and _bound_to(gain_method, strategy, _NATIVE_GAIN)
         ):
-            _net_result.set((ref(net), pending.results))
+            # Add the shared discrete rates only for a witnessed Brownian sum.
+            results = pending.results
+            if any(type(target) is frozenset for _, target in results):
+                uses = {pending.loss_scope}
+                if not pending.empty_gain:
+                    uses.add(coagulation_rate._GAIN)
+                results = results | {(type(strategy), frozenset(uses))}
+            _net_result.set((ref(net), results))
         else:
             _unqualified.set(True)
 
@@ -264,6 +287,31 @@ def _execute_child(
             _unqualified.set(True)
         results.update(nested.results)
         return result
+    if (
+        type(strategy) is brownian.BrownianCoagulationStrategy
+        and law is brownian._NATIVE_LAW
+        and _bound_to(method, strategy, brownian._NATIVE_KERNEL)
+        and (type(strategy), law) not in _RULES
+    ):
+        from particula.execution._cpu_citations import (
+            _native_brownian_strategy,
+            _observe_return,
+        )
+
+        if _native_brownian_strategy(strategy):
+            result, uses = _observe_return(
+                "material",
+                law,
+                strategy,
+                particle,
+                temperature,
+                pressure,
+                **options,
+            )
+            if type(result) is not np.ndarray or result.dtype != np.float64:
+                _unqualified.set(True)
+            results.add((type(strategy), uses or None))
+            return result
     if law is None:
         result = method(
             particle=particle,

@@ -260,7 +260,9 @@ class CPUSimulation:
         for process in processes:
             execute = process.execute
             scope = (
-                AcceptedEvidence.record_process(process, execute, *stage)
+                AcceptedEvidence.record_process(
+                    process, execute, *stage, self._citations.uses
+                )
                 if stage is not None
                 else None
             )
