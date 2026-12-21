@@ -1,7 +1,5 @@
 """Offline G5d7 budget check. See admission.md for scope and provenance."""
 
-from dataclasses import dataclass
-from fractions import Fraction
 from math import ceil
 
 from timing_budget import DRAWS, FILL, MARGIN, ROWS, S2, SIZES
@@ -33,81 +31,32 @@ FIXTURE = {
 }
 
 
-@dataclass(frozen=True)
-class Bound:
-    """Inclusive seconds for all four variants of each listed group."""
-
-    sizes: tuple[int, ...]
-    seconds: float
-
-
 def _positive(value):
     return type(value) in (int, float) and 0 < value < float("inf")
 
 
-def _sizes(values):
-    return type(values) is tuple and all(
-        type(n) is int and 128 <= n <= 350_000 for n in values
-    )
-
-
-def _valid(bound, groups):
-    return (
-        isinstance(bound, Bound)
-        and _sizes(bound.sizes)
-        and len(bound.sizes) == groups
-        and _positive(bound.seconds)
-    )
-
-
-def decision(
-    reference: Bound | None,
-    *,
-    required=None,
-    candidate: Bound | None = None,
-    scoring: Bound | None = None,
-    draws=None,
-    output_s=None,
-    checks_passed=False,
-):
-    """Check the one-hour budget only, never authorize a freeze or score.
-
-    Required sizes are independently justified simultaneous counts in scorer
-    order. Use validated physical bounds only. checks_passed must cover all
-    prediction, support, device, memory, progress and completion checks.
-    Historical S2 evidence supplies only the reference and overhead.
-    """
-    if not _valid(reference, 1):
-        return "unpriced"
-    if reference.seconds > LIMIT:
-        return "infeasible"
-    if (
-        checks_passed is not True
-        or not _sizes(required)
-        or len(required) != 7
-        or required[0] not in SIMULTANEOUS
-        or not _valid(candidate, 6)
-        or not _valid(scoring, 7)
-        or reference.sizes + candidate.sizes != required
-        or scoring.sizes != required
-        or type(draws) is not int
-        or draws != DRAWS
-        or not _positive(output_s)
-        or not _positive(OVERHEAD)
-    ):
-        return "unpriced"
-    costs = (reference.seconds, candidate.seconds, scoring.seconds, output_s)
-    # Compare the supplied seconds without rounding away a small overrun.
-    total = sum(map(Fraction, costs), start=Fraction(OVERHEAD))
-    return "fits" if total <= LIMIT else "over budget"
-
-
 def scenarios():
-    """Reproduce the historical four rows from compact, validated maxima."""
+    """Replay only the four S2 scenarios, using validated wet schedules.
+
+    A validated mandatory wet cost alone can reject a scenario. The
+    synthetic projections never establish a full price, even with time
+    left. There is no input for a prospective workload or budget.
+    """
+    if (
+        SIZES != (52_176, 75_560, *SIMULTANEOUS)
+        or (S2.batch, ROWS, FILL, DRAWS) != (256, 128, 10, 35_840_001)
+        or FIXTURE.keys() != set(SIZES)
+    ):
+        raise ValueError("Unexpected S2 workload")
     if WET.keys() != {"base", "growth", "hazard", "grid"} or not all(
         map(_positive, WET.values())
     ):
         raise ValueError("Incomplete wet schedules")
+    if not _positive(OVERHEAD) or any(
+        len(times) != 3 or not all(map(_positive, times))
+        for times in FIXTURE.values()
+    ):
+        raise ValueError("Invalid S2 timing summary")
     for n in SIZES:
         batches = ceil(n / S2.batch)
         wet = batches * sum(MARGIN * t for t in WET.values())
@@ -121,7 +70,7 @@ def scenarios():
             wet,
             LIMIT - OVERHEAD - wet,
             conditional,
-            decision(Bound((n,), wet)),
+            "infeasible" if wet > LIMIT else "unpriced",
         )
 
 

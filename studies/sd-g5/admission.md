@@ -15,7 +15,7 @@ random draws or private files.
 
 ```sh
 python -Werror studies/sd-g5/admission.py
-python -m pytest -q -Werror --no-cov studies/sd-g5/{admission,timing}_test.py
+python -m pytest -q -Werror --no-cov studies/sd-g5/admission_test.py studies/sd-g5/timing_test.py
 ```
 
 The [CUDA](precision_results.md) and [original CPU](report.md) pilots
@@ -25,8 +25,9 @@ set the largest estimate in both 32-path screens. Eleven CUDA paths and
 [tests](admission_test.py) recover the [normal estimates](feasibility.py) as
 `max(128, ceil((z × sample SD / (0.0025 × mean count))²))`, with upper
 tail 0.025 / family for z. Family 1 is marginal only. Neither it nor the
-128-path minimum can replace family 896. Even the simultaneous scenarios
-lack a precision guarantee.
+128-path minimum can replace family 896. The two simultaneous counts
+are planning scenarios. Future precision evidence may require different
+counts. The [current scorer](scoring_gpu.py) caps each group at 350,000.
 
 | Scenario | Reference N | Batches | Wet R (s) | Balance (s) | Conditional scoring (s) | S2 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -37,7 +38,9 @@ lack a precision guarantee.
 
 Inputs are unrounded seconds from the completed [S2 report](timing_s2_results.md)
 ([budget source](timing_budget.py), ledger SHA-256 beginning `0148f649ce25`).
-The compact check takes the published prediction checks as given.
+The compact replay assumes the published prediction checks passed. It
+cannot assess new workloads. The positive budget control runs only
+in the tests with invented costs.
 
 - R = ceil(N / 256) × sum of four bounds. Each is 1.5 × slowest of
   three 256 fits. Fresh full and 13-path tail each passed one bound and
@@ -64,7 +67,9 @@ setting sums to 2.119855200 s at fit medians. The limits sum to
 2 × 2.204066197 + 24 × 0.010 = **4.648132394 s**, including archive work.
 This prices a short prototype fixture. Unit weights, host tickets and
 disposable batches leave weighted operation, resident RNG, rollback,
-sustained cost and actual cell sizes open.
+sustained cost and actual cell sizes open. The prototype used a study
+proposal for pure-C Kelvin density. The [prepared density override](candidate_results.md)
+remains untimed here.
 
 A separate one-off shared RTX 5060 run on December 20–21, 2026 measured
 the [optimized scorer](scoring_gpu.py)
@@ -124,16 +129,22 @@ window stays one hour.
   each sensitivity and each paired refinement. Keep 35,840,001 whole-path
   draws, tails 0.025/896 and one-based ranks 800–1,201 from either end.
   Hold on rank sensitivity, collapsed intervals or unresolved support.
-  Five CUDA bins had zero spread (mixed through 12 nm, A-only and B-only in 15–16
-  nm and above 16 nm). Neither screening nor rank precision resolves them.
+  Of the [five zero-spread CUDA bins](timing_s2_results.md), mixed
+  through 12 nm is structurally empty in this chamber. Two nonvolatile
+  10 nm cores with additive volumes give a minimum dry radius of
+  10 × ∛2 ≈ 12.599 nm even without film. Document and verify that identity.
+  The four A-only and B-only bins in (15, 16] nm and above 16 nm still
+  need support analysis. Resolve unexplained collapses and retain all
+  32 metrics and 896 comparisons without waiving any check.
 - Before any future dispatch, audit disjoint namespaces against every
   old reservation, including unused ranges and failed attempts. Bind fresh
   streams to stable path IDs, independent of batching. Separate fixtures,
   development, timing, reference, six independent candidate cells and
   resampling. Pair only variants within group. Reuse one independent
   reference draw across cells per replicate. Keep clocks and metrics
-  together. Recompute scales and contrasts per draw. Journal attempts before launch and
-  verify identities, stage receipts and reopened observations by ID.
+  together. Recompute scales and contrasts per draw. Journal attempts
+  before launch and verify identities, stage receipts and reopened
+  observations by ID.
 
 ## Reopening criteria
 
@@ -142,19 +153,23 @@ meet the necessary rate. At 220,575 even spending the entire balance
 after O on wet work allows (3,600 − O) / 862 ≈ **3.968 s** per batch of
 four schedules versus 8.140 s now. A short synchronized fit with
 independent full and tail predictions could reject a proposed improvement
-early. Faster candidate dispatch alone cannot help. Keep scientific limits independent
-of timing. A changed design needs separate review before data.
+early. Scoring also needs work. Both the short projection and the long
+synthetic observation exceed an hour at this fixture shape, without
+bounding physical scoring. Keep scientific limits independent of timing.
+A changed design needs separate review before data.
 
 Require fresh development evidence for support and simultaneous sizes,
 all 24 settings, physical scoring at the matching seven sizes and draw
-count, remaining output and incremental setup. Verify source and device
-identity, memory and progress. Only a complete, validated sum ≤3,600 s
-including O can support reconsideration. The offline arithmetic assumes
-those checks are independently verified. A synthetic fit grants no
-permission. Start an outer timeout before admission at ≤3,595 s plus
-5 s kill grace. Stop on timeout, contention, loss of progress, failed
-checks, missing, duplicate, nonfinite or mismatched records. Keep the
-first failure. No fallback, replacement, exclusions, pooling, retries,
+count and remaining output. Reprice overhead for the actual pipeline,
+including admission, cold work, controls, warmup, incremental setup,
+residual work, cleanup, reserve and 5 s kill grace exactly once.
+Historical O cannot cover new work by assumption. Verify source and
+device identity, memory and progress. Only a complete, validated sum
+≤3,600 s can support reconsideration. Start an outer timeout before
+admission at ≤3,595 s plus 5 s kill grace. Stop on timeout, contention,
+loss of progress, failed checks or any missing, duplicate, nonfinite or
+mismatched record. Keep the first failure. No fallback, replacement,
+exclusions, pooling, retries,
 chained windows or partial score. Any later freeze and candidate work
 need separate decisions and the implemented pipeline must be retimed
 before any held-out comparison.
