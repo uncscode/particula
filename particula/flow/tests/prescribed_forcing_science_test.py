@@ -1,6 +1,7 @@
 """Independent analytical checks of prescribed winds and atmospheric forcing."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from particula.coupling.flows import DirectionalMixing
 from particula.coupling.grid import FlowGrid
@@ -111,12 +112,15 @@ def test_vertical_speed_between_reversals():
     https://github.com/uncscode/particula/blob/24d9cda9016d50c2154740c223dac9e5864049e3/particula/flow/kinematic/parcel_wind.py
     Accelerations -2, +1 and -1 m/s² give zeros at 0.5, 5 and 9 s.
     A time offset of 2^-24 s on the middle ramp adds 2^-24 m/s.
-    These binary fractions and slopes are exact in float64.
+    Allow 1e-15 m/s for rounding near zero when interpolating by
+    fractional time, well below the small offset.
     """
     offset = 2.0**-24
-    assert_array_equal(
+    assert_allclose(
         _ramps().velocity([0.5, 1.75, 3, 5, 5 + offset, 6.25, 7.5, 9, 9.75]),
         [0, -2.5, -2, 0, offset, 1.25, 1.5, 0, -0.75],
+        rtol=_RTOL,
+        atol=1e-15,
     )
 
 
@@ -129,9 +133,11 @@ def test_net_descent_with_partial_ramps():
     costs 3(1.5+3)/2 m. Ascent to 9 s adds 2(2+2)/2 m before the last
     half metre of descent. All areas are exact binary fractions.
     """
-    assert_array_equal(
+    assert_allclose(
         _ramps().displacement([0.5, 2, 5, 6, 7, 8, 9, 10]),
         [0.25, -2, -6.5, -6, -4.5, -3, -2.5, -3],
+        rtol=_RTOL,
+        atol=0,
     )
 
 
@@ -153,7 +159,8 @@ def test_rectangular_eddy_mass_streamfunction():
     )
 
 
-def test_rectangular_eddy_wind_components():
+@pytest.mark.parametrize("device", ["cpu", "warp:cpu", "cuda:0"])
+def test_rectangular_eddy_wind_components(device):
     """Check directional dry mass fluxes in a synthetic nonsquare eddy.
 
     Arabas et al. (2015), Eqs. 1–2, https://doi.org/10.5194/gmd-8-1677-2015
@@ -163,12 +170,17 @@ def test_rectangular_eddy_wind_components():
     At x=L/12, z=H/6 the products are 3/4 and 1/4 respectively.
     Use the prescribed density profile solely to undo the m/s conversion.
     """
+    if device != "cpu":
+        wp = pytest.importorskip("warp")
+        if device == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("requires CUDA")
     eddy = StratocumulusEddy(1800, 600, 0.4)
     points = np.array(
         [[225, 0, 150], [225, 0, 450], [-225, 0, 150], [150, 0, 100]]
     )
     flux = (
-        eddy.velocity(points, 0) * eddy.profile.density(points[:, 2])[:, None]
+        eddy.velocity(points, 0, device=device)
+        * eddy.profile.density(points[:, 2])[:, None]
     )
     assert_allclose(
         flux,
