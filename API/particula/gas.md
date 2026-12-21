@@ -5117,13 +5117,13 @@ Calculate the dynamic viscosity of air using Sutherland's formula.
     - μ₀ is the reference viscosity (Pa·s).
     - T is the temperature in Kelvin.
     - T₀ is the reference temperature in Kelvin.
-    - S is the Sutherland constant in Kelvin.
+    - S is fixed at 110.4 K, including with custom reference values.
 
 **Parameters**
 
 - `temperature` (`float`) — Desired air temperature in Kelvin. Must be > 0.
-- `reference_viscosity` (`float`) (default: `REF_VISCOSITY_AIR_STP`) — Gas viscosity at the reference temperature (default is STP).
-- `reference_temperature` (`float`) (default: `REF_TEMPERATURE_STP`) — Gas temperature in Kelvin for the reference viscosity (default is STP).
+- `reference_viscosity` (`float`) (default: `REF_VISCOSITY_AIR_STP`) — Dynamic viscosity in Pa·s at the reference temperature (default 1.716e-5 Pa·s).
+- `reference_temperature` (`float`) (default: `REF_TEMPERATURE_STP`) — Gas temperature in Kelvin for the reference viscosity (default 273.15 K).
 
 **Returns**
 
@@ -5139,10 +5139,12 @@ par.gas.get_dynamic_viscosity(300.0)
 
 > **References**
 >
-> - Wolfram Formula Repository, "Sutherland's Formula,"
->   https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
+> - W. Sutherland (1893), p. 513, Eq. (3), temperature dependence.
+>   https://doi.org/10.1080/14786449308620508
+> - B. J. Cantwell (2024), Aircraft and Rocket Propulsion, AA283
+>   course reader, Section 1.3.4, Eq. (1.40), air parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/dynamic_viscosity.py#L27-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/dynamic_viscosity.py#L95-L139)
 
 ## particula.gas.get_eulerian_integral_length
 
@@ -5339,7 +5341,7 @@ par.gas.get_kinematic_viscosity_via_system_state(300, 1.2)
 > - "Sutherland's Formula," Wolfram Formula Repository,
 >   https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L67-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L67-L118)
 
 ## particula.gas.get_kolmogorov_length
 

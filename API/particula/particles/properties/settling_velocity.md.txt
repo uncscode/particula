@@ -24,7 +24,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L399-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L397-L413)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
@@ -49,7 +49,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L419-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L417-L450)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -104,7 +104,7 @@ par.particles.particle_settling_velocity(
 > - "Stokes' Law," Wikipedia,
 >   https://en.wikipedia.org/wiki/Stokes%27_law
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L31-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L29-L97)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_inertia
 
@@ -161,7 +161,7 @@ par.particles.get_particle_settling_velocity_via_inertia(
 >   simulation." New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075015
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L102-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L100-L172)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_via_system_state
 
@@ -210,7 +210,7 @@ par.particles.particle_settling_velocity_via_system_state(
 >   Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric
 >   Chemistry and Physics. Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L177-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L175-L242)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity_with_drag
 
@@ -274,4 +274,4 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L247-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L245-L394)

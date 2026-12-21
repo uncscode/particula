@@ -119,4 +119,4 @@ par.gas.get_kinematic_viscosity_via_system_state(300, 1.2)
 > - "Sutherland's Formula," Wolfram Formula Repository,
 >   https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L67-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/kinematic_viscosity.py#L67-L118)

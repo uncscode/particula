@@ -485,6 +485,14 @@ Dataset. Assign <code dir="auto">priority</code> per use, from P1 (central) thro
 an existing Theory rule. Restrict a rule to known Particula releases with
 optional <code dir="auto">since</code> (inclusive) and <code dir="auto">until</code> (exclusive) in <code dir="auto">major.minor.patch</code>
 form. Ranges for the same scope, work and category must be disjoint.</p>
+<p><strong>Add a reference to an indexed method.</strong> Add the verified work to the
+topic’s <code dir="auto">works.csl.json</code> or reuse its existing ID. Append the use to
+<code dir="auto">methods.json</code> with its own priority, category, locator and evidence.
+These are the only files needed for another paper on a mapped method.
+Run the shared offline checks below. No test edits, numerical hooks or
+benchmarks are needed for a paper alone. Test new selection behavior with
+a small calculation and a nearby control. Check the methods used and absent
+in production cases. Use a fixed fixture for exact bibliography comparisons.</p>
 <p>For complete synthetic examples, see <code dir="auto">scripts/tests/fixtures/citations/</code>.
 Edit UTF-8 JSON directly, without comments, duplicate fields, floating-point
 numbers or trailing commas. From a checkout with the <code dir="auto">dev</code> and <code dir="auto">data</code> extras,
@@ -501,6 +509,8 @@ beside its candidates. The repository scripts CI shard runs this check and
 the exercise/control tests. The production records
 <code dir="auto">particle-knudsen.json</code> and <code dir="auto">particle-slip.json</code> in that directory distinguish
 computing the particle Knudsen number from consuming it in the Davies fit.
+The <code dir="auto">gas-viscosity.json</code> review separates Sutherland’s law, the two optional
+reference values and the fixed air constant.
 Running or saving a simulation does not invoke either command. The
 default <code dir="auto">simulation.cite()</code> remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request
