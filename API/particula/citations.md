@@ -18,7 +18,7 @@ Re-exported from: `particula.citations._runs`
 
 A frozen configuration bibliography or selection of execution records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L305-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L305-L359)
 
 ### particula.citations.Report.binding
 
@@ -98,6 +98,27 @@ the frozen provenance.json. Other exports write one plain file.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L323-L330)
 
+### particula.citations.Report.refresh
+
+*method*
+
+```python
+def refresh() -> tuple[Report, Record]
+```
+
+Resolve recorded observations against the installed catalog.
+
+**Returns**
+
+- (`Report`) — A new report and changes keyed by execution ID. The original
+- (`Record`) — snapshots and files remain unchanged.
+
+**Raises**
+
+- `ValueError` — If this report is a configuration preview.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L332-L344)
+
 ### particula.citations.Report.save
 
 *method*
@@ -108,7 +129,7 @@ def save(path: str | Path) -> None
 
 Save this report atomically, retaining its labels and evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L332-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L346-L348)
 
 ### particula.citations.Report.snapshots
 
@@ -120,7 +141,7 @@ def snapshots() -> tuple[Snapshot, ...]
 
 Recover the selected snapshots for offline combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L336-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_runs.py#L350-L359)
 
 ## particula.citations.collect
 

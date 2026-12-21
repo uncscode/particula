@@ -26,6 +26,26 @@ velocities due to turbulent velocity gradients, increasing collision likelihood.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L1-L1)
 
+## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_PAIR
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_PAIR = get_turbulent_shear_kernel_st1956
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L147-L147)
+
+## particula.dynamics.coagulation.turbulent_shear_kernel._NATIVE_SYSTEM
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_SYSTEM = get_turbulent_shear_kernel_st1956_via_system_state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L148-L148)
+
 ## particula.dynamics.coagulation.turbulent_shear_kernel.get_turbulent_shear_kernel_st1956
 
 *function*
@@ -78,7 +98,7 @@ print(k_matrix)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L30-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L31-L82)
 
 ## particula.dynamics.coagulation.turbulent_shear_kernel.get_turbulent_shear_kernel_st1956_via_system_state
 
@@ -134,4 +154,4 @@ print(kernel_matrix)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L84-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_shear_kernel.py#L85-L144)
