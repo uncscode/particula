@@ -1275,6 +1275,27 @@ def test_direct_declared_order(tmp_path, invalid):
     assert row["id"] in str(error.value)
 
 
+def test_implicit_order_overflow(tmp_path):
+    """An unsupported sum is distinct from a malformed declaration."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog,
+        "#SETVAR\nO2;\n#EQUATIONS\n"
+        "<1> 1e308 NO + 1e308 O3 = 1e308 NO2 + 1e308 O2 : 1e-12;\n",
+    )
+    rid = sid + "/1"
+    row = catalog.selection(rid)["reactions"][0]
+    assert "kinetic_order" not in row["metadata"]
+    reason = "requires a different reaction order or an open budget"
+    channel = catalog.requirements(rid)["channels"][rid]
+    assert channel["family"] == "open"
+    assert channel["blockers"]["native_conversion"] == reason
+    with pytest.raises(ValueError, match=reason) as error:
+        native_mechanism([row])
+    assert rid in str(error.value)
+    _denied(catalog, [rid], reason)
+
+
 def test_camx_order_overflow(tmp_path):
     """A direct deck import reports the row and rolls back the snapshot."""
     catalog = ChemistryCatalog(tmp_path / "db")

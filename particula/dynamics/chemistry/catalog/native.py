@@ -175,7 +175,9 @@ def _stoichiometry(record, close_oxygen):
         raise ValueError("requires host kinetic orders or fixed reservoirs")
     order = sum(lhs.values())
     declared_order = record["metadata"].get("kinetic_order", order)
-    if not _finite_number(declared_order):
+    if "kinetic_order" in record["metadata"] and not _finite_number(
+        declared_order
+    ):
         raise ValueError("invalid kinetic_order")
     if not lhs or not rhs or order not in (1, 2) or order != declared_order:
         raise ValueError(
