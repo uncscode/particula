@@ -3,6 +3,7 @@
 import io
 import json
 import zipfile
+from email.message import Message
 from hashlib import sha256
 from urllib.error import HTTPError
 
@@ -25,8 +26,9 @@ REACTION = b"Reactions\n[t] NO + O3 -> NO2 + O2 ; 3e-12,-1500\nEnd Reactions\n"
 
 
 @pytest.fixture
-def assets(tmp_path, monkeypatch):
+def assets(tmp_path, monkeypatch, request):
     """Build an actual release archive from one synthetic E3SM source."""
+    reaction = getattr(request, "param", REACTION)
     recipe = {
         "source": "e3sm",
         "release": "fixture",
@@ -36,14 +38,14 @@ def assets(tmp_path, monkeypatch):
             {
                 "name": "chem.in",
                 "url": "https://example.org/chem.in",
-                "sha256": sha256(REACTION).hexdigest(),
+                "sha256": sha256(reaction).hexdigest(),
             }
         ],
     }
     monkeypatch.setattr(builder, "CITATIONS", {"e3sm": "fixture"})
     monkeypatch.setattr(sources, "recipes", lambda: {"e3sm": recipe})
     monkeypatch.setattr(
-        sources, "urlopen", lambda url, timeout: io.BytesIO(REACTION)
+        sources, "urlopen", lambda url, timeout: io.BytesIO(reaction)
     )
     out = tmp_path / "release"
     native_data = tmp_path / "native-data"
@@ -153,7 +155,7 @@ def test_missing_release(tmp_path, monkeypatch, capsys):
     """Explain how to fetch a named source on a release without a bundle."""
 
     def missing(url, timeout):
-        raise HTTPError(url, 404, "Not found", {}, io.BytesIO())
+        raise HTTPError(url, 404, "Not found", Message(), io.BytesIO())
 
     monkeypatch.setattr(bundle, "urlopen", missing)
     monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "catalog.db"))
@@ -321,3 +323,33 @@ def test_independent_publisher(assets, tmp_path, monkeypatch, exists):
     version.write_text("1.0.1")
     with pytest.raises(ValueError, match="version differs"):
         publisher.publish()
+
+
+@pytest.mark.parametrize(
+    "assets",
+    [REACTION, REACTION.replace(b"[t]", b"[usr_NO2_aer]")],
+    indirect=True,
+    ids=["gas", "unresolved-host"],
+)
+def test_released_singleton(assets, tmp_path):
+    """The same numeric law exports twice but host uptake cannot bind."""
+    from scripts import assess_catalog_singletons as sweep
+
+    catalog = ChemistryCatalog(tmp_path / "study.db")
+    snapshot = catalog.fetch(catalog_version="1.0.0")["snapshots"]["e3sm"]
+    (record,) = catalog.selection([snapshot["id"]])["reactions"]
+    result = sweep._attempt(
+        catalog,
+        ChemistryCatalog(read_only=True),
+        tmp_path,
+        "e3sm",
+        record,
+        False,
+    )
+    assert result["export"] == "passed"
+    if record["label"] == "usr_NO2_aer":
+        assert "heterogeneous_uptake" in result["binding_error"]
+        assert result["integration"] == "not attempted"
+        return
+    assert result["route"] == "default"
+    assert result["comparison"]["actual"]["final_mol_m3"]["O2"] > 0

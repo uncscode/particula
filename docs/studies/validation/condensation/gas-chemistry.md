@@ -267,6 +267,92 @@ from verified host units to mol/m³/s using the appropriate density and
 dry or moist air basis when needed. Preserve explicit lumped pool bases.
 Native gas columns store mass concentrations in kg/m³.
 
+### Which single reactions advance on CPU?
+
+Of the 19,655 catalog 1.0.0 entries, **2,313** advanced in separate
+synthetic gas boxes. For the other **17,342**, the check reproduced the
+binding rejection and recorded the missing inputs. No integration was
+attempted for those entries. Configurations overlap.
+
+| Route | Entries | What the box requires |
+| --- | ---: | --- |
+| Default native conversion | 2,304 | A balanced gas law and explicit inventories |
+| Explicit oxygen | 7 | A second NO + O₃ lock with evolving O₂ after default rejection |
+| CAMx CB6r5 1 | 1 | The [guide's triangular branch frequency](../../../guide/processes/gas-chemistry.md#run-an-isolated-photolysis-box) |
+| E3SM HO2NO2f | 1 | The [isolated forward law](#e3sm-forward-association) with total air density included once |
+
+The last two still reject generic export. The original audit's 17,344
+conversion rejections therefore stand. Comparing by full ID found no
+additions, removals, changed revisions or changed conversion diagnostics.
+
+From a development checkout, choose new output directories. The first
+command reproduces the original inventory. The second requires its exact
+SHA-256, rebuilds the release offline and checks every singleton lock,
+requirements report and default export. It retries the seven eligible
+oxygen exports explicitly. Use the focused tests for routine changes.
+
+```bash
+python -Werror -m scripts.audit_chemistry_catalog --output .artifacts/conversion
+python -Werror -m scripts.assess_catalog_singletons \
+  --baseline .artifacts/conversion/records.jsonl --output .artifacts/singletons
+python -m pytest -Werror --no-cov scripts/tests/catalog_singletons_test.py
+```
+
+Read `summary.json` by configuration, stage and comparison basis.
+In `singletons.jsonl`, find the full `id` and follow `attempts` in order.
+Each attempt records the lock digest, blockers, external inputs and
+overlapping review questions in `gaps`. For example, complete MCM 1000
+needs an inclusive peroxy pool **and** signed partner and oxygen transfers.
+A light flag can indicate conflicting evidence. A feedback flag asks
+what would be needed if particles controlled light. Neither establishes
+atmospheric coupling. Use the [source inventory](#source-rate-families)
+for rate provenance and the [binding guide](../../../guide/processes/gas-chemistry.md#bind-and-replay-a-closed-gas-box)
+to replace a test state with study inputs.
+
+#### How to check progress
+
+The reference run used Python 3.12 on Linux with the chemistry at
+`be212052f0d`. Each 0.25 m³ box ran one budgeted `GasChemistry` cycle in
+`CPUSimulation`. Reactants started at equal trace concentrations
+$c=10^{10}$ molecules/cm³, with zero product-only concentrations,
+298 K and 101,325 Pa. This isolates the kinetic order without evaluating
+an atmospheric mixture. Masses use the binding's CIAAW 2024 convention.
+A nonreacting N₂ column stayed exactly unchanged wherever the binding
+allowed it. E3SM requires exactly three gases and uses its separate
+300 K, 100,000 Pa, $10^9$ molecules/cm³, 100 s control.
+
+For the ordinary conversions, evaluate the preserved molecular tuple
+$k=A(T/T_{ref})^b\exp(C/T)$ in s⁻¹ or cm³ molecule⁻¹ s⁻¹.
+Choose the shorter of one day and the time for $x=k c^{n-1}t$ to reach
+0.1, where $n$ is the kinetic order. This limits depletion while keeping
+the change measurable. Compare the accepted extent with these independent
+solutions in molecules/cm³ before converting to mol/m³.
+
+| Source law | Entries | Expected extent |
+| --- | ---: | --- |
+| First order | 237 | $c(1-\exp(-x))$ |
+| Two distinct consumed reactants | 2,061 | $cx/(1+x)$ |
+| One reactant regenerated unchanged | 12 | $c(1-\exp(-x))$ with $n=2$ |
+| Two OH per event | 1 | $cx/(1+2x)$ |
+
+For CAMx use the integrated pulse dose of 0.5 in place of $x$ in the
+first-order solution. For E3SM use the two-reactant solution with
+$k=1.2843700625542213\times10^{-12}$ cm³ molecule⁻¹ s⁻¹.
+Multiply each extent by signed stoichiometry to predict each gas change.
+
+RK23 used relative tolerance 10⁻⁹, absolute tolerance 10⁻²² mol/m³,
+an initial step of one tenth the duration and a 2,000-trial limit.
+The largest relative error across extents, nonzero changes and endpoints
+was 1.61 × 10⁻¹⁰ or less against 2 × 10⁻⁸, with zero absolute allowance.
+The maximum relative change in active mass or any elemental inventory
+was below 4.5 × 10⁻¹⁶. The checks require closure within 10⁻¹² per m³
+and per box with zero external exchange. Removing a flux, changing its
+unit scale or reporting a missing channel fails the assessment.
+
+These comparisons check execution given the pinned interpretation of each
+law. They leave the original import, full host chemistry, field accuracy,
+combined mechanisms and device execution untested.
+
 ### Source rate families
 
 From the checkout, run
