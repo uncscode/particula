@@ -12,6 +12,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     IncompatibleBoxInputError,
     bind_closed_box,
 )
+from particula.dynamics.chemistry.catalog.native import native_mechanism
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.dynamics.chemistry.tests.budget_cases import simulation
 from particula.gas import GasData
@@ -1110,3 +1111,33 @@ def test_camx_order_overflow(tmp_path):
         catalog.import_file("camx", deck, release="1", mechanism="test")
     assert "2" in str(error.value)
     assert not catalog.search()
+
+
+@pytest.mark.parametrize(
+    "side, species", [("reactants", "O"), ("products", "O1D")]
+)
+@pytest.mark.parametrize("value", [True, pytest.param(10**400, id="oversized")])
+def test_direct_native_coefficient(side, species, value):
+    """Direct assembly checks both sides before coercing integer counts."""
+    row = dict(
+        id="s/1",
+        snapshot="s",
+        equation="O = O1D",
+        reactants={"O": 1},
+        products={"O1D": 1},
+        kinetics=[0.1, 0, 0, 300],
+        reason="",
+        metadata={},
+    )
+    (reaction,) = native_mechanism([row]).reactions
+    assert reaction.name == "s/1" and reaction.coefficient == 0.1
+    row[side][species] = value
+    with pytest.raises(
+        ValueError, match=f"s/1: invalid coefficient for {species}"
+    ):
+        native_mechanism([row])
+    row[side][species] = 0.5
+    with pytest.raises(
+        ValueError, match="s/1: requires fractional or diagnostic stoichiometry"
+    ):
+        native_mechanism([row])

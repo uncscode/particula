@@ -80,6 +80,8 @@ def _normalize(side, declared):
             species in declared or species not in FORMULAS
         ) and not _valid_elements(declared.get(species)):
             raise ValueError(f"unmapped molecular identity {species}")
+        if not _finite_number(n):
+            raise ValueError(f"invalid coefficient for {species}")
         if not float(n).is_integer() or n <= 0:
             raise ValueError("requires fractional or diagnostic stoichiometry")
         column = ALIASES.get(species, species)
