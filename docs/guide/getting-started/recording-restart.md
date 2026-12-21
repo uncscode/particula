@@ -591,6 +591,38 @@ calculations. An empty, nonfinite, rejected or overloaded result supplies
 no mobility credit. System-state diffusion and wall loss, statistical
 reuse and device kernels remain outside this mobility coverage.
 
+### Cite particle friction with supplied inputs
+
+For the same 200 nm sphere, the drag force per unit relative speed is
+$f=6\pi\mu r/C$ in N·s/m or kg/s. At a relative speed of 0.02 m/s the
+drag magnitude is about $4.52\times10^{-13}$ N.
+
+```python
+from particula import citations, particles
+
+with citations.collect(label="sphere drag") as calculation:
+    friction = particles.get_friction_factor(100e-9, 1.8e-5, 1.5)
+print(friction * 0.02)
+print(calculation.cite().explain("Zhang2012Friction"))
+```
+
+[Zhang et al., Eqs. (1) and (4a)](https://doi.org/10.1080/02786826.2012.690543)
+define the low Reynolds and Mach number force on a sphere using the fluid
+velocity relative to the particle (P3 Definition).
+[Donnelly and Mulholland, Eq. (2)](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6935.pdf#page=5)
+give the same balance with diameter $d=2r$ (P3 Theory). The example also
+credits Particula (P1). You choose which references to cite.
+
+The helper uses the supplied viscosity and slip factor. It computes neither
+input, mechanical mobility nor a charge model. At positive radius, $fB=1$
+for identical inputs. The helper accepts zero radius and returns zero for
+ordinary finite inputs. The reciprocal relation does not apply there.
+
+Only successful, nonempty, finite native results qualify. The implementation
+paper remains pending. Charged and van der Waals kernels, statistical reuse,
+inline drag formulas and device calculations have no friction coverage here.
+A simulation preview does not infer friction from a charged configuration.
+
 ### Cite a mean thermal speed calculation
 
 For a particle of mass $10^{-17}$ kg at 300 K, the mean speed relative

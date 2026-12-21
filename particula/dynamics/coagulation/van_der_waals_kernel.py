@@ -16,8 +16,10 @@ from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.gas.properties.mean_free_path import _unobserved_path
 from particula.particles import (
     get_cunningham_slip_correction,
-    get_friction_factor,
     get_knudsen_number,
+)
+from particula.particles.properties.friction_factor_module import (
+    _unobserved_friction,
 )
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
@@ -249,7 +251,7 @@ def get_van_der_waals_kernel_via_system_state(
         temperature=temperature, pressure=pressure, dynamic_viscosity=viscosity
     )
     slip = get_cunningham_slip_correction(get_knudsen_number(path, radius))
-    friction = get_friction_factor(radius, viscosity, slip)
+    friction = _unobserved_friction(radius, viscosity, slip)
     result = np.zeros((len(radius), len(radius)))
     for i in range(len(radius)):
         # A same-state pair exists only when two slots share that state.

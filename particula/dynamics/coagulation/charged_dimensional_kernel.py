@@ -30,8 +30,10 @@ from particula.particles import (
     get_coulomb_enhancement_ratio,
     get_cunningham_slip_correction,
     get_diffusive_knudsen_number,
-    get_friction_factor,
     get_knudsen_number,
+)
+from particula.particles.properties.friction_factor_module import (
+    _unobserved_friction,
 )
 from particula.util import get_reduced_self_broadcast
 
@@ -83,7 +85,7 @@ def _system_state_properties(
     )
 
     # get friction factor
-    friction_factor = get_friction_factor(
+    friction_factor = _unobserved_friction(
         particle_radius=particle_radius,
         dynamic_viscosity=_unobserved_viscosity(temperature=temperature),
         slip_correction=get_cunningham_slip_correction(
