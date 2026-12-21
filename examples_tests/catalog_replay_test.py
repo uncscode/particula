@@ -5,8 +5,10 @@ import re
 import runpy
 import shlex
 import socket
+import sys
 from math import exp
 from pathlib import Path
+from shutil import copyfile
 
 import numpy as np
 import pytest
@@ -16,6 +18,7 @@ from scripts.assess_chemical_catalog import assess_soap
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/guide/processes/gas-chemistry.md"
+STUDY = ROOT / "docs/studies/validation/condensation/gas-chemistry.md"
 
 
 @pytest.fixture
@@ -163,3 +166,82 @@ def test_soap_yields(monkeypatch):
         assert initial == 0.001
         saved = case["diagnostic"]["bins_ppm"]["CNSB2"]["aging_loss"]
         assert saved == pytest.approx(initial * loss, rel=1e-9, abs=0)
+
+
+def test_organic_guide(tmp_path, monkeypatch, capsys):
+    """Exercise the guide's two SOAP limits and the 30 s lamp update."""
+    section = GUIDE.read_text().split("### Inspect organic gas production")[1]
+    missing, cold, lamp = re.findall(
+        r"```python\n(.*?)```",
+        section.split("### Bind and replay a closed gas box")[0],
+        re.S,
+    )
+    monkeypatch.chdir(tmp_path)
+    for path in (
+        "chemistry_catalog/snapshots.json",
+        "chemistry_catalog/pmcamx-soap.jsonl",
+        "docs/studies/examples/coupled-populations/radiation/soap_transfer.py",
+    ):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        copyfile(ROOT / path, path)
+    report = Path(".artifacts/replay/soap.json")
+    report.parent.mkdir(parents=True)
+    report.write_text(json.dumps(assess_soap()))
+    with pytest.raises(ValueError, match=r"expected exactly \(54, 55, 68,"):
+        exec(compile(missing, str(GUIDE), "exec"), {})  # noqa: S102
+    values = [float(v) for v in capsys.readouterr().out.split()]
+    assert values == pytest.approx([0.001, 0.000298499584], abs=1e-9)
+    with pytest.raises(ValueError, match="Recompute saturation and transport"):
+        exec(compile(cold, str(GUIDE), "exec"), {})  # noqa: S102
+    scope = {}
+    exec(compile(lamp, str(GUIDE), "exec"), scope)  # noqa: S102
+    assert 0 < scope["updated"] < scope["old"]
+    assert scope["updated"] != pytest.approx(scope["old"], rel=1e-9, abs=0)
+
+
+@pytest.mark.parametrize(
+    ("matches", "mismatch", "error"),
+    [
+        (1, None, None),
+        (0, None, "not enough values"),
+        (2, None, "too many values"),
+        (1, "revision", "different source records"),
+        (1, "source_id", "different source records"),
+    ],
+)
+def test_study_lookup(matches, mismatch, error, tmp_path, monkeypatch, capsys):
+    """Join one pinned ID and reject ambiguous or inconsistent reports."""
+    code = (
+        STUDY.read_text().split("python - mcm 7 <<'PY'\n")[1].split("\nPY\n")[0]
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["-", "mcm", "7"])
+    manifest = Path("chemistry_catalog/snapshots.json")
+    manifest.parent.mkdir()
+    manifest.write_text(json.dumps({"mcm": {"id": "fixture"}}))
+    record = {"id": "fixture/7", "source_id": "source/7", "revision": "v1"}
+    inputs = {"id": record["id"], "dependencies": ["O2"]}
+    result = {**record, "integration": "passed"}
+    if mismatch:
+        result[mismatch] = "other"
+
+    def write_rows(name, rows):
+        path = Path(f".artifacts/{name}.jsonl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w") as stream:
+            for row in [{"id": "fixture/70"}, *rows]:
+                print(json.dumps(row), file=stream)
+
+    write_rows("first/pathways", [inputs])
+    write_rows("first/records", [record])
+    write_rows("singletons/singletons", [result] * matches)
+    snippet = compile(code, str(STUDY), "exec")
+    if error:
+        with pytest.raises(ValueError, match=error):
+            exec(snippet, {})  # noqa: S102
+    else:
+        exec(snippet, {})  # noqa: S102
+        assert json.loads(capsys.readouterr().out) == {
+            "inputs": inputs,
+            "singleton": result,
+        }
