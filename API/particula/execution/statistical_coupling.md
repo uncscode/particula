@@ -22,7 +22,7 @@ End-of-cycle physics for native CPU and prepared statistical runs.
 - `kinetics` (`StatisticalIonConfig | None`) — Optional kinetic controls. Without kinetics, free pools still undergo dilution and transport.
 - `exchange` (`StatisticalExchange | None`) — Optional simultaneous transfer between physical box IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L164-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L165-L344)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.exchange
 
@@ -32,7 +32,7 @@ End-of-cycle physics for native CPU and prepared statistical runs.
 exchange: StatisticalExchange | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L178-L178)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.ions
 
@@ -42,7 +42,7 @@ exchange: StatisticalExchange | None = None
 ions: StatisticalIonInventory | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L176-L176)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.kinetics
 
@@ -52,7 +52,7 @@ ions: StatisticalIonInventory | None = None
 kinetics: StatisticalIonConfig | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L177-L177)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.__init__
 
@@ -74,7 +74,7 @@ def _retain_chemistry_ranks(particles, processes)
 
 Decode all ranks before an earlier operator can coarsen them.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L240-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L241-L252)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.advance
 
@@ -103,7 +103,7 @@ ion kinetics or exchange, which leaves particle clocks unchanged.
 - A coupling with updated ion pools to publish together with
 - the staged aerosol after validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L253-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L254-L309)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.identity
 
@@ -115,7 +115,7 @@ def identity(particles)
 
 Freeze physical identities and controls independently of counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L223-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L224-L239)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.pack
 
@@ -127,7 +127,7 @@ def pack(state)
 
 Detach buffers, random streams, ion pools and forcing for disk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L309-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L311-L320)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.unpack
 
@@ -139,7 +139,7 @@ def unpack(saved, identity)
 
 Rebind physical pools to the saved box and material identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L320-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L322-L344)
 
 ### particula.execution.statistical_coupling.StatisticalCoupling.validate
 
@@ -158,7 +158,7 @@ Validate the complete cycle before execution or restart.
 - `duration` — Physical step length in seconds.
 - `refresh_available` (default: `False`) — Whether the executor will recompute saturation from gas and temperature before consumers run.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L179-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L180-L222)
 
 ## particula.execution.statistical_coupling.StatisticalIonConfig
 
@@ -179,7 +179,7 @@ Optional LF2013 ion step after the ordered aerosol processes.
 - `max_events` (`int`) — Maximum accepted events in each box per interval.
 - `algorithm_mode` (`str`) — Implementation mode: ``"optimized"`` (default, cached per-slot radii and attachment rates with block-cooperative prefix evaluation) or ``"reference"`` (textbook per-event recomputation).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L132-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L133-L162)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.algorithm_mode
 
@@ -189,7 +189,7 @@ Optional LF2013 ion step after the ordered aerosol processes.
 algorithm_mode: str = 'optimized'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L153-L153)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.cleanup
 
@@ -199,7 +199,7 @@ algorithm_mode: str = 'optimized'
 cleanup: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L150-L150)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.max_events
 
@@ -209,7 +209,7 @@ cleanup: bool = False
 max_events: int = 1024
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L152-L152)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.omitted
 
@@ -219,7 +219,7 @@ max_events: int = 1024
 omitted: str = 'reject'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L151-L151)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.production_rate
 
@@ -229,7 +229,7 @@ omitted: str = 'reject'
 production_rate: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L147-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L148-L148)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.recombination
 
@@ -239,7 +239,7 @@ production_rate: float = 0.0
 recombination: float = 1.7e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L148-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L149-L149)
 
 ### particula.execution.statistical_coupling.StatisticalIonConfig.__init__
 
@@ -261,7 +261,7 @@ def __post_init__()
 
 Validate algorithm_mode immediately at construction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L154-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L155-L162)
 
 ## particula.execution.statistical_coupling._advance_clocks
 
@@ -273,7 +273,7 @@ def _advance_clocks(particles, clocks, duration)
 
 Reject a positive physical step lost to overflow or roundoff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L124-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L125-L130)
 
 ## particula.execution.statistical_coupling._check_material_writers
 
@@ -285,7 +285,7 @@ def _check_material_writers(process, ions, particles)
 
 Protect attached ion lanes from other material sources and sinks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L34-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L35-L62)
 
 ## particula.execution.statistical_coupling._validate_leaf
 
@@ -297,7 +297,7 @@ def _validate_leaf(process, state)
 
 Run native admission checks before the first candidate is advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L64-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L65-L94)
 
 ## particula.execution.statistical_coupling._validate_saturation
 
@@ -309,4 +309,4 @@ def _validate_saturation(processes, refresh_available)
 
 Check all chemistry and source dependencies before splitting a cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L96-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/statistical_coupling.py#L97-L122)

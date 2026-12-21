@@ -48,6 +48,7 @@ Expose prepared simulation types without loading optional runtimes.
 **Modules**
 
 - `particula._array_validation`
+- `particula._citation_guard`
 - `particula._cpu_batch`
 - `particula._doctor`
 - `particula.abc_builder`

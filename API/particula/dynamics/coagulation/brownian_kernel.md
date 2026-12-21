@@ -10,6 +10,56 @@ Seinfeld and Pandis (2016), Chapter 13, Table 13.1.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L1-L1)
 
+## particula.dynamics.coagulation.brownian_kernel._NATIVE_OPTIMIZED
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_OPTIMIZED = brownian_kernel_optimized
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L420-L420)
+
+## particula.dynamics.coagulation.brownian_kernel._NATIVE_PAIR
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_PAIR = get_brownian_kernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L418-L418)
+
+## particula.dynamics.coagulation.brownian_kernel._NATIVE_TRANSPORT
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_TRANSPORT = _get_brownian_transport
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L417-L417)
+
+## particula.dynamics.coagulation.brownian_kernel._NATIVE_TRANSPORT_FUNCTIONS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_TRANSPORT_FUNCTIONS = (particles.get_knudsen_number, particles.get_cunningham_slip_correction, particles.get_aerodynamic_mobility, _brownian_diffusivity, _mean_free_path_l, _g_collection_term)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L421-L428)
+
+## particula.dynamics.coagulation.brownian_kernel._NATIVE_TRANSPORT_HOOKS
+
+*attribute* · *module attribute*
+
+```python
+_NATIVE_TRANSPORT_HOOKS = ((globals(), '_system_state_kernel', _system_state_kernel), (globals(), '_get_brownian_transport', _get_brownian_transport), (globals(), 'get_brownian_kernel', get_brownian_kernel), (globals(), 'brownian_kernel_optimized', brownian_kernel_optimized), (globals(), '_brownian_diffusivity', _brownian_diffusivity), (globals(), '_mean_free_path_l', _mean_free_path_l), (globals(), '_g_collection_term', _g_collection_term), (vars(particles), 'get_knudsen_number', particles.get_knudsen_number), (vars(particles), 'get_cunningham_slip_correction', particles.get_cunningham_slip_correction), (vars(particles), 'get_aerodynamic_mobility', particles.get_aerodynamic_mobility))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L396-L415)
+
 ## particula.dynamics.coagulation.brownian_kernel._brownian_diffusivity
 
 *function*
@@ -45,7 +95,7 @@ particles. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L309-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L362-L391)
 
 ## particula.dynamics.coagulation.brownian_kernel._g_collection_term
 
@@ -87,7 +137,7 @@ to the radius of the particles. The equation used is:
 > not used in the second edition of the book. When it is used, the values
 > are too small, by about 2x.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L271-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L324-L359)
 
 ## particula.dynamics.coagulation.brownian_kernel._get_brownian_transport
 
@@ -111,7 +161,7 @@ Calculate the Fuchs transport coefficients independently for each member.
 - Brownian diffusivity (m²/s), collection length (m) and mean thermal
 - speed (m/s), each with the input member shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L181-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L223-L287)
 
 ## particula.dynamics.coagulation.brownian_kernel._mean_free_path_l
 
@@ -150,7 +200,19 @@ particle dynamics in a fluid. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L237-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L290-L321)
+
+## particula.dynamics.coagulation.brownian_kernel._system_state_kernel
+
+*function*
+
+```python
+def _system_state_kernel(particle_radius, particle_mass, temperature, pressure, alpha_collision_efficiency=1.0, *, algorithm_mode='optimized')
+```
+
+Evaluate the pair kernel from the selected transport coefficients.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L191-L220)
 
 ## particula.dynamics.coagulation.brownian_kernel.get_brownian_kernel
 
@@ -194,7 +256,7 @@ used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12 (with alpha collision efficiency term 13.56).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L21-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L22-L124)
 
 ## particula.dynamics.coagulation.brownian_kernel.get_brownian_kernel_via_system_state
 
@@ -237,4 +299,4 @@ particle diffusivity and mean thermal speed. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L120-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L127-L188)

@@ -89,7 +89,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L309-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L323-L344)
 
 ### particula.cpu_transfer.CPUTransfer._advance_box
 
@@ -103,7 +103,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L194-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L208-L210)
 
 ### particula.cpu_transfer.CPUTransfer._box_worker
 
@@ -117,7 +117,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L182-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
 
 ### particula.cpu_transfer.CPUTransfer._execute_box
 
@@ -131,7 +131,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L212-L214)
 
 ### particula.cpu_transfer.CPUTransfer._is_stochastic
 
@@ -145,7 +145,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L178-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
 
 ### particula.cpu_transfer.CPUTransfer._prepare_commit
 
@@ -159,7 +159,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L186-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L202)
 
 ### particula.cpu_transfer.CPUTransfer._rate_box
 
@@ -173,7 +173,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L190-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L204-L206)
 
 ### particula.cpu_transfer.CPUTransfer._validate_batch
 
@@ -187,7 +187,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L171-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L186)
 
 ### particula.cpu_transfer.CPUTransfer._writer_fields
 
@@ -201,7 +201,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L174-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L188-L190)
 
 ### particula.cpu_transfer.CPUTransfer.prepare
 
@@ -241,7 +241,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L216-L281)
 
 ### particula.cpu_transfer.CPUTransfer.rate
 
@@ -255,7 +255,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L95-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L117-L123)
 
 ### particula.cpu_transfer.CPUTransfer.resume
 
@@ -288,7 +288,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L269-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L283-L321)
 
 ## particula.cpu_transfer._CPUTransferAdapter
 

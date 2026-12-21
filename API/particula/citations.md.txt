@@ -134,7 +134,7 @@ Re-exported from: `particula.citations._collection`
 
 Collect successful enrolled calls in an independent task-local scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L333-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_collection.py#L343-L345)
 
 ## particula.citations.combine
 

@@ -6,6 +6,16 @@ Module for calculating Knudsen number.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L1-L1)
 
+## particula.particles.properties.knudsen_number_module._SCOPE
+
+*attribute* · *module attribute*
+
+```python
+_SCOPE = 'particle.transport.knudsen.numpy'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L13-L13)
+
 ## particula.particles.properties.knudsen_number_module.logger
 
 *attribute* · *module attribute*
@@ -14,7 +24,31 @@ Module for calculating Knudsen number.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L12-L12)
+
+## particula.particles.properties.knudsen_number_module._native_quotient
+
+*function*
+
+```python
+def _native_quotient(path, radius, result)
+```
+
+Whether the returned quotient represents finite native arithmetic.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L102-L115)
+
+## particula.particles.properties.knudsen_number_module._record_native_result
+
+*function*
+
+```python
+def _record_native_result(path, radius, result)
+```
+
+Credit a nonempty finite native quotient, leaving overloads opaque.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L92-L99)
 
 ## particula.particles.properties.knudsen_number_module.get_knudsen_number
 
@@ -29,7 +63,7 @@ Calculate Knudsen number (Kn) from mean free path and radius.
 The Knudsen number (Kn) indicates whether a flow is in the continuum
 regime or the free molecular regime. It is computed by:
 
-- Kn = λ / r
+- Kn = λ / r = 2λ / D, with particle diameter D = 2r
     - Kn is the Knudsen number (dimensionless),
     - λ is the mean free path in meters (m),
     - r is the particle radius in meters (m).
@@ -53,7 +87,7 @@ par.particles.get_knudsen_number(6.5e-8, 1.0e-7)
 
 > **References**
 >
-> - Knudsen number, Wikipedia,
->   https://en.wikipedia.org/wiki/Knudsen_number
+> - Mailler et al. (2023), AerSett v1.0, Section 5, Eq. (19).
+>   https://doi.org/10.5194/gmd-16-1119-2023
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L14-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L16-L89)
