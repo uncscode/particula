@@ -1413,6 +1413,25 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "soap-yields": {
+    "title": "Which organic gases does PMCAMx-SR produce?",
+    "source": "docs/studies/examples/custom-processes/soap_yields.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [
+      "chemistry_catalog/snapshots.json",
+      "chemistry_catalog/pmcamx-soap.jsonl",
+      "chemistry_catalog/pmcamx-soap-alt.jsonl"
+    ],
+    "invoke": "report = calculate()\nplot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": []
+  },
   "native-gas-chemistry": {
     "title": "Track a gas reaction through a chamber pulse",
     "source": "docs/studies/examples/custom-processes/native_gas_chemistry.py",

@@ -107,7 +107,7 @@ in a SQLite catalog. Named source imports also retain the original files. The Py
 | `wrf-chem` | Select the KPP equation file for the specific gas chemistry and aerosol configuration, such as MOZART with four-bin MOSAIC in v4.6.1. The mechanism includes comments about species omitted from the active equations and calls to WRF-supplied rate functions. [WRF-Chem equations](https://github.com/wrf-model/WRF/blob/v4.6.1/chem/KPP/mechanisms/mozart_mosaic_4bin/mozart_mosaic_4bin.eqn) |
 | `cmaq` | Use the named mechanism's definition file. For example, CRACMM2 uses lumped organics, diagnostic species and rates that refer to other expressions. Preserve the source species names when deciding which channels can close a gas budget. [CMAQ 5.5 CRACMM2](https://github.com/USEPA/CMAQ/blob/5.5/CCTM/src/MECHS/cracmm2/mech_cracmm2.def) |
 | `camx` | Match the versioned chemistry-parameter file to the gas mechanism selected in the model. The recipe pairs the EPA rate deck with the CAMx 7.20 CMC gain/loss and flux tables from a pinned source mirror. Local imports accept the matching pair or a numbered `mech.*` equation listing via `--companion`. Particula recognizes the ozone titration entry in the exact EPA CB6r5 parameter file below. [CMC source mirror](https://github.com/wcd940816/camx7.2modified/tree/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CMC) · [EPA CB6r5 parameters for CAMx 7.2](https://epa-2022-modeling-platform.s3.amazonaws.com/Model_jobs_v2/2022he_CAMx_base_12US2/CAMx7.2.chemparam.CB6r5_CF2E_NH3Rscale0) · [CAMx guide, §3.1](https://camx.com/Files/CAMxUsersGuide_v7.20.pdf) |
-| `pmcamx` | Select the source archive for the biomass-burning aerosol treatment used in your case. Import `CAMx4.chemparam.7.CB5` for gas rates or `SOAP/soachem.f` as the primary file to inspect precursor oxidation, low/high-NOₓ yields and volatility-bin aging. Recipes `pmcamx-soap` and `pmcamx-soap-alt` select the base and alternative VBS schemes. The SOAP records require the host’s prescribed oxidants, yield interpolation and partitioning assumptions to calculate organic aerosol formation. [Archived PMCAMx-SR sources](https://doi.org/10.5281/zenodo.4071362) · [Comparison of biomass-burning schemes](https://doi.org/10.5194/gmd-14-2041-2021) |
+| `pmcamx` | Select the source archive for the biomass-burning aerosol treatment used in your case. Import `CAMx4.chemparam.7.CB5` for gas rates or `SOAP/soachem.f` as the primary file to inspect precursor oxidation, low/high-NOₓ yields and volatility-bin aging. Recipes `pmcamx-soap` and `pmcamx-soap-alt` select the base and alternative VBS schemes. Use the [organic gas diagnostic](#inspect-organic-gas-production) for a single call with host inputs. Particle formation requires additional physics. [Archived PMCAMx-SR sources](https://doi.org/10.5281/zenodo.4071362) · [Comparison of biomass-burning schemes](https://doi.org/10.5194/gmd-14-2041-2021) |
 
 For a local CAMx or PMCAMx gas deck, inspect `metadata.source_rate_units`
 in the reaction record. The pinned decks use molecular concentrations and
@@ -443,6 +443,57 @@ For the separate source-file comparison, run
 `python -m scripts.assess_chemical_catalog` to
 check all seven source families at 250, 298 and 320 K and compare the two
 PMCAMx-SR biomass-burning aging coefficients.
+
+### Inspect organic gas production
+
+Choose `pmcamx-soap` for the original biomass-burning treatment or
+`pmcamx-soap-alt` for the alternative. They predict different gains for 20
+aging transfers. Their 23 first-generation channels use identical tables.
+The [three worked boxes](../../studies/examples/custom-processes/soap_yields.py)
+isolate NOₓ branching, competition between OH and ozone, and aging of
+CNSB2. They require only CPU and the supplied catalog files.
+
+For an offline audit from the checkout, run
+`python -m scripts.assess_chemical_catalog --soap-only > soap.json`.
+Each scheme has its own 71 full IDs. Look up `SOAP1` or `aging-20-19`
+in `catalog.channels`. Follow the same ID into `diagnostic.precursors` or
+`diagnostic.aging` and then the gas name into `diagnostic.bins_ppm`.
+The catalog describes source fields and native blockers. The diagnostic
+describes one synthetic call. For example, the catalog names SQT for
+SOAP21–23 but the driver actually supplies TERP to both slots. Summing
+their scratch losses as consumption of real gas would double count TERP.
+
+To substitute a host sample, use
+`from particula.dynamics.chemistry.catalog import soap`.
+Give `soap.diagnose_soap` the full `catalog.selection([snapshot_id])`
+from the 1.0.0 release and the matching `scheme` key. In a checkout or the
+example ZIP, `soap.soap_selection(Path("chemistry_catalog"), scheme)`
+creates that selection offline. An individual ID, raw source import,
+modified table or mixed selection cannot establish this call. The
+`synthetic_input` object shows the remaining keywords. Convert JSON
+`fluxes` keys back to integers before use.
+
+| Argument | What to supply for one cell |
+| --- | --- |
+| `temperature`, `pressure`, `duration` | Same-call K and mb, with 100 < T < 340 and 50 < P < 1100. Use the chemistry interval in h. The diagnostic accepts 0–1 h. |
+| `gas` | Post-CB05 PAR, CRES, TOL, XYL, OLE, IOLE, ISOP and TERP in ppm. Retain the host lump definitions. PAR represents paraffin carbon bonds. |
+| `oxidants` | Returned O, OH, O3 and NO3 in ppm, fixed during the call. OH exposure equals OH times duration in ppm h. |
+| `bins` | All 58 gas mixing ratios in ppm at SOAP entry. Use the exact names in `soap.BINS`, including initially empty bins. |
+| `fluxes` | Final EBI reaction rates 54–60 and 68–70 in ppm/h. Require a positive total. A NOₓ concentration alone cannot determine this branch. |
+| `units` | Declare `temperature="K"`, `pressure="mb"`, `duration="h"`, `mixing_ratio="ppm"` and `flux="ppm/h"` in one dictionary. Convert other units before calling. |
+
+Use finite nonnegative numbers. Supply either synchronized host outputs
+or explicit experimental inputs for a sensitivity calculation. Zero OH
+isolates non-OH reactions and turns off aging. The diagnostic accepts
+synthetic zeros without imposing host floors. No profiles, missing bins,
+photolysis or external material exchanges are inferred.
+
+Check each bin as initial plus production plus aging gain minus aging loss.
+The [source audit and replay](../../studies/validation/condensation/gas-chemistry.md#pmcamx-sr-organic-gas-diagnostics)
+explain why external production, excess gain and unmatched losses remain
+open. These terms cannot be used as a closed native reaction or as particle
+mass. For time integration, select a supported mechanism and use
+`GasChemistry` in `CPUSimulation` with explicit forcing and exchange budgets.
 
 ### Bind and replay a closed gas box
 
