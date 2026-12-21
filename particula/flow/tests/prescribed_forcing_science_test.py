@@ -185,9 +185,11 @@ def test_eddy_face_transfers_and_crosswind_mixing():
     In this synthetic 4 by 2 by 2 grid, integrating the cosine flux
     from floor to midplane at x=0 gives 720/π kg/(m s). All of it exits
     through the top. The next quarter loses the west inflow and gains
-    equal east inflow. The other half reverses both sets of transfers. Multiply by 3 m slice width and 5 s duration.
+    equal east inflow. The other half reverses both sets of transfers.
+    Multiply by 3 m slice width and 5 s duration.
     For transverse diffusion K=0.9 m²/s the exchanged fraction is
-    K dt / dy² = 1/2. Hydrostatic pressure loss divided by g gives
+    K dt / dy² = 1/2. Zero K along x and z precludes diffusive exchange
+    even on faces with advection. Hydrostatic pressure loss divided by g gives
     column mass including vapor, so divide again by 1 + vapor/dry.
     Particula (2026), dry mass and reference gravity (9.81 m/s²).
     https://github.com/uncscode/particula/blob/24d9cda9016d50c2154740c223dac9e5864049e3/particula/flow/profiles.py
@@ -220,6 +222,7 @@ def test_eddy_face_transfers_and_crosswind_mixing():
     expected = np.tile(mass / 2, (4, 1))
     assert_allclose(mixing[:, 0, :, 3], expected, rtol=5e-14, atol=0)
     assert_allclose(mixing[:, 1, :, 2], expected, rtol=5e-14, atol=0)
+    assert_array_equal(mixing[..., [0, 1, 4, 5]], 0)
     assert_array_equal(mixing[:, 0, :, 2], 0)
     assert_array_equal(mixing[:, 1, :, 3], 0)
 
@@ -260,9 +263,17 @@ def test_sounding_sequence_preserves_two_moving_gradients():
     https://github.com/uncscode/particula/blob/24d9cda9016d50c2154740c223dac9e5864049e3/particula/flow/sounding.py
     At 8 s use 3/4 of the 6 s profile and 1/4 of the 14 s profile.
     At 200 m the later column contributes its first layer midpoint.
-    At 300 m the earlier column contributes its second layer midpoint.
+    At 300 m the 6 s column contributes its second layer midpoint.
     Check K, Pa, kg/kg dry air and signed m/s on both interior levels.
     """
+    initial = Sounding(
+        [100, 300, 400],
+        [288, 286, 285],
+        [98800, 96600, 95500],
+        [0.007, 0.005, 0.003],
+        [-2, 0, 2],
+        [4, 0, -2],
+    )
     later = Sounding(
         [100, 300, 400],
         [294, 298, 296],
@@ -272,7 +283,7 @@ def test_sounding_sequence_preserves_two_moving_gradients():
         [-2, 2, 6],
     )
     sequence = SoundingSequence(
-        (0, 6, 14), (later, _inversion(), later), "start", "synthetic"
+        (0, 6, 14), (initial, _inversion(), later), "start", "synthetic"
     )
     column = sequence.at(8)
     assert_array_equal(column.height, [100, 200, 300, 400])
