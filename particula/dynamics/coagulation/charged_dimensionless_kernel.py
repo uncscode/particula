@@ -271,15 +271,11 @@ def get_coulomb_kernel_gopalakrishnan2012(
     guard = None
     # For ordinary Python floats in this range, even the fourth power
     # and the ratio with the potential floor stay normal in float64.
-    if (
-        seen is not None
-        and not (
-            type(diffusive_knudsen) is float
-            and type(coulomb_potential_ratio) is float
-            and 1e-40 <= diffusive_knudsen <= 1e40
-            and -1e40 <= coulomb_potential_ratio <= 1e40
-        )
-        and np.geterrcall() is not None
+    if seen is not None and not (
+        type(diffusive_knudsen) is float
+        and type(coulomb_potential_ratio) is float
+        and 1e-40 <= diffusive_knudsen <= 1e40
+        and -1e40 <= coulomb_potential_ratio <= 1e40
     ):
         guard = _mask_diagnostics()
     try:
@@ -325,7 +321,7 @@ def get_coulomb_kernel_gopalakrishnan2012(
 
 
 def _mask_diagnostics():
-    """Hide both the collector and any provisional matrix from callbacks."""
+    """Hide collection and matrix selection from nested diagnostics."""
     from contextlib import ExitStack
 
     from particula.citations._collection import suppress

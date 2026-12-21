@@ -24,7 +24,7 @@
     },
     "_mask_diagnostics": {
       "decisions": [
-        {"branch": "NumPy diagnostics", "status": "no-independent-claim", "reason": "Deliver registered callbacks without admitting nested calculations to the collector or provisional matrix."}
+        {"branch": "NumPy diagnostics", "status": "no-independent-claim", "reason": "Deliver NumPy callbacks and Python warnings without admitting nested calculations to the collector or provisional matrix."}
       ],
       "calls": {
         "ExitStack": {"status": "reviewed", "reason": "Restore both contexts on return or exception."},
@@ -95,12 +95,11 @@
         {"branch": "near-continuum attraction", "status": "mapped", "reason": "Eqs. (17)–(18) with coefficients 1.598 and 1.1709. Require Ψ > 0.5 and min(Kn_D, 3 Kn_D/(2 Ψ)) < 2.5. Equality selects the fit. The small positive evaluation floors are implementation choices.", "scope": "coagulation.charged.attraction"}
       ],
       "calls": {
-        "_mask_diagnostics": {"status": "reviewed", "reason": "Isolate registered diagnostics when numerical errors can occur."},
+        "_mask_diagnostics": {"status": "reviewed", "reason": "Isolate active collection when the arithmetic can trigger diagnostics."},
         "_record_selection": {"status": "reviewed", "reason": "Publish a successful standalone selection."},
         "current_witness": {"status": "reviewed", "reason": "Check the provisional matrix context."},
         "get_hard_sphere_kernel": {"status": "reviewed", "reason": "Evaluate the rational fit, which may be discarded."},
         "guard.close": {"status": "reviewed", "reason": "Restore the outer context before attribution."},
-        "np.geterrcall": {"status": "reviewed", "reason": "Check for registered NumPy handlers without changing their delivery."},
         "np.maximum": {"status": "reviewed", "reason": "Guard divisions and fractional powers."},
         "np.minimum": {"status": "reviewed", "reason": "Choose the smaller of the two Knudsen numbers."},
         "np.where": {"status": "reviewed", "reason": "Select the actual result elementwise."},
