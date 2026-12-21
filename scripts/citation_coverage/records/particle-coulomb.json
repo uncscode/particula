@@ -6,7 +6,7 @@
   "imports": [
     "from functools import wraps",
     "from numpy.typing import NDArray",
-    "from particula._citation_guard import call_unobserved, native_real, seen_marks",
+    "from particula._citation_guard import call_unobserved, native_real, seen_marks, unqualified",
     "from particula.citations._collection import _current, mark, suppress",
     "from particula.citations._collection import mark",
     "from particula.util.constants import BOLTZMANN_CONSTANT, ELECTRIC_PERMITTIVITY, ELEMENTARY_CHARGE_VALUE",
@@ -23,7 +23,10 @@
         {"branch": "reference and other consumers", "status": "outside-scope", "reason": "_system_state_properties, diffusive Knudsen number, dimensional conversion and the Dyachkov and Gatti kernels call validated private aliases. The wall strategy uses an absolute diagonal with separate clipping. Statistical reuse, device kernels and other inline expressions have no direct helper coverage."},
         {"branch": "priority of discovery", "status": "unresolved", "reason": "The accepted manuscript collects the limiting relations from earlier work. No claim about historical origin has been verified."}
       ],
-      "calls": {}
+      "calls": {
+        "_isolate_callbacks": {"status": "reviewed", "reason": "Protect private owner calls from incidental NumPy diagnostics."},
+        "_validated_limit": {"status": "reviewed", "reason": "Bind the validated kinetics and continuum calculations for internal use."}
+      }
     },
     "_coulomb_query": {
       "decisions": [
@@ -116,6 +119,43 @@
         "np.size": {"status": "reviewed", "reason": "Reject empty results."},
         "suppress": {"status": "reviewed", "reason": "Isolate nested calculations."},
         "type": {"status": "reviewed", "reason": "Require exact built-in types."}
+      }
+    },
+    "_isolate_callbacks": {
+      "decisions": [
+        {"branch": "unqualified evaluation", "status": "no-independent-claim", "reason": "The dimensional conversion shares one boundary across both factors and the final arithmetic. Other owners isolate the individual helper calls."}
+      ],
+      "calls": {
+        "unqualified": {"status": "reviewed", "reason": "Mask nested observations and transport witnesses during a diagnostic."}
+      }
+    },
+    "_isolate_callbacks.wrapped": {
+      "decisions": [
+        {"branch": "NumPy diagnostics", "status": "no-independent-claim", "reason": "Preserve callback delivery without crediting calculations made by an error handler."}
+      ],
+      "calls": {
+        "calculate": {"status": "reviewed", "reason": "Run directly without a collector or registered NumPy error handler."},
+        "isolated": {"status": "reviewed", "reason": "Run in the masked scope."},
+        "np.geterrcall": {"status": "reviewed", "reason": "Check for a registered callback or logger without changing the error policy."},
+        "seen_marks": {"status": "reviewed", "reason": "Skip the handler lookup outside collection."},
+        "wraps": {"status": "reviewed", "reason": "Preserve public metadata."}
+      }
+    },
+    "_validated_limit": {
+      "decisions": [
+        {"branch": "owner validation", "status": "no-independent-claim", "reason": "Keep the same finite check on private calls without the standalone citation boundary."}
+      ],
+      "calls": {}
+    },
+    "_validated_limit.limit": {
+      "decisions": [
+        {"branch": "array input", "status": "no-independent-claim", "reason": "For exact arrays with multiple elements the validator passes the original array to the finite check."}
+      ],
+      "calls": {
+        "calculate": {"status": "reviewed", "reason": "Use the original expression after validation."},
+        "checked": {"status": "reviewed", "reason": "Keep normalization and binding for other inputs."},
+        "type": {"status": "reviewed", "reason": "Exclude ndarray subclasses."},
+        "validate_finite": {"status": "reviewed", "reason": "Preserve the original finite constraint and argument name."}
       }
     },
     "_unqualified_coulomb": {

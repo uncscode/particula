@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from particula import citations, dynamics, particles
 from particula.dynamics.coagulation import charged_dimensionless_kernel
 
 # test single value
@@ -11,6 +12,24 @@ COULOMB_POTENTIAL_RATIO_SINGLE = 0.5
 # test array
 DIFFUSIVE_KNUDSEN_ARRAY = np.array([0.5, 1.0, 5.0, 10.0])
 COULOMB_POTENTIAL_RATIO_ARRAY = np.array([0.7, 0.9, 1.0, 1.1])
+
+
+def test_dimensional_kernel_does_not_credit_a_diagnostic_contact():
+    """The caller supplied the potential even when underflow runs a callback."""
+    contacts = []
+
+    def diagnostic(error, flag):
+        contacts.append(particles.get_coulomb_enhancement_ratio(1e-7))
+
+    ones = np.ones((1, 1))
+    with citations.collect() as run:
+        with np.errstate(under="call", call=diagnostic):
+            result = dynamics.get_dimensional_kernel(
+                ones, -1000.0 * ones, ones, ones, ones
+            )
+    np.testing.assert_array_equal(result, [[0.0]])
+    assert contacts == [0.0]
+    assert run.cite().snapshots() == ()
 
 
 def test_hard_sphere():
