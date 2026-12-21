@@ -97,18 +97,22 @@ class RO2Diagnostic:
     material_blockers: dict[str, str]
 
 
-def _density(value: float) -> float:
+def _density(value: int | float) -> int | float:
     if type(value) not in (int, float) or not 0 <= value <= float_info.max:
         raise ValueError("expected a finite nonnegative number density")
-    return float(value)
+    return value
 
 
-_Concentrations = list[tuple[str, float]] | tuple[tuple[str, float], ...]
+_Concentrations = (
+    list[tuple[str, int]]
+    | list[tuple[str, float]]
+    | tuple[tuple[str, float], ...]
+)
 
 
 def _state(
     concentrations: _Concentrations, expected: set[str]
-) -> dict[str, float]:
+) -> dict[str, int | float]:
     if not isinstance(concentrations, (list, tuple)):
         raise ValueError("supply a list or tuple of (name, density) pairs")
     state = {}
@@ -135,7 +139,7 @@ def _product(a: float, b: float) -> float:
 
 
 def _branch(
-    state: dict[str, float], prescribed: float | None
+    state: dict[str, int | float], prescribed: float | None
 ) -> tuple[float, float, float, dict[str, float], dict[str, float]]:
     """Apply the product rule at the current stage, including at zero."""
     x = state["C66O2"]
@@ -146,10 +150,13 @@ def _branch(
             raise ValueError("RO2 sum overflow") from exc
         dk = dict.fromkeys(state, _BRANCH)
     else:
-        pool = _density(prescribed)
-        if pool < x:
+        # Rounding first can hide a one-molecule deficit above 2**53.
+        total = _density(prescribed)
+        if total < x:
             raise ValueError("prescribed total must include C66O2")
+        pool = float(total)
         dk = {"C66O2": 0.0, "RO2": _BRANCH}
+    x = float(x)
     k = _product(_BRANCH, pool)
     dr = {name: _product(slope, x) for name, slope in dk.items()}
     dr["C66O2"] += k
