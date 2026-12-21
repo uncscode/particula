@@ -148,6 +148,53 @@ def test_bare_heterogeneous_tag(key, label):
     assert not sweep._dependencies(key, row, ["heterogeneous"], record)
 
 
+def test_missing_uptake_blocker(release, tmp_path, monkeypatch):
+    """A provisional WACCM routine must retain its reviewed blocker."""
+    original = requirements._blockers
+
+    def omit(*args, **kwargs):
+        blockers = original(*args, **kwargs)
+        blockers.pop("heterogeneous_uptake", None)
+        return blockers
+
+    monkeypatch.setattr(requirements, "_blockers", omit)
+    with pytest.raises(
+        ValueError, match="missing heterogeneous_uptake.*GLYOXAL"
+    ):
+        _case(release, tmp_path, "waccm", "usr_GLYOXAL_aer")
+
+
+@pytest.mark.parametrize(
+    ("outcome", "policies"),
+    [
+        ("rejected", [False, False]),
+        ("default", []),
+        ("default", [False, True]),
+        ("default", [0]),
+        ("default", [None]),
+        ("oxygen_only", [False]),
+        ("oxygen_only", [True, False]),
+        ("oxygen_only", [False, False]),
+        ("oxygen_only", [False, 1]),
+        ("oxygen_only", [False, True, True]),
+    ],
+)
+def test_invalid_policy_sequence(tmp_path, outcome, policies):
+    """A repeated policy must fail before it can overwrite earlier evidence."""
+    row = dict(
+        id="one",
+        revision="a",
+        source_id="b",
+        conversion=outcome,
+        first_diagnostic="reason",
+        attempts=[dict(close_oxygen=policy) for policy in policies],
+    )
+    path = tmp_path / "rows.jsonl"
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="expected oxygen policies.*one"):
+        sweep._verify_rows(path, {"one": dict(row, outcome=outcome)})
+
+
 @pytest.mark.parametrize(
     ("key", "label", "reason"),
     [
@@ -193,6 +240,10 @@ def test_semantic_evidence(release, tmp_path, monkeypatch):
         sweep, "REQUIRED_INPUTS", pin([{k: rate[k] for k in fields}])
     )
     monkeypatch.setattr(sweep, "ATOM_LEDGERS", pin({"O": -2.0}))
+    monkeypatch.setattr(
+        sweep, "BLOCKER_KEYS", pin(["atom_residual", "native_conversion"])
+    )
+    monkeypatch.setattr(sweep, "GAP_KEYS", pin([]))
 
     def check():
         path = tmp_path / "rows.jsonl"
@@ -200,6 +251,7 @@ def test_semantic_evidence(release, tmp_path, monkeypatch):
         sweep._verify_rows(path, before)
 
     rate["evidence"] = "different wording"
+    attempt["blockers"]["atom_residual"] = "different guidance"
     attempt["external"].reverse()
     check()
     rate["status"] = "conditional"
@@ -208,6 +260,14 @@ def test_semantic_evidence(release, tmp_path, monkeypatch):
     rate["status"] = "required"
     attempt["source_atom_delta"]["O"] = 2.0
     with pytest.raises(ValueError, match="source atom ledgers"):
+        check()
+    attempt["source_atom_delta"]["O"] = -2.0
+    guidance = attempt["blockers"].pop("atom_residual")
+    with pytest.raises(ValueError, match="blocker keys"):
+        check()
+    attempt["blockers"]["atom_residual"] = guidance
+    attempt["gaps"]["light"] = "spurious"
+    with pytest.raises(ValueError, match="review flags"):
         check()
 
 

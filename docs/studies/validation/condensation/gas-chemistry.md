@@ -326,11 +326,14 @@ for an external material budget. A missing requirement or wrong error
 field fails the check even if binding still rejects the channel.
 
 Export and binding share a report. To catch omissions in both paths,
-the full sweep also compares two SHA-256 digests against the original
-reviewed 1.0.0 results. Each uses full channel IDs and oxygen policies.
-One covers required external inputs by quantity, provider, species,
-units, role and channel list. The other covers signed source atom
-differences, keeping unknown and balanced inventories distinct.
+the full sweep also compares four SHA-256 digests against reviewed
+1.0.0 evidence by full channel ID and oxygen policy. Every row must
+contain exactly one default attempt. Only the seven oxygen cases
+require a second attempt, with explicit oxygen, in that order.
+The digests cover required external inputs by quantity, provider,
+species, units, role and channel list, signed source atom differences,
+blocker keys and review flags. Unknown and balanced inventories stay
+distinct.
 Diagnostic wording and input order are excluded. Investigate any
 change against the pinned equations and host requirements before
 updating a digest.
