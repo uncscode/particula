@@ -8,7 +8,7 @@ import admission
 import pytest
 from feasibility import required
 from growth import DENSITY
-from pilot import UNIT
+from pilot import FILM, GAS, TAGS, UNIT, VOLUME
 
 
 def test_s2():
@@ -40,6 +40,18 @@ def test_mixed_lower_bound():
     radius_nm = 1e9 * cbrt(3 * volume / (4 * pi))
     assert radius_nm == pytest.approx(12.5992105)
     assert radius_nm > 12
+
+
+def test_pure_upper_bound():
+    """Neither pure class can exceed 15 nm even with all the film and vapor."""
+    inventory = sum(FILM) + GAS[1] * VOLUME
+    assert inventory == pytest.approx(4.16e-21, abs=1e-35)
+    for species, core_volume in enumerate(UNIT / DENSITY[:2]):
+        cores = sum(tag[species] for tag in TAGS)
+        volume = cores * core_volume + inventory / DENSITY[2]
+        radius_nm = 1e9 * cbrt(3 * volume / (4 * pi))
+        assert radius_nm == pytest.approx(14.14076646)
+        assert radius_nm < 15
 
 
 @pytest.mark.parametrize(

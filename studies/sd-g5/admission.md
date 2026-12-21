@@ -128,14 +128,21 @@ window stays one hour.
   candidate minus reference and quarter limits for reference uncertainty,
   each sensitivity and each paired refinement. Keep 35,840,001 whole-path
   draws, tails 0.025/896 and one-based ranks 800–1,201 from either end.
-  Hold on rank sensitivity, collapsed intervals or unresolved support.
-  Of the [five zero-spread CUDA bins](timing_s2_results.md), mixed
-  through 12 nm is structurally empty in this chamber. Two nonvolatile
-  10 nm cores with additive volumes give a minimum dry radius of
-  10 × ∛2 ≈ 12.599 nm even without film. Document and verify that identity.
-  The four A-only and B-only bins in (15, 16] nm and above 16 nm still
-  need support analysis. Resolve unexplained collapses and retain all
-  32 metrics and 896 comparisons without waiving any check.
+- All [five zero-spread bins](timing_s2_results.md) are structurally
+  empty in this chamber. A mixed particle needs at least two 10 nm cores,
+  giving a dry radius ≥10 × ∛2 ≈ 12.599 nm. It cannot enter the first
+  bin through 12 nm. An A-only or B-only particle has at most two cores.
+  Even giving it all the C in the box (initial film plus vapor,
+  4.16 × 10⁻²¹ kg at 1,200 kg/m³) gives a wet radius of at most
+  14.141 nm by additive volume. Neither pure class can enter (15, 16] nm
+  or the overflow above 16 nm.
+- The current scorer flags these zeros as sparse and their intervals
+  as collapsed. Before a freeze, review an explicit rule for these five
+  bins alone. Verify the [inventory bounds](admission_test.py) and exact
+  zeros on every path in every variant. Retain all 5 × 28 = 140 terms
+  in the family of 896 and require zero points and [0, 0] intervals.
+  Hold on any violation, rank sensitivity, unexplained collapse or
+  unresolved support. This proposal leaves the scorer unchanged.
 - Before any future dispatch, audit disjoint namespaces against every
   old reservation, including unused ranges and failed attempts. Bind fresh
   streams to stable path IDs, independent of batching. Separate fixtures,
