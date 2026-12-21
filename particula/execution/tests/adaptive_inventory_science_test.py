@@ -101,8 +101,9 @@ def test_ros3_stiff_decay_defect():
 def test_linearized_transfer_preserves_injected_mass(sparse):
     """Solve two independent source responses in a synthetic closed pair.
 
-    KPP developers (2026), Rosenbrock system matrix,
-    https://kpp.readthedocs.io/en/stable/num_methods/rosenbrock-methods.html
+    KPP developers (2026), ros_PrepareMatrix,
+    https://github.com/KineticPreProcessor/KPP/blob/fd1c2cd87fa0c07abea82d568155719c2569405f/int/rosenbrock.f90#L816-L829
+    Particula uses J[i,j] = df_i/dy_j in the matrix I/(h*gamma) - J.
     For transfer A -> B at 6/s, h*gamma = 1/2 s, and sources (u,v)
     in kg/s, donor balance gives (2+6)A=u and total balance gives
     2(A+B)=u+v. These determine both columns of the inverse in seconds.
@@ -325,14 +326,15 @@ def test_pressure_ramp_partial_at_fixed_inventory(mode):
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_colored_vapor_columns_are_local_after_depletion(mode):
-    """Separate simultaneous gas perturbations in unequal synthetic boxes.
+    """Separate vapor responses in unequal synthetic boxes.
 
     Shiraiwa & Pöschl (2021), Eqs. (1)–(2),
     https://doi.org/10.5194/acp-21-1565-2021. At fixed particle size the
     derivative of kg/s with respect to vapor kg/m³ equals capture m³/s,
-    independent of prior depletion or enrichment. In scaled coordinates multiply by
-    initial gas over initial mass. A doubled radius at the same Kn gives
+    independent of prior depletion or enrichment. Scaling multiplies this
+    by initial gas over initial mass. A doubled radius at the same Kn gives
     twice the capture, eight times the mass and no cross-box response.
+    Only the optimized path perturbs both gas columns simultaneously.
     """
     owner = _sink(mode, boxes=2)
     for vapor in ([0.0, 0.75], [0.25, 0.0], [0.5, 2.0]):
