@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -562,7 +563,21 @@ def test_mcm_pool_token_case(tmp_path):
     _denied(catalog, ids, "single snapshot pool")
 
 
-@pytest.mark.parametrize("elements", [{}, {"X": {}}, {"X": None}])
+@pytest.mark.parametrize(
+    "elements",
+    [
+        {},
+        {"X": {}},
+        {"X": None},
+        {"X": [1]},
+        {"X": {"O": "1"}},
+        {"X": {"O": -1}},
+        {"X": {"O": True}},
+        {"X": {"O": 1.5}},
+        {"X": {"O": [1]}},
+        {"X": {"": 1}},
+    ],
+)
 def test_unknown_product(tmp_path, elements):
     """A recomputed lock fingerprint cannot give an extra product zero atoms."""
     catalog = ChemistryCatalog(tmp_path / "db")
@@ -577,6 +592,9 @@ def test_unknown_product(tmp_path, elements):
     path = tmp_path / "unknown.lock"
     path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
     before = path.read_bytes(), native.read_bytes()
+    report = catalog.requirements(lock_path=path)
+    channel = report["channels"][row["id"]]
+    assert channel["unknown"] == ["X"] and channel["source_atom_delta"] is None
     reason = "unmapped molecular identity X"
     with pytest.raises(ValueError, match=reason) as error:
         catalog.export([], native, lock_path=path)
@@ -584,3 +602,135 @@ def test_unknown_product(tmp_path, elements):
     with pytest.raises(IncompatibleBoxInputError, match=reason):
         bind_closed_box(lock_path=path, inputs={})
     assert before == (path.read_bytes(), native.read_bytes())
+
+
+def test_zero_atom_declaration(tmp_path):
+    """A term with no atoms cannot support an elemental balance."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog, "#DEFVAR\nX = 0O;\n#EQUATIONS\n<1> O = O1D + X : 1;\n"
+    )
+    rid = sid + "/1"
+    channel = catalog.requirements(rid)["channels"][rid]
+    assert channel["metadata"]["elements"]["X"] == {"O": 0}
+    assert channel["unknown"] == ["X"]
+    assert channel["source_atom_delta"] is None
+    _denied(catalog, [rid], "unmapped molecular identity X")
+
+
+def _bimolecular_pair(catalog, second):
+    deck = catalog.path.with_name("deck")
+    listing = catalog.path.with_name("mech")
+    deck.write_text(
+        "Description | molecular units\nNum Reactions | 2\n"
+        "Reaction Records\nRxn Typ Order\n"
+        "1 3 2 0.002685546875 0 1 256\n"
+        f"2 3 2 {second} 0 1 768\n"
+    )
+    listing.write_text("1 NO O3 = 1 NO2 1 O2\n2 NO O3 = 1 NO2 1 O2\n")
+    sid = catalog.import_file(
+        "camx", deck, release="1", mechanism="test", companions=[listing]
+    )
+    return [sid + "/1", sid + "/2"]
+
+
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_bimolecular_source_laws(tmp_path, duplicate):
+    """SI rounding can obscure exact equality in molecular units."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    second = 0.008056640625 if duplicate else 0.008056640625000002
+    ids = _bimolecular_pair(catalog, second)
+    report = catalog.requirements(ids)
+    assert catalog.requirements(ids[::-1]) == report
+    data = _inputs(
+        ["NO", "O3", "NO2", "O2"],
+        [1e-6, 1e-6, 0, 0],
+        [0.030006, 0.047997, 0.046005, 0.031998],
+    )
+    a1 = 1617274129882812.5
+    a2 = 4851822389648438.0 if duplicate else 4851822389648439.0
+    assert Fraction(a1) / 256 != Fraction(a2) / 768
+    ratios = []
+    rates = []
+    native = tmp_path / "native.json"
+    for rid, a, ref in zip(ids, (a1, a2), (256, 768), strict=True):
+        model = report["channels"][rid]["raw_rate_model"]
+        ratios.append(Fraction(model["A"]) / model["Tref"])
+        lock = tmp_path / f"single-{ref}.lock"
+        catalog.export([rid], lock, target="lock")
+        catalog.export([], native, lock_path=lock)
+        rate = json.loads(native.read_bytes())["reactions"][0]["rate"]
+        assert (rate["A"], rate["T_ref_K"], rate["b"]) == (a, ref, 1)
+        assert rate["units"] == "m^3/mol/s"
+        box = bind_closed_box(lock_path=lock, inputs=data)
+        assert box.bound.kinetics(ref).coefficients[0] == a
+        rates.append(rate)
+    assert ratios[0] == Fraction(11, 1048576)
+    assert (ratios[1] == ratios[0]) == duplicate
+    if duplicate:
+        _denied(catalog, ids, "repeated")
+        assert report["source_conflicts"] == [
+            {"kind": "repeated", "channels": ids}
+        ]
+        return
+    assert not report["source_conflicts"]
+    lock = tmp_path / "distinct.lock"
+    for order in (ids, ids[::-1]):
+        catalog.export(order, lock, target="lock")
+        catalog.export(order, native)
+        rows = json.loads(native.read_bytes())["reactions"]
+        assert [row["rate"] for row in rows] == rates
+        box = bind_closed_box(lock_path=lock, inputs=data)
+        assert box.bound.kinetics(768).coefficients.tolist() == [a1 * 3, a2]
+
+
+@pytest.mark.parametrize("field", ["model", "units", "order", "conversion"])
+def test_unverified_source_law(tmp_path, field):
+    """A source comparison needs agreement with the selected native rate."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    ids = _bimolecular_pair(catalog, 0.008056640625)
+    lock = catalog.selection(ids)
+    del lock["sha256"]
+    row = lock["reactions"][1]
+    model = row["rate_model"]
+    if field == "model":
+        model["A"] = 0.008056640625000002
+    elif field == "units":
+        model["time_unit"] = "min"
+        row["metadata"]["source_rate_units"]["time_unit"] = "min"
+    elif field == "order":
+        model["order"] = 1
+    else:
+        # Stored native parameters can disagree with a plausible source row.
+        path = tmp_path / "native.json"
+        catalog.export([ids[1]], path)
+        mechanism = json.loads(path.read_bytes())
+        mechanism["reactions"][0]["rate"]["A"] = 4851822389648439.0
+        lock["format"] = store.NATIVE_LOCK_FORMAT
+        lock["snapshots"][row["snapshot"]]["source_snapshot"] = row["snapshot"]
+        row.update(
+            source_id=ids[1],
+            native_issue="",
+            requires_closed_oxygen=False,
+            mechanism=mechanism,
+        )
+    path = tmp_path / "evidence.lock"
+    path.write_text(json.dumps(dict(lock, sha256=store._fingerprint(lock))))
+    report = catalog.requirements(lock_path=path)
+    assert not report["source_conflicts"]
+    assert report["conflicts"] == [dict(kind="parallel", channels=ids)]
+
+
+def test_repeated_group_reported_once(tmp_path):
+    """Matching native and source subsets must not duplicate a denial."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog,
+        "#SETVAR\nO2;\n#EQUATIONS\n"
+        "<1> NO + O3 = NO2 + O2 : 1e-12;\n"
+        "<2> NO + O3 = NO2 + O2 : 1e-12;\n",
+    )
+    ids = [sid + "/1", sid + "/2"]
+    assert catalog.requirements(ids)["source_conflicts"] == [
+        dict(kind="repeated", channels=ids)
+    ]

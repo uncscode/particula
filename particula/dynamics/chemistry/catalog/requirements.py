@@ -28,11 +28,14 @@ from particula.dynamics.chemistry.catalog.native import (
     _falloff_mechanism,
     _is_titration,
     _local_identity_conflicts,
+    _native_rate,
     _photolysis_mechanism,
+    _valid_elements,
     channel_diagnostic,
     native_mechanism,
 )
 from particula.dynamics.chemistry.catalog.operators import pinned_operator
+from particula.dynamics.chemistry.catalog.readers import _rate_model
 from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
@@ -498,7 +501,7 @@ def _variants(channels, inputs):
         for name in row["reactants"].keys() | row["products"].keys():
             column = ALIASES.get(name, name)
             variants["alias"][column][name].add(rid)
-            if isinstance(declared.get(name), dict):
+            if _valid_elements(declared.get(name)):
                 variants["composition"][column][
                     tuple(sorted(declared[name].items()))
                 ].add(rid)
@@ -549,9 +552,58 @@ def _rate_key(rate):
     return "arrhenius", rate["units"], b, rate["Ea_J_per_mol"], key
 
 
+def _branch_rates(row, order):
+    """Compare native laws and corroborated molecular laws independently."""
+    rate = row["native_reaction"]["rate"]
+    yield "native", _rate_key(rate)
+    # Scaling A for bimolecular rates can round two equivalent source
+    # prefactors differently. Verify the source tuple against both the
+    # recorded convention and the actual conversion before using it.
+    raw = row["raw_kinetics"]
+    model = row["raw_rate_model"]
+    units = row["metadata"].get("source_rate_units", {})
+    if (
+        order != 2
+        or not isinstance(raw, (list, tuple))
+        or len(raw) != 4
+        or not all(type(v) in (int, float) and isfinite(v) for v in raw)
+        or raw[0] <= 0
+        or raw[3] <= 0
+        or not isinstance(units, dict)
+        or model != _rate_model(raw, order, units)
+        or model["concentration_unit"] != "molecule/cm^3"
+        or model["time_unit"] != "s"
+        or _native_rate(raw, order) != rate
+    ):
+        return
+    a, c, b, reference = raw
+    yield "source", (b, c, _prefactor_key(a, b, reference))
+
+
+def _repeated_branches(channels):
+    """Report a repeated group once even if both comparisons detect it."""
+    branches = defaultdict(list)
+    for rid, row in channels.items():
+        reaction = row["native_reaction"]
+        if reaction:
+            orders = reaction["reactants"] | reaction.get("orders", {})
+            key = (
+                row["snapshot"],
+                _signature(row),
+                tuple(sorted(orders.items())),
+            )
+            for law in _branch_rates(row, sum(orders.values())):
+                branches[key, law].append(rid)
+    covered = {}
+    for ids in sorted(branches.values(), key=len, reverse=True):
+        if len(ids) > 1 and not covered.get(ids[0], set()).issuperset(ids):
+            covered.update(dict.fromkeys(ids, set(ids)))
+            yield dict(kind="repeated", channels=ids)
+
+
 def _source_conflicts(channels, snapshots):
     """Group by specific source claims, never by formula or label alone."""
-    branches = defaultdict(list)
+    yield from _repeated_branches(channels)
     revisions = defaultdict(list)
     pools = defaultdict(list)
     schemes = defaultdict(list)
@@ -566,19 +618,6 @@ def _source_conflicts(channels, snapshots):
         meta = row["metadata"]
         if "yield_bins" in meta or meta.get("kind") == "aging":
             schemes[sid].append(rid)
-        reaction = row["native_reaction"]
-        if reaction:
-            orders = reaction["reactants"] | reaction.get("orders", {})
-            key = (
-                sid,
-                _signature(row),
-                tuple(sorted(orders.items())),
-                _rate_key(reaction["rate"]),
-            )
-            branches[key].append(rid)
-    for ids in branches.values():
-        if len(ids) > 1:
-            yield dict(kind="repeated", channels=ids)
     for ids in revisions.values():
         if len({channels[rid]["revision"] for rid in ids}) > 1:
             yield dict(kind="revision", channels=ids)

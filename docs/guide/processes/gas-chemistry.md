@@ -442,8 +442,9 @@ identities explicitly, especially for local species and lumped bins.
 Matching names or formulas alone cannot establish chemical equivalence.
 For example, two sources can call different isomers X and give both
 the same atom counts. The catalog keeps X local to one snapshot.
-Every local term needs a nonempty elemental composition, including
-products. An empty declaration cannot account for material.
+Every local term needs a nonempty elemental composition with positive
+integer counts, including products. For example, declaring `X = 0O`
+leaves X unknown. The report cannot give an atom balance for that row.
 Different snapshots can share reviewed gases such as OH. If one
 source fixes HO, its OH terms also belong to that reservoir. A second
 source that evolves OH creates an ownership conflict.
@@ -460,6 +461,12 @@ For matching units, orders, activation energy and temperature exponent
 2 s⁻¹ at 512 K both give 1.171875 s⁻¹ at 300 K. They agree at every
 positive temperature, so choose one ID. Agreement at a single temperature
 alone cannot establish a duplicate.
+
+For bimolecular reactions, converting the prefactor from cm³ molecule⁻¹ s⁻¹
+to m³ mol⁻¹ s⁻¹ can round two equivalent source laws differently. The
+catalog compares the source laws as well when their units, order and
+parameters agree with the recorded conversion. A duplicate in either
+comparison requires an explicit choice.
 
 At `b = 0` the reference temperature drops out. If the activation energy
 is also zero, the law matches a constant with the same coefficient and
