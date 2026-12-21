@@ -102,6 +102,134 @@ modeling before running SOAP as a particle chemistry process.
 [Reproduce the qualification](https://github.com/uncscode/particula/blob/7bb3ad29b2056aec1245c3ab3a5d8c6db60796ef/scripts/assess_chemical_catalog.py) ·
 [PMCAMx-SR source archives](https://doi.org/10.5281/zenodo.4071362)
 
+### Catalog 1.0.0 coverage
+
+For a specific reaction, start with the
+[offline guide](../../../guide/processes/gas-chemistry.md#replay-catalog-100-offline).
+For a coverage audit, use the
+[tracked inputs](https://github.com/uncscode/particula/tree/74b72439b0eb9a621014a249112d51ad6e5f9ba8/chemistry_catalog)
+at revision `74b72439b0eb9a621014a249112d51ad6e5f9ba8`.
+The manifest SHA-256 is
+`58bce746275c344ae43075fa5dbe3355ba9d3a16fe5730ac618555d9f9af2b5a`.
+Count entries by pinned ID, including both overlapping MCM inventories.
+Every entry was listed and locked. Species search misses the 34 PMCAMx
+rows without terms. Use snapshot listing for those IDs.
+
+| Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| camx | 234 | 5 | 1 | 1 | 7 | 7 | 227 |
+| cmaq | 531 | 3 | 1 | 0 | 4 | 4 | 527 |
+| e3sm | 104 | 3 | 1 | 1 | 5 | 5 | 99 |
+| mcm | 881 | 94 | 1 | 0 | 95 | 95 | 786 |
+| mcm-full | 16,698 | 2,152 | 1 | 0 | 2,153 | 2,153 | 14,545 |
+| pmcamx | 190 | 5 | 1 | 0 | 6 | 6 | 184 |
+| pmcamx-soap | 71 | 0 | 0 | 0 | 0 | 0 | 71 |
+| pmcamx-soap-alt | 71 | 0 | 0 | 0 | 0 | 0 | 71 |
+| waccm | 583 | 39 | 0 | 0 | 39 | 39 | 544 |
+| wrf-chem | 292 | 3 | 1 | 0 | 4 | 4 | 288 |
+| Total | 19,655 | 2,304 | 7 | 2 | 2,313 | 2,313 | 17,342 |
+
+All 2,313 integrations passed an independent **numerical** comparison
+for the [specified singleton inputs](#how-to-check-progress). The other
+17,342 stopped before integration. Physical validation remains untested
+for all 19,655 in this assessment. Separate comparisons with selected
+host routines below apply only to those quantities and conditions.
+
+Regenerate the [input report](#offline-box-checks) in `.artifacts/first`
+and [singleton files](#which-single-reactions-advance-on-cpu) in
+`.artifacts/singletons` from the same checkout. From the root, use the
+following offline lookup with a configuration key and exact source label.
+For example, change `mcm 7` to `camx 1`, `e3sm HO2NO2f`, `mcm-full 1000`
+or `pmcamx-soap SOAP1`. An unknown or repeated ID fails the lookup.
+
+```bash
+python - mcm 7 <<'PY'
+import json, sys
+from pathlib import Path
+
+key, label = sys.argv[1:]
+manifest = json.loads(Path("chemistry_catalog/snapshots.json").read_text())
+wanted = manifest[key]["id"] + "/" + label
+
+def lookup(path):
+    with Path(path).open() as rows:
+        match, = (row for row in map(json.loads, rows) if row["id"] == wanted)
+    return match
+
+inputs = lookup(".artifacts/first/pathways.jsonl")
+result = lookup(".artifacts/singletons/singletons.jsonl")
+record = lookup(".artifacts/first/records.jsonl")
+if any(record[k] != result[k] for k in ("revision", "source_id")):
+    raise ValueError("different source records")
+print(json.dumps({"inputs": inputs, "singleton": result}, indent=2))
+PY
+```
+
+Read `conversion` before `attempts`. For MCM 7 the default binding
+fails, then a new lock adds evolving O₂ and passes. CAMx 1 and E3SM
+HO2NO2f retain failed exports even when isolated binding passes. Each
+successful `comparison` gives inputs, solver settings, reference and
+observed values. Inspect `binding_error`, `blockers`, `dependencies`
+and `gaps` together on denial. Follow `owner` and `action` for the first
+repair and [check the input family](#find-the-missing-inputs) for other
+dependencies. The input report's earlier probes cover fewer cases.
+An empty probe list says nothing about later singleton execution.
+
+#### Where the evidence stops
+
+The [pair screen](#which-reactions-have-a-tested-neighbor) classified
+193,149,685 unordered pairs. The 2,682 frozen CPU runs tested 1,236
+distinct pairs plus bounded subsets and order controls. The 17 separate
+runs added three pairs and checked seven column shifts against seven
+unshifted runs. Together these give 1,239 of 2,321,882 same-snapshot
+candidates, leaving 2,320,643 unintegrated. Of 2,311 thermal IDs,
+2,308 ran with a shared species and three had only disjoint neighbors.
+The seed, held-out cases, work limits and comparison errors are in the
+[replay protocol](#how-to-reproduce-the-order-checks).
+
+The [nine CUDA controls](#how-many-closed-boxes-ran-together) are a
+separate measurement at one, four and eight boxes. No full configuration
+or large custom network qualified. Before scaling, the network and device
+maintainers need independent trajectories for the combined operations
+and measured memory and time limits on a representative device case.
+The gas adapter still needs signed budgets and restart across forcing
+knots on CUDA. Retain CPU execution for prescribed OH, supplied J and
+the isolated pressure law.
+
+| Question | Available comparison and limit | Component and next experiment |
+| --- | --- | --- |
+| Los Alamos light | [Four histories](#can-the-los-alamos-photolysis-box-run-on-cuda) check dose and loss. No calibrated site comparison. | Radiation and observations teams need quality-controlled branch J or angular actinic spectra, cross sections and yields spanning the same day. Compare withheld NO₂. |
+| MCM 1000 | [Two instantaneous rates](#mcm-peroxy-pools) agree for an inclusive pool. The partner products and oxygen fate are missing. | Gas mechanism maintainers need signed partner and oxygen transfers and an elemental balance before integration. |
+| Both SOAP schemes | [Isolated calls](#pmcamx-sr-organic-gas-diagnostics) cover precursor competition, NOₓ branching and bin aging. All 142 exports remain blocked. | Host chemistry maintainers need synchronized CB05 state and rates, oxidant and precursor debits, added oxygen, unmatched sinks and consistent CNSB masses across SOAP and AER. |
+| Gas and particle inventories | [One dry section](#follow-cas3-into-aas3) checks partition, growth and composition at 300 K. Only the bulk endpoint has a host comparison. | Aerosol maintainers need two active sections with competing species, water, counts, diameters, redistribution and temperature-dependent properties. |
+| Particle effects on J | [Filtered lamp](#separate-external-terms-from-feedback) checks a synthetic CPU loop. Fixed aerosol histories omit the return path. | Optics and chemistry maintainers need measured optical constants and independent J at each update. Refine both clocks and reserve coincident gas, size and composition observations for comparison. |
+
+#### Can readers reproduce the checks?
+
+Six independent agent readers used fresh Python 3.12 environments,
+tracked source archives and cached dependencies. Three first attempts
+covered the paths below. Three new readers repeated affected instructions
+after edits. They received the public guide and goals without private
+fixtures or reference answers. The results check usability on Linux.
+They provide no additional physical validation or released-wheel coverage.
+
+| Public replay | Observed result and stopping point |
+| --- | --- |
+| Selection and locks | The saved WACCM box replayed with the same checksum. NO remaining was 0.586070 µmol/m³ for WACCM and 0.615928 for MCM. The two-channel WACCM run produced 0.00019858 µmol/m³ NO₃. Missing O₂ policy, overlap and missing NO₃ each exited with status 2. The reader regenerated the MCM 7 record. |
+| OH forcing | Fixed, synthetic sampled and ramped OH left (3.66427, 3.44141 and 2.00623) × 10⁸ CH₂O molecules/cm³ respectively. The restarted pulse returned to zero net target change with positive replenishment. Competing OH owners failed. |
+| Photolysis | Both pulses left a fraction of 0.60653066. Irradiance units failed. The four day runs used only a lock and bound boxes. The largest absolute species error across the 291 times per run was 2.16 × 10⁻⁶ ppb or less. |
+| Pool and pressure | Both MCM 1000 diagnostics gave 100800 molecules/cm³/s. Dropping a zero member failed. E3SM left 8.86182 × 10⁸ molecules/cm³ of each reactant at 100 s. Adding a separate M column failed. |
+| Organic gas and particles | Both schemes lost 29.85% of CNSB2 at the stated exposure. Missing host rates and transfer at 299 K failed. The dry 20 µg/m³ control reached 6.62373 gas and 13.37627 coating in µg/m³. Refreshing lamp light reduced coating by 0.2172 µg/m³ at 600 s compared with frozen light. |
+
+Readers initially had to inspect the CSV to see the daylight residual,
+and headless plotting raised a display warning. The guide now prints
+unrounded values, checks errors and runs the aerosol calculations without
+opening figures. Repeat attempts also clarified which checkout to use
+and why the two 298 K aging losses differ by a factor of 1000. The last
+reader recovered the same fractional loss from both starting amounts
+and found that J changed after 30 s of growth. The example compares
+frequencies explicitly. It cannot detect a stale rate automatically.
+
 ### Offline box checks
 
 Can a catalog entry drive a box? For catalog 1.0.0, the answer depends on
