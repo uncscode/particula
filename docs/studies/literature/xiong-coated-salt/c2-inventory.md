@@ -8,6 +8,15 @@ We represented each sulfonate as a sodium counterion and an organic ion built fr
 
 Multiplying the water–alkyl interaction by 2.73 fitted the four-size C7 mean at 70% organic dry volume on ammonium sulfate. Its smaller effect on C2 was consistent with the smaller number of alkyl groups in the representation. Across six C2 mixtures on sulfate and NaCl, the mean absolute κ error rose from 0.0681 to 0.0700. Fitting C2 alone drove the nonnegative interaction to zero. That gave an error of 0.0677 versus 0.0650 for the authors’ additive reference. At 25% organic dry volume on sodium chloride (NaCl), the independent full-data fits still predicted too much activation for both chains. They gave κ of 1.036 for C2 and 1.004 for C7 against 0.85 ± 0.10 and 0.72 ± 0.10 measured.
 
+At 70% organic volume on ammonium sulfate, fitting C7 slightly increases the C2 error. In the [figure tables (ZIP)](../../../../website/public/study-data/xiong-coated-salt/plot-data.zip), select ammonium sulfate (`host = AS`) and 70% organic volume in both files. In `activation.csv`, use `v = 0.7` and numeric chain 2. In `transfer.csv`, use `ovf = 0.7` and chain `C2`.
+
+| C2 prediction | Predicted κ | Prediction minus the measured mean of 0.46 |
+| --- | ---: | ---: |
+| Original interaction (`original`) | 0.4193 | −0.0407 |
+| Interaction fitted to one C7 mixture (`primary`) | 0.4161 | −0.0439 |
+
+Dividing −0.0439 by the reported spread of 0.05 gives the residual of about −0.88 plotted in Figure 1. This is a scale for comparing mixtures. The spread across sizes does not give the uncertainty of the mean.
+
 ## Two explanations for the same missing water uptake
 
 A common change in the modeled salt contribution or dry volume described the mixtures better. Each fit allowed a separate effective organic inventory for C2 and C7. The first assigned 77.85% of the host salt to the active solution. The second kept the entire salt inventory at the smaller dry volume implied by a diameter 92.02% of nominal. Withholding one coating fraction at a time gave the same mean absolute κ error of 0.022. On the nominally 100 nm sulfate particle at 70% organics the two fits imply total sulfate masses differing by 0.061 fg per particle. A composition-resolved dry mass at that size would distinguish those inventories.

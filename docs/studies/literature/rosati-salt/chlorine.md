@@ -31,6 +31,8 @@ The [IUPAC evaluation, section VI.A2.1](https://acp.copernicus.org/articles/13/8
 
 We used automatic differentiation to fit reaction rates to 11 unheated growth measurements at each size through 2.1 hours. We then checked six later observations at 50 nm and seven at 200 nm. We excluded these later observations from the rate fit, although we had already examined them in the [particle study](methods.md). A single fit at 50 nm gave little guidance about the larger particles. For example, adding the 200 nm observations to the fit of OH and a volume reaction reduced the late 200 nm growth factor error from 0.211 to 0.011.
 
+A joint gas measurement near hour two could separate these two fits more clearly than molecular chlorine alone. Compare the lower panels at the same time. The extra surface source gives nearly twice as much HCl as the high-OH fit, while their Cl₂ predictions differ by less than two parts per trillion by volume.
+
 ![Growth factors measured in experiment 2 and predicted by four reaction scenarios. The lower panels show similar molecular chlorine near hour two for the two fitted scenarios, while predicted hydrogen chloride differs by nearly a factor of two.](../../../images/rosati-salt/chlorine.webp)
 
 *Dots in the upper panels are unheated measurements. The shaded intervals exclude points from fitting. The purple curve uses the published surface law. The dotted curve lets every arriving OH react. The lower panels are predictions for gases the experiment did not measure. The bend after 2.55 hours follows a drop in the humidity trace in supplementary Figure S2. Smaller wet droplets collect less gas.*
@@ -48,6 +50,8 @@ In both fitted scenarios, every OH radical reaching a particle removed one chlor
 | HCl at two hours | 76.2 ppt | 38.5 ppt |
 
 *Errors are root mean square differences in growth factor at the observed times. The authors estimated less than 3% uncertainty in growth factor, with shared humidity and sizing errors. Activation calibration uncertainty was approximately 0.02 percentage point.*
+
+To compare the gases on a chlorine atom basis, divide HCl by twice Cl₂ because each Cl₂ molecule carries two chlorine atoms. In `chlorine/curves.csv` in the [figure data (ZIP)](../../../../website/public/study-data/rosati-salt/figure-data.zip), select `t = 2`. The surface case (`bounded0.001`) gives 76.22 / (2 × 13.37) ≈ 2.85. The high-OH case (`direct`) gives 38.48 / (2 × 11.66) ≈ 1.65. These ratios describe the gas present at two hours. The return percentages track chlorine taken back up by particles over three hours.
 
 The surface case predicted too little growth for the larger particles near the end. The high-OH case predicted too much late growth at both sizes. Choosing the high-OH case after looking at the later data gave smaller errors at 5.4 million OH per cm³. This shows why the curves alone cannot establish a second reaction. A dark comparison also matters. Continuing the slower decline in a separate dark jet experiment and refitting OH gave late errors of 0.032 and 0.006. That continuation still missed the decline before lamp onset in experiment 2.
 

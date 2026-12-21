@@ -17,7 +17,16 @@ The [paper](https://doi.org/10.1038/s41598-021-89346-6), [archived text](https:/
 | Fig. 4 and S7 | Panel 4c is experiment 2. The prominent aged oxygen maps in 4b are experiment 1. The heated grids do not give paired elemental inventories for 50 nm particles. The [microscopy methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8113565/) explain why carbon and the smallest particles could not be analyzed. |
 | Supplement S9–S10 | ADCHAM addresses the size distribution. Its description of runs 7 and 8 conflicts with Table 1. No measured organic vapor dose or contemporaneous condensate blank for run 2 follows from it. The paper documents E-AIM calibration. This reconstruction uses Particula AIOMFAC independently. |
 
-For 200 nm, the image calibration is t = (x − 355.5)/120.4 h and GF = 2 − (y − 798)/733. Three pixels correspond to 0.0041 in GF and 0.025 h. We included the isolated early 200 nm point in the pre-exposure median before −0.4 h. The fresh medians were 1.923 at 50 nm and 1.937 at 200 nm. The control windows cover −0.6 to 0 h and 2.7–3.2 h, except for experiment 2 where the onset window spans −0.11 to 0.16 h to avoid heat. For model endpoints we use the last two unheated points at each size, treating them as nominal 3 h. Their means are 1.4184 and 1.7080. Moving the late window changes the inert-coating prediction at 50 nm from 0.553% to 0.560%. Timing uncertainty beyond the plot remains unresolved.
+For 200 nm, the image calibration is t = (x − 355.5)/120.4 h and GF = 2 − (y − 798)/733. Three pixels correspond to 0.0041 in GF and 0.025 h. We included the isolated early 200 nm point in the pre-exposure median before −0.4 h. The fresh medians were 1.923 at 50 nm and 1.937 at 200 nm. The control windows cover −0.6 to 0 h and 2.7–3.2 h, except for experiment 2 where the onset window spans −0.11 to 0.16 h to avoid heat. The two reported growth factors at 200 nm differ because they use different late observations.
+
+To recover the [control comparison](index.md#water-uptake-fell-before-the-lamps-came-on), select `nm = 200` and `heat = 0` in `mechanisms/observations.csv` from the [digitizations (ZIP)](../../../../website/public/study-data/rosati-salt/digitizations.zip). The 2.7–3.2 h window includes three points. For the model endpoint we used the last two unheated points at each size and treated them as nominally three hours after lamp onset.
+
+| Use at 200 nm | Times after lamp onset (h) | Mean growth factor | Mean wet diameter (nm) |
+| --- | --- | ---: | ---: |
+| Compare chamber runs | 2.745, 2.961, 3.036 | 1.7153 | 343.1 |
+| Fit the particle model | 2.961, 3.036 | 1.7080 | 341.6 |
+
+The earlier point raises the window mean because growth was still declining. At 50 nm both selections give 1.4184. Testing other late windows at 50 nm changed the inert-coating prediction from 0.553% to 0.560%. Timing uncertainty beyond the plot remains unresolved.
 
 ## Selection and mass conservation
 

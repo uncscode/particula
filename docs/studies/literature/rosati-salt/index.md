@@ -39,6 +39,8 @@ We held the number of sodium ions in each modeled particle fixed as its composit
 
 *Both OH calculations use the authors’ estimate of a million hydroxyl radicals per cm³ from a separate experiment. Both assume all the molecular chlorine escapes and none returns. The published rate depends on how concentrated the chloride is in the wet droplet. We assumed saturation where the early chamber humidity trace was obscured. Assuming 99% relative humidity instead raised the supplied shares to 1.03% and 0.33%, respectively.*
 
+The [chloride budget](replay.md#check-the-71-nm-measurement-and-88-nm-prediction) compares the reaction with the *additional* loss needed after lamp onset. At 50 nm the reaction removes about 0.2773 chlorides per 100 sodium ions against 30.595 required, or 0.91% of the deficit. At 200 nm, 0.042 against 18.291 gives 0.23%. Dividing by the initial chloride inventory instead would answer how much of the original salt reacted.
+
 **Making enough molecular chlorine (Cl₂) was the harder step.** Once formed, Cl₂ could escape a liquid droplet in microseconds under the conditions we tested. Light can then split Cl₂ into chlorine atoms. Some of those atoms can form hydrogen chloride (HCl), which can return chloride to the particles.
 
 We fitted the 50 and 200 nm growth histories with that return pathway. One fit added a reaction at the wet surface and returned about 3% of the released chlorine to the particles. The other relied on OH alone, required about five times the estimated exposure and returned about 31%. Both assumed that every arriving OH radical reacted.
