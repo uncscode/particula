@@ -139,6 +139,7 @@ def test_charged_transport_stays_outside_direct_helper_coverage(mode):
     assert set(snapshot.data()["observed"]).isdisjoint(
         {
             "particle.transport.friction.numpy",
+            "particle.coulomb.diffusive_knudsen.numpy",
             "particle.coulomb.potential.numpy",
             "particle.coulomb.kinetic.numpy",
             "particle.coulomb.continuum.numpy",

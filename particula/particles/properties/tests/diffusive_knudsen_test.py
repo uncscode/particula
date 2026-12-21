@@ -2,16 +2,75 @@
 
 import numpy as np
 import pytest
+from particula import citations, particles
 from particula.particles.properties.diffusive_knudsen_module import (
     get_diffusive_knudsen_number,
 )
+
+
+def test_pair_definition_and_supplied_inputs():
+    """Use hand-reduced masses and friction for equal and unequal pairs."""
+    r, m, f = 50e-9, 2e-18, 1e-11
+    x = np.log(2.0)
+    with citations.collect() as run:
+        kn = particles.get_diffusive_knudsen_number(
+            np.array([r, 2 * r]),
+            np.array([m, 3 * m]),
+            np.array([f, 4 * f]),
+            np.array([[0.0, 0.0], [0.0, -x]]),
+        )
+    kt = 1.380649e-23 * 298.15
+    neutral = np.sqrt(kt * 1e-18) / (5e-12 * 100e-9)
+    cross = np.sqrt(kt * 1.5e-18) / (8e-12 * 150e-9)
+    # At Ψ = −ln(2), the continuum factor is ln(2) and kinetic is 1/2.
+    repulsive = np.sqrt(kt * 3e-18) / (2e-11 * 200e-9) * 2 * x
+    np.testing.assert_allclose(
+        kn, [[neutral, cross], [cross, repulsive]], rtol=2e-15, atol=0
+    )
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == [
+        "particle.coulomb.continuum.numpy",
+        "particle.coulomb.diffusive_knudsen.numpy",
+        "particle.coulomb.kinetic.numpy",
+    ]
+
+
+def test_kinetic_cutoff_and_failed_query():
+    """Only the kinetic guard contributes when every pair is cut off."""
+    with citations.collect() as run:
+        assert (
+            particles.get_diffusive_knudsen_number(1e-7, 1e-18, 1e-11, -200.0)
+            == 0
+        )
+        with pytest.raises(ValueError, match="finite"):
+            particles.get_diffusive_knudsen_number(1e-7, 1e-18, 1e-11, np.nan)
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
+
+
+def test_pair_arithmetic_keeps_diagnostic_contact_out_of_report():
+    """Preserve callback delivery and an earlier independent observation."""
+    contacts = []
+
+    def diagnostic(error, flag):
+        contacts.append(particles.get_coulomb_enhancement_ratio(1e-7))
+
+    with citations.collect() as run:
+        assert particles.get_knudsen_number(1e-7, 1e-7) == 1
+        with np.errstate(under="call", call=diagnostic):
+            kn = particles.get_diffusive_knudsen_number(
+                np.array([1e-7]), np.array([1e-200]), np.array([1e-11])
+            )
+    assert kn[0, 0] == 0 and contacts == [0.0]
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.transport.knudsen.numpy"]
 
 
 def test_diffusive_knudsen_number_scalar():
     """Test the diffusive Knudsen number calculation with scalar inputs."""
     radius = 100e-9  # meters
     particle_mass = 1e-24  # kg
-    friction_factor = 1.0  # dimensionless
+    friction_factor = 1.0  # kg/s
     coulomb_potential_ratio = 0.5  # dimensionless
     temperature = 298.15  # K
 

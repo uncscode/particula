@@ -2,6 +2,8 @@
   "schema_version": 1,
   "scopes": [
     {"id": "particle.coulomb", "kind": "family", "parents": ["particula"], "pending": "No family-wide Coulomb implementation paper has been verified."},
+    {"id": "particle.coulomb.diffusive_knudsen", "kind": "method", "parents": ["particle.coulomb"]},
+    {"id": "particle.coulomb.diffusive_knudsen.numpy", "kind": "implementation", "parents": ["particle.coulomb.diffusive_knudsen"], "pending": "No contributor paper has been verified for the NumPy pair reductions or kinetic cutoff."},
     {"id": "particle.coulomb.potential", "kind": "method", "parents": ["particle.coulomb"]},
     {"id": "particle.coulomb.potential.numpy", "kind": "implementation", "parents": ["particle.coulomb.potential"], "pending": "No contributor paper has been verified for the pair construction and numerical clipping."},
     {"id": "particle.coulomb.kinetic", "kind": "method", "parents": ["particle.coulomb"]},
@@ -10,6 +12,14 @@
     {"id": "particle.coulomb.continuum.numpy", "kind": "implementation", "parents": ["particle.coulomb.continuum"], "pending": "No contributor paper has been verified for the guarded continuum division."}
   ],
   "rules": [
+    {
+      "scope": "particle.coulomb.diffusive_knudsen",
+      "work": "GopalakrishnanHogan2012Coulomb",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Accepted manuscript, Sec. II A, PDF pp. 10–13 (including cover), Eqs. (2a,b), (3b), (6b,d,e) and (8b)",
+      "evidence": "For a pair of spheres, divide √(k_B T mᵣ) by the reduced friction and the sum of radii, then multiply by the continuum factor divided by the free molecular factor. Mass and friction each reduce as xᵢ xⱼ / (xᵢ + xⱼ). Both factors approach one at neutrality. This definition is independent of the choice of transition kernel."
+    },
     {
       "scope": "particle.coulomb.potential",
       "work": "GopalakrishnanHogan2012Coulomb",

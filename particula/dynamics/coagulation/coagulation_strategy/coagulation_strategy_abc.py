@@ -29,6 +29,9 @@ from particula.particles.particle_data import ParticleData
 from particula.particles.properties.coulomb_enhancement import (
     _unqualified_coulomb,
 )
+from particula.particles.properties.diffusive_knudsen_module import (
+    _unqualified_diffusive_knudsen,
+)
 from particula.particles.properties.friction_factor_module import (
     _unqualified_friction,
 )
@@ -653,7 +656,7 @@ class CoagulationStrategyABC(ABC):
         temperature: float,
         pressure: float,
     ) -> NDArray[np.float64]:
-        """Calculate the diffusive Knudsen number for each particle.
+        """Calculate the diffusive Knudsen number for each particle pair.
 
         The Knudsen number is used to characterize the relative importance of
         diffusion-controlled processes. CPU ``ParticleData`` inputs are
@@ -690,7 +693,9 @@ class CoagulationStrategyABC(ABC):
         coulomb_potential_ratio = self.coulomb_potential_ratio(
             particle=particle, temperature=temperature
         )
-        return particles.get_diffusive_knudsen_number(
+        return _unqualified_diffusive_knudsen(
+            particles.get_diffusive_knudsen_number
+        )(
             particle_radius=_get_radius(particle),
             particle_mass=_get_mass(particle),
             friction_factor=friction_factor,

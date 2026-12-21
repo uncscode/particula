@@ -27,6 +27,30 @@ For a charged pair, even a hard-sphere fit for $H$ receives a
 charge-dependent diffusive Knudsen number. Compare $K$ across charge
 states to include both effects.
 
+## Diffusive Knudsen number
+
+For particles $i$ and $j$, set $R=r_i+r_j$ and reduce both mass and
+friction using $x_r=x_i x_j/(x_i+x_j)$. The pair persistence length
+$\sqrt{k_B T m_r}/f_r$ has units of metres because $f_r$ is in kg/s.
+Dividing by the interaction length $R\,\Gamma_k/\Gamma_c$ gives
+
+$$
+\mathrm{Kn}_D = \frac{\sqrt{k_B T m_r}}{f_r R}
+                \frac{\Gamma_c}{\Gamma_k}.
+$$
+
+For equal neutral particles the reduced quantities are $m/2$ and $f/2$,
+the separation is $2r$ and both factors equal one. This leaves
+$\sqrt{k_B T m/2}/(fr)$. The single-particle ratio $\lambda/r$ instead
+uses the molecular mean free path in the gas.
+
+[Gopalakrishnan and Hogan (2012)](https://doi.org/10.1103/PhysRevE.85.026410)
+give the reductions after Eqs. (2a,b), the neutral form in Eq. (3b)
+and the Coulomb form in Eq. (8b) of the accepted manuscript, Sec. II A.
+Their free molecular factor $\eta_{\mathrm{FM}}$ is $\Gamma_k$ here.
+The [direct calculation](../../guide/getting-started/recording-restart.md#cite-a-pairwise-diffusive-knudsen-number)
+also guards against very small kinetic factors.
+
 ## From a pair coefficient to encounters in a sample
 
 For distinct ion and aerosol populations, the encounter rate per unit volume

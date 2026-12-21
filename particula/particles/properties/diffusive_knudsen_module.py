@@ -1,96 +1,42 @@
-"""Module for the diffusive knudsen number."""
+"""Pair diffusion with continuum and kinetic Coulomb enhancements."""
 
 from typing import Union
 
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import native_real, seen_marks, unqualified
 from particula.particles.properties import coulomb_enhancement
 from particula.util.constants import BOLTZMANN_CONSTANT
 from particula.util.reduced_quantity import get_reduced_self_broadcast
 from particula.util.validate_inputs import validate_inputs
 
-# Minimum kinetic enhancement; prevents exp(phi) -> 0 underflow
-# for extreme same-sign repulsion.
+# Avoid division by very small kinetic factors for strong repulsion.
 KINETIC_ENHANCE_MIN = 1e-80
 
-
-@validate_inputs(
+_PAIR = "particle.coulomb.diffusive_knudsen.numpy"
+_KINETIC = "particle.coulomb.kinetic.numpy"
+_CONTINUUM = "particle.coulomb.continuum.numpy"
+_USES = frozenset((_PAIR, _KINETIC, _CONTINUUM))
+_validate = validate_inputs(
     {
         "particle_radius": "nonnegative",
         "particle_mass": "nonnegative",
         "friction_factor": "nonnegative",
     }
 )
-def get_diffusive_knudsen_number(
+
+
+def _evaluate(
     particle_radius: Union[float, NDArray[np.float64]],
     particle_mass: Union[float, NDArray[np.float64]],
     friction_factor: Union[float, NDArray[np.float64]],
-    coulomb_potential_ratio: Union[float, NDArray[np.float64]] = 0.0,
-    temperature: float = 298.15,
-) -> Union[float, NDArray[np.float64]]:
-    """Compute the diffusive Knudsen number for particle-particle interactions.
-
-    The *diffusive* Knudsen number (Kn_d) differs from the standard Knudsen
-    number. It represents the ratio of the mean particle persistence
-    distance to the effective Coulombic interaction scale. Mathematically:
-
-    - Kn_d = [ √(k_B × T × μ_red) / f_red ] / [ (rᵢ + rⱼ) × (Γ_k / Γ_c) ]
-        - k_B is the Boltzmann constant (J/K).
-        - T is the temperature (K).
-        - μ_red is the reduced mass of particles (kg).
-        - f_red is the reduced friction factor (dimensionless).
-        - rᵢ + rⱼ is the sum of radii for the interacting particles (m).
-        - Γ_c is the continuum-limit Coulomb enhancement factor(dimensionless).
-        - Γ_k is the kinetic-limit Coulomb enhancement factor (dimensionless).
-
-    Args:
-        particle_radius: Radius of the particle(s) in meters (m).
-        particle_mass: Mass of the particle(s) in kilograms (kg).
-        friction_factor: Friction factor(s) (dimensionless).
-        coulomb_potential_ratio: Coulomb potential ratio (dimensionless),
-            zero if no charge.
-        temperature: Temperature of the system in Kelvin (K).
-
-    Returns:
-        The diffusive Knudsen number, either a float or NDArray[np.float64].
-
-    Examples:
-        ```py title="Single Particle Example"
-        import numpy as np
-        import particula as par
-        par.particles.get_diffusive_knudsen_number(
-            particle_radius=1e-7,
-            particle_mass=1e-17,
-            friction_factor=0.8,
-            coulomb_potential_ratio=0.3,
-            temperature=300
-        )
-        # Output: 0.12...
-        ```
-        ```py title="Multiple Particles Example"
-        import numpy as np
-        import particula as par
-        # Multiple particles example
-        radius_arr = np.array([1e-7, 2e-7])
-        mass_arr = np.array([1e-17, 2e-17])
-        friction_arr = np.array([0.8, 1.1])
-        potential_arr = np.array([0.3, 0.5])
-        par.particles.par.get_diffusive_knudsen_number(
-            radius_arr, mass_arr, friction_arr, potential_arr
-        )
-        # Output: array([...])
-        ```
-
-    References:
-        - Chahl, H. S., & Gopalakrishnan, R. (2019). "High potential, near free
-          molecular regime Coulombic collisions in aerosols and dusty plasmas."
-          Aerosol Science and Technology, 53(8), 933-957.
-          https://doi.org/10.1080/02786826.2019.1614522
-        - Gopalakrishnan, R., & Hogan, C. J. (2012). "Coulomb-influenced
-          collisions in aerosols and dusty plasmas." Physical Review E, 85(2).
-          https://doi.org/10.1103/PhysRevE.85.026410
-    """
+    coulomb_potential_ratio: Union[float, NDArray[np.float64]],
+    temperature: float,
+) -> tuple[
+    Union[float, NDArray[np.float64]], Union[np.bool_, NDArray[np.bool_]]
+]:
+    """Return the numerical result and the mask already used for division."""
     # Calculate the pairwise sum of radii
     sum_of_radii: Union[float, NDArray[np.float64]]
     if isinstance(particle_radius, np.ndarray):
@@ -113,25 +59,153 @@ def get_diffusive_knudsen_number(
         reduced_friction_factor = 0.5 * friction_factor
 
     # Calculate the kinetic and continuum enhancements
-    kinetic_enhance = coulomb_enhancement._unobserved_kinetic(
-        coulomb_potential_ratio
-    )
-    continuum_enhance = coulomb_enhancement._unobserved_continuum(
-        coulomb_potential_ratio
-    )
+    kinetic_enhance = coulomb_enhancement._kinetic(coulomb_potential_ratio)
+    continuum_enhance = coulomb_enhancement._continuum(coulomb_potential_ratio)
 
     # Final calculation of diffusive Knudsen number
     numerator = (
         np.sqrt(temperature * BOLTZMANN_CONSTANT * reduced_mass)
         / reduced_friction_factor
     )
-    # Guard for same-sign repulsion; see coulomb_enhancement.py:83-97 and
-    # diffusive_knudsen_module.py:113-119 (issue #1087).
+    # The cutoff selects an infinite denominator for strong repulsion.
+    selected = kinetic_enhance >= KINETIC_ENHANCE_MIN
     denominator = np.divide(
         sum_of_radii * kinetic_enhance,
         continuum_enhance,
         out=np.full_like(sum_of_radii, np.inf, dtype=np.float64),
-        where=kinetic_enhance >= KINETIC_ENHANCE_MIN,
+        where=selected,
     )
+    return numerator / denominator, selected
 
-    return numerator / denominator
+
+# Mask the whole calculation, including pair reductions and NumPy diagnostics.
+_isolated = unqualified(_evaluate)
+_checked_callbacks = coulomb_enhancement._isolate_callbacks(_evaluate)
+
+
+def _positive_quantity(value):
+    """Require positive physical inputs and avoid fixed-width pair overflow."""
+    if type(value) is np.ndarray:
+        return value.ndim == 1 and value.dtype.kind == "f" and np.min(value) > 0
+    return value > 0
+
+
+def _observe(result, selected, radius, mass, friction, potential, temperature):
+    """Publish only the dependencies that contributed to a usable result."""
+    from particula.citations._collection import mark
+
+    if not all(
+        native_real(x)
+        for x in (radius, mass, friction, potential, temperature, result)
+    ):
+        return
+    if not (
+        np.size(result)
+        and np.ndim(temperature) == 0
+        and temperature > 0
+        and coulomb_enhancement._finite(temperature)
+        and all(_positive_quantity(x) for x in (radius, mass, friction))
+        and coulomb_enhancement._valid_limit(_KINETIC, potential)
+        and coulomb_enhancement._valid_limit(_CONTINUUM, potential)
+        and np.isfinite(np.max(result))
+    ):
+        return
+    if not np.any(selected):
+        mark(_KINETIC)
+    elif np.min(result, where=selected, initial=np.inf) > 0:
+        mark(_KINETIC)
+        mark(_CONTINUUM)
+        mark(_PAIR)
+
+
+@_validate
+def get_diffusive_knudsen_number(
+    particle_radius: Union[float, NDArray[np.float64]],
+    particle_mass: Union[float, NDArray[np.float64]],
+    friction_factor: Union[float, NDArray[np.float64]],
+    coulomb_potential_ratio: Union[float, NDArray[np.float64]] = 0.0,
+    temperature: float = 298.15,
+) -> Union[float, NDArray[np.float64]]:
+    """Return the dimensionless diffusive Knudsen number of each pair.
+
+    Kn_D = √(k_B T mᵣ) Γ_c / [fᵣ (rᵢ + rⱼ) Γ_k]. Both reduced mass
+    and reduced friction use xᵣ = xᵢ xⱼ / (xᵢ + xⱼ). The continuum (Γ_c)
+    and kinetic (Γ_k) factors equal one at neutrality. The gas mean
+    free path used for the particle Knudsen number does not enter here.
+
+    Args:
+        particle_radius: Particle radii in m, scalar or length N.
+        particle_mass: Mass per particle in kg, scalar or length N.
+        friction_factor: Drag per unit relative speed in kg/s, scalar
+            or length N. Physical pairs require positive radii, masses
+            and friction.
+        coulomb_potential_ratio: Supplied dimensionless potential Ψ,
+            positive for attraction. Supply a scalar or a matrix of
+            pair values. The default zero gives the neutral limit.
+        temperature: Absolute temperature T in K, physically positive.
+
+    Returns:
+        Self-pair value for scalars or an N × N array for matching
+        vectors. Pairs with Γ_k below 1e-80 use an infinite denominator
+        and return zero for a finite numerator.
+
+    Raises:
+        ValueError: For negative radii, masses or friction, nonfinite
+            values of these inputs or nonfinite potential.
+
+    Examples:
+        ```py
+        from particula import particles
+        particles.get_diffusive_knudsen_number(50e-9, 2e-18, 1e-11)
+        # Approximately 0.1283 for two equal neutral particles.
+        ```
+
+    References:
+        - Gopalakrishnan and Hogan (2012), accepted manuscript, Sec. II A,
+          Eqs. (2a,b), (3b), (6b,d,e) and (8b).
+          https://doi.org/10.1103/PhysRevE.85.026410
+    """
+    seen = seen_marks()
+    if seen is None or (_USES <= seen and np.geterrcall() is None):
+        return _evaluate(
+            particle_radius,
+            particle_mass,
+            friction_factor,
+            coulomb_potential_ratio,
+            temperature,
+        )[0]
+    args = (
+        particle_radius,
+        particle_mass,
+        friction_factor,
+        coulomb_potential_ratio,
+        temperature,
+    )
+    result, selected = _isolated(*args)
+    _observe(result, selected, *args)
+    return result
+
+
+@_validate
+def _unobserved_diffusive_knudsen(
+    particle_radius,
+    particle_mass,
+    friction_factor,
+    coulomb_potential_ratio=0.0,
+    temperature=298.15,
+):
+    """Keep unqualified charged owners on the validated numerical path."""
+    return _checked_callbacks(
+        particle_radius,
+        particle_mass,
+        friction_factor,
+        coulomb_potential_ratio,
+        temperature,
+    )[0]
+
+
+def _unqualified_diffusive_knudsen(law):
+    """Preserve dynamic strategy dispatch."""
+    if law is get_diffusive_knudsen_number:
+        return _unobserved_diffusive_knudsen
+    return law
