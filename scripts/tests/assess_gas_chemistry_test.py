@@ -206,6 +206,42 @@ def test_ros3_work_bounds():
             check_work(np.array([[counts]]), solver)
 
 
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_resident_ros3_rejections(device):
+    """A factorized rejection completes either one stage or all three."""
+    solver = conversion("ros3", False).process.solver
+    check_work(
+        np.array([[[1, 1, 1, 9], [1, 1, 2, 12], [1, 1, 2, 18]]]),
+        solver,
+        device=device,
+    )
+    for solves in (9, 10, 15):
+        work = np.array([[[1, 1, 2, solves]]])
+        with pytest.raises(ValueError, match="resident ROS3"):
+            check_work(work, solver, device=device)
+        check_work(work, solver, device="numpy")
+
+
+@pytest.mark.parametrize(
+    "work",
+    [
+        np.array([[[np.iinfo(np.int64).max, 1, 0, 0]]]),
+        np.array([[[1, np.iinfo(np.uint64).max, 0, 0]]], dtype=np.uint64),
+        np.array([[[1, -1, 0, 0]]]),
+        np.array([[[1.5, 0, 0, 0]]]),
+        np.array([[[True, False, False, False]]]),
+        np.array([[[1, 0, 0]]]),
+        np.empty((0, 1, 4), dtype=np.int64),
+        np.ma.array([[[1, 0, 0, 0]]], mask=[[[False, True, False, False]]]),
+    ],
+)
+def test_malformed_work(work):
+    """Reject missing, fractional or overflowing counts before qualification."""
+    solver = conversion("rk23", False).process.solver
+    with pytest.raises(ValueError, match="chemistry work"):
+        check_work(work, solver)
+
+
 def test_reject_inconsistent_residual(locks):
     """Two small residuals with opposite signs can disagree beyond the limit."""
     case = titration("mcm", locks["mcm"], False, True, 1)

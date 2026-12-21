@@ -36,27 +36,38 @@ def align(case, sample):
     return gas.concentration[:, active] / case.masses
 
 
-def check_work(work, solver):
-    """Validate per-box interval counters, including fresh device work."""
-    accepted, rejected, factors, solves = np.moveaxis(work, -1, 0)
+def check_work(work, solver, device="numpy"):
+    """Validate integer counts per interval and box on the selected backend."""
+    if np.ma.isMaskedArray(work):
+        raise ValueError("masked chemistry work")
+    counts = np.asarray(work)
     if (
-        np.any(work < 0)
-        or np.any(accepted == 0)
-        or np.any(accepted + rejected > solver.max_trials)
+        counts.dtype.kind not in "iu"
+        or not counts.size
+        or counts.shape[-1:] != (len(WORK),)
     ):
-        raise ValueError("missing or invalid chemistry work")
-    if solver.method == "ros3":
-        # Each completed trial shares one factorization across three stages.
-        # A stage takes a solve and two corrections. Rejections can exit early.
-        if (
-            np.any(factors < accepted)
-            or np.any(factors > accepted + rejected)
-            or np.any(solves < 9 * accepted)
-            or np.any(solves > 9 * factors)
-        ):
-            raise ValueError("invalid ROS3 work")
-    elif np.any(factors) or np.any(solves):
-        raise ValueError("unexpected RK23 linear solves")
+        raise ValueError("expected four integer chemistry work counters")
+
+    # These fixtures are small. Use Python integers so corrupted fixed-width
+    # counters cannot wrap when summing trials or scaling stage counts.
+    for row in counts.reshape(-1, len(WORK)).tolist():
+        accepted, rejected, factors, solves = row
+        trials = accepted + rejected
+        if min(row) < 0 or not accepted or trials > solver.max_trials:
+            raise ValueError("missing or invalid chemistry work")
+        if solver.method == "ros3":
+            if not (
+                accepted <= factors <= trials
+                and 9 * accepted <= solves <= 9 * factors
+            ):
+                raise ValueError("invalid ROS3 work")
+            # Warp always completes the first stage after factorization.
+            # The other two stages run together. NumPy can fail mid-stage.
+            extra = solves - 3 * factors
+            if device != "numpy" and (extra < 6 * accepted or extra % 6):
+                raise ValueError("invalid resident ROS3 work")
+        elif factors or solves:
+            raise ValueError("unexpected RK23 linear solves")
 
 
 def _ledger(case, report, expected, actual, time):

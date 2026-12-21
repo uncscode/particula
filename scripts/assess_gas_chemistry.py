@@ -120,6 +120,9 @@ def _device_step(owner, device, stop):
     saved = owner.checkpoint()
     (field,) = (p for p in saved.extension_state if p.role == "work_counts")
     counts = np.frombuffer(field.data, dtype=field.dtype).reshape(field.shape)
+    # Differencing nonnegative int64 checkpoint counters cannot wrap.
+    if counts.dtype != np.int64 or np.any(counts < 0):
+        raise ValueError("invalid cumulative chemistry work")
     return state, saved, counts, None
 
 
@@ -200,7 +203,7 @@ def observe(case, device):
         else np.diff(work, axis=0, prepend=np.zeros_like(work[:1]))
     )
     np.testing.assert_equal(intervals.shape, (steps, len(case.initial), 4))
-    check_work(intervals, process.solver)
+    check_work(intervals, process.solver, device=device)
     actual = np.asarray(rows)
     evidence = dict(
         time_s=[case.step * i for i in range(1, steps + 1)],
