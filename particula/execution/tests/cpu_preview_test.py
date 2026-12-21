@@ -1734,6 +1734,55 @@ def test_vacant_brownian_slots_still_run_loss():
     ]
 
 
+@pytest.mark.parametrize("shear_first", [False, True])
+def test_composite_preserves_wide_shear_contribution(shear_first):
+    """Either the added term or the accumulated sum can use long double."""
+    state = discrete_state.__wrapped__()
+    shear = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", 0.01, np.longdouble(1.2)
+    )
+    brownian = dynamics.BrownianCoagulationStrategy("discrete")
+    combined = dynamics.CombineCoagulationStrategy(
+        [shear, brownian] if shear_first else [brownian, shear]
+    )
+    args = state.particles, 300.0, 101325.0
+    expected = combined.kernel(*args)
+    with citations.collect() as direct:
+        kernel = combined.kernel(*args)
+    np.testing.assert_array_equal(kernel, expected, strict=True)
+    assert kernel.dtype == np.float64 and np.count_nonzero(kernel) == 16
+    assert direct.cite().snapshots()[0].data()["observed"] == _kernel_uses(
+        "optimized"
+    )
+    with citations.collect() as step:
+        dynamics.Coagulation(combined).execute(state, 0.1)
+    assert step.cite().snapshots()[0].data()["observed"] == _rate_uses(
+        "optimized"
+    )
+
+
+def test_vacant_composite_observes_only_consumed_loss():
+    """A zero matrix reaches loss without evaluating either child."""
+    state = discrete_state.__wrapped__()
+    state.particles.population[:] = 0
+    state.particles.masses[:] = 0
+    combined = dynamics.CombineCoagulationStrategy(
+        [
+            dynamics.BrownianCoagulationStrategy("discrete"),
+            dynamics.TurbulentShearCoagulationStrategy("discrete", 0.01, 1.2),
+        ]
+    )
+    process = dynamics.Coagulation(combined)
+    with citations.collect() as validation:
+        process.execute(state, 0.0)
+    assert not validation.cite().snapshots()
+    owner = CPUSimulation(state, process, time_step=0.1, capture_citations=True)
+    owner.step(0.1)
+    record = owner.cite(mode="observed").snapshots()[0].data()
+    assert record["observed"] == [_loss_use("optimized"), "particula"]
+    assert not any("unverified" in gap for gap in record["gaps"])
+
+
 def test_composite_keeps_material_evidence_after_restoring_vacant_slot():
     """Only the three material bins contribute to the four-slot kernel."""
     state = discrete_state.__wrapped__()

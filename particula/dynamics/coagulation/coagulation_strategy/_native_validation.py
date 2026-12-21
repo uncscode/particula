@@ -173,7 +173,7 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
             matrix = np.zeros(
                 (particle.n_particles, particle.n_particles), dtype=np.float64
             )
-            witness = current_witness()
+            witness = current_witness() or _sum_observer.get()
             if witness is not None:
                 witness.kernel(method, None, matrix)
             return matrix
@@ -198,7 +198,7 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 volume=particle.volume,
             )
         values = np.asarray(
-            method(self, material, temperature, pressure, **options),
+            result := method(self, material, temperature, pressure, **options),
             dtype=np.float64,
         )
         if (
@@ -224,12 +224,9 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 (particle.n_particles, particle.n_particles), dtype=np.float64
             )
             matrix[np.ix_(indices, indices)] = values
-            observer = _sum_observer.get()
-            if observer is not None:
-                observer.restore_slots(method, values, matrix)
-        witness = current_witness()
+        witness = current_witness() or _sum_observer.get()
         if witness is not None:
-            witness.kernel(method, values, matrix)
+            witness.kernel(method, result, matrix)
         return matrix
 
     # Private composition hook: outer admission has already validated the

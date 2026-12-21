@@ -9,7 +9,10 @@ from weakref import ReferenceType, ref
 import numpy as np
 
 from particula.citations._collection import _owner
-from particula.dynamics import ChargedCoagulationStrategy
+from particula.dynamics import (
+    ChargedCoagulationStrategy,
+    TurbulentShearCoagulationStrategy,
+)
 from particula.dynamics.coagulation import coagulation_rate
 from particula.dynamics.coagulation.coagulation_strategy import (
     brownian_coagulation_strategy as brownian,
@@ -34,6 +37,7 @@ class _PendingRates(NamedTuple):
     gain: ReferenceType | None = None
     loss_scope: str | None = None
     empty_gain: bool = False
+    vacant: bool = False
 
 
 _pending: ContextVar[_PendingRates | None] = ContextVar(
@@ -45,6 +49,8 @@ _unqualified: ContextVar[bool] = ContextVar(
 _NATIVE_KERNEL = composite.CombineCoagulationStrategy.kernel
 _NATIVE_LOSS = rates.CoagulationStrategyABC.loss_rate
 _NATIVE_GAIN = rates.CoagulationStrategyABC.gain_rate
+_SHEAR_KERNEL = TurbulentShearCoagulationStrategy.kernel
+_SHEAR_LAW = vars(_SHEAR_KERNEL)["_coagulation_material_kernel"]
 
 
 def _bound_to(method, obj, function):
@@ -170,14 +176,17 @@ class KernelScope:
             _unqualified.set(True)
         return result
 
-    def restore_slots(self, method, material, matrix):
-        """Follow only the native scatter of this exact material sum."""
+    def kernel(self, method, material, matrix):
+        """Follow the exact native sum through conversion or slot padding."""
+        if method is not composite._NATIVE_COMBINE_LAW or matrix is material:
+            return
         pending = _pending.get()
-        if (
-            method is composite._NATIVE_COMBINE_LAW
-            and pending is not None
-            and pending.kernel() is material
-        ):
+        if material is None:
+            # No child ran. Keep the zero matrix for the native loss only.
+            if pending is not None:
+                _unqualified.set(True)
+            _pending.set(_PendingRates(ref(matrix), frozenset(), vacant=True))
+        elif pending is not None and pending.kernel() is material:
             _pending.set(pending._replace(kernel=ref(matrix)))
 
     def rate_return(self, role, function, kernel, result, mode=None):
@@ -230,9 +239,11 @@ class KernelScope:
             and _bound_to(loss_method, strategy, _NATIVE_LOSS)
             and _bound_to(gain_method, strategy, _NATIVE_GAIN)
         ):
-            # Add the shared discrete rates only for a witnessed Brownian sum.
+            # Vacant slots skip all material laws but still consume loss.
             results = pending.results
-            if any(type(target) is frozenset for _, target in results):
+            if pending.vacant or any(
+                type(target) is frozenset for _, target in results
+            ):
                 uses = {pending.loss_scope}
                 if not pending.empty_gain:
                     uses.add(coagulation_rate._GAIN)
@@ -292,7 +303,7 @@ def _execute_child(
             or nested.witness() is not result
             or not nested.results
             or type(result) is not np.ndarray
-            or result.dtype != np.float64
+            or result.dtype.kind != "f"
         ):
             _unqualified.set(True)
         results.update(nested.results)
@@ -318,7 +329,7 @@ def _execute_child(
                 pressure,
                 **options,
             )
-            if type(result) is not np.ndarray or result.dtype != np.float64:
+            if type(result) is not np.ndarray or result.dtype.kind != "f":
                 _unqualified.set(True)
             results.add((type(strategy), uses or None))
             return result
@@ -333,7 +344,17 @@ def _execute_child(
     else:
         result = law(strategy, particle, temperature, pressure, **options)
         target = law
-    if type(result) is not np.ndarray or result.dtype != np.float64:
+    # Native shear can promote the sum when its controls use long double.
+    # Keep the original restrictions on opaque and overridden children.
+    if type(result) is not np.ndarray or (
+        result.dtype != np.float64
+        and not (
+            result.dtype.kind == "f"
+            and type(strategy) is TurbulentShearCoagulationStrategy
+            and _bound_to(method, strategy, _SHEAR_KERNEL)
+            and law is _SHEAR_LAW
+        )
+    ):
         _unqualified.set(True)
     results.add(
         (type(strategy), target if type(target) is FunctionType else None)
