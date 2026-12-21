@@ -3,6 +3,7 @@
 import json
 import math
 from copy import deepcopy
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -770,6 +771,18 @@ def _reference(mode, t):
     return 1e9, 98.5e9 + 1e9 * (t - 91)
 
 
+_OH_SELECTION = (
+    "aae7f44bb36ffd2aa0dd824993150a02b24f3b7caed3566f76236a8dad320f36"
+)
+_OH_SOURCE = (
+    "waccm:TSMLT1@"
+    "7da64ddd0dc06f4a6be51c3bd5b26eca3f56d5bf9aab21f3022b1fe6228cef3d"
+)
+_OH_CHANNEL = (
+    f"{_OH_SOURCE}:catalog@"
+    "c1b2d4dc00cb0cce22bda86b5be72a890f7afaffabcf08141c16ad2c5f519557"
+    "/CH2O_OH"
+)
 _OH_NAMES = ("CH2O", "OH", "CO", "H2O", "H")
 _OH_MASSES = np.array([FORMALDEHYDE[name] for name in _OH_NAMES])
 _OH_NET = np.array([-1, -1, 1, 1, 1])
@@ -779,6 +792,17 @@ _OH_WEIGHTS = {
     "O": np.array([1, 1, 1, 1, 0]),
     "mass": _OH_MASSES,
 }
+
+
+def _oh_lock(select):
+    """Pin both the catalog selection and the original source reaction."""
+    path = select(("waccm", "CH2O_OH"))
+    lock = json.loads(path.read_text())
+    assert lock["sha256"] == _OH_SELECTION
+    (record,) = lock["reactions"]
+    assert record["id"] == _OH_CHANNEL
+    assert record["source_id"] == f"{_OH_SOURCE}/CH2O_OH"
+    return path
 
 
 def _check_oh_totals(report, volume, initial, final, exchange, supply):
@@ -908,8 +932,18 @@ def _check_oh_species(rows, volume, initial, final, expected, extent, shift):
 
 def _check_target(result, mode, t, volume):
     """Separate analytical accuracy from closure of the accepted trajectory."""
+    assert result["origin_s"] == 0
     assert result["time_s"] == t
     assert result["volume_m3"] == volume
+    assert result["box"]["selection_sha256"] == _OH_SELECTION
+    assert list(result["channels"]) == [_OH_CHANNEL]
+    channel = result["channels"][_OH_CHANNEL]
+    assert channel["reaction_id"] == f"{_OH_SOURCE}/CH2O_OH"
+    assert channel["net"] == {
+        f"gas:{name}": count
+        for name, count in zip(_OH_NAMES, _OH_NET, strict=True)
+    }
+    assert channel["orders"] == {"gas:CH2O": 1, "gas:OH": 1}
     k = 5.5e-12 * math.exp(125 / 298)
     if mode != "closed":
         target, area = _reference(mode, t)
@@ -927,7 +961,6 @@ def _check_target(result, mode, t, volume):
         assert result["exposure_mol_s_m3"] == {}
     gain = (1e9 - left) / SCALE
     expected = [left / SCALE, target / SCALE, gain, gain, gain]
-    (channel,) = result["channels"].values()
     extent = channel["extent_mol_m3"]
     np.testing.assert_allclose(
         [extent, channel["extent_mol"]],
@@ -951,6 +984,12 @@ def _check_target(result, mode, t, volume):
         exchange,
         gain + shift if shift is not None else 0,
     )
+
+
+def _check_oh_interval(result, mode, start, stop, volume):
+    """The budget starts at zero, but each step starts at the last stop."""
+    assert result["start_s"] == start
+    _check_target(result, mode, stop, volume)
 
 
 def _snapshot_report(owner, gas, inputs):
@@ -977,7 +1016,7 @@ def _oh_controls(mode):
 def test_oh_budget_corruption(select, formaldehyde, mode):
     """Reject inconsistent inventories even with the original residuals."""
     owner, gas = simulation(
-        lock_path=select(("waccm", "CH2O_OH")),
+        lock_path=_oh_lock(select),
         inputs=formaldehyde,
         volume_m3=0.25,
         solver=_EXPOSURE,
@@ -985,7 +1024,7 @@ def test_oh_budget_corruption(select, formaldehyde, mode):
     )
     owner.step(53)
     report = _snapshot_report(owner, gas, formaldehyde)
-    _check_target(report, mode, 53, 0.25)
+    _check_oh_interval(report, mode, 0, 53, 0.25)
     (rid,) = report["channels"]
     # Perturb nonzero entries inside the kinetic tolerance but outside
     # the inventory tolerance. Insert spurious transfers into zero lanes.
@@ -1024,12 +1063,48 @@ def test_oh_budget_corruption(select, formaldehyde, mode):
         _check_target(damaged, mode, 53, 0.25)
 
 
+@pytest.mark.parametrize("mode", ["closed", "constant", "pulse", "ramp"])
+def test_oh_identity_corruption(select, formaldehyde, mode):
+    """Reject a mislabeled reaction or clock even with unchanged extents."""
+    controls = {} if mode == "closed" else _oh_controls(mode)
+    owner, gas = simulation(
+        lock_path=_oh_lock(select),
+        inputs=formaldehyde,
+        volume_m3=0.25,
+        solver=_EXPOSURE,
+        **controls,
+    )
+    owner.step(40.25)
+    resumed = CPUSimulation.resume(owner.checkpoint(), gas)
+    resumed.step(53)
+    report = _snapshot_report(resumed, gas, formaldehyde)
+    _check_oh_interval(report, mode, 40.25, 53, 0.25)
+    channel = report["channels"][_OH_CHANNEL]
+    for change in (
+        {"origin_s": 40.25},
+        {"start_s": 0},
+        {"box": report["box"] | {"selection_sha256": "0" * 64}},
+        {"channels": {"wrong-channel": channel}},
+        {"channels": {_OH_CHANNEL: channel, "duplicate": channel}},
+    ):
+        with pytest.raises(AssertionError):
+            _check_oh_interval(report | change, mode, 40.25, 53, 0.25)
+    for change in (
+        {"reaction_id": _OH_CHANNEL},
+        {"net": channel["net"] | {"gas:OH": 1}},
+        {"orders": channel["orders"] | {"gas:OH": 2}},
+    ):
+        damaged = report | {"channels": {_OH_CHANNEL: channel | change}}
+        with pytest.raises(AssertionError):
+            _check_oh_interval(damaged, mode, 40.25, 53, 0.25)
+
+
 @pytest.mark.parametrize("mode", ["constant", "pulse", "ramp"])
 @pytest.mark.parametrize("volume", [0.25, 3.0])
 def test_target_history(select, formaldehyde, mode, volume, tmp_path):
     """Compare knots, interior times, retries and cumulative signed budgets."""
     args = dict(
-        lock_path=select(("waccm", "CH2O_OH")),
+        lock_path=_oh_lock(select),
         inputs=formaldehyde,
         volume_m3=volume,
         solver=_EXPOSURE,
@@ -1039,20 +1114,19 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
     assert whole.step(120) == 120
     full = _snapshot_report(whole, process, formaldehyde)
     assert full["statistics"]["rejected"] > 0
-    _check_target(full, mode, 120, volume)
+    _check_oh_interval(full, mode, 0, 120, volume)
     owner, gas = simulation(**args)
     uninterrupted, control = simulation(**args)
     path = tmp_path / "chemistry.npz"
-    for time in [17, 40.25, 53, 75, 91, 120]:
-        start = owner.time
+    stops = [0, 17, 40.25, 53, 75, 91, 120]
+    for start, time in pairwise(stops):
+        assert owner.time == start
         assert owner.step(time) == time
         assert uninterrupted.step(time) == time
         result = _snapshot_report(owner, gas, formaldehyde)
         assert result == control.report(uninterrupted.snapshot())
         assert continuation(owner) == continuation(uninterrupted)
-        assert result["time_s"] == time
-        assert result["start_s"] == start
-        _check_target(result, mode, time, volume)
+        _check_oh_interval(result, mode, start, time, volume)
         save_cpu_checkpoint(owner.checkpoint(), path)
         checkpoint = load_cpu_checkpoint(path)
         if time == 53 and mode != "constant":
@@ -1100,7 +1174,7 @@ def _closed_oh_case(lock, inputs, volume, steps):
         {"bimolecular": expected},
         COMPONENT_RTOL,
         0.0,
-        {"id": json.loads(lock.read_text())["reactions"][0]["id"]},
+        {"id": _OH_CHANNEL},
     )
 
 
@@ -1129,10 +1203,7 @@ def test_evolving_oh(select, formaldehyde, volume, device):
     """Compare synchronized closed snapshots with the CPU ledger and theory."""
     if device != "numpy":
         _require_cuda()
-    lock = select(("waccm", "CH2O_OH"))
-    assert json.loads(lock.read_text())["sha256"] == (
-        "aae7f44bb36ffd2aa0dd824993150a02b24f3b7caed3566f76236a8dad320f36"
-    )
+    lock = _oh_lock(select)
     if volume > 1:
         formaldehyde["columns"].reverse()
     for steps in (1, 2):
@@ -1149,9 +1220,8 @@ def test_evolving_oh(select, formaldehyde, volume, device):
             strict=True,
         ):
             assert report["box"]["inputs"] == formaldehyde
-            assert list(report["channels"]) == [case.source["id"]]
             np.testing.assert_array_equal(report["final_kg_m3"], density[0])
-            _check_target(report, "closed", time, volume)
+            _check_oh_interval(report, "closed", time - case.step, time, volume)
         if device != "numpy":
             actual, resident = observe(case, device)
             assert resident["cpu_budget"] == []
