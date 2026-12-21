@@ -1,26 +1,113 @@
-"""Module for coulomb-related enhancements.
+"""Signed Coulomb contact energy and its two limiting collision factors."""
 
-References:
-Gopalakrishnan, R., & Hogan, C. J. (2012). Coulomb-influenced collisions
-in aerosols and dusty plasmas. Physical Review E - Statistical, Nonlinear,
-and Soft Matter Physics, 85(2).
-https://doi.org/10.1103/PhysRevE.85.026410
-"""
-
+from functools import wraps
 from typing import Union
 
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import call_unobserved, native_real, seen_marks
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
     ELEMENTARY_CHARGE_VALUE,
 )
 from particula.util.machine_limit import get_safe_exp
-from particula.util.validate_inputs import validate_inputs
+from particula.util.validate_inputs import (
+    validate_finite,
+    validate_inputs,
+    validate_nonnegative,
+)
+
+_POTENTIAL = "particle.coulomb.potential.numpy"
 
 
+def _finite(value):
+    """Check both signs without allocating a pair-sized boolean array."""
+    if type(value) is int:
+        return True
+    return np.isfinite(np.min(value)) and np.isfinite(np.max(value))
+
+
+def _valid_contact(
+    particle_radius, charge=0, temperature=298.15, ratio_lower_limit=-200
+):
+    """Clipping can hide infinities from singular or nonfinite inputs."""
+    return (
+        np.min(particle_radius) > 0
+        and np.min(temperature) > 0
+        and _finite(temperature)
+        and _finite(charge)
+        and _finite(ratio_lower_limit)
+    )
+
+
+def _invoke(checked, args, kwargs):
+    """Leave argument binding and error messages to the original validator."""
+    return checked(*args, **kwargs)
+
+
+def _observed_query(scope, checked, args, kwargs):
+    """Isolate validation, arithmetic and any nested calls until success."""
+    from particula.citations._collection import _current, mark, suppress
+
+    if _current() is None:
+        return call_unobserved(_invoke, checked, args, kwargs)
+    with suppress():
+        result = call_unobserved(_invoke, checked, args, kwargs)
+    if (
+        all(type(key) is str for key in kwargs)
+        and all(native_real(value) for value in args)
+        and all(native_real(value) for value in kwargs.values())
+        and native_real(result)
+        and np.size(result)
+        and _finite(result)
+        and (scope != _POTENTIAL or _valid_contact(*args, **kwargs))
+    ):
+        mark(scope)
+    return result
+
+
+def _coulomb_query(scope):
+    """Observe independent queries, leaving validated owner calls available."""
+
+    def decorate(checked):
+        calculate = checked.__wrapped__
+
+        @wraps(checked)
+        def wrapped(*args, **kwargs):
+            seen = seen_marks()
+            # Exact positional floats pass unchanged through validate_inputs.
+            # Avoid generic binding on the common scalar paths.
+            if seen is None or scope in seen:
+                if not kwargs and len(args) == 1 and type(args[0]) is float:
+                    if scope == _POTENTIAL:
+                        validate_nonnegative(args[0], "particle_radius")
+                        validate_finite(args[0], "particle_radius")
+                    else:
+                        validate_finite(args[0], "coulomb_potential")
+                    return calculate(args[0])
+                if (
+                    scope == _POTENTIAL
+                    and not kwargs
+                    and len(args) == 3
+                    and type(args[0]) is float
+                    and type(args[1]) is int
+                    and type(args[2]) is float
+                ):
+                    validate_nonnegative(args[0], "particle_radius")
+                    validate_finite(args[0], "particle_radius")
+                    return calculate(*args)
+                if seen is None:
+                    return checked(*args, **kwargs)
+            return _observed_query(scope, checked, args, kwargs)
+
+        return wrapped
+
+    return decorate
+
+
+@_coulomb_query(_POTENTIAL)
 @validate_inputs(
     {"particle_radius": "nonnegative"},
 )
@@ -30,47 +117,44 @@ def get_coulomb_enhancement_ratio(
     temperature: float = 298.15,
     ratio_lower_limit: float = -200,
 ) -> Union[float, NDArray[np.float64]]:
-    """Calculate the Coulomb potential ratio, ϕ_E, for particle-particle
-    interactions.
+    """Return minus the Coulomb contact energy divided by thermal energy.
 
-    The potential ratio is computed using:
-
-    - ϕ_E = - (qᵢ × qⱼ × e²) / [4π ε₀ (rᵢ + rⱼ) k_B T]
-        - ϕ_E is the Coulomb potential ratio (dimensionless).
-        - qᵢ, qⱼ are the charges (dimensionless, e.g. the number of electrons).
-        - e is the elementary charge in coulombs (C).
-        - ε₀ is the electric permittivity of free space (F·m⁻¹).
-        - rᵢ, rⱼ are the particle radii (m).
-        - k_B is the Boltzmann constant (J·K⁻¹).
-        - T is the temperature (K).
+    Before clipping, Ψ = −zᵢzⱼe² / [4πε(rᵢ + rⱼ)k_B T]. Opposite signs
+    give positive Ψ, like signs give negative Ψ and a neutral partner
+    gives zero. The fixed gas permittivity ε = 1.000530569 ε₀ (F/m)
+    uses the air value at 296.15 K, 101325 Pa and 40% relative humidity.
+    Changing T changes the thermal energy only.
 
     Args:
-        particle_radius: Radius of the particles (m).
-        charge: Number of integer charges on the particles (dimensionless).
-        temperature: System temperature (K).
-        ratio_lower_limit: Lower limit to clip the potential ratio for very
-            large negative (repulsive) values.
+        particle_radius: Nonnegative radius in m or vector of radii.
+            A physical contact requires positive separation.
+        charge: Signed charge number z in units of elementary charge e.
+            Supply a matching vector for a radius vector.
+        temperature: Gas temperature T in K, physically positive.
+        ratio_lower_limit: Numerical floor on Ψ, default −200. The upper
+            bound is the largest finite float64.
 
     Returns:
-        The Coulomb potential ratio (dimensionless).
+        Dimensionless self-pair value for scalars or symmetric pair matrix
+        for matching vectors.
+
+    Raises:
+        ValueError: For negative or nonfinite radii.
 
     Examples:
-        ``` py title="Example"
+        ```py
         import numpy as np
-        import particula as par
-        par.particles.get_coulomb_enhancement_ratio(
-            radius=np.array([1e-7, 2e-7]),
-            charge=np.array([1, 2]),
-            temperature=298.15,
-            ratio_lower_limit=-200
+        from particula import particles
+        particles.get_coulomb_enhancement_ratio(
+            particle_radius=np.array([1e-7, 2e-7]), charge=np.array([1, -1])
         )
-        # Output: array([...])
         ```
 
     References:
-        - Equation (7): Gopalakrishnan, R., & Hogan, C. J. (2012).
-          Coulomb-influenced collisions in aerosols and dusty plasmas.
-          Physical Review E, 85(2). https://doi.org/10.1103/PhysRevE.85.026410
+        - Gopalakrishnan and Hogan (2012), accepted manuscript, Eq. (6f).
+          https://doi.org/10.1103/PhysRevE.85.026410
+        - Cular, SAND2014-20536PE, slide 17.
+          https://www.osti.gov/servlets/purl/1504063#page=17
     """
     if isinstance(particle_radius, np.ndarray):
         # square matrix of radius
@@ -97,41 +181,38 @@ def get_coulomb_enhancement_ratio(
     )
 
 
+@_coulomb_query("particle.coulomb.kinetic.numpy")
 @validate_inputs(
     {"coulomb_potential": "finite"},
 )
 def get_coulomb_kinetic_limit(
     coulomb_potential: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
-    """Calculate the kinetic-limit Coulomb enhancement factor, Γₖᵢₙ.
+    """Return the free molecular enhancement for a supplied potential.
 
-    The kinetic-limit factor is computed by:
-
-    - Γₖᵢₙ =
-        1 + ϕ_E      if ϕ_E ≥ 0
-        exp(ϕ_E)     if ϕ_E < 0
-
-    where ϕ_E is the Coulomb potential ratio (dimensionless).
+    The factor is 1 + Ψ for attraction, exp(Ψ) for repulsion and one
+    at neutrality. The exponential argument is capped at the logarithm
+    of the largest finite float64. Strong repulsion can underflow to zero.
 
     Args:
-        coulomb_potential: The Coulomb potential ratio ϕ_E (dimensionless).
+        coulomb_potential: Finite dimensionless Ψ, positive for attraction.
 
     Returns:
-        The Coulomb enhancement factor in the kinetic limit (dimensionless).
+        Dimensionless NumPy array with the input shape, including a
+        zero-dimensional array for scalar input.
+
+    Raises:
+        ValueError: For nonfinite potential.
 
     Examples:
-        ``` py title="Example"
-        import numpy as np
-        import particula as par
-        potential = np.array([-0.5, 0.0, 0.5])
-        par.particles.get_coulomb_kinetic_limit(potential)
-        # Output: array([...])
+        ```py
+        from particula import particles
+        particles.get_coulomb_kinetic_limit(0.5)  # 1.5
         ```
 
     References:
-        - Equations (6d) and (6e): Gopalakrishnan, R., & Hogan, C. J. (2012).
-          Coulomb-influenced collisions in aerosols and dusty plasmas.
-          Physical Review E, 85(2). https://doi.org/10.1103/PhysRevE.85.026410
+        - Gopalakrishnan and Hogan (2012), accepted manuscript,
+          Eqs. (6d) and (6e). https://doi.org/10.1103/PhysRevE.85.026410
     """
     return np.where(
         coulomb_potential >= 0,
@@ -140,42 +221,38 @@ def get_coulomb_kinetic_limit(
     )
 
 
+@_coulomb_query("particle.coulomb.continuum.numpy")
 @validate_inputs(
     {"coulomb_potential": "finite"},
 )
 def get_coulomb_continuum_limit(
     coulomb_potential: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
-    """Calculate the continuum-limit Coulomb enhancement factor, Γ_c.
+    """Return the continuum enhancement for a supplied potential.
 
-    The continuum-limit factor is computed by:
-
-    - Γ_c =
-        ϕ_E / [1 - exp(-ϕ_E)]    if ϕ_E ≠ 0
-        1                        if ϕ_E = 0
-
-    where ϕ_E is the Coulomb potential ratio (dimensionless).
+    The factor is Ψ / [1 − exp(−Ψ)]. The exponential argument is capped
+    at the logarithm of the largest finite float64. A zero denominator
+    returns one, including at neutrality and when exp(−Ψ) rounds to one.
 
     Args:
-        coulomb_potential: The Coulomb potential ratio ϕ_E (dimensionless).
+        coulomb_potential: Finite dimensionless Ψ, positive for attraction.
 
     Returns:
-        The Coulomb enhancement factor in the continuum limit (dimensionless).
+        Dimensionless NumPy array with the input shape, including a
+        zero-dimensional array for scalar input.
+
+    Raises:
+        ValueError: For nonfinite potential.
 
     Examples:
-        ``` py title="Example"
-        import numpy as np
-        import particula as par
-        potential = np.array([-0.5, 0.0, 0.5])
-        par.particles.get_coulomb_continuum_limit(potential)
-        print(gamma_cont)
-        # Output: array([...])
+        ```py
+        from particula import particles
+        particles.get_coulomb_continuum_limit(0.0)  # 1.0
         ```
 
     References:
-        - Equation (6b): Gopalakrishnan, R., & Hogan, C. J. (2012).
-          Coulomb-influenced collisions in aerosols and dusty plasmas.
-          Physical Review E, 85(2). https://doi.org/10.1103/PhysRevE.85.026410
+        - Gopalakrishnan and Hogan (2012), accepted manuscript, Eq. (6b).
+          https://doi.org/10.1103/PhysRevE.85.026410
     """
     denominator = 1 - get_safe_exp(-1 * coulomb_potential)
     return np.divide(
@@ -184,3 +261,20 @@ def get_coulomb_continuum_limit(
         out=np.ones_like(denominator),
         where=denominator != 0,
     )
+
+
+# These owners have no reviewed boundary for accepting Coulomb uses yet.
+_unobserved_potential = get_coulomb_enhancement_ratio.__wrapped__
+_unobserved_kinetic = get_coulomb_kinetic_limit.__wrapped__
+_unobserved_continuum = get_coulomb_continuum_limit.__wrapped__
+
+
+def _unqualified_coulomb(law):
+    """Keep dynamic dispatch through the particles namespace intact."""
+    if law is get_coulomb_enhancement_ratio:
+        return _unobserved_potential
+    if law is get_coulomb_kinetic_limit:
+        return _unobserved_kinetic
+    if law is get_coulomb_continuum_limit:
+        return _unobserved_continuum
+    return law

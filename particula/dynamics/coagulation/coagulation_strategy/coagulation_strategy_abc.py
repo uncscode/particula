@@ -26,6 +26,9 @@ from particula.dynamics.coagulation._optimized_cpu import (
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
 from particula.gas.properties.mean_free_path import _unqualified_path
 from particula.particles.particle_data import ParticleData
+from particula.particles.properties.coulomb_enhancement import (
+    _unqualified_coulomb,
+)
 from particula.particles.properties.friction_factor_module import (
     _unqualified_friction,
 )
@@ -726,7 +729,7 @@ class CoagulationStrategyABC(ABC):
             )
             positive_scalar(temperature, "temperature")
         charge = _get_charge(particle)
-        return particles.get_coulomb_enhancement_ratio(
+        return _unqualified_coulomb(particles.get_coulomb_enhancement_ratio)(
             particle_radius=_get_radius(particle),
             charge=charge,
             temperature=temperature,

@@ -1,6 +1,7 @@
 """Test of the ratio function in the coulomb_enhancement module."""
 
 import numpy as np
+from particula import citations
 from particula.particles.properties import coulomb_enhancement
 
 
@@ -20,9 +21,12 @@ def test_ratio_lower_limit():
     # Test with a custom ratio_lower_limit
     custom_limit = -100
     expected_custom_result = custom_limit
-    value_custom = coulomb_enhancement.get_coulomb_enhancement_ratio(
-        radius, charge, temperature, ratio_lower_limit=custom_limit
-    )
+    with citations.collect() as run:
+        value_custom = coulomb_enhancement.get_coulomb_enhancement_ratio(
+            radius, charge, temperature, ratio_lower_limit=custom_limit
+        )
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.potential.numpy"]
     assert np.isclose(value_custom, expected_custom_result)
 
 

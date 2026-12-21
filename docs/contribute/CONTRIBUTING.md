@@ -448,6 +448,9 @@ slip factor and viscosity. Neither input automatically selects its own model.
 The `particle-friction.json` review covers the
 [direct spherical drag calculation](../guide/getting-started/recording-restart.md#cite-particle-friction-with-supplied-inputs).
 Its reciprocal relation to mobility does not establish use of both helpers.
+The `particle-coulomb.json` review separates the
+[contact potential and two collision limits](../guide/getting-started/recording-restart.md#cite-coulomb-contact-energy-and-collision-limits).
+Only the contact calculation selects the fixed air permittivity source.
 The `particle-mean-thermal-speed.json` review distinguishes calculating the
 equilibrium mean from passing a speed to a Brownian kernel.
 The `discrete-coagulation-rates.json` review separates the birth and removal

@@ -40,7 +40,7 @@ from particula.dynamics.properties.wall_loss_coefficient import (
 from particula.gas.properties.dynamic_viscosity import _unobserved_viscosity
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.coulomb_enhancement import (
-    get_coulomb_enhancement_ratio,
+    _unobserved_potential,
 )
 from particula.particles.properties.diffusion_coefficient import (
     get_diffusion_coefficient_via_system_state,
@@ -637,7 +637,7 @@ class ChargedWallLossStrategy(WallLossStrategy):
         if not np.any(particle_charge):
             return np.ones_like(particle_radius, dtype=np.float64)
         phi_raw = np.asarray(
-            get_coulomb_enhancement_ratio(
+            _unobserved_potential(
                 particle_radius=particle_radius,
                 charge=particle_charge,
                 temperature=temperature,

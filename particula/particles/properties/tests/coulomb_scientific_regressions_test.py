@@ -1,14 +1,14 @@
 """Analytical checks for the Coulomb collision limits and contact energy."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose
+from particula import citations, particles
 from particula.particles.properties.coulomb_enhancement import (
     get_coulomb_continuum_limit,
-    get_coulomb_enhancement_ratio,
     get_coulomb_kinetic_limit,
 )
-from particula.util.constants import ELECTRIC_PERMITTIVITY
-from scipy.constants import elementary_charge, k
+from scipy.constants import elementary_charge, epsilon_0, k
 
 
 def test_coulomb_contact_energy_uses_sign_and_pair_separation():
@@ -16,8 +16,12 @@ def test_coulomb_contact_energy_uses_sign_and_pair_separation():
     radius = np.array([30e-9, 90e-9, 300e-9])
     charge = np.array([-3.0, 5.0, 0.0])
     temperature = 280.0
-    result = get_coulomb_enhancement_ratio(radius, charge, temperature)
-    energy_scale = elementary_charge**2 / (4 * np.pi * ELECTRIC_PERMITTIVITY)
+    with citations.collect() as run:
+        result = particles.get_coulomb_enhancement_ratio(
+            radius, charge, temperature
+        )
+    # Cular, slide 17. The gas factor stays fixed even at 280 K.
+    energy_scale = elementary_charge**2 / (4 * np.pi * epsilon_0 * 1.000530569)
     thermal_energy = k * temperature
     # At contact the unlike pair is 120 nm apart, with sign opposite to the
     # self pairs of separations 60 and 180 nm. No pair reaches the lower clip.
@@ -30,6 +34,48 @@ def test_coulomb_contact_energy_uses_sign_and_pair_separation():
         rtol=2e-14,
         atol=0.0,
     )
+
+    (snapshot,) = run.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.potential.numpy"]
+
+
+def test_supplied_potential_credits_only_the_requested_limit():
+    """The two limits agree at neutrality and differ away from it."""
+    x = np.log(2.0)
+    phi = np.array([-x, 0.0, x])
+    with citations.collect() as ballistic:
+        kinetic = particles.get_coulomb_kinetic_limit(phi)
+    assert_allclose(kinetic, [0.5, 1, 1 + x], rtol=2e-14, atol=0)
+    (snapshot,) = ballistic.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.kinetic.numpy"]
+
+    with citations.collect() as diffusive:
+        continuum = particles.get_coulomb_continuum_limit(phi)
+    assert_allclose(continuum, [x, 1, 2 * x], rtol=2e-14, atol=0)
+    (snapshot,) = diffusive.cite().snapshots()
+    assert snapshot.data()["observed"] == ["particle.coulomb.continuum.numpy"]
+
+
+def test_no_credit_for_invalid_or_empty_pairs():
+    """Rejection and empty results supply no collision evidence."""
+    with citations.collect() as run:
+        with pytest.raises(ValueError, match="nonnegative"):
+            particles.get_coulomb_enhancement_ratio(-1e-7)
+        with pytest.raises(ValueError, match="finite"):
+            particles.get_coulomb_kinetic_limit(np.inf)
+        assert particles.get_coulomb_continuum_limit(np.array([])).size == 0
+    assert run.cite().snapshots() == ()
+
+
+def test_clipping_does_not_qualify_a_singular_contact():
+    """The finite floor can conceal a division by zero at contact."""
+    with citations.collect() as run:
+        with pytest.warns(RuntimeWarning, match="divide by zero"):
+            result = particles.get_coulomb_enhancement_ratio(
+                np.array([0.0]), np.array([1.0])
+            )
+    assert result[0, 0] == -200
+    assert run.cite().snapshots() == ()
 
 
 def test_coulomb_kinetic_limit_resolves_strong_repulsion():

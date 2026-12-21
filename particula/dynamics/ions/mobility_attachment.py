@@ -18,6 +18,9 @@ from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_hard_sphere_kernel,
 )
 from particula.gas.properties.dynamic_viscosity import _unqualified_law
+from particula.particles.properties.coulomb_enhancement import (
+    _unqualified_coulomb,
+)
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
@@ -106,8 +109,8 @@ def get_ion_attachment_coefficient_via_mobility(
         -200,
         200,
     )
-    kinetic = particles.get_coulomb_kinetic_limit(phi)
-    continuum = particles.get_coulomb_continuum_limit(phi)
+    kinetic = _unqualified_coulomb(particles.get_coulomb_kinetic_limit)(phi)
+    continuum = _unqualified_coulomb(particles.get_coulomb_continuum_limit)(phi)
     kn = (
         np.sqrt(BOLTZMANN_CONSTANT * t * reduced_mass)
         / (reduced_friction * radius_sum)

@@ -623,6 +623,53 @@ paper remains pending. Charged and van der Waals kernels, statistical reuse,
 inline drag formulas and device calculations have no friction coverage here.
 A simulation preview does not infer friction from a charged configuration.
 
+### Cite Coulomb contact energy and collision limits
+
+Calculate the dimensionless contact potential $\Psi$ for two charged
+spheres and compare the free molecular and continuum limits. Each call
+records its own method. If you already have $\Psi$, pass it directly to
+either limit and omit the contact calculation.
+
+```python
+import numpy as np
+from particula import citations, particles
+
+with citations.collect(label="charged spheres") as calculation:
+    psi = particles.get_coulomb_enhancement_ratio(
+        particle_radius=np.array([30e-9, 90e-9]),
+        charge=np.array([-3, 5]),
+        temperature=280.0,
+    )
+    kinetic = particles.get_coulomb_kinetic_limit(psi)
+    continuum = particles.get_coulomb_continuum_limit(psi)
+print(psi[0, 1], kinetic[0, 1], continuum[0, 1])
+print(calculation.cite().explain("GopalakrishnanHogan2012Coulomb"))
+```
+
+The unlike pair has $\Psi \approx 7.456$ at 120 nm separation. Both
+factors exceed one. Like charges give negative $\Psi$ and suppress
+collisions. With a neutral partner, $\Psi=0$ and both factors equal one.
+The contact helper clips $\Psi$ from below at `ratio_lower_limit`
+(default −200). The limit helpers use the potential you supply.
+
+The report groups three P3 uses of [Gopalakrishnan and Hogan](https://doi.org/10.1103/PhysRevE.85.026410)
+under one work. In the accepted manuscript, Eq. (6f) defines minus the
+contact energy divided by $k_B T$, Eqs. (6d,e) give the kinetic limit and
+Eq. (6b) gives the continuum limit. Only the contact calculation adds
+[Cular, slide 17](https://www.osti.gov/servlets/purl/1504063#page=17)
+(P3 Parameterization). The air permittivity is fixed at 1.000530569 times
+vacuum permittivity, the value for 296.15 K, 101325 Pa and 40% relative
+humidity. The example uses 280 K for thermal energy. Particula remains
+P1 and you choose the references for your manuscript.
+
+Coverage applies to successful direct calls with native real inputs
+and finite, nonempty results. Contact credit requires positive radii
+and temperature and finite charges and clipping floor. Implementation
+papers remain pending. Reference and optimized charged coagulation,
+diffusive Knudsen number, wall loss, ion attachment and device paths
+have no automatic Coulomb credit. A simulation preview cannot establish
+which pairs or branches contributed.
+
 ### Cite a mean thermal speed calculation
 
 For a particle of mass $10^{-17}$ kg at 300 K, the mean speed relative
