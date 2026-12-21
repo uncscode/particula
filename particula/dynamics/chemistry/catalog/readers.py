@@ -93,7 +93,16 @@ class Entry:
 def _rate_model(kinetics, reactants, metadata):
     """Describe the source tuple before conversion to a native rate."""
     units = metadata.get("source_rate_units", {})
-    order = metadata.get("kinetic_order", sum(reactants.values()))
+    if "kinetic_order" in metadata:
+        order = metadata["kinetic_order"]
+    else:
+        try:
+            order = sum(reactants.values())
+        except OverflowError:
+            # A large integer subtotal may overflow on the first float.
+            return None
+    if not _finite_number(order):
+        return None
     return {
         "formula": _RATE_FORMULA,
         "temperature_unit": "K",
@@ -111,7 +120,6 @@ def _corroborated_rate_model(model, kinetics, reactants, metadata):
         or not _valid_kinetics(kinetics)
         or kinetics[3] <= 0
         or not _valid_rate_metadata(metadata)
-        or not _finite_number(metadata.get("kinetic_order", 0))
     ):
         return False
     units = model["concentration_unit"], model["time_unit"]

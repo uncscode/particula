@@ -1010,6 +1010,55 @@ def test_stored_model_evidence(tmp_path, field, value):
     assert (path.read_bytes(), native.read_bytes()) == (before, original)
 
 
+@pytest.mark.parametrize("declared", [True, False])
+@pytest.mark.parametrize("amount", [pytest.param(10**308, id="integer"), 1e308])
+def test_diagnostic_order_overflow(tmp_path, declared, amount):
+    """A failed default sum must not hide the unresolved channel."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    rid = _import(catalog, "#EQUATIONS\n<1> O = O1D : 0.1;\n") + "/1"
+    native = tmp_path / "native.json"
+    lock = _stored_lock(catalog, [rid], native)
+    row = lock["reactions"][0]
+    row.update(
+        mechanism=None,
+        native_issue="unavailable host law",
+        reactants={"X": amount, "Y": amount, "Z": 1.0},
+    )
+    if declared:
+        row["metadata"]["kinetic_order"] = 1
+    path = tmp_path / "order.lock"
+    _write_lock(path, lock)
+    report = catalog.requirements(lock_path=path)
+    channel = report["channels"][rid]
+    assert channel["raw_rate_model"] == row["rate_model"]
+    assert channel["blockers"]["native_conversion"] == "unavailable host law"
+    assert "unmapped" in channel["blockers"]
+    assert ("raw_rate_model" in channel["unit_evidence"]) == declared
+    assert [
+        item["units"]
+        for item in report["inputs"]
+        if item["quantity"] == "source A"
+    ] == (["1/s"] if declared else [])
+    _reject_lock(catalog, path, native, [rid], "unavailable host law")
+
+
+def test_fractional_source_order(tmp_path):
+    """Preserve the reader's fractional order through a sorted lock."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    sid = _import(
+        catalog, "#EQUATIONS\n<1> 0.25*OH + 0.5*O3 + 0.75*O = O1D : 0.1;\n"
+    )
+    report = catalog.requirements(sid)
+    channel = report["channels"][sid + "/1"]
+    assert channel["raw_rate_model"]["order"] == 1.5
+    assert "raw_rate_model" in channel["unit_evidence"]
+    (prefactor,) = [i for i in report["inputs"] if i["quantity"] == "source A"]
+    assert prefactor["units"] is None
+    path = tmp_path / "fractional.lock"
+    catalog.export(sid, path, target="lock")
+    assert catalog.requirements(lock_path=path) == report
+
+
 @pytest.mark.parametrize(
     "raw_b, model_b, status, verified",
     [
