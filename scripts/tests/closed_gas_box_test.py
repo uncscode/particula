@@ -26,6 +26,10 @@ from particula.execution.cpu_restart import (
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.particles import ParticleData
 from scripts import audit_chemistry_catalog as audit
+from scripts.assess_gas_chemistry import observe
+from scripts.catalog_box_checks import BUDGET_RTOL, COMPONENT_RTOL, FORMALDEHYDE
+from scripts.gas_chemistry_checks import align
+from scripts.gas_chemistry_fixtures import SCALE, Fixture
 
 
 @pytest.fixture(scope="module")
@@ -752,6 +756,8 @@ def _trajectory(mode):
 
 def _reference(mode, t):
     """Integrate OH independently in molecules s/cm³."""
+    if mode == "constant":
+        return 1e9, 1e9 * t
     if mode == "ramp":
         return 1e9 + 1e7 * t, 1e9 * t + 5e6 * t * t
     if t < 17:
@@ -789,17 +795,21 @@ def _check_target(result, mode, t, volume):
         ("H2O", gain),
     ):
         row = rows[name]
+        assert not any(row["other_processes"].values())
+        mass = FORMALDEHYDE[name]
         np.testing.assert_allclose(
             [
-                row["final"]["mol_m3"],
-                row["replacement"]["mol_m3"],
-                row["chemistry"]["mol_m3"],
+                [row[key][unit] for unit in ("mol_m3", "mol", "kg_m3", "kg")]
+                for key in ("final", "replacement", "chemistry")
             ],
-            [
-                value,
-                gain if name == "OH" else 0,
-                -gain if name in ("CH2O", "OH") else gain,
-            ],
+            np.outer(
+                [
+                    value,
+                    gain if name == "OH" else 0,
+                    -gain if name in ("CH2O", "OH") else gain,
+                ],
+                [1, volume, mass, mass * volume],
+            ),
             rtol=2e-8,
             atol=0,
         )
@@ -843,7 +853,15 @@ def _check_target(result, mode, t, volume):
             assert abs(totals["residual"]) <= 1e-12 * initial
 
 
-@pytest.mark.parametrize("mode", ["pulse", "ramp"])
+def _oh_controls(mode):
+    if mode == "constant":
+        return {"prescribed": ["OH"]}
+    if mode == "closed":
+        return {"track_budget": True}
+    return {"forcing": _trajectory(mode)}
+
+
+@pytest.mark.parametrize("mode", ["constant", "pulse", "ramp"])
 @pytest.mark.parametrize("volume", [0.25, 3.0])
 def test_target_history(select, formaldehyde, mode, volume, tmp_path):
     """Compare knots, interior times, retries and cumulative signed budgets."""
@@ -851,23 +869,39 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
         lock_path=select(("waccm", "CH2O_OH")),
         inputs=formaldehyde,
         volume_m3=volume,
-        forcing=_trajectory(mode),
         solver=_EXPOSURE,
+        **_oh_controls(mode),
     )
     full = budget_report(**args)
     assert full["statistics"]["rejected"] > 0
     _check_target(full, mode, 120, volume)
     owner, gas = simulation(**args)
+    uninterrupted, control = simulation(**args)
     path = tmp_path / "chemistry.npz"
     for time in [17, 40.25, 53, 75, 91, 120]:
         start = owner.time
         assert owner.step(time) == time
-        result = gas.report(owner.snapshot())
+        assert uninterrupted.step(time) == time
+        snapshot = owner.snapshot()
+        result = gas.report(snapshot)
+        assert result == control.report(uninterrupted.snapshot())
+        assert continuation(owner) == continuation(uninterrupted)
+        np.testing.assert_array_equal(
+            snapshot.gas.concentration[0], result["final_kg_m3"]
+        )
+        assert result["final_kg_m3"][1] == result["box"]["initial_kg_m3"][1]
         assert result["time_s"] == time
         assert result["start_s"] == start
         _check_target(result, mode, time, volume)
         save_cpu_checkpoint(owner.checkpoint(), path)
-        owner = CPUSimulation.resume(load_cpu_checkpoint(path), gas)
+        checkpoint = load_cpu_checkpoint(path)
+        if time == 53 and mode != "constant":
+            changed = _trajectory(mode)
+            changed["targets"]["OH"]["values"][-1] *= 2
+            other = GasChemistry(gas.bound, _EXPOSURE, forcing=changed)
+            with pytest.raises(ValueError, match="incompatible|configuration"):
+                CPUSimulation.resume(checkpoint, other)
+        owner = CPUSimulation.resume(checkpoint, gas)
         assert gas.report(owner.snapshot()) == result
     for name, row in result["species"].items():
         np.testing.assert_allclose(
@@ -884,7 +918,161 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
             atol=0,
         )
     assert result["exposure_mol_s_m3"] == full["exposure_mol_s_m3"]
-    assert result["final_kg_m3"][1] == result["box"]["initial_kg_m3"][1]
+
+
+def _closed_oh_case(lock, inputs, volume, steps):
+    """Use the same binding for CPU accounting and closed device steps."""
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    names = ("CH2O", "OH", "CO", "H2O", "H")
+    initial = np.array([[1e9, 1e9, 0, 0, 0]]) / SCALE
+    step = 120 / steps
+    times = np.arange(1, steps + 1)[:, None, None] * step
+    k = 5.5e-12 * math.exp(125 / 298)
+    extent = (1e9 - 1e9 / (1 + k * 1e9 * times)) / SCALE
+    expected = initial + extent * np.array([-1, -1, 1, 1, 1])
+    return Fixture(
+        "CH2O_OH",
+        box.aerosol(volume),
+        GasChemistry(box.bound, _EXPOSURE),
+        step,
+        names,
+        np.array([FORMALDEHYDE[name] for name in names]),
+        initial,
+        {"bimolecular": expected},
+        COMPONENT_RTOL,
+        0.0,
+        {"id": json.loads(lock.read_text())["reactions"][0]["id"]},
+    )
+
+
+def _check_closed_oh(case, actual):
+    """Reconstruct closed C, H, O and kg from named active lanes only."""
+    expected = case.expected["bimolecular"]
+    np.testing.assert_allclose(actual, expected, rtol=case.rtol, atol=0)
+    np.testing.assert_allclose(
+        actual - case.initial, expected - case.initial, rtol=case.rtol, atol=0
+    )
+    # Rows are C, H, O and kg per mol in CH2O, OH, CO, H2O, H order.
+    weights = np.array(
+        [[1, 0, 1, 0, 0], [2, 1, 0, 2, 1], [1, 1, 1, 1, 0], case.masses]
+    )
+    for scale in (1, case.state.particles.volume[:, None]):
+        total = (actual @ weights.T) * scale
+        start = (case.initial @ weights.T) * scale
+        np.testing.assert_allclose(
+            total,
+            np.broadcast_to(start, total.shape),
+            rtol=BUDGET_RTOL,
+            atol=0,
+        )
+
+
+@pytest.mark.parametrize("device", ["numpy", "cuda:0"])
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+def test_evolving_oh(select, formaldehyde, volume, device):
+    """Compare synchronized closed snapshots with the CPU ledger and theory."""
+    if device != "numpy":
+        _require_cuda()
+    lock = select(("waccm", "CH2O_OH"))
+    assert json.loads(lock.read_text())["sha256"] == (
+        "aae7f44bb36ffd2aa0dd824993150a02b24f3b7caed3566f76236a8dad320f36"
+    )
+    if volume > 1:
+        formaldehyde["columns"].reverse()
+    for steps in (1, 2):
+        case = _closed_oh_case(lock, formaldehyde, volume, steps)
+        np.testing.assert_allclose(
+            align(case, case.state), case.initial, rtol=1e-14, atol=0
+        )
+        cpu, evidence = observe(case, "numpy")
+        _check_closed_oh(case, cpu)
+        for report, expected, density in zip(
+            evidence["cpu_budget"],
+            case.expected["bimolecular"],
+            evidence["kg_m3"],
+            strict=True,
+        ):
+            np.testing.assert_array_equal(report["final_kg_m3"], density[0])
+            assert set(report["species"]) == set(case.names)
+            channel = report["channels"][case.source["id"]]
+            np.testing.assert_allclose(
+                [channel["extent_mol_m3"], channel["extent_mol"]],
+                expected[0, 2] * np.array([1, volume]),
+                rtol=case.rtol,
+                atol=0,
+            )
+            for row in report["species"].values():
+                for key in ("replacement", "target_change", "other_processes"):
+                    assert not any(row[key].values())
+        if device != "numpy":
+            actual, resident = observe(case, device)
+            assert resident["cpu_budget"] == []
+            _check_closed_oh(case, actual)
+            np.testing.assert_allclose(actual, cpu, rtol=case.rtol, atol=0)
+
+
+def _require_cuda():
+    wp = pytest.importorskip("warp")
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+
+
+@pytest.mark.parametrize("mode", ["closed", "constant", "pulse", "ramp"])
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_oh_budget_requires_native_cpu(select, formaldehyde, mode, device):
+    """Reject every budget before resident preparation can lose exchange."""
+    pytest.importorskip("warp")
+    if device == "cuda:0":
+        _require_cuda()
+    from particula import ProcessRegistry
+    from particula.dynamics.chemistry.adapter import GasChemistryAdapter
+
+    box = bind_closed_box(
+        lock_path=select(("waccm", "CH2O_OH")), inputs=formaldehyde
+    )
+    controls = _oh_controls(mode)
+    gas = GasChemistry(box.bound, _EXPOSURE, **controls)
+    registry: ProcessRegistry[GasChemistryAdapter] = ProcessRegistry()
+    registry.register(GasChemistry, GasChemistryAdapter())
+    state = box.aerosol(0.25)
+    before = box.aerosol(0.25)
+    with pytest.raises(
+        NotImplementedError, match="gas budgets require native CPU"
+    ):
+        gas.prepare(
+            state, time_step=120, device=device, process_registry=registry
+        )
+    np.testing.assert_array_equal(
+        state.gas.concentration, before.gas.concentration
+    )
+    assert state.gas.name == before.gas.name
+    np.testing.assert_array_equal(state.gas.molar_mass, before.gas.molar_mass)
+    np.testing.assert_array_equal(
+        state.particles.volume, before.particles.volume
+    )
+    np.testing.assert_array_equal(
+        state.environment.temperature, before.environment.temperature
+    )
+    np.testing.assert_array_equal(
+        state.environment.pressure, before.environment.pressure
+    )
+    assert not state.fields.specs
+    assert controls == _oh_controls(mode)
+
+
+def test_oh_forcing_preflight(select, formaldehyde):
+    """A second OH owner or missing support invalidates the whole schedule."""
+    box = bind_closed_box(
+        lock_path=select(("waccm", "CH2O_OH")), inputs=formaldehyde
+    )
+    pulse = _trajectory("pulse")
+    with pytest.raises(IncompatibleBoxInputError, match="duplicate reservoir"):
+        GasChemistry(box.bound, prescribed=["OH"], forcing=pulse)
+    with pytest.raises(IncompatibleBoxInputError, match="units"):
+        GasChemistry(box.bound, forcing=pulse | {"units": "ppm"})
+    pulse["targets"]["OH"]["max_gap_s"] = 37
+    with pytest.raises(IncompatibleBoxInputError, match="max_gap_s"):
+        GasChemistry(box.bound, forcing=pulse)
 
 
 @pytest.mark.parametrize("mode", ["pulse", "ramp"])
