@@ -9,13 +9,19 @@ from copy import deepcopy
 from itertools import pairwise
 from math import fsum, isclose, ulp
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pytest
+from particula._cpu_batch import arrays
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
 
@@ -65,13 +71,22 @@ def _check_balance(row, initial, contributions):
     assert abs(row["final"] - fsum(contributions)) <= roundoff
 
 
-def _check_budget(report, saved, channel_id, interval):
+def _check_snapshot(report, state):
+    """Match the detached report to the native gas columns."""
+    assert tuple(state.gas.name) == tuple(_MASSES)
+    np.testing.assert_array_equal(state.gas.molar_mass, list(_MASSES.values()))
+    np.testing.assert_array_equal(
+        report["final_kg_m3"], state.gas.concentration[0]
+    )
+
+
+def _check_budget(report, saved, channel_id, interval, *, origin=0):
     """Verify absolute inventories independently of the ppb normalization."""
     assert report["solver"]["method"] == "rk23"
     assert report["backend"] == "cpu"
     assert report["volume_m3"] == _VOLUME
     assert report["box"] == saved
-    assert report["origin_s"] == 0
+    assert report["origin_s"] == origin
     assert (report["start_s"], report["time_s"]) == interval
     ((key, channel),) = report["channels"].items()
     assert key == channel["reaction_id"] == channel_id
@@ -88,10 +103,14 @@ def _check_budget(report, saved, channel_id, interval):
     extent = channel["extent_mol_m3"]
     assert extent >= 0 and channel["extent_mol"] == extent * _VOLUME
     history = saved["inputs"]["photolysis"]
-    # Extent is cumulative. Only darkness since midnight implies zero.
+    # A linear segment is lit inside if either endpoint is positive.
+    # Include partial segments, but exclude light before this box started.
     samples = zip(history["times_s"], history["series"]["values"], strict=True)
-    if interval[1] == 0 or not any(j for t, j in samples if t <= interval[1]):
-        assert extent == 0
+    lit = any(
+        max(a, origin) < min(b, interval[1]) and (ja > 0 or jb > 0)
+        for (a, ja), (b, jb) in pairwise(samples)
+    )
+    assert (extent > 0) == lit
 
     densities = report["final_kg_m3"]
     for (name, mass), before, after in zip(
@@ -252,13 +271,7 @@ def test_los_alamos_day(days, monkeypatch):
 
     def checked_report(self, state):
         result = original(self, state)
-        assert tuple(state.gas.name) == tuple(_MASSES)
-        np.testing.assert_array_equal(
-            state.gas.molar_mass, list(_MASSES.values())
-        )
-        np.testing.assert_array_equal(
-            result["final_kg_m3"], state.gas.concentration[0]
-        )
+        _check_snapshot(result, state)
         saved, span = next(intervals)
         _check_budget(result, saved, reaction["id"], span)
         return result
@@ -343,14 +356,17 @@ def test_horizon_ramp(days, name, dawn):
     root, _, _ = days
     path = root / f"{name}-box.json"
     box = bind_closed_box(lock_path=root / "no2.lock", inputs=path)
-    history = json.loads(path.read_text())["inputs"]["photolysis"]
+    saved = json.loads(path.read_text())
+    history = saved["inputs"]["photolysis"]
+    (reaction,) = json.loads((root / "no2.lock").read_text())["reactions"]
+    assert history["channel"] == reaction["id"]
     left, right = (21436, 21600) if dawn else (73200, 73245)
     lit = right if dawn else left
     peak = history["series"]["values"][history["times_s"].index(lit)]
     assert peak > 0
     start = left - 1 if dawn else left
     gas = GasChemistry(box.bound, ChemistrySolver(atol=1e-19, max_step=300))
-    state = box.aerosol(0.25)
+    state = box.aerosol(_VOLUME)
     gas.initialize_budget(state, time=start)
     run = CPUSimulation(state, gas, time_step=300, time=start)
     # The rising triangle gives a quarter of its dose by halfway.
@@ -365,30 +381,69 @@ def test_horizon_ramp(days, name, dawn):
     else:
         stops.append((right + 1, dose))
     resumed_gas = GasChemistry(box.bound, gas.solver)
+    previous_time, previous_dose = float(start), 0.0
+    previous = np.array([20.0, 0.0, 0.0, 0.0])
     for i, (time, exposure) in enumerate(stops):
         run.step(time)
-        report = gas.report(run.snapshot())
+        snapshot = run.snapshot()
+        report = gas.report(snapshot)
+        assert run.time == time
+        _check_snapshot(report, snapshot)
+        _check_budget(
+            report, saved, reaction["id"], (previous_time, time), origin=start
+        )
+
+        # Check NO2, both products and the cumulative extent in wet ppb.
+        factor = 20 / report["species"]["NO2"]["initial"]["mol"]
+        amounts = [report["species"][k]["final"]["mol"] for k in _MASSES]
+        amounts.append(report["channels"][reaction["id"]]["extent_mol"])
+        actual = factor * np.array(amounts)
+        gain = -20 * np.expm1(-exposure)
+        np.testing.assert_allclose(
+            actual,
+            [20 * np.exp(-exposure), gain, gain, gain],
+            rtol=0,
+            atol=2e-5,
+        )
+        if exposure == previous_dose:
+            np.testing.assert_allclose(actual, previous, rtol=0, atol=1e-10)
+        previous_time, previous_dose, previous = time, exposure, actual
+
         if i == 0:
-            resumed = CPUSimulation.resume(run.checkpoint(), resumed_gas)
+            with TemporaryDirectory() as directory:
+                path = Path(directory) / "horizon.npz"
+                save_cpu_checkpoint(run.checkpoint(), path)
+                resumed = CPUSimulation.resume(
+                    load_cpu_checkpoint(path), resumed_gas
+                )
         else:
             resumed.step(time)
-            assert resumed.time == run.time == time
-            assert resumed_gas.report(resumed.snapshot()) == report
-        row = report["species"]["NO2"]
-        actual = 20 * row["final"]["mol"] / row["initial"]["mol"]
-        assert actual == pytest.approx(20 * np.exp(-exposure), abs=2e-5, rel=0)
+        assert resumed.time == time
+        restored = resumed.snapshot()
+        restored_report = resumed_gas.report(restored)
+        _check_snapshot(restored_report, restored)
+        assert restored_report == report
+        _check_arrays(arrays(snapshot), restored)
 
 
+def _check_arrays(before, state):
+    """Include any registered clock, extents and compensated values."""
+    after = arrays(state)
+    assert after.keys() == before.keys()
+    for key, value in before.items():
+        np.testing.assert_array_equal(after[key], value, err_msg=key)
+
+
+@pytest.mark.parametrize("initialized", [False, True], ids=["fresh", "budget"])
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
 @pytest.mark.parametrize("name", _CASES)
-def test_day_requires_native_cpu(days, name, device):
-    """Reject resident execution before changing the unregistered box."""
+def test_day_requires_native_cpu(days, name, device, initialized):
+    """Reject at adapter planning or, with a budget, at state preflight."""
     wp = pytest.importorskip("warp")
     wp.init()
     if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA device unavailable")
     from particula import ProcessRegistry
-    from particula._cpu_batch import arrays
     from particula.dynamics.chemistry.adapter import GasChemistryAdapter
 
     root, _, _ = days
@@ -396,9 +451,14 @@ def test_day_requires_native_cpu(days, name, device):
         lock_path=root / "no2.lock", inputs=root / f"{name}-box.json"
     )
     gas = GasChemistry(box.bound)
-    state = box.aerosol(0.25)
+    state = box.aerosol(_VOLUME)
     registry: ProcessRegistry[GasChemistryAdapter] = ProcessRegistry()
     registry.register(GasChemistry, GasChemistryAdapter())
+    # A nonzero clock makes an accidental reset visible.
+    start = 21436 if initialized else 0
+    if initialized:
+        gas.initialize_budget(state, time=start)
+        assert gas.report(state)["time_s"] == start
     before = {k: v.copy() for k, v in arrays(state).items()}
     names = tuple(state.gas.name)
     wp.synchronize_device(device)
@@ -406,12 +466,16 @@ def test_day_requires_native_cpu(days, name, device):
         NotImplementedError, match="gas budgets require native CPU"
     ):
         gas.prepare(
-            state, time_step=300, device=device, process_registry=registry
+            state,
+            time=start,
+            time_step=300,
+            device=device,
+            process_registry=registry,
         )
     wp.synchronize_device(device)
     assert tuple(state.gas.name) == names
-    after = arrays(state)
-    assert after.keys() == before.keys()
-    for key, value in before.items():
-        np.testing.assert_array_equal(after[key], value)
-    assert not state.fields.specs
+    _check_arrays(before, state)
+    if initialized:
+        assert gas.report(state)["time_s"] == start
+    else:
+        assert not state.fields.specs
