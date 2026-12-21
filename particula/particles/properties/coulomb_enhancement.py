@@ -314,16 +314,8 @@ def get_coulomb_continuum_limit(
 
 
 def _isolate_callbacks(calculate):
-    """Keep NumPy error handlers inside the unqualified calculation."""
-    isolated = unqualified(calculate)
-
-    @wraps(calculate)
-    def wrapped(*args, **kwargs):
-        if seen_marks() is not None and np.geterrcall() is not None:
-            return isolated(*args, **kwargs)
-        return calculate(*args, **kwargs)
-
-    return wrapped
+    """Keep NumPy callbacks and Python warning handlers out of capture."""
+    return unqualified(calculate)
 
 
 def _validated_limit(query):

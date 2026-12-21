@@ -22,7 +22,7 @@
         {"branch": "other implementations", "status": "outside-scope", "reason": "Statistical reuse, device functions and the dimensional kernel conversion have no coverage here. No transition kernel or contributor publication has been inferred from a pair calculation."}
       ],
       "calls": {
-        "coulomb_enhancement._isolate_callbacks": {"status": "reviewed", "reason": "Protect the entire private computation when NumPy has an error handler."},
+        "coulomb_enhancement._isolate_callbacks": {"status": "reviewed", "reason": "Isolate the entire private calculation during capture, including NumPy callbacks and Python warnings."},
         "frozenset": {"status": "reviewed", "reason": "Group the three possible implementation IDs."},
         "unqualified": {"status": "reviewed", "reason": "Mask the collector and any transport witness."},
         "validate_inputs": {"status": "reviewed", "reason": "Apply the original validation to both entry points."}

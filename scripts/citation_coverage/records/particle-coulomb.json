@@ -126,19 +126,7 @@
         {"branch": "unqualified evaluation", "status": "no-independent-claim", "reason": "Diffusive Knudsen, dimensional conversion and the Gatti and Dyachkov kernels each isolate the entire calculation, including local arithmetic and exponentials. Other owners isolate individual helper calls."}
       ],
       "calls": {
-        "unqualified": {"status": "reviewed", "reason": "Mask nested observations and transport witnesses during a diagnostic."}
-      }
-    },
-    "_isolate_callbacks.wrapped": {
-      "decisions": [
-        {"branch": "NumPy diagnostics", "status": "no-independent-claim", "reason": "Preserve callback delivery without crediting calculations made by an error handler."}
-      ],
-      "calls": {
-        "calculate": {"status": "reviewed", "reason": "Run directly without a collector or registered NumPy error handler."},
-        "isolated": {"status": "reviewed", "reason": "Run in the masked scope."},
-        "np.geterrcall": {"status": "reviewed", "reason": "Check for a registered callback or logger without changing the error policy."},
-        "seen_marks": {"status": "reviewed", "reason": "Skip the handler lookup outside collection."},
-        "wraps": {"status": "reviewed", "reason": "Preserve public metadata."}
+        "unqualified": {"status": "reviewed", "reason": "During capture, mask the collector and transport witness throughout the calculation so NumPy callbacks and Python warning handlers cannot supply evidence."}
       }
     },
     "_validated_limit": {

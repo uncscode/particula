@@ -349,6 +349,47 @@ def test_dimensionless_diagnostic(diagnostics):
     assert _observed(run) == {MODEL, FIT}
 
 
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_system_conversion_diagnostic(mode, diagnostics):
+    """Conversion diagnostics leave the repulsive and neutral fit intact."""
+    with citations.collect() as run:
+        result = SYSTEM(
+            np.array([1e-105, 50e-9]),
+            np.array([1e-100, 2e-18]),
+            np.array([10.0, 0.0]),
+            300.0,
+            1e115,
+            algorithm_mode=mode,
+        )
+    assert np.isfinite(result).all()
+    assert diagnostics == ["underflow"] * 2
+    assert _observed(run) == _mixed_kernel("reference") - {CORRECTION}
+
+
+def test_unobserved_conversion_diagnostic(diagnostics):
+    """A supplied dimensionless kernel gives no credit to a nested probe."""
+    ones = np.ones((1, 1))
+    with citations.collect() as run:
+        dynamics.get_dimensional_kernel(ones, -1000 * ones, ones, ones, ones)
+    assert diagnostics == ["underflow"]
+    assert not run.cite().snapshots()
+
+
+@pytest.mark.parametrize(
+    "kernel",
+    [
+        dynamics.get_coulomb_kernel_gatti2008,
+        dynamics.get_coulomb_kernel_dyachkov2007,
+    ],
+)
+def test_unobserved_kernel_diagnostic(kernel, diagnostics):
+    """Diagnostics inside sibling kernels cannot enroll the probed model."""
+    with citations.collect() as run:
+        kernel(np.array([1e-200]), np.array([0.0]))
+    assert diagnostics
+    assert not run.cite().snapshots()
+
+
 def test_direct_model_after_system_fit():
     """The same fit can also be selected by a standalone scalar call."""
     with citations.collect() as run:
