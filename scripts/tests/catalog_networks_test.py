@@ -252,15 +252,16 @@ def test_shifted_subsets(release, tmp_path):
             checks.compare(canonical, shifted)
 
 
-def _mutated_report(monkeypatch, mutate):
-    """Change a detached report after simulation and refresh its digest."""
+def _mutated_report(monkeypatch, mutate, *, reseal=True):
+    """Refresh the digest unless the test targets the digest itself."""
     original = GasChemistry.report
 
     def corrupted(self, aerosol, *, box=0):
         report = original(self, aerosol, box=box)
         mutate(report, aerosol)
-        del report["sha256"]
-        report["sha256"] = store._fingerprint(report)
+        if reseal:
+            del report["sha256"]
+            report["sha256"] = store._fingerprint(report)
         return report
 
     monkeypatch.setattr(GasChemistry, "report", corrupted)
@@ -355,13 +356,18 @@ def test_undeclared_trace(release, tmp_path, monkeypatch):
         _mutated_step(release, tmp_path, monkeypatch, corrupt)
 
 
-@pytest.mark.parametrize("mode", ["constant", "step"])
-@pytest.mark.parametrize("at_end", [False, True])
-def test_wrong_dose(release, tmp_path, monkeypatch, mode, at_end):
-    """Check cumulative mol s/m³ at both knots, including an incorrect reset."""
+@pytest.fixture
+def trio_lock(release):
+    """Select the pinned WACCM trio for report mutations."""
     catalog, sources = release
     ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
-    lock = checks.selection(catalog, ids, False)
+    return checks.selection(catalog, ids, False)
+
+
+@pytest.mark.parametrize("mode", ["constant", "step"])
+@pytest.mark.parametrize("at_end", [False, True])
+def test_wrong_dose(trio_lock, tmp_path, monkeypatch, mode, at_end):
+    """Check cumulative mol s/m³ at both knots, including an incorrect reset."""
 
     def corrupt(report, _):
         if (report["start_s"] > 0) == at_end:
@@ -370,15 +376,12 @@ def test_wrong_dose(release, tmp_path, monkeypatch, mode, at_end):
 
     _mutated_report(monkeypatch, corrupt)
     with pytest.raises(ValueError, match="exposure"):
-        checks.exercise(lock, tmp_path / "lock", mode, True)
+        checks.exercise(trio_lock, tmp_path / "lock", mode, True)
 
 
 @pytest.mark.parametrize("mode", ["closed", "constant", "step"])
-def test_exposure_identity(release, tmp_path, monkeypatch, mode):
+def test_exposure_identity(trio_lock, tmp_path, monkeypatch, mode):
     """Reject missing, extra and relabeled reservoir doses."""
-    catalog, sources = release
-    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
-    lock = checks.selection(catalog, ids, False)
 
     def corrupt(report, _):
         exposure = report["exposure_mol_s_m3"]
@@ -389,7 +392,7 @@ def test_exposure_identity(release, tmp_path, monkeypatch, mode):
 
     _mutated_report(monkeypatch, corrupt)
     with pytest.raises(ValueError, match="exposure"):
-        checks.exercise(lock, tmp_path / "lock", mode, False)
+        checks.exercise(trio_lock, tmp_path / "lock", mode, False)
 
 
 @pytest.mark.parametrize(
@@ -402,16 +405,18 @@ def test_exposure_identity(release, tmp_path, monkeypatch, mode):
         ("rejected", 2000),
         ("domain_rejected", 2000),
         ("rate_calls", 0),
+        ("jacobian_calls", 1),
+        ("time_derivative_calls", 1),
+        ("factorizations", 1),
+        ("linear_solves", 1),
+        ("linear_solves", False),
         ("max_trials", 3000),
         ("method", "ros3"),
         ("start_s", 0),
     ],
 )
-def test_interval_work(release, tmp_path, monkeypatch, key, value):
+def test_interval_work(trio_lock, tmp_path, monkeypatch, key, value):
     """Require a complete second interval under the configured RK23 limits."""
-    catalog, sources = release
-    ids = [sources["waccm"] + "/" + label for label in checks.TRIO]
-    lock = checks.selection(catalog, ids, False)
 
     def corrupt(report, _):
         if report["start_s"] > 0:
@@ -422,7 +427,97 @@ def test_interval_work(release, tmp_path, monkeypatch, key, value):
 
     _mutated_report(monkeypatch, corrupt)
     with pytest.raises(ValueError, match="trial counts|solver or interval"):
-        checks.exercise(lock, tmp_path / "lock", "step", True)
+        checks.exercise(trio_lock, tmp_path / "lock", "step", True)
+
+
+@pytest.mark.parametrize(
+    "key,value,error",
+    [
+        ("format", "particula.gas-budget/2", "format"),
+        ("sha256", "0" * 64, "fingerprint"),
+        ("box", None, "format"),
+        ("box_digest", "0" * 64, "fingerprint"),
+    ],
+)
+def test_budget_archive(trio_lock, tmp_path, monkeypatch, key, value, error):
+    """Check both fingerprints independently of the budget format."""
+
+    def corrupt(report, _):
+        if key == "box_digest":
+            report["box"]["sha256"] = value
+        else:
+            report[key] = value
+
+    _mutated_report(monkeypatch, corrupt, reseal=key != "sha256")
+    with pytest.raises(ValueError, match=error):
+        checks.exercise(trio_lock, tmp_path / "lock", "step", True)
+
+
+@pytest.mark.parametrize("fault", ["missing", "extra", "retry", "calls"])
+def test_rk23_work(trio_lock, tmp_path, monkeypatch, fault):
+    """Rehashed counters must describe possible work in a single segment."""
+
+    def corrupt(report, _):
+        work = report["statistics"]
+        if fault == "missing":
+            del work["linear_solves"]
+        elif fault == "extra":
+            work["extra"] = 0
+        elif fault == "retry":
+            work.update(
+                accepted=8, rejected=1, domain_rejected=0, rate_calls=36
+            )
+        else:
+            work.update(
+                accepted=9, rejected=1, domain_rejected=1, rate_calls=36
+            )
+
+    _mutated_report(monkeypatch, corrupt)
+    with pytest.raises(ValueError, match="trial counts"):
+        checks.exercise(trio_lock, tmp_path / "lock", "step", True)
+
+
+@pytest.mark.parametrize(
+    "fault", ["selection", "oxygen", "columns", "mapping", "forcing", "source"]
+)
+def test_detached_provenance(trio_lock, tmp_path, monkeypatch, fault):
+    """Refresh both digests without changing the originally requested run."""
+
+    def corrupt(report, _):
+        box = report["box"]
+        if fault == "selection":
+            box["selection_sha256"] = "0" * 64
+        elif fault == "oxygen":
+            box["close_oxygen"] = True
+        elif fault == "columns":
+            box["inputs"]["columns"].reverse()
+        elif fault == "mapping":
+            box["species_map"].clear()
+        elif fault == "forcing":
+            report["forcing"]["targets"]["HO2"]["values"][0] *= 2
+        else:
+            first, second, _ = report["channels"].values()
+            first["reaction_id"] = second["reaction_id"]
+        del box["sha256"]
+        box["sha256"] = store._fingerprint(box)
+
+    _mutated_report(monkeypatch, corrupt)
+    with pytest.raises(ValueError, match="provenance|source reaction identity"):
+        checks.exercise(trio_lock, tmp_path / "lock", "step", True)
+
+
+def test_initial_inert_density(trio_lock, tmp_path, monkeypatch):
+    """An unchanged tracer can still start at the wrong kg/m³."""
+    simulation = checks.simulation
+
+    def double_tracer(*, inputs, **kwargs):
+        data = deepcopy(inputs)
+        next(c for c in data["columns"] if c["name"] == "N2")["initial"] *= 2
+        return simulation(inputs=data, **kwargs)
+
+    monkeypatch.setattr(checks, "simulation", double_tracer)
+    with pytest.raises(ValueError, match="initial inert density"):
+        checks.exercise(trio_lock, tmp_path / "lock", "closed", False)
 
 
 def test_erased_consumption(release, tmp_path, monkeypatch):
@@ -479,4 +574,26 @@ def test_compare_bad_budgets(budgets):
     second["samples"][0]["budgets"] = budgets
     for a, b in ((first, second), (second, first)):
         with pytest.raises(ValueError, match="balance"):
+            checks.compare(a, b)
+
+
+@pytest.mark.parametrize("fault", ["group", "species", "infinite", "nan"])
+def test_compare_bad_observations(fault):
+    """Reject asymmetric identities and matching nonfinite observations."""
+    first: dict = dict(
+        lock="fixture",
+        samples=[dict(expected={}, observed={"final": {"NO": 0}}, budgets={})],
+    )
+    second = deepcopy(first)
+    observed = second["samples"][0]["observed"]
+    if fault == "group":
+        observed["extra"] = {}
+    elif fault == "species":
+        observed["final"]["extra"] = 0
+    else:
+        value = float("inf") if fault == "infinite" else float("nan")
+        for run in (first, second):
+            run["samples"][0]["observed"]["final"]["NO"] = value
+    for a, b in ((first, second), (second, first)):
+        with pytest.raises(ValueError, match="changed"):
             checks.compare(a, b)
