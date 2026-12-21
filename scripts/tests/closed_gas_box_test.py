@@ -2,6 +2,7 @@
 
 import json
 import math
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -769,88 +770,199 @@ def _reference(mode, t):
     return 1e9, 98.5e9 + 1e9 * (t - 91)
 
 
-def _check_target(result, mode, t, volume):
-    target, area = _reference(mode, t)
-    k = 5.5e-12 * math.exp(125 / 298)
-    factor = 6.02214076e17
-    left = 1e9 * math.exp(-k * area)
-    gain = (1e9 - left) / factor
-    shift = (target - 1e9) / factor
-    rows = result["species"]
-    np.testing.assert_allclose(
-        result["exposure_mol_s_m3"]["OH"], area / factor, rtol=1e-12, atol=0
-    )
-    (channel,) = result["channels"].values()
-    np.testing.assert_allclose(
-        [channel["extent_mol_m3"], channel["extent_mol"]],
-        [gain, gain * volume],
-        rtol=2e-8,
-        atol=0,
-    )
-    for name, value in (
-        ("CH2O", left / factor),
-        ("OH", target / factor),
-        ("CO", gain),
-        ("H", gain),
-        ("H2O", gain),
-    ):
-        row = rows[name]
-        assert not any(row["other_processes"].values())
-        mass = FORMALDEHYDE[name]
-        np.testing.assert_allclose(
-            [
-                [row[key][unit] for unit in ("mol_m3", "mol", "kg_m3", "kg")]
-                for key in ("final", "replacement", "chemistry")
-            ],
-            np.outer(
-                [
-                    value,
-                    gain if name == "OH" else 0,
-                    -gain if name in ("CH2O", "OH") else gain,
-                ],
-                [1, volume, mass, mass * volume],
-            ),
-            rtol=2e-8,
-            atol=0,
-        )
-        baseline = row["target_change"]
-        delta = shift if name == "OH" else 0
-        np.testing.assert_allclose(
-            [
-                baseline["mol_m3"],
-                baseline["kg_m3"],
-                baseline["mol"],
-                baseline["kg"],
-            ],
-            [
-                delta,
-                delta * 0.017007,
-                delta * volume,
-                delta * 0.017007 * volume,
-            ],
-            rtol=1e-12,
-            atol=0,
-        )
-    for name, start, weight in (
-        ("C", 1, 0),
-        ("H", 3, 1),
-        ("O", 2, 1),
-        ("mass", 0.047033, 0.017007),
-    ):
+_OH_NAMES = ("CH2O", "OH", "CO", "H2O", "H")
+_OH_MASSES = np.array([FORMALDEHYDE[name] for name in _OH_NAMES])
+_OH_NET = np.array([-1, -1, 1, 1, 1])
+_OH_WEIGHTS = {
+    "C": np.array([1, 0, 1, 0, 0]),
+    "H": np.array([2, 1, 0, 2, 1]),
+    "O": np.array([1, 1, 1, 1, 0]),
+    "mass": _OH_MASSES,
+}
+
+
+def _check_oh_totals(report, volume, initial, final, exchange, supply):
+    """Close active inventories and the reported totals independently."""
+    assert set(report["atoms_mol"]) == {"C", "H", "O"}
+    for name, weights in _OH_WEIGHTS.items():
         budget = (
-            result["mass_kg"] if name == "mass" else result["atoms_mol"][name]
+            report["mass_kg"] if name == "mass" else report["atoms_mol"][name]
         )
         for unit, scale in (("per_m3", 1), ("per_box", volume)):
             totals = budget[unit]
-            initial = start * 1e9 / factor * scale
-            supplied = weight * (gain + shift) * scale
+            start = (weights @ initial) * scale
+            end = (weights @ final) * scale
+            external = (weights @ exchange) * scale
+            supplied = weights[1] * supply * scale
+            observed = [totals[k] for k in ("initial", "final", "external")]
             np.testing.assert_allclose(
-                [totals["initial"], totals["final"], totals["external"]],
-                [initial, initial + supplied, supplied],
-                rtol=2e-8,
+                observed, [start, end, external], rtol=BUDGET_RTOL, atol=0
+            )
+            np.testing.assert_allclose(
+                observed,
+                [start, start + supplied, supplied],
+                rtol=COMPONENT_RTOL,
                 atol=0,
             )
-            assert abs(totals["residual"]) <= 1e-12 * initial
+            other = totals["other_processes"]
+            assert other == 0
+            reported = math.fsum(
+                [
+                    totals["final"],
+                    -totals["initial"],
+                    -totals["external"],
+                    -other,
+                ]
+            )
+            actual = math.fsum([end, -start, -external])
+            limit = BUDGET_RTOL * start
+            assert abs(actual) <= limit
+            assert abs(reported) <= limit
+            assert abs(totals["residual"]) <= limit
+            assert abs(totals["residual"] - reported) <= limit
+
+
+def _oh_densities(result):
+    """Read the active columns by name and separately verify inert nitrogen."""
+    box = result["box"]
+    names = [column["name"] for column in box["inputs"]["columns"]]
+    assert sorted(names) == sorted((*_OH_NAMES, "N2"))
+    active = [names.index(name) for name in _OH_NAMES]
+    tracer = names.index("N2")
+    density = np.asarray(result["final_kg_m3"])
+    assert density.shape == (len(names),)
+    assert np.all(np.isfinite(density) & (density >= 0))
+    assert density[tracer] == box["initial_kg_m3"][tracer]
+    np.testing.assert_allclose(
+        [box["initial_mol_m3"][tracer], density[tracer]],
+        [2e19 / SCALE, 2e19 / SCALE * 0.028014],
+        rtol=BUDGET_RTOL,
+        atol=0,
+    )
+    dose = np.array([1e9, 1e9, 0, 0, 0]) / SCALE
+    initial = np.asarray(box["initial_kg_m3"])[active] / _OH_MASSES
+    final = density[active] / _OH_MASSES
+    np.testing.assert_allclose(initial, dose, rtol=BUDGET_RTOL, atol=0)
+    np.testing.assert_allclose(
+        np.asarray(box["initial_mol_m3"])[active],
+        dose,
+        rtol=BUDGET_RTOL,
+        atol=0,
+    )
+    return initial, final
+
+
+def _check_oh_species(rows, volume, initial, final, expected, extent, shift):
+    """Compare kinetic predictions and accepted transfers in both unit scales."""
+    gain = expected[2]
+    units = ("mol_m3", "mol", "kg_m3", "kg")
+    assert set(rows) == set(_OH_NAMES)
+    exchange = np.zeros(len(_OH_NAMES))
+    for i, name in enumerate(_OH_NAMES):
+        row = rows[name]
+        fixed = shift is not None and name == "OH"
+        assert row["prescribed"] == fixed
+        assert not any(row["other_processes"].values())
+        mass = _OH_MASSES[i]
+        scale = np.array([1, volume, mass, mass * volume])
+        # Analytical expectations use the theoretical gain. Accounting uses
+        # the actual extent, including its sign for each reacting species.
+        for key, amount, reference in (
+            ("initial", initial[i], None),
+            ("final", final[i], expected[i]),
+            ("chemistry", _OH_NET[i] * extent, _OH_NET[i] * gain),
+            ("replacement", extent if fixed else 0, gain if fixed else 0),
+            ("target_change", shift if fixed else 0, None),
+            ("other_processes", 0, None),
+        ):
+            assert set(row[key]) == set(units)
+            actual = [row[key][unit] for unit in units]
+            np.testing.assert_allclose(
+                actual, amount * scale, rtol=BUDGET_RTOL, atol=0
+            )
+            if reference is not None:
+                np.testing.assert_allclose(
+                    actual, reference * scale, rtol=COMPONENT_RTOL, atol=0
+                )
+        exchange[i] = math.fsum(
+            row[key]["mol_m3"] for key in ("replacement", "target_change")
+        )
+        for unit in units:
+            start, end = row["initial"][unit], row["final"][unit]
+            balance = math.fsum(
+                [
+                    end,
+                    -start,
+                    -row["chemistry"][unit],
+                    -row["replacement"][unit],
+                    -row["target_change"][unit],
+                    -row["other_processes"][unit],
+                ]
+            )
+            assert abs(balance) <= BUDGET_RTOL * max(start, end)
+    np.testing.assert_allclose(
+        final - initial - exchange, _OH_NET * extent, rtol=BUDGET_RTOL, atol=0
+    )
+    return exchange
+
+
+def _check_target(result, mode, t, volume):
+    """Separate analytical accuracy from closure of the accepted trajectory."""
+    assert result["time_s"] == t
+    assert result["volume_m3"] == volume
+    k = 5.5e-12 * math.exp(125 / 298)
+    if mode != "closed":
+        target, area = _reference(mode, t)
+        left = 1e9 * math.exp(-k * area)
+        shift = (target - 1e9) / SCALE
+        np.testing.assert_allclose(
+            result["exposure_mol_s_m3"]["OH"],
+            area / SCALE,
+            rtol=BUDGET_RTOL,
+            atol=0,
+        )
+    else:
+        target = left = 1e9 / (1 + k * 1e9 * t)
+        shift = None
+        assert result["exposure_mol_s_m3"] == {}
+    gain = (1e9 - left) / SCALE
+    expected = [left / SCALE, target / SCALE, gain, gain, gain]
+    (channel,) = result["channels"].values()
+    extent = channel["extent_mol_m3"]
+    np.testing.assert_allclose(
+        [extent, channel["extent_mol"]],
+        [gain, gain * volume],
+        rtol=COMPONENT_RTOL,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        channel["extent_mol"], extent * volume, rtol=BUDGET_RTOL, atol=0
+    )
+
+    initial, final = _oh_densities(result)
+    exchange = _check_oh_species(
+        result["species"], volume, initial, final, expected, extent, shift
+    )
+    _check_oh_totals(
+        result,
+        volume,
+        initial,
+        final,
+        exchange,
+        gain + shift if shift is not None else 0,
+    )
+
+
+def _snapshot_report(owner, gas, inputs):
+    """Bind a detached ledger to the actual state and supplied column order."""
+    snapshot = owner.snapshot()
+    report = gas.report(snapshot)
+    assert report["box"]["inputs"] == inputs
+    assert list(snapshot.gas.name) == [c["name"] for c in inputs["columns"]]
+    np.testing.assert_array_equal(
+        snapshot.gas.concentration[0], report["final_kg_m3"]
+    )
+    return report
 
 
 def _oh_controls(mode):
@@ -859,6 +971,57 @@ def _oh_controls(mode):
     if mode == "closed":
         return {"track_budget": True}
     return {"forcing": _trajectory(mode)}
+
+
+@pytest.mark.parametrize("mode", ["pulse", "closed"])
+def test_oh_budget_corruption(select, formaldehyde, mode):
+    """Reject inconsistent inventories even with the original residuals."""
+    owner, gas = simulation(
+        lock_path=select(("waccm", "CH2O_OH")),
+        inputs=formaldehyde,
+        volume_m3=0.25,
+        solver=_EXPOSURE,
+        forcing=_trajectory("pulse") if mode == "pulse" else None,
+    )
+    owner.step(53)
+    report = _snapshot_report(owner, gas, formaldehyde)
+    _check_target(report, mode, 53, 0.25)
+    (rid,) = report["channels"]
+    # Perturb nonzero entries inside the kinetic tolerance but outside
+    # the inventory tolerance. Insert spurious transfers into zero lanes.
+    for path in (
+        ("species", "OH", "initial", "mol"),
+        ("species", "CO", "final", "mol"),
+        ("species", "H2O", "chemistry", "kg_m3"),
+        ("species", "OH", "replacement", "kg"),
+        ("species", "OH", "target_change", "mol_m3"),
+        ("species", "H", "other_processes", "mol"),
+        ("channels", rid, "extent_mol"),
+        ("channels", rid, "extent_mol_m3"),
+        ("mass_kg", "per_box", "external"),
+        ("mass_kg", "per_box", "other_processes"),
+        ("atoms_mol", "H", "per_box", "final"),
+        ("atoms_mol", "O", "per_m3", "external"),
+        ("atoms_mol", "C", "per_m3", "initial"),
+        ("final_kg_m3", 1),  # N2
+        ("final_kg_m3", 3),  # CH2O
+    ):
+        damaged = deepcopy(report)
+        parent = damaged
+        for key in path[:-1]:
+            parent = parent[key]
+        field = path[-1]
+        parent[field] = parent[field] * (1 + 1e-9) if parent[field] else 1.0
+        with pytest.raises(AssertionError):
+            _check_target(damaged, mode, 53, 0.25)
+
+    # Individually accurate totals can still fail their signed balance.
+    damaged = deepcopy(report)
+    totals = damaged["mass_kg"]["per_box"]
+    totals["initial"] *= 1 - 8e-13
+    totals["final"] *= 1 + 8e-13
+    with pytest.raises(AssertionError):
+        _check_target(damaged, mode, 53, 0.25)
 
 
 @pytest.mark.parametrize("mode", ["constant", "pulse", "ramp"])
@@ -872,7 +1035,9 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
         solver=_EXPOSURE,
         **_oh_controls(mode),
     )
-    full = budget_report(**args)
+    whole, process = simulation(**args)
+    assert whole.step(120) == 120
+    full = _snapshot_report(whole, process, formaldehyde)
     assert full["statistics"]["rejected"] > 0
     _check_target(full, mode, 120, volume)
     owner, gas = simulation(**args)
@@ -882,14 +1047,9 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
         start = owner.time
         assert owner.step(time) == time
         assert uninterrupted.step(time) == time
-        snapshot = owner.snapshot()
-        result = gas.report(snapshot)
+        result = _snapshot_report(owner, gas, formaldehyde)
         assert result == control.report(uninterrupted.snapshot())
         assert continuation(owner) == continuation(uninterrupted)
-        np.testing.assert_array_equal(
-            snapshot.gas.concentration[0], result["final_kg_m3"]
-        )
-        assert result["final_kg_m3"][1] == result["box"]["initial_kg_m3"][1]
         assert result["time_s"] == time
         assert result["start_s"] == start
         _check_target(result, mode, time, volume)
@@ -923,20 +1083,19 @@ def test_target_history(select, formaldehyde, mode, volume, tmp_path):
 def _closed_oh_case(lock, inputs, volume, steps):
     """Use the same binding for CPU accounting and closed device steps."""
     box = bind_closed_box(lock_path=lock, inputs=inputs)
-    names = ("CH2O", "OH", "CO", "H2O", "H")
     initial = np.array([[1e9, 1e9, 0, 0, 0]]) / SCALE
     step = 120 / steps
     times = np.arange(1, steps + 1)[:, None, None] * step
     k = 5.5e-12 * math.exp(125 / 298)
     extent = (1e9 - 1e9 / (1 + k * 1e9 * times)) / SCALE
-    expected = initial + extent * np.array([-1, -1, 1, 1, 1])
+    expected = initial + extent * _OH_NET
     return Fixture(
         "CH2O_OH",
         box.aerosol(volume),
         GasChemistry(box.bound, _EXPOSURE),
         step,
-        names,
-        np.array([FORMALDEHYDE[name] for name in names]),
+        _OH_NAMES,
+        _OH_MASSES,
         initial,
         {"bimolecular": expected},
         COMPONENT_RTOL,
@@ -952,10 +1111,7 @@ def _check_closed_oh(case, actual):
     np.testing.assert_allclose(
         actual - case.initial, expected - case.initial, rtol=case.rtol, atol=0
     )
-    # Rows are C, H, O and kg per mol in CH2O, OH, CO, H2O, H order.
-    weights = np.array(
-        [[1, 0, 1, 0, 0], [2, 1, 0, 2, 1], [1, 1, 1, 1, 0], case.masses]
-    )
+    weights = np.array(list(_OH_WEIGHTS.values()))
     for scale in (1, case.state.particles.volume[:, None]):
         total = (actual @ weights.T) * scale
         start = (case.initial @ weights.T) * scale
@@ -986,24 +1142,16 @@ def test_evolving_oh(select, formaldehyde, volume, device):
         )
         cpu, evidence = observe(case, "numpy")
         _check_closed_oh(case, cpu)
-        for report, expected, density in zip(
+        for report, time, density in zip(
             evidence["cpu_budget"],
-            case.expected["bimolecular"],
+            evidence["time_s"],
             evidence["kg_m3"],
             strict=True,
         ):
+            assert report["box"]["inputs"] == formaldehyde
+            assert list(report["channels"]) == [case.source["id"]]
             np.testing.assert_array_equal(report["final_kg_m3"], density[0])
-            assert set(report["species"]) == set(case.names)
-            channel = report["channels"][case.source["id"]]
-            np.testing.assert_allclose(
-                [channel["extent_mol_m3"], channel["extent_mol"]],
-                expected[0, 2] * np.array([1, volume]),
-                rtol=case.rtol,
-                atol=0,
-            )
-            for row in report["species"].values():
-                for key in ("replacement", "target_change", "other_processes"):
-                    assert not any(row[key].values())
+            _check_target(report, "closed", time, volume)
         if device != "numpy":
             actual, resident = observe(case, device)
             assert resident["cpu_budget"] == []
