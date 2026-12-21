@@ -377,23 +377,83 @@ inputs of a research study, especially with a modified development checkout.
 
 ## Preview citations from a native CPU configuration
 
-With a native `CPUSimulation`, run and save your numerical results normally.
-Then call `cite()` on the same simulation to inspect the configured process
-sequence. You can also call it before the first step. For example, given
-your native `aerosol` and runnable `process`:
+Suppose your paper compares Brownian and charged coagulation. You also ran
+a shear control. Which references belong to the two runs you used? You can
+preview possible methods after saving a simulation. To find out which
+branches contributed, enable capture **before** you run each case.
+
+### Run and save with the default settings
+
+Start in an empty directory with NumPy and Particula installed. Use one
+box of air at 298.15 K and 101325 Pa. Its four fixed bins contain neutral
+and oppositely charged particles so the charged calculation can use more
+than one collision law. The gas stays fixed. Each simulation starts from
+a detached copy of the same aerosol.
 
 ```python
+import numpy as np
+import particula as par
+from particula import dynamics
 from particula.execution.analysis_io import save_analysis
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.recording import Recorder, run_until
 
-simulation = CPUSimulation(aerosol, process, time_step=1.0)
-history = Recorder()
-run_until(simulation, 10.0, recorder=history)
-save_analysis(history, "results.npz", configuration={}, numerical_settings={"step_s": 1.0},
-              source_identity={})
+aerosol = par.Aerosol(
+    particles=par.particles.ParticleData(
+        masses=np.array([[[1e-20], [2e-20], [4e-20], [8e-20]]]),  # kg each
+        population=np.array([[1e10, 2e10, 3e10, 4e10]]),  # counts per bin
+        volume=np.array([0.25]),  # m³ of air
+        charge=np.array([[0.0, -1.0, 1.0, 0.0]]),  # elementary charges
+        distribution_type="discrete",
+        density=np.array([1000.0]),  # material density in kg/m³
+    ),
+    gas=par.gas.GasData(
+        name=["air"], molar_mass=np.array([0.029]),  # kg/mol
+        concentration=np.array([[0.0]]), partitioning=np.array([False]),
+    ),
+    environment=par.gas.EnvironmentData([298.15], [101325.0], [[0.0]]),
+)
+cases = {
+    "A": dynamics.BrownianCoagulationStrategy("discrete"),
+    "B": dynamics.ChargedCoagulationStrategy(
+        "discrete", dynamics.CoulombGopalakrishnan2012KernelStrategy()
+    ),
+    "C": dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", turbulent_dissipation=0.01, fluid_density=1.2
+    ),  # m²/s³ and kg/m³
+}
+```
 
+Save one 0.1 s step of the charged case with capture off. The helper saves
+the bin populations and sampled volume. Keep the setup script with these
+files so you can reconstruct the inputs.
+
+```python
+def run_case(case, name, **options):
+    process = dynamics.Coagulation(cases[case], algorithm_mode="optimized")
+    simulation = CPUSimulation(aerosol, process, time_step=0.1, **options)
+    history = Recorder(("particle_population", "volume"))
+    run_until(simulation, 0.1, recorder=history)
+    save_analysis(
+        history, f"{name}.npz",
+        configuration={"case": case, "strategy": type(cases[case]).__name__},
+        numerical_settings={"step_s": 0.1, "algorithm_mode": "optimized"},
+        source_identity={"input": "four fixed bins", "run": name},
+    )
+    return simulation
+
+
+simulation = run_case("B", "default")
+```
+
+Now request a configuration preview. The accepted clock and population
+stay fixed. The same call works before the first step.
+
+```python
+before = simulation.snapshot().particles.population
 preview = simulation.cite()
+assert simulation.time == 0.1 and simulation.completed_steps == 1
+np.testing.assert_array_equal(before, simulation.snapshot().particles.population)
 print(preview)
 preview.export("configured.zip", format="bibtex")
 ```
@@ -429,6 +489,97 @@ For evidence of accepted numerical work, construct the owner with
 running. Capture defaults to off. Requesting observed history on an owner
 with capture disabled raises `RuntimeError`. Only observed run reports can
 be selected with `particula.citations.combine(...)`.
+
+### Save the evidence for each accepted run
+
+Continue in the same session. Rerun B with capture enabled and run A and C
+with the same setting. Inspect all three reports now, including the control.
+Keep their JSON files alongside the numerical results.
+
+```python
+for case in cases:
+    simulation = run_case(case, case, capture_citations=True)
+    observed = simulation.cite(mode="observed")
+    observed.save(f"{case}.citations.json")
+    print(case, observed)
+```
+
+In these native discrete CPU runs the optimized and reference modes
+cover the following calculations. Both modes use the discrete gain and
+loss rates. The loss reduction differs by mode. Gaps identify unindexed
+work, and unresolved entries include methods awaiting a verified source.
+
+| Run | Evidence to look for | Limits |
+| --- | --- | --- |
+| A, Brownian | Air viscosity and mean free path, particle Knudsen number, slip, mobility, mean thermal speed, collection length and pair kernel | The fixed-bin update and kernel implementation have pending references. |
+| B, Gopalakrishnan–Hogan | The same air, Knudsen and slip calculations, then friction, contact potential, enhancements, diffusive Knudsen number and dimensional conversion. These charges select both the hard-sphere fit and the attractive correction. | No Brownian kernel, mobility or mean thermal speed. Other charge patterns can select different terms. |
+| C, turbulent shear | Particula, dynamic air viscosity with its defaults, and discrete rates | The shear kernel and kinematic viscosity are unindexed. No shear paper follows from viscosity alone. |
+
+A Brownian plus shear composite retains Brownian evidence and a gap for
+the shear child. A custom child can remain unverified even when it calls
+a known helper. Standalone shear queries have no such coverage. The
+fixed-bin calculation holds composition fixed. These observations do
+not establish conservation for arbitrary compositions, accuracy at
+extreme masses or coverage of statistical reuse, other processes or GPUs.
+Capture adds work, particularly in small, frequently repeated calculations.
+
+These manually saved reports are detached. Matching filenames help you
+organize them. For a verifiable link to a numerical archive, use
+[local recipe companions](simulation-recipes.md#save-observed-citations-for-selected-local-runs).
+
+### Choose runs in a fresh Python session
+
+Close Python. From the same directory, load only A and B. No simulation,
+network access or current catalog lookup is needed to replay the frozen
+references. Repeating a snapshot is harmless. For two different snapshots
+of one execution, choose one before combining.
+
+```python
+from particula import citations
+
+a = citations.load("A.citations.json")
+b = citations.load("B.citations.json")
+report = citations.combine(a, b)
+assert report == citations.combine(b, a, a)
+report.save("selected.json")
+print(report)
+print(report.explain("GopalakrishnanHogan2012Coulomb"))
+```
+
+Check the two execution IDs. The Particula software entry appears once
+in P1 with a use for each run. For B, the Coulomb paper appears in P1
+and its explanation retains the individual methods, original priorities,
+categories and equation locators. An implementation can also earn a
+reference through its parent method. For example, A's optimized pair
+kernel earns P2 Theory credit for the Brownian formulation. P3 includes
+supporting definitions and parameterizations. Each work appears at its
+highest applicable priority. There is no reference limit or automatic
+manuscript selection. You decide what to cite.
+
+Export the historical selection offline. Text and Markdown preserve the
+reasons and gaps. Use CSL JSON or BibTeX for your reference manager and
+check any conversion warnings, especially for software. Use new paths
+for saved reports and exports.
+
+```python
+warnings = report.export("methods.bib", format="bibtex")
+print(warnings)
+report.export("methods.json", format="csl-json")
+report.export("methods.md", format="markdown")
+report.export("methods.txt", format="text")
+```
+
+To check for newly reviewed references, explicitly refresh against the
+installed catalog. Inspect additions, removals, changes and unresolved
+matches by execution. A refresh can match a previously recorded method
+to a new paper. It cannot reconstruct an unobserved calculation.
+
+```python
+updated, changes = report.refresh()
+print(changes)
+updated.save("refreshed.json")
+assert citations.load("selected.json") == report
+```
 
 ### Cite a gas viscosity calculation
 
@@ -713,6 +864,13 @@ numerators and records only the kinetic law.
 Implementation credit for the cutoff remains pending. The
 [discrete charged kernel](#cite-a-discrete-charged-kernel) also records
 contributing pair calculations.
+
+One standalone collection limit applies to repeated
+`get_diffusive_knudsen_number` calls. Once all its uses have been recorded,
+a custom Python `warnings.showwarning` handler that queries another method
+can add that incidental query to the report. Keep such queries outside
+the handler. The native charged kernel isolates its internal calculation
+from these callbacks.
 
 ### Cite a mean thermal speed calculation
 

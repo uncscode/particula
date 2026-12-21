@@ -15,6 +15,7 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness
 from particula.dynamics.coagulation.turbulent_shear_kernel import (
     get_turbulent_shear_kernel_st1956_via_system_state,
 )
@@ -190,9 +191,13 @@ class TurbulentShearCoagulationStrategy(CoagulationStrategyABC):
               in turbulent clouds. Journal of Fluid Mechanics, 1(1), 16-30.
               https://doi.org/10.1017/S0022112056000020
         """
-        return get_turbulent_shear_kernel_st1956_via_system_state(
+        system = get_turbulent_shear_kernel_st1956_via_system_state
+        result = system(
             particle_radius=_get_radius(particle),
             turbulent_dissipation=self.turbulent_dissipation,
             temperature=temperature,
             fluid_density=self.fluid_density,
         )
+        if witness := current_witness():
+            witness.shear_material(system, result)
+        return result

@@ -22,6 +22,7 @@ References:
 import numpy as np
 from numpy.typing import NDArray
 
+from particula._citation_guard import current_witness
 from particula.gas.properties.kinematic_viscosity import (
     get_kinematic_viscosity_via_system_state,
 )
@@ -128,11 +129,20 @@ def get_turbulent_shear_kernel_st1956_via_system_state(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
           physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.2.
     """
-    kinematic_viscosity = get_kinematic_viscosity_via_system_state(
+    air = get_kinematic_viscosity_via_system_state
+    kinematic_viscosity = air(
         temperature=temperature, fluid_density=fluid_density
     )
-    return get_turbulent_shear_kernel_st1956(
+    kernel = get_turbulent_shear_kernel_st1956
+    result = kernel(
         particle_radius=particle_radius,
         turbulent_dissipation=turbulent_dissipation,
         kinematic_viscosity=kinematic_viscosity,
     )
+    if witness := current_witness():
+        witness.shear(air, kernel, kinematic_viscosity, result)
+    return result
+
+
+_NATIVE_PAIR = get_turbulent_shear_kernel_st1956
+_NATIVE_SYSTEM = get_turbulent_shear_kernel_st1956_via_system_state
