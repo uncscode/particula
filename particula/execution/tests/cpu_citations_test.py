@@ -429,25 +429,26 @@ def test_opaque_execute_does_not_read_unused_strategy(monkeypatch):
     assert any(".execute dispatch" in gap for gap in record["gaps"])
 
 
-def test_production_composite_stays_unqualified(monkeypatch):
-    """Production dispatch never enters the experimental child observer."""
-    from particula.execution import _cpu_citations, _cpu_kernel_citations
+def test_accepted_brownian_child_keeps_shear_gap():
+    """The native sum consumes the Brownian result alongside an unknown law."""
     from particula.recipes.tests.conftest import state
 
-    def forbidden(*args):
-        pytest.fail("child inspection activated without enrollment")
-
-    monkeypatch.setattr(_cpu_kernel_citations, "KernelScope", forbidden)
-    monkeypatch.setattr(_cpu_citations, "_strategy_gaps", forbidden)
-    child = dynamics.BrownianCoagulationStrategy("discrete")
-    process = dynamics.Coagulation(dynamics.CombineCoagulationStrategy([child]))
+    brown = dynamics.BrownianCoagulationStrategy("discrete")
+    shear = dynamics.TurbulentShearCoagulationStrategy(
+        "discrete", turbulent_dissipation=0.01, fluid_density=1.2
+    )
+    process = dynamics.Coagulation(
+        dynamics.CombineCoagulationStrategy([brown, shear])
+    )
     owner = CPUSimulation(
         state.__wrapped__(), process, time_step=0.1, capture_citations=True
     )
     owner.step(0.1)
     record = owner.cite(mode="observed").snapshots()[0].data()
-    assert record["observed"] == ["particula"]
-    assert "Composite child execution coverage is unqualified" in record["gaps"]
+    assert "coagulation.brownian.kernel.optimized" in record["observed"]
+    assert "particle.transport.slip.numpy" in record["observed"]
+    assert "coagulation.discrete.gain.spline" in record["observed"]
+    assert any(type(shear).__name__ in gap for gap in record["gaps"])
 
 
 @pytest.mark.parametrize("mode", ["optimized", "reference"])

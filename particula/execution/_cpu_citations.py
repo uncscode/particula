@@ -15,7 +15,9 @@ from particula import citations
 from particula._citation_guard import (
     call_unobserved,
     current_witness,
+    density_uses,
     native_real,
+    seen,
     transport_witness,
 )
 from particula.aerosol import Aerosol
@@ -63,19 +65,32 @@ from particula.particles.properties.slip_correction_module import (
 )
 
 # Native Brownian transport uses the default air mass and viscosity law.
+_PAIR = {
+    "optimized": "coagulation.brownian.kernel.optimized",
+    "reference": "coagulation.brownian.kernel.reference",
+}
 _OTHER_TRANSPORT = _AIR_VISCOSITY | {
+    "coagulation.brownian.collection",
     _PARTICLE_KNUDSEN,
     _SLIP,
     _MOBILITY,
     _MEAN_SPEED,
 }
 _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
+_KERNEL_USES = {
+    mode: _BROWNIAN_TRANSPORT | {implementation}
+    for mode, implementation in _PAIR.items()
+}
 _RATE_USES = {
-    mode: _BROWNIAN_TRANSPORT | {coagulation_rate._GAIN, loss}
+    mode: _KERNEL_USES[mode] | {coagulation_rate._GAIN, loss}
     for mode, loss in (
         ("optimized", coagulation_rate._CONTRACTION),
         ("reference", coagulation_rate._OUTER),
     )
+}
+_STEP_USES = {
+    mode: uses | {"coagulation.brownian.discrete"}
+    for mode, uses in _RATE_USES.items()
 }
 _NATIVE_EXECUTE = Coagulation.execute
 _MISSING = object()
@@ -145,7 +160,7 @@ def _native_brownian_strategy(obj):
     if type(obj) is not cls:
         return False
     distribution = _stored(obj, "distribution_type")
-    kernel = getattr_static(cls, "kernel", _MISSING)
+    kernel = vars(cls).get("kernel")
     return (
         type(distribution) is str
         and distribution == "discrete"
@@ -158,8 +173,7 @@ def _native_brownian_strategy(obj):
         and _native_step._call_strategy_kernel
         is _native_step._NATIVE_CALL_KERNEL
         and _native_rates()
-        and _unchanged_hooks(obj, brownian._NATIVE_RATE_HOOKS)
-        and "kernel" not in _fields(obj)
+        and _native_dispatch(obj, _STRATEGY_HOOKS, _BROWNIAN_DISPATCH)
         and kernel is brownian._NATIVE_KERNEL
         and vars(kernel).get("_coagulation_material_kernel")
         is brownian._NATIVE_LAW
@@ -217,6 +231,34 @@ def _native_transport_hooks():
     )
 
 
+def run_supplied_query(func, *args, **options):
+    """Supplied coefficients establish only the selected pair calculation."""
+    parent = _collection._current()
+    if parent is None:
+        return func(*args, **options)
+    with _collection.suppress():
+        mode = options["algorithm_mode"]
+        # Scalar floats cannot trigger the native shape fallback. For
+        # arbitrary arrays keep watching until both returns are known.
+        if (
+            func is not brownian_kernel._NATIVE_PAIR_KERNEL
+            or type(mode) is not str
+            or (
+                mode in _PAIR
+                and _PAIR[mode] in parent.uses
+                and (
+                    _PAIR["reference"] in parent.uses
+                    or all(type(value) is float for value in args)
+                )
+            )
+            or not all(native_real(arg) for arg in args)
+        ):
+            return func(*args, **options)
+        result, uses = _observe_return("supplied", func, *args, **options)
+    _publish_transport(uses, result)
+    return result
+
+
 def run_transport_query(func, *args, **kwargs):
     def eligible():
         return (
@@ -242,6 +284,44 @@ def run_strategy_query(
             and _native_brownian_strategy(strategy)
         )
 
+    if (
+        type(strategy) is CombineCoagulationStrategy
+        and func is _cpu_kernel_citations._NATIVE_KERNEL.__wrapped__
+        and (parent := _collection._current()) is not None
+    ):
+        # A later sibling or final validation can reject an earlier child.
+        args = (strategy, particle, temperature, pressure)
+        with _collection.suppress():
+            mode = options.get("algorithm_mode", "optimized")
+            if (
+                type(mode) is str
+                and mode in _PAIR
+                and _KERNEL_USES[mode] <= parent.uses
+            ):
+                return func(*args, **options)
+            children = _stored(strategy, "strategies")
+            kind = _stored(strategy, "distribution_type")
+            if not (
+                type(kind) is str
+                and kind == "discrete"
+                and type(children) in (list, tuple)
+                and type(particle) is ParticleData
+                and native_real(temperature)
+                and native_real(pressure)
+                and type(mode) is str
+                and _native_dispatch(
+                    strategy, _STRATEGY_HOOKS, _COMBINE_DISPATCH
+                )
+            ):
+                return func(*args, **options)
+            with _cpu_kernel_citations.KernelScope(
+                children, nested=True
+            ) as scope:
+                result = func(*args, **options)
+        if scope.witness is not None and scope.witness() is result:
+            _publish_transport(scope.uses, result)
+        return result
+
     stage = "kernel" if func is brownian._NATIVE_KERNEL.__wrapped__ else "net"
     return _run_query(
         stage,
@@ -258,13 +338,30 @@ def _run_query(stage, func, args, options, eligible):
     if parent is None and not nested:
         return func(*args, **options)
     with nullcontext() if nested else _collection.suppress():
-        expected = _BROWNIAN_TRANSPORT
-        if (
-            stage == "net"
-            and type(mode := options.get("algorithm_mode", "optimized")) is str
-        ):
-            expected = _RATE_USES.get(mode, expected)
-        if (parent is not None and expected <= parent.uses) or not eligible():
+        mode = options.get("algorithm_mode", "optimized")
+        # Admitted strategies supply matching one-dimensional material arrays.
+        # A standalone system query may broadcast an unmatched mass or radius
+        # and select the reference fallback even after an optimized success.
+        complete = (
+            parent is not None
+            and type(mode) is str
+            and mode in _PAIR
+            and (
+                stage != "system"
+                or _PAIR["reference"] in parent.uses
+                or (
+                    type(args[0]) is np.ndarray
+                    and type(args[1]) is np.ndarray
+                    and args[0].ndim == 1
+                    and args[0].shape == args[1].shape
+                    and type(args[2]) is float
+                    and type(args[3]) is float
+                )
+            )
+            and (_RATE_USES[mode] if stage == "net" else _KERNEL_USES[mode])
+            <= parent.uses
+        )
+        if complete or not eligible():
             if nested:
                 _child_return.set(())
             return call_unobserved(func, *args, **options)
@@ -343,6 +440,8 @@ def _matches(stage, *values, target=_receipt):
 
 
 def _observe_return(stage, func, *args, **kwargs):
+    # Owners can request observation without opening a public collector.
+    guard = seen.set(frozenset()) if seen.get() is None else None
     child = _child_return.set(())
     receipt = _receipt.set(())
     token = transport_witness.set(_TransportUse)
@@ -354,6 +453,8 @@ def _observe_return(stage, func, *args, **kwargs):
         transport_witness.reset(token)
         _receipt.reset(receipt)
         _child_return.reset(child)
+        if guard is not None:
+            seen.reset(guard)
 
 
 class _TransportUse:
@@ -361,7 +462,15 @@ class _TransportUse:
 
     @staticmethod
     def discard():
-        _receipt.set(())
+        _receipt.set(("discarded",))
+
+    @staticmethod
+    def implementation(diffusivity, result, mode):
+        if _matches("diffusivity", diffusivity):
+            uses = _receipt.get()[-1] | {_PAIR[mode]}
+            _remember("pair", diffusivity, result, uses=uses)
+        elif not _receipt.get():
+            _remember("supplied", result, uses=frozenset({_PAIR[mode]}))
 
     @staticmethod
     def transport(
@@ -400,7 +509,7 @@ class _TransportUse:
         if (
             transport is brownian_kernel._NATIVE_TRANSPORT
             and pair is brownian_kernel._NATIVE_PAIR
-            and _matches("diffusivity", diffusivity)
+            and _matches("pair", diffusivity, result)
         ):
             _remember("system", result)
         else:
@@ -516,6 +625,9 @@ _EXECUTE_DISPATCH = _hook_inventory(
 )
 _STRATEGY_HOOKS = ("step", "kernel", "net_rate", "gain_rate", "loss_rate")
 _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
+_BROWNIAN_DISPATCH = _hook_inventory(
+    brownian.BrownianCoagulationStrategy, _STRATEGY_HOOKS
+)
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 
 
@@ -529,8 +641,7 @@ def _native_dispatch(component, hooks, inventory):
 _COMBINE_STEP = CombineCoagulationStrategy.step
 _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 
-# No scientific process is enrolled in the infrastructure phase. An entry
-# requires a reviewed dispatch predicate for the entire contributing path.
+# Optional unconditional process rules are independent of result witnesses.
 _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
 
 
@@ -576,15 +687,79 @@ def _strategy_gaps(strategy, gaps, seen):
         _strategy_gaps(kernel, gaps, seen)
 
 
-def _record_coagulation(process, strategy, gaps):
-    if (
-        type(strategy) is CombineCoagulationStrategy
-        and not _cpu_kernel_citations._RULES
+class _DensityScope:
+    """Stage the set of rates consumed by successful positive writes."""
+
+    def __enter__(self):
+        self.token = density_uses.set(frozenset())
+
+    def __exit__(self, exc_type, exc, tb):
+        self.uses = density_uses.get() or frozenset()
+        density_uses.reset(self.token)
+        self.gaps = (
+            set() if self.uses else {"No verified Brownian density update"}
+        )
+
+
+def observe_density_rate(evaluate, strategy, *args, **kwargs):
+    """Check the working strategy after box setup and control validation."""
+    if evaluate is _native_step._NATIVE_NET_RATE and _native_brownian_strategy(
+        strategy
     ):
-        # No child dispatch has been qualified. A single gap covers the
-        # whole subtree even if its configuration changes during execution.
-        gaps.add("Composite child execution coverage is unqualified")
+        return _observe_return("net", evaluate, strategy, *args, **kwargs)
+    return evaluate(strategy, *args, **kwargs), frozenset()
+
+
+def run_step(func, args, kwargs):
+    """Direct native execute or strategy step inside an explicit collector."""
+    parent = _collection._current()
+    if parent is None:
+        return call_unobserved(func, *args, **kwargs)
+    obj = args[0] if args else kwargs.get("self")
+    with _collection.suppress():
+        scope = None
+        if type(obj) is Coagulation and _native_dispatch(
+            obj, ("execute",), _EXECUTE_DISPATCH
+        ):
+            scope = _record_coagulation(
+                obj, _stored(obj, "coagulation_strategy"), set(), parent.uses
+            )
+        elif _native_brownian_strategy(obj):
+            scope = _density_scope(
+                kwargs.get("algorithm_mode", "optimized"), parent.uses
+            )
+        if scope is None:
+            return call_unobserved(func, *args, **kwargs)
+        with scope:
+            result = func(*args, **kwargs)
+    for use in scope.uses:
+        _collection.mark(use)
+    return result
+
+
+def _density_scope(mode, previous):
+    # Admitted native discrete arrays have matching lengths. A successful
+    # optimized step therefore selects the optimized kernel. Empty bins,
+    # a fallback or a different loss reduction cannot satisfy this set.
+    if (
+        type(mode) is str
+        and mode in _STEP_USES
+        and _STEP_USES[mode] <= previous
+    ):
         return None
+    return _DensityScope()
+
+
+def _record_coagulation(process, strategy, gaps, previous):
+    if (
+        type(strategy) is brownian.BrownianCoagulationStrategy
+        and _native_dispatch(process, _PROCESS_HOOKS, _PROCESS_DISPATCH)
+        and native_brownian_transport(process)
+    ):
+        gaps.add(
+            "Fixed-bin update and process implementation lack verified sources"
+        )
+        return _density_scope(_stored(process, "algorithm_mode"), previous)
     distribution = _stored(strategy, "distribution_type")
     if type(distribution) is not str:
         gaps.add("Unqualified distribution_type descriptor")
@@ -628,7 +803,7 @@ class AcceptedEvidence:
         self._report = None
 
     @staticmethod
-    def record_process(process, bound_execute, uses, gaps):
+    def record_process(process, bound_execute, uses, gaps, previous=None):
         """Stage process-level evidence conditional on accepting the cycle."""
         execute = (
             bound_execute.__func__
@@ -659,7 +834,9 @@ class AcceptedEvidence:
                 uses.add(observed)
         gaps.add(f"Incomplete method coverage for process: {_name(process)}")
         if type(process) is Coagulation:
-            return _record_coagulation(process, strategy, gaps)
+            return _record_coagulation(
+                process, strategy, gaps, uses if previous is None else previous
+            )
         return None
 
     def accept(self, stage):

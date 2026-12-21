@@ -1,5 +1,33 @@
 [
   {
+    "id": "Fuchs1955Mechanics",
+    "type": "book",
+    "title": "Mekhanika aerozolei",
+    "author": [{"family": "Fuks", "given": "N. A."}],
+    "issued": {"date-parts": [[1955]]},
+    "publisher": "Izd-vo Akademii nauk SSSR",
+    "publisher-place": "Moscow",
+    "note": "Russian edition. Author also published as N. A. Fuchs.",
+    "URL": "https://agris.fao.org/search/en/providers/122535/records/65ddef6cb766d82b18fb1880"
+  },
+  {
+    "id": "Jacobson1994Coagulation",
+    "type": "article-journal",
+    "title": "Modeling coagulation among particles of different composition and size",
+    "author": [
+      {"family": "Jacobson", "given": "Mark Z."},
+      {"family": "Turco", "given": "Richard P."},
+      {"family": "Jensen", "given": "Eric J."},
+      {"family": "Toon", "given": "Owen B."}
+    ],
+    "issued": {"date-parts": [[1994, 4]]},
+    "container-title": "Atmospheric Environment",
+    "volume": "28",
+    "issue": "7",
+    "page": "1327-1338",
+    "DOI": "10.1016/1352-2310(94)90280-1"
+  },
+  {
     "id": "Norris1999Coagulation",
     "type": "article-journal",
     "title": "Smoluchowski's coagulation equation: uniqueness, nonuniqueness and a hydrodynamic limit for the stochastic coalescent",

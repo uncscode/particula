@@ -1,8 +1,8 @@
-"""The basic Brownian coagulation kernel for aerosol particles.
+"""Brownian pair kernels for spherical aerosol particles.
 
-This module provides functions to calculate the Brownian coagulation
-kernel for aerosol particles, based on Fuchs' theory as described by
-Seinfeld and Pandis (2016), Chapter 13, Table 13.1.
+The flux matching follows Fuchs (1955), §49, pp. 263–265. Jacobson et al.
+(1994), §3.3, Eqs. (17), (21)–(22), give the unequal-particle geometry
+and unit-efficiency form (doi:10.1016/1352-2310(94)90280-1).
 """
 
 from typing import Union
@@ -30,41 +30,63 @@ def get_brownian_kernel(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the Brownian coagulation kernel for aerosol particles.
 
-    This function computes the Brownian coagulation kernel, which is
-    defined as the product of the diffusivity of the particles, the
-    collection term `g`, and the radius of the particles. The equation
-    used is:
-
-    - K = (4π × D × r) / (r / (r + g) + 4D / (r × v × α))
-        - K is the Brownian coagulation kernel [m³/s].
-        - D is the diffusivity of the particles [m²/s].
-        - r is the radius of the particles [m].
-        - g is the collection term for Brownian coagulation [dimensionless].
-        - v is the mean thermal speed of the particles [m/s].
-        - α is the collision efficiency of the particles [dimensionless].
+    For contact distance R = rᵢ + rⱼ and D = Dᵢ + Dⱼ, the pair kernel
+    satisfies 1/K = 1/[4πD(R + Δ)] + 1/[πR²αv]. The matching distance
+    Δ = √(gᵢ² + gⱼ²) and relative speed v = √(vᵢ² + vⱼ²) combine
+    the supplied single-particle values separately. Use positive radii,
+    diffusivities, speeds and efficiencies.
 
     Args:
         particle_radius: The radius of the particles [m].
         diffusivity_particle: The diffusivity of the particles [m²/s].
-        g_collection_term_particle: The collection term for Brownian
-            coagulation [dimensionless].
+        g_collection_term_particle: Single-particle overshoot g [m].
         mean_thermal_speed_particle: The mean thermal speed of the
             particles [m/s].
         alpha_collision_efficiency: The collision efficiency of the
             particles [dimensionless].
-        algorithm_mode: Implementation mode: ``"optimized"`` (default, tiled
-            symmetric evaluation without ``np.tile`` copies) or ``"reference"``
-            (original textbook full-matrix formulation).
+        algorithm_mode: "optimized" broadcasts or tiles compatible inputs
+            and otherwise falls back to "reference", the full matrix law.
 
     Returns:
         Square matrix of Brownian coagulation kernel for aerosol particles
             [m³/s].
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
-          Coefficient K12 (with alpha collision efficiency term 13.56).
+        - Fuchs (1955), §49, Eqs. (49.15)–(49.19), (49.23).
+        - Jacobson et al. (1994), §3.3, Eq. (17) for unit efficiency.
     """
+    if seen_marks() is not None and current_witness() is None:
+        from particula.execution._cpu_citations import run_supplied_query
+
+        return run_supplied_query(
+            _pair_kernel,
+            particle_radius,
+            diffusivity_particle,
+            g_collection_term_particle,
+            mean_thermal_speed_particle,
+            alpha_collision_efficiency,
+            algorithm_mode=algorithm_mode,
+        )
+    return _pair_kernel(
+        particle_radius,
+        diffusivity_particle,
+        g_collection_term_particle,
+        mean_thermal_speed_particle,
+        alpha_collision_efficiency,
+        algorithm_mode=algorithm_mode,
+    )
+
+
+def _pair_kernel(
+    particle_radius,
+    diffusivity_particle,
+    g_collection_term_particle,
+    mean_thermal_speed_particle,
+    alpha_collision_efficiency,
+    *,
+    algorithm_mode,
+):
+    """Select the implementation only after the complete matrix returns."""
     mode = validate_algorithm_mode(algorithm_mode)
     if mode == "optimized":
         backend = brownian_kernel_optimized
@@ -75,14 +97,18 @@ def get_brownian_kernel(
             mean_thermal_speed_particle=mean_thermal_speed_particle,
             alpha_collision_efficiency=alpha_collision_efficiency,
         )
-        if backend is not _NATIVE_OPTIMIZED:
-            # A custom backend may write into the reference fallback's inputs.
-            witness = current_witness()
-            if witness is not None:
+        witness = current_witness()
+        if witness is not None:
+            if backend is not _NATIVE_OPTIMIZED:
+                # A custom backend may write into the fallback's inputs.
                 witness.discard()
+            elif optimized is not None:
+                witness.implementation(
+                    diffusivity_particle, optimized, "optimized"
+                )
         if optimized is not None:
             return optimized
-    # Reference textbook implementation
+    # Reference implementation
     # Convert 1D arrays to 2D square matrices
     # Type narrowing: convert scalar to array if needed for len() compatibility
     diffusivity_arr: NDArray[np.float64] = np.atleast_1d(diffusivity_particle)
@@ -115,13 +141,16 @@ def get_brownian_kernel(
         mean_thermal_speed_matrix + np.transpose(mean_thermal_speed_matrix)
     )
 
-    # equation 13.56 from Seinfeld and Pandis
-    return (4 * np.pi * sum_diffusivity * sum_radius) / (
+    result = (4 * np.pi * sum_diffusivity * sum_radius) / (
         sum_radius / (sum_radius + g_term_sqrt)
         + 4
         * sum_diffusivity
         / (sum_radius * thermal_speed_sqrt * alpha_collision_efficiency)
     )
+    witness = current_witness()
+    if witness is not None:
+        witness.implementation(diffusivity_particle, result, "reference")
+    return result
 
 
 def get_brownian_kernel_via_system_state(
@@ -135,17 +164,9 @@ def get_brownian_kernel_via_system_state(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the Brownian coagulation kernel using system state parameters.
 
-    This function calculates the Brownian coagulation kernel for aerosol
-    particles by determining the necessary intermediate properties such as
-    particle diffusivity and mean thermal speed. The equation used is:
-
-    - K = (4π × D × r) / (r / (r + g) + 4D / (r × v × α))
-        - K is the Brownian coagulation kernel [m³/s].
-        - D is the diffusivity of the particles [m²/s].
-        - r is the radius of the particles [m].
-        - g is the collection term for Brownian coagulation [dimensionless].
-        - v is the mean thermal speed of the particles [m/s].
-        - α is the collision efficiency of the particles [dimensionless].
+    Compute particle diffusivity D = kT B from mechanical mobility B,
+    mean thermal speed c and jump length ℓ = 8D/(πc). The single-particle
+    overshoot g [m] enters the pair law in ``get_brownian_kernel``.
 
     Args:
         particle_radius: The radius of the particles [m].
@@ -162,9 +183,7 @@ def get_brownian_kernel_via_system_state(
             [m³/s].
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
-          Coefficient K12.
+        - Jacobson et al. (1994), §3.3, Eqs. (17), (20)–(22).
     """
     if seen_marks() is not None:
         from particula.execution._cpu_citations import run_transport_query
@@ -306,17 +325,8 @@ def _mean_free_path_l(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the mean free path of particles for coagulation.
 
-    Calculate the mean free path of particles for coagulation.
-
-    This function calculates the mean free path of particles, defined for
-    Brownian coagulation as the ratio of the diffusivity of the particles
-    to their mean thermal speed. This parameter is crucial for understanding
-    particle dynamics in a fluid. The equation used is:
-
-    - λ = (8 × D) / (π × v)
-        - λ is the mean free path of the particles [m].
-        - D is the diffusivity of the particles [m²/s].
-        - v is the mean thermal speed of the particles [m/s].
+    The effective jump length ℓ = 8D/(πc) uses particle diffusivity D
+    and mean thermal speed c. It differs from the gas molecular path.
 
     Args:
         diffusivity_particle: The diffusivity of the particles [m²/s].
@@ -327,9 +337,7 @@ def _mean_free_path_l(
         The mean free path of the particles [m].
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
-          Coefficient K12.
+        - Jacobson et al. (1994), §3.3, Eq. (22).
     """
     return 8 * diffusivity_particle / (np.pi * mean_thermal_speed_particle)
 
@@ -340,31 +348,20 @@ def _g_collection_term(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the `g` collection term for Brownian coagulation.
 
-    This function calculates the `g` collection term for Brownian
-    coagulation, defined as the ratio of the mean free path of the particles
-    to the radius of the particles. The equation used is:
-
-    - g = ((2r + λ)³ - (4r² + λ²)^(3/2)) / (6rλ) - 2r
-        - g is the collection term for Brownian coagulation [dimensionless].
-        - λ is the mean free path of the particles [m].
-        - r is the radius of the particles [m].
+    For diameter d = 2r and particle jump length ℓ, the mean radial
+    overshoot is g = [(d + ℓ)³ − (d² + ℓ²)^(3/2)]/(3dℓ) − d.
+    Pairing equal overshoots gives √2 g at the matching sphere.
 
     Args:
         mean_free_path_particle: The mean free path of the particles [m].
         particle_radius: The radius of the particles [m].
 
     Returns:
-        The collection term for Brownian coagulation [dimensionless].
+        The single-particle collection length [m].
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
-          Coefficient K12.
-
-    Note:
-        The np.sqrt(2) term appears to be an error in the text, as the term is
-        not used in the second edition of the book. When it is used, the values
-        are too small, by about 2x.
+        - Fuchs (1955), §49, Eq. (49.13) and the following paragraph.
+        - Jacobson et al. (1994), §3.3, Eq. (21).
     """
     return (
         (2 * particle_radius + mean_free_path_particle) ** 3
@@ -397,9 +394,7 @@ def _brownian_diffusivity(
         The diffusivity of the particles due to Brownian motion [m²/s].
 
     References:
-        - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
-          physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
-          Coefficient K12.
+        - Fuchs (1955), §49, p. 262, following Eq. (49.12).
     """
     return float(BOLTZMANN_CONSTANT) * temperature * aerodynamic_mobility
 
@@ -407,6 +402,7 @@ def _brownian_diffusivity(
 # Freeze the transport consumers at definition time. A replaced pair law or
 # slip function can return finite arrays while discarding the quotient.
 _NATIVE_TRANSPORT_HOOKS = (
+    (globals(), "_pair_kernel", _pair_kernel),
     (globals(), "_system_state_kernel", _system_state_kernel),
     (globals(), "_get_brownian_transport", _get_brownian_transport),
     (globals(), "get_brownian_kernel", get_brownian_kernel),
@@ -436,6 +432,7 @@ _NATIVE_TRANSPORT_HOOKS = (
 
 _NATIVE_TRANSPORT = _get_brownian_transport
 _NATIVE_PAIR = get_brownian_kernel
+_NATIVE_PAIR_KERNEL = _pair_kernel
 
 _NATIVE_OPTIMIZED = brownian_kernel_optimized
 _NATIVE_TRANSPORT_FUNCTIONS = (

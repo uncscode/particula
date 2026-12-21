@@ -60,7 +60,9 @@ def test_mean_speed_credit_requires_calculation():
     with citations.collect() as supplied:
         kernel = dynamics.get_brownian_kernel(1e-9, 1e-6, 1e-8, speed)
     assert kernel[0, 0] > 0
-    assert supplied.cite().snapshots() == ()
+    assert supplied.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.brownian.kernel.optimized"
+    ]
 
 
 def test_undefined_speed_does_not_earn_credit():

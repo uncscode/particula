@@ -406,9 +406,9 @@ Every preview includes the Particula software reference. A top-level native
 discrete Brownian process also lists conditional references for air viscosity,
 molecular mean free path, dry-air molar mass, particle Knudsen number,
 Cunningham slip correction, mechanical mobility, mean thermal speed and
-discrete coagulation gain and loss. The population and the methods selected
-during a step determine which calculations run.
-Observed CPU process reports still list a coverage gap for Brownian execution.
+the Brownian collection length, pair kernel, discrete update, gain and loss.
+The population and the methods selected during a step determine which
+calculations run.
 The preview leaves the clock, scientific state and saved analysis untouched.
 
 Text and Markdown exports include the configuration and explanations.
@@ -587,8 +587,7 @@ P1. Supply $C$ and $\mu$ directly to omit credit for computing them.
 Calling their helpers inside the collection records their own successful
 calculations. An empty, nonfinite, rejected or overloaded result supplies
 no mobility credit. System-state diffusion and wall loss, statistical
-reuse, device kernels and automatic simulation steps remain outside this
-mobility coverage.
+reuse and device kernels remain outside this mobility coverage.
 
 ### Cite a mean thermal speed calculation
 
@@ -620,8 +619,49 @@ uses the supplied mass directly, without assuming a density.
 Passing a speed to `get_brownian_kernel` alone earns no speed credit.
 The calculation must return positive, finite values in a nonempty result.
 Zero mass still leads to division by zero. Historical priority and an
-implementation paper remain unverified. Statistical reuse, device kernels
-and automatic simulation steps remain outside observed method coverage.
+implementation paper remain unverified. Statistical reuse and device kernels
+remain outside observed method coverage.
+
+### Distinguish a Brownian kernel from a population update
+
+If you supply the diffusivity, single-particle collection length and speed,
+the report can identify the pair calculation alone. For example, two equal
+particles have a matching distance of $\sqrt{2}g$ and a relative speed
+of $\sqrt{2}c$. The two factors enter separate terms of the
+[Brownian kernel](../../theory/dynamics/brownian-coagulation.md).
+
+```python
+from particula import citations, dynamics
+
+with citations.collect() as run:
+    pair = dynamics.get_brownian_kernel(2e-8, 3e-9, 3e-8, 0.4, 0.5)
+
+print(pair[0, 0])  # m³/s
+print(run.cite().explain("Jacobson1994Coagulation"))
+```
+
+The P2 theory references cover flux matching in Fuchs (1955), §49, and
+the unequal-particle form in [Jacobson et al. (1994), Eq. (17)](https://web.stanford.edu/group/efmh/jacobson/Articles/VII/ModCoag.pdf#page=5).
+The latter uses unit efficiency. Here the supplied efficiency of 0.5
+scales the ballistic flux. A system-state request also computes the jump
+length and overshoot, adding P3 definition uses of the same works.
+Each work appears once at its highest priority. Particula software remains
+P1, and you choose which references to include in your manuscript.
+
+A collected native discrete Brownian `step` or `Coagulation.execute` adds
+the fixed-bin update after a successful positive-duration write. With
+`capture_citations=True`, the CPU owner waits for the entire cycle to
+succeed. A local recipe with `citations_path` also records accepted work.
+Preflight and zero-duration validation contribute nothing. The observed
+kernel implementation records the returned matrix, including reference
+fallback. A discrete CPU composite can retain a Brownian child's kernel
+and transport alongside an unindexed sibling gap. Gain and loss apply to
+the sum. The standalone Brownian update does not apply to the composite.
+
+Coverage remains partial. The fixed-bin update, numerical implementations
+and process family lack verified contributor papers. Explicit capture adds
+overhead, especially for small calls and composite steps. Charged kernels,
+statistical reuse and device execution remain unqualified.
 
 ### Cite discrete coagulation rates with a supplied kernel
 
@@ -681,7 +721,7 @@ still yields two computed rates. With positive radii and zero concentrations
 in every bin, a direct native discrete Brownian `net_rate` or
 `Coagulation.rate` query can still compute transport and loss. The native
 gain shortcut returns zeros without evaluating the spline. The accepted
-rate then records transport and loss only. Kernel-only queries earn no
+rate then records the kernel, transport and loss. Kernel-only queries earn no
 rate credit. Coverage remains partial for process execution. Preflight,
 statistical reuse, continuous PDF helpers and device implementations remain
 outside this coverage. Run and save still default to capture off.

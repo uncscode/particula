@@ -2,6 +2,11 @@
   "schema_version": 1,
   "scopes": [
     {"id": "coagulation", "kind": "family", "parents": ["particula"], "pending": "No family-wide Particula coagulation publication has been verified."},
+    {"id": "coagulation.brownian.discrete", "kind": "method", "parents": ["coagulation"], "pending": "No contributor paper verified for the fixed-bin Brownian population update."},
+    {"id": "coagulation.brownian.collection", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.brownian.kernel", "kind": "method", "parents": ["coagulation"]},
+    {"id": "coagulation.brownian.kernel.optimized", "kind": "implementation", "parents": ["coagulation.brownian.kernel"], "pending": "No contributor paper verified for the broadcast and symmetric tiled implementation."},
+    {"id": "coagulation.brownian.kernel.reference", "kind": "implementation", "parents": ["coagulation.brownian.kernel"], "pending": "No contributor paper verified for the full-matrix implementation."},
     {"id": "coagulation.discrete.gain", "kind": "method", "parents": ["coagulation"]},
     {"id": "coagulation.discrete.gain.spline", "kind": "implementation", "parents": ["coagulation.discrete.gain"], "pending": "No publication verified for Particula's forward widths, cubic spline, nonnegative projection and trapezoidal integration."},
     {"id": "coagulation.discrete.loss", "kind": "method", "parents": ["coagulation"]},
@@ -9,6 +14,38 @@
     {"id": "coagulation.discrete.loss.outer", "kind": "implementation", "parents": ["coagulation.discrete.loss"], "pending": "No publication verified for Particula's outer-product reduction."}
   ],
   "rules": [
+    {
+      "scope": "coagulation.brownian.kernel",
+      "work": "Fuchs1955Mechanics",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Russian edition, §49, pp. 263–265, Eqs. (49.15)–(49.19) and (49.23)",
+      "evidence": "Match diffusion at the outer sphere to ballistic encounters at contact. Collision efficiency scales the inner flux. Fuchs treats equal spheres and reports a number-decay coefficient half the pair kernel. Particula retains the unrounded resistance and extends it to unequal pairs."
+    },
+    {
+      "scope": "coagulation.brownian.kernel",
+      "work": "Jacobson1994Coagulation",
+      "category": "Theory",
+      "priority": "P2",
+      "locator": "Section 3.3, p. 1331, Eq. (17)",
+      "evidence": "Add radii and diffusivities and combine the two lengths and the two speeds separately in quadrature. Eq. (17) gives the unit-efficiency kernel. Particula uses SI units and permits a supplied efficiency in the ballistic term. The semi-implicit population solver is outside this use."
+    },
+    {
+      "scope": "coagulation.brownian.collection",
+      "work": "Fuchs1955Mechanics",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Russian edition, §49, pp. 262–264, Eq. (49.13), text after Eqs. (49.12) and (49.17)",
+      "evidence": "Compute D = kT B from mechanical mobility B, then the effective jump length 8D/(πc) and the single-particle radial overshoot δ′ in metres. The approximate factor √2 enters for two identical particles when pairing."
+    },
+    {
+      "scope": "coagulation.brownian.collection",
+      "work": "Jacobson1994Coagulation",
+      "category": "Definition",
+      "priority": "P3",
+      "locator": "Section 3.3, p. 1332, Eqs. (21)–(22)",
+      "evidence": "Each offset uses its own diameter and particle jump length. Convert the paper's centimetres to metres. This definition gives no credit for the paper's slip coefficients or gas path convention."
+    },
     {
       "scope": "coagulation.discrete.loss",
       "work": "Norris1999Coagulation",

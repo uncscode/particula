@@ -74,6 +74,9 @@ _CHILDREN = {
 # Future enrollments map exact component types and named variants/dependencies
 # to existing catalog scope IDs.
 _BROWNIAN_DEPENDENCIES = {
+    "discrete Brownian update": "coagulation.brownian.discrete",
+    "Brownian pair kernel": "coagulation.brownian.kernel",
+    "Brownian collection length": "coagulation.brownian.collection",
     "dynamic viscosity": "gas.viscosity.sutherland",
     "air Sutherland constant": "gas.viscosity.air_constant",
     "reference viscosity": "gas.viscosity.reference_viscosity",

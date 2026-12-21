@@ -33,7 +33,7 @@ else:
 
 
 from particula import _cpu_batch
-from particula._citation_guard import seen_marks, unqualified
+from particula._citation_guard import observed_step, seen_marks, unqualified
 from particula.aerosol import Aerosol
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ class RunnableABC:
 
         return run_rate_query(_rate_boxes, self, aerosol)
 
-    @unqualified
+    @observed_step
     def execute(  # noqa: C901
         self,
         aerosol: Aerosol,

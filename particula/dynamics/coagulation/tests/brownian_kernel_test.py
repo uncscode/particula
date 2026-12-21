@@ -228,3 +228,51 @@ def test_brownian_coagulation_kernel_via_system_state_input_validation():
             pressure="not a number",
             alpha_collision_efficiency="not a number",
         )
+
+
+@pytest.mark.parametrize("mode", ["optimized", "reference"])
+def test_supplied_collection_lengths(mode):
+    """Match diffusive and ballistic resistances for equal and unequal pairs."""
+    from particula import citations, dynamics
+
+    radius = np.array([2e-8, 5e-8])
+    diffusion = np.array([3e-9, 1e-9])
+    lengths = np.array([3e-8, 4e-8])
+    speed = np.array([0.4, 0.3])
+    with citations.collect() as run:
+        kernel = dynamics.get_brownian_kernel(
+            radius, diffusion, lengths, speed, 0.5, algorithm_mode=mode
+        )
+    for j, delta, relative in [
+        (0, np.sqrt(2) * 3e-8, np.sqrt(2) * 0.4),
+        (1, 5e-8, 0.5),
+    ]:
+        contact = radius[0] + radius[j]
+        outer = 4 * np.pi * (diffusion[0] + diffusion[j]) * (contact + delta)
+        inner = np.pi * contact**2 * 0.5 * relative
+        assert kernel[0, j] == pytest.approx(
+            1 / (1 / outer + 1 / inner), rel=2e-15, abs=0
+        )
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        f"coagulation.brownian.kernel.{mode}"
+    ]
+
+
+def test_broadcast_fallback_credits_only_returned_kernel():
+    """A scalar supplied speed triggers the reference broadcast for two radii."""
+    from particula import citations, dynamics
+
+    args = (
+        np.array([2e-8, 5e-8]),
+        np.array([3e-9, 1e-9]),
+        np.array([3e-8, 4e-8]),
+        0.5,
+    )
+    with citations.collect() as run:
+        actual = dynamics.get_brownian_kernel(*args)
+    np.testing.assert_array_equal(
+        actual, dynamics.get_brownian_kernel(*args, algorithm_mode="reference")
+    )
+    assert run.cite().snapshots()[0].data()["observed"] == [
+        "coagulation.brownian.kernel.reference"
+    ]
