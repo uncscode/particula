@@ -513,6 +513,8 @@ The <code dir="auto">gas-viscosity.json</code> review separates Sutherland’s l
 reference values and the fixed air constant. The <code dir="auto">gas-mean-free-path.json</code>
 review distinguishes the length convention from the default dry-air molar
 mass. It tracks whether viscosity was computed or supplied.
+The <code dir="auto">particle-mobility.json</code> review covers mechanical mobility with supplied
+slip factor and viscosity. Neither input automatically selects its own model.
 Running or saving a simulation does not invoke either command. The
 default <code dir="auto">simulation.cite()</code> remains a configuration preview. To collect
 execution evidence, enable capture before running and explicitly request

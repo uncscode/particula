@@ -43606,12 +43606,12 @@ particles. The equation used is:
     - D is the diffusivity of the particles [m²/s].
     - k is the Boltzmann constant [J/K].
     - T is the temperature of the air [K].
-    - B is the aerodynamic mobility of the particles [m²/s].
+    - B is the mechanical mobility of the particles [s/kg].
 
 **Parameters**
 
 - `temperature` (`Union[float, NDArray[np.float64]]`) — The temperature of the air [K].
-- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — The aerodynamic mobility of the particles [m²/s].
+- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — The mechanical mobility of the particles [s/kg].
 
 **Returns**
 
@@ -108159,7 +108159,7 @@ Accepted CPU execution evidence, independent of checkpoint state.
 _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L64-L64)
 
 ## particula.execution._cpu_citations._CHARGED_DIMENSIONLESS
 
@@ -108169,7 +108169,7 @@ _BROWNIAN_TRANSPORT = _OTHER_TRANSPORT | _AIR_PATH
 _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L482-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L485-L485)
 
 ## particula.execution._cpu_citations._COMBINE_DISPATCH
 
@@ -108179,7 +108179,7 @@ _CHARGED_DIMENSIONLESS = ChargedCoagulationStrategy.dimensionless_kernel
 _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L471-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L474-L474)
 
 ## particula.execution._cpu_citations._COMBINE_STEP
 
@@ -108189,7 +108189,7 @@ _COMBINE_DISPATCH = _hook_inventory(CombineCoagulationStrategy, _STRATEGY_HOOKS)
 _COMBINE_STEP = CombineCoagulationStrategy.step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L481-L481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L484-L484)
 
 ## particula.execution._cpu_citations._EXECUTE_DISPATCH
 
@@ -108199,7 +108199,7 @@ _COMBINE_STEP = CombineCoagulationStrategy.step
 _EXECUTE_DISPATCH = _hook_inventory(Coagulation, ('execute', '__getattribute__'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L466-L468)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L469-L471)
 
 ## particula.execution._cpu_citations._MISSING
 
@@ -108209,7 +108209,7 @@ _EXECUTE_DISPATCH = _hook_inventory(Coagulation, ('execute', '__getattribute__')
 _MISSING = object()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L66-L66)
 
 ## particula.execution._cpu_citations._NATIVE_EXECUTE
 
@@ -108219,17 +108219,17 @@ _MISSING = object()
 _NATIVE_EXECUTE = Coagulation.execute
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L65-L65)
 
 ## particula.execution._cpu_citations._OTHER_TRANSPORT
 
 *attribute* · *module attribute*
 
 ```python
-_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
+_OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP, _MOBILITY}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L63-L63)
 
 ## particula.execution._cpu_citations._PROCESS_DISPATCH
 
@@ -108239,7 +108239,7 @@ _OTHER_TRANSPORT = _AIR_VISCOSITY | {_PARTICLE_KNUDSEN, _SLIP}
 _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L470-L470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L473-L473)
 
 ## particula.execution._cpu_citations._PROCESS_HOOKS
 
@@ -108249,7 +108249,7 @@ _PROCESS_DISPATCH = _hook_inventory(Coagulation, _PROCESS_HOOKS)
 _PROCESS_HOOKS = ('execute', '_writer_fields', '_validate_batch', '_validate_gas_schema', '_box_worker', '_advance_box', '_execute_box', '_prepare_commit')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L456-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L459-L468)
 
 ## particula.execution._cpu_citations._PROCESS_RULES
 
@@ -108259,7 +108259,7 @@ _PROCESS_HOOKS = ('execute', '_writer_fields', '_validate_batch', '_validate_gas
 _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L486-L486)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L489-L489)
 
 ## particula.execution._cpu_citations._STRATEGY_HOOKS
 
@@ -108269,7 +108269,7 @@ _PROCESS_RULES: dict[tuple[type, Callable], Callable] = {}
 _STRATEGY_HOOKS = ('step', 'kernel', 'net_rate', 'gain_rate', 'loss_rate')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L469-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L472-L472)
 
 ## particula.execution._cpu_citations._child_return
 
@@ -108279,7 +108279,7 @@ _STRATEGY_HOOKS = ('step', 'kernel', 'net_rate', 'gain_rate', 'loss_rate')
 _child_return: ContextVar[tuple] = ContextVar('brownian_child_return', default=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L283-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L286-L288)
 
 ## particula.execution._cpu_citations._receipt
 
@@ -108289,7 +108289,7 @@ _child_return: ContextVar[tuple] = ContextVar('brownian_child_return', default=(
 _receipt: ContextVar[tuple] = ContextVar('brownian_transport_receipt', default=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L276-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L279-L281)
 
 ## particula.execution._cpu_citations.AcceptedEvidence
 
@@ -108301,7 +108301,7 @@ class AcceptedEvidence
 
 Retain only distinct observations and gaps across successful cycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L572-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L575-L646)
 
 ### particula.execution._cpu_citations.AcceptedEvidence._report
 
@@ -108311,7 +108311,7 @@ Retain only distinct observations and gaps across successful cycles.
 _report = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L580-L580)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L583-L583)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.execution
 
@@ -108321,7 +108321,7 @@ _report = None
 execution = str(uuid4())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L576-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L579-L579)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.gaps
 
@@ -108331,7 +108331,7 @@ execution = str(uuid4())
 gaps = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L579-L579)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L582-L582)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.resumed
 
@@ -108341,7 +108341,7 @@ gaps = set()
 resumed = resumed
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L577-L577)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L580-L580)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.uses
 
@@ -108351,7 +108351,7 @@ resumed = resumed
 uses = set()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L578-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L581-L581)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.__init__
 
@@ -108361,7 +108361,7 @@ uses = set()
 def __init__(resumed=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L575-L580)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L578-L583)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.accept
 
@@ -108373,7 +108373,7 @@ def accept(stage)
 
 Publish evidence once the complete native state has advanced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L617-L622)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L620-L625)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.record_process
 
@@ -108385,7 +108385,7 @@ def record_process(process, bound_execute, uses, gaps)
 
 Stage process-level evidence conditional on accepting the cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L582-L615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L585-L618)
 
 ### particula.execution._cpu_citations.AcceptedEvidence.report
 
@@ -108397,7 +108397,7 @@ def report(steps, time)
 
 Resolve the catalog at most once per accepted boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L624-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L627-L646)
 
 ## particula.execution._cpu_citations._TransportUse
 
@@ -108409,7 +108409,7 @@ class _TransportUse
 
 Follow actual native returns from diffusivity to a kernel or net rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L330-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L333-L446)
 
 ### particula.execution._cpu_citations._TransportUse.box
 
@@ -108419,7 +108419,7 @@ Follow actual native returns from diffusivity to a kernel or net rate.
 def box(evaluate, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L436-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L439-L446)
 
 ### particula.execution._cpu_citations._TransportUse.discard
 
@@ -108429,7 +108429,7 @@ def box(evaluate, result)
 def discard()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L333-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L336-L338)
 
 ### particula.execution._cpu_citations._TransportUse.kernel
 
@@ -108439,7 +108439,7 @@ def discard()
 def kernel(method, material, matrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L386-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L389-L394)
 
 ### particula.execution._cpu_citations._TransportUse.material
 
@@ -108449,7 +108449,7 @@ def kernel(method, material, matrix)
 def material(law, system, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L375-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L378-L387)
 
 ### particula.execution._cpu_citations._TransportUse.net
 
@@ -108459,7 +108459,7 @@ def material(law, system, result)
 def net(strategy, kernel, loss_method, loss, gain_method, gain, net)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L421-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L424-L437)
 
 ### particula.execution._cpu_citations._TransportUse.pair
 
@@ -108469,7 +108469,7 @@ def net(strategy, kernel, loss_method, loss, gain_method, gain, net)
 def pair(transport, pair, diffusivity, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L364-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L367-L376)
 
 ### particula.execution._cpu_citations._TransportUse.rate_return
 
@@ -108479,7 +108479,7 @@ def pair(transport, pair, diffusivity, result)
 def rate_return(role, function, kernel, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L404-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L407-L422)
 
 ### particula.execution._cpu_citations._TransportUse.selected_kernel
 
@@ -108489,7 +108489,7 @@ def rate_return(role, function, kernel, result)
 def selected_kernel(strategy, method, matrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L393-L402)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L396-L405)
 
 ### particula.execution._cpu_citations._TransportUse.transport
 
@@ -108499,7 +108499,7 @@ def selected_kernel(strategy, method, matrix)
 def transport(path, radius, quotient, diffusivity, operands, selected)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L337-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L340-L365)
 
 ## particula.execution._cpu_citations._bound_to
 
@@ -108509,7 +108509,7 @@ def transport(path, radius, quotient, diffusivity, operands, selected)
 def _bound_to(method, obj, function)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L266-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L269-L274)
 
 ## particula.execution._cpu_citations._fields
 
@@ -108521,7 +108521,7 @@ def _fields(component)
 
 Read native storage without invoking user-defined descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L73-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L76-L84)
 
 ## particula.execution._cpu_citations._hook_inventory
 
@@ -108531,7 +108531,7 @@ Read native storage without invoking user-defined descriptors.
 def _hook_inventory(names)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L446-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L449-L456)
 
 ## particula.execution._cpu_citations._matches
 
@@ -108541,7 +108541,7 @@ def _hook_inventory(names)
 def _matches(stage, *values, target=_receipt)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L305-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L308-L316)
 
 ## particula.execution._cpu_citations._name
 
@@ -108551,7 +108551,7 @@ def _matches(stage, *values, target=_receipt)
 def _name(component)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L489-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L492-L494)
 
 ## particula.execution._cpu_citations._namespaces
 
@@ -108561,7 +108561,7 @@ def _name(component)
 def _namespaces(mro)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L66-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L69-L73)
 
 ## particula.execution._cpu_citations._native_brownian_strategy
 
@@ -108571,7 +108571,7 @@ def _namespaces(mro)
 def _native_brownian_strategy(obj)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L125-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L128-L151)
 
 ## particula.execution._cpu_citations._native_dispatch
 
@@ -108581,7 +108581,7 @@ def _native_brownian_strategy(obj)
 def _native_dispatch(component, hooks, inventory)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L474-L478)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L477-L481)
 
 ## particula.execution._cpu_citations._native_rates
 
@@ -108591,7 +108591,7 @@ def _native_dispatch(component, hooks, inventory)
 def _native_rates()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L95-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L98-L105)
 
 ## particula.execution._cpu_citations._native_transport_hooks
 
@@ -108601,7 +108601,7 @@ def _native_rates()
 def _native_transport_hooks()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L188-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L191-L195)
 
 ## particula.execution._cpu_citations._observe_return
 
@@ -108611,7 +108611,7 @@ def _native_transport_hooks()
 def _observe_return(stage, func, *args, **kwargs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L316-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L319-L330)
 
 ## particula.execution._cpu_citations._ordinary_hook
 
@@ -108621,7 +108621,7 @@ def _observe_return(stage, func, *args, **kwargs)
 def _ordinary_hook(component, attributes, name, expected)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L494-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L497-L503)
 
 ## particula.execution._cpu_citations._publish_transport
 
@@ -108631,7 +108631,7 @@ def _ordinary_hook(component, attributes, name, expected)
 def _publish_transport(observed, result)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L253-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L256-L266)
 
 ## particula.execution._cpu_citations._record_coagulation
 
@@ -108641,7 +108641,7 @@ def _publish_transport(observed, result)
 def _record_coagulation(process, strategy, gaps)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L531-L569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L534-L572)
 
 ## particula.execution._cpu_citations._remember
 
@@ -108651,7 +108651,7 @@ def _record_coagulation(process, strategy, gaps)
 def _remember(stage, *values, target=_receipt, uses=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L288-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L291-L305)
 
 ## particula.execution._cpu_citations._run_query
 
@@ -108661,7 +108661,7 @@ def _remember(stage, *values, target=_receipt, uses=None)
 def _run_query(stage, func, args, options, eligible)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L230-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L233-L253)
 
 ## particula.execution._cpu_citations._stored
 
@@ -108673,7 +108673,7 @@ def _stored(component, name)
 
 Admit an ordinary instance field only on an unmodified lookup path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L84-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L87-L95)
 
 ## particula.execution._cpu_citations._strategy_gaps
 
@@ -108683,7 +108683,7 @@ Admit an ordinary instance field only on an unmodified lookup path.
 def _strategy_gaps(strategy, gaps, seen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L503-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L506-L531)
 
 ## particula.execution._cpu_citations._unchanged_hooks
 
@@ -108693,7 +108693,7 @@ def _strategy_gaps(strategy, gaps, seen)
 def _unchanged_hooks(obj, hooks)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L105-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L108-L112)
 
 ## particula.execution._cpu_citations.native_brownian_transport
 
@@ -108705,7 +108705,7 @@ def native_brownian_transport(process)
 
 Identify the native discrete Brownian transport candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L112-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L115-L125)
 
 ## particula.execution._cpu_citations.run_rate_query
 
@@ -108717,7 +108717,7 @@ def run_rate_query(func, process, aerosol)
 
 Admit actual helper returns only after the whole query succeeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L151-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L154-L188)
 
 ## particula.execution._cpu_citations.run_strategy_query
 
@@ -108729,7 +108729,7 @@ def run_strategy_query(func, strategy, particle, temperature, pressure, **option
 
 Run the original strategy and certify its actual numerical return.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L206-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L209-L230)
 
 ## particula.execution._cpu_citations.run_transport_query
 
@@ -108739,7 +108739,7 @@ Run the original strategy and certify its actual numerical return.
 def run_transport_query(func, *args, **kwargs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L195-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_citations.py#L198-L206)
 
 ---
 
@@ -109088,10 +109088,10 @@ Walk declared native configuration edges without evaluating physics.
 *attribute* · *module attribute*
 
 ```python
-_BROWNIAN_TRANSPORT = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip'}
+_BROWNIAN_TRANSPORT = {'dynamic viscosity': 'gas.viscosity.sutherland', 'air Sutherland constant': 'gas.viscosity.air_constant', 'reference viscosity': 'gas.viscosity.reference_viscosity', 'reference temperature': 'gas.viscosity.reference_temperature', 'molecular mean free path': 'gas.mean_free_path', 'dry air molar mass': 'gas.mean_free_path.air_molar_mass', 'particle Knudsen number': 'particle.transport.knudsen', 'Cunningham slip correction': 'particle.transport.slip', 'mechanical mobility': 'particle.transport.mobility'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L76-L86)
 
 ## particula.execution._cpu_preview._CHILDREN
 
@@ -109111,7 +109111,7 @@ _CHILDREN = {Coagulation: ('coagulation_strategy'), CombineCoagulationStrategy: 
 _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L92-L92)
 
 ## particula.execution._cpu_preview._SCOPES
 
@@ -109121,7 +109121,7 @@ _DEPENDENCIES: dict[type, tuple[tuple[str, str], ...]] = {}
 _SCOPES: dict[tuple[type, str], str] = {(brownian.BrownianCoagulationStrategy, name): scope for (name, scope) in _BROWNIAN_TRANSPORT.items()}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L86-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L87-L90)
 
 ## particula.execution._cpu_preview._THERMODYNAMICS
 
@@ -109143,7 +109143,7 @@ def _brownian_transport_candidate(rows, process, path)
 
 Dry candidate for a single native discrete Brownian process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L216-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L217-L233)
 
 ## particula.execution._cpu_preview._candidate
 
@@ -109153,7 +109153,7 @@ Dry candidate for a single native discrete Brownian process.
 def _candidate(rows, path, cls, key='', basis='configured')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L94-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L95-L104)
 
 ## particula.execution._cpu_preview._children
 
@@ -109163,7 +109163,7 @@ def _candidate(rows, path, cls, key='', basis='configured')
 def _children(rows, obj, cls, path, basis, ancestors, mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L110-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L111-L121)
 
 ## particula.execution._cpu_preview._has_charged_candidate
 
@@ -109173,7 +109173,7 @@ def _children(rows, obj, cls, path, basis, ancestors, mode)
 def _has_charged_candidate(obj: object, mode: object) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L207-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L208-L214)
 
 ## particula.execution._cpu_preview._inherits_native_step
 
@@ -109183,7 +109183,7 @@ def _has_charged_candidate(obj: object, mode: object) -> bool
 def _inherits_native_step() -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L177-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L178-L184)
 
 ## particula.execution._cpu_preview._native_charged_hooks
 
@@ -109193,7 +109193,7 @@ def _inherits_native_step() -> bool
 def _native_charged_hooks()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L186-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L187-L205)
 
 ## particula.execution._cpu_preview._opaque
 
@@ -109203,7 +109203,7 @@ def _native_charged_hooks()
 def _opaque(rows, path, component, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L106-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L107-L108)
 
 ## particula.execution._cpu_preview._opaque_dispatch
 
@@ -109215,7 +109215,7 @@ def _opaque_dispatch(obj: object) -> bool
 
 Detect opaque hooks without binding their descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L133-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L134-L175)
 
 ## particula.execution._cpu_preview._plain_storage
 
@@ -109225,7 +109225,7 @@ Detect opaque hooks without binding their descriptors.
 def _plain_storage(obj)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L123-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L124-L131)
 
 ## particula.execution._cpu_preview._resolved_pair_candidate
 
@@ -109237,7 +109237,7 @@ def _resolved_pair_candidate(rows, process, path)
 
 Only the top-level resolved step selects a direct pair evaluator.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L235-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L236-L277)
 
 ## particula.execution._cpu_preview._selector
 
@@ -109247,7 +109247,7 @@ Only the top-level resolved step selects a direct pair evaluator.
 def _selector(rows, path, cls, field, value, basis)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L325-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L326-L330)
 
 ## particula.execution._cpu_preview._visit
 
@@ -109257,7 +109257,7 @@ def _selector(rows, path, cls, field, value, basis)
 def _visit(rows, obj, path, basis, ancestors, mode, *, native_process=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L279-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L280-L323)
 
 ## particula.execution._cpu_preview.configuration_report
 
@@ -109269,7 +109269,7 @@ def configuration_report(processes: tuple, coupling: object | None) -> Report
 
 Describe the configured processes without accessing scientific state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L332-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_cpu_preview.py#L333-L364)
 
 ---
 
@@ -225507,19 +225507,65 @@ par.particles.get_surface_partial_pressure(1000.0, 0.95)
 
 *module*
 
-Module for aerodynamic mobility of a particle in a fluid.
+Mechanical mobility of a sphere under slip-corrected Stokes drag.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L1-L1)
 
-## particula.particles.properties.aerodynamic_mobility_module.logger
+## particula.particles.properties.aerodynamic_mobility_module._SCOPE
 
 *attribute* · *module attribute*
 
 ```python
-logger = logging.getLogger('particula')
+_SCOPE = 'particle.transport.mobility.numpy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L18-L18)
+
+## particula.particles.properties.aerodynamic_mobility_module._unobserved_mobility
+
+*attribute* · *module attribute*
+
+```python
+_unobserved_mobility = get_aerodynamic_mobility.__wrapped__
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L126-L126)
+
+## particula.particles.properties.aerodynamic_mobility_module._invoke
+
+*function*
+
+```python
+def _invoke(checked, args, kwargs)
+```
+
+Bind arguments only at the original validated function.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L21-L23)
+
+## particula.particles.properties.aerodynamic_mobility_module._mobility_query
+
+*function*
+
+```python
+def _mobility_query(checked)
+```
+
+Keep the common scalar calculation free of array and binding work.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L46-L73)
+
+## particula.particles.properties.aerodynamic_mobility_module._observed_mobility
+
+*function*
+
+```python
+def _observed_mobility(checked, args, kwargs)
+```
+
+Isolate conversions, overloaded arithmetic and NumPy error handlers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L26-L43)
 
 ## particula.particles.properties.aerodynamic_mobility_module.get_aerodynamic_mobility
 
@@ -225529,43 +225575,43 @@ logger = logging.getLogger('particula')
 def get_aerodynamic_mobility(particle_radius: Union[float, NDArray[np.float64]], slip_correction_factor: Union[float, NDArray[np.float64]], dynamic_viscosity: float) -> Union[float, NDArray[np.float64]]
 ```
 
-Calculate the aerodynamic mobility of a particle using classical fluid
-mechanics.
+Return steady speed per unit applied force for a sphere.
 
-The aerodynamic mobility (B) can be determined by:
-
-- B = C / (6πμr)
-    - B is the aerodynamic mobility (m²/s).
-    - C is the slip correction factor (dimensionless).
-    - μ is the dynamic viscosity of the fluid (Pa·s).
-    - r is the radius of the particle (m).
+Assume slip-corrected Stokes drag at low Reynolds number.
+With diameter d = 2r, mechanical mobility B = C / (3πμd) = C / (6πμr).
+For positive slip factor C, the friction coefficient is 1/B. Electrical
+mobility is qB for charge q, and diffusivity is k_B T B in m²/s.
 
 **Parameters**
 
-- `particle_radius` (`Union[float, NDArray[np.float64]]`) — The radius of the particle in meters.
-- `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor (dimensionless).
-- `dynamic_viscosity` (`float`) — Dynamic viscosity of the fluid in Pa·s.
+- `particle_radius` (`Union[float, NDArray[np.float64]]`) — Positive radius r in m.
+- `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Supplied nonnegative factor C (dimensionless).
+- `dynamic_viscosity` (`float`) — Positive dynamic viscosity μ in Pa·s.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The particle aerodynamic mobility in m²/s.
+- (`Union[float, NDArray[np.float64]]`) — Mechanical mobility in m/(N·s) = s/kg, with NumPy broadcasting.
+
+**Raises**
+
+- `ValueError` — For nonfinite inputs or values outside the stated bounds.
 
 **Examples**
 
-``` py title="Example"
-import particula as par
-par.particles.get_particle_aerodynamic_mobility(
-    particle_radius=0.00005,
-    slip_correction_factor=1.1,
-    dynamic_viscosity=0.0000181
-)
+```py
+from particula import particles
+particles.get_aerodynamic_mobility(100e-9, 1.5, 1.8e-5)
+# Approximately 4.42e10 s/kg.
+```
 
 > **References**
 >
-> - Wikipedia contributors, "Stokes' Law," Wikipedia,
-> https://en.wikipedia.org/wiki/Stokes%27_law.
+> - Donnelly and Mulholland (2003), NISTIR 6935, Section 2, Eq. (2).
+>   https://doi.org/10.6028/NIST.IR.6935
+> - Song et al. (2022), Section 2.1.1, Eq. (1) and Appendix A.
+>   https://doi.org/10.5194/amt-15-3513-2022
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L14-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_mobility_module.py#L76-L122)
 
 ---
 
@@ -227427,12 +227473,12 @@ The diffusion coefficient (D) can be computed using:
     - D is the diffusion coefficient in m²/s,
     - k_B is the Boltzmann constant in J/K,
     - T is the temperature in Kelvin,
-    - B is the aerodynamic mobility in m²/s.
+    - B is the mechanical mobility in s/kg.
 
 **Parameters**
 
 - `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin (K).
-- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — Aerodynamic mobility in m²/s.
+- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — Mechanical mobility in s/kg.
 - `boltzmann_constant` (`float`) (default: `BOLTZMANN_CONSTANT`) — Boltzmann constant in J/K.
 
 **Returns**

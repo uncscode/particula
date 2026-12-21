@@ -23,12 +23,12 @@ The diffusion coefficient (D) can be computed using:
     - D is the diffusion coefficient in m²/s,
     - k_B is the Boltzmann constant in J/K,
     - T is the temperature in Kelvin,
-    - B is the aerodynamic mobility in m²/s.
+    - B is the mechanical mobility in s/kg.
 
 **Parameters**
 
 - `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin (K).
-- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — Aerodynamic mobility in m²/s.
+- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — Mechanical mobility in s/kg.
 - `boltzmann_constant` (`float`) (default: `BOLTZMANN_CONSTANT`) — Boltzmann constant in J/K.
 
 **Returns**

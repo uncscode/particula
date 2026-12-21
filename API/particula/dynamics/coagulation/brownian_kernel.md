@@ -78,12 +78,12 @@ particles. The equation used is:
     - D is the diffusivity of the particles [m²/s].
     - k is the Boltzmann constant [J/K].
     - T is the temperature of the air [K].
-    - B is the aerodynamic mobility of the particles [m²/s].
+    - B is the mechanical mobility of the particles [s/kg].
 
 **Parameters**
 
 - `temperature` (`Union[float, NDArray[np.float64]]`) — The temperature of the air [K].
-- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — The aerodynamic mobility of the particles [m²/s].
+- `aerodynamic_mobility` (`Union[float, NDArray[np.float64]]`) — The mechanical mobility of the particles [s/kg].
 
 **Returns**
 
