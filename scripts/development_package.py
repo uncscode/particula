@@ -19,7 +19,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
 from email.parser import BytesParser
-from importlib.metadata import version
 from pathlib import Path
 from typing import IO, BinaryIO
 
@@ -289,6 +288,33 @@ def _pip_version(
     return resolver[1]
 
 
+def _backend_flit(source: Path) -> str:
+    """Require the offline backend and the parent sdist audit to share Flit."""
+    import flit_core
+
+    # Run through the same interpreter, offline wrapper and cleaned environment
+    # as the backend hooks. Keep both probe files outside the exported source.
+    probe = source.parent / "probe_flit.py"
+    result = source.parent / "flit.json"
+    probe.write_text(
+        "import flit_core, json, sys\n"
+        "from pathlib import Path\n"
+        "Path(sys.argv[1]).write_text(json.dumps("
+        "[flit_core.__version__, flit_core.__file__]))\n"
+    )
+    check_doc_bundle.offline_runner([sys.executable, probe, result], cwd=source)
+    version, location = json.loads(result.read_text())
+    if (
+        version != flit_core.__version__
+        or Path(location).resolve() != Path(flit_core.__file__).resolve()
+    ):
+        raise ValueError(
+            f"Flit mismatch: backend uses {version} from {location}, "
+            f"audit uses {flit_core.__version__} from {flit_core.__file__}"
+        )
+    return version
+
+
 @_preview_environment()
 def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
     """Build in private scratch. Hand off only the wheel and audit manifest."""
@@ -296,6 +322,7 @@ def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
 
     source = root / "source"
     output = root / "dist"
+    flit_version = _backend_flit(source)
     builder = build.ProjectBuilder(
         source, runner=check_doc_bundle.offline_runner
     )
@@ -312,8 +339,8 @@ def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
         "build": asdict(identity),
         "toolchain": {
             "python": platform.python_version(),
-            "build": version("build"),
-            "flit_core": version("flit_core"),
+            "build": build.__version__,
+            "flit_core": flit_version,
             "pip": _pip_version(root, "-I"),
         },
         "wheel": wheel.name,
