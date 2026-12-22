@@ -81,13 +81,19 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all --ignored)"
           "$PY312" -m scripts.development_matrix "$PY312" "$PY313" "$PY314"
       - name: Recheck upstream and CI before retention
+        id: confirm
         if: steps.plan.outputs.action == 'build'
         env:
           GH_TOKEN: ${{ github.token }}
           CONFIRM_PREVIEW: '1'
-        run: python -m scripts.development_nightly
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all --ignored)"
+          python -m scripts.development_nightly
       - name: Retain verified wheel
-        if: success() && steps.matrix.outcome == 'success'
+        if: >-
+          success() && steps.matrix.outcome == 'success' &&
+          steps.confirm.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.matrix.outputs.artifact }}
