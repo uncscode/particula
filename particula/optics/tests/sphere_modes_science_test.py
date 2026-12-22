@@ -22,15 +22,15 @@ def test_radial_field_wronskian():
 
     NIST (2026), https://dlmf.nist.gov/10.50.E1 gives W(j,y)=1/z².
     Multiplying both by z gives W=1 even for synthetic absorbing media.
-    At z=π the regular dipole also fixes the absolute slope via
-    https://dlmf.nist.gov/10.49.E3, z j₁ = sin(z)/z - cos(z).
+    Differentiating the dipole and quadrupole in
+    https://dlmf.nist.gov/10.49.E3 at π fixes both absolute slopes.
     """
-    n = np.array([1, 3, 7])
-    z = np.array([np.pi, 2 + 0.3j, 6 + 0.8j])
+    n = np.array([1, 2, 3, 7])
+    z = np.array([np.pi, np.pi, 2 + 0.3j, 6 + 0.8j])
     p, dp = core_shell._riccati(spherical_jn, n, z)
     q, dq = core_shell._riccati(spherical_yn, n, z)
     assert_allclose(p * dq - dp * q, 1, rtol=2e-13, atol=0)
-    assert_allclose(dp[0], -1 / np.pi, rtol=2e-13, atol=0)
+    assert_allclose(dp[:2], [-1 / np.pi, 1 - 6 / np.pi**2], rtol=2e-13, atol=0)
 
 
 def test_irregular_dipole_at_small_cores():
@@ -52,19 +52,22 @@ def test_coating_retains_relative_field_across_basis_change():
 
     NIST (2026), https://dlmf.nist.gov/10.47.E3 and
     https://dlmf.nist.gov/10.47.E4 define j_n and y_n. The common
-    coating scale cancels in their ratio and in the ratio of the
-    derivatives of z j_n and z y_n. Synthetic complex arguments probe
-    weak high orders without an absolute tolerance floor.
+    coating scale cancels in their ratio. For each solution f, the
+    slope ratio (zf)′/(zf) also cancels the scale applied to field
+    and derivative together, on either side of the core boundary.
+    Synthetic complex arguments probe weak high orders.
     """
     z = np.array([[0.09 + 0.03j], [0.1 + 0.03j]])
     n = np.array([[1, 2, 5], [1, 2, 5]])
     p, dp, q, dq = core_shell._inner_basis(n, z, coating=True)
     j, y = spherical_jn(n, z), spherical_yn(n, z)
     assert_allclose(p / q, j / y, rtol=2e-13, atol=0)
-    expected = (j + z * spherical_jn(n, z, derivative=True)) / (
-        y + z * spherical_yn(n, z, derivative=True)
-    )
-    assert_allclose(dp / dq, expected, rtol=2e-13, atol=0)
+    regular = 1 / z + spherical_jn(n, z, derivative=True) / j
+    irregular = 1 / z + spherical_yn(n, z, derivative=True) / y
+    assert_allclose(dp / p, regular, rtol=2e-13, atol=0)
+    assert_allclose(dq / q, irregular, rtol=2e-13, atol=0)
+    seed, slope = core_shell._inner_basis(n, z, coating=False)
+    assert_allclose(slope / seed, regular, rtol=2e-13, atol=0)
 
 
 def test_internal_log_derivative_in_absorbing_material():
@@ -112,17 +115,20 @@ def test_destructive_backscatter_interference():
     """Cancel radar return while retaining finite forward momentum.
 
     Bohren and Huffman (1983), https://doi.org/10.1002/9783527618156
-    ch. 4, cross sections and asymmetry. Synthetic electric modes
-    with a₂=3a₁/5 cancel as -3a₁+5a₂. The first angular moment
-    3 Re(a₁ a₂*)/(3|a₁|²+5|a₂|²) gives g=3/8. At x=2, extinction
-    and scattering are 6/4 and 3/4, so Qpr = 6/4 - (3/8)(3/4).
+    ch. 4, cross sections and asymmetry. Synthetic magnetic b₁=a₁/2
+    and electric a₂=3a₁/10 give -3(a₁-b₁)+5a₂=0. Factoring out
+    |a₁|², the first moment gives g = 3(0.3+0.5)/(3×1.25+5×0.09)
+    = 4/7. At x=2, Qext=3/2 and Qsca=21/32, so their difference
+    gives Qabs=27/32 and Qpr=Qext-g Qsca=9/8.
     """
-    a = np.array([0.5 + 0.25j, 0.3 + 0.15j])
-    modes = mie.MieCoefficients(a, np.zeros_like(a), np.array(2))
+    a = np.array([0.5 + 0.25j, 0.15 + 0.075j])
+    b = np.array([0.25 + 0.125j, 0j])
+    modes = mie.MieCoefficients(a, b, np.array(2))
     result = mie._get_efficiencies(modes, np.array(2.0), False)
     assert_allclose(result.backscatter, 0, rtol=0, atol=1e-29)
-    assert_allclose(result.asymmetry, 3 / 8, rtol=5e-15, atol=0)
-    assert_allclose(result.radiation_pressure, 39 / 32, rtol=5e-15, atol=0)
+    assert_allclose(result.absorption, 27 / 32, rtol=5e-15, atol=0)
+    assert_allclose(result.asymmetry, 4 / 7, rtol=5e-15, atol=0)
+    assert_allclose(result.radiation_pressure, 9 / 8, rtol=5e-15, atol=0)
 
 
 def test_electric_quadrupole_angular_nodes():
@@ -209,10 +215,12 @@ def test_coated_efficiencies_in_a_dielectric_host():
     Bohren and Huffman (1983), https://doi.org/10.1002/9783527618156
     §8.1. Scaling both absolute indices, the real host index and vacuum
     wavelength (m) by k leaves relative indices and both size parameters
-    fixed. Synthetic pure and coated particles share the wavelength axis.
+    fixed. The synthetic end members reduce to homogeneous spheres.
+    At 1/8 core volume, half the outer radius sets the inner boundary
+    for an independent field solve at the first wavelength.
     """
     radius = np.array([90, 140, 170, 210]) * 1e-9
-    fraction = np.array([0, 0.2, 1, 0.7])
+    fraction = np.array([0, 0.125, 1, 0.7])
     wave = np.array([[420e-9], [620e-9]])
     core, shell, k = 1.6 + 0.3j, 1.2 + 0.04j, 1.33
     reference = core_shell._get_coated_efficiencies(
@@ -222,8 +230,15 @@ def test_coated_efficiencies_in_a_dielectric_host():
         radius, fraction, k * wave, np.array(k * core), np.array(k * shell), k
     )
     assert actual.extinction.shape == (2, 4)
-    for observed, expected in zip(actual, reference, strict=True):
+    pure = mie.get_mie_efficiencies(radius[[0, 2]], wave, [shell, core])
+    for observed, expected, limit in zip(actual, reference, pure, strict=True):
         assert_allclose(observed, expected, rtol=3e-12, atol=0)
+        assert_allclose(observed[:, [0, 2]], limit, rtol=3e-12, atol=0)
+
+    x = 2 * np.pi * radius[1] / wave[0, 0]
+    a, b = (_interface_solution(x / 2, x, core, shell, p) for p in (-1, 1))
+    extinction = 2 / x**2 * (np.arange(3, 35, 2) @ (a + b).real)
+    assert_allclose(actual.extinction[0, 1], extinction, rtol=3e-12, atol=0)
 
 
 def test_mixed_shell_matches_host_by_volume():
