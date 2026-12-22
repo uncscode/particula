@@ -925,6 +925,14 @@ fail the graph comparison. Complete 7750 and 7761 move a methyl group,
 9376 and 11208 change aromatic substitution positions. No fractional
 oxygen, corrected structure or alternative kinetic law was supplied.
 
+Another 23 RO₂ + HO₂ entries have a two-oxygen deficit but fall outside
+the 3,963 because rate conversion fails first. The CH₃O₂ branch in
+α-pinene 52 and complete 53 has a temperature-dependent branching
+fraction. The other 21 complete entries multiply `KRO2HO2` by two
+numeric factors, as in 5513 and 13303. Catalog 1.0.0 retains those
+expressions without compiled rates. Selecting an O₂ reservoir cannot
+resolve that missing rate law.
+
 Keep the actual KPP multipliers and literal rates. In cm³ molecule⁻¹ s⁻¹,
 `constants_mcm.f90` lines 67, 75 and 77 give
 `KAPHO2 = 5.2e-13 exp(980/T)`, `KRO2HO2 = 2.91e-13 exp(1300/T)`
