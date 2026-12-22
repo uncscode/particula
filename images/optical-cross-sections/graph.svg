@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 1190" width="760" height="1190" role="img" aria-labelledby="title desc">
+<title id="title">A clear sphere can still dim a beam</title>
+<desc id="desc">Extinction is one region holding two parts, scattering plus absorption. Index contrast between the sphere and its surroundings causes scattering. Loss in the sphere's material, an imaginary index k above zero, creates absorption and also changes scattering. Extinction lowers the reading of a detector in line with the beam. A wider opening admits some scattered light, which raises the reading. Two bars to scale compare computed efficiencies for one 500 nm sphere. With k = 0, scattering is 3.325 and absorption is zero. With k = 0.05, scattering is 2.546 and absorption is 0.548, so the total falls from 3.325 to 3.094.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:25px}
+.head{font:bold 40px "Liberation Serif",Georgia,serif}
+.focus{font:bold 66px "Liberation Serif",Georgia,serif;fill:#fffdf6}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.verb{font-weight:bold}
+.teal{fill:#0b5f5e}.rust{fill:#93401a}.indigo{fill:#30377f}.white{fill:#fffdf6}
+.start{text-anchor:start}.end{text-anchor:end}
+path,line,circle{stroke-linecap:round;stroke-linejoin:round}
+.t{stroke:#0f7672;fill:none}.r{stroke:#a44d21;fill:none}.i{stroke:#30377f;fill:none}.ink{stroke:#193951;fill:none}
+.light{stroke:#d98a0b;fill:none}
+</style>
+<marker id="mt" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#0f7672"/></marker>
+<marker id="mr" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#a44d21"/></marker>
+<marker id="mi" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#30377f"/></marker>
+<marker id="big" markerWidth="32" markerHeight="32" refX="20" refY="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L27 14 0 28 6 14Z" fill="#a44d21"/></marker>
+<marker id="mg" markerWidth="16" markerHeight="16" refX="11" refY="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L13 7 0 14Z" fill="#d98a0b"/></marker>
+<marker id="ray" markerWidth="14" markerHeight="14" refX="9" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L11 6 0 12Z" fill="#0f7672"/></marker>
+<radialGradient id="clear" cx=".3" cy=".26" r=".8"><stop stop-color="#fff"/><stop offset=".45" stop-color="#bfe6de"/><stop offset="1" stop-color="#5fb3aa"/></radialGradient>
+<radialGradient id="lossy" cx=".3" cy=".26" r=".8"><stop stop-color="#ffe9c4"/><stop offset=".4" stop-color="#d98549"/><stop offset="1" stop-color="#8a3d1a"/></radialGradient>
+<linearGradient id="slab"><stop stop-color="#f3cfa9"/><stop offset="1" stop-color="#d58a55"/></linearGradient>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#f6d5c6"/><path d="M5 0V10" stroke="#a44d21" stroke-width="2.4"/></pattern>
+</defs>
+<rect width="760" height="1190" fill="#fefbf4"/>
+<path d="M0 742Q190 690 380 728T760 716V1190H0Z" fill="#f5ead9"/>
+<text class="head" x="380" y="58">A clear sphere can still dim a beam</text>
+
+<!-- detector -->
+<g id="detector" data-node="true" transform="translate(0 -18)">
+<path class="light" d="M62 158H209" marker-end="url(#mg)" stroke-width="5" stroke-dasharray="1 12"/>
+<path d="M222 112L282 140V176L222 204Z" fill="#dfe3f3" stroke="#193951" stroke-width="3"/>
+<rect x="282" y="130" width="62" height="56" rx="9" fill="#193951"/>
+<circle cx="313" cy="158" r="13" fill="#f4c75f"/>
+<text class="topic start" x="366" y="154">Detector reading</text>
+<text class="start" x="366" y="186">in line with the beam</text>
+</g>
+
+<!-- extinction contains its two parts -->
+<g id="extinction" data-node="true">
+<path d="M190 292H570Q646 292 646 372V520Q646 604 570 604H190Q114 604 114 520V372Q114 292 190 292Z" fill="#30377f"/>
+<text class="focus" x="380" y="362">Extinction</text>
+<text class="white" x="380" y="398">light lost from the beam</text>
+<path d="M380 508V552M358 530H402" stroke="#fffdf6" stroke-width="9"/>
+</g>
+<g id="scattering" data-node="true">
+<circle cx="214" cy="540" r="122" fill="#e2f3ee" stroke="#0f7672" stroke-width="4"/>
+<path class="light" d="M112 514H166" stroke-width="5" marker-end="url(#mg)"/>
+<g class="t" stroke-width="4"><path d="M262 514H308" marker-end="url(#ray)"/><path d="M249 482L278 455" marker-end="url(#ray)"/><path d="M249 546L278 573" marker-end="url(#ray)"/><path d="M216 468V434" marker-end="url(#ray)"/><path d="M216 560V588" marker-end="url(#ray)"/><path d="M183 482L154 455" marker-end="url(#ray)"/><path d="M183 546L154 573" marker-end="url(#ray)"/></g>
+<circle cx="216" cy="514" r="37" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/>
+<text class="topic teal" x="214" y="620">Scattering</text>
+</g>
+<g id="absorption" data-node="true">
+<circle cx="546" cy="540" r="122" fill="#fae7d6" stroke="#a44d21" stroke-width="4"/>
+<path class="light" d="M442 514H498" stroke-width="5" marker-end="url(#mg)"/>
+<circle cx="548" cy="514" r="37" fill="url(#lossy)" stroke="#7a3315" stroke-width="3"/>
+<path d="M517 514q5-20 10 0t10 0 q4-12 8 0t8 0 q3-6 6 0t6 0" fill="none" stroke="#fff6dd" stroke-width="4"/>
+<text class="topic rust" x="546" y="620">Absorption</text>
+</g>
+
+<!-- causes -->
+<g id="contrast" data-node="true">
+<rect x="112" y="772" width="204" height="86" rx="14" fill="#d9e8ec"/>
+<circle cx="164" cy="815" r="29" fill="none" stroke="#6b8b97" stroke-width="2.5" stroke-dasharray="4 7"/>
+<circle cx="262" cy="815" r="29" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/>
+<text class="topic teal" x="214" y="894">Index contrast</text>
+<text x="214" y="925">Fully matched? No scattering.</text>
+</g>
+<g id="loss" data-node="true">
+<rect x="478" y="772" width="148" height="86" rx="10" fill="url(#slab)" stroke="#a44d21" stroke-width="2.5"/>
+<path class="ink" d="M444 815q8.500-60 17 0t17 0 q8.500-48 17 0t17 0 q8.500-32 17 0t17 0 q8.500-18 17 0t17 0 q8.500-8 17 0t17 0H650" stroke-width="3.5"/>
+<text class="topic rust" x="546" y="894">Material loss</text>
+<text x="546" y="925">imaginary index k &gt; 0</text>
+</g>
+
+<!-- relationships -->
+<g data-from="extinction" data-to="detector"><path class="i" d="M470 288V194" stroke-width="5" marker-end="url(#mi)"/><text class="verb indigo start" x="488" y="250">lowers the reading</text></g>
+<g data-from="scattering" data-to="detector"><path class="t" d="M100 494C50 420 40 212 214 172" stroke-width="4" marker-end="url(#mt)"/><text class="verb teal start" x="160" y="222">raises the reading:</text><text class="teal start" x="160" y="250">a wider opening admits</text><text class="teal start" x="160" y="278">some scattered light</text></g>
+<g data-from="contrast" data-to="scattering"><path class="t" d="M190 762V672" stroke-width="5" marker-end="url(#mt)"/><text class="verb teal end" x="172" y="722">causes</text></g>
+<g data-from="loss" data-to="absorption"><path class="r" d="M570 762V672" stroke-width="5" marker-end="url(#mr)"/><text class="verb rust start" x="588" y="722">creates</text></g>
+<g data-from="loss" data-to="scattering"><path class="r" d="M478 762L322 640" stroke-width="9" marker-end="url(#big)"/><text class="verb rust" x="306" y="730">also changes</text></g>
+
+<!-- one computed case, 150 px per unit efficiency -->
+<g id="case">
+<text class="topic" x="380" y="982">Add loss and both parts change</text>
+<text class="end" x="172" y="1027">k = 0</text><text class="end" x="172" y="1083">k = 0.05</text>
+<rect x="190" y="1000" width="498.7" height="40" fill="#d7e9e8" stroke="#193951" stroke-width="2"/>
+<rect x="190" y="1056" width="381.9" height="40" fill="#d7e9e8" stroke="#193951" stroke-width="2"/>
+<rect x="571.9" y="1056" width="82.2" height="40" fill="url(#hatch)" stroke="#193951" stroke-width="2"/>
+<path class="ink" d="M688.700 1044V1096" stroke-width="2" stroke-dasharray="3 6"/>
+<text class="verb teal" x="439" y="1029">3.325</text>
+<text class="verb teal" x="381" y="1085">2.546</text>
+<rect x="579" y="1063" width="68" height="26" rx="4" fill="#fefbf4"/><text class="verb rust" x="613" y="1085">0.548</text>
+<text x="380" y="1133">500 nm sphere · n = 1.5 · host index 1 · 550 nm light</text>
+<text x="380" y="1166">Total efficiency falls: 3.325 → 3.094 = 2.546 + 0.548</text>
+</g>
+</svg>
