@@ -23,7 +23,7 @@ from particula.dynamics.chemistry.catalog.native import (
     locked_mechanism,
 )
 from particula.dynamics.chemistry.catalog.reservoir import (
-    requires_excess_oxygen,
+    oxygen_uptake,
 )
 from particula.dynamics.chemistry.catalog.store import (
     ChemistryCatalog,
@@ -391,6 +391,7 @@ def _box_record(
     gas,
     reservoir=None,
     oxygen_selection=None,
+    correction=None,
 ):
     """Seal study inputs together with the derived inventories and mapping."""
     record = dict(
@@ -405,6 +406,8 @@ def _box_record(
     )
     if reservoir is not None:
         record["reservoir"] = reservoir
+    if correction is not None:
+        record["correction"] = correction
     if oxygen_selection is not None:
         record["oxygen_selection"] = oxygen_selection
     return _json(dict(**record, sha256=_fingerprint(record)))
@@ -508,9 +511,7 @@ def _check_oxygen_binding(bound):
         payload = {k: v for k, v in lock.items() if k != "sha256"}
         if lock["sha256"] != _fingerprint(payload):
             raise ValueError("excess O2 selection checksum mismatch")
-        if "reservoir" not in lock or not requires_excess_oxygen(
-            lock["reactions"][0]["source_id"]
-        ):
+        if not oxygen_uptake(lock):
             raise ValueError("expected an isolated oxygen uptake lock")
         expected = _bind_selection(lock, report(lock), record).bound
     except (
@@ -596,9 +597,7 @@ def _bind_selection(lock, report, inputs):
         if mechanism is None:
             return _falloff_box(data, replay)
         supplied = isinstance(data, dict) and "photolysis" in data
-        excess = "reservoir" in lock and requires_excess_oxygen(
-            lock["reactions"][0]["source_id"]
-        )
+        excess = oxygen_uptake(lock)
         temperature, pressure, duration = _conditions(
             data, excess_oxygen=excess
         )
@@ -643,6 +642,7 @@ def _bind_selection(lock, report, inputs):
             gas,
             lock.get("reservoir"),
             lock if excess else None,
+            lock.get("correction"),
         )
         if replay is not None and _json(replay) != saved:
             raise IncompatibleBoxInputError(

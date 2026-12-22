@@ -1,0 +1,423 @@
+"""Exercise explicit York MCM hypotheses with independent formula and rate data."""
+
+import hashlib
+import json
+import math
+import os
+import re
+from collections import Counter
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.catalog import (
+    ChemistryCatalog,
+    corrections,
+    store,
+)
+from particula.dynamics.chemistry.catalog.cli import main
+from particula.dynamics.chemistry.catalog.closed_box import (
+    BoxInputError,
+    bind_closed_box,
+)
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+from scripts import audit_chemistry_catalog as audit
+
+# Complete KPP labels, effective sides, molecular coefficient and exp(C/T).
+_CASES = {
+    9220: ("DM124O2 NO3", "DM124O NO2 O2", 2.3e-12, 0),
+    14551: ("C626O O2", "C517CO3", 1e6, 0),
+    14916: ("C1H4C5CO3 HO2", "C1H4C5CO2H O3", 5.2e-13 * 0.15, 980),
+    16284: ("BCKBOO NO", "BCLKET NO2", 1e-14, 0),
+    16285: ("BCKBOO NO2", "BCLKET NO3", 1e-15, 0),
+    16286: ("BCKBOO SO2", "BCLKET SO3", 7e-14, 0),
+}
+# York species_complete.tsv. O2 is a separate material term.
+_FORMULAS = {
+    "DM124O2": "C8H9O2",
+    "DM124O": "C8H9O",
+    "C626O": "C6H9O3",
+    "C517CO3": "C6H9O5",
+    "C1H4C5CO3": "C6H9O5",
+    "C1H4C5CO2H": "C6H10O4",
+    "BCKBOO": "C14H22O4",
+    "BCLKET": "C14H22O3",
+}
+_MASS = {"C": 12.011, "H": 1.008, "O": 15.999, "N": 14.007, "S": 32.06}
+
+
+@pytest.fixture(scope="module")
+def release(tmp_path_factory):
+    """Install the immutable offline catalog and verify its separate sidecar."""
+    work = tmp_path_factory.mktemp("edits")
+    catalog = ChemistryCatalog(work / "db")
+    assets = work / "assets"
+    snapshots = audit._install(catalog, assets)
+    path = assets / "mcm_corrections.json"
+    assert path.read_bytes() == corrections.database_bytes()
+    assert path.with_suffix(".json.sha256").read_text().split() == [
+        hashlib.sha256(path.read_bytes()).hexdigest(),
+        path.name,
+    ]
+    return catalog, snapshots["mcm-full"]["id"]
+
+
+@pytest.fixture(scope="module")
+def sources(release):
+    """Also exercise real direct and named imports when York files are present."""
+    catalog, sid = release
+    ids = [sid]
+    if directory := os.environ.get("PARTICULA_MCM_331_DIRECTORY"):
+        root = Path(directory)
+        ids.append(
+            catalog.import_file(
+                "mcm",
+                root / "mcm_3-3-1_kpp_complete.eqn",
+                release="3.3.1",
+                mechanism="local",
+                companions=[
+                    root / "mcm_3-3-1_kpp_constants_mcm.f90",
+                    root / "mcm_3-3-1_species_complete.tsv",
+                ],
+            )
+        )
+        # Keep the recipe path offline even if a local companion is stale.
+        assert all(
+            catalog.source_bytes(f["sha256"]) is not None
+            for f in catalog.show(sid)["files"]
+        )
+        ids.append(catalog.fetch("mcm-full"))
+        assert len(set(ids)) == 3
+    return catalog, ids
+
+
+def _inputs(label):
+    left, right, a, c = _CASES[label]
+    lhs, rhs = left.split(), right.split()
+    k = a * math.exp(c / 285)
+    dose = 1e-8
+    demand = label == 14551
+    duration = 0.25 / (k if demand else k * 6.02214076e17 * dose)
+    columns = []
+    balance: Counter[str] = Counter()
+    for name in lhs + rhs:
+        atoms = {
+            z: int(n or 1)
+            for z, n in re.findall(r"([A-Z])(\d*)", _FORMULAS.get(name, name))
+        }
+        for atom, count in atoms.items():
+            balance[atom] += (-1 if name in lhs else 1) * count
+        columns.append(
+            dict(
+                name=name,
+                initial=(
+                    4 * dose if name == "O2" else dose if name in lhs else 0
+                ),
+                molar_mass_kg_per_mol=sum(
+                    _MASS[z] * n for z, n in atoms.items()
+                )
+                / 1000,
+                saturation_ratio=0,
+            )
+        )
+    assert not any(balance.values())
+    data = dict(
+        format="particula.closed-gas-inputs/1",
+        provenance="Synthetic",
+        temperature_K=285,
+        pressure_Pa=95000,
+        duration_s=duration,
+        units="mol/m^3",
+        columns=columns,
+    )
+    if demand:
+        data["accept_excess_oxygen"] = True
+    return data
+
+
+def _advance(box, rid, label, prescribed):
+    gas = GasChemistry(
+        box.bound,
+        ChemistrySolver(
+            rtol=1e-10, atol=1e-22, max_step=max(1, box.duration_s)
+        ),
+        track_budget=True,
+        prescribed=prescribed,
+    )
+    state = box.aerosol(0.25)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=box.duration_s)
+    owner.step(box.duration_s)
+    report = gas.report(owner.snapshot())
+    assert report["box"]["correction"]["id"] == f"mcm-3.3.1-{label}"
+    assert set(report["channels"]) == {rid}
+    # First-order decay or equal initial doses at k[A]0 t = 0.25.
+    extent = 1e-8 * (-math.expm1(-0.25) if label == 14551 else 0.25 / 1.25)
+    assert report["channels"][rid]["extent_mol_m3"] == pytest.approx(
+        extent, rel=2e-8, abs=0
+    )
+    left, right, _, _ = _CASES[label]
+    assert set(report["species"]) == set(left.split() + right.split())
+    for name, row in report["species"].items():
+        change = -extent if name in left.split() else extent
+        assert row["chemistry"]["mol_m3"] == pytest.approx(
+            change, rel=2e-8, abs=0
+        )
+        assert row["replacement"]["mol_m3"] == pytest.approx(
+            -change if name in prescribed else 0, rel=2e-8, abs=0
+        )
+    for totals in (report["mass_kg"], *report["atoms_mol"].values()):
+        assert (
+            abs(totals["per_box"]["residual"])
+            < 1e-12 * totals["per_box"]["initial"]
+        )
+
+
+def _check_channel(catalog, sid, label, path):
+    rid = f"{sid}/{label}"
+    key = f"mcm-3.3.1-{label}"
+    raw = catalog.selection(rid)
+    option = catalog.show(rid)["correction_option"]
+    assert option["id"] == key and not option["issue"]
+    assert not catalog.requirements(rid)["channels"][rid]["native_reaction"]
+    with pytest.raises(ValueError, match="external material budget"):
+        catalog.export(rid, path / "default.json")
+    lock = path / "corrected.lock"
+    catalog.export(rid, lock, target="lock", correction=key)
+    saved = json.loads(lock.read_text())
+    assert saved["reactions"] == raw["reactions"]
+    assert saved["snapshots"] == raw["snapshots"]
+    assert catalog.selection(rid) == raw
+    offline = ChemistryCatalog(path / "absent", read_only=True)
+    report = offline.requirements(lock_path=lock)
+    assert report == catalog.requirements(rid, correction=key)
+    row = report["channels"][rid]
+    assert not row["blockers"] and not report["network_issue"]
+    assert row["correction"] == saved["correction"]
+    reaction = row["native_reaction"]
+    assert reaction == row["correction"]["native_reaction"]
+    assert reaction["id"] == f"{row['source_id']}#{key}@{corrections.SHA256}"
+    left, right, a, c = _CASES[label]
+    assert reaction["reactants"] == {"gas:" + n: 1 for n in left.split()}
+    assert reaction["products"] == {"gas:" + n: 1 for n in right.split()}
+    assert reaction["orders"] == {
+        "gas:" + n: int(n != "O2") for n in left.split()
+    }
+    assert row["raw_kinetics"] == [a, c, 0, 300]
+    assert option["effective_equation"] == " + ".join(
+        left.split()
+    ) + " = " + " + ".join(right.split())
+    assert not any(
+        i["quantity"] == "material exchange" for i in report["inputs"]
+    )
+    box = bind_closed_box(lock_path=lock, inputs=_inputs(label))
+    assert (
+        bind_closed_box(lock_path=lock, inputs=box.to_dict()).to_dict()
+        == box.to_dict()
+    )
+    dest = path / "native.json"
+    if label == 14551:
+        assert row["source_atom_delta"] == {"C": 1, "H": 2, "O": 1}
+        with pytest.raises(ValueError, match="excess O2"):
+            offline.export([], dest, lock_path=lock)
+        with pytest.raises(ValueError, match="excess O2"):
+            box.bound.mechanism.bind(box.gas)
+    else:
+        offline.export([], dest, lock_path=lock)
+        assert (
+            ReactionMechanism.load(dest).to_dict()
+            == box.bound.mechanism.to_dict()
+        )
+    _advance(box, rid, label, [])
+    if label in (9220, 14551):
+        _advance(box, rid, label, ["O2"])
+
+
+@pytest.mark.parametrize("label", _CASES)
+def test_isolated_channel(sources, label, tmp_path):
+    """Keep source rates, effective products, CPU budgets and replay aligned."""
+    catalog, ids = sources
+    for sid in ids:
+        _check_channel(catalog, sid, label, tmp_path)
+
+
+def test_uptake_limits(sources, tmp_path):
+    """Require explicit acceptance and strictly excess finite inventory."""
+    catalog, ids = sources
+    path = tmp_path / "uptake.lock"
+    for sid in ids:
+        catalog.export(
+            sid + "/14551", path, target="lock", correction="mcm-3.3.1-14551"
+        )
+        inputs = _inputs(14551)
+        del inputs["accept_excess_oxygen"]
+        with pytest.raises(BoxInputError, match="accept_excess"):
+            bind_closed_box(lock_path=path, inputs=inputs)
+        inputs["accept_excess_oxygen"] = True
+        for bad in (0, 1e-9, 1e-8, math.inf, math.nan):
+            inputs["columns"][1]["initial"] = bad
+            with pytest.raises(BoxInputError, match="O2"):
+                bind_closed_box(lock_path=path, inputs=inputs)
+
+
+def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
+    """Discover only the six hypotheses and prevent mixed policies or paths."""
+    catalog, ids = sources
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(catalog.path))
+    for sid in ids:
+        matches = catalog.corrections(snapshot=sid)
+        assert {hit["id"] for hit in matches} == {f"{sid}/{n}" for n in _CASES}
+        assert len(catalog.corrections(snapshot=sid, product="BCLKET")) == 3
+        main(
+            [
+                "chem",
+                "corrections",
+                "--snapshot",
+                sid,
+                "--product",
+                "O2",
+                "--json",
+            ]
+        )
+        (hit,) = json.loads(capsys.readouterr().out)
+        assert hit["id"] == sid + "/9220"
+        key = hit["correction_option"]["id"]
+        rid = hit["id"]
+        path = tmp_path / "cli.lock"
+        main(
+            [
+                "chem",
+                "export",
+                rid,
+                "--correction",
+                key,
+                "--target",
+                "lock",
+                "--output",
+                str(path),
+            ]
+        )
+        capsys.readouterr()
+        main(["chem", "requirements", rid, "--correction", key, "--json"])
+        assert json.loads(capsys.readouterr().out) == catalog.requirements(
+            lock_path=path
+        )
+        with pytest.raises(ValueError, match="creating"):
+            catalog.requirements(lock_path=path, correction=key)
+        for options in ({"reservoir": "O2"}, {"close_oxygen": True}):
+            with pytest.raises(ValueError, match="correction"):
+                catalog.selection(rid, correction=key, **options)
+        with pytest.raises(ValueError, match="matching"):
+            catalog.selection(sid + "/14915", correction="mcm-3.3.1-14916")
+        with pytest.raises(ValueError, match="matching"):
+            catalog.selection(rid, correction="mcm-3.3.1-14551")
+        with pytest.raises(ValueError, match="isolated"):
+            catalog.selection([rid, sid + "/14916"], correction=key)
+    if len(ids) > 1:
+        with pytest.raises(ValueError, match="isolated"):
+            catalog.selection([s + "/9220" for s in ids], correction=key)
+
+
+def test_advisory(tmp_path):
+    """Discover relabeled subsets and reject ambiguous or changed chemistry."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    path = tmp_path / "small.eqn"
+    path.write_text("""#EQUATIONS
+<local> NO3 + DM124O2 = DM124O2 + NO2 : KRO2NO3 ;
+<copy> DM124O2 + NO3 = DM124O2 + NO2 : KRO2NO3 ;
+<9220> DM124O2 + NO3 = DM124O2 + NO2 : KRO2NO3*0.8 ;
+<other> DM124O2 + NO3 = 2 DM124O2 + NO2 : KRO2NO3 ;
+""")
+    sid = catalog.import_file("mcm", path, release="3.3.1", mechanism="subset")
+    hits = catalog.corrections(snapshot=sid, product="DM124O")
+    assert [row["id"] for row in hits] == [sid + "/copy", sid + "/local"]
+    for row in hits:
+        option = row["correction_option"]
+        assert "constants_mcm.f90" in option["issue"]
+        assert "species_complete.tsv" in option["issue"]
+        with pytest.raises(ValueError, match="Missing or changed"):
+            catalog.selection(row["id"], correction=option["id"])
+
+
+def test_rechecksummed_lock(sources, tmp_path):
+    """Pin raw evidence, effective products, provenance and oxygen policy."""
+    catalog, ids = sources
+    path = tmp_path / "tampered.lock"
+    for sid in ids:
+        original = catalog.selection(
+            sid + "/14551", correction="mcm-3.3.1-14551"
+        )
+        for keys, value in (
+            (("reactions", 0, "kinetics", 0), 2e6),
+            (("reactions", 0, "metadata", "rate_definitions", "KDEC"), "2E6"),
+            (("reactions", 0, "metadata", "elements", "C626O", "H"), 10),
+            (("snapshots", sid, "files", -1, "sha256"), "0" * 64),
+            (("snapshots", sid, "count"), 16698.0),
+            (("correction", "native_reaction", "orders", "gas:O2"), 1),
+            (("correction", "version"), "2.0.0"),
+            (("correction", "database_sha256"), "0" * 64),
+            (("reservoir",), None),
+            (("reactions",), original["reactions"] * 2),
+            (("format",), store.LOCK_FORMAT),
+            (("correction", "id"), "mcm-3.3.1-9220"),
+        ):
+            lock = deepcopy(original)
+            node = lock
+            for key in keys[:-1]:
+                node = node[key]
+            node[keys[-1]] = value
+            del lock["sha256"]
+            lock["sha256"] = store._fingerprint(lock)
+            path.write_text(json.dumps(lock))
+            with pytest.raises(ValueError):
+                catalog.requirements(lock_path=path)
+
+
+def test_default_lock(release, tmp_path):
+    """Replay the pre-correction 1.0.0 selection without a catalog."""
+    catalog, sid = release
+    rid = sid + "/14551"
+    path = tmp_path / "old.lock"
+    catalog.export(rid, path, target="lock")
+    assert json.loads(path.read_bytes())["sha256"] == (
+        "38fb78e428f9acd776eac8437e3eed6f23413f7687e6bfdeed7cceef035def65"
+    )
+    offline = ChemistryCatalog(tmp_path / "missing", read_only=True)
+    row = offline.requirements(lock_path=path)["channels"][rid]
+    assert row["native_reaction"] is None
+    assert "correction" not in row
+    assert row["correction_option"]["id"] == "mcm-3.3.1-14551"
+
+
+def test_recipe_records_offline(release):
+    """Check all six direct source pins from the archived importer fields."""
+    catalog, sid = release
+    snapshot = catalog.show(sid)
+    manifest = {
+        k: snapshot[k]
+        for k in (
+            "source",
+            "mechanism",
+            "release",
+            "aerosol",
+            "files",
+            "importer_version",
+            "RO2",
+            "count",
+        )
+    }
+    for label in _CASES:
+        (record,) = catalog.selection(f"{sid}/{label}")["reactions"]
+        source = audit._source_record(record, snapshot)
+        option = corrections.discovery(source, manifest)["correction_option"]
+        assert not option["issue"]
+        assert option["equation"] == source["equation"]
+        assert option["rate_definitions"] == source["metadata"].get(
+            "rate_definitions", {}
+        )
+        source["kinetics"][0] *= 2
+        assert corrections.discovery(source, manifest)["correction_option"][
+            "issue"
+        ]
