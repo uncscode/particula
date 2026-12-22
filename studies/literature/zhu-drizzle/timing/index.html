@@ -85,7 +85,21 @@
 </tr>
 </tbody>
 </table>
-<p><em>Five fresh trials after a full warm-up. Each CARMA time sums two one-hour columns. One Particula batch estimates both releases. Ranking uses minimum elapsed time. The statistical speedup, defined as CARMA time divided by Particula time, was 0.091 against the fastest qualifying pair. Median times give 0.095.</em></p>
+<p><em>Five trials after warm-up. Each CARMA time sums two one-hour columns.
+One Particula batch estimates both releases.</em></p>
+<p>To check the comparison, open <code dir="auto">timing/results/trials.csv</code> in the
+<a href="/study-data/zhu-drizzle/figure-data.zip">timing tables</a>.
+Exclude the warm-up (<code dir="auto">rep = 0</code>) and keep the CARMA cases ending in
+<code dir="auto">3600</code> alongside <code dir="auto">Particula</code>. The rows ending in <code dir="auto">720</code> stop early.
+For <code dir="auto">CARMA 12.5/15 3600</code>, the inside gain of 23.0908 mg/m² falls about
+2.52% short of its target. The above gain of 47.5349 mg/m² is only
+0.34% high. The larger miss sets <code dir="auto">max_error_pct</code>, so the pair qualifies.</p>
+<p>Take the smallest <code dir="auto">total_s</code> for each qualifying case. Dividing the GPU
+time by the CPU time gives 3.558 / 0.325 ≈ 10.9 for the fastest pair
+and 3.558 / 0.592 ≈ 6.0 for the pair with similar errors. The
+<code dir="auto">best_s_ratio</code> column in <code dir="auto">timing/results/timing.csv</code> divides in the
+opposite direction. Its 0.091 means the fastest qualifying CARMA pair
+took about 9% of the Particula time.</p>
 <p>The paper’s separate settling test did not provide these timings. We used <a href="/studies/literature/zhu-drizzle/methods/">our controlled collision setup</a> with 19 CARMA bins, zero wind and fixed geometric cross sections. Particula started every call at 50 µm radius. A collector could grow during that call. Its mass gain counted even when we reset its radius. Unlike the native CARMA runs on the <a href="/studies/literature/zhu-drizzle/">main page</a>, the controlled runs held fall speeds and the collision kernel fixed in CARMA. They can still change the number of collectors through allocation of collision products to bins.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-extra-simulation-time-in-carma-increased-its-cost">The extra simulation time in CARMA increased its cost</h2><a class="sl-anchor-link" href="#the-extra-simulation-time-in-carma-increased-its-cost"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The extra simulation time in CARMA increased its cost”</span></a></div>
 <p>The last possible geometric encounter is at 200 m divided by 0.285 m/s, about 702 s. Particula stops at the end of contact. CARMA keeps moving the particles. Stopping the 12.5 m, 15 s pair at 720 s reduced its best time from 0.325 to 0.073 s. The gains at 720 s were 23.09 and 47.43 mg/m², compared with 23.09 and 47.53 at an hour. The small change is consistent with residual numerical overlap. The shorter run cannot supply a full hour of column evolution.</p>

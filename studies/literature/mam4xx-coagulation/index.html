@@ -74,7 +74,24 @@
 </tr>
 </tbody>
 </table>
-<p>At 24 hours, the polluted box with all three MAM-width modes contains <strong>3,363 cm⁻³ below 100 nm</strong> with the archived fine-mode rates and proposed hard-sphere coarse collection. Applying the neutral attraction correction lowers that to <strong>2,424 cm⁻³</strong>, a <strong>27.91%</strong> decrease. Replacing the archived fine-mode coefficients entirely with Particula’s integrated coefficients gives <strong>28.02%</strong>. Letting the size spectrum evolve in sections gives <strong>38.72%</strong> at the same initial widths. Most of the response difference therefore persists after replacing the archived rate approximation. <a href="/studies/literature/mam4xx-coagulation/mode_attraction/">Modal and stochastic comparison</a></p>
+<p>Attraction reduces the sub-100 nm count by a larger percentage in the
+sectional calculation, even though the absolute decrease is larger in
+the extended modal calculation. Read across each row to isolate attraction.
+Comparing every result with the archived count of 3,379 would mix the
+effects of attraction and coarse-particle collisions.</p>
+<p>In the <a href="/study-data/mam4xx/archived-attraction.csv">archived and extended runs</a>,
+select <code dir="auto">polluted</code>, <code dir="auto">coarse = True</code> and <code dir="auto">hour = 24</code> with 24 bins per decade,
+a 30 s host step and 300 s updates. The <code dir="auto">below_100_cm3</code> count falls from
+3,362.75 (<code dir="auto">bare</code>) to 2,424.34 (<code dir="auto">complete</code>). That difference of 938.41 cm⁻³
+is 27.91% of the hard-sphere count. The corresponding
+<a href="/study-data/mam4xx/attraction-response.csv">sectional row</a>
+uses <code dir="auto">initial_widths = host</code>, <code dir="auto">coarse_present = True</code>, <code dir="auto">observable = uf_cm3</code>
+and 32 bins per decade for the same air and duration. Its decrease of
+749.83 cm⁻³ starts from only 1,936.60 cm⁻³, giving 38.72%.</p>
+<p>Replacing the archived fine-mode coefficients with Particula’s integrated
+coefficients changes the fixed-width decrease to 28.02%. Most of the gap
+with the evolving sections survives that change in rates.
+<a href="/studies/literature/mam4xx-coagulation/mode_attraction/">Modal and stochastic comparison</a></p>
 <table>
 <thead>
 <tr>

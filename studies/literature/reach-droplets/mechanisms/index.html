@@ -42,6 +42,16 @@
 <p>With standard collisions, reversing the circulation at 1.5 times the reference speed and suppressing intercell diffusion gave a 5–7 s mean of <strong>0.205 cm⁻³</strong> in the nominal camera and <strong>0.047 cm⁻³</strong> chamber-wide. In the 4,608-cell size-bin model, this flow brought enough existing large droplets into view to fall within the measured 5–7 s range of 0.165–0.214 cm⁻³. It produced only 0.213 cm⁻³ during 5–5.25 s, against 0.415 measured. A particle-resolved replay of the same flow gave 0.164 cm⁻³ for the mean and 0.163 cm⁻³ for the quarter. The apparent agreement depended on numerical representation as well as the assumed transport. <a href="/studies/literature/reach-droplets/data/">Sectional and particle-resolved comparisons</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="a-fitted-collision-pulse-produces-the-right-count-at-the-wrong-time">A fitted collision pulse produces the right count at the wrong time</h2><a class="sl-anchor-link" href="#a-fitted-collision-pulse-produces-the-right-count-at-the-wrong-time"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “A fitted collision pulse produces the right count at the wrong time”</span></a></div>
 <p>To isolate local production, we held circulation and mixing at their reference values. From 3 to 5 s we multiplied the collision rate by 15,000 whenever both parents were 20–48 µm in diameter. Each merger conserves liquid water and converts two parent drops into one larger drop. The multiplier was selected using the observed fan-off burst. Its magnitude describes the rate the model needed. The experiment supplied no measurement of an enhancement of this size.</p>
+<p>The clearest mismatch comes just after the burst. Read the last two
+quarters in the table from left to right. Between 5.25–5.50 s and
+5.50–5.75 s, the measured concentration fell by 0.281 cm⁻³, about 74%
+of its earlier value. The fitted pulse gave a fall of only 0.069 cm⁻³,
+about 21%. The extra droplets persisted too long in the simulated view.</p>
+<p>For that last quarter, the <a href="/study-data/reach-droplets/figure-data.zip">optical uncertainty table</a>
+gives another check. In <code dir="auto">tail-uncertainty.csv</code>, select <code dir="auto">unforced</code> from
+5.5 to 5.75 s. The <code dir="auto">block_low_cm3</code> and <code dir="auto">block_high_cm3</code> bounds span
+0.061–0.142 cm⁻³. The simulated mean of 0.262 cm⁻³ lies above that
+range. The bounds describe variation within this one expansion.</p>
 <table>
 <thead>
 <tr>

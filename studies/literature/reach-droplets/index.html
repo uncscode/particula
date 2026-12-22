@@ -78,6 +78,16 @@
 <p><em>Figure 2a. Fans on. Each quarter second and diameter class in the hologram is compared with the same time and size in each model. The forward calculation retains too many middle-sized droplets late in the expansion. In the difference panels blue means a deficit and red an excess. The color is the base-ten logarithm of (model + 0.005)/(measurement + 0.005), with both densities in cm⁻³ µm⁻¹. Dotted lines mark 5, 5.5 and 6.25 s.</em></p>
 <p><img src="/images/reach-droplets/distribution-history-fan-off.webp" alt="Fan-off size distributions and differences plotted on the same axes and color scales as the fan-on run. Blue patches show the missing 50–65 µm droplets during the burst."></p>
 <p><em>Figure 2b. Fans off. The forward calculation retains too many middle-sized droplets while missing the large-droplet burst. All four models have a concentration deficit at 50–65 µm during 5–5.5 s. The density colors saturate above 0.25 cm⁻³ µm⁻¹ and the difference colors beyond a factor of ten. Figures 2a and 2b use identical scales.</em> <a href="/studies/literature/reach-droplets/data/">Bin-by-bin concentrations</a></p>
+<p>The spatial update still recovers less than half of the fan-off burst.
+To compare Figure 2b with Table 1, average the two equal quarters in
+the 5–5.5 s interval. In <a href="/study-data/reach-droplets/figure-data.zip"><code dir="auto">time-series.csv</code></a>,
+select <code dir="auto">run = unforced</code> and the midpoints 5.125 and 5.375 s.
+The <code dir="auto">large_cm3</code> values already include the whole 50–65 µm band.</p>
+<p>For <code dir="auto">Hologram</code>, averaging 0.4147 and 0.3806 gives 0.398 droplets/cm³
+after rounding. For <code dir="auto">Spatial update</code>, averaging 0.1850 and 0.1589
+gives 0.172 droplets/cm³, about 43% of the measured mean. Use the
+first quarter alone when comparing the <a href="/studies/literature/reach-droplets/mechanisms/">peak and its timing</a>.
+That shorter window is why the peak there is 0.415 droplets/cm³.</p>
 <table>
 <thead>
 <tr>
