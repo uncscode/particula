@@ -116,7 +116,7 @@ Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
 The table reports the original conversion and singleton policies.
-The [separate oxygen checks](#oxygen-in-omitted-gas-products) add nine
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 2,287
 isolated CPU cases for entries denied under those policies.
 
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
@@ -819,15 +819,16 @@ Neither sign identifies a molecule or establishes a rate law.
 
 | Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
 | --- | ---: | ---: | ---: |
-| Negative | 2,420 | 8 producing O₂ | 2,412 |
+| Negative | 2,420 | 2,286 producing O₂ | 134 |
 | Positive | 1,585 | 1 consuming O₂ | 1,584 |
 
-All 3,996 remaining entries need a supported material budget. E3SM
-`uci5` also needs a host water enhancement. The nine options include
-[WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation)
-and the eight alternatives below. Counting those separate CPU tests once
-per ID gives 2,322 demonstrated integrations out of 19,655 and 17,333
-without integration. The original 2,304 default exports are unchanged.
+All 1,718 remaining entries need a supported material budget. E3SM
+`uci5` also needs a host water enhancement. The options include
+[WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
+the eight ozone alternatives below and 2,278 [peroxy branches](#mcm-peroxy-products).
+Counting the separate CPU tests once per ID gives 4,600 demonstrated
+integrations out of 19,655 and 15,055 without integration. The original
+2,304 default exports are unchanged.
 
 The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
 and [HO₂ evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf)
@@ -860,11 +861,94 @@ WRF-Chem T009 and T010 retain their KPP annotation blockers. Both MCM
 Neither SOAP configuration contains either reaction.
 
 The [guide examples](../../../guide/processes/gas-chemistry.md#choose-a-radical-and-ozone-source)
-show how to select one row. For each production lock, the tests compare
+show how to select one row. For each ozone production lock, the tests compare
 equal-dose depletion with the analytical second-order solution in 0.25
 and 3 m³ boxes. They check signed species, atom and mass budgets with
 evolving, constant and time-varying O₂. These are isolated numerical
 checks. They establish neither host simulation parity nor field accuracy.
+
+### MCM peroxy products
+
+Which branches release one O₂? The [MCM v3.3.1 construction protocols](https://mcm.york.ac.uk/MCM/about/construction)
+for [non-aromatic](https://doi.org/10.5194/acp-3-161-2003) (§§4.6.3–4)
+and [aromatic](https://doi.org/10.5194/acp-3-181-2003) chemistry
+identify the pathways. See also the [original protocol](https://doi.org/10.1016/S1352-2310%2896%2900105-7)
+and [aromatic updates](https://doi.org/10.5194/acp-5-641-2005). The older
+NO₃ equation omits O₂.
+[Jenkin et al. (2019), R4, R6a and R6d](https://doi.org/10.5194/acp-19-7691-2019)
+give the explicit coproducts. Each row below has unit O₂ yield and zero
+O₂ kinetic order. Counts are catalog IDs, including overlapping snapshots.
+
+| Branch | Product test | Complete | α-pinene |
+| --- | --- | ---: | ---: |
+| R4, NO₃ | Corresponding oxy radical and NO₂ | 947 | 50 |
+| R6a, HO₂ | Hydroperoxide, including peracid | 1,192 | 67 |
+| R6d, HO₂ | Corresponding oxy radical and OH | 20 | 2 |
+
+Compare the three [York](https://mcm.york.ac.uk/MCM/about/archive)
+files in each catalog 1.0.0 snapshot with the manifest digests. For
+each ID, check the KPP line and expression, the peroxy list and the
+species table's peroxy flag. Locate the unpaired electron on the
+terminal oxygen of the O–O group in the SMILES. For R6a, add H there.
+For R4 and R6d, remove the terminal O and check the resulting radical
+and its coproduct. Compare the full molecular graph, including the
+carbon skeleton, substituent positions and other peroxide groups.
+An acyl peroxy radical can form a peracid or an acyloxy radical.
+For example, α-pinene 725 and 854 have these respective products.
+The competing acid plus O₃ branch 726 has no omitted O₂.
+
+The review retained these specific source conventions.
+
+- [Isoprene chemistry](https://doi.org/10.5194/acp-15-11433-2015)
+  includes rapid ISOPCO to CISOPCO isomerisation (p. 11438).
+  Complete 4049 lists CISOPCO. Complete 3942, 4050, 16684 and 16689
+  use shared hydroperoxide products with unspecified double-bond geometry.
+- York treats [CH3SOO2](https://mcm.york.ac.uk/MCM/species/CH3SOO2)
+  and [CH3SO2O2](https://mcm.york.ac.uk/MCM/species/CH3SO2O2) as peroxy
+  radicals. Apply the peroxy analogy only to the six listed branches
+  corresponding to [Jacob et al. (2024), reactions 73, 74, 78, 91, 92 and 96](https://doi.org/10.5194/acp-24-3329-2024).
+  The first radical's propagating branches give sulfur-centred CH3SO2,
+  the second's give CH3SO3. These are model assignments.
+- Shared InChIKeys do not authorize substituting species. Complete 8050
+  and 13847 retain CHOMOHCO3 and COHM2CO3 respectively, their own product
+  IDs and different factors (0.56 and 0.41).
+
+Of the remaining 3,963 MCM oxygen-only first failures after the two
+ozone locks, 1,573 had positive oxygen differences and 89 deficits
+had neither partner. Four inorganic pairs and four nonperoxy radicals
+also fall outside these branches. Complete 9883, 10237, 10585, 13174,
+13189 and 13222 list fragments including CO and HO₂. Complete 9220
+retains the peroxy radical and 13832 and 14916 list acid structures.
+All nine leave odd oxygen differences. Six further two-oxygen deficits
+fail the graph comparison. Complete 7750 and 7761 move a methyl group,
+10271 and 10631 interchange straight and branched substituents, and
+9376 and 11208 change aromatic substitution positions. No fractional
+oxygen, corrected structure or alternative kinetic law was supplied.
+
+Keep the actual KPP multipliers and literal rates. In cm³ molecule⁻¹ s⁻¹,
+`constants_mcm.f90` lines 67, 75 and 77 give
+`KAPHO2 = 5.2e-13 exp(980/T)`, `KRO2HO2 = 2.91e-13 exp(1300/T)`
+and `KRO2NO3 = 2.3e-12`. Here `T` is in K. For α-pinene 722 the factor
+1.74 gives 4.002 × 10⁻¹². The [guide example](../../../guide/processes/gas-chemistry.md#track-oxygen-from-one-mcm-peroxy-branch)
+uses the literal `1.36e-13 exp(1250/T) × 0.15`. Convert once by
+multiplying by 6.02214076 × 10¹⁷ for mol/m³ inputs.
+
+Run `python -m pytest scripts/tests/catalog_peroxy_test.py` offline
+from the source checkout, including the slow test. Each line of
+`mcm_peroxy.tsv` gives the configuration, label, branch and SHA-256 of
+the installed record. Verify the digest on sorted, compact JSON including
+the full ID. The inventory checks the snapshot pins and source coefficient
+at 265 and 310 K. The CPU test compares each lock with equal-dose
+extent $c_0^2 k t / (1 + c_0 k t)$ at 285 K, alternating oxygen ownership
+and box volume. Separate unequal-dose checks at 310 K used 150 and
+80 nmol/m³ for the peroxy radical and its partner, respectively.
+For each ID, compare one second in 0.25 and 3 m³ with evolving, fixed and
+linearly interpolated O₂. Start at 40 nmol/m³ and use targets of 50 and
+20 nmol/m³ at 0.4 and 1 s for the varying case. Chemical production must equal the extent.
+Replacement cancels production only for maintained O₂. Account for
+target changes separately in atom and mass budgets. These tests address
+isolated CPU integration. They leave branch yields in air, network
+behavior and GPU execution unvalidated.
 
 ### Which reactions have a tested neighbor?
 

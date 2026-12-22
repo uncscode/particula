@@ -291,8 +291,9 @@ versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-`--close-oxygen` for NO + O₃. Separately, nine isolated selections offer
-`--reservoir O2` for [ozone reactions](#choose-a-radical-and-ozone-source)
+`--close-oxygen` for NO + O₃. Separately, 2,287 isolated selections offer
+`--reservoir O2` for [peroxy branches](#track-oxygen-from-one-mcm-peroxy-branch),
+[ozone reactions](#choose-a-radical-and-ozone-source)
 or [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
 A conversion still needs a compatible gas layout
 and a box scenario. Every entry retains its
@@ -545,6 +546,69 @@ Expect about +5.99 × 10⁻⁹ mol of O₂ and −3.00 × 10⁻⁹ mol of O₃ a
 10 s. Here the O₂ replacement is zero. To hold O₂ constant instead,
 pass `prescribed=["O2"]` to the new process and check that replacement
 cancels the full two-molecule yield.
+
+### Track oxygen from one MCM peroxy branch
+
+An organic peroxy radical can react with HO₂ to produce a hydroperoxide
+or to regenerate OH. Both of these paths release one O₂ per event.
+The two paths have different rates. For example, the α-pinene export
+assigns 15% of the CH3COCH2O2 + HO₂ rate to the OH branch (122) and
+85% to HYPERACET formation (198). An isolated run of 122 measures only
+the first branch. Keep the 0.15 factor in the source rate exactly once.
+
+After the [offline setup](#replay-catalog-100-offline), select 122
+alone. Check the offered declaration before exporting. Start with
+10 nmol/m³ of each reactant at 298 K. Leave O₂ free to accumulate so
+its increase measures the integrated reaction extent.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+rid = release["snapshots"]["mcm"]["id"] + "/122"
+print(catalog.show(rid)["reservoir_option"]["declaration"])
+catalog.export([rid], "peroxy.lock", target="lock", reservoir="O2")
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=10, units="mol/m^3",
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("CH3COCH2O2", 1e-8, 0.089070), ("HO2", 1e-8, 0.033006),
+            ("CH3COCH2O", 0, 0.073071), ("OH", 0, 0.017007),
+            ("O2", 0, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path="peroxy.lock", inputs=inputs)
+gas = GasChemistry(box.bound, track_budget=True)
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+report = gas.report(sim.snapshot())
+print(report["species"]["O2"]["chemistry"]["mol"])
+```
+
+Expect about **1.88 × 10⁻¹⁰ mol** each of O₂, OH and CH3COCH2O after
+10 s. With `prescribed=["O2"]`, the same production has an equal
+negative replacement. Use only one oxygen owner. The O₂ kinetic order
+is zero in either case.
+
+The complete export lists this same reaction as 3780. Choose one
+snapshot and use its exact names. For a different branch, check
+`reservoir_option` again and supply that branch's gas columns.
+The [peroxy checks](../../studies/validation/condensation/gas-chemistry.md#mcm-peroxy-products)
+also cover RO₂ + NO₃ forming an oxy radical, NO₂ and O₂. Pool reactions,
+acid plus ozone channels and unresolved fragment balances have different
+material budgets.
 
 ### Supply oxygen for WACCM methane oxidation
 
