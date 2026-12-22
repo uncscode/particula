@@ -81,6 +81,28 @@ def reviewed_term(record, manifest):
         or record["kinetics"] is None
     ):
         return None
+    # The first export diagnostic can hide other source dependencies.
+    # Inspect the unmodified channel, then check the proposed conversion
+    # before offering the term, including when loading an offline lock.
+    from particula.dynamics.chemistry.catalog.native import _reservoir_mechanism
+    from particula.dynamics.chemistry.catalog.requirements import _channel
+
+    row = _channel(record, manifest, False)
+    # _native_rate converts molecular number densities and seconds only.
+    if (
+        set(row["blockers"]) != {"native_conversion", "atom_residual"}
+        or "raw_rate_model" not in row["unit_evidence"]
+        or row["raw_rate_model"]["concentration_unit"] != "molecule/cm^3"
+        or row["raw_rate_model"]["time_unit"] != "s"
+        or row["host_routine"]
+        or "operator" in row["dependencies"]
+        or row["dependencies"]["photolysis"] != "unknown"
+    ):
+        return None
+    try:
+        _reservoir_mechanism(record, term)
+    except (ValueError, OverflowError):
+        return None
     return term
 
 

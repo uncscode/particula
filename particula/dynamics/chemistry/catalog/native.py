@@ -248,6 +248,11 @@ def locked_mechanism(lock):
             lock["reactions"], close_oxygen=lock["close_oxygen"]
         )
     (record,) = lock["reactions"]
+    return _reservoir_mechanism(record, term)
+
+
+def _reservoir_mechanism(record, term):
+    """Check the completed reaction and its original rate together."""
     reaction, species, order = _stoichiometry(record, False, term)
     reaction["id"] = record["source_id"]
     reaction["rate"] = _native_rate(record["kinetics"], order)

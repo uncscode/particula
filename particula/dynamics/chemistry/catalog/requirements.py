@@ -425,6 +425,7 @@ def _source_dependencies(row, manifest):
 
 
 def _channel(record, manifest, close_oxygen):
+    """Inspect the source before considering any reviewed gas term."""
     native, issue = channel_diagnostic(record, close_oxygen=close_oxygen)
     oxygen = "unchanged"
     if "--close-oxygen" in issue:
@@ -482,7 +483,6 @@ def _channel(record, manifest, close_oxygen):
         oxygen=oxygen,
         family=family,
         **screen,
-        **discovery(record, manifest),
     )
     _source_dependencies(row, manifest)
     row["blockers"] = _blockers(row)
@@ -743,7 +743,9 @@ def _assembly_issues(report, binding):
     for rid, row in report["channels"].items():
         # Isolated numeric laws allow inspection of conditional uptake.
         # Required external inputs and atom deficits still apply below.
-        if row["blockers"] and (binding or len(report["channels"]) > 1):
+        if row["blockers"] and (
+            binding or "reservoir" in row or len(report["channels"]) > 1
+        ):
             yield rid, str(row["blockers"])
         if (
             row["source_atom_delta"]
@@ -838,9 +840,10 @@ def report(lock):
     channels = {}
     inputs: defaultdict[Input, list[str]] = defaultdict(list)
     for record in lock["reactions"]:
-        channels[record["id"]] = _channel(
-            record, snapshots[record["snapshot"]], oxygen
-        )
+        manifest = snapshots[record["snapshot"]]
+        row = _channel(record, manifest, oxygen)
+        row.update(discovery(record, manifest))
+        channels[record["id"]] = row
     issue = _network_issue(lock, channels)
     describe_pools(lock, channels)
     supplied = lock["sha256"] == NO2_PHOTOLYSIS_LOCK
