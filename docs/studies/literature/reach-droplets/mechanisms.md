@@ -18,6 +18,18 @@ With standard collisions, reversing the circulation at 1.5 times the reference s
 
 To isolate local production, we held circulation and mixing at their reference values. From 3 to 5 s we multiplied the collision rate by 15,000 whenever both parents were 20–48 µm in diameter. Each merger conserves liquid water and converts two parent drops into one larger drop. The multiplier was selected using the observed fan-off burst. Its magnitude describes the rate the model needed. The experiment supplied no measurement of an enhancement of this size.
 
+The clearest mismatch comes just after the burst. Read the last two
+quarters in the table from left to right. Between 5.25–5.50 s and
+5.50–5.75 s, the measured concentration fell by 0.281 cm⁻³, about 74%
+of its earlier value. The fitted pulse gave a fall of only 0.069 cm⁻³,
+about 21%. The extra droplets persisted too long in the simulated view.
+
+For that last quarter, the [optical uncertainty table](../../../../website/public/study-data/reach-droplets/figure-data.zip)
+gives another check. In `tail-uncertainty.csv`, select `unforced` from
+5.5 to 5.75 s. The `block_low_cm3` and `block_high_cm3` bounds span
+0.061–0.142 cm⁻³. The simulated mean of 0.262 cm⁻³ lies above that
+range. The bounds describe variation within this one expansion.
+
 | Fan-off concentration at the original camera | 5–7 s mean | 5–5.25 s | 5.25–5.50 s | 5.50–5.75 s |
 |---|---:|---:|---:|---:|
 | Observed 50–65 µm droplets (cm⁻³) | 0.188 | 0.415 | 0.381 | 0.100 |

@@ -40,6 +40,18 @@ The early fit carried useful information forward with the fans on. From 6.25 to 
 
 *Figure 2b. Fans off. The forward calculation retains too many middle-sized droplets while missing the large-droplet burst. All four models have a concentration deficit at 50–65 µm during 5–5.5 s. The density colors saturate above 0.25 cm⁻³ µm⁻¹ and the difference colors beyond a factor of ten. Figures 2a and 2b use identical scales.* [Bin-by-bin concentrations](data.md)
 
+The spatial update still recovers less than half of the fan-off burst.
+To compare Figure 2b with Table 1, average the two equal quarters in
+the 5–5.5 s interval. In [`time-series.csv`](../../../../website/public/study-data/reach-droplets/figure-data.zip),
+select `run = unforced` and the midpoints 5.125 and 5.375 s.
+The `large_cm3` values already include the whole 50–65 µm band.
+
+For `Hologram`, averaging 0.4147 and 0.3806 gives 0.398 droplets/cm³
+after rounding. For `Spatial update`, averaging 0.1850 and 0.1589
+gives 0.172 droplets/cm³, about 43% of the measured mean. Use the
+first quarter alone when comparing the [peak and its timing](mechanisms.md).
+That shorter window is why the peak there is 0.415 droplets/cm³.
+
 | Mean 50–65 µm concentration (droplets/cm³) | Fans off, 5–5.5 s | Fans on, 5–5.5 s | Fans off, 6.25–7 s | Fans on, 6.25–7 s |
 |---|---:|---:|---:|---:|
 | Measured | 0.398 | 0.270 | 0.144 | 0.123 |

@@ -26,6 +26,21 @@ We first gave each simulated source the same timing and compared it with its own
 
 In a separate test we adjusted each source using camera A alone to give an extra 0.080 cm⁻³ at its peak during 5–5.25 s. The parcel arriving from above reached half its peak at the upper beam 0.13–0.24 s before A across changes in grid spacing, circulation direction and common beam height. For local mergers the upper half-rise ranged from 0.05 s later to 0.02 s earlier. These timings apply to the sources and flow patterns tested. Their absolute quarter means at A were 0.140 and 0.137 cm⁻³, well below the measured 0.415 cm⁻³. [Main paired-camera test](index.md)
 
+The upper beam leads by different amounts depending on which part of
+the rise you time. In [`matched-summary.csv`](../../../../website/public/study-data/reach-droplets/figure-data.zip),
+compare `A` and `above55` within each case. Subtract the upper time
+from A’s time so a positive difference means the upper beam saw the
+signal first. The column `lead_s` uses `half_rise_s`, the time each
+excess reached half its own peak.
+
+For the parcel from above (`import_above`), the half-rise lead is
+4.787 − 4.564 = 0.223 s. Using `peak_s` instead gives
+5.125 − 4.775 = 0.350 s, the separation visible in [Figure 4](index.md).
+For `local_mergers`, the corresponding differences are −0.003 s and
+−0.050 s. Both are within one 0.05 s step of simultaneous arrival.
+The millisecond digits in the half-rise estimate do not establish
+millisecond timing accuracy.
+
 ![Six proposed second-beam positions inside the viewport and their ability to distinguish imported droplets from local sources under two signal normalizations.](../../../images/reach-droplets/placement.webp)
 
 *Figure S2. A marks the original beam. B marks the proposed first view 5.5 cm above it. Each bar shows the smallest root-mean-square difference between competing scenarios’ two-camera signals across the tested configurations. Blue scales by each scenario’s peak excess at A. Brown sets a minimum scale of 0.01 cm⁻³ so a weak signal at A receives less weight. The circle marks the nominal glass diameter.*

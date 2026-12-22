@@ -6,7 +6,20 @@ The archive tests the shape and timing of one falling layer. We then asked how t
 
 We used the uniform grid from [Zhu et al., Figures 4–5](https://gmd.copernicus.org/articles/19/11729/2026/#F4). We read the cloud and drizzle NetCDF files and mass workbook from [Zhu’s archive](https://doi.org/10.5281/zenodo.19373048), reversed the height axis and normalized each case by its initial column mass. The archive refers to the preprint. To check it against the final figures we required a ten-hour cloud peak between 27% and 33% of its initial value and a two-hour drizzle remainder between 43% and 51%. Both passed. These ranges allow for reading plotted lines. The workbook and density field give the same normalized shape to within 10⁻¹³. A constant scale difference of about 0.013% remains unexplained. Each case populated 48 bins with a common speed and profile. The figure labels describe nominal radii. We used two discrete starting radii for the new collection tests.
 
-An initially uniform layer between 2,000 and 2,100 m falls a distance equal to speed times elapsed time. Intersecting that translated layer with each cell gives the exact cell means. We calculated displacement and spread from the mass-weighted mean and standard deviation of cell-center heights.
+Even a layer that keeps its shape can occupy two grid cells. In ten hours
+the cloud drops fall 0.015 m/s × 36,000 s = 540 m. The original layer
+between 2,000 and 2,100 m now spans 1,460–1,560 m. It fills 40 m of the
+lower cell and 60 m of the upper one. Averaging over each 100 m cell
+therefore gives a peak of 60% of the initial concentration.
+
+The grid assigns those mass fractions to cell centers at 1,450 and
+1,550 m. Their weighted mean is 1,510 m, and the spread is
+$\sqrt{0.4(60)^2 + 0.6(40)^2}$ ≈ 49 m. This spread arises from the
+grid alone. To see how much further the simulated cloud spread, compare
+`projected` with `archive` for `cloud` at 36,000 s in
+[`results/moments.csv`](../../../../website/public/study-data/zhu-drizzle/figure-data.zip).
+The archived peak is half the sharp layer’s peak even though almost all
+the mass remains aloft.
 
 | Cloud after ten hours at 0.015 m/s | Mean fall (m) | Spread (m) | Peak relative to initial |
 |---|---:|---:|---:|

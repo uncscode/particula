@@ -29,7 +29,26 @@ The published MAM4 module includes coagulation. The implementation archived with
 | Sectional, 32 size bins per decade, including coarse collisions | 1,937 | 1,187 |
 | Particle-resolved Monte Carlo, mean over 16 runs, including coarse collisions | 1,928 | 1,180 |
 
-At 24 hours, the polluted box with all three MAM-width modes contains **3,363 cm⁻³ below 100 nm** with the archived fine-mode rates and proposed hard-sphere coarse collection. Applying the neutral attraction correction lowers that to **2,424 cm⁻³**, a **27.91%** decrease. Replacing the archived fine-mode coefficients entirely with Particula’s integrated coefficients gives **28.02%**. Letting the size spectrum evolve in sections gives **38.72%** at the same initial widths. Most of the response difference therefore persists after replacing the archived rate approximation. [Modal and stochastic comparison](mode_attraction.py)
+Attraction reduces the sub-100 nm count by a larger percentage in the
+sectional calculation, even though the absolute decrease is larger in
+the extended modal calculation. Read across each row to isolate attraction.
+Comparing every result with the archived count of 3,379 would mix the
+effects of attraction and coarse-particle collisions.
+
+In the [archived and extended runs](../../../../website/public/study-data/mam4xx/archived-attraction.csv),
+select `polluted`, `coarse = True` and `hour = 24` with 24 bins per decade,
+a 30 s host step and 300 s updates. The `below_100_cm3` count falls from
+3,362.75 (`bare`) to 2,424.34 (`complete`). That difference of 938.41 cm⁻³
+is 27.91% of the hard-sphere count. The corresponding
+[sectional row](../../../../website/public/study-data/mam4xx/attraction-response.csv)
+uses `initial_widths = host`, `coarse_present = True`, `observable = uf_cm3`
+and 32 bins per decade for the same air and duration. Its decrease of
+749.83 cm⁻³ starts from only 1,936.60 cm⁻³, giving 38.72%.
+
+Replacing the archived fine-mode coefficients with Particula’s integrated
+coefficients changes the fixed-width decrease to 28.02%. Most of the gap
+with the evolving sections survives that change in rates.
+[Modal and stochastic comparison](mode_attraction.py)
 
 | Three-mode box | Archived fine rates with pair-specific corrections | Integrated Particula rates, fixed widths | Evolving size sections | Particle-resolved Monte Carlo, mean ± 95% CI |
 | --- | ---: | ---: | ---: | ---: |
