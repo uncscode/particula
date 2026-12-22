@@ -334,6 +334,102 @@ def test_mixed_build_store(client, target, monkeypatch, tmp_path):
     assert len(events) == count
 
 
+@pytest.mark.parametrize("code", [0, 1])
+def test_saved_completion_environment(client, target, monkeypatch, code):
+    """Bind both outcomes to the original installation across upgrades."""
+    ids, attempt, _ = _submit_fixture(
+        client, target, monkeypatch, code, lost=True
+    )
+    original = client.request("reconcile", **ids)["result"]
+    assert original["state"] == ("failed" if code else "succeeded")
+    assert original["completion_sha256"]
+    count = len(target[1])
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    current = {"versions": _ssh._plan.pins(), "code_sha256": "0" * 64}
+    monkeypatch.setattr(_ssh._plan, "environment", lambda: current)
+    assert client.request("status", **ids)["result"] == original
+    assert client.request("runs", target="ssh")["result"]["runs"] == [original]
+
+    damaged = original.copy()
+    environment = damaged.pop("environment")
+    for record in (
+        damaged,
+        {**original, "environment": {**environment, "code_sha256": "0" * 64}},
+    ):
+        write(attempt / "status.json", record)
+        for op, fields in [("status", ids), ("runs", {"target": "ssh"})]:
+            assert client.request(op, **fields)["error"]["code"] == "identity"
+    assert len(target[1]) == count
+
+
+@pytest.mark.parametrize("interrupted", [True, False])
+def test_saved_before_probe(client, target, monkeypatch, interrupted):
+    """A reservation or prepare failure has no observed environment."""
+    args, events = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+
+    def stop(run, action):
+        assert action == "prepare"
+        if interrupted:
+            raise SystemExit
+        raise ComputeError("transport", "Disconnected")
+
+    monkeypatch.setattr(_ssh, "_control", stop)
+    submit = {**args, "trust_script": True, "plan_sha256": approved}
+    if interrupted:
+        with pytest.raises(SystemExit):
+            client.request("submit", **submit)
+    else:
+        assert (
+            client.request("submit", **submit)["error"]["code"] == "transport"
+        )
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    (status,) = client.request("runs", target="ssh")["result"]["runs"]
+    assert status["state"] == ("unknown" if interrupted else "failed")
+    assert "environment" not in status and "completion_sha256" not in status
+    assert not events
+
+
+def test_saved_refusal_environment(client, target, monkeypatch):
+    """Even a refused launch follows a successful prepare probe."""
+    args, events = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+    _inject_fault(monkeypatch, "capacity")
+    status = client.request(
+        "submit", **args, trust_script=True, plan_sha256=approved
+    )["result"]
+    assert status["started"] is False and status["state"] == "failed"
+    ids = dict(target="ssh", run_id=status["run_id"], attempt=status["attempt"])
+    attempt = client.root / "ssh" / ids["run_id"] / "attempts" / ids["attempt"]
+    count = len(events)
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    assert client.request("status", **ids)["result"] == status
+    for omitted in ("observed", "started"):
+        damaged = status.copy()
+        del damaged["environment"], damaged[omitted]
+        write(attempt / "status.json", damaged)
+        assert client.request("status", **ids)["error"]["code"] == "identity"
+    assert len(events) == count
+
+
+def test_cached_completion_environment(client, target, monkeypatch):
+    """An older interrupted save can lack hashes but still needs a probe."""
+    fresh, ids, attempt, _ = _interrupt_status(client, target, monkeypatch)
+    path = attempt / "status.json"
+    saved = read(path)
+    saved["phase"] = "complete"
+    for field in ("completion_sha256", "manifest_sha256", "observed"):
+        saved.pop(field)
+    write(path, saved)
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    assert fresh.request("status", **ids)["result"]["state"] == "succeeded"
+    del saved["environment"]
+    write(path, saved)
+    assert fresh.request("status", **ids)["error"]["code"] == "identity"
+    assert fresh.request("runs", target="ssh")["error"]["code"] == "identity"
+    assert len(target[1]) == 2
+
+
 @pytest.mark.parametrize("damage", ["missing", "malformed", "unreadable"])
 def test_transfer_without_remote_logs(client, target, monkeypatch, damage):
     """Neither selective transfer needs the worker's private logs."""
