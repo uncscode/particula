@@ -1,5 +1,6 @@
 """Check preview staging, independent artifact pins and failure cleanup."""
 
+import base64
 import hashlib
 import json
 import subprocess
@@ -22,13 +23,16 @@ SDIST = PREFIX + ".tar.gz"
 METADATA = "Name: particula\nVersion: 0.6.0.dev20261222\n"
 
 
-def test_export_ignores_dirty_and_untracked_files(tmp_path, monkeypatch):
-    """Stage the specified commit without touching the checkout or dist."""
+@pytest.fixture
+def repository(tmp_path, monkeypatch):
+    """Create an isolated commit with a file subject to export substitution."""
     repo = tmp_path / "repo"
     monkeypatch.setattr(package.release, "ROOT", repo)
     source = repo / "particula/__init__.py"
     source.parent.mkdir(parents=True)
     source.write_text('__version__ = "0.5.7"\nraise RuntimeError\n')
+    (source.parent / "revision").write_bytes(b"$Format:%H$")
+    (source.parent / "link").symlink_to("revision")
     git = package.release.command
     git("git", "init", "--object-format=sha1", "-q")
     git("git", "add", "particula")
@@ -44,6 +48,13 @@ def test_export_ignores_dirty_and_untracked_files(tmp_path, monkeypatch):
         "-m",
         "Fixture",
     )
+    return repo, tree, sha
+
+
+def test_export_ignores_dirty_and_untracked_files(tmp_path, repository):
+    """Stage the specified commit without touching the checkout or dist."""
+    repo, tree, sha = repository
+    source = repo / "particula/__init__.py"
     source.write_text("uncommitted")
     (repo / "dist").mkdir()
     stable = repo / "dist/stable.whl"
@@ -61,8 +72,43 @@ def test_export_ignores_dirty_and_untracked_files(tmp_path, monkeypatch):
         '__version__ = "0.6.0.dev20261222"\nraise RuntimeError\n'
     )
     assert not (root / "source/dist").exists()
+    assert (root / "source/particula/link").is_symlink()
     assert source.read_text() == "uncommitted"
     assert stable.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("attribute", ["export-ignore", "export-subst"])
+def test_local_attributes_abort_before_version_edit(
+    tmp_path, monkeypatch, repository, attribute
+):
+    """Reject both omitted and rewritten files without changing Git config."""
+    repo, _, sha = repository
+    attributes = repo / ".git/info/attributes"
+    if attribute == "export-subst":
+        attributes = tmp_path / "attributes"
+        monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+        monkeypatch.setenv("GIT_CONFIG_KEY_0", "core.attributesFile")
+        monkeypatch.setenv("GIT_CONFIG_VALUE_0", str(attributes))
+    attributes.write_text(f"particula/revision {attribute}\n")
+    with pytest.raises(ValueError, match="Git export .*revision"):
+        package._export(tmp_path, sha, BUILD.utc_day)
+    staged = tmp_path / "source/particula/__init__.py"
+    assert staged.read_text().startswith('__version__ = "0.5.7"')
+
+
+def test_export_rejects_changed_link_target(tmp_path, repository):
+    """Even an equivalent target path must match the committed link bytes."""
+    repo, _, sha = repository
+    package._export(tmp_path, sha, BUILD.utc_day)
+    staged = tmp_path / "source"
+    version = "particula/__init__.py"
+    (staged / version).write_bytes((repo / version).read_bytes())
+    package._verify_export(staged, sha)
+    link = staged / "particula/link"
+    link.unlink()
+    link.symlink_to("./revision")
+    with pytest.raises(ValueError, match="Git export .*link"):
+        package._verify_export(staged, sha)
 
 
 @pytest.mark.parametrize(
@@ -74,6 +120,10 @@ def test_export_ignores_dirty_and_untracked_files(tmp_path, monkeypatch):
         ("wheel metadata", "metadata"),
         ("docs", "documentation"),
         ("extra", "inventory"),
+        ("alias", "Unexpected source member"),
+        ("duplicate", "Unexpected source member"),
+        ("excluded", "Unexpected source member"),
+        ("missing", "Incomplete source archive"),
     ],
 )
 def test_audit_rejects_mixed_inputs(tmp_path, monkeypatch, fault, reason):
@@ -83,11 +133,30 @@ def test_audit_rejects_mixed_inputs(tmp_path, monkeypatch, fault, reason):
     files = ["particula/__init__.py", "particula_docs.py"]
     for name in files:
         (source / name).write_text("staged")
+    (source / "pyproject.toml").write_text(
+        '[project]\nname = "particula"\nversion = "0.6.0.dev20261222"\n'
+        'description = "fixture"\n[tool.flit.sdist]\n'
+        'include = ["particula_docs.py", "assets/"]\n'
+        'exclude = ["assets/private"]\n'
+    )
+    (source / "assets").mkdir()
+    (source / "assets/public").touch()
+    (source / "assets/private").touch()
     info = tmp_path / "PKG-INFO"
     info.write_text("Name: other" if fault == "source metadata" else METADATA)
     sdist = tmp_path / SDIST
     with tarfile.open(sdist, "w:gz") as archive:
         archive.add(info, f"{PREFIX}/PKG-INFO")
+        archive.add(source / "pyproject.toml", f"{PREFIX}/pyproject.toml")
+        if fault != "missing":
+            archive.add(source / "assets/public", f"{PREFIX}/assets/public")
+        if fault in {"alias", "duplicate", "excluded"}:
+            name = {
+                "alias": "./assets/public",
+                "duplicate": "assets/public",
+                "excluded": "assets/private",
+            }[fault]
+            archive.add(source / name, f"{PREFIX}/{name}")
         for name in files:
             path = info if fault == "sdist" else source / name
             archive.add(path, f"{PREFIX}/{name}")
@@ -108,6 +177,10 @@ def test_audit_rejects_mixed_inputs(tmp_path, monkeypatch, fault, reason):
     with pytest.raises(ValueError, match=reason):
         package._audit(source, wheel, sdist, BUILD.version)
     assert check.called == (fault == "docs")
+    if check.called:
+        check.assert_called_once_with(
+            wheel, sdist, source, check_rebuild=package._compare_wheels
+        )
 
 
 @pytest.fixture
@@ -124,6 +197,7 @@ def handoff(tmp_path):
         "wheel_size_bytes": 5,
         "wheel_sha256": hashlib.sha256(b"wheel").hexdigest(),
         "offline_sdist_rebuild": "passed",
+        "wheel_content_match": "passed",
         "isolated_installations": "passed",
     }
     data = json.dumps(record).encode()
@@ -138,6 +212,7 @@ def handoff(tmp_path):
         ("extra", "only"),
         ("manifest", "manifest digest"),
         ("commit", "requested build"),
+        ("unchecked rebuild", "requested build"),
         ("corrupt", "audited artifact"),
         ("truncated", "audited artifact"),
     ],
@@ -154,6 +229,12 @@ def test_reject_before_install(tmp_path, handoff, fault, reason):
         (candidate / "manifest.json").write_bytes(b"{}")
     elif fault == "commit":
         identity = replace(identity, commit="b" * 40)
+    elif fault == "unchecked rebuild":
+        manifest = candidate / "manifest.json"
+        record = json.loads(manifest.read_bytes())
+        del record["wheel_content_match"]
+        manifest.write_text(json.dumps(record))
+        digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
     else:
         (candidate / WHEEL).write_bytes(b"other" if fault == "corrupt" else b"")
     with pytest.raises(ValueError, match=reason):
@@ -230,6 +311,7 @@ def test_build_handoff_and_copy_failure(tmp_path, monkeypatch):
         "sdist_size_bytes": 6,
         "sdist_sha256": hashlib.sha256(b"source").hexdigest(),
         "offline_sdist_rebuild": "passed",
+        "wheel_content_match": "passed",
         "isolated_installations": "passed",
     }
     monkeypatch.setattr(package, "_audit", Mock(return_value=report))
@@ -252,3 +334,63 @@ def test_build_handoff_and_copy_failure(tmp_path, monkeypatch):
         package._build(tmp_path, BUILD, failed)
     assert not failed.exists()
     assert (candidate / WHEEL).read_bytes() == b"wheel"
+
+
+def _write_wheel(path, files, year):
+    """Write a self-consistent wheel inventory even after a payload edit."""
+    rows = []
+    record = f"{PREFIX}.dist-info/RECORD"
+    with zipfile.ZipFile(path, "w") as wheel:
+        for name, data in files.items():
+            checksum = hashlib.sha256(data).digest()
+            digest = base64.urlsafe_b64encode(checksum).rstrip(b"=").decode()
+            rows.append(f"{name},sha256={digest},{len(data)}\n")
+            wheel.writestr(zipfile.ZipInfo(name, (year, 1, 1, 0, 0, 0)), data)
+        wheel.writestr(record, "".join(rows) + f"{record},,\n")
+
+
+@pytest.mark.parametrize(
+    "change", ["runtime", "requirements", "entry", "extra", "timestamp"]
+)
+def test_offline_rebuild_payload(tmp_path, monkeypatch, change):
+    """A valid RECORD and matching docs cannot certify a different runtime."""
+    docs = package.check_doc_bundle
+    direct, rebuilt = tmp_path / "direct.whl", tmp_path / "rebuilt.whl"
+    runtime = "particula/__init__.py"
+    metadata = f"{PREFIX}.dist-info/METADATA"
+    entry = f"{PREFIX}.dist-info/entry_points.txt"
+    manifest = {"version": BUILD.version, "files": {}, "size_bytes": 0}
+    files = {
+        runtime: b"value = 1",
+        metadata: METADATA.encode(),
+        entry: b"[console_scripts]\nparticula=particula:main",
+        "particula_docs.py": b"locator",
+        "particula/docs/bundle-manifest.json": json.dumps(manifest).encode(),
+    }
+    _write_wheel(direct, files, 2025)
+    if change == "runtime":
+        files[runtime] = b"value = 2"
+    elif change == "requirements":
+        files[metadata] += b"Requires-Dist: other\n"
+    elif change == "entry":
+        files[entry] = b"[console_scripts]\nparticula=other:main"
+    elif change == "extra":
+        files["particula/other.py"] = b"extra"
+    _write_wheel(rebuilt, files, 2026)
+    assert docs.verify_wheel(rebuilt, {}) == docs.verify_wheel(direct, {})
+    monkeypatch.setattr(docs, "hashes", Mock(return_value={}))
+    monkeypatch.setattr(docs, "study_archives", Mock(return_value={}))
+    monkeypatch.setattr(docs, "rebuild_and_verify", Mock(return_value=rebuilt))
+    monkeypatch.setattr(docs, "install_and_check", Mock(return_value=manifest))
+    sdist = tmp_path / SDIST
+    sdist.touch()
+    if change == "timestamp":
+        assert direct.read_bytes() != rebuilt.read_bytes()
+        docs.check(
+            direct, sdist, tmp_path, check_rebuild=package._compare_wheels
+        )
+    else:
+        with pytest.raises(ValueError, match="Offline rebuild changed wheel"):
+            docs.check(
+                direct, sdist, tmp_path, check_rebuild=package._compare_wheels
+            )

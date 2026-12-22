@@ -7,6 +7,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -22,6 +23,7 @@ from scripts import check_doc_bundle, release
 from scripts.development_release import DevelopmentBuild, plan
 
 MANIFEST = "manifest.json"
+GIT = ("git", "--no-replace-objects")
 
 
 def _digest(path: Path) -> str:
@@ -29,21 +31,53 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _verify_export(source: Path, commit: str) -> None:
+    """Detect local archive attributes that omit or transform tracked blobs."""
+    tree = release.command(*GIT, "ls-tree", "-rz", "--full-tree", commit)
+    expected = {}
+    for entry in tree.removesuffix("\0").split("\0"):
+        header, name = entry.split("\t", 1)
+        mode, kind, oid = header.split()
+        if kind != "blob":
+            raise ValueError(f"Unsupported Git entry: {name}")
+        expected[name] = (mode, oid)
+
+    for path in source.rglob("*"):
+        if path.is_symlink():
+            data = os.fsencode(os.readlink(path))
+            mode = "120000"
+        elif path.is_dir():
+            continue
+        else:
+            data = path.read_bytes()
+            mode = "100755" if path.stat().st_mode & stat.S_IXUSR else "100644"
+        # Git's 40-character object names include the type and byte length.
+        blob = hashlib.sha1(
+            f"blob {len(data)}\0".encode(), usedforsecurity=False
+        )
+        blob.update(data)
+        name = path.relative_to(source).as_posix()
+        if expected.pop(name, None) != (mode, blob.hexdigest()):
+            raise ValueError(f"Git export differs from commit: {name}")
+    if expected:
+        raise ValueError(f"Git export omitted: {min(expected)}")
+
+
 def _export(root: Path, commit: str, utc_day: str) -> DevelopmentBuild:
     """Export only committed inputs and change the literal in that copy."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Expected a full lowercase commit SHA")
-    git = ("git", "--no-replace-objects")
-    if release.command(*git, "cat-file", "-t", commit) != "commit":
+    if release.command(*GIT, "cat-file", "-t", commit) != "commit":
         raise ValueError("Expected a commit object")
     archive = root / "export.tar"
-    release.command(*git, "archive", f"--output={archive}", commit)
+    release.command(*GIT, "archive", f"--output={archive}", commit)
     with tarfile.open(archive) as files:
         files.extractall(root / "source", filter="data")
     archive.unlink()
+    _verify_export(root / "source", commit)
 
     path = root / "source" / release.VERSION_PATH
-    source = path.read_text(encoding="utf-8")
+    source = path.read_bytes().decode("utf-8")
     stable = release.read_version(source)
     # Derive the identity only. Eligibility and history belong to the caller.
     identity = plan(
@@ -55,6 +89,7 @@ def _export(root: Path, commit: str, utc_day: str) -> DevelopmentBuild:
     path.write_text(
         source.replace(literal, f'__version__ = "{identity.version}"'),
         encoding="utf-8",
+        newline="",
     )
     return identity
 
@@ -67,24 +102,26 @@ def _metadata(content: bytes, expected: str) -> None:
         raise ValueError("Distribution metadata differs from planned build")
 
 
-def _check_archive(
-    source: Path, sdist: Path, expected: str, required: set[str]
-) -> None:
+def _check_archive(source: Path, sdist: Path, expected: str) -> None:
     """Compare archive members in stream order before executing its backend."""
+    from flit_core.sdist import SdistBuilder
+
+    project = SdistBuilder.from_ini_path(source / "pyproject.toml")
+    selected = project.apply_includes_excludes(project.select_files())
     prefix = f"particula-{expected}/"
-    seen: set[str] = set()
+    remaining = {Path(name).as_posix() for name in selected} | {"PKG-INFO"}
     with tarfile.open(sdist) as archive:
         for member in archive:
             name = member.name.removeprefix(prefix)
             if (
                 name == member.name
-                or name in seen
+                or name not in remaining
                 or not member.isfile()
                 or Path(name).is_absolute()
                 or ".." in Path(name).parts
             ):
                 raise ValueError(f"Unexpected source member: {member.name}")
-            seen.add(name)
+            remaining.remove(name)
             stream = archive.extractfile(member)
             if stream is None:
                 raise ValueError(f"Missing source file: {name}")
@@ -92,8 +129,18 @@ def _check_archive(
                 _metadata(stream.read(), expected)
             elif stream.read() != (source / name).read_bytes():
                 raise ValueError(f"Mixed archive sources at {name}")
-    if not seen.issuperset(required | {"PKG-INFO"}):
-        raise ValueError("Incomplete source archive")
+    if remaining:
+        raise ValueError(f"Incomplete source archive: {min(remaining)}")
+
+
+def _compare_wheels(direct: Path, rebuilt: Path) -> None:
+    """Require identical uncompressed members, including metadata and RECORD."""
+    with zipfile.ZipFile(direct) as first, zipfile.ZipFile(rebuilt) as second:
+        if sorted(first.namelist()) != sorted(second.namelist()):
+            raise ValueError("Offline rebuild changed wheel inventory")
+        for name in first.namelist():
+            if first.read(name) != second.read(name):
+                raise ValueError(f"Offline rebuild changed wheel file: {name}")
 
 
 def _audit(source: Path, wheel: Path, sdist: Path, expected: str) -> dict:
@@ -103,7 +150,7 @@ def _audit(source: Path, wheel: Path, sdist: Path, expected: str) -> dict:
         for path in (source / "particula").rglob("*")
         if path.is_file()
     } | {"particula_docs.py"}
-    _check_archive(source, sdist, expected, required)
+    _check_archive(source, sdist, expected)
     with zipfile.ZipFile(wheel) as package:
         prefix = f"particula-{expected}.dist-info/"
         _metadata(package.read(prefix + "METADATA"), expected)
@@ -117,10 +164,12 @@ def _audit(source: Path, wheel: Path, sdist: Path, expected: str) -> dict:
         for name in files:
             if package.read(name) != (source / name).read_bytes():
                 raise ValueError(f"Mixed wheel sources at {name}")
-    report = check_doc_bundle.check(wheel, sdist, source)
+    report = check_doc_bundle.check(
+        wheel, sdist, source, check_rebuild=_compare_wheels
+    )
     if report["version"] != expected:
         raise ValueError("Bundled documentation version differs from plan")
-    return report
+    return {**report, "wheel_content_match": "passed"}
 
 
 def _wheel_name(identity: DevelopmentBuild) -> str:
@@ -189,6 +238,7 @@ def _receive(
         or record["wheel"] != name
         or record["sdist"] != f"particula-{identity.version}.tar.gz"
         or record["offline_sdist_rebuild"] != "passed"
+        or record.get("wheel_content_match") != "passed"
         or record["isolated_installations"] != "passed"
     ):
         raise ValueError("Manifest differs from requested build")
