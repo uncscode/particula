@@ -86,7 +86,7 @@ describe the supported range and how to inspect any other ID.
 | Question | Path through this guide |
 | --- | --- |
 | Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
-| Where does the oxygen go? | Run [MCM 14](#account-for-oxygen-from-mcm-14) and compare production with external removal. |
+| Where does the oxygen go? | Compare [MCM 14 production](#account-for-oxygen-from-mcm-14) with [WACCM methane oxidation](#supply-oxygen-for-waccm-methane-oxidation). |
 | What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
 | Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
 | Can pressure supply a collider? | Run the three blocks for [E3SM association](#check-e3sm-peroxynitric-acid-formation). |
@@ -449,7 +449,7 @@ OH and temperature. The default conversion remains blocked.
 After the [offline setup](#replay-catalog-100-offline), run this in the
 replay directory. Inspect `reservoir_option` with `catalog.show(rid)` or
 `particula chem requirements`. Select `reservoir="O2"` (CLI `--reservoir O2`)
-when creating the lock. Only this isolated catalog 1.0.0 record qualifies.
+when creating the lock. Select MCM 14 alone from catalog 1.0.0.
 The lock pins the term and evidence. Keep the original lock with the box
 for replay. The seven `--close-oxygen` titration selections still require
 evolving O₂.
@@ -498,6 +498,82 @@ replace `prescribed` with a [concentration history](#specify-the-clock-and-sampl
 for O₂ covering elapsed seconds 0 through 10, starting at 2 × 10⁻⁶ mol/m³.
 UTC is optional. Read `target_change` separately from the removal that
 offsets chemistry.
+
+### Supply oxygen for WACCM methane oxidation
+
+Where do the two oxygen atoms in methylperoxy come from?
+[WACCM TSMLT1 line 900](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L900)
+lists CH₄ + OH → CH₃O₂ + H₂O. In oxygen-rich air, OH first abstracts
+hydrogen from methane. The methyl radical then rapidly adds one O₂
+molecule to form CH₃O₂
+([Jacob, §11.3.3, R5 and R16](https://projects.iq.harvard.edu/files/acmg/files/intro_atmo_chem_bookchap11.pdf#page=11)).
+Counting this O₂ as a reactant closes the material balance. Its kinetic
+order is zero. The rate stays $k[\mathrm{CH_4}][\mathrm{OH}]$, with
+$k = 2.45 \times 10^{-12} \exp(-1775\,\mathrm{K}/T)$ in
+cm³ molecule⁻¹ s⁻¹, converted once to m³ mol⁻¹ s⁻¹.
+
+Use this approximation only if you can justify excess O₂ and rapid addition
+throughout the run. The model cannot predict oxygen-limited chemistry.
+The default conversion stays blocked. After the [offline setup](#replay-catalog-100-offline),
+select only catalog 1.0.0 `CH4_OH` with `reservoir="O2"` and `target="lock"`
+(CLI `--reservoir O2 --target lock`). A standalone native export cannot
+carry the study assumption. Bind with `accept_excess_oxygen=True` in your
+inputs and retain the lock and inputs for replay.
+
+In a synthetic 0.25 m³ box, maintain O₂ at 8 mol/m³ and let equal CH₄
+and OH doses react for 10 s. Read the signed oxygen exchanges from the
+CPU budget, which this channel enables automatically.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+rid = release["snapshots"]["waccm"]["id"] + "/CH4_OH"
+catalog.export([rid], "methane.lock", target="lock", reservoir="O2")
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=10, units="mol/m^3",
+    accept_excess_oxygen=True,
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("CH4", 1e-6, 0.016043), ("OH", 1e-6, 0.017007),
+            ("CH3O2", 0, 0.047033), ("H2O", 0, 0.018015),
+            ("O2", 8, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path="methane.lock", inputs=inputs)
+gas = GasChemistry(box.bound, prescribed=["O2"])
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+oxygen = gas.report(sim.snapshot())["species"]["O2"]
+print(oxygen["chemistry"]["mol"], oxygen["replacement"]["mol"])
+```
+
+Expect about −9.20 × 10⁻⁹ mol consumed and +9.20 × 10⁻⁹ mol supplied.
+Omit `prescribed` for a finite, evolving inventory. For a changing target,
+use an O₂ [history](#specify-the-clock-and-sample-quality) in elapsed seconds
+with positive values at every knot, starting at the initial concentration.
+The import replacing chemical loss stays positive even if a falling target
+makes `target_change` negative. Keep those contributions separate.
+
+Run this channel alone with freely evolving CH₄ and OH. Either reactant
+can limit the total extent, so the smaller starting molar concentration
+bounds all possible O₂ consumption. Before choosing ownership, binding
+requires strictly more O₂ than that bound, even for short runs and
+prescribed cases. The CPU process checks evolving supply again at each
+step and on restart. This conservative inventory check cannot establish
+that the air is oxygen-rich. No background concentration is assumed.
 
 ### Inspect box inputs before export
 

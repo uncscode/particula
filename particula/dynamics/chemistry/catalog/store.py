@@ -594,6 +594,8 @@ class ChemistryCatalog:
             reservoir: Select an isolated reviewed omitted gas by exact
                 name. The lock records the term and its evidence. Choose
                 evolving or prescribed ownership separately in GasChemistry.
+                WACCM CH4_OH requires target="lock" and explicit acceptance
+                of excess O2 when binding the box.
 
         Raises:
             ValueError: If the selection, lock, or target is invalid, or a

@@ -4,8 +4,11 @@ import json
 import math
 from dataclasses import replace
 
+import numpy as np
 import pytest
+from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.chemistry import ReactionMechanism
+from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.dynamics.chemistry.catalog import (
     ChemistryCatalog,
     reservoir,
@@ -21,7 +24,15 @@ from particula.dynamics.chemistry.catalog.native import _stoichiometry
 from particula.dynamics.chemistry.catalog.readers import _rate_model
 from particula.dynamics.chemistry.catalog.reservoir import GasTerm
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
-from particula.dynamics.chemistry.tests.budget_cases import budget_report
+from particula.dynamics.chemistry.tests.budget_cases import (
+    budget_report,
+    continuation,
+)
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
+from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
 
 
@@ -549,4 +560,330 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
     with pytest.raises(
         IncompatibleBoxInputError, match="no reviewed reservoir"
     ):
+        bind_closed_box(lock_path=path, inputs=inputs)
+
+
+@pytest.fixture
+def methane(release, tmp_path, inputs):
+    """Use reordered columns and the installed TSMLT1 snapshot."""
+    catalog, _, reference = release
+    rid = reference.removesuffix("OH_O3") + "CH4_OH"
+    path = tmp_path / "methane.lock"
+    catalog.export([rid], path, target="lock", reservoir="O2")
+    inputs.update(
+        accept_excess_oxygen=True,
+        columns=[
+            dict(
+                name=name,
+                initial=dose,
+                molar_mass_kg_per_mol=mass,
+                saturation_ratio=0,
+            )
+            for name, dose, mass in [
+                ("H2O", 0, 0.018015),
+                ("OH", 1e-6, 0.017007),
+                ("O2", 1e-3, 0.031998),
+                ("CH3O2", 0, 0.047033),
+                ("CH4", 1e-6, 0.016043),
+            ]
+        ],
+    )
+    return rid, path, inputs
+
+
+def test_methane_source(release, methane, tmp_path, monkeypatch, capsys):
+    """Keep the released equation, require the lock even after CLI export."""
+    catalog, mcm, _ = release
+    rid, path, inputs = methane
+    original = catalog.selection([rid])
+    assert (
+        original["sha256"]
+        == "226ae1b179a7fb0f2ef8d4b825f36a1a838aa4fd1cc04afb8c24a15e06f02e7a"
+    )
+    lock = json.loads(path.read_text())
+    assert lock["reactions"] == original["reactions"]
+    (row,) = lock["reactions"]
+    assert row["line"] == 900 and row["expression"] == "2.45e-12, -1775"
+    option = catalog.show(rid)["reservoir_option"]
+    assert "accept_excess_oxygen" in option["inputs"]
+    term = lock["reservoir"]
+    assert term == option["declaration"]
+    assert term["stoichiometry"] == -1 and term["kinetic_order"] == 0
+    assert "Excess O2" in term["applicability"]
+    assert "#L900" in term["evidence"][0] and "R16" in term["evidence"][1]
+    requirements = catalog.requirements(lock_path=path)
+    report = requirements["channels"][rid]
+    assert "bind_closed_box" in report["export_issue"]
+    assert any(
+        item["quantity"] == "accept_excess_oxygen"
+        and item["status"] == "required"
+        and item["range"] == "true"
+        for item in requirements["inputs"]
+    )
+    assert report["source_atom_delta"] == {"O": 2} and not report["blockers"]
+    assert report["native_reaction"]["rate"]["units"] == "m^3/mol/s"
+    assert report["raw_rate_model"]["concentration_unit"] == "molecule/cm^3"
+    output = tmp_path / "native.json"
+    output.write_text("original")
+    for close in (False, True):
+        with pytest.raises(ValueError, match="external material budget"):
+            catalog.export([rid], output, close_oxygen=close)
+    with pytest.raises(ValueError, match="isolated"):
+        catalog.selection([rid, mcm], reservoir="O2")
+    with pytest.raises(ValueError, match="bind_closed_box"):
+        catalog.export([rid], output, reservoir="O2")
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "missing"))
+    with pytest.raises(SystemExit):
+        main(["chem", "export", "--lock", str(path), "--output", str(output)])
+    assert "bind_closed_box" in capsys.readouterr().err
+    assert output.read_text() == "original"
+    file = tmp_path / "inputs.json"
+    file.write_text(json.dumps(inputs))
+    main(["chem", "bind", "--lock", str(path), "--inputs", str(file), "--json"])
+    saved = json.loads(capsys.readouterr().out)
+    assert bind_closed_box(lock_path=path, inputs=saved).to_dict() == saved
+
+
+@pytest.mark.parametrize("mode", ["evolving", "constant", "series"])
+@pytest.mark.parametrize("volume", [0.25, 3.0])
+def test_methane_extent(methane, history, volume, mode, tmp_path):
+    """Check the two-reactant solution, material changes and disk replay."""
+    rid, path, inputs = methane
+    history["targets"]["O2"]["values"] = [1e-3, 2e-3, 0.5e-3]
+    options = {}
+    if mode == "series":
+        options["forcing"] = history
+    elif mode == "constant":
+        options["prescribed"] = ["O2"]
+    solver = ChemistrySolver(rtol=1e-10, atol=1e-20)
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound, solver, **options)
+    state = box.aerosol(volume)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=10)
+    owner.step(4)
+    disk = tmp_path / "state.npz"
+    save_cpu_checkpoint(owner.checkpoint(), disk)
+    replay = bind_closed_box(lock_path=path, inputs=box.to_dict())
+    fresh = GasChemistry(replay.bound, solver, **options)
+    restored = CPUSimulation.resume(load_cpu_checkpoint(disk), fresh)
+    for sim in (owner, restored):
+        sim.step(10)
+    assert continuation(owner) == continuation(restored)
+    run = gas.report(owner.snapshot())
+    assert run == fresh.report(restored.snapshot())
+    channel = run["channels"][rid]
+    assert channel["orders"] == {"gas:CH4": 1, "gas:OH": 1, "gas:O2": 0}
+    k = 2.45e-12 * math.exp(-1775 / 298) * 6.02214076e17
+    extent = 1e-6 - 1e-6 / (1 + k * 1e-6 * 10)
+    assert channel["extent_mol"] == pytest.approx(
+        extent * volume, rel=2e-9, abs=0
+    )
+    replacement = 0 if mode == "evolving" else extent
+    shift = -0.5e-3 if mode == "series" else 0
+    for column in inputs["columns"]:
+        name = column["name"]
+        row = run["species"][name]
+        sign = -1 if name in ("O2", "CH4", "OH") else 1
+        assert channel["net"]["gas:" + name] == sign
+        for field, amount in [
+            ("chemistry", sign * extent),
+            ("replacement", replacement if name == "O2" else 0),
+            ("target_change", shift if name == "O2" else 0),
+        ]:
+            assert row[field]["mol"] == pytest.approx(
+                amount * volume, rel=2e-9, abs=0
+            )
+            assert row[field]["kg"] == pytest.approx(
+                amount * volume * column["molar_mass_kg_per_mol"],
+                rel=2e-9,
+                abs=0,
+            )
+        change = row["final"]["mol_m3"] - column["initial"]
+        if name == "O2":
+            change -= replacement + shift
+        assert change == pytest.approx(sign * extent, rel=2e-9, abs=0)
+    for table, weight in [
+        (run["mass_kg"], 0.031998),
+        (run["atoms_mol"]["O"], 2),
+        (run["atoms_mol"]["H"], 0),
+        (run["atoms_mol"]["C"], 0),
+    ]:
+        for basis, factor in (("per_box", volume), ("per_m3", 1)):
+            total = table[basis]
+            assert total["external"] == pytest.approx(
+                (replacement + shift) * weight * factor, rel=2e-9, abs=0
+            )
+            assert abs(total["residual"]) < 1e-13 * total["initial"]
+
+
+def test_excess_does_not_drive_rate(methane):
+    """Vary only O2 at two temperatures and compare to molecular kinetics."""
+    _, path, inputs = methane
+    for temperature in (250, 310):
+        inputs["temperature_K"] = temperature
+        inputs["columns"][4]["initial"] = 2e-6
+        for oxygen in (1e-3, 8):
+            inputs["columns"][2]["initial"] = oxygen
+            box = bind_closed_box(lock_path=path, inputs=inputs)
+            state = (
+                box.gas.concentration[0, list(box.bound.indices)]
+                / box.bound.molar_masses
+            )
+            (rate,) = box.bound.kinetics(temperature).extent_rates(state)
+            expected = (
+                2.45e-12 * math.exp(-1775 / temperature) * 6.02214076e17 * 2e-12
+            )
+            assert rate == pytest.approx(expected, rel=2e-14, abs=0)
+
+
+def test_excess_required(methane, history):
+    """Reject missing acceptance, exhausted donors and bad future knots."""
+    _, path, inputs = methane
+    del inputs["accept_excess_oxygen"]
+    with pytest.raises(MissingBoxInputError, match="accept_excess_oxygen"):
+        bind_closed_box(lock_path=path, inputs=inputs)
+    for flag in (1, "true", False, None):
+        with pytest.raises(IncompatibleBoxInputError, match="excess"):
+            bind_closed_box(
+                lock_path=path, inputs=dict(inputs, accept_excess_oxygen=flag)
+            )
+    inputs["accept_excess_oxygen"] = True
+    oxygen = inputs["columns"][2]
+    for invalid in (0, -1, 1e-30, 1e-6, math.inf, math.nan, True):
+        oxygen["initial"] = invalid
+        with pytest.raises(IncompatibleBoxInputError, match="O2"):
+            bind_closed_box(lock_path=path, inputs=inputs)
+    oxygen["initial"] = 1e-3
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    for invalid in (0, -1, math.inf, math.nan, True):
+        history["targets"]["O2"]["values"] = [1e-3, invalid, 1e-3]
+        with pytest.raises(IncompatibleBoxInputError, match="O2"):
+            GasChemistry(box.bound, forcing=history)
+    with pytest.raises(IncompatibleBoxInputError, match="only O2"):
+        GasChemistry(box.bound, prescribed=["OH"])
+
+
+def test_methane_bypasses(methane, tmp_path):
+    """A detached equation or edited binding cannot bypass the CPU budget."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    bound = box.bound
+    output = tmp_path / "copy.json"
+    bound.mechanism.save(output)
+    copy = ReactionMechanism.load(output)
+    with pytest.raises(ValueError, match="bind_closed_box"):
+        copy.bind(box.gas)
+    with pytest.raises(ValueError, match="bind_closed_box"):
+        BoundMechanism.from_gas(copy, box.gas, None)
+    record = box.to_dict()
+    record["inputs"]["accept_excess_oxygen"] = False
+    for changed in (
+        replace(bound, catalog_record=None),
+        replace(bound, catalog_record=json.dumps(record)),
+        replace(bound, catalog_channels=()),
+        replace(bound, parameters=((1.0, 0.0, 0.0, 300.0),)),
+        replace(bound, orders=((0, 1, 0, 1, 0),)),
+        replace(bound, indices=tuple(reversed(bound.indices))),
+    ):
+        with pytest.raises(ValueError):
+            GasChemistry(changed)
+        with pytest.raises(ValueError):
+            changed.kinetics(298)
+    gas = GasChemistry(bound)
+    with pytest.raises(ValueError, match="rebuild"):
+        gas.bound = bound
+    with pytest.raises(NotImplementedError, match="native CPU"):
+        gas.integrate(np.ones(5), 298, 10)
+    with pytest.raises(ValueError, match="budget fields"):
+        gas.execute(box.aerosol(1), 10)
+
+
+def test_methane_target_restart(methane, history):
+    """Reject a changed target even when the checkpoint publication agrees."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    history["targets"]["O2"]["values"] = [1e-3, 2e-3, 3e-3]
+    gas = GasChemistry(box.bound, forcing=history)
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    with pytest.raises(ValueError, match="isolated"):
+        CPUSimulation(
+            state, gas | Dilution(DilutionStrategy(0.2)), time_step=10
+        )
+    owner = CPUSimulation(state, gas, time_step=10)
+    owner.step(3)
+    saved = owner.checkpoint()
+    history["targets"]["O2"]["values"][-1] = 4e-3
+    with pytest.raises(ValueError, match="budget fields"):
+        CPUSimulation.resume(saved, GasChemistry(box.bound, forcing=history))
+    saved.state[1].concentration[0, 2] *= 2
+    for spec, array in saved.state[3]:
+        if spec.name == "gas_chemistry.published":
+            array[0, 2] *= 2
+    with pytest.raises(IncompatibleBoxInputError, match="target"):
+        CPUSimulation.resume(saved, gas)
+
+
+def test_methane_atomic_supply(methane):
+    """Recheck actual finite inventory before direct steps and CPU resume."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(1)
+    state.gas.concentration[0, 2] = 0
+    with pytest.raises(IncompatibleBoxInputError, match="O2"):
+        gas.initialize_budget(state, time=1)
+    assert not state.fields.specs
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    gas.execute(state, 2)
+    owner = CPUSimulation(state, gas, time=2, time_step=10)
+    checkpoint = owner.checkpoint()
+    checkpoint.state[1].concentration[0, 2] = 1e-16
+    with pytest.raises(IncompatibleBoxInputError, match="O2"):
+        CPUSimulation.resume(checkpoint, gas)
+    for field in ("conversion", "carry"):
+        checkpoint = owner.checkpoint()
+        for spec, array in checkpoint.state[3]:
+            if spec.name == "gas_chemistry." + field:
+                array[0, 2] = -1e-3
+        with pytest.raises(IncompatibleBoxInputError, match="O2"):
+            CPUSimulation.resume(checkpoint, gas)
+    state.gas.concentration[0, 2] = 1e-16
+    initial = state.gas.concentration.copy()
+    fields = {k: v.copy() for k, v in state.fields.items()}
+    with pytest.raises(IncompatibleBoxInputError, match="O2"):
+        gas.execute(state, 8, sub_steps=2, time=2)
+    np.testing.assert_array_equal(state.gas.concentration, initial)
+    for key, values in fields.items():
+        np.testing.assert_array_equal(state.fields[key], values)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "applicability",
+        "evidence",
+        "stoichiometry",
+        "kinetic_order",
+        "line",
+        "expression",
+        "manifest",
+    ],
+)
+def test_stale_methane_lock(methane, key):
+    """Rechecksumming a changed source or policy cannot authorize execution."""
+    _, path, inputs = methane
+    lock = json.loads(path.read_text())
+    if key == "manifest":
+        next(iter(lock["snapshots"].values()))["files"][0]["sha256"] = "0" * 64
+    elif key in lock["reservoir"]:
+        del lock["reservoir"][key]
+    else:
+        lock["reactions"][0][key] = "changed"
+    del lock["sha256"]
+    lock["sha256"] = store._fingerprint(lock)
+    path.write_text(json.dumps(lock))
+    with pytest.raises(IncompatibleBoxInputError, match="reservoir"):
         bind_closed_box(lock_path=path, inputs=inputs)

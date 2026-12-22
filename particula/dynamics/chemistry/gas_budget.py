@@ -16,6 +16,7 @@ from particula.dynamics.chemistry.binding import _PhotolysisKinetics
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
     IncompatibleBoxInputError,
+    _check_oxygen_supply,
 )
 from particula.dynamics.chemistry.catalog.gas_box import (
     _initial_inventory,
@@ -197,6 +198,19 @@ class _GasBudget:
             for i, fixed in zip(self.indices, self.fixed, strict=True)
             if fixed
         ]
+        self.excess_oxygen = bound.requires_excess_oxygen
+        if self.excess_oxygen:
+            self.oxygen_column = bound.gas_names.index("O2")
+            self.names = names
+            self.masses = bound.molar_masses
+            if any(i != self.oxygen_column for i in self.columns):
+                raise IncompatibleBoxInputError(
+                    "prescribed", "only O2 may be prescribed for CH4_OH"
+                )
+            if self.schedule and min(self.schedule.targets["O2"].values) <= 0:
+                raise IncompatibleBoxInputError(
+                    "O2", "all excess O2 targets must be positive"
+                )
         self.channels = range(len(bound.mechanism.reactions))
         self.identity = (
             "gas-budget/2",
@@ -283,6 +297,35 @@ class _GasBudget:
                 )
             previous = end
 
+    def check_oxygen(self, aerosol, *, initial=False):
+        """Check native supply and the current prescribed value on resume."""
+        fields = aerosol.fields
+        gas = aerosol.gas.concentration[:, self.indices]
+        molar = gas / self.masses
+        if initial:
+            _check_oxygen_supply(self.names, molar)
+            return
+        prescribed = bool(self.columns)
+        _check_oxygen_supply(self.names, molar, prescribed=prescribed)
+        # A checkpoint also carries conversion residuals and the next
+        # compensated increment. Rebase changed columns as inventory does.
+        same = gas == fields[_PREFIX + "published"][:, self.indices]
+        for field in ("conversion", "carry"):
+            molar[same] += fields[_PREFIX + field][:, self.indices][same]
+            _check_oxygen_supply(self.names, molar, prescribed=prescribed)
+        if not prescribed:
+            return
+        i = self.oxygen_column
+        for box, time in enumerate(fields[_PREFIX + "time"]):
+            self.check_time(time)
+            expected = fields[_PREFIX + "initial"][box, i]
+            if self.schedule:
+                ((_, (_, expected), _),) = self.schedule.at(time, time)
+            if aerosol.gas.concentration[box, i] != expected:
+                raise IncompatibleBoxInputError(
+                    "O2", "prescribed O2 differs from its target"
+                )
+
     def check(self, aerosol, time=None):
         """Reject resets, changed sample volume and competing gas writers."""
         if not isinstance(aerosol, Aerosol):
@@ -300,11 +343,15 @@ class _GasBudget:
             != fields[_PREFIX + "published"][:, self.columns]
         ):
             raise ValueError("another process changed a prescribed gas")
+        if self.excess_oxygen:
+            self.check_oxygen(aerosol)
 
     def check_neighbor(self, process, aerosol):
         """Reject known conflicting writers before starting the cycle."""
         from particula.dynamics.particle_process import Dilution
 
+        if self.excess_oxygen:
+            raise ValueError("CH4_OH requires an isolated CPU gas process")
         if any(
             key.startswith(_PREFIX) for key in getattr(process, "writes", ())
         ):
@@ -413,6 +460,17 @@ class _GasBudget:
         density[changed] = final[changed] * masses[changed]
         for i, (molar, value), _ in targets:
             final[i], density[i] = molar, value
+        if self.excess_oxygen:
+            # Check both the solver result and the rounded native density
+            # before publication, even for a direct process substep.
+            for amounts in (
+                final,
+                final + errors[: len(final)],
+                density / masses,
+            ):
+                _check_oxygen_supply(
+                    self.names, amounts, prescribed=bool(self.columns)
+                )
         gas[self.indices] = density
         fields[_PREFIX + "published"][0] = gas
         fields[_PREFIX + "other"][0, self.indices] = other

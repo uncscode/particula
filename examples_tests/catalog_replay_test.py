@@ -141,6 +141,22 @@ def test_reservoir_example(offline_catalog):
     assert oxygen["final"] == oxygen["initial"]
 
 
+def test_methane_example(offline_catalog):
+    """Check that oxygen import offsets the guide's molecular extent."""
+    section = GUIDE.read_text().split(
+        "### Supply oxygen for WACCM methane oxidation"
+    )[1]
+    code = section.split("```python")[1].split("```")[0]
+    scope = {}
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    oxygen = scope["oxygen"]
+    assert oxygen["chemistry"]["mol"] == pytest.approx(
+        -9.20e-9, rel=5e-4, abs=0
+    )
+    assert oxygen["replacement"]["mol"] == -oxygen["chemistry"]["mol"]
+    assert oxygen["final"] == oxygen["initial"]
+
+
 def test_replay(offline_catalog, tmp_path, monkeypatch, capsys):
     """Use the published locks, reject conflicts and compare source extents."""
     snapshots = offline_catalog
