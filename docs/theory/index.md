@@ -37,6 +37,7 @@ How can a particle dim a beam without absorbing light? Use the
 [extinction cross section](optics/cross-sections.md) to account for the
 power that one sphere scatters and absorbs. Then [double its diameter](optics/sphere-limits.md)
 and see why scattered power can grow faster or slower than projected area.
+In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
 
 Follow [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md).
 
@@ -139,7 +140,7 @@ How do particles form, grow, move and interact with light?
 
 - [I.8.1 Optical constants, efficiencies and cross sections](optics/cross-sections.md)
 - [I.8.2 Sphere scattering, asymptotic limits and morphology](optics/sphere-limits.md)
-- I.8.3 Population extinction, optical depth and visibility
+- [I.8.3 Population extinction, optical depth and visibility](optics/population-extinction.md)
 - I.8.4 Phase functions and angular scattering
 - I.8.5 Radiative transfer, heating and remote sensing
 

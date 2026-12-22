@@ -8725,6 +8725,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/optics/population-extinction.md",
+      "title": "Population extinction, optical depth and visibility",
+      "topic": "optics",
+      "also": [
+        "size",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",
