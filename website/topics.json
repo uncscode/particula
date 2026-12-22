@@ -4983,6 +4983,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/thermodynamics/hydrostatic-balance.md",
+      "title": "1.4 Hydrostatic balance and parcel thermodynamics",
+      "topic": "parcels",
+      "also": [
+        "gas",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",

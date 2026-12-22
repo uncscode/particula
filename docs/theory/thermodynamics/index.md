@@ -19,6 +19,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   it deposits. Check each reservoir as well as the total, because an
   error in a transfer between two reservoirs can cancel in the sum.
   Follow the sulfur in [§1.3](elemental-budgets.md).
+- **Temperature of a rising parcel.** A balloon reports the surrounding
+  air, while a parcel cools as it expands. Compare them at the same
+  pressure, and state the temperature, pressure and humidity where the
+  parcel starts. Once vapor condenses, say whether the liquid stays or
+  falls out, because that choice changes the parcel’s later temperature
+  and density. Follow the ascent in [§1.4](hydrostatic-balance.md).
 - **Vapor pressure above a solution.** For a flat surface at equilibrium,
   divide the measured partial pressure by the pure-component vapor
   pressure at the same temperature to obtain

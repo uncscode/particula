@@ -5,6 +5,8 @@ Use replay to ask how particles respond to a prescribed air history. Connect
 several histories when the question concerns transport between parcels.
 The [parcel theory](../../theory/thermodynamics/parcel-dynamics.md) gives the
 water budgets and frame conventions for all three experiments.
+Before adding droplet growth,
+[follow the temperature and density of an ideal rising parcel](../../theory/thermodynamics/hydrostatic-balance.md).
 
 ## Record a closed ascent and replay it
 
