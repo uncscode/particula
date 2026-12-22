@@ -14,6 +14,65 @@ const routes = Object.values(report.theory_sections);
 assert.ok(routes.includes(showcase) && routes.length > 1, 'Build the Theory pages first');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 
+async function checkLayout(article) {
+  const errors = await article.evaluate(async root => {
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const errors = [];
+    const bounds = element => element.getBoundingClientRect();
+    const center = rect => (rect.left + rect.right) / 2;
+    // Full-width art can hide a missing auto margin. Exercise an explicit
+    // width on a copy of each body image, leaving the opening float alone.
+    for (const image of [...root.querySelectorAll('img')].slice(1)) {
+      if (!image.clientWidth) continue;
+      const column = center(bounds(image.parentElement));
+      if (Math.abs(center(bounds(image)) - column) > 1)
+        errors.push('Off-center figure ' + image.src);
+      const narrow = image.cloneNode();
+      narrow.width = 144;
+      image.after(narrow);
+      if (narrow.clientWidth !== 144 || Math.abs(center(bounds(narrow)) - column) > 1)
+        errors.push('Off-center or stretched narrow figure ' + image.src);
+      narrow.remove();
+    }
+    for (const table of root.querySelectorAll('table')) {
+      if (table.clientWidth && Math.abs(center(bounds(table)) - center(bounds(table.parentElement))) > 1)
+        errors.push('Table is off center');
+    }
+    const displays = [...root.querySelectorAll('mjx-container[display="true"]')]
+      .filter(math => math.clientWidth);
+    if (!displays.length) errors.push('No visible displays');
+    for (const math of displays) {
+      const row = math.parentElement;
+      const tag = row.querySelector(':scope > a');
+      const number = row.id.replace(/^theory-/, '').replace('-eq', '.');
+      if (!tag || tag.hash !== '#' + row.id || tag.textContent !== '(' + number + ')' ||
+          tag.getAttribute('aria-label') !== 'Equation ' + number) {
+        errors.push('Missing linked equation number ' + number);
+        continue;
+      }
+      const box = bounds(row), label = bounds(tag), svg = bounds(math.querySelector('svg'));
+      const inline = Math.abs(label.top + label.height / 2 - svg.top - svg.height / 2) < 1;
+      const gap = label.left - svg.right;
+      if (Math.abs(box.right - label.right) > 1 ||
+          (inline ? gap < 0 : label.top < svg.bottom || gap >= 13))
+        errors.push('Misplaced number ' + number);
+      const lines = math.querySelectorAll('[data-mml-node="mtr"]');
+      const signs = [...math.querySelectorAll('[data-mml-node="mtr"] [data-c="3D"]')];
+      const aligned = lines.length > 1 && signs.length === lines.length &&
+        signs.every(s => Math.abs(center(bounds(s)) - center(box)) < 1);
+      if (!aligned && Math.abs(center(svg) - center(box)) >= 1 && svg.width <= box.width)
+        errors.push('Off-center equation ' + number);
+      if (lines.length > 1 && signs.length === lines.length &&
+          signs.every(s => Math.abs(center(bounds(s)) - center(bounds(signs[0]))) < 1) &&
+          svg.width + label.width + 12 < box.width / 2 && !aligned)
+        errors.push('Expected a centered equals column for ' + number);
+    }
+    return errors;
+  });
+  assert.deepEqual(errors, []);
+}
+
 try {
   for (const width of [360, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 840 }, serviceWorkers: 'block' });
@@ -42,6 +101,12 @@ try {
       }
       assert.equal(await page.locator('[aria-label="Authoring tools"]').count(), Number(path === showcase));
       if (path === showcase) {
+        const first = article.locator('.theory-equation').first();
+        assert.ok(await first.evaluate(row => {
+          const lead = row.previousElementSibling;
+          return lead.matches('p') && ['start', 'left'].includes(getComputedStyle(lead).textAlign)
+            && !row.querySelector(':scope > p');
+        }), 'Keep the sentence lead-in in the preceding paragraph');
         const download = page.locator('a[download="theory-section.md"]');
         const path = await download.getAttribute('href');
         assert.equal(path, '/downloads/theory-section.md');
@@ -71,18 +136,13 @@ try {
       assert.equal(await images.first().evaluate(img => getComputedStyle(img.parentElement).float),
         width === 360 ? 'none' : 'right');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      const centers = await article.locator('mjx-container[display="true"] > svg').evaluateAll(items =>
-        items.filter(svg => svg.clientWidth && !svg.querySelector('[data-mml-node="mtable"]')).map(svg => {
-          const rect = svg.getBoundingClientRect();
-          const parent = svg.parentElement.getBoundingClientRect();
-          return Math.abs(rect.left + rect.right - parent.left - parent.right) / 2;
-        }));
-      assert.ok(centers.length && centers.every(error => error < 1), JSON.stringify(centers));
+      await checkLayout(article);
 
       await page.emulateMedia({ media: 'print' });
       assert.equal(await images.first().evaluate(img => getComputedStyle(img).opacity), '1');
       await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
       assert.equal(await article.locator('details.theory-proof:not([open])').count(), 0);
+      await checkLayout(article);
       await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
       assert.equal(await article.locator('details.theory-proof[open]').count(), 1);
       await page.emulateMedia({ media: 'screen' });
