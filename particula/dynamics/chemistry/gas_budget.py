@@ -206,6 +206,9 @@ class _GasBudget:
             )
             self.oxygen_binding = bound
             self.masses = bound.molar_masses
+            self.inert = [
+                i for i in range(len(bound.gas_names)) if i not in self.indices
+            ]
             if any(i != self.oxygen_column for i in self.columns):
                 raise IncompatibleBoxInputError(
                     "prescribed", "only O2 may be prescribed for oxygen uptake"
@@ -303,7 +306,7 @@ class _GasBudget:
     def _check_isolated_inventory(self, fields, molar):
         """Check evolving gas amounts against the accepted extent in mol/m³."""
         start = fields[_PREFIX + "initial"][:, self.indices] / self.masses
-        extent = fields[_PREFIX + "extent_0"] + fields[_PREFIX + "carry_0"]
+        extent = fields[_PREFIX + "extent_0"]
         (net,) = self.oxygen_binding.stoichiometry
         # Only maintained O2 may exchange mass. Its target is checked below.
         evolving = np.logical_not(self.fixed)
@@ -311,9 +314,10 @@ class _GasBudget:
         before = start[:, evolving]
         # Depletion can leave a tiny remainder of two large quantities.
         # Scale roundoff to the operands, separately for every gas and box.
-        tolerance = (
-            64 * np.finfo(float).eps * np.maximum(before, np.abs(change))
-        )
+        # A subnormal result still has a nonzero rounding quantum.
+        info = np.finfo(float)
+        scale = np.maximum(before, np.abs(change))
+        tolerance = 64 * info.eps * np.maximum(scale, info.tiny)
         error = np.abs(molar[:, evolving] - (before + change))
         if not np.all(np.isfinite(error) & (error <= tolerance)):
             raise IncompatibleBoxInputError(
@@ -341,21 +345,58 @@ class _GasBudget:
             raise IncompatibleBoxInputError(
                 "O2", "isolated gas inventory changed outside chemistry"
             )
-        at_zero = fields[_PREFIX + "origin"] == 0
+        origin = fields[_PREFIX + "origin"]
+        start = fields[_PREFIX + "start"]
+        stop = fields[_PREFIX + "time"]
+        if not np.all((0 <= origin) & (origin <= start) & (start <= stop)):
+            raise IncompatibleBoxInputError("time", "inconsistent budget clock")
+        at_zero = origin == 0
         if np.any(fields[_PREFIX + "initial"][at_zero] != self.locked_initial):
             raise IncompatibleBoxInputError(
                 "O2", "isolated initial inventory differs from catalog"
             )
-        self._check_isolated_inventory(fields, molar)
-        # Check conversion residuals and the next compensated increment.
-        for field in ("conversion", "carry"):
-            molar += fields[_PREFIX + field][:, self.indices]
-            _check_oxygen_supply(
-                self.oxygen_binding, molar, prescribed=prescribed
+        if self.inert and np.any(
+            aerosol.gas.concentration[:, self.inert]
+            != fields[_PREFIX + "initial"][:, self.inert]
+        ):
+            raise IncompatibleBoxInputError("O2", "inert gas inventory changed")
+        # Recover the exact molar state before comparing to the extent.
+        # A rounded kg/m³ value can lose many molar ulps near underflow.
+        conversion = fields[_PREFIX + "conversion"][:, self.indices]
+        carry = fields[_PREFIX + "carry"][:, self.indices]
+        restored = molar + conversion
+        _check_oxygen_supply(
+            self.oxygen_binding, restored, prescribed=prescribed
+        )
+        # A nonzero conversion must come from publishing this very density.
+        # TwoSum carries at most a rounding error, never a second inventory.
+        # Fixed and scheduled O2 use the native target with no corrections.
+        eps = np.finfo(float).eps
+        changed = conversion != 0
+        if (
+            np.any(restored - molar != conversion)
+            or np.any((restored * self.masses)[changed] != gas[changed])
+            or np.any(np.abs(carry) > eps * restored)
+            or np.any(
+                np.abs(fields[_PREFIX + "carry_0"])
+                > eps * fields[_PREFIX + "extent_0"]
             )
-        self._check_isolated_inventory(fields, molar)
-        if not prescribed:
-            return
+            or np.any(conversion[:, self.fixed])
+            or np.any(carry[:, self.fixed])
+        ):
+            raise IncompatibleBoxInputError(
+                "O2", "invalid isolated inventory roundoff"
+            )
+        self._check_isolated_inventory(fields, restored)
+        _check_oxygen_supply(
+            self.oxygen_binding, restored + carry, prescribed=prescribed
+        )
+        if prescribed:
+            self._check_oxygen_target(aerosol)
+
+    def _check_oxygen_target(self, aerosol):
+        """Match maintained oxygen to its fixed or scheduled concentration."""
+        fields = aerosol.fields
         i = self.oxygen_column
         for box, time in enumerate(fields[_PREFIX + "time"]):
             self.check_time(time)
@@ -443,6 +484,13 @@ class _GasBudget:
         """Return cumulative mol/m³ in bound reaction order."""
         return [fields[f"{_PREFIX}extent_{i}"][box] for i in self.channels]
 
+    def _check_oxygen_step(self, final, errors, density, masses):
+        """Require adequate O2 in solver and storage units before staging."""
+        for amounts in (final, final + errors[: len(final)], density / masses):
+            _check_oxygen_supply(
+                self.oxygen_binding, amounts, prescribed=bool(self.columns)
+            )
+
     def advance(self, process, aerosol, start, stop):
         """Stage one box, its accepted roundoff and its complete budget."""
         from particula.dynamics.chemistry.process import _integrate_gas_extents
@@ -511,16 +559,7 @@ class _GasBudget:
         for i, (molar, value), _ in targets:
             final[i], density[i] = molar, value
         if self.excess_oxygen:
-            # Check both the solver result and the rounded native density
-            # before publication, even for a direct process substep.
-            for amounts in (
-                final,
-                final + errors[: len(final)],
-                density / masses,
-            ):
-                _check_oxygen_supply(
-                    self.oxygen_binding, amounts, prescribed=bool(self.columns)
-                )
+            self._check_oxygen_step(final, errors, density, masses)
         gas[self.indices] = density
         fields[_PREFIX + "published"][0] = gas
         fields[_PREFIX + "other"][0, self.indices] = other
@@ -536,6 +575,9 @@ class _GasBudget:
             fields[_PREFIX + key][0] = value
         fields[_PREFIX + "start"][0] = start
         fields[_PREFIX + "time"][0] = stop
+        # Check the full staged state before a direct execute publishes it.
+        if self.excess_oxygen:
+            self.check_oxygen(aerosol)
         # Reject an unrepresentable exchange before native batch publication.
         self._ledger(bound, aerosol, 0)
 

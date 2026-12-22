@@ -274,7 +274,7 @@ def _product_pins() -> dict[str, tuple[str, str, GasTerm]]:
 
 
 _UPTAKE_SHA256 = (
-    "a1e200db92e1b9b567665084818d839a847490ada2c481e56eb1df7c3bafe375"
+    "bbaf4722d67c81987aa3d567d1dba80b0a273712ed34c0df0c809e3d485f5e70"
 )
 _PROTOCOL = "Saunders et al. https://doi.org/10.5194/acp-3-161-2003"
 _UPDATE = "Bloss et al. https://doi.org/10.5194/acp-5-641-2005"
@@ -328,6 +328,12 @@ _UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {
     "hydroperoxide": (
         1,
         "carbonyl oxide via vinyl hydroperoxide (18-20)",
+        _PROTOCOL,
+    ),
+    "ozone-retained": (
+        1,
+        "furanone ozonolysis with OH loss and O2 capture, no CO loss",
+        _UPDATE,
         _PROTOCOL,
     ),
     "ozone": (

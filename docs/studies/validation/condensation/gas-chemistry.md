@@ -1120,6 +1120,15 @@ steps that release OH remain uncertain. Neither case establishes the
 vinyl hydroperoxide sequence. Use the MCM branch factors throughout.
 In particular, B′ is a general cleavage analogy for 3902 and 4187.
 Carter's Table 40 assigns other fates to those unsaturated species.
+It also assumes an oxygen shift in R–C(O)–CHOO when that shift forms a
+more substituted carbonyl oxide. For 4237, 6677, 7701, 8039, 9848, 10352,
+11651 and 11938, follow the listed MCM products. The B′ analogy accounts
+for the CO and OH losses and leaves an acyl radical to capture O₂.
+
+For furanone ozonolysis, 8385, 8698 and 11941 release CO. In 9042 and
+9593 the peroxy product retains all the carbon. For these two, use the
+hydroperoxide analogy (Saunders 18–20) after ring opening. The OH loss
+and O₂ addition preserve the carbon skeleton of the opened ring.
 
 For 16533, the MCM assigns one dialdehyde and one HO₂ per OH reaction
 with 3-methylfuran. [Jenkin et al. (2015), §2.2.6](https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015.pdf#page=14)
