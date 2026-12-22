@@ -226,6 +226,9 @@ Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyy
 [![The measured concentration of 50–65 µm droplets rises above two calculations during the fan-off burst. A dashed beam marks a proposed second view above the camera.](../../images/reach-droplets/toc.svg)\
 Where did the large droplets in the REACh cloud chamber come from?](reach-droplets/index.md)
 
+[![In CLOUD8 run 1249.03, the measured dry volume gain was 11.66 µm³/cm³. With uniform particle loss after growth, complete conversion of the initial SO₂ to ammonium sulfate could account for 4.83 µm³/cm³.](../../images/cloud8-sulfur/toc.svg)\
+In two CLOUD8 chamber runs, the initial SO₂ covers about half the particle growth if loss occurs late](cloud8-sulfur/index.md)
+
 [![Jeju Island Chamber. A tube samples a cloud inside K-CPEC. The measured and simulated run-1 spectra share a peak, with fewer simulated particles on its smaller-diameter side.](../../images/jeju-chamber/toc.svg)\
 Reconstructing particle growth in the Jeju Island cloud chamber](jeju-chamber/index.md)
 
@@ -353,6 +356,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 - [Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 - [Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyytiala-ice-burst/index.md)
 - [Where did the large droplets in the REACh cloud chamber come from?](reach-droplets/index.md)
+- [In two CLOUD8 chamber runs, the initial SO₂ covers about half the particle growth if loss occurs late](cloud8-sulfur/index.md)
 - [Reconstructing particle growth in the Jeju Island cloud chamber](jeju-chamber/index.md)
 - [Fresh aerosol can form ice while entrainment reduces freezing across the cloud](lund-freezing/index.md)
 - [One droplet, two reported sizes: Simulating the Pallas cloud probes](pallas-cloud-probes/index.md)

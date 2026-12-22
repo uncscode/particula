@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.5310089020058513,
+  "package_source_sha256": "ee720696ac2af04dbae4884d2d13defc004f5e2b8ef5bd86933565b94e516d59",
+  "scientific_source_sha256": "ceafe11720aa80690d6a18ec136a05d6d7c0bb0f3d6cfcea08a83804b6da3804",
+  "input_sha256": {
+    "website/public/study-data/cloud8-sulfur/source-data.zip": "ea7b6eb8130fbb093845b873c3a1d426d6dc713981970997943dd0d932001eda"
+  },
+  "example": "cloud8-sulfur-budget",
+  "fingerprint": "8eaf978f97017c8669da0e1a8be93259d445939f019ab92de719668b9f597efa",
+  "source": "docs/studies/literature/cloud8-sulfur/budget.py",
+  "revision": "6752262774c71d5165a709b60cd1839e6315189f",
+  "package_dirty": false,
+  "executed_at": "2026-12-22T14:14:37.687475+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Largest relative difference from Table 4: 1.63%\n"
+      }
+    ],
+    [
+      {
+        "text": "1249.03   4.83 / 11.66 \u00b5m\u00b3/cm\u00b3   41.4% of the gain\n1249.09   8.52 / 15.67 \u00b5m\u00b3/cm\u00b3   54.3% of the gain\n1306.20   4.15 / 4.11 \u00b5m\u00b3/cm\u00b3   100.9% of the gain\n1306.27   3.40 / 3.22 \u00b5m\u00b3/cm\u00b3   105.7% of the gain\n"
+      }
+    ],
+    [
+      {
+        "text": "1249.03   measured minus available: +2.00 \u00b5m\u00b3/cm\u00b3\n1249.09   measured minus available: -1.36 \u00b5m\u00b3/cm\u00b3\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "a55c52c6a379c4ff0264efa9cc64d48ed1bc5c2782cbdb3483d327450d5bd538"
+  }
+}

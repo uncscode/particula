@@ -9664,6 +9664,72 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/cloud8-sulfur/index.md",
+      "title": "In two CLOUD8 chamber runs, the initial SO₂ covers about half the particle growth if loss occurs late",
+      "topic": "chambers",
+      "also": [
+        "losses-deposition",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "cloud8-sulfur",
+        "runs": [
+          "cloud8-sulfur-budget"
+        ],
+        "companions": [
+          "docs/studies/literature/cloud8-sulfur/methods.md",
+          "docs/studies/literature/cloud8-sulfur/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water uptake in a rising parcel"
+          },
+          {
+            "target": "docs/studies/literature/helmos-activation/index.md",
+            "label": "Compare how a cloud inlet changes the inferred activation threshold"
+          }
+        ]
+      },
+      "tocFigure": "cloud8-sulfur/toc.svg",
+      "tocSource": "studies/cloud8-sulfur/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/cloud8-sulfur/methods.md",
+      "title": "When could early particle loss explain the CLOUD8 volume gain?",
+      "topic": "chambers",
+      "also": [
+        "losses-deposition",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/cloud8-sulfur/data.md",
+      "title": "Reproduce the CLOUD8 sulfur and droplet comparisons",
+      "topic": "chambers",
+      "also": [
+        "losses-deposition",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/cloud8-sulfur/budget.py",
+      "title": "How much growth can the initial SO₂ supply in each CLOUD8 run?",
+      "topic": "chambers",
+      "also": [
+        "losses-deposition",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/helmos-activation/index.md",
       "title": "At Mount Helmos, one nucleus per drop still leaves the activation midpoint above the modeled peak",
       "topic": "parcels",
