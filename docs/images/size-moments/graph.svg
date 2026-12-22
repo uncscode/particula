@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 938" width="760" height="938" role="img" aria-labelledby="title desc">
+<title id="title">One population, different weights</title>
+<desc id="desc">One hundred dry spheres of diameter 1 µm match one 10 µm sphere in total surface area. The ring marks the large sphere, which holds 10/11 of the volume and, at equal density, 10/11 of the mass. With equal species densities and additive volumes, both samples contain 1/11 A by mass. At left the small spheres are pure A and the large sphere is pure B. At right every sphere contains 1/11 A by mass.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:24px}
+.head{font:bold 39px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.mid{font:bold 27px "Liberation Serif",Georgia,serif}
+.teal{fill:#135963}.copper{fill:#99451c}.mix{fill:#353d86}.bold{font-weight:bold}
+path,circle,rect{stroke-linecap:round;stroke-linejoin:round}
+.link{stroke:#116965;stroke-width:2.6;fill:none}
+.edge{stroke:#193951;stroke-width:1.8;fill:none}
+</style>
+<radialGradient id="enamel" cx=".29" cy=".25" r=".76">
+<stop stop-color="#effff8"/><stop offset=".38" stop-color="#92ded0"/><stop offset=".76" stop-color="#46afa3"/><stop offset="1" stop-color="#135963"/>
+</radialGradient>
+<radialGradient id="rust" cx=".29" cy=".25" r=".76">
+<stop stop-color="#fff1cd"/><stop offset=".38" stop-color="#db884a"/><stop offset=".76" stop-color="#A44D21"/><stop offset="1" stop-color="#75351e"/>
+</radialGradient>
+<radialGradient id="indigo" cx=".29" cy=".25" r=".76">
+<stop stop-color="#bcc5f4"/><stop offset=".38" stop-color="#545eaf"/><stop offset=".8" stop-color="#2a347e"/><stop offset="1" stop-color="#171e50"/>
+</radialGradient>
+<!-- Diameter with outline is 50 units before scaling. The ring tracks identity. -->
+<g id="sphere">
+<circle r="24.3" stroke="#183e53" stroke-width="1.4"/>
+<path d="M-17 -9 Q-14 -16 -6 -18" fill="none" stroke="#fffef5" stroke-width="3"/>
+<path d="M-9 20 Q14 27 22 4 Q13 20 -9 20" fill="#c8e8dd" opacity=".65"/>
+</g>
+<g id="ringed">
+<circle r="28" fill="none" stroke="#aa6209" stroke-width="2.8"/>
+<circle r="28" fill="none" stroke="#ffce55" stroke-width="1.65"/>
+<use xlink:href="#sphere"/>
+</g>
+<g id="small"><use xlink:href="#sphere" transform="scale(.1)"/></g>
+<g id="ten">
+<use xlink:href="#small" x="-27"/><use xlink:href="#small" x="-21"/>
+<use xlink:href="#small" x="-15"/><use xlink:href="#small" x="-9"/>
+<use xlink:href="#small" x="-3"/><use xlink:href="#small" x="3"/>
+<use xlink:href="#small" x="9"/><use xlink:href="#small" x="15"/>
+<use xlink:href="#small" x="21"/><use xlink:href="#small" x="27"/>
+</g>
+<g id="hundred">
+<use xlink:href="#ten" y="-27"/><use xlink:href="#ten" y="-21"/>
+<use xlink:href="#ten" y="-15"/><use xlink:href="#ten" y="-9"/>
+<use xlink:href="#ten" y="-3"/><use xlink:href="#ten" y="3"/>
+<use xlink:href="#ten" y="9"/><use xlink:href="#ten" y="15"/>
+<use xlink:href="#ten" y="21"/><use xlink:href="#ten" y="27"/>
+</g>
+<g id="pure-groups">
+<use xlink:href="#hundred" x="-38" fill="url(#enamel)"/>
+<use xlink:href="#ringed" x="38" fill="url(#rust)"/>
+</g>
+<g id="mixed-groups" fill="url(#indigo)">
+<use xlink:href="#hundred" x="-38"/>
+<use xlink:href="#ringed" x="38"/>
+</g>
+<pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse">
+<rect width="11" height="11" fill="#c5e8dc"/>
+<path d="M-1 1L1 -1M-1 12L12 -1M10 12L12 10" stroke="#135963" stroke-width="2.2"/>
+</pattern>
+</defs>
+<rect width="760" height="938" fill="#fcfaf2"/>
+<path d="M0 423Q97 357 233 393T480 397Q636 345 760 431V938H0Z" fill="#f6ebd9"/>
+<text x="380" y="51" class="head">One population, different weights</text>
+<text x="380" y="90">Dry spheres in 1 cm³ of actual air</text>
+<g id="small-group">
+<text x="120" y="146" class="topic teal">100 small</text>
+<use xlink:href="#hundred" transform="translate(120 252) scale(3)" fill="url(#enamel)"/>
+<text x="120" y="376">1 µm diameter</text>
+</g>
+<g id="large-group">
+<text x="640" y="146" class="topic copper">1 large</text>
+<use xlink:href="#ringed" transform="translate(640 252) scale(3)" fill="url(#rust)"/>
+<text x="640" y="376">10 µm diameter</text>
+</g>
+<!-- Each bar spans the whole sample. Left and right share the outer groups' positions. -->
+<g id="surface">
+<text x="380" y="146" class="topic">Surface area</text>
+<path class="link" d="M217 207Q224 181 248 181M512 181Q536 181 544 207"/>
+<rect x="259" y="166" width="121" height="30" fill="url(#hatch)"/>
+<rect x="380" y="166" width="121" height="30" fill="#A44D21"/>
+<path class="edge" d="M259 166H501V196H259ZM380 166V196"/>
+<text x="319.5" y="228" class="bold teal">1/2</text>
+<text x="440.5" y="228" class="bold copper">1/2</text>
+</g>
+<g id="volume">
+<text x="380" y="277" class="topic">Volume</text>
+<path class="link" d="M217 285Q224 311 248 311M512 311Q536 311 544 285"/>
+<rect x="259" y="296" width="22" height="30" fill="url(#hatch)"/>
+<rect x="281" y="296" width="220" height="30" fill="#A44D21"/>
+<path class="edge" d="M259 296H501V326H259ZM281 296V326"/>
+<text x="270" y="362" class="bold teal">1/11</text>
+<text x="391" y="362" class="bold copper">10/11</text>
+</g>
+<g id="mass">
+<path class="link" d="M391 375V411"/>
+<text x="380" y="450" class="topic teal">Particle mass = density × volume</text>
+<text x="380" y="490">At equal density, the ringed sphere has 10/11 of the mass.</text>
+</g>
+<g id="contents">
+<text x="380" y="549" class="topic">What does the ringed sphere contain?</text>
+<text x="380" y="585">A and B have equal densities. Their volumes add.</text>
+<path class="link" d="M243 621Q190 621 190 658M517 621Q570 621 570 658"/>
+<text x="380" y="629" class="mid">Two possibilities</text>
+<g id="separate">
+<use xlink:href="#pure-groups" transform="translate(190 703) scale(2.1)"/>
+<text x="110.2" y="802" class="bold teal">Pure A</text>
+<text x="269.8" y="802" class="bold copper">Pure B</text>
+</g>
+<path d="M380 654V701M380 756V812" stroke="#ad9580" stroke-width="1.6"/>
+<text x="380" y="736" class="mid">or</text>
+<g id="mixed">
+<use xlink:href="#mixed-groups" transform="translate(570 703) scale(2.1)"/>
+<text x="490.2" y="802" class="bold mix">A + B</text>
+<text x="649.8" y="802" class="bold mix">A + B</text>
+</g>
+<text x="190" y="837">The ringed sphere has no A.</text>
+<text x="570" y="837">Each is 1/11 A by mass.</text>
+</g>
+<g id="bulk">
+<path class="link" d="M65 858Q65 887 120 887M695 858Q695 887 640 887"/>
+<text x="380" y="898" class="topic">Both samples are 1/11 A by mass.</text>
+</g>
+</svg>

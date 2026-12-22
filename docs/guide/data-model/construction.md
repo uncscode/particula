@@ -72,6 +72,9 @@ the 0.25 m³ air sample gives 2 × 10⁻¹⁷ kg/m³ in
 `particles.species_mass_density[0, 0]`. Applying those counts to the
 input masses would also change the particle radii.
 
+See [how density changes which size carries most of the mass](../../theory/properties/modes-moments.md#theory-3.2.3)
+when the particle sizes and counts stay fixed.
+
 ## Replace state without partial publication
 
 ```python

@@ -492,6 +492,10 @@
           {
             "label": "3.1 Size distributions and coordinate transformations",
             "slug": "theory/properties/size-distributions"
+          },
+          {
+            "label": "3.2 Modes, moments and composition",
+            "slug": "theory/properties/modes-moments"
           }
         ]
       },
