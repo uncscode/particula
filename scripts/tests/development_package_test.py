@@ -1,6 +1,7 @@
 """Check preview staging, independent artifact pins and failure cleanup."""
 
 import base64
+import gzip
 import hashlib
 import json
 import subprocess
@@ -20,7 +21,7 @@ BUILD = DevelopmentBuild("0.5.7", "2026-12-22", "a" * 40, "0.6.0.dev20261222")
 PREFIX = "particula-0.6.0.dev20261222"
 WHEEL = PREFIX + "-py3-none-any.whl"
 SDIST = PREFIX + ".tar.gz"
-METADATA = "Name: particula\nVersion: 0.6.0.dev20261222\n"
+METADATA = "Name: particula\nVersion: 0.6.0.dev20261222\nRequires-Dist: numpy\n"
 
 
 @pytest.fixture
@@ -117,6 +118,7 @@ def test_export_rejects_changed_link_target(tmp_path, repository):
         ("sdist", "Mixed archive"),
         ("wheel", "Mixed wheel"),
         ("source metadata", "metadata"),
+        ("requirements", "metadata"),
         ("wheel metadata", "metadata"),
         ("docs", "documentation"),
         ("extra", "inventory"),
@@ -143,7 +145,12 @@ def test_audit_rejects_mixed_inputs(tmp_path, monkeypatch, fault, reason):
     (source / "assets/public").touch()
     (source / "assets/private").touch()
     info = tmp_path / "PKG-INFO"
-    info.write_text("Name: other" if fault == "source metadata" else METADATA)
+    info.write_text(
+        {
+            "source metadata": "Name: other",
+            "requirements": METADATA.replace("numpy", "other"),
+        }.get(fault, METADATA)
+    )
     sdist = tmp_path / SDIST
     with tarfile.open(sdist, "w:gz") as archive:
         archive.add(info, f"{PREFIX}/PKG-INFO")
@@ -181,6 +188,73 @@ def test_audit_rejects_mixed_inputs(tmp_path, monkeypatch, fault, reason):
         check.assert_called_once_with(
             wheel, sdist, source, check_rebuild=package._compare_wheels
         )
+
+
+@pytest.fixture
+def archive_pair(tmp_path):
+    """Write an independent tar with a member larger than the inflate buffer."""
+    source = tmp_path / "source"
+    (source / "particula").mkdir(parents=True)
+    (source / "particula/__init__.py").write_bytes(b"#" * (1024 * 1024 + 1))
+    (source / "pyproject.toml").write_text(
+        '[project]\nname = "particula"\nversion = "0.6.0.dev20261222"\n'
+        'description = "fixture"\n'
+    )
+    info = tmp_path / "PKG-INFO"
+    info.write_bytes(METADATA.encode())
+    sdist = tmp_path / SDIST
+    with tarfile.open(sdist, "w:gz") as archive:
+        for name in ("pyproject.toml", "particula/__init__.py"):
+            archive.add(source / name, f"{PREFIX}/{name}")
+        archive.add(info, f"{PREFIX}/PKG-INFO")
+        end = archive.offset
+    return source, sdist, end
+
+
+def test_complete_source_stream(archive_pair):
+    """Accept an intact single gzip member with canonical tar padding."""
+    source, sdist, _ = archive_pair
+    package._check_archive(source, sdist, BUILD.version, METADATA.encode())
+
+
+@pytest.mark.parametrize(
+    "change", ["crc", "size", "missing", "torn", "surplus", "second gzip"]
+)
+def test_gzip_trailer(archive_pair, change):
+    """Require the checksum, byte count and exact end of the gzip stream."""
+    source, sdist, _ = archive_pair
+    data = bytearray(sdist.read_bytes())
+    if change in {"crc", "size"}:
+        data[-8 if change == "crc" else -4] ^= 1
+    elif change in {"missing", "torn"}:
+        del data[-8 if change == "missing" else -1 :]
+    else:
+        data += gzip.compress(b"") if change == "second gzip" else b"extra"
+    sdist.write_bytes(data)
+    with pytest.raises(ValueError, match="gzip stream"):
+        package._check_archive(source, sdist, BUILD.version, METADATA.encode())
+
+
+@pytest.mark.parametrize(
+    "change", ["missing", "one block", "torn", "nonzero", "second tar", "extra"]
+)
+def test_tar_terminator(archive_pair, change):
+    """Reject malformed tar endings even when gzip itself is intact."""
+    source, sdist, end = archive_pair
+    data = gzip.decompress(sdist.read_bytes())
+    if change == "missing":
+        data = data[:end]
+    elif change == "one block":
+        data = data[: end + 512]
+    elif change == "torn":
+        data = data[:-1]
+    elif change == "nonzero":
+        data = data[:-1] + b"x"
+    else:
+        data += data if change == "second tar" else bytes(512)
+    sdist.write_bytes(gzip.compress(data))
+    with pytest.raises(ValueError, match="tar ending"):
+        package._check_archive(source, sdist, BUILD.version, METADATA.encode())
 
 
 @pytest.fixture
@@ -279,6 +353,36 @@ def test_failed_install_cleans_scratch(monkeypatch, tmp_path, handoff):
         package.main()
     assert not list(scratch.iterdir())
     assert (candidate / WHEEL).read_bytes() == b"wheel"
+
+
+def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
+    """Read pip provenance with the same isolation as the profile command."""
+    expected = subprocess.check_output(  # noqa: S603 - isolated interpreter
+        [sys.executable, "-I", "-m", "pip", "--version"], text=True
+    ).split()[1]
+    fake = tmp_path / "pip-0.0.dist-info"
+    fake.mkdir()
+    (fake / "METADATA").write_text("Name: pip\nVersion: 0.0\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    assert package.version("pip") == "0.0" != expected
+    monkeypatch.setattr(package.venv.EnvBuilder, "create", Mock())
+    real_run = subprocess.run
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append((command, kwargs["cwd"], kwargs["env"]))
+        if command[2] == "-c":
+            return real_run(command, **kwargs)
+        return None
+
+    monkeypatch.setattr(package.subprocess, "run", run)
+    assert package._verify(tmp_path, tmp_path / WHEEL, BUILD) == expected
+    profile, probe = commands[-2:]
+    assert profile[0][2].name == "check_install_profiles.py"
+    assert tuple(probe[0][:2]) == profile[0][:2] == (sys.executable, "-I")
+    assert profile[1:] == probe[1:]
+    assert profile[2]["PYTHONPATH"] == ""
 
 
 @pytest.mark.parametrize("count", [0, 2])

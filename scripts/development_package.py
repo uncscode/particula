@@ -14,10 +14,14 @@ import tarfile
 import tempfile
 import venv
 import zipfile
+import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from email.parser import BytesParser
 from importlib.metadata import version
 from pathlib import Path
+from typing import IO, BinaryIO
 
 from scripts import check_doc_bundle, release
 from scripts.development_release import DevelopmentBuild, plan
@@ -102,7 +106,47 @@ def _metadata(content: bytes, expected: str) -> None:
         raise ValueError("Distribution metadata differs from planned build")
 
 
-def _check_archive(source: Path, sdist: Path, expected: str) -> None:
+@contextmanager
+def _validated_gzip(sdist: Path) -> Iterator[BinaryIO]:
+    """Inflate exactly one gzip member to scratch, validating CRC and size."""
+    decoder = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+    with sdist.open("rb") as compressed, tempfile.TemporaryFile() as raw:
+        # tarfile can stop at a zero block before gzip checks the trailer.
+        while not decoder.eof:
+            chunk = decoder.unconsumed_tail or compressed.read(65536)
+            if not chunk:
+                raise ValueError("Truncated gzip stream")
+            try:
+                raw.write(decoder.decompress(chunk, max_length=1024 * 1024))
+            except zlib.error as error:
+                raise ValueError("Invalid gzip stream") from error
+        if decoder.unused_data or compressed.read(1):
+            raise ValueError("Surplus data after gzip stream")
+        raw.seek(0)
+        yield raw
+
+
+def _check_tar_end(raw: BinaryIO, end: int) -> None:
+    """Require Flit's final block padding, two zero blocks and record fill."""
+    stop = end + (-end % tarfile.BLOCKSIZE) + 2 * tarfile.BLOCKSIZE
+    stop += -stop % tarfile.RECORDSIZE
+    raw.seek(end)
+    if raw.read(stop - end + 1) != bytes(stop - end):
+        raise ValueError("Invalid tar ending")
+
+
+def _matches_source(stream: IO[bytes], path: Path) -> bool:
+    """Compare a member against its source in bounded chunks."""
+    with path.open("rb") as original:
+        while chunk := stream.read(1024 * 1024):
+            if original.read(len(chunk)) != chunk:
+                return False
+        return not original.read(1)
+
+
+def _check_archive(
+    source: Path, sdist: Path, expected: str, metadata: bytes
+) -> None:
     """Compare archive members in stream order before executing its backend."""
     from flit_core.sdist import SdistBuilder
 
@@ -110,8 +154,13 @@ def _check_archive(source: Path, sdist: Path, expected: str) -> None:
     selected = project.apply_includes_excludes(project.select_files())
     prefix = f"particula-{expected}/"
     remaining = {Path(name).as_posix() for name in selected} | {"PKG-INFO"}
-    with tarfile.open(sdist) as archive:
+    with (
+        _validated_gzip(sdist) as raw,
+        tarfile.open(fileobj=raw, mode="r:") as archive,
+    ):
+        end = 0
         for member in archive:
+            end = member.offset_data + member.size
             name = member.name.removeprefix(prefix)
             if (
                 name == member.name
@@ -126,11 +175,13 @@ def _check_archive(source: Path, sdist: Path, expected: str) -> None:
             if stream is None:
                 raise ValueError(f"Missing source file: {name}")
             if name == "PKG-INFO":
-                _metadata(stream.read(), expected)
-            elif stream.read() != (source / name).read_bytes():
+                if member.size != len(metadata) or stream.read() != metadata:
+                    raise ValueError("Source and wheel metadata differ")
+            elif not _matches_source(stream, source / name):
                 raise ValueError(f"Mixed archive sources at {name}")
-    if remaining:
-        raise ValueError(f"Incomplete source archive: {min(remaining)}")
+        if remaining:
+            raise ValueError(f"Incomplete source archive: {min(remaining)}")
+        _check_tar_end(raw, end)
 
 
 def _compare_wheels(direct: Path, rebuilt: Path) -> None:
@@ -150,10 +201,11 @@ def _audit(source: Path, wheel: Path, sdist: Path, expected: str) -> dict:
         for path in (source / "particula").rglob("*")
         if path.is_file()
     } | {"particula_docs.py"}
-    _check_archive(source, sdist, expected)
     with zipfile.ZipFile(wheel) as package:
         prefix = f"particula-{expected}.dist-info/"
-        _metadata(package.read(prefix + "METADATA"), expected)
+        metadata = package.read(prefix + "METADATA")
+        _metadata(metadata, expected)
+        _check_archive(source, sdist, expected, metadata)
         files = {
             name
             for name in package.namelist()
@@ -252,7 +304,7 @@ def _receive(
     return wheel, record["wheel_sha256"]
 
 
-def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> None:
+def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
     """Use the exported test harnesses against a single verified wheel."""
     scripts = root / "source/scripts"
     # Keep pytest retention and nested profile environments inside our lifetime.
@@ -287,7 +339,18 @@ def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> None:
         "--suite",
         "smoke",
     )
-    run(sys.executable, "-I", scripts / "check_install_profiles.py", wheel)
+    profile_python = (sys.executable, "-I")
+    run(*profile_python, scripts / "check_install_profiles.py", wheel)
+    return subprocess.check_output(  # noqa: S603 - same isolated profile Python
+        [
+            *profile_python,
+            "-c",
+            "from importlib.metadata import version; print(version('pip'))",
+        ],
+        cwd=root,
+        env=env,
+        text=True,
+    ).strip()
 
 
 def main() -> None:
@@ -317,7 +380,7 @@ def main() -> None:
             wheel, digest = _receive(
                 root, identity, candidate, args.manifest_sha256
             )
-            _verify(root, wheel, identity)
+            profile_pip = _verify(root, wheel, identity)
             if _digest(wheel) != digest:
                 raise ValueError("Wheel changed during verification")
             print(
@@ -326,7 +389,7 @@ def main() -> None:
                         "build": asdict(identity),
                         "manifest_sha256": args.manifest_sha256,
                         "python": platform.python_version(),
-                        "profile_pip": version("pip"),
+                        "profile_pip": profile_pip,
                         "wheel_sha256": digest,
                         "smoke": "passed",
                         "citations": "passed",
