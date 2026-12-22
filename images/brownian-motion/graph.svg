@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 1064" width="760" height="1064" role="img" aria-labelledby="title desc">
+<title id="title">Drift and late spread share one mobility</title>
+<desc id="desc">Model of two free, dry spheres of equal density in still air at 293 K, 1 µm (small, plain) and 10 µm (large, gold-ringed), along one sideways axis. Icons are not to scale. Mobility, the speed gained per unit push, is 11.5 times larger for 1 µm. It sets drift under an equal steady push and widens the late spread, which is centered on that drift. Mass is 1,000 times larger for 10 µm. Response time tau is mass times mobility: 3.6 µs for 1 µm and 312 µs for 10 µm. More mobility at equal mass, or more mass at equal mobility, prolongs it. Dashed arrows are conditions. If the lag is far below tau, early spread applies: paths are nearly straight and twice the lag gives twice the width. If the lag far exceeds tau, late spread applies: paths are jagged and twice the lag gives 1.41 times the width. Gas collisions drive both. Mass narrows the early spread because heavier spheres have lower thermal speeds, plus or minus 0.09 mm/s for 10 µm against 2.8 mm/s for 1 µm. At 1 s the spread is plus or minus 7.4 µm for 1 µm and 2.2 µm for 10 µm. Widths are plus or minus one root-mean-square value. Bars and drift arrows are to scale within each panel only.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:24px}
+.head{font:bold 39px "Liberation Serif",Georgia,serif}
+.focus{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.mid{font:bold 27px "Liberation Serif",Georgia,serif}
+.teal{fill:#135963}.copper{fill:#99451c}.bold{font-weight:bold}
+.verb{fill:#116965;font-style:italic}
+path,circle{stroke-linecap:round;stroke-linejoin:round}
+.link{stroke:#116965;stroke-width:2.6;fill:none}
+.cond{stroke:#193951;stroke-width:2.6;stroke-dasharray:3 7;fill:none}
+.card{fill:#fcfaf2;stroke:#cdb991;stroke-width:1.6}
+.air{stroke:#5b8fa8;stroke-width:2.4;fill:none}
+.track{stroke:#5b8fa8;stroke-width:1.7;fill:none}
+</style>
+<radialGradient id="enamel" cx=".29" cy=".25" r=".76">
+<stop stop-color="#effff8"/><stop offset=".38" stop-color="#92ded0"/><stop offset=".76" stop-color="#46afa3"/><stop offset="1" stop-color="#135963"/>
+</radialGradient>
+<radialGradient id="rust" cx=".29" cy=".25" r=".76">
+<stop stop-color="#fff1cd"/><stop offset=".38" stop-color="#db884a"/><stop offset=".76" stop-color="#A44D21"/><stop offset="1" stop-color="#75351e"/>
+</radialGradient>
+<!-- Relationship arrowhead: open. Push and drift arrowheads: solid. -->
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/>
+</marker>
+<g id="sphere">
+<circle r="24.3" stroke="#183e53" stroke-width="1.4"/>
+<path d="M-17 -9 Q-14 -16 -6 -18" fill="none" stroke="#fffef5" stroke-width="3"/>
+<path d="M-9 20 Q14 27 22 4 Q13 20 -9 20" fill="#c8e8dd" opacity=".65"/>
+</g>
+<g id="big" fill="url(#rust)">
+<circle r="28" fill="none" stroke="#aa6209" stroke-width="2.8"/>
+<circle r="28" fill="none" stroke="#ffce55" stroke-width="1.65"/>
+<use xlink:href="#sphere"/>
+</g>
+<!-- Schematic icon: plain and smaller than the ringed sphere, not a scaled diameter. -->
+<g id="little" fill="url(#enamel)"><use xlink:href="#sphere" transform="scale(.46)"/></g>
+</defs>
+<rect width="760" height="1064" fill="#fcfaf2"/>
+<path d="M0 394Q97 366 233 380T480 378Q636 362 760 394V1064H0Z" fill="#f6ebd9"/>
+<text x="380" y="45" class="head">Drift and late spread share one mobility</text>
+<text x="380" y="78">Two free, dry spheres of equal density in still air at 293 K</text>
+<text x="380" y="107">One axis. Shading spans ±1 rms. Icons not to scale.</text>
+<!-- Drift arrows share a scale: 11.5 to 1 for equal pushes. -->
+<g id="drift" data-node="drift">
+<text x="125" y="162" class="topic">Drift</text>
+<path d="M12 203H32.0" stroke="#193951" stroke-width="4" stroke-linecap="butt"/>
+<path d="M38.0 203L31.0 197V209Z" fill="#193951"/>
+<use xlink:href="#little" transform="translate(54 203) scale(1)"/>
+<path d="M70 203H190.0" stroke="#135963" stroke-width="4" stroke-linecap="butt"/>
+<path d="M196.0 203L189.0 197V209Z" fill="#135963"/>
+<text x="230" y="211">1 µm</text>
+<path d="M12 262H32.0" stroke="#193951" stroke-width="4" stroke-linecap="butt"/>
+<path d="M38.0 262L31.0 256V268Z" fill="#193951"/>
+<use xlink:href="#big" transform="translate(72 262) scale(1)"/>
+<path d="M106 262H111.0" stroke="#99451c" stroke-width="4" stroke-linecap="butt"/>
+<path d="M117.0 262L110.0 256V268Z" fill="#99451c"/>
+<text x="158" y="270">10 µm</text>
+<text x="125" y="322">equal steady push</text>
+</g>
+<g id="mobility" data-node="mobility">
+<text x="380" y="162" class="focus">Mobility</text>
+<text x="380" y="194">speed per push</text>
+<use xlink:href="#little" transform="translate(330 246) scale(1)"/>
+<use xlink:href="#big" transform="translate(430 246) scale(1)"/>
+<text x="330" y="304">1 µm</text>
+<text x="330" y="332" class="bold teal">11.5×</text>
+<text x="430" y="304">10 µm</text>
+<text x="430" y="332" class="bold copper">1×</text>
+</g>
+<g id="mass" data-node="mass">
+<text x="640" y="162" class="topic">Mass</text>
+<path d="M640 243L618 276H662Z" fill="#d9c5a6" stroke="#193951" stroke-width="2"/><path d="M558 221L722 264" stroke="#193951" stroke-width="6"/>
+<use xlink:href="#little" transform="translate(578 211) scale(1)"/>
+<use xlink:href="#big" transform="translate(706 226) scale(1)"/>
+<text x="578" y="304">1 µm</text>
+<text x="578" y="332" class="bold teal">1×</text>
+<text x="702" y="304">10 µm</text>
+<text x="702" y="332" class="bold copper">1,000×</text>
+</g>
+<!-- Response-time bars share a zero and a scale, 87 to 1. -->
+<g id="response" data-node="response">
+<text x="380" y="486" class="topic">Response time</text>
+<text x="380" y="517">τ = mass × mobility</text>
+<use xlink:href="#little" transform="translate(303 554) scale(1)"/>
+<text x="325" y="562" style="text-anchor:start">1 µm</text>
+<text x="480" y="562" class="bold teal" style="text-anchor:end">3.6 µs</text>
+<path d="M280 574h2.29v14H280Z" fill="#135963"/>
+<use xlink:href="#big" transform="translate(303 618) scale(0.55)"/>
+<text x="325" y="626" style="text-anchor:start">10 µm</text>
+<text x="480" y="626" class="bold copper" style="text-anchor:end">312 µs</text>
+<path d="M280 638h200.00v14H280Z" fill="#99451c"/>
+<path d="M279 568V658" stroke="#193951" stroke-width="1.4"/>
+</g>
+<!-- Shaded edge: one rms either side. Lower bar: twice the lag of the upper bar. -->
+<g id="late" data-node="late">
+<rect class="card" x="8" y="452" width="248" height="592" rx="14"/>
+<text x="132" y="488" class="focus">Late spread</text>
+<path d="M103.6 708.0L104.5 700.7L105.4 693.3L106.3 686.0L107.3 678.7L108.3 671.3L109.3 664.0L110.3 656.7L111.4 649.3L112.5 642.0L113.6 634.7L114.8 627.3L116.0 620.0L117.3 612.7L118.6 605.3L120.0 598.0L121.5 590.7L123.1 583.3L124.8 576.0L126.6 568.7L128.7 561.3L131.0 554.0L133.8 546.7L137.3 539.3L146.0 532.0L146.0 532.0L154.7 539.3L158.2 546.7L161.0 554.0L163.3 561.3L165.4 568.7L167.2 576.0L168.9 583.3L170.5 590.7L172.0 598.0L173.4 605.3L174.7 612.7L176.0 620.0L177.2 627.3L178.4 634.7L179.5 642.0L180.6 649.3L181.7 656.7L182.7 664.0L183.7 671.3L184.7 678.7L185.7 686.0L186.6 693.3L187.5 700.7L188.4 708.0Z" fill="#c9ded6" stroke="#135963" stroke-width="1.6"/><path class="track" d="M146.0 532.0L153.3 537.2L156.4 542.4L147.1 547.5L142.3 552.7L146.8 557.9L144.9 563.1L139.3 568.2L132.0 573.4L127.4 578.6L132.9 583.8L121.0 588.9L128.5 594.1L130.7 599.3L128.5 604.5L128.6 609.6L119.5 614.8L116.3 620.0L112.9 625.2L122.4 630.4L117.1 635.5L116.9 640.7L121.5 645.9L110.0 651.1L110.0 656.2L110.8 661.4L106.6 666.6L102.9 671.8L98.0 676.9L96.2 682.1L100.7 687.3L92.7 692.5L105.6 697.6L108.8 702.8L103.8 708.0M146.0 532.0L154.8 537.2L153.9 542.4L143.9 547.5L154.9 552.7L161.9 557.9L147.8 563.1L144.0 568.2L140.7 573.4L138.0 578.6L121.5 583.8L120.1 588.9L125.9 594.1L111.9 599.3L105.9 604.5L103.7 609.6L114.3 614.8L98.8 620.0L105.2 625.2L110.9 630.4L121.2 635.5L129.1 640.7L121.3 645.9L122.1 651.1L129.7 656.2L138.3 661.4L132.9 666.6L134.8 671.8L131.6 676.9L125.7 682.1L123.1 687.3L120.3 692.5L114.9 697.6L109.9 702.8L106.8 708.0M146.0 532.0L137.8 537.2L148.1 542.4L142.1 547.5L136.7 552.7L150.6 557.9L156.6 563.1L155.7 568.2L150.4 573.4L151.5 578.6L151.2 583.8L149.7 588.9L148.4 594.1L146.9 599.3L147.8 604.5L152.4 609.6L159.3 614.8L169.0 620.0L182.1 625.2L176.2 630.4L176.7 635.5L186.1 640.7L189.4 645.9L191.6 651.1L207.5 656.2L206.5 661.4L208.7 666.6L200.3 671.8L193.3 676.9L196.3 682.1L202.6 687.3L205.4 692.5L211.3 697.6L209.1 702.8L198.1 708.0M146.0 532.0L144.9 537.2L148.4 542.4L159.3 547.5L158.6 552.7L159.1 557.9L156.1 563.1L159.0 568.2L157.5 573.4L176.2 578.6L181.1 583.8L170.1 588.9L177.5 594.1L179.5 599.3L171.6 604.5L172.8 609.6L168.9 614.8L177.0 620.0L170.4 625.2L175.6 630.4L168.5 635.5L161.8 640.7L155.5 645.9L142.9 651.1L146.2 656.2L141.2 661.4L140.6 666.6L141.5 671.8L142.0 676.9L133.2 682.1L127.3 687.3L129.4 692.5L125.2 697.6L117.3 702.8L115.9 708.0M146.0 532.0L140.2 537.2L142.8 542.4L141.3 547.5L152.5 552.7L141.2 557.9L138.7 563.1L130.2 568.2L136.5 573.4L133.9 578.6L130.9 583.8L142.0 588.9L140.0 594.1L155.3 599.3L153.4 604.5L164.2 609.6L159.7 614.8L165.0 620.0L172.2 625.2L160.5 630.4L160.4 635.5L152.8 640.7L142.1 645.9L156.4 651.1L172.4 656.2L179.8 661.4L188.1 666.6L193.4 671.8L199.7 676.9L193.8 682.1L182.8 687.3L192.2 692.5L191.3 697.6L184.3 702.8L168.1 708.0M146.0 532.0L148.8 537.2L140.2 542.4L139.4 547.5L149.8 552.7L144.5 557.9L149.9 563.1L145.7 568.2L144.5 573.4L139.3 578.6L143.6 583.8L147.4 588.9L137.1 594.1L139.2 599.3L141.8 604.5L133.2 609.6L143.6 614.8L141.6 620.0L137.8 625.2L139.7 630.4L137.0 635.5L137.8 640.7L146.3 645.9L167.0 651.1L156.7 656.2L157.9 661.4L167.3 666.6L176.6 671.8L182.2 676.9L171.8 682.1L182.1 687.3L180.6 692.5L189.2 697.6L191.6 702.8L198.9 708.0"/>
+<path d="M116.0 620H176.0M116.0 612V628M176.0 612V628" stroke="#193951" stroke-width="4" fill="none"/>
+<path d="M103.6 708H188.4M103.6 700V716M188.4 700V716" stroke="#193951" stroke-width="4" fill="none"/>
+<circle cx="146" cy="532" r="5" fill="#193951"/>
+<text x="32" y="534">lag</text>
+<path d="M32 546V698" stroke="#193951" stroke-width="2"/><path d="M32 710l-6 -13h12Z" fill="#193951"/>
+<text x="132" y="746">twice the lag</text>
+<text x="132" y="775" class="bold">1.41× the width</text>
+<path d="M24 800H240" stroke="#cdb991" stroke-width="1.6"/>
+<text x="132" y="838" class="mid">Spread at 1 s</text>
+<use xlink:href="#little" transform="translate(25 880) scale(1)"/>
+<text x="41" y="888" style="text-anchor:start">1 µm</text>
+<text x="249" y="888" class="bold teal" style="text-anchor:end">±7.4 µm</text>
+<path d="M32.00 904H232.00V918H32.00Z" fill="#135963"/>
+<use xlink:href="#big" transform="translate(25 968) scale(0.45)"/>
+<text x="41" y="976" style="text-anchor:start">10 µm</text>
+<text x="249" y="976" class="bold copper" style="text-anchor:end">±2.2 µm</text>
+<path d="M102.48 992H161.52V1006H102.48Z" fill="#99451c"/>
+</g>
+<g id="early" data-node="early">
+<rect class="card" x="504" y="452" width="248" height="592" rx="14"/>
+<text x="628" y="488" class="focus">Early spread</text>
+<path d="M642 532L582.0 708H702.0Z" fill="#c9ded6" stroke="#135963" stroke-width="1.6"/><path class="track" d="M642 532L554.2 708M642 532L589.3 708M642 532L624.4 708M642 532L659.6 708M642 532L694.7 708M642 532L729.8 708"/>
+<path d="M612.0 620H672.0M612.0 612V628M672.0 612V628" stroke="#193951" stroke-width="4" fill="none"/>
+<path d="M582.0 708H702.0M582.0 700V716M702.0 700V716" stroke="#193951" stroke-width="4" fill="none"/>
+<circle cx="642" cy="532" r="5" fill="#193951"/>
+<text x="528" y="534">lag</text>
+<path d="M528 546V698" stroke="#193951" stroke-width="2"/><path d="M528 710l-6 -13h12Z" fill="#193951"/>
+<text x="628" y="746">twice the lag</text>
+<text x="628" y="775" class="bold">2× the width</text>
+<path d="M520 800H736" stroke="#cdb991" stroke-width="1.6"/>
+<text x="628" y="838" class="mid">Thermal speed</text>
+<use xlink:href="#little" transform="translate(521 880) scale(1)"/>
+<text x="537" y="888" style="text-anchor:start">1 µm</text>
+<text x="745" y="888" class="bold teal" style="text-anchor:end">±2.8 mm/s</text>
+<path d="M528.00 904H728.00V918H528.00Z" fill="#135963"/>
+<use xlink:href="#big" transform="translate(521 968) scale(0.45)"/>
+<text x="537" y="976" style="text-anchor:start">10 µm</text>
+<text x="745" y="976" class="bold copper" style="text-anchor:end">±0.09 mm/s</text>
+<path d="M624.84 992H631.16V1006H624.84Z" fill="#99451c"/>
+</g>
+<g id="gas" data-node="gas">
+<text x="380" y="884" class="topic">Gas collisions</text>
+<circle cx="380" cy="964" r="24" fill="#d9c5a6" stroke="#193951" stroke-width="2"/>
+<path d="M436.4 984.5L419.5 978.4" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="414.8" cy="976.7" r="5" fill="#5b8fa8"/>
+<path d="M395.5 1022.0L390.9 1004.6" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="389.6" cy="999.7" r="5" fill="#5b8fa8"/>
+<path d="M341.4 1010.0L353.0 996.2" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="356.2" cy="992.3" r="5" fill="#5b8fa8"/>
+<path d="M320.2 958.8L338.2 960.3" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="343.1" cy="960.8" r="5" fill="#5b8fa8"/>
+<path d="M350.0 912.0L359.0 927.6" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="361.5" cy="932.0" r="5" fill="#5b8fa8"/>
+<path d="M418.6 918.0L407.0 931.8" stroke="#5b8fa8" stroke-width="2.4"/><circle cx="403.8" cy="935.7" r="5" fill="#5b8fa8"/>
+<text x="380" y="1044">kick and drag</text>
+</g>
+<g data-from="mobility" data-to="drift"><path class="link" d="M302 158H176" marker-end="url(#to)"/>
+<text x="238" y="147" class="verb">sets</text>
+</g>
+<g data-from="mobility" data-to="late"><path class="link" d="M312 346Q290 410 226 446" marker-end="url(#to)"/>
+<text x="222" y="392" class="verb">widens</text>
+</g>
+<g data-from="mobility" data-to="response"><path class="link" d="M346 346V450" marker-end="url(#to)"/>
+<text x="414" y="384" class="verb">prolongs at</text>
+<text x="414" y="412" class="verb">equal mass</text>
+</g>
+<g data-from="mass" data-to="response"><path class="link" d="M524 346Q500 405 466 450" marker-end="url(#to)"/>
+<text x="583" y="384" class="verb">prolongs at</text>
+<text x="583" y="412" class="verb">equal mobility</text>
+</g>
+<g data-from="mass" data-to="early"><path class="link" d="M665 346V446" marker-end="url(#to)"/>
+<text x="713" y="398" class="verb">narrows</text>
+</g>
+<g data-from="drift" data-to="late"><path class="link" d="M104 336V446" marker-end="url(#to)"/>
+<text x="54" y="398" class="verb">centers</text>
+</g>
+<g data-from="response" data-to="late"><path class="cond" d="M352 672Q306 700 262 684" marker-end="url(#to)"/>
+<text x="316" y="728" class="verb">selects</text>
+<text x="316" y="755" class="verb">if lag far</text>
+<text x="316" y="782" class="verb">exceeds τ</text>
+</g>
+<g data-from="response" data-to="early"><path class="cond" d="M408 672Q454 700 498 684" marker-end="url(#to)"/>
+<text x="444" y="728" class="verb">selects</text>
+<text x="444" y="755" class="verb">if lag is</text>
+<text x="444" y="782" class="verb">far below τ</text>
+</g>
+<g data-from="gas" data-to="late"><path class="link" d="M322 856Q300 822 262 812" marker-end="url(#to)"/>
+<text x="340" y="826" class="verb">drive</text>
+</g>
+<g data-from="gas" data-to="early"><path class="link" d="M438 856Q460 822 498 812" marker-end="url(#to)"/>
+<text x="420" y="826" class="verb">drive</text>
+</g>
+</svg>
