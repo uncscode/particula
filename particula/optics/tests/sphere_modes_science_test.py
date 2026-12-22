@@ -196,9 +196,10 @@ def test_absorbing_interfaces_at_finite_size():
     )
     assert_allclose(result.scattering, sca, rtol=3e-12, atol=0)
     assert_allclose(result.absorption, ext - sca, rtol=3e-12, atol=0)
-    # Orders 12–16 contribute <7.2e-13 in summed absolute amplitude
-    # after division by x. At |S| ≈ 0.214 this bounds the fractional
-    # power change by 6.8e-12, plus roundoff in the direct solve.
+    # Define A_radar = sum((-1)^n (2n+1) (a_n-b_n)) / x.
+    # Orders 12–16 sum to <7.2e-13 in absolute term magnitudes.
+    # At |A_radar| ≈ 0.214 this bounds the fractional power change
+    # by 6.8e-12, plus roundoff in the direct solve.
     assert_allclose(result.backscatter, back, rtol=1e-11, atol=0)
 
 
