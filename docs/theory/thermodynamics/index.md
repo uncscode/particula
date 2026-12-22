@@ -4,6 +4,9 @@ Activity and phase equilibrium determine how water and organic vapors partition 
 
 ## Match the equation to the observation
 
+- **Gas concentration in a parcel.** To convert a dry-air mole fraction
+  to mass per cubic metre of ambient air, account for water vapor,
+  temperature and pressure in [§1.1](air-composition.md).
 - **Vapor pressure above a solution.** For a flat surface at equilibrium,
   divide the measured partial pressure by the pure-component vapor
   pressure at the same temperature to obtain
