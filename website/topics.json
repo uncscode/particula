@@ -5767,6 +5767,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/modes-moments.md",
+      "title": "3.2 Modes, moments and composition",
+      "topic": "size",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

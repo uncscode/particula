@@ -257,7 +257,7 @@ Return to the [two peaks](#theory-3.1.2-fig1). At 10 nm the concentration per na
 Once we know how many particles each bin contains, we can ask how much each contributes to a physical effect. For extinction at a fixed wavelength, assume independent scattering. Multiply each occupied bin’s concentration in m⁻³ by its number-weighted mean extinction cross section in m², then sum to get the extinction coefficient in m⁻¹ (planned §8.3.2). A single diameter can miss variation within a bin. The [layer extinction equation](../optics/spectral-transport.md#from-one-parcel-to-a-vertical-profile) uses $n_i$ for the bin concentration in this calculation.
 
 <a id="theory-3.1.3-p10"></a>
-In the number spectrum, each particle counts once. Which sizes contribute most when we count surface area or volume instead? That question leads to moments (planned §3.2).
+In the number spectrum, each particle counts once. Which sizes contribute most when we count surface area or volume instead? [Section 3.2](modes-moments.md) compares the two weights on the same particles.
 
 ## Sources
 
