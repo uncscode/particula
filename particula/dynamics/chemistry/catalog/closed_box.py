@@ -646,6 +646,11 @@ def _species_binding(change, mechanism, gas, temperature):
         raise IncompatibleBoxInputError(
             "columns", "cannot mix source and proposed species"
         )
+    isomer = change.get("geometry_specific_product")
+    if isomer and isomer in gas.name:
+        raise IncompatibleBoxInputError(
+            "columns", f"cannot mix {isomer} with an unspecified peracid"
+        )
     bound = BoundMechanism._from_gas(mechanism, gas, None)
     with np.errstate(over="raise", invalid="raise", divide="raise"):
         bound._kinetics(temperature)

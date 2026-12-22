@@ -114,7 +114,17 @@ def _import_source(catalog, args):
     return catalog.show(snap)
 
 
-def _notice_corrections(catalog, snapshot):
+def _notice_corrections(catalog, result):
+    """Inspect a single import or each MCM snapshot in a release."""
+    snapshots = (
+        result["snapshots"].values() if "snapshots" in result else [result]
+    )
+    for snapshot in snapshots:
+        if snapshot["source"] == "mcm":
+            _notice_snapshot(catalog, snapshot["id"])
+
+
+def _notice_snapshot(catalog, snapshot):
     """Keep the original manifest on stdout for downstream tools."""
     matches = catalog.corrections(snapshot=snapshot)
     if matches:
@@ -140,8 +150,8 @@ def _chem(args, parser):
         catalog = ChemistryCatalog(read_only=args.command == "requirements")
         if args.command in ("fetch", "import"):
             result = _import_source(catalog, args)
-            if not args.json and result.get("source") == "mcm":
-                _notice_corrections(catalog, result["id"])
+            if not args.json:
+                _notice_corrections(catalog, result)
         elif args.command == "search":
             result = catalog.search(
                 species=args.species,

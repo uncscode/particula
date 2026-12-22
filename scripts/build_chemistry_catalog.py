@@ -166,6 +166,11 @@ def build(output, directory=DATA):
                     corrections.species_bytes(),
                     corrections.SPECIES_SHA256,
                 ),
+                (
+                    corrections.PERACID_ASSET,
+                    corrections.peracid_bytes(),
+                    corrections.PERACID_SHA256,
+                ),
             ):
                 pins = json.loads(data)
                 if pins["catalog_snapshot"] != mcm["id"] or pins[
