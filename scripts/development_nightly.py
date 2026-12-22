@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import subprocess
 import tomllib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -38,6 +39,7 @@ BUILD = "Build and verify one wheel"
 UPLOAD = "Retain verified wheel"
 SKIP = "Report no change"
 RETENTION = timedelta(days=30)
+TIMESTAMP_ROUNDING = timedelta(seconds=1)
 
 
 def _api(path: str) -> dict:
@@ -172,7 +174,7 @@ def _inputs_changed(base: str, commit: str) -> bool:
     project = tomllib.loads(_git("show", f"{commit}:pyproject.toml"))
     sdist = project["tool"]["flit"]["sdist"]
     includes = [item.rstrip("/").split("/") for item in sdist["include"]]
-    excludes = [item.split("/") for item in sdist["exclude"]]
+    excludes = [item.rstrip("/").split("/") for item in sdist["exclude"]]
     # Prose and site presentation can wait for the next package change.
     fixed = {
         "pyproject.toml",
@@ -258,6 +260,14 @@ def _untouched(run: dict) -> bool:
     )
 
 
+def _history_error(number: int, detail: str) -> ValueError:
+    return ValueError(
+        f"Preview history blocked at run #{number} ({detail}). "
+        "Check the original attempt and follow Recover preview history "
+        "in docs/contribute/CONTRIBUTING.md. Do not reset the history."
+    )
+
+
 def _runs(number: int) -> Iterator[dict]:
     """Walk consecutive numbers, yielding only the current run and older."""
     if number < 1:
@@ -269,12 +279,14 @@ def _runs(number: int) -> Iterator[dict]:
             f"actions/workflows/{WORKFLOW}/runs?per_page=100&page={page}"
         )["workflow_runs"]
         if not runs:
-            raise ValueError("Missing preview history")
+            raise _history_error(expected or number, "missing workflow run")
         for run in sorted(runs, key=lambda r: r["run_number"], reverse=True):
             if expected is None:
                 expected = max(number, run["run_number"])
             if run["run_number"] != expected:
-                raise ValueError("Out-of-order or incomplete preview history")
+                raise _history_error(
+                    expected, f"out of order, found #{run['run_number']}"
+                )
             expected -= 1
             if run["run_number"] > number:
                 if not _untouched(run):
@@ -329,7 +341,11 @@ def _verified_upload(run: dict, today: str) -> dict | None:
     """A finalized upload alone is never a successful preview."""
     if not _successful(run) and _day(run) < today:
         return None
-    jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
+    number = run["run_number"]
+    try:
+        jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
+    except (subprocess.CalledProcessError, ValueError) as error:
+        raise _history_error(number, "cannot read original jobs") from error
     if not _successful(run):
         if any(
             step["name"] == BUILD and step["conclusion"] != "skipped"
@@ -338,6 +354,8 @@ def _verified_upload(run: dict, today: str) -> dict | None:
         ):
             raise ValueError("Interrupted candidate. Wait for another UTC day")
         return None
+    if len(jobs) != 1:
+        raise _history_error(number, "expected one original preview job")
     (job,) = jobs
     if (
         not _successful(job)
@@ -345,27 +363,39 @@ def _verified_upload(run: dict, today: str) -> dict | None:
         or job["run_id"] != run["id"]
         or job["run_attempt"] != 1
     ):
-        raise ValueError("Missing successful preview job")
-    steps = {step["name"]: step["conclusion"] for step in job["steps"]}
-    outcome = (steps.get(BUILD), steps.get(UPLOAD), steps.get(SKIP))
+        raise _history_error(number, "inconsistent original job")
+    evidence = [
+        step
+        for step in job.get("steps") or []
+        if step.get("name") in (BUILD, UPLOAD, SKIP)
+    ]
+    steps = {step["name"]: step for step in evidence}
+    if len(evidence) != 3 or len(steps) != 3:
+        raise _history_error(number, "missing or duplicate preview steps")
+    outcome = tuple(
+        steps[key].get("conclusion") for key in (BUILD, UPLOAD, SKIP)
+    )
     if outcome == ("success", "success", "skipped"):
-        (upload,) = (step for step in job["steps"] if step["name"] == UPLOAD)
-        return upload
+        return steps[UPLOAD]
     if outcome == ("skipped", "skipped", "success"):
         return None
-    raise ValueError("Incomplete preview evidence")
+    raise _history_error(number, "inconsistent preview step results")
 
 
 def _check_artifact(
-    run: dict, build: DevelopmentBuild, now: datetime, upload: dict
+    run: dict, build: DevelopmentBuild, now: datetime | None, upload: dict
 ) -> None:
     """Use the reported expiry or wait the full retention since upload."""
     created = datetime.fromisoformat(run["created_at"])
+    if not upload.get("started_at") or not upload.get("completed_at"):
+        raise _history_error(run["run_number"], "missing upload timestamps")
     started = datetime.fromisoformat(upload["started_at"])
     finished = datetime.fromisoformat(upload["completed_at"])
+    data = _api(f"actions/runs/{run['id']}/artifacts")
+    # Sample after the request, which can cross the expiration instant.
+    now = now or datetime.now(UTC)
     if not created <= started <= finished <= now:
         raise ValueError("Invalid preview upload timing")
-    data = _api(f"actions/runs/{run['id']}/artifacts")
     if type(data["total_count"]) is not int:
         raise ValueError("Invalid artifact count")
     if data["total_count"] == 0 and data["artifacts"] == []:
@@ -376,11 +406,15 @@ def _check_artifact(
     if data["total_count"] != 1 or len(data["artifacts"]) != 1:
         raise ValueError("Expected one retained preview artifact")
     (artifact,) = data["artifacts"]
-    # GitHub can start retention before the upload step finishes.
+    # Only the listed timestamps get a second of rounding at either end.
+    # The remote flag can lag expiry. An early positive is still a loss.
     expires = datetime.fromisoformat(artifact["expires_at"])
+    earliest = started + RETENTION - TIMESTAMP_ROUNDING
+    latest = finished + RETENTION + TIMESTAMP_ROUNDING
     if (
-        not started + RETENTION <= expires <= finished + RETENTION
-        or artifact["expired"] is not (now >= expires)
+        not earliest <= expires <= latest
+        or not isinstance(artifact["expired"], bool)
+        or (artifact["expired"] and now < expires)
         or artifact["workflow_run"]["head_sha"] != build.commit
         or artifact["workflow_run"]["id"] != run["id"]
         or not re.fullmatch(
@@ -390,11 +424,11 @@ def _check_artifact(
         or not re.fullmatch(r"sha256:[a-f0-9]{64}", artifact["digest"])
     ):
         raise ValueError("Lost or invalid preview artifact")
-    if artifact["expired"]:
+    if now >= expires:
         print("Retention elapsed. A verification retry needs saved bytes.")
 
 
-def select(now: datetime) -> DevelopmentPlan:
+def select(now: datetime | None = None) -> DevelopmentPlan:
     """Use the latest verified ancestor as the planner's history checkpoint."""
     env = os.environ
     if (
@@ -406,7 +440,7 @@ def select(now: datetime) -> DevelopmentPlan:
         raise ValueError("Expected a new upstream main dry run")
     commit = env["GITHUB_SHA"]
     checkout(commit)
-    day = now.astimezone(UTC).date().isoformat()
+    day = (now or datetime.now(UTC)).astimezone(UTC).date().isoformat()
     history = []
     for run in _previous_runs(commit, day):
         if upload := _verified_upload(run, day):
@@ -451,7 +485,7 @@ def main() -> None:
         if evidence != json.loads(selection.read_text())["ci"]:
             raise ValueError("CI changed during verification")
         return
-    decision = select(datetime.now(UTC))
+    decision = select()
     print(decision)
     if decision.action == "build":
         selection.write_text(

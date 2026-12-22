@@ -672,19 +672,24 @@ workflow in Actions.
 A single Linux runner uses the commit timestamp for `SOURCE_DATE_EPOCH`
 and checks out the selected tooling once. It checks the SHA and clean
 state before building and before each Python 3.12–3.14 verification.
-The build command supplies the manifest digest separately to each check.
-The only upload is the wheel, `manifest.json` and `verification.json`
-after all three pass. Check the artifact name's manifest SHA-256, the
+Keeping the original pair on one runner avoids intermediate uploads.
+Each interpreter receives the same wheel and manifest, plus the digest
+captured separately from the build command. Recomputing the expected
+digest from a replacement manifest would defeat this check. The only
+upload is the wheel, `manifest.json` and `verification.json` after all
+three pass. Check the artifact name's manifest SHA-256, the
 manifest's wheel hash and the three matching installed results. Confirm
 the **whole original run** succeeded. A cancellation or runner failure
 after upload can leave an artifact visible on an unsuccessful run.
 Disregard it. These CPU checks provide no CUDA qualification.
 
-GitHub retains this artifact for **30 days**. Check the reported
-`expires_at` against the upload step. If the artifact is absent, wait
-until 30 days after the successful upload finished before treating the
-loss as normal expiration. Successful run and step records plus the
-commit and its UTC run date still identify the last build.
+The workflow requests **30 days** of retention. A listed artifact's
+`expires_at` must fall within the upload step shifted forward by 30 days,
+allowing one second of timestamp rounding at either end. GitHub's
+`expired` flag can lag that time. Early expiration blocks selection.
+An empty artifact listing counts as normal expiration only after 30 full
+days from upload completion, with no rounding allowance. Expiration
+never resets the last verified build.
 
 Keep the exact wheel, manifest and independent digest locally
 for as long as restart or remote work might need them. SSH and Slurm
@@ -692,11 +697,57 @@ reconciliation and transfers, and Slurm cancellation, can outlast retention.
 Keep the old environment until that work settles. Inspect outstanding
 attempts before planning a replacement with a fresh ID.
 
-**Re-run jobs** cannot restore a runner's temporary files and is refused.
-For a verification retry, use the saved original pair and digest with the
-verify-only command below. Keep `verification.json` outside the pair.
-If the bytes are lost, report the missing evidence. A later eligible
-build is a new candidate. It cannot recover the original.
+A failed runner loses its temporary files. GitHub **Re-run jobs** is
+refused because it cannot resume verification with those bytes. Retry
+verification locally only with the saved original pair and independent
+digest, using the verify-only command below. Keep `verification.json`
+outside the pair. If the bytes are lost, report the missing evidence.
+A later eligible build is a new candidate.
+
+#### Recover preview history
+
+A long pause or many skipped nights can leave the last successful job
+or its step records unavailable. Do not assume a fixed history lifetime.
+Before pausing, and periodically during long stretches of skips, save
+the following evidence in durable, access-controlled storage. Archive
+the files while they remain available.
+
+- Record the repository, workflow ID and path, run number and ID, event,
+  branch, full head SHA, UTC creation time and original attempt number
+  (`1`). Save the original run, job and step conclusions, job ID, upload
+  start and finish times, and successful push CI run IDs.
+- Save the artifact ID, name, archive SHA-256, expiry, original archive
+  and separate build-command digest. Verify the archive, manifest and
+  wheel hashes and byte counts. Check the recorded `stable_version`,
+  `utc_day`, `commit` and `version` against the selected Git revision
+  and original UTC day. Confirm the three installed results agree on
+  both hashes and identity and that every checkout was clean.
+- Preserve consecutive run numbers from that success through the last
+  settled attempt, including original outcomes for skips, failures and
+  cancellations. Save the same run and job metadata for each. Record
+  the highest covered run number and ID as the recovery boundary.
+
+If selection reports a gap, first check access and retry the read for
+the indicated run. Inspect the original attempt in Actions. Compare the
+saved records with all available upstream records. If history is truly
+lost, restore it only through a reviewed change to
+`scripts/development_nightly.py` and its tests. There is no reset input.
+
+1. Pin the verified build's four fields, original run identity, artifact
+   hashes and recovery boundary in the change. Keep the archived evidence
+   available to reviewers. Fetch `main` from `uncscode/particula` and
+   run `git merge-base --is-ancestor "$sha" FETCH_HEAD` with the saved
+   SHA. Require a zero exit status.
+2. Have the selector walk current history back to the boundary plus one,
+   checking continuity and all newer outcomes first. Use the saved build
+   only at that exact boundary, checking any overlap against the archive.
+   Preserve any interrupted build's UTC day and honor a newer verified
+   success. Reject conflicting or uncovered records.
+3. Test continuity across the boundary, missing or altered evidence,
+   ancestry, same-day collisions, unchanged skips and changed inputs.
+   Keep the normal planner and current upstream SHA and CI gates. If
+   reviewers cannot establish the latest verified success and every
+   intervening outcome, leave the workflow paused.
 
 #### Plan a development version offline
 
