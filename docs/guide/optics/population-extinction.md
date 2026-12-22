@@ -1,5 +1,5 @@
 ---
-description: Convert sphere cross sections and a size distribution into bulk optical coefficients, path optical depth and direct transmission.
+description: Convert particle cross sections and a size distribution into bulk optical coefficients, path optical depth and direct transmission.
 ---
 
 # Calculate population extinction and optical depth
@@ -102,6 +102,104 @@ not define a light path. Direct transmission describes the unscattered beam;
 it is not total flux transmission through a multiply scattering cloud.
 
 To include light scattered back into the radiation field, continue to [solar flux through a parcel or column](solar-flux.md).
+
+### Use areas from a nonspherical calculation
+
+Particula's own optical solvers assume spheres. If another program or formula
+gives you the areas of a nonspherical particle, put them in
+`OpticalCrossSections` and let `get_population_optics` do the
+[sum over the population](../../theory/optics/population-extinction.md).
+You need five areas per particle, all in m², and the asymmetry.
+
+| Input | Meaning |
+| --- | --- |
+| `extinction` | Power removed from the beam per unit incident irradiance |
+| `scattering` | Scattered power per unit incident irradiance |
+| `absorption` | Absorbed power per unit incident irradiance, so extinction = scattering + absorption |
+| `backscatter` | Radar convention, 4π times the differential cross section straight back, summed over both outgoing polarizations |
+| `radiation_pressure` | Extinction − asymmetry × scattering |
+| asymmetry | Mean cosine of the scattering angle, weighted by scattered power (dimensionless) |
+
+If your solver reports backscatter in m² sr⁻¹, multiply it by 4π. For random
+orientations, average the areas over orientation first and weight the
+asymmetry by scattering.
+
+Compare two populations of the lossless particles from
+[Section 8.2.4](../../theory/optics/sphere-limits.md#theory-8.2.4). One contains
+10 nm spheres. The other contains randomly oriented spheroids of the same
+volume, twice as long as wide. Both have index 1.5 in a host of index 1 at 550 nm. The areas come
+from the small-particle [dipole formula](../../theory/optics/sphere-limits.md#theory-8.2.4-eq4),
+worked out outside Particula. A dipole scatters equally forward and backward,
+so its asymmetry is zero.
+
+```python
+import numpy as np
+from particula.optics import (
+    OpticalCrossSections, get_cross_sections, get_mie_efficiencies,
+    get_population_optics,
+)
+
+# Rows: sphere, spheroid. The single column is the particle axis.
+scattering = np.array([[1.928633e-22], [1.993201e-22]])  # m²
+backscatter = np.array([[2.892949e-22], [2.979604e-22]])  # m², radar
+asymmetry = np.zeros_like(scattering)
+absorption = np.zeros_like(scattering)
+extinction = scattering + absorption
+cross_sections = OpticalCrossSections(
+    extinction=extinction, scattering=scattering, absorption=absorption,
+    backscatter=backscatter,
+    radiation_pressure=extinction - asymmetry * scattering,
+)
+number_density = 1e9  # particles per m³ of air, in each population
+bulk = get_population_optics(cross_sections, asymmetry, number_density)
+np.testing.assert_allclose(
+    bulk.extinction, number_density * extinction[:, 0], rtol=1e-10, atol=0
+)
+print(bulk.extinction)  # m⁻¹: [1.928633e-13 1.993201e-13]
+
+# Compare the imported sphere with Particula's full sphere series.
+radius = np.array([5e-9])  # m
+full_sphere = get_cross_sections(
+    get_mie_efficiencies(radius, 550e-9, 1.5), radius
+)
+difference = scattering[0] / full_sphere.scattering - 1
+print(f"{100 * difference[0]:.3f}%")  # -0.023%
+```
+
+At equal volume and number, the spheroids remove 3.3% more light. The −0.023%
+checks the imported sphere only. It does not test the dipole formula for the
+spheroid, and neither percentage carries over to larger particles. There, use
+a solver for finite nonspherical particles. Record its version, check
+convergence and confirm that it recovers the full sphere series when the
+length and width are equal. The sum also assumes that the particles scatter
+independently.
+
+<details>
+<summary>Where the backscatter areas come from</summary>
+
+Let $\alpha_{\parallel}$ and $\alpha_{\perp}$ be the
+[polarizability volumes](../../theory/optics/sphere-limits.md#theory-8.2.4-eq3)
+in m³ along and across the long axis. Use the values from that equation
+without dividing by $4\pi$. Let $k$ be the wavenumber in the host in m⁻¹.
+Light travelling along $z$ with its field along $x$ induces a dipole
+moment. The part along $z$ sends nothing straight back. For a unit vector
+$\mathbf{u}$ along the long axis, that part is proportional to
+$(\alpha_{\parallel}-\alpha_{\perp})u_xu_z$, and the random average of
+$u_x^2u_z^2$ is $1/15$ (Bohren and Huffman, 1983, p. 155). Removing it from
+the total and applying the radar factor of 4π (their Eq. 4.82, p. 121) gives
+
+$$
+C_{\mathrm{back}}=\frac{3}{2}\left[C_{\mathrm{sca}}
+-\frac{k^4}{6\pi}
+\frac{(\alpha_{\parallel}-\alpha_{\perp})^2}{15}\right].
+$$
+
+For a sphere the two polarizabilities are equal and
+$C_{\mathrm{back}}=1.5\,C_{\mathrm{sca}}$. The backscatter area can exceed the
+scattering area because the radar convention multiplies the power sent
+straight back by a full sphere of solid angle.
+
+</details>
 
 ### Compare extinction per unit aerosol mass
 

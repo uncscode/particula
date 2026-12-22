@@ -497,7 +497,7 @@ Try a changed case before moving on. Keep the same light, host and index of 1.5.
 We cannot say yet. That 1% covers the formula for a sphere alone, close to a size where its error changes sign. Our 3.2% shape error came from a much smaller particle. At this volume the spheroid is about 159 nm long. Its half-length gives a size parameter of 0.91 in the host and 1.36 in its own material, and neither is small. The shape error needs its own calculation for nonspherical particles, averaged over orientation, and a backscatter measurement would need another.
 
 <a id="theory-8.2.5-p6"></a>
-Doubling the 500 nm sphere multiplied its scattered power by 3.755 because its size relative to the wavelength changed along with its area. That test followed one sphere at a time. Air holds many particles, with a range of sizes, and a beam loses a little light to each. If they scatter independently, their extinction cross sections add. Section 8.3 takes that sum and follows the beam along its path.
+Doubling the 500 nm sphere multiplied its scattered power by 3.755 because its size relative to the wavelength changed along with its area. That test followed one sphere at a time. Air holds many particles, with a range of sizes, and a beam loses a little light to each. If they scatter independently, their extinction cross sections add. [Section 8.3](population-extinction.md) takes that sum and follows the beam along its path.
 
 ## Sources
 

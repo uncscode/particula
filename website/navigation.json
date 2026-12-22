@@ -627,6 +627,10 @@
             "slug": "theory/optics/sphere-limits"
           },
           {
+            "label": "8.3 Population extinction, optical depth and visibility",
+            "slug": "theory/optics/population-extinction"
+          },
+          {
             "label": "Spectral transport in parcels and columns",
             "slug": "theory/optics/spectral-transport"
           },
