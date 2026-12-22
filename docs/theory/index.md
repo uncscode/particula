@@ -5,7 +5,7 @@ description: Explore aerosol theory by question or chapter, from particle size d
 # Theory
 
 Why can the peak of a size distribution move from 10 to 50 nm even when
-no particle grows? In [§3.1 Size distributions and coordinate transformations](properties/size-distributions.md),
+no particle grows? In [§I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md),
 follow the same particles across two plots and see how to recover their
 number concentration.
 
@@ -41,103 +41,346 @@ Software architecture and acceleration material is under Contribute in the navig
 
 ## Chapter outline
 
-Expand a chapter to see its sections. Linked titles open complete sections.
-Plain text marks planned sections. The articles above cover related topics
-as the collection grows.
+Choose a part, then expand a chapter. Linked sections are available to read.
+Plain titles show what’s planned. Chapter numbers restart in each part.
+For example, §I.3.1 is the first section of Chapter 3 in Part I. Its published
+page still uses the shorter number §3.1.
+
+### Part I · Fundamentals
+
+How do particles form, grow, move and interact with light?
 
 <details>
-<summary>1 · Atmospheric state, thermodynamics and Earth-system budgets</summary>
+<summary>I.1 · Atmospheric state, thermodynamics and Earth-system budgets</summary>
 
-- 1.1 Air composition and concentration measures
-- 1.2 Trace constituents, sources and residence times
-- 1.3 Elemental budgets and biogeochemical cycles
-- 1.4 Hydrostatic balance and parcel thermodynamics
-- 1.5 Atmospheric structure and Earth-system reservoirs
+- I.1.1 Air composition and concentration measures
+- I.1.2 Trace constituents, sources and residence times
+- I.1.3 Elemental budgets and biogeochemical cycles
+- I.1.4 Hydrostatic balance and parcel thermodynamics
+- I.1.5 Atmospheric structure and Earth-system reservoirs
 
 </details>
 
 <details>
-<summary>2 · Atmospheric chemistry and photochemistry</summary>
+<summary>I.2 · Atmospheric chemistry and photochemistry</summary>
 
-- 2.1 Reaction kinetics and chemical families
-- 2.2 Actinic flux and photolysis rates
-- 2.3 Tropospheric and stratospheric ozone chemistry
-- 2.4 Oxidation pathways and aerosol precursors
-- 2.5 Aqueous chemistry and mass-transfer limits
+- I.2.1 Reaction kinetics and chemical families
+- I.2.2 Actinic flux and photolysis rates
+- I.2.3 Tropospheric and stratospheric ozone chemistry
+- I.2.4 Oxidation pathways and aerosol precursors
+- I.2.5 Aqueous chemistry and mass-transfer limits
 
 </details>
 
 <details open>
-<summary>3 · Aerosol populations and single-particle mechanics</summary>
+<summary>I.3 · Aerosol populations and single-particle mechanics</summary>
 
-- [3.1 Size distributions and coordinate transformations](properties/size-distributions.md)
-- 3.2 Modes, moments and composition
-- 3.3 Drag, inertia and settling
-- 3.4 Equivalent diameters and size-selective sampling
-- 3.5 Brownian motion and particle diffusion
-
-</details>
-
-<details>
-<summary>4 · Aerosol thermodynamics and mass transfer</summary>
-
-- 4.1 Vapor pressure, activity and curvature
-- 4.2 Nonideal mixtures and phase separation
-- 4.3 Organic aerosol partitioning
-- 4.4 Condensation and evaporation kinetics
+- [I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md)
+- I.3.2 Modes, moments and composition
+- I.3.3 Drag, inertia and settling
+- I.3.4 Equivalent diameters and size-selective sampling
+- I.3.5 Brownian motion and particle diffusion
+- I.3.6 Particle charge and electrical mobility
 
 </details>
 
 <details>
-<summary>5 · Aerosol population dynamics</summary>
+<summary>I.4 · Aerosol thermodynamics and mass transfer</summary>
 
-- 5.1 Nucleation and survival of molecular clusters
-- 5.2 Coagulation kernels and collision statistics
-- 5.3 General dynamic equation and size discretization
-
-</details>
-
-<details>
-<summary>6 · Cloud microphysics and deposition</summary>
-
-- 6.1 Köhler theory and cloud activation
-- 6.2 Droplet spectra, entrainment and warm rain
-- 6.3 Mixed-phase clouds and ice microphysics
-- 6.4 Cloud processing, scavenging and wet deposition
-- 6.5 Dry deposition and surface resistance
-- 6.6 Cloud modification and electrification
+- I.4.1 Vapor pressure, activity and curvature
+- I.4.2 Nonideal mixtures and phase separation
+- I.4.3 Organic aerosol partitioning
+- I.4.4 Condensation and evaporation kinetics
 
 </details>
 
 <details>
-<summary>7 · Atmospheric dynamics, weather and transport</summary>
+<summary>I.5 · Aerosol population dynamics</summary>
 
-- 7.1 Forces, balanced flow and general circulation
-- 7.2 Boundary-layer turbulence and entrainment
-- 7.3 Atmospheric diffusion and plume dispersion
-- 7.4 Air-mass histories and weather systems
-- 7.5 Surface heterogeneity and local circulation
-
-</details>
-
-<details>
-<summary>8 · Aerosol optics and radiative transfer</summary>
-
-- 8.1 Optical constants, efficiencies and cross sections
-- 8.2 Sphere scattering, asymptotic limits and morphology
-- 8.3 Population extinction, optical depth and visibility
-- 8.4 Phase functions and angular scattering
-- 8.5 Radiative transfer, heating and remote sensing
+- I.5.1 Nucleation and survival of molecular clusters
+- I.5.2 Coagulation kernels and collision statistics
+- I.5.3 General dynamic equation and size discretization
+- I.5.4 Primary particle emissions and surface reservoirs
+- I.5.5 Breakup and fragment distributions
 
 </details>
 
 <details>
-<summary>9 · Climate dynamics, transport models and inference</summary>
+<summary>I.6 · Cloud microphysics and deposition</summary>
 
-- 9.1 Aerosol radiative effects and cloud adjustments
-- 9.2 Climate forcing, sensitivity and feedback
-- 9.3 Chemical transport models and numerical methods
-- 9.4 Receptor models and concentration statistics
-- 9.5 Climate variability, attribution and prediction
+- I.6.1 Köhler theory and cloud activation
+- I.6.2 Droplet spectra, entrainment and warm rain
+- I.6.3 Mixed-phase clouds and ice microphysics
+- I.6.4 Cloud processing, scavenging and wet deposition
+- I.6.5 Dry deposition and surface resistance
+- I.6.6 Cloud modification and electrification
+- I.6.7 Particle capture and filtration
+
+</details>
+
+<details>
+<summary>I.7 · Atmospheric dynamics, weather and transport</summary>
+
+- I.7.1 Forces, balanced flow and general circulation
+- I.7.2 Boundary-layer turbulence and entrainment
+- I.7.3 Atmospheric diffusion and plume dispersion
+- I.7.4 Air-mass histories and weather systems
+- I.7.5 Surface heterogeneity and local circulation
+
+</details>
+
+<details>
+<summary>I.8 · Aerosol optics and radiative transfer</summary>
+
+- I.8.1 Optical constants, efficiencies and cross sections
+- I.8.2 Sphere scattering, asymptotic limits and morphology
+- I.8.3 Population extinction, optical depth and visibility
+- I.8.4 Phase functions and angular scattering
+- I.8.5 Radiative transfer, heating and remote sensing
+
+</details>
+
+<details>
+<summary>I.9 · Climate dynamics, transport models and inference</summary>
+
+- I.9.1 Aerosol radiative effects and cloud adjustments
+- I.9.2 Climate forcing, sensitivity and feedback
+- I.9.3 Chemical transport models and numerical methods
+- I.9.4 Receptor models and concentration statistics
+- I.9.5 Climate variability, attribution and prediction
+- I.9.6 Chamber budgets and independent model tests
+- I.9.7 Inverse problems, resolution and uncertainty
+
+</details>
+
+### Part II · Instrumentation and field measurements
+
+How does an instrument turn a particle count, a current or a light signal into a property of the aerosol?
+
+<details>
+<summary>II.1 · Counting, sizing and particle shape</summary>
+
+- II.1.1 From ambient population to instrument inlet
+- II.1.2 Condensation particle counters and ultrafine counts
+- II.1.3 Electrical mobility and scanning size distributions
+- II.1.4 Aerodynamic time of flight
+- II.1.5 Impactors, cyclones and electrical collection stages
+- II.1.6 Optical counters and spectrometers
+- II.1.7 Microscopy, morphology and particle images
+- II.1.8 Electrical and optical sizing
+
+</details>
+
+<details>
+<summary>II.2 · Mass, chemistry and mixing state</summary>
+
+- II.2.1 Filter gravimetry and reference particulate mass
+- II.2.2 Continuous mass monitors
+- II.2.3 Filter chemistry and online soluble ions
+- II.2.4 Aerosol mass spectrometry and chemical speciation monitors
+- II.2.5 Single-particle mass spectra and mixing state
+- II.2.6 Particle mass classifiers and effective density
+- II.2.7 Incandescence and refractory black carbon
+- II.2.8 Chemical composition and mass closure
+
+</details>
+
+<details>
+<summary>II.3 · Water uptake, activation and clouds</summary>
+
+- II.3.1 Hygroscopic growth and volatility measurements
+- II.3.2 Cloud condensation nuclei counters
+- II.3.3 Ice-nucleating particle measurements
+- II.3.4 Airborne cloud probes and hydrometeor imaging
+
+</details>
+
+<details>
+<summary>II.4 · Local optical properties</summary>
+
+- II.4.1 Integrating and humidified nephelometers
+- II.4.2 Filter absorption and photoacoustic measurements
+- II.4.3 Cavity extinction and optical closure
+
+</details>
+
+<details>
+<summary>II.5 · Ground and satellite remote sensing</summary>
+
+- II.5.1 Sun photometers and sky radiance
+- II.5.2 Elastic lidar and ceilometers
+- II.5.3 Raman and high-spectral-resolution lidar
+- II.5.4 Doppler lidar and cloud radar
+- II.5.5 Satellite radiometers and aerosol maps
+- II.5.6 Multiangle imaging and polarimetry
+- II.5.7 Spaceborne lidar and layer classification
+
+</details>
+
+<details>
+<summary>II.6 · Field observations and independent tests</summary>
+
+- II.6.1 Aircraft, tethered profiles and mobile sampling
+- II.6.2 Turbulent fluxes and deposition measurements
+- II.6.3 Sensor networks and field calibration
+- II.6.4 Surface, profile and column representativeness
+- II.6.5 Independent tests of field closure
+
+</details>
+
+### Part III · Aerosols in natural systems
+
+How do waves, wind, fires and living systems supply particles to the atmosphere, and where do those particles go?
+
+<details>
+<summary>III.1 · Ocean waves and marine aerosol</summary>
+
+- III.1.1 Wave breaking and active source area
+- III.1.2 Bubbles, jets and spray drops
+- III.1.3 Production and effective sea-spray flux
+- III.1.4 Marine precursors and cloud-active particles
+
+</details>
+
+<details>
+<summary>III.2 · Wind erosion, mineral dust and fallout</summary>
+
+- III.2.1 Wind stress and soil supply
+- III.2.2 Saltation and fine dust emission
+- III.2.3 Transport and atmospheric processing of dust
+- III.2.4 Fallout, optical depth and surface soiling
+
+</details>
+
+<details>
+<summary>III.3 · Wildland fires and smoke evolution</summary>
+
+- III.3.1 Fuel, combustion phase and particle yields
+- III.3.2 Plume rise, entrainment and injection
+- III.3.3 Smoke aging and secondary material
+- III.3.4 Smoke, visibility and boundary-layer feedback
+- III.3.5 Fires at the wildland–urban interface
+
+</details>
+
+<details>
+<summary>III.4 · Weather events and the cryosphere</summary>
+
+- III.4.1 Fog onset, visibility and clearing
+- III.4.2 Precipitation and event attribution
+- III.4.3 Storm electricity and mixed-phase structure
+- III.4.4 Arctic haze, blowing snow and sea salt
+- III.4.5 Light-absorbing impurities in snow and ice
+
+</details>
+
+<details>
+<summary>III.5 · Volcanic ash and stratospheric aerosol</summary>
+
+- III.5.1 Eruption columns and ash fallout
+- III.5.2 From volcanic sulfur to sulfate
+- III.5.3 Persistent layers and stratospheric smoke
+- III.5.4 Polar chemistry and radiative perturbations
+
+</details>
+
+<details>
+<summary>III.6 · Biological aerosols and natural airborne material</summary>
+
+- III.6.1 Pollen, fragments and environmental particle classes
+- III.6.2 Hydration, shape and apparent size
+- III.6.3 Interpreting seasonal environmental records
+- III.6.4 Biological material in Earth-system observations
+
+</details>
+
+### Part IV · Human sources and built environments
+
+How do farming, industry, buildings and transportation change the air people breathe?
+
+<details>
+<summary>IV.1 · Agricultural aerosols, crops and canopy exchange</summary>
+
+- IV.1.1 The canopy as a receiving surface
+- IV.1.2 Agricultural spray spectra and drift observations
+- IV.1.3 Tillage, harvest and delayed release
+- IV.1.4 Agricultural ammonia and secondary particles
+
+</details>
+
+<details>
+<summary>IV.2 · Industrial aerosols, particle manufacture and controls</summary>
+
+- IV.2.1 Industrial sprays and drying
+- IV.2.2 High-temperature particle synthesis
+- IV.2.3 Mining and mineral processing
+- IV.2.4 Industrial collectors and emissions accounting
+- IV.2.5 Cleanrooms and surface contamination
+
+</details>
+
+<details>
+<summary>IV.3 · Indoor air, buildings and inhaled particles</summary>
+
+- IV.3.1 Entry and air exchange
+- IV.3.2 Indoor chemistry and surface reservoirs
+- IV.3.3 Recirculation and connected rooms
+- IV.3.4 Inhalable fractions and physical deposition
+
+</details>
+
+<details>
+<summary>IV.4 · Transportation, aviation and urban air</summary>
+
+- IV.4.1 Exhaust particles and early dilution
+- IV.4.2 Brake, tire, rail and road dust
+- IV.4.3 Street canyons and urban source mixtures
+- IV.4.4 Ship plumes and marine background
+- IV.4.5 Aircraft particles and contrail persistence
+
+</details>
+
+### Part V · Beyond Earth
+
+Which ideas carry over to other atmospheres, and how does dust move where there is little or no gas?
+
+<details>
+<summary>V.1 · Planetary atmospheres, clouds and hazes</summary>
+
+- V.1.1 Suspension in other atmospheres
+- V.1.2 Martian dust cycles
+- V.1.3 Venus clouds and Titan haze
+- V.1.4 Retrieving layers on distant worlds
+
+</details>
+
+<details>
+<summary>V.2 · Interplanetary and interstellar grains</summary>
+
+- V.2.1 Cosmic dust collections and inferred populations
+- V.2.2 Radiation forces and charged grains
+- V.2.3 Rings, scattered light and occultation
+- V.2.4 Interstellar extinction and emission
+
+</details>
+
+<details>
+<summary>V.3 · Dust growth and drift in planet-forming disks</summary>
+
+- V.3.1 Coupling to orbiting gas
+- V.3.2 Sticking, bouncing and fragmentation
+- V.3.3 Growth barriers and radial drift
+- V.3.4 What disk images constrain
+
+</details>
+
+<details>
+<summary>V.4 · Lunar dust and other airless surfaces</summary>
+
+- V.4.1 Regolith, adhesion and ballistic motion
+- V.4.2 Apollo surface dust observations
+- V.4.3 LADEE impact measurements and optical limits
+- V.4.4 From the lunar surface to cabin air
+- V.4.5 Comparing lunar ejecta with asteroid particles
 
 </details>
