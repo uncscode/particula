@@ -28,6 +28,7 @@ from particula.execution.cpu_restart import (
 )
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
+from scripts.tests._catalog_sweep import run_sweep
 
 _CONSTANTS = {
     "KDEC": "1.00E+06",
@@ -215,28 +216,36 @@ def _compare(report, rid, net, orders, extent, volume, controls):
     "extended", [False, pytest.param(True, marks=pytest.mark.slow)]
 )
 def test_oxygen_uptake(release, tmp_path, extended):
-    """Run each lock in six boxes, keeping a cross-section in regular CI."""
+    """Run six boxes per lock, with a small subset for local non-slow runs."""
     catalog, snapshots = release
-    path = tmp_path / "oxygen.lock"
     sample = {snapshots["mcm"]["id"] + "/103"} | {
         snapshots["mcm-full"]["id"] + f"/{n}"
         for n in (3902, 4281, 7375, 7376, 14949, 16350, 16373, 16375)
     }
     pins = reservoir._uptake_pins()
     assert sample <= pins.keys()
-    for rid in sorted(pins.keys() - sample if extended else sample):
-        inputs, net, orders, extent = _case(catalog, rid, path)
-        box = bind_closed_box(lock_path=path, inputs=inputs)
-        dt = box.duration_s
-        solver = ChemistrySolver(max_step=max(1, dt), rtol=1e-10, atol=1e-22)
-        for volume in (0.25, 3):
-            for controls in (
-                {},
-                {"prescribed": ["O2"]},
-                {"forcing": _history(dt)},
-            ):
-                report = _run(box, volume, solver, controls)
-                _compare(report, rid, net, orders, extent, volume, controls)
+    if extended:
+        run_sweep(
+            _check_uptake, catalog, tmp_path, sorted(pins.keys() - sample)
+        )
+    else:
+        for rid in sorted(sample):
+            _check_uptake(catalog, tmp_path / "oxygen.lock", rid)
+
+
+def _check_uptake(catalog, path, rid):
+    inputs, net, orders, extent = _case(catalog, rid, path)
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    dt = box.duration_s
+    solver = ChemistrySolver(max_step=max(1, dt), rtol=1e-10, atol=1e-22)
+    for volume in (0.25, 3):
+        for controls in (
+            {},
+            {"prescribed": ["O2"]},
+            {"forcing": _history(dt)},
+        ):
+            report = _run(box, volume, solver, controls)
+            _compare(report, rid, net, orders, extent, volume, controls)
 
 
 def test_unsupported_and_overlapping(release):
@@ -354,6 +363,24 @@ def test_tampering(release, tmp_path):
             GasChemistry(changed)
         with pytest.raises(ValueError):
             changed.kinetics(285)
+    # The CPU owner must check the embedded selection even after the
+    # external lock has been read and the gas columns have been bound.
+    for damage, message in (
+        ("missing", "invalid excess O2 binding"),
+        ("checksum", "selection checksum mismatch"),
+        ("undeclared", "expected an isolated oxygen uptake lock"),
+    ):
+        record = json.loads(bound.catalog_record)
+        lock = record.pop("oxygen_selection")
+        if damage != "missing":
+            del lock["reservoir"]
+            if damage == "undeclared":
+                del lock["sha256"]
+                lock["sha256"] = store._fingerprint(lock)
+            record["oxygen_selection"] = lock
+        changed = replace(bound, catalog_record=json.dumps(record))
+        with pytest.raises(ValueError, match=message):
+            GasChemistry(changed)
     original = path.read_text()
     for key, value in (
         ("stoichiometry", -1),

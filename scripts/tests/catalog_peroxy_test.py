@@ -20,6 +20,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.dynamics.chemistry.tests.budget_cases import budget_report
 from scripts import audit_chemistry_catalog as audit
+from scripts.tests._catalog_sweep import run_sweep
 
 
 @pytest.fixture(scope="module")
@@ -183,16 +184,22 @@ def _extent(catalog, rid, path, molecular_rate, volume, prescribed):
 def test_all_peroxy_boxes(release, tmp_path):
     """Replay every ID with alternating volume and oxygen ownership."""
     catalog, _ = release
-    for i, rid in enumerate(sorted(reservoir._peroxy_pins())):
-        (row,) = catalog.selection([rid])["reactions"]
-        _extent(
-            catalog,
-            rid,
-            tmp_path / "box.lock",
-            _molecular_rate(row, 285),
-            3 if i % 2 else 0.25,
-            i % 4 < 2,
-        )
+    # Assign volume and ownership before dispatch, independent of completion.
+    cases = enumerate(sorted(reservoir._peroxy_pins()))
+    run_sweep(_check_peroxy, catalog, tmp_path, cases)
+
+
+def _check_peroxy(catalog, path, case):
+    i, rid = case
+    (row,) = catalog.selection([rid])["reactions"]
+    _extent(
+        catalog,
+        rid,
+        path,
+        _molecular_rate(row, 285),
+        3 if i % 2 else 0.25,
+        i % 4 < 2,
+    )
 
 
 @pytest.mark.parametrize(
@@ -479,7 +486,7 @@ def _oxygen_history(duration):
 def test_oxygen_products(release, tmp_path, extended):
     """Check molecular laws, net stoichiometry and O2 ownership for every ID."""
     catalog, snapshots = release
-    path = tmp_path / "product.lock"
+    cases = []
     pins = reservoir._product_pins().copy()
     assert len(pins) == 62 and pins.keys().isdisjoint(reservoir._peroxy_pins())
     for key, laws in [("mcm", _INORGANIC), ("mcm-full", _COMPLETE)]:
@@ -489,38 +496,45 @@ def test_oxygen_products(release, tmp_path, extended):
         for label in sorted(labels):
             rid = snapshots[key]["id"] + f"/{label}"
             pins.pop(rid)
-            catalog.export([rid], path, target="lock", reservoir="O2")
-            lock = json.loads(path.read_text())
-            (row,) = lock["reactions"]
-            assert lock["reactions"] == catalog.selection([rid])["reactions"]
-            term = lock["reservoir"]
-            assert term["stoichiometry"] == 1 and term["kinetic_order"] == 0
-            if label in _PHENOXY_OZONE:
-                radical, product = _PHENOXY_OZONE[label]
-                assert row["reactants"] == {radical: 1, "O3": 1}
-                assert row["products"] == {product: 1}
-                assert "phenoxy" in term["evidence"][1]
-                a, c = 2.86e-13, 0
-            else:
-                equation, a, c = laws[label]
-                assert row["equation"] == equation
-            first_order = len(row["reactants"]) == 1
-            assert row["kinetics"] == [a, c, 0, 300]
-            selected = catalog.requirements(lock_path=path)["channels"][rid]
-            assert selected["source_atom_delta"] == {"O": -2}
-            assert selected["native_reaction"]["rate"]["units"] == (
-                "1/s" if first_order else "m^3/mol/s"
-            )
-            # Compare at 0.3 lifetimes even for rapid S-O2 dissociation.
-            k = a * math.exp(c / 285)
-            duration = 0.3 / (k if first_order else k * 6.02214076e17 * 1e-8)
-            inputs = _inputs(row) | {"duration_s": duration}
-            # NO2 is returned in 11, so only NO3 decays.
-            extent = 1e-8 * (
-                -math.expm1(-0.3) if first_order or label == 11 else 0.3 / 1.3
-            )
-            _check_product(path, inputs, row, extent, extended)
+            cases.append((rid, key, label, extended))
     assert not pins
+    run_sweep(_check_product_lock, catalog, tmp_path, cases)
+
+
+def _check_product_lock(catalog, path, case):
+    rid, key, label, extended = case
+    laws = _INORGANIC if key == "mcm" else _COMPLETE
+    catalog.export([rid], path, target="lock", reservoir="O2")
+    lock = json.loads(path.read_text())
+    (row,) = lock["reactions"]
+    assert lock["reactions"] == catalog.selection([rid])["reactions"]
+    term = lock["reservoir"]
+    assert term["stoichiometry"] == 1 and term["kinetic_order"] == 0
+    if label in _PHENOXY_OZONE:
+        radical, product = _PHENOXY_OZONE[label]
+        assert row["reactants"] == {radical: 1, "O3": 1}
+        assert row["products"] == {product: 1}
+        assert "phenoxy" in term["evidence"][1]
+        a, c = 2.86e-13, 0
+    else:
+        equation, a, c = laws[label]
+        assert row["equation"] == equation
+    first_order = len(row["reactants"]) == 1
+    assert row["kinetics"] == [a, c, 0, 300]
+    selected = catalog.requirements(lock_path=path)["channels"][rid]
+    assert selected["source_atom_delta"] == {"O": -2}
+    assert selected["native_reaction"]["rate"]["units"] == (
+        "1/s" if first_order else "m^3/mol/s"
+    )
+    # Compare at 0.3 lifetimes even for rapid S-O2 dissociation.
+    k = a * math.exp(c / 285)
+    duration = 0.3 / (k if first_order else k * 6.02214076e17 * 1e-8)
+    inputs = _inputs(row) | {"duration_s": duration}
+    # NO2 is returned in 11, so only NO3 decays.
+    extent = 1e-8 * (
+        -math.expm1(-0.3) if first_order or label == 11 else 0.3 / 1.3
+    )
+    _check_product(path, inputs, row, extent, extended)
 
 
 def _check_product(path, inputs, row, extent, extended):
@@ -530,7 +544,7 @@ def _check_product(path, inputs, row, extent, extended):
             {"prescribed": ["O2"]},
             {"forcing": _oxygen_history(inputs["duration_s"])},
         ):
-            # Cover each ID in CI. The slow run adds the other five cases.
+            # The slow parameter adds the other five cases for each ID.
             if extended == (volume == 0.25 and not controls):
                 continue
             report = budget_report(
