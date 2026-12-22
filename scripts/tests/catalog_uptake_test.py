@@ -288,6 +288,24 @@ def test_finite_demand(release, tmp_path, label, count):
             bind_closed_box(lock_path=path, inputs=inputs)
 
 
+def test_source_evidence(release):
+    """Distinguish aldehydic carbonyl oxides from vinyl hydroperoxides."""
+    catalog, snapshots = release
+    prefix = snapshots["mcm-full"]["id"]
+    for label, marker in (
+        (3914, "Table 40"),
+        (3924, "Table 40"),
+        (4251, "Table 40"),
+        (4222, "analogy to (8)"),
+        (4266, "analogy to (8)"),
+        (16533, "high NO"),
+    ):
+        lock = catalog.selection([f"{prefix}/{label}"], reservoir="O2")
+        evidence = " ".join(lock["reservoir"]["evidence"])
+        assert marker in evidence
+        assert "vinyl hydroperoxide" not in evidence
+
+
 def test_tampering(release, tmp_path):
     """No detached binding or native export, including a rehashed source."""
     catalog, snapshots = release
@@ -312,6 +330,10 @@ def test_tampering(release, tmp_path):
         detached.bind(box.gas)
     with pytest.raises(ValueError, match="bind_closed_box"):
         BoundMechanism.from_gas(detached, box.gas, None)
+    carrier = detached.to_dict()
+    carrier.update(version=2, basis="mol/m^3-phase")
+    with pytest.raises(ValueError, match="bind_closed_box"):
+        ReactionMechanism(carrier)
     for changed in (
         replace(bound, catalog_record=None),
         replace(bound, catalog_channels=()),
@@ -390,6 +412,23 @@ def test_restart_and_supply(release, tmp_path, mode):
     changed.state[1].concentration[0, index] = 1e-12
     arrays["gas_chemistry.published"][0, index] = 1e-12
     with pytest.raises(IncompatibleBoxInputError, match="O2"):
+        CPUSimulation.resume(changed, gas)
+    # Matching the published copy is insufficient. The accepted extent
+    # fixes the amount of every gas except externally maintained oxygen.
+    for name in ("OH", "C5HPALD1", "O2"):
+        if name == "O2" and mode != "evolving":
+            continue
+        changed = owner.checkpoint()
+        index = box.gas.name.index(name)
+        arrays = {spec.name: a for spec, a in changed.state[3]}
+        changed.state[1].concentration[0, index] *= 2
+        arrays["gas_chemistry.published"][0, index] *= 2
+        with pytest.raises(IncompatibleBoxInputError, match="inventory"):
+            CPUSimulation.resume(changed, gas)
+    changed = owner.checkpoint()
+    arrays = {spec.name: a for spec, a in changed.state[3]}
+    arrays["gas_chemistry.extent_0"][0] *= 2
+    with pytest.raises(IncompatibleBoxInputError, match="inventory"):
         CPUSimulation.resume(changed, gas)
     for sim in (owner, restored):
         sim.step(dt)

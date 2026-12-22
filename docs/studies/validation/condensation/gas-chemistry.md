@@ -1094,14 +1094,37 @@ balance. The atom difference alone cannot identify a donor.
 | Pathways in the two exports | IDs | O₂ per event | Basis |
 | --- | ---: | ---: | --- |
 | Abstraction, addition to C=C, enols and the hydroxy fragment in 3891 | 462 | 1 | [Saunders et al.](https://doi.org/10.5194/acp-3-161-2003), §§4.1, 4.3 and 4.5. Include the allyl and pinene alternatives before radical capture. |
-| Alkoxy cleavage, H shifts, CO losses and oxidation to HO₂ | 654 | 1 | Saunders reactions 2, 3, 6, 8 and 21–26. A ring can open without splitting the carbon skeleton. The aldehyde H shifts include the [β-caryophyllene analogy](https://doi.org/10.5194/acp-12-5275-2012). For 5748, 5984 and 12155 retain the rapid lumped `KDEC` law. |
-| Excited carbonyl oxides and furanone ozonolysis | 78 | 1 | Separate the vinyl hydroperoxide route (Saunders 18–20), [CH₂OO to HCO](https://doi.org/10.1039/D3EA00094J) and [OH + CO + radical cleavage, pathway B′](https://ww2.arb.ca.gov/sites/g/files/classic/research/apr/past/92-329%2695-308b_v1.pdf#page=37). Follow oxygen capture by the radical or oxidation to HO₂. |
+| Alkoxy cleavage, H shifts, oxidation to HO₂ and CO losses, including after NO₃ abstraction | 654 | 1 | Saunders reactions 2, 3, 6, 8 and 21–26. A ring can open without splitting the carbon skeleton. The aldehyde H shifts include the [β-caryophyllene analogy](https://doi.org/10.5194/acp-12-5275-2012). For 5748, 5984 and 12155 retain the rapid lumped `KDEC` law. |
+| Excited carbonyl oxides and furanone ozonolysis | 78 | 1 | Separate the vinyl hydroperoxide route (Saunders 18–20), [CH₂OO to HCO](https://doi.org/10.1039/D3EA00094J) and [OH + CO + radical cleavage, pathway B′](https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=144). Follow oxygen capture by the radical or oxidation to HO₂. |
 | Hydroxyarenes, peroxide bridge cleavage and anhydrides | 122 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-3-181-2003), §4.5.3, and [Bloss et al.](https://doi.org/10.5194/acp-5-641-2005), §§2.1–2.4. Check both fragments for each representative alkoxy split. Anhydride closure releases H or alkyl for O₂ capture. |
-| Epoxide opening, methyl formate, methylfuran and sulfur fragments | 14 | 1 | Apply alkoxy scission and trapping to epoxyalkyl radicals and to ETHOXO₂ after NO propagation. See [ester rearrangement to HCO](https://doi.org/10.1021/jp0041398), [3-methylfuran to dialdehyde](https://acm.aqrc.ucdavis.edu/sites/g/files/dgvnsk3471/files/inline-files/Benjamin%20Brown-Steiner.pdf#page=17) and [Jacob et al., Table A1](https://doi.org/10.5194/acp-24-3329-2024), rows 33, 49, 55, 69 and 83 for CH₃ capture. Keep the York coefficients. |
+| Epoxide opening, methyl formate, methylfuran and sulfur fragments | 14 | 1 | Apply alkoxy scission and trapping to epoxyalkyl radicals and to ETHOXO₂ after NO propagation. See [ester rearrangement to HCO](https://doi.org/10.1021/jp0041398), [3-methylfuran to dialdehyde](https://doi.org/10.1016/j.atmosenv.2013.05.033) and [Jacob et al., Table A1](https://doi.org/10.5194/acp-24-3329-2024), rows 33, 49, 55, 69 and 83 for CH₃ capture. Keep the York coefficients. |
 | Selected isoprene, vinylperoxy and hydroperoxyaldehyde branches | 10 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-15-11433-2015), Table S1 and Figs. 6 and 9. For 16375 and 16399, NO₃ abstracts the aldehydic H to give HNO₃ and the corresponding acyl radical. Follow each isomer separately through O₂ addition to its peracid and OH. |
 | Bicyclic peroxy and epoxy-oxy routes | 106 | 2 | In 91 bicyclic channels the first O₂ forms the bridge and the second forms the peroxy group. In 15 epoxy-oxy channels the opened radical reacts with a second O₂ to yield HO₂ (Jenkin §4.5.3). |
 | CISOPAO and CISOPCO to hydroperoxy peroxy radicals | 2 | 2 | Follow **both** O₂ arrows in [Figs. S1 and S2](https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015-supplement.zip) for 16350 and 16353. A 1,6 H shift after the first capture leaves the –OOH group and a second site for capture. Table S1 abbreviates the sequence as (+O₂). |
-| ACROOA and MACROOA fragmentation | 2 | 2 | In 3902 and 4187 the B′ cleavage leaves a vinyl or isopropenyl radical. Its O₂ reaction gives HCHO and formyl or acetyl (Saunders 7). Another O₂ gives CO and HO₂ or acetylperoxy (3 or 2). Count both CO molecules in 3902. |
+| ACROOA and MACROOA fragmentation | 2 | 2 | In 3902 and 4187 the B′ analogy leaves a vinyl or isopropenyl radical. Its O₂ reaction gives HCHO and formyl or acetyl (Saunders 7). Another O₂ gives CO and HO₂ or acetylperoxy (3 or 2). Count both CO molecules in 3902. |
+
+Group the entries by the fate of oxygen. For example, NO₃ abstraction
+from formaldehyde in 170 and 4281 leaves HCO, which reacts with O₂
+to form CO and HO₂. Count these two with the 20 other NO₃ abstractions
+followed by CO loss in the second row.
+
+For 3914, 3924 and 4251, [Carter, Table 40](https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=147)
+gives a possible cleavage of excited HCO–CHOO to OH, CO and HCO.
+Oxidation of HCO accounts for the second CO and the single O₂ consumed.
+For [MGLYOOA](https://www.mcm.york.ac.uk/MCM/species/MGLYOOA) and
+[MGLYOOB](https://www.mcm.york.ac.uk/MCM/species/MGLYOOB) in 4222 and
+4266, the listed acetylperoxy product retains the methyl group. Model
+the oxygen uptake by analogy to Saunders (8), in which CH₃C(O)CO
+loses CO and the remaining acetyl radical captures one O₂. The preceding
+steps that release OH remain uncertain. Neither case establishes the
+vinyl hydroperoxide sequence. Use the MCM branch factors throughout.
+In particular, B′ is a general cleavage analogy for 3902 and 4187.
+Carter's Table 40 assigns other fates to those unsaturated species.
+
+For 16533, the MCM assigns one dialdehyde and one HO₂ per OH reaction
+with 3-methylfuran. [Jenkin et al. (2015), §2.2.6](https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015.pdf#page=14)
+report a dialdehyde yield of only (38 ± 2)% in experiments near 5 ppm
+NO. Treat the unit yield as a model assumption that may depend on NO.
 
 The representative hydroxyarene products in Bloss §2.4 cover several
 positions of the phenolic OH on the same alkyl skeleton. Similarly,

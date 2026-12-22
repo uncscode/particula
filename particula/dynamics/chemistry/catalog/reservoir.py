@@ -274,14 +274,14 @@ def _product_pins() -> dict[str, tuple[str, str, GasTerm]]:
 
 
 _UPTAKE_SHA256 = (
-    "0c4dd32ddf933915dab0308ea0c40ae39352744e9cde017e9aa12ac1008c64f0"
+    "a1e200db92e1b9b567665084818d839a847490ada2c481e56eb1df7c3bafe375"
 )
 _PROTOCOL = "Saunders et al. https://doi.org/10.5194/acp-3-161-2003"
 _UPDATE = "Bloss et al. https://doi.org/10.5194/acp-5-641-2005"
 _ISOPRENE = "Jenkin et al. https://doi.org/10.5194/acp-15-11433-2015"
 _OXIDE = (
-    "Excited RCHOO pathway B' https://ww2.arb.ca.gov/sites/g/files/"
-    "classic/research/apr/past/92-329%2695-308b_v1.pdf#page=37"
+    "Carter, generic RCHOO cleavage analogy B' "
+    "https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=144"
 )
 # Counts follow the mapped pathway, including O2 incorporated before
 # rearrangement. A branch is a single alternative, never a sum of yields.
@@ -311,6 +311,18 @@ _UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {
         1,
         "excited CH2OO to OH and HCO then (3)",
         "https://doi.org/10.1039/D3EA00094J",
+        _PROTOCOL,
+    ),
+    "glyoxal-oxide": (
+        1,
+        "HCO-CHOO cleavage to OH, CO and HCO, then HCO oxidation (3)",
+        "Carter, Table 40 https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=147",
+        _PROTOCOL,
+    ),
+    "formyl-oxide": (
+        1,
+        "MGLYOO acetylperoxy formation via CO loss and O2 capture "
+        "by analogy to (8). Initial OH formation unresolved.",
         _PROTOCOL,
     ),
     "hydroperoxide": (
@@ -369,9 +381,10 @@ _UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {
     ),
     "furan": (
         1,
-        "3-methylfuran ring opening to dialdehyde and HO2",
-        "https://acm.aqrc.ucdavis.edu/sites/g/files/dgvnsk3471/files/"
-        "inline-files/Benjamin%20Brown-Steiner.pdf#page=17",
+        "3-methylfuran ring opening to dialdehyde and HO2. "
+        "Unit model yield may overestimate dialdehyde at high NO (2.2.6).",
+        _ISOPRENE,
+        "Strollo and Ziemann https://doi.org/10.1016/j.atmosenv.2013.05.033",
     ),
     "methyl-S": (1, "sulfur fragmentation and CH3 capture", _SULFUR, _PROTOCOL),
     "isoprene": (1, "isoprene branches in Table S1", _ISOPRENE),

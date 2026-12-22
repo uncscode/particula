@@ -202,6 +202,13 @@ class Reaction:
 
 
 def _check_isolated(reaction, version, count):
+    if version == 2:
+        from particula.dynamics.chemistry.catalog.reservoir import (
+            requires_excess_oxygen,
+        )
+
+        if requires_excess_oxygen(reaction.name):
+            raise ValueError("use bind_closed_box with the excess O2 lock")
     if reaction.law == "e3sm_ho2no2":
         if (
             version != 1
