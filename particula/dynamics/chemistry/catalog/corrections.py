@@ -2,15 +2,17 @@
 
 import hashlib
 import json
+import re
 from copy import deepcopy
 from functools import cache
 from importlib.resources import files
+from pathlib import Path
 
 from particula.dynamics.chemistry.catalog.reservoir import GasTerm
 
 FORMAT = "particula.mcm-correction-selection/1"
 ASSET = "mcm_corrections.json"
-SHA256 = "b2d017c58d25a4e659a3790e46f9fa5c7a02d238eb27653e9e30899c7a55be88"
+SHA256 = "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784"
 
 
 def database_bytes():
@@ -24,6 +26,16 @@ def database_bytes():
 @cache
 def _database():
     return json.loads(database_bytes())
+
+
+@cache
+def uptake_suffixes() -> tuple[str, ...]:
+    """Guard oxygen uptake even for a detached ID from an older digest."""
+    return tuple(
+        f"/{edit['label']}#{edit['id']}"
+        for edit in _database()["corrections"]
+        if edit["oxygen_stoichiometry"] < 0
+    )
 
 
 def _match(record):
@@ -40,6 +52,44 @@ def _match(record):
     return None
 
 
+def _file_issue(supplied, expected, mechanism):
+    """Validate local filenames and the complete named recipe separately."""
+    if not isinstance(supplied, list) or not all(
+        isinstance(f, dict) for f in supplied
+    ):
+        return "Expected a list of York file records"
+    if supplied == expected and mechanism != "complete":
+        return "Expected the complete mechanism for the mcm-full recipe"
+    names = [f.get("name") for f in supplied]
+    if (
+        any(
+            not isinstance(name, str)
+            or name in ("", ".", "..")
+            or "\x00" in name
+            or "\\" in name
+            or Path(name).name != name
+            for name in names
+        )
+        or len(set(names)) != len(names)
+        or names[1:] != sorted(names[1:])
+    ):
+        return "Expected distinct basenames and sorted companion files"
+    digests = [f.get("sha256") for f in supplied]
+    missing = [f["name"] for f in expected if f["sha256"] not in digests]
+    if missing:
+        return "Missing or changed York files: " + ", ".join(missing)
+    if (
+        len(supplied) != len(expected)
+        or digests[0] != expected[0]["sha256"]
+        or (
+            supplied != expected
+            and any(set(f) != {"name", "sha256"} for f in supplied)
+        )
+    ):
+        return "Expected only the complete York KPP and both companions"
+    return ""
+
+
 def _direct_issue(record, manifest, edit):
     """Check complete York bytes, parsed evidence and local snapshot ID."""
     from particula.dynamics.chemistry.catalog.store import _fingerprint, _json
@@ -47,24 +97,22 @@ def _direct_issue(record, manifest, edit):
     data = _database()
     expected = data["files"]
     supplied = manifest["files"]
-    digests = [f["sha256"] for f in supplied]
-    missing = [f["name"] for f in expected if f["sha256"] not in digests]
-    if missing:
-        return "Missing or changed York files: " + ", ".join(missing)
-    if (
-        len(supplied) != len(expected)
-        or digests[0] != expected[0]["sha256"]
-        or len(set(f["name"] for f in supplied)) != len(supplied)
-        or (
-            supplied != expected
-            and any(set(f) != {"name", "sha256"} for f in supplied)
-        )
+    mechanism = manifest.get("mechanism")
+    if not isinstance(mechanism, str) or not re.fullmatch(
+        r"[\w.-]+", mechanism
     ):
-        return "Expected only the complete York KPP and both companions"
+        return "Expected a valid MCM mechanism name"
+    if issue := _file_issue(supplied, expected, mechanism):
+        return issue
+    if (
+        manifest.get("release") != "3.3.1"
+        or manifest.get("aerosol") is not None
+    ):
+        return "Use --release 3.3.1 without --aerosol for the York files"
     identity = dict(
         source="mcm",
         release="3.3.1",
-        mechanism=manifest.get("mechanism"),
+        mechanism=mechanism,
         files=supplied,
         aerosol=None,
         importer_version=5,

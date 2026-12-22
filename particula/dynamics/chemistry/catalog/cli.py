@@ -3,6 +3,7 @@
 import argparse
 import json
 import sqlite3
+import sys
 
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
@@ -110,6 +111,18 @@ def _import_source(catalog, args):
     return catalog.show(snap)
 
 
+def _notice_corrections(catalog, snapshot):
+    """Keep the original manifest on stdout for downstream tools."""
+    matches = catalog.corrections(snapshot=snapshot)
+    if matches:
+        print(
+            f"MCM records matching proposed Particula corrections: "
+            f"{len(matches)}. York has not confirmed them. None applied. "
+            f"Inspect with particula chem corrections --snapshot {snapshot}",
+            file=sys.stderr,
+        )
+
+
 def _chem(args, parser):
     try:
         if args.command == "bind":
@@ -120,6 +133,8 @@ def _chem(args, parser):
         catalog = ChemistryCatalog(read_only=args.command == "requirements")
         if args.command in ("fetch", "import"):
             result = _import_source(catalog, args)
+            if not args.json and result.get("source") == "mcm":
+                _notice_corrections(catalog, result["id"])
         elif args.command == "search":
             result = catalog.search(
                 species=args.species,

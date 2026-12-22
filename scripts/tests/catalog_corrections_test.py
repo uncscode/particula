@@ -22,8 +22,13 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     bind_closed_box,
 )
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_restart import (
+    load_cpu_checkpoint,
+    save_cpu_checkpoint,
+)
 from particula.execution.cpu_simulation import CPUSimulation
 from scripts import audit_chemistry_catalog as audit
+from scripts import build_chemistry_catalog as builder
 
 # Complete KPP labels, effective sides, molecular coefficient and exp(C/T).
 _CASES = {
@@ -255,11 +260,72 @@ def test_uptake_limits(sources, tmp_path):
         del inputs["accept_excess_oxygen"]
         with pytest.raises(BoxInputError, match="accept_excess"):
             bind_closed_box(lock_path=path, inputs=inputs)
+        for value in (False, "true", 1):
+            inputs["accept_excess_oxygen"] = value
+            with pytest.raises(BoxInputError, match="accept_excess"):
+                bind_closed_box(lock_path=path, inputs=inputs)
         inputs["accept_excess_oxygen"] = True
+        box = bind_closed_box(lock_path=path, inputs=inputs)
+        with pytest.raises(BoxInputError, match="only O2"):
+            GasChemistry(box.bound, prescribed=["C626O"])
         for bad in (0, 1e-9, 1e-8, math.inf, math.nan):
             inputs["columns"][1]["initial"] = bad
             with pytest.raises(BoxInputError, match="O2"):
                 bind_closed_box(lock_path=path, inputs=inputs)
+
+
+def test_corrected_carbon_restart(release, tmp_path):
+    """Retain the selected chemistry and prescribed oxygen across a restart."""
+    catalog, sid = release
+    rid = sid + "/14551"
+    path = tmp_path / "carbon.lock"
+    catalog.export(rid, path, target="lock", correction="mcm-3.3.1-14551")
+    box = bind_closed_box(lock_path=path, inputs=_inputs(14551))
+    dt = box.duration_s
+    forcing = {
+        "format": "particula.gas-targets/1",
+        "units": "mol/m^3",
+        "times_s": [0, dt / 2, dt],
+        "targets": {
+            "O2": dict(
+                source="model",
+                provenance="Synthetic",
+                values=[4e-8, 5e-8, 0],
+                qc=[0, 0, 0],
+                interpolation="linear",
+                max_gap_s=dt,
+            )
+        },
+    }
+    with pytest.raises(BoxInputError, match="O2"):
+        GasChemistry(box.bound, forcing=forcing)
+    forcing["targets"]["O2"]["values"][-1] = 3e-8
+    solver = ChemistrySolver(rtol=1e-10, atol=1e-22)
+    gas = GasChemistry(box.bound, solver, forcing=forcing)
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=dt)
+    owner.step(dt / 2)
+    disk = tmp_path / "carbon.npz"
+    save_cpu_checkpoint(owner.checkpoint(), disk)
+    replay = bind_closed_box(lock_path=path, inputs=box.to_dict())
+    fresh = GasChemistry(replay.bound, solver, forcing=forcing)
+    restored = CPUSimulation.resume(load_cpu_checkpoint(disk), fresh)
+    owner.step(dt)
+    restored.step(dt)
+    report = gas.report(owner.snapshot())
+    assert report == fresh.report(restored.snapshot())
+    extent = -1e-8 * math.expm1(-0.25)
+    assert report["channels"][rid]["extent_mol_m3"] == pytest.approx(
+        extent, rel=2e-8, abs=0
+    )
+    oxygen = report["species"]["O2"]
+    assert oxygen["replacement"]["mol_m3"] == pytest.approx(
+        extent, rel=2e-8, abs=0
+    )
+    assert oxygen["target_change"]["mol_m3"] == pytest.approx(
+        3e-8 - 4e-8, rel=1e-12, abs=0
+    )
 
 
 def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
@@ -283,6 +349,13 @@ def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
         )
         (hit,) = json.loads(capsys.readouterr().out)
         assert hit["id"] == sid + "/9220"
+        main(["chem", "corrections", "--snapshot", sid, "--product", "O2"])
+        assert capsys.readouterr().out.strip().split("\t") == [
+            hit["id"],
+            "mcm-3.3.1-9220",
+            "Proposed by Particula. Unconfirmed by York.",
+            "DM124O2 + NO3 = DM124O + NO2 + O2",
+        ]
         key = hit["correction_option"]["id"]
         rid = hit["id"]
         path = tmp_path / "cli.lock"
@@ -318,6 +391,36 @@ def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
     if len(ids) > 1:
         with pytest.raises(ValueError, match="isolated"):
             catalog.selection([s + "/9220" for s in ids], correction=key)
+
+
+def test_import_notice(tmp_path, monkeypatch, capsys):
+    """Report matches without changing the snapshot or JSON interface."""
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
+    path = tmp_path / "subset.eqn"
+    args = [
+        "chem",
+        "import",
+        "mcm",
+        str(path),
+        "--release",
+        "3.3.1",
+        "--mechanism",
+        "subset",
+    ]
+    path.write_text("#EQUATIONS\n<1> BCKBOO + NO = BCKET + NO2 : 1.00E-14 ;\n")
+    main(args)
+    notice = capsys.readouterr()
+    snapshot = json.loads(notice.out)
+    assert snapshot == ChemistryCatalog().show(snapshot["id"])
+    assert "proposed Particula corrections: 1" in notice.err
+    assert "None applied" in notice.err
+    assert f"chem corrections --snapshot {snapshot['id']}" in notice.err
+    main([*args, "--json"])
+    machine = capsys.readouterr()
+    assert json.loads(machine.out) == snapshot and not machine.err
+    path.write_text("#EQUATIONS\n<1> BCKBOO + NO = BCLKET + NO2 : 1.00E-14 ;\n")
+    main(args)
+    assert not capsys.readouterr().err
 
 
 def test_advisory(tmp_path):
@@ -391,6 +494,48 @@ def test_default_lock(release, tmp_path):
     assert row["correction_option"]["id"] == "mcm-3.3.1-14551"
 
 
+def test_direct_manifest_identity(release):
+    """Recomputed IDs cannot legitimize impossible local import metadata."""
+    catalog, sid = release
+    lock = catalog.selection(sid + "/9220")
+    snapshot = lock["snapshots"][sid]
+    record = audit._source_record(lock["reactions"][0], snapshot)
+    identity = {
+        k: snapshot[k]
+        for k in (
+            "source",
+            "mechanism",
+            "release",
+            "aerosol",
+            "importer_version",
+        )
+    }
+    files = [
+        {"name": f["name"], "sha256": f["sha256"]} for f in snapshot["files"]
+    ]
+
+    def issue(**changes):
+        fields = dict(identity, files=files) | changes
+        key = f"mcm:{fields['mechanism']}@{store._fingerprint(fields)}"
+        source = dict(record, snapshot=key, id=key + "/9220")
+        manifest = dict(fields, count=snapshot["count"], RO2=snapshot["RO2"])
+        return corrections.discovery(source, manifest)["correction_option"][
+            "issue"
+        ]
+
+    assert not issue()
+    assert not issue(files=snapshot["files"])
+    assert issue(files=snapshot["files"], mechanism="other")
+    assert "release 3.3.1" in issue(release="v3.3.1")
+    assert "without --aerosol" in issue(aerosol="test")
+    assert issue(files=files + [{"name": "z", "sha256": "0" * 64}])
+    for invalid in ("", "a/b", "x/14551#mcm-3.3.1-14551@y", 42):
+        assert issue(mechanism=invalid)
+    assert issue(files=[files[0], files[2], files[1]])
+    for invalid in ("", "../x", r"..\x", None, files[1]["name"]):
+        assert issue(files=[dict(files[0], name=invalid), *files[1:]])
+
+
 def test_recipe_records_offline(release):
     """Check all six direct source pins from the archived importer fields."""
     catalog, sid = release
@@ -421,3 +566,16 @@ def test_recipe_records_offline(release):
         assert corrections.discovery(source, manifest)["correction_option"][
             "issue"
         ]
+
+
+def test_stale_correction_manifest(tmp_path, monkeypatch):
+    """Changing only provenance must also invalidate the sidecar."""
+    original = corrections.database_bytes()
+    pins = json.loads(original)
+    pins["catalog_manifest_sha256"] = "0" * 64
+    monkeypatch.setattr(
+        corrections, "database_bytes", lambda: json.dumps(pins).encode()
+    )
+    with pytest.raises(ValueError, match="stale MCM"):
+        builder.build(tmp_path)
+    assert not list(tmp_path.iterdir())

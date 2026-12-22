@@ -171,7 +171,7 @@
       "oxygen_stoichiometry": 0,
       "oxygen_order": 0,
       "effective_equation": "BCKBOO + NO = BCLKET + NO2",
-      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "rationale": "Transferring the terminal oxygen of BCKBOO gives BCLKET, preserving the carbon skeleton and its four-membered ring. Compare BCKAOO channels 15801–15803. BCKET has an additional ring.",
       "references": [
         "https://mcm.york.ac.uk/MCM/species/BCKBOO",
         "https://mcm.york.ac.uk/MCM/species/BCLKET"
@@ -208,7 +208,7 @@
       "oxygen_stoichiometry": 0,
       "oxygen_order": 0,
       "effective_equation": "BCKBOO + NO2 = BCLKET + NO3",
-      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "rationale": "Transferring the terminal oxygen of BCKBOO gives BCLKET, preserving the carbon skeleton and its four-membered ring. Compare BCKAOO channels 15801–15803. BCKET has an additional ring.",
       "references": [
         "https://mcm.york.ac.uk/MCM/species/BCKBOO",
         "https://mcm.york.ac.uk/MCM/species/BCLKET"
@@ -245,7 +245,7 @@
       "oxygen_stoichiometry": 0,
       "oxygen_order": 0,
       "effective_equation": "BCKBOO + SO2 = BCLKET + SO3",
-      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "rationale": "Transferring the terminal oxygen of BCKBOO gives BCLKET, preserving the carbon skeleton and its four-membered ring. Compare BCKAOO channels 15801–15803. BCKET has an additional ring.",
       "references": [
         "https://mcm.york.ac.uk/MCM/species/BCKBOO",
         "https://mcm.york.ac.uk/MCM/species/BCLKET"
