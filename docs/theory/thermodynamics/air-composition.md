@@ -342,7 +342,7 @@ Even without a parcel volume, we can compare the dry share in two air samples. I
 > Match the temperature, pressure and water basis to compare concentrations. Multiply each concentration by its own volume to compare amounts of ozone.
 
 <a id="theory-1.1.3-p17"></a>
-Follow one parcel through time. Pair mass per actual cubic metre with actual volume, or mass per dry standard cubic metre with dry standard volume. A and B return 230.8 µg either way. Multiplying the standard 253.6 µg m⁻³ by B’s actual volume gives 326.6 µg, an apparent gain of 96 µg over the original mass. A real change in gas-phase ozone mass calls for an explanation. Ozone can cross the boundary or move between phases. Chemical reactions can produce or consume it, even inside a sealed parcel. A steady mass can still hide production and removal in balance. If reactions consume ozone, how quickly must a source replace it to keep the mass steady? The next section, §1.2, takes up sources and residence times.
+Follow one parcel through time. Pair mass per actual cubic metre with actual volume, or mass per dry standard cubic metre with dry standard volume. A and B return 230.8 µg either way. Multiplying the standard 253.6 µg m⁻³ by B’s actual volume gives 326.6 µg, an apparent gain of 96 µg over the original mass. A real change in gas-phase ozone mass calls for an explanation. Ozone can cross the boundary or move between phases. Chemical reactions can produce or consume it, even inside a sealed parcel. A steady mass can still hide production and removal in balance. If reactions consume ozone, how quickly must a source replace it to keep the mass steady? The next section, [§1.2](residence-times.md), takes up sources and residence times.
 
 ## Sources
 
