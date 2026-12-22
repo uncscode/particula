@@ -311,51 +311,39 @@ def test_get_particle_settling_velocity_with_drag_array_non_stokes():
     assert np.all(calculated_velocity > 0.0)
 
 
-def test_get_particle_settling_velocity_with_drag_transition():
-    """Test the transition between Stokes and non-Stokes regimes."""
-    # Define a radius that is close to the transition point
-    particle_radius = 1e-5  # m
-    particle_density = 2000.0  # kg/m³
-    fluid_density = 1.225  # kg/m³
-    dynamic_viscosity = 1.81e-5  # Pa·s
-    slip_correction_factor = 1.0
-    gravitational_acceleration = 9.80665  # m/s²
-    re_threshold = 0.1  # As defined in the function
+@pytest.mark.parametrize("slip", [1.0, 1.01])
+def test_get_particle_settling_velocity_with_drag_transition(slip):
+    """Check both sides of the default switch with and without slip."""
+    particle_density = 1001.0  # kg/m³
+    fluid_density = 1.0  # kg/m³
+    viscosity = 2e-5  # Pa·s
+    gravity = 10.0  # m/s²
+    net_weight_per_volume = (particle_density - fluid_density) * gravity
 
-    # Calculate the Stokes velocity
-    stokes_velocity = get_particle_settling_velocity(
-        particle_radius,
-        particle_density,
-        slip_correction_factor,
-        dynamic_viscosity,
-        gravitational_acceleration,
+    # Solve Re = 0.1 for diameter using the slip-corrected Stokes speed.
+    cutoff_diameter = (
+        0.1 * 18 * viscosity**2 / (fluid_density * net_weight_per_volume * slip)
+    ) ** (1 / 3)
+    diameters = cutoff_diameter * np.array([0.999, 1.001])
+    no_slip = net_weight_per_volume * diameters**2 / (18 * viscosity)
+    corrected = slip * no_slip
+    re_stokes = fluid_density * diameters * corrected / viscosity
+    assert re_stokes[0] < 0.1 < re_stokes[1] < 1.0
+
+    velocities = get_particle_settling_velocity_with_drag(
+        particle_radius=diameters / 2,
+        particle_density=particle_density,
+        fluid_density=fluid_density,
+        dynamic_viscosity=viscosity,
+        slip_correction_factor=slip,
+        gravitational_acceleration=gravity,
+        tol=1e-12,
     )
 
-    # Calculate the Reynolds number for the Stokes velocity
-    re_stokes = (
-        2.0
-        * particle_radius
-        * stokes_velocity
-        * fluid_density
-        / dynamic_viscosity
+    # Above the switch, drag with C_D = 24/Re gives the no-slip speed.
+    np.testing.assert_allclose(
+        velocities, [corrected[0], no_slip[1]], rtol=1e-7, atol=0
     )
-
-    # Verify that we're near the threshold
-    assert np.isclose(re_stokes, re_threshold, atol=1e-1)
-
-    # Compute the settling velocity using the function under test
-    calculated_velocity = get_particle_settling_velocity_with_drag(
-        particle_radius,
-        particle_density,
-        fluid_density,
-        dynamic_viscosity,
-        slip_correction_factor,
-        gravitational_acceleration,
-        re_threshold=re_threshold,
-    )
-
-    # Since we're near the threshold, ensure the function handles it smoothly
-    assert calculated_velocity > 0.0
 
 
 def test_get_particle_settling_velocity_with_drag_invalid_inputs():
