@@ -305,17 +305,30 @@ def _receive(
 
 
 def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
-    """Use the exported test harnesses against a single verified wheel."""
+    """Test the verified wheel and return the profile resolver's pip version."""
     scripts = root / "source/scripts"
-    # Keep pytest retention and nested profile environments inside our lifetime.
+    # The exported profile harness launches Python again without -I. Apply
+    # isolation to its descendants as well as the resolver probe below.
     env = {
         **os.environ,
         "PYTHONPATH": "",
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONSAFEPATH": "1",
         "PIP_DISABLE_PIP_VERSION_CHECK": "1",
         "TMPDIR": str(root),
         "TMP": str(root),
         "TEMP": str(root),
     }
+    env.pop("PYTHONHOME", None)
+    env.pop("PYTHONUSERBASE", None)
+    resolver = subprocess.check_output(  # noqa: S603 - profile Python and pip
+        [sys.executable, "-m", "pip", "--version"],
+        cwd=root,
+        env=env,
+        text=True,
+    ).split()
+    if len(resolver) < 2 or resolver[0] != "pip":
+        raise ValueError("Unable to identify profile pip")
 
     def run(*args: str | Path) -> None:
         subprocess.run(args, cwd=root, env=env, check=True)  # noqa: S603
@@ -339,18 +352,8 @@ def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
         "--suite",
         "smoke",
     )
-    profile_python = (sys.executable, "-I")
-    run(*profile_python, scripts / "check_install_profiles.py", wheel)
-    return subprocess.check_output(  # noqa: S603 - same isolated profile Python
-        [
-            *profile_python,
-            "-c",
-            "from importlib.metadata import version; print(version('pip'))",
-        ],
-        cwd=root,
-        env=env,
-        text=True,
-    ).strip()
+    run(sys.executable, "-I", scripts / "check_install_profiles.py", wheel)
+    return resolver[1]
 
 
 def main() -> None:
