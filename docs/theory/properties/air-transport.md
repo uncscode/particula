@@ -10,8 +10,8 @@ $$
 
 Here $\mu_0$ is the reference viscosity in Pa s, and $T$, $T_0$, and the Sutherland constant $C$ are in kelvin. The default air correlation uses $C=110.4$ K, $T_0=273.15$ K and $\mu_0=1.716\times10^{-5}$ Pa s. At $T=T_0$ the viscosity equals $\mu_0$. [Evaluate the viscosity at 298.15 K](../../studies/examples/gas-transport/dynamic-viscosity.py).
 
-For a sphere in the Stokes settling regime, the drag is proportional to air
-viscosity. At fixed radius and air conditions, a denser particle has a higher
+For a sphere in the Stokes settling regime, the [drag at a given relative speed](drag-inertia-settling.md#theory-3.3.2)
+is proportional to air viscosity at fixed slip correction. At fixed radius and air conditions, a denser particle has a higher
 terminal speed. Subtracting
 terminal speed from the updraft gives vertical velocity relative to the ground.
 For example, at the same 10 µm radius in a 0.022 m/s updraft, the assumed
