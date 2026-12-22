@@ -99,9 +99,16 @@ def rewrite_links(text, source):
             )
         return f"{image}[{label}]({destination}{fragment})"
 
+    # Sized figures use standalone HTML images so the bundled Markdown
+    # can retain both the authored width and a source-relative path.
+    images = posixpath.relpath("docs/images", Path(source).parent) + "/"
+    image_src = re.compile(
+        r"""^([ \t]*<img\b[^>\n]*?[ \t]src=["'])""" + re.escape(images), re.M
+    )
     parts = re.split(r"(^```[^\n]*\n.*?^```[^\n]*$)", text, flags=re.M | re.S)
     for i in range(0, len(parts), 2):
         parts[i] = re.sub(r"(!?)\[([^\]\n]+)\]\(([^)\s]+)\)", replace, parts[i])
+        parts[i] = image_src.sub(r"\g<1>" + BASE + "images/", parts[i])
     return "".join(parts)
 
 
