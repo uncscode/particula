@@ -15,26 +15,22 @@ def analyze(folder, exe=None):
     import contrast_check
     import control
     import crossover
-    import dispersion
     import dissipation
     import divisor
     import enhancement
     import extra_band
     import geometry
-    import gradient
     import guard
     import host_test
     import instrument
     import joint
     import leverage
-    import map_noise
     import map_power
     import normalizer
     import offset
     import pair_test
     import paired_optics
     import paper_scores
-    import precision
     import radius_test
     import recalibrate
     import repeat
@@ -53,13 +49,11 @@ def analyze(folder, exe=None):
     divisor.main(folder)
     stats = spatial.experiment(folder)
     map_power.main(folder, stats)
+    if round(repeat.experiment(folder), 3) != joint.CUT:
+        raise ValueError("Repeat calibration disagrees with the map cutoff")
     for module in [
-        map_noise,
-        repeat,
-        joint,
         guard,
         radius_test,
-        gradient,
         pair_test,
         visibility,
         crossover,
@@ -68,12 +62,10 @@ def analyze(folder, exe=None):
         dissipation,
         coating,
         rival,
-        dispersion,
         causal,
         witnesses,
         seeds,
         instrument,
-        precision,
         screen,
         geometry,
     ]:

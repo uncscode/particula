@@ -8,17 +8,15 @@ import polars as pl
 from joint import (
     CURVE,
     CUT,
-    N_BLANK,
     RATIO,
     N,
     Scene,
     aperture_means,
-    masks,
     scenarios,
     scores,
     spectra,
-    wilson,
 )
+from repeat import N_BLANK, masks, wilson
 
 # This contrast drops the 307 channel. Errors in pre-edge and 320 remain.
 CJ = np.stack([RATIO[0], CURVE[1]])

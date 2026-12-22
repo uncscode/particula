@@ -1,4 +1,4 @@
-"""Fit an optical rival and test it on distinct measurements and interventions.
+"""Fit two absorption bands and predict the other optical signals.
 
 The entire projected spectral field stays fixed by design. We allow
 visible optical response to vary independently of the X-ray templates.
@@ -6,7 +6,6 @@ This constructs conditional alternatives, without inferring optical
 constants from the images. All lengths are nm and cross sections µm².
 """
 
-from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -94,54 +93,9 @@ def prediction():
             )
 
 
-def intervention():
-    """Perturb absolute diameters and residual radial thickness."""
-    for label, g, ri in materials():
-        for size_delta, core_delta in product(
-            [-10.0, -5.0, 0.0, 5.0, 10.0],
-            [-10.0, -5.0, -2.0, 0.0, 2.0, 5.0, 10.0],
-        ):
-            dc, d = CORE + core_delta, D + size_delta
-            h = index(TEAM, ri)
-            x = result(d, dc, TEAM, h, g)
-            for left in [0.0, 1.0, 2.0, 5.0, 10.0, 20.0]:
-                if left:
-                    y = result(dc + 2 * left, dc, TEAM, h, g)[:, 0] / x[:, 0]
-                else:
-                    y = x[:, 3]
-                for k, w in enumerate(TEAM):
-                    yield dict(
-                        model=label,
-                        dd=size_delta,
-                        dc=core_delta,
-                        left=left,
-                        wave=w,
-                        ratio=y[k],
-                        intact=x[k, 0],
-                        core=x[k, 2],
-                        before=x[k, 0] * y[k],
-                    )
-
-
-def phase_limits():
-    """Exact core majority crossover on the weakly absorbing host branch."""
-    for w in TEAM:
-
-        def cross(k, w=w):
-            return result(D, CORE, w, 1.49 + 1j * k, SOOT)[2] - 0.5
-
-        k = brentq(cross, 0, 0.35)
-        yield dict(wave=w, k=k, relative=k / index(w).imag)
-
-
 def main(folder):
-    """Write absorption matches and sensitivities to intervention."""
-    for name, fn in [
-        ("rival", prediction),
-        ("intervene", intervention),
-        ("phase_limits", phase_limits),
-    ]:
-        pl.DataFrame(list(fn())).write_csv(folder / (name + ".csv"))
+    """Write the reference and the fitted absorption match."""
+    pl.DataFrame(list(prediction())).write_csv(folder / "rival.csv")
 
 
 if __name__ == "__main__":

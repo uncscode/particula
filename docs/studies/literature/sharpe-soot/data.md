@@ -5,7 +5,7 @@ To inspect the optical result, start with the [four-wavelength example](absorpti
 ## Download the measurements and calculations
 
 - [Source tables](../../../../website/public/study-data/sharpe-soot/source-data.zip) contain 36 CSV files with measured signals, digitizations and derived inputs, including the 216-ray geometry. The 307,744-byte archive has SHA-256 `20c1fabace37bd132d29bc12a7f8daec96e8d11304bbf860557c9c4eea32cf26`.
-- [Figure and sensitivity tables](../../../../website/public/study-data/sharpe-soot/figure-data.zip) contain 160 CSV files with fits, model values, control results and the inputs to the plots. The 1,981,412-byte archive has SHA-256 `4fb45bbd2f0ec5d51a09b8b8ee86a12c3ba4bde566322e51445cc84e600ceda2`.
+- [Figure and sensitivity tables](../../../../website/public/study-data/sharpe-soot/figure-data.zip) contain 145 CSV files with fits, model values, control results and the inputs to the plots. The 1,789,282-byte archive has SHA-256 `e83a7190d4a3831bd864b345cc83e09875cf43f87ed9225ce640c8a94f2bb584`.
 
 Tables are UTF-8, with column headers. The table below omits each file's `.csv` suffix. Empty fields denote unavailable or inapplicable results. In `traces` a missing blue mark is `NaN`. Integer panel numbers 1–37 follow the imaging supplement. Numbers 38–57 refer to the heating supplement. Each entry in `panels` gives the figure, material and axis calibration.
 
@@ -15,7 +15,8 @@ Tables are UTF-8, with column headers. The table below omits each file's `.csv` 
 | Could a repeat establish a pattern? | `shuffle`, `condition`, `site_swaps`, `guard`, `agreement`, `registered` | Conditional randomization, trial proportions, and fixed-margin overlap counts. In `registered` the second image is the first one shifted. |
 | Which score scale and cutoff? | `paper_scores`, `divisors`, `recalibrate`, `tied`, `leverage`, `site_noise` | Zero offset and loss give nominal channel readings. In `leverage`, −12 substitutes the published marker and zero keeps every reconstructed fit. `peak` in `site_noise` uses the noiseless denominator and `measured` uses the largest noisy reading. |
 | Can a core evade a map? | `projection`, `pairs`, `crossover`, `detection`, `selection_summary`, `phase_power`, `majority` | Model inputs include jump ratio, beam width in nm, volume fraction and optical constants. Detection uses a separate mask and index. |
-| Does three-dimensional placement matter? | `relief_summary`, `offset_summary`, `cluster`, `cluster_result`, `sphere_compare` | Cell counts, illumination directions, cross sections in µm² and absorbed fractions. The synthetic shapes have assigned depths. |
+| Does three-dimensional placement matter? | `relief_summary`, `offset_summary`, `cluster`, `cluster_result`, `sphere_compare` | In `relief_summary` select 450 nm, refinement 2 and order 14. Divide the split mean by the middle mean and subtract one for each loading (`standard` and `light`). Cross sections are in µm². |
+| Which material choices reverse the majority? | `prior_indices`, `fitted_indices` | In `prior_indices` select `first` = 450 and `last` = 870. Require `max_share` below 0.5 and both errors at most 0.05. In `fitted_indices` round `dc` to 92.83 nm, select limit 0.5 and tolerance 0.05, then compare `intact` with `rooted`. |
 | Can optics identify a material? | `dielectric`, `third`, `witnesses`, `seed_abs`, `seed_albedo`, `shape_bound`, `charge` | Oscillator centers and widths in eV and strengths in eV². The flame point and box coordinates are digitizations. |
 | Which new measurement helps? | `host_test`, `triple`, `triple_lines`, `shared`, `paired_optics`, `paired_lines`, `enhancement` | `shift` selects a fixed metrology case. `shared` reports rival divided by reference after number scaling. Match oscillator records on job number or the stated combination of shift, material allowance and share limit. For the paired search require `valid` and `score` at most one. The validity flag checks physical constraints alone. `factor` is the larger of a ratio and its reciprocal, minus one. |
 | What did the reference fits show? | `panels`, `traces`, `scores`, `shifts`, `omissions` | Column and height in image pixels, energy in eV. A drop of 0 denotes the full model. |
@@ -40,7 +41,7 @@ python studies/sharpe-soot/verify.py
 python studies/sharpe-soot/figures.py --out redraw
 ```
 
-Expect 196 verified tables, 17 plots and the gallery square. The renderer checks that lossless compression preserves every pixel. The study used Particula 0.5.0, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0, Matplotlib 3.10.7 and Pillow 11.3.0. Fonts and encoders can change output bytes.
+Expect 181 verified tables, 17 plots and the gallery square. The renderer checks that lossless compression preserves every pixel. The study used Particula 0.5.0, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2, Polars 2.2.0, Matplotlib 3.10.7 and Pillow 11.3.0. Fonts and encoders can change output bytes.
 
 ## Repeat the numerical analysis
 
