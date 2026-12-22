@@ -274,6 +274,21 @@ def _wheel_name(identity: DevelopmentBuild) -> str:
     return f"particula-{identity.version}-py3-none-any.whl"
 
 
+def _pip_version(
+    root: Path, *flags: str, env: dict[str, str] | None = None
+) -> str:
+    """Probe pip with the same Python flags as the corresponding installer."""
+    resolver = subprocess.check_output(  # noqa: S603 - outer Python and pip
+        [sys.executable, *flags, "-m", "pip", "--version"],
+        cwd=root,
+        env=env,
+        text=True,
+    ).split()
+    if len(resolver) < 2 or resolver[0] != "pip":
+        raise ValueError("Unable to identify pip")
+    return resolver[1]
+
+
 @_preview_environment()
 def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
     """Build in private scratch. Hand off only the wheel and audit manifest."""
@@ -297,7 +312,9 @@ def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
         "build": asdict(identity),
         "toolchain": {
             "python": platform.python_version(),
-            **{tool: version(tool) for tool in ("build", "flit_core", "pip")},
+            "build": version("build"),
+            "flit_core": version("flit_core"),
+            "pip": _pip_version(root, "-I"),
         },
         "wheel": wheel.name,
         "sdist": sdist.name,
@@ -361,14 +378,7 @@ def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
         "TMP": str(root),
         "TEMP": str(root),
     }
-    resolver = subprocess.check_output(  # noqa: S603 - profile Python and pip
-        [sys.executable, "-m", "pip", "--version"],
-        cwd=root,
-        env=env,
-        text=True,
-    ).split()
-    if len(resolver) < 2 or resolver[0] != "pip":
-        raise ValueError("Unable to identify profile pip")
+    profile_pip = _pip_version(root, env=env)
 
     def run(*args: str | Path) -> None:
         subprocess.run(args, cwd=root, env=env, check=True)  # noqa: S603
@@ -393,7 +403,7 @@ def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
         "smoke",
     )
     run(sys.executable, "-I", scripts / "check_install_profiles.py", wheel)
-    return resolver[1]
+    return profile_pip
 
 
 def main() -> None:
