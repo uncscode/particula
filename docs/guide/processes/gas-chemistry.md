@@ -291,8 +291,9 @@ versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-`--close-oxygen` for NO + O₃. Separately, 2,287 isolated selections offer
+`--close-oxygen` for NO + O₃. Separately, 2,349 isolated selections offer
 `--reservoir O2` for [peroxy branches](#track-oxygen-from-one-mcm-peroxy-branch),
+[other MCM products](#keep-no2-in-the-rate-for-mcm-11),
 [ozone reactions](#choose-a-radical-and-ozone-source)
 or [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
 A conversion still needs a compatible gas layout
@@ -609,6 +610,62 @@ The [peroxy checks](../../studies/validation/condensation/gas-chemistry.md#mcm-p
 also cover RO₂ + NO₃ forming an oxy radical, NO₂ and O₂. Pool reactions,
 acid plus ozone channels and unresolved fragment balances have different
 material budgets.
+
+### Keep NO2 in the rate for MCM 11
+
+Why supply NO₂ if its concentration never changes? In both MCM exports,
+reaction 11 consumes NO₂ and NO₃ and returns NO₂ with NO. The reviewed
+channel also releases one O₂. The net change of NO₂ is zero, but its
+concentration controls the rate of NO₃ loss.
+
+After the [offline setup](#replay-catalog-100-offline), choose the
+α-pinene entry alone. Start with 1 µmol/m³ of NO₂ and 0.1 µmol/m³ of
+NO₃ at 298 K. Leave every gas free to evolve. Compare the reported
+kinetic orders with each gas's net production in the 0.25 m³ box.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+rid = release["snapshots"]["mcm"]["id"] + "/11"
+catalog.export([rid], "nitrate.lock", target="lock", reservoir="O2")
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=600, units="mol/m^3",
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("NO2", 1e-6, 0.046005), ("NO3", 1e-7, 0.062004),
+            ("NO", 0, 0.030006), ("O2", 0, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path="nitrate.lock", inputs=inputs)
+gas = GasChemistry(box.bound, track_budget=True)
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+report = gas.report(sim.snapshot())
+print(report["channels"][rid]["orders"])
+for name, budget in report["species"].items():
+    print(name, budget["chemistry"]["mol"] * 1e9, "nmol")
+```
+
+Both reactants have order one. After 600 s the box has lost **5.28 nmol**
+of NO₃ and gained that amount each of NO and O₂. NO₂ has no net change.
+Try doubling the initial NO₂ dose. The initial rate should double, but
+the amount converted is limited by the available NO₃. The
+[validation study](../../studies/validation/condensation/gas-chemistry.md#mcm-oxygen-production)
+gives the exponential solution and identifies the other supported channels.
+This calculation excludes competing reactions such as N₂O₅ formation.
 
 ### Supply oxygen for WACCM methane oxidation
 

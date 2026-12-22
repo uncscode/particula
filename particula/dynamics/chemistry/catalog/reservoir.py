@@ -202,19 +202,75 @@ def _peroxy_term(branch: str) -> GasTerm:
     return GasTerm("O2", (("O", 2),), 1, 0, evidence)
 
 
+_PRODUCTS_SHA256 = (
+    "4107854e861c533f57c6e810e3fa98715307741e999bea25c9071142a541e220"
+)
+_IUPAC = "Atkinson et al. https://doi.org/10.5194/acp-4-1461-2004"
+_AROMATICS = "Jenkin et al. https://doi.org/10.5194/acp-3-181-2003"
+_SULFUR = "Jacob et al. Table A1 https://doi.org/10.5194/acp-24-3329-2024"
+_PRODUCT_EVIDENCE = {
+    "O-NO2": (f"{_IUPAC} reaction 32",),
+    "NO2-O3": (f"{_IUPAC} reaction 58",),
+    "NO2-NO3": ("Cantrell et al. https://doi.org/10.1029/JD095iD12p20531",),
+    "HO2-NO3": (f"{_IUPAC} reaction 48, OH channel (2)",),
+    "phenoxy-O3": (f"{_AROMATICS} reaction (4), phenoxy analogy",),
+    "phenoxy-HO2": (
+        f"{_AROMATICS} p. 188, trialkylphenol regeneration",
+        "Phenoxy H transfer https://doi.org/10.5194/acp-25-199-2025 "
+        "section 6.1",
+    ),
+    "S-loss": (f"{_SULFUR} reverse O2 addition pairs 39/56, 52/79, 70/97",),
+    "CH3S-O3": (
+        f"{_SULFUR} reaction 38",
+        "CH3SO channel https://doi.org/10.5194/acp-11-293-2011",
+    ),
+    "CH3SO2-O3": (
+        f"{_SULFUR} reaction 68",
+        "Table 1 https://doi.org/10.5194/acp-3-487-2003",
+    ),
+    "CH3SO3-HO2": (
+        f"{_SULFUR} reaction 82",
+        "MSA and O2 https://doi.org/10.1021/cr020529+",
+    ),
+    "isoprene": (
+        "Jenkin et al. Table S1 https://doi.org/10.5194/acp-15-11433-2015",
+    ),
+}
+
+
 @cache
-def _peroxy_pins() -> dict[str, tuple[str, str, GasTerm]]:
-    """Read the fixed allowlist once, independent of any installed catalog."""
+def _product_term(branch: str) -> GasTerm:
+    evidence = (
+        "MCM 3.3.1 https://mcm.york.ac.uk/MCM/about/construction",
+        *_PRODUCT_EVIDENCE[branch],
+    )
+    return GasTerm("O2", (("O", 2),), 1, 0, evidence)
+
+
+def _mcm_pins(
+    name, expected_hash, term_for
+) -> dict[str, tuple[str, str, GasTerm]]:
+    """Read a fixed allowlist independently of any installed catalog."""
     snapshots = {"mcm": (_MCM, _MCM_HASH), "mcm-full": (_MCM_FULL, _FULL_HASH)}
-    data = files(__package__).joinpath("mcm_peroxy.tsv").read_text("ascii")
-    if hashlib.sha256(data.encode("ascii")).hexdigest() != _PEROXY_SHA256:
-        raise ValueError("invalid MCM peroxy reservoir inventory")
+    data = files(__package__).joinpath(f"mcm_{name}.tsv").read_text("ascii")
+    if hashlib.sha256(data.encode("ascii")).hexdigest() != expected_hash:
+        raise ValueError(f"invalid MCM {name} reservoir inventory")
     pins = {}
     for line in data.splitlines():
         key, label, branch, digest = line.split("\t")
         snapshot, provenance = snapshots[key]
-        pins[f"{snapshot}/{label}"] = digest, provenance, _peroxy_term(branch)
+        pins[f"{snapshot}/{label}"] = digest, provenance, term_for(branch)
     return pins
+
+
+@cache
+def _peroxy_pins() -> dict[str, tuple[str, str, GasTerm]]:
+    return _mcm_pins("peroxy", _PEROXY_SHA256, _peroxy_term)
+
+
+@cache
+def _product_pins() -> dict[str, tuple[str, str, GasTerm]]:
+    return _mcm_pins("products", _PRODUCTS_SHA256, _product_term)
 
 
 def reviewed_term(record, manifest):
@@ -228,7 +284,7 @@ def reviewed_term(record, manifest):
         and isinstance(rid, str)
         and rid.startswith((_MCM + "/", _MCM_FULL + "/"))
     ):
-        match = _peroxy_pins().get(rid)
+        match = _peroxy_pins().get(rid) or _product_pins().get(rid)
     if match is None:
         return None
     row_hash, snapshot_hash, term = match

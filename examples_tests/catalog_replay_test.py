@@ -172,6 +172,23 @@ def test_peroxy_example(offline_catalog):
     assert species["O2"]["replacement"]["mol"] == 0
 
 
+def test_nitrate_example(offline_catalog):
+    """NO2 controls NO3 decay while the box returns every NO2 molecule."""
+    section = GUIDE.read_text().split("### Keep NO2 in the rate for MCM 11")[1]
+    code = section.split("```python")[1].split("```")[0]
+    scope = {}
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    rid = offline_catalog["mcm"]["id"] + "/11"
+    report = scope["report"]
+    assert report["channels"][rid]["orders"] == {"gas:NO2": 1, "gas:NO3": 1}
+    k = 4.50e-14 * exp(-1260 / 298) * 6.02214076e17
+    expected = 0.25 * 1e-7 * (1 - exp(-k * 1e-6 * 600))
+    for name, sign in (("NO2", 0), ("NO3", -1), ("NO", 1), ("O2", 1)):
+        assert report["species"][name]["chemistry"]["mol"] == pytest.approx(
+            sign * expected, rel=1e-7, abs=0
+        )
+
+
 def test_methane_example(offline_catalog):
     """Check that oxygen import offsets the guide's molecular extent."""
     section = GUIDE.read_text().split(

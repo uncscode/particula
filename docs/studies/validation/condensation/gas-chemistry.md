@@ -116,7 +116,7 @@ Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
 The table reports the original conversion and singleton policies.
-The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 2,287
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 2,349
 isolated CPU cases for entries denied under those policies.
 
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
@@ -819,15 +819,16 @@ Neither sign identifies a molecule or establishes a rate law.
 
 | Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
 | --- | ---: | ---: | ---: |
-| Negative | 2,420 | 2,286 producing O₂ | 134 |
+| Negative | 2,420 | 2,348 producing O₂ | 72 |
 | Positive | 1,585 | 1 consuming O₂ | 1,584 |
 
-All 1,718 remaining entries need a supported material budget. E3SM
+All 1,656 remaining entries need a supported material budget. E3SM
 `uci5` also needs a host water enhancement. The options include
 [WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
-the eight ozone alternatives below and 2,278 [peroxy branches](#mcm-peroxy-products).
-Counting the separate CPU tests once per ID gives 4,600 demonstrated
-integrations out of 19,655 and 15,055 without integration. The original
+the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products)
+and 62 [other MCM oxygen products](#mcm-oxygen-production).
+Counting the separate CPU tests once per ID gives 4,662 demonstrated
+integrations out of 19,655 and 14,993 without integration. The original
 2,304 default exports are unchanged.
 
 The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
@@ -957,6 +958,98 @@ Replacement cancels production only for maintained O₂. Account for
 target changes separately in atom and mass budgets. These tests address
 isolated CPU integration. They leave branch yields in air, network
 behavior and GPU execution unvalidated.
+
+### MCM oxygen production
+
+Which of the other 112 MCM entries with a negative oxygen difference
+can release molecular oxygen? The two exports overlap, so the 112 IDs
+represent 106 distinct equation and rate pairs. For **62 IDs**, a
+specific reaction pathway supports one O₂ molecule per event. Its
+kinetic order is zero. The [NO₂ example](../../../guide/processes/gas-chemistry.md#keep-no2-in-the-rate-for-mcm-11)
+shows why a gas with **zero net change** can still control the rate.
+
+Use the [York archive](https://mcm.york.ac.uk/MCM/about/archive) and the
+[construction protocols](https://mcm.york.ac.uk/MCM/about/construction)
+with the corresponding KPP, species and constants files. Each line of
+`mcm_products.tsv` pins a configuration, label, pathway and complete
+catalog record digest. The snapshot digest also has to match. For these
+entries the rates are literal in KPP. The FACSIMILE and Fortran exports
+agree on the listed products and rates. These comparisons check source
+transcription. The following evidence identifies the omitted O₂.
+
+| MCM v3.3.1 entries | IDs | Evidence for one O₂ per event |
+| --- | ---: | --- |
+| Both exports, 4, 8 and 27 | 6 | [Atkinson et al. (2004)](https://doi.org/10.5194/acp-4-1461-2004), reactions 32 and 58 give NO from O(³P) + NO₂ and NO₃ from NO₂ + O₃. Reaction 48 channel (2) gives OH and NO₂ from HO₂ + NO₃. York assigns the full rate to this last channel. The evaluation also discusses HNO₃ formation. |
+| Both exports, 11 | 2 | [Cantrell et al. (1990)](https://doi.org/10.1029/JD095iD12p20531) identify NO, NO₂ and O₂. Retain both NO₂ and NO₃ as reactants, separate from N₂O₅ formation in 12. |
+| Complete, phenoxy + ozone | 37 | [Jenkin et al. (2003), Eq. 4](https://doi.org/10.5194/acp-3-181-2003) describes O transfer to phenoxy. Adding terminal O at the radical site must reproduce the aryl peroxy graph, including substituent positions. York uses the phenoxy rate of 2.86 × 10⁻¹³ for these analogues. |
+| Complete, 9188, 11702 and 11898 | 3 | The trialkyl radicals regenerate their phenols by H transfer from HO₂. See [Jenkin et al., p. 188](https://doi.org/10.5194/acp-3-181-2003) and [Carter et al. (2025), §6.1](https://doi.org/10.5194/acp-25-199-2025) for the product channel. Retain York's rate of 1.00 × 10⁻¹³. |
+| Complete, 14942, 14952 and 14966 | 3 | Each sulfur peroxy radical loses its O–O group to recover CH3S, CH3SO or CH3SO2. Compare the O₂ association immediately preceding each row and [Jacob et al. (2024), Table A1](https://doi.org/10.5194/acp-24-3329-2024), pairs 39/56, 52/79 and 70/97. |
+| Complete, 14944, 14964 and 14980 | 3 | Jacob et al. 38, 68 and 82 give the named products. Ozone transfers one O to [CH3S](https://doi.org/10.5194/acp-11-293-2011) or [CH3SO2](https://doi.org/10.5194/acp-3-487-2003). CH3SO3 takes H from HO₂ to form [methanesulfonic acid](https://doi.org/10.1021/cr020529+). |
+| Complete, 16326–16333 | 8 | [Jenkin et al. (2015), Fig. 1 and Table S1](https://doi.org/10.5194/acp-15-11433-2015) explicitly give the reverse of O₂ addition to the allylic radicals. The source SMILES and supplementary scheme distinguish CISOPA from TISOPA and CISOPC from TISOPC even where York's InChIKeys coincide. |
+
+The earlier [aromatic update](https://doi.org/10.5194/acp-5-641-2005)
+also discusses phenoxy capture by NO₂. The isolated ozone channel
+does not describe competition among those sinks. Likewise, the sulfur
+assignments retain York's coefficients, including the original CH3SOO
+dissociation and CH3S + O₃ rates. Jacob et al. revised both. Neither
+a unit branch yield in air nor a modern rate recommendation follows
+from replaying the source.
+
+#### Why 50 entries remain blocked
+
+Of 77 two-atom deficits, 15 lack support for an O₂ term.
+
+- The six [peroxy connectivity mismatches](#mcm-peroxy-products) remain.
+  Adding O to TM124O (9374) or MET1O (11206) also changes the ring
+  positions relative to the listed peroxy product. These assignments
+  need independent structural evidence.
+- The peroxyacyl nitrate reactions 12249, 14461 and 14552 need a
+  specific fragmentation budget. The generic [Saunders et al. (2003),
+  Eqs. 27–28](https://doi.org/10.5194/acp-3-161-2003) do not establish
+  O₂ release with the listed acetone and dialdehyde fragments or the
+  two hydroxymethyl products.
+- Jacob et al. reaction 102 repeats MSIA and NO₂ for 14963. It leaves
+  the oxygen fate unspecified. The neighboring thermal dissociation
+  uses a different reaction and cannot establish this OH pathway.
+- Complete 16284–16286 would convert the carbonyl oxide BCKBOO back
+  to the cyclic alkene BCKET. [Jenkin et al. (2012), Fig. 6](https://doi.org/10.5194/acp-12-5275-2012)
+  shows BCKET as the ozonolysis precursor. Simple oxygen transfer
+  would leave a carbonyl. Ring reconstruction needs separate evidence.
+
+The other 35 entries lose one or three O atoms. They include nitrate,
+hydroperoxide and peroxyacyl nitrate fragments, acid products, an
+unchanged peroxy radical and incomplete alkoxy channels. They need
+resolved products or partner budgets. A fractional O₂ term cannot
+establish molecular identity.
+
+#### Check isolated CPU extents
+
+Run `python -m pytest scripts/tests/catalog_peroxy_test.py -k oxygen_products`
+including the slow cases. Start each reactant at 10 nmol/m³ and each
+product-only gas at zero. At 285 K use the literal first-order rate in
+s⁻¹ or multiply the bimolecular rate in cm³ molecule⁻¹ s⁻¹ by
+6.02214076 × 10¹⁷ for mol/m³ inputs. For a dose $c$ and rate $k$,
+choose the duration so that $kt=0.3$ for dissociation or $kct=0.3$ for
+bimolecular reactions. The expected extent per volume is
+$c(1-\exp(-kt))$ for dissociation and $c^2kt/(1+ckt)$ for equal doses
+of two consumed gases. For 11 use
+$[\mathrm{NO_3}]_0(1-\exp(-k[\mathrm{NO_2}]_0 t))$ because NO₂ returns.
+
+Each ID runs in 0.25 and 3 m³ with evolving, prescribed and linearly
+interpolated O₂. In the last case the O₂ target reaches 20 nmol/m³
+halfway and ends at 10 nmol/m³. Production equals the extent.
+Replacement cancels production only when a target is maintained.
+The independent target change enters the atom and mass budgets.
+
+A second 372 runs at 310 K and 95 kPa used 150 nmol/m³ of the first
+listed reactant and 80 nmol/m³ of the second where present. The
+dimensionless duration was 0.25 using the first dose. O₂ started at
+40 nmol/m³ with history targets of 50 and 20 nmol/m³ at 40% and 100%
+of the duration. The largest component error divided by extent was
+1.74 × 10⁻¹¹. The largest atom or mass residual relative to its initial
+inventory was 3.19 × 10⁻¹⁶. These tests cover isolated CPU bookkeeping
+and kinetics. They leave atmospheric yields, host concentrations,
+networks and GPU execution untested.
 
 ### Which reactions have a tested neighbor?
 
