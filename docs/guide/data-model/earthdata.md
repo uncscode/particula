@@ -292,7 +292,7 @@ print(smps.manifest["profile"]["spectrum"]["axis"]["basis"])  # electrical_mobil
 print(smps.integrated_number().collect().head())  # number per m³ at file conditions
 ```
 
-The same entry point reads ACTIVATE CCN, CPC, PILS, AMS, LAS and optical files, FIREX-AQ AOP optical and thermodenuded UHSAS files, ORACLES UND PCASP, CAMP2Ex and KORUS-AQ LARGE APS, and ATom SP2 and PALMS. The number spectra retain their mobility, optical or aerodynamic diameter basis. For scalar channels, consult the profile's `source_description` and `output_unit`. In particular, CCN number corresponds to the counter's water supersaturation, and PILS reports ions in the sampled size range.
+The same entry point reads ACTIVATE CCN, CPC, PILS, AMS, LAS and optical files, FIREX-AQ AOP optical and thermodenuded UHSAS files, ORACLES UND PCASP, CAMP2Ex and KORUS-AQ LARGE APS, and ATom SP2 and PALMS. The number spectra retain their mobility, optical or aerodynamic [diameter basis](../../theory/properties/equivalent-diameters.md#theory-3.4). For scalar channels, consult the profile's `source_description` and `output_unit`. In particular, CCN number corresponds to the counter's water supersaturation, and PILS reports ions in the sampled size range.
 
 When comparing an aircraft size spectrum with a reported total, check which bins the total covers. For ORACLES PCASP, `SPP200TotIn` covers all channels and `SPP200Total` excludes the first. On the sampled CAMP2Ex flight, the APS bin integral differed from the reported number concentration by a median of 7.9% and a 95th percentile of 92%. The reader preserves both quantities.
 

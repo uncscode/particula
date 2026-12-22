@@ -523,6 +523,10 @@
             "slug": "theory/properties/drag-inertia-settling"
           },
           {
+            "label": "3.4 Equivalent diameters and size-selective sampling",
+            "slug": "theory/properties/equivalent-diameters"
+          },
+          {
             "label": "3.5 Brownian motion and particle diffusion",
             "slug": "theory/properties/brownian-motion"
           },

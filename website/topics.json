@@ -5828,6 +5828,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/equivalent-diameters.md",
+      "title": "3.4 Equivalent diameters and size-selective sampling",
+      "topic": "size",
+      "also": [
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/brownian-motion.md",
       "title": "3.5 Brownian motion and particle diffusion",
       "topic": "transport",

@@ -170,7 +170,7 @@ Then check what “per log unit” means. Imagine a constant density of 100 cm�
 Can the choice of length unit also change the result? Converting nanometres to metres divides the numerical diameter by $10^9$ and multiplies the numerical density per unit length by $10^9$. The product $D n_D$ stays fixed, so neither log density changes.
 
 <a id="theory-3.1.2-p8"></a>
-In all these conversions we can trace a size on one ruler to a unique size on the other. The derivative rule here assumes a smooth one-to-one relation with positive derivative. Check that assumption when comparing instruments (planned §3.4). Particles of one geometric diameter can have different aerodynamic diameters. In that case, geometric diameter alone cannot supply the conversion.
+In all these conversions we can trace a size on one ruler to a unique size on the other. The derivative rule here assumes a smooth one-to-one relation with positive derivative. Check that assumption when [comparing instruments](equivalent-diameters.md#theory-3.4.2). Particles of one geometric diameter can have different aerodynamic diameters. In that case, geometric diameter alone cannot supply the conversion.
 
 <a id="theory-3.1.2-p13"></a>
 Even with perfectly matched rulers, [Equation 3.1.2.1](#theory-3.1.2-eq1) tells us the height at just one diameter. Suppose an instrument reports a single value for the entire shaded interval. Which height would represent all 300 particles per cubic centimetre?

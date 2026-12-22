@@ -461,7 +461,7 @@ If the assignment is right, the peak reveals the larger particles. Its height do
 > In one gas and one nonzero field, two charged spheres share a drift velocity when their charge times mechanical mobility agrees. In our air a 100 nm sphere with one charge keeps pace with a 151.74 nm sphere with two. Over the same second of steady drift, both groups travel the same distance on average. The larger spheres spread only 0.71 times as far about that mean. To turn one sphere’s drift into a size, state the charge you assume. For a sample, carry the charge fractions for each size and ion exposure through the calculation, because a mean charge can hide whole groups.
 
 <a id="theory-3.6.3-p19"></a>
-Our result holds for isolated spheres with fixed charge in a uniform field, with drag proportional to speed. Suppose we measured only the drift and assumed one positive charge. We would report 100 nm for both groups. What diameter have we measured? Section 3.4 takes up that question with equivalent diameters. Section 1.3 of Part II then asks how a classifier turns its selection into counts and a size distribution.
+Our result holds for isolated spheres with fixed charge in a uniform field, with drag proportional to speed. Suppose we measured only the drift and assumed one positive charge. We would report 100 nm for both groups. What diameter have we measured? [Section 3.4](equivalent-diameters.md#theory-3.4) takes up that question with equivalent diameters. Section 1.3 of Part II then asks how a classifier turns its selection into counts and a size distribution.
 
 ## Sources
 
