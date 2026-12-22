@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.5816838711034507,
+  "package_source_sha256": "6f65e5a56fa707b2a64724d7d0c74c9870aeb1dacd12a55782d030a71c80472b",
+  "scientific_source_sha256": "e9bb4b03671321cc8efc2f2cccda04660faebed9e3123974eea1721b8e3ec52b",
+  "input_sha256": {
+    "website/public/study-data/morocco-dust/source-data.zip": "4fb1939b1acb8dc16b60a323a92bd4c4f3f4b38a3bb8bf760353dc7b1b97d584"
+  },
+  "example": "morocco-dust-bound",
+  "fingerprint": "b6f164ef3f78b42a4d405e3a51761295cf847cd7ece3dad02b03a8738a3b5cd4",
+  "source": "docs/studies/literature/morocco-dust/bound.py",
+  "revision": "05f34c77c0525f4c710b913bc1ac95a9fbef50f0",
+  "package_dirty": false,
+  "executed_at": "2026-12-22T14:02:24.839151+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Run 5 at 246.10 K, per cm\u00b3\n  7.749 inferred ice particles\n  2.638 large grains at most\n  4.339 frozen drops if ice scales with area\n  1.64 drops required per large grain\nRun 16 at 246.33 K, per cm\u00b3\n  8.916 inferred ice particles\n  0.403 large grains at most\n  1.516 frozen drops if ice scales with area\n  3.76 drops required per large grain\n"
+      }
+    ],
+    [
+      {
+        "text": "At 8.92 ice particles/cm\u00b3 the ceiling is 4.5%.\nAt 2.67 ice particles/cm\u00b3 the ceiling is 15.1%.\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "f2069df99fd7cd1acf85e8b465a827b69835d54a007d46cadbad24c4e2d9dbf4"
+  }
+}
