@@ -19,6 +19,10 @@ SPECIES_ASSET = "mcm_species_corrections.json"
 SPECIES_SHA256 = (
     "07650d7c7b1a49d434e8f96c6adeac8870ea9cd9eb3ff0d119a9fa1a7ee46b98"
 )
+PERACID_ASSET = "mcm_peracid_corrections.json"
+PERACID_SHA256 = (
+    "81a5ffc871ef9fdeb7b3ef508f82a15d3126527a91a47417a62d089bd90ecbad"
+)
 
 
 def database_bytes():
@@ -29,15 +33,24 @@ def database_bytes():
     return data
 
 
-def species_bytes():
-    """Pin the additional hypotheses to the original York source pins."""
-    data = files(__package__).joinpath(SPECIES_ASSET).read_bytes()
+def _identity_bytes(asset, digest):
+    data = files(__package__).joinpath(asset).read_bytes()
     if (
-        hashlib.sha256(data).hexdigest() != SPECIES_SHA256
+        hashlib.sha256(data).hexdigest() != digest
         or json.loads(data)["source_pins_sha256"] != SHA256
     ):
         raise ValueError("MCM species correction database checksum mismatch")
     return data
+
+
+def species_bytes():
+    """Check the first four identities against the original source pins."""
+    return _identity_bytes(SPECIES_ASSET, SPECIES_SHA256)
+
+
+def peracid_bytes():
+    """Check the two geometry-unspecified peracids independently."""
+    return _identity_bytes(PERACID_ASSET, PERACID_SHA256)
 
 
 @cache
@@ -55,37 +68,38 @@ def uptake_prefixes() -> tuple[str, ...]:
     )
 
 
-@cache
-def _species_database():
-    return json.loads(species_bytes())
+def _identities(data):
+    """Match formations and diagnostic losses by the same source fields."""
+    for edit in data["corrections"]:
+        change = edit["species_change"]
+        new = change["proposed"]
+        yield dict(
+            edit,
+            proposed_products={new["name"]: 1},
+            added_elements={new["name"]: new["elements"]},
+        )
+        for loss in edit["losses"]:
+            yield dict(
+                loss,
+                id="mcm-3.3.1-" + loss["label"],
+                formation_id=edit["id"],
+                species_change=change,
+                oxygen_stoichiometry=0,
+                references=edit["references"],
+                rationale=loss["blocked_reason"],
+            )
 
 
 @cache
 def _entries():
-    """Match formations and diagnostic losses by the same source fields."""
-    entries = list(_database()["corrections"])
-    for edit in _species_database()["corrections"]:
-        change = edit["species_change"]
-        new = change["proposed"]
-        entries.append(
-            dict(
-                edit,
-                proposed_products={new["name"]: 1},
-                added_elements={new["name"]: new["elements"]},
-            )
-        )
-        for loss in edit["losses"]:
-            entries.append(
-                dict(
-                    loss,
-                    id="mcm-3.3.1-" + loss["label"],
-                    formation_id=edit["id"],
-                    species_change=change,
-                    oxygen_stoichiometry=0,
-                    references=edit["references"],
-                    rationale=loss["blocked_reason"],
-                )
-            )
+    """Keep each entry with its own version and immutable replay digest."""
+    base = _database()
+    entries = [(edit, base, SHA256) for edit in base["corrections"]]
+    for data, digest in (
+        (json.loads(species_bytes()), SPECIES_SHA256),
+        (json.loads(peracid_bytes()), PERACID_SHA256),
+    ):
+        entries.extend((edit, data, digest) for edit in _identities(data))
     return entries
 
 
@@ -93,13 +107,13 @@ def _match(record):
     """Allow relabeled advisory matches, never activate from a label."""
     if record["source"] != "mcm":
         return None
-    for edit in _entries():
+    for edit, data, digest in _entries():
         if (
             record["reactants"] == edit["reactants"]
             and record["products"] == edit["products"]
             and "".join(record["expression"].split()) == edit["expression"]
         ):
-            return edit
+            return edit, data, digest
     return None
 
 
@@ -197,11 +211,10 @@ def _issue(record, manifest, edit):
 
 def discovery(record, manifest):
     """Describe an alternative and report any missing application evidence."""
-    edit = _match(record)
-    if edit is None:
+    match = _match(record)
+    if match is None:
         return {}
-    species = "species_change" in edit
-    data = _species_database() if species else _database()
+    edit, data, digest = match
     issue = _issue(record, manifest, edit)
     if reason := edit.get("blocked_reason"):
         issue = f"{issue.rstrip('.')}. {reason}" if issue else reason
@@ -209,11 +222,11 @@ def discovery(record, manifest):
         **deepcopy(edit),
         status="Diagnostic loss" if "formation_id" in edit else data["status"],
         version=data["version"],
-        database_sha256=SPECIES_SHA256 if species else SHA256,
+        database_sha256=digest,
         archive=data["archive"],
         issue=issue,
     )
-    if species:
+    if "species_change" in edit:
         option["scope"] = data["scope"]
         option["mass_basis"] = data["mass_basis"]
         option["source_pins_sha256"] = data["source_pins_sha256"]

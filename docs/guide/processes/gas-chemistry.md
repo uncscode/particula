@@ -536,8 +536,11 @@ sid = catalog.import_file(
 
 In either session, query by proposed product. Ordinary search still finds
 the source products. Check the rationale and `issue` before selecting.
-For direct MCM imports and named source fetches, the CLI reports matches
-on standard error unless you use `--json`. The source stays unchanged.
+For a catalog fetch, direct MCM import or named source fetch, the CLI
+reports matches on standard error unless you use `--json`. The complete
+3.3.1 source has 12 proposals (six product edits, four species changes
+and [two C₅ peracids](#test-the-methyl-position-in-a-c5-peracid)) and
+nine diagnostic losses. The source stays unchanged.
 Matching subsets and relabeled equations can give an advisory. Only the
 complete pinned source with both companions or its catalog 1.0.0 conversion
 can apply a proposal.
@@ -683,6 +686,77 @@ extent is $c_0 u/(1+u)$ with $u=k c_0 t$. Use
 $k=0.41(5.2\times10^{-13})\exp(980/T)$ in cm³ molecule⁻¹ s⁻¹ and
 multiply by $6.02214076\times10^{17}$ for m³ mol⁻¹ s⁻¹. O₂ contributes
 no kinetic order. Remove `prescribed=["O2"]` to let O₂ accumulate instead.
+
+### Test the methyl position in a C5 peracid
+
+Hydrogen termination of an acylperoxy radical should preserve its carbon
+skeleton and release one O₂ [on branch R6a](https://doi.org/10.5194/acp-19-7691-2019).
+In two York reactions, the methyl group in the listed product lies on
+the opposite alkene carbon from the one in the radical. Both products
+have formula C₅H₆O₄. Atom balance alone cannot distinguish them.
+
+| Complete KPP label | York product | Proposed gas column | Methyl position from the peracid | Source rate |
+| --- | --- | --- | --- | --- |
+| [7750](https://mcm.york.ac.uk/MCM/species/MC3CODBCO3) | C5PACALD2 | MC3CODBCO3H_P1 | α | KAPHO2 × 0.41 |
+| [7761](https://mcm.york.ac.uk/MCM/species/C3MCODBCO3) | C5PACALD1 | C3MCODBCO3H_P1 | β | KAPHO2 × 0.56 |
+
+The corresponding peroxyacyl nitrates retain the radicals’ methyl positions.
+The [MCM 3.2 archive](https://mcm.york.ac.uk/MCM/about/archive) also
+supports these assignments. Its earlier peracids MC3ODBCO3H and C4CODBCO3H
+have photolysis branches that retain the peracid group in CH3COCO3H and
+HCOCO3H, respectively. The [2015 isoprene supplement](https://acp.copernicus.org/articles/15/11433/2015/)
+already uses the current York pairing.
+
+The two **unconfirmed Particula hypotheses** leave alkene geometry
+unspecified, as in the radicals. The structures share connectivity with
+C5PACALD1 and C5PACALD2, respectively, but York specifies Z geometry for
+both. Those identities fit the separate hydroperoxyaldehyde pathways
+16372 and 16396 in [Jenkin et al. (2015), Fig. 9](https://doi.org/10.5194/acp-15-11433-2015).
+Neither proposal changes those pathways or inherits any product losses.
+Omit both York isomers when binding the proposed column.
+
+Use [one source](#inspect-a-proposed-mcm-product-correction) and the
+five-second experiment above. Keep the same temperature, pressure and
+initial doses. Change only the reaction lock and the two organic columns.
+Each pass runs one isolated box with O₂ held fixed.
+
+```python
+for radical in ("MC3CODBCO3", "C3MCODBCO3"):
+    product = radical + "H_P1"
+    hit, = catalog.corrections(snapshot=sid, product=product)
+    option = hit["correction_option"]
+    if option["issue"]:
+        raise ValueError(option["issue"])
+    rid = hit["id"]
+    lock = product + ".lock"
+    catalog.export(rid, lock, target="lock", correction=option["id"])
+    columns = [dict(c) for c in inputs["columns"]]
+    columns[1].update(name=radical, molar_mass_kg_per_mol=0.129091)
+    columns[2].update(name=product, molar_mass_kg_per_mol=0.130099)
+    box = bind_closed_box(lock_path=lock, inputs=dict(inputs, columns=columns))
+    gas = GasChemistry(
+        box.bound, ChemistrySolver(rtol=1e-10, atol=1e-22), prescribed=["O2"]
+    )
+    state = box.aerosol(0.25)
+    gas.initialize_budget(state)
+    sim = CPUSimulation(state, gas, time_step=5)
+    sim.step(5)
+    report = gas.report(sim.snapshot())
+    print(product, report["channels"][rid]["extent_mol_m3"],
+          report["species"]["O2"]["replacement"]["mol_m3"])
+```
+
+Expect **1.66616 × 10⁻⁹** and **2.14498 × 10⁻⁹ mol/m³** of peracid,
+respectively, with equal and opposite O₂ replacement. The difference
+comes from the source branch factors. This checks the assumed rates
+and budgets. It cannot establish the actual products or yields.
+
+For the propyl isomers in 10271 and 10631, the peracids and the
+peroxyacyl nitrates both match the opposite radical. Both propyl
+families also feed the same radical in 10257 and 10617. Changing only
+the products would leave conflicting precursor assignments. The
+[IPRBQCO](https://mcm.york.ac.uk/MCM/species/IPRBQCO) reaction 10626
+still gains one oxygen atom with either isomer. All three remain blocked.
 
 ### Account for oxygen from MCM 14
 

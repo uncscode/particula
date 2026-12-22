@@ -1,0 +1,164 @@
+{
+  "format": "particula.mcm-peracid-corrections/1",
+  "version": "1.0.0",
+  "status": "Proposed by Particula. Unconfirmed by York.",
+  "source": "MCM 3.3.1 complete KPP",
+  "archive": "https://mcm.york.ac.uk/MCM/about/archive",
+  "source_pins": "mcm_corrections.json",
+  "scope": "Only isolated formation via bind_closed_box. Alkene geometry is unspecified. No York isomer or downstream reaction is assigned.",
+  "source_pins_sha256": "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784",
+  "catalog_snapshot": "mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec",
+  "catalog_manifest_sha256": "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+  "mass_basis": "CIAAW 2024 abridged. York tabulated masses retained separately.",
+  "corrections": [
+    {
+      "id": "mcm-3.3.1-7750",
+      "label": "7750",
+      "line": 13995,
+      "equation": "HO2 + MC3CODBCO3 = C5PACALD2",
+      "expression": "KAPHO2*0.41",
+      "reactants": {
+        "HO2": 1.0,
+        "MC3CODBCO3": 1.0
+      },
+      "products": {
+        "C5PACALD2": 1.0
+      },
+      "facsimile_line": 9234,
+      "fortran_index": 9363,
+      "rate_definitions": {
+        "KAPHO2": "5.2E-13*EXP(980./TEMP)"
+      },
+      "source_record_sha256": "e25954ecff0c0adcd1464a776e1c0663d88d15ea53217ddc14c89f252343511a",
+      "catalog_record_sha256": "42a725ea90711237384d9f341f586c3df066a70f37e7bb680f1303b3bd09bdaa",
+      "source_atom_delta": {
+        "O": -2
+      },
+      "identity_only_atom_delta": {
+        "O": -2
+      },
+      "species_change": {
+        "source": {
+          "name": "C5PACALD2",
+          "smiles": "OOC(=O)/C=C(\\C=O)/C",
+          "inchikey": "JLZDPUBRQDSTHL-RQOWECAXSA-N",
+          "formula": "C5H6O4",
+          "elements": {
+            "C": 5,
+            "H": 6,
+            "O": 4
+          },
+          "molar_mass_kg_per_mol": 0.130099,
+          "species_line": 1322,
+          "york_mass_g_per_mol": 130.0987
+        },
+        "proposed": {
+          "name": "MC3CODBCO3H_P1",
+          "smiles": "CC(=CC=O)C(=O)OO",
+          "inchikey": "UTZOYJZISPOIDM-UHFFFAOYSA-N",
+          "formula": "C5H6O4",
+          "elements": {
+            "C": 5,
+            "H": 6,
+            "O": 4
+          },
+          "molar_mass_kg_per_mol": 0.130099
+        },
+        "geometry_specific_product": "C5PACALD1"
+      },
+      "competing_branches": {
+        "7751": "KAPHO2*0.15",
+        "13135": "KAPHO2*0.44"
+      },
+      "oxygen_stoichiometry": 1,
+      "oxygen_order": 0,
+      "effective_equation": "HO2 + MC3CODBCO3 = MC3CODBCO3H_P1 + O2",
+      "rationale": "H termination of MC3CODBCO3 preserves the alpha methyl position relative to the peracid and releases one O2 (R6a). The PAN MC3CODBPAN retains that skeleton. MCM 3.2 photolysis of MC3ODBCO3H includes CH3COCO3H. The 2015 isoprene supplement already lists C5PACALD2 here. The candidate instead shares connectivity with C5PACALD1 (Fig. 9), whose Z geometry the source radical does not specify.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/MC3CODBCO3",
+        "https://mcm.york.ac.uk/MCM/species/C5PACALD2",
+        "https://mcm.york.ac.uk/MCM/species/C5PACALD1",
+        "https://mcm.york.ac.uk/MCM/species/MC3CODBPAN",
+        "https://mcm.york.ac.uk/static/MCM/download/mcm_3-2.zip",
+        "https://doi.org/10.5194/acp-15-11433-2015",
+        "https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015-supplement.zip",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": []
+    },
+    {
+      "id": "mcm-3.3.1-7761",
+      "label": "7761",
+      "line": 14006,
+      "equation": "C3MCODBCO3 + HO2 = C5PACALD1",
+      "expression": "KAPHO2*0.56",
+      "reactants": {
+        "C3MCODBCO3": 1.0,
+        "HO2": 1.0
+      },
+      "products": {
+        "C5PACALD1": 1.0
+      },
+      "facsimile_line": 9246,
+      "fortran_index": 6808,
+      "rate_definitions": {
+        "KAPHO2": "5.2E-13*EXP(980./TEMP)"
+      },
+      "source_record_sha256": "d98ee611349b6dec4acbcc832403daa4b7b34785a60e1ea830e9b08cf954005e",
+      "catalog_record_sha256": "bb8284ae3fe126420ca4af12f4bb5b5ca7c0438911c4336119db5cdbcfd76b6a",
+      "source_atom_delta": {
+        "O": -2
+      },
+      "identity_only_atom_delta": {
+        "O": -2
+      },
+      "species_change": {
+        "source": {
+          "name": "C5PACALD1",
+          "smiles": "C/C(=C/C=O)/C(=O)OO",
+          "inchikey": "UTZOYJZISPOIDM-RQOWECAXSA-N",
+          "formula": "C5H6O4",
+          "elements": {
+            "C": 5,
+            "H": 6,
+            "O": 4
+          },
+          "molar_mass_kg_per_mol": 0.130099,
+          "species_line": 1321,
+          "york_mass_g_per_mol": 130.0987
+        },
+        "proposed": {
+          "name": "C3MCODBCO3H_P1",
+          "smiles": "OOC(=O)C=C(C)C=O",
+          "inchikey": "JLZDPUBRQDSTHL-UHFFFAOYSA-N",
+          "formula": "C5H6O4",
+          "elements": {
+            "C": 5,
+            "H": 6,
+            "O": 4
+          },
+          "molar_mass_kg_per_mol": 0.130099
+        },
+        "geometry_specific_product": "C5PACALD2"
+      },
+      "competing_branches": {
+        "13167": "KAPHO2*0.44"
+      },
+      "oxygen_stoichiometry": 1,
+      "oxygen_order": 0,
+      "effective_equation": "C3MCODBCO3 + HO2 = C3MCODBCO3H_P1 + O2",
+      "rationale": "H termination of C3MCODBCO3 preserves the beta methyl position relative to the peracid and releases one O2 (R6a). The PAN C3MCODBPAN retains that skeleton. MCM 3.2 photolysis of C4CODBCO3H includes HCOCO3H. The 2015 isoprene supplement already lists C5PACALD1 here. The candidate instead shares connectivity with C5PACALD2 (Fig. 9), whose Z geometry the source radical does not specify.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/C3MCODBCO3",
+        "https://mcm.york.ac.uk/MCM/species/C5PACALD1",
+        "https://mcm.york.ac.uk/MCM/species/C5PACALD2",
+        "https://mcm.york.ac.uk/MCM/species/C3MCODBPAN",
+        "https://mcm.york.ac.uk/static/MCM/download/mcm_3-2.zip",
+        "https://doi.org/10.5194/acp-15-11433-2015",
+        "https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015-supplement.zip",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": []
+    }
+  ]
+}

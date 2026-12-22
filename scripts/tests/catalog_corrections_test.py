@@ -15,6 +15,7 @@ from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.catalog import (
     ChemistryCatalog,
+    bundle,
     corrections,
     store,
 )
@@ -33,6 +34,10 @@ from scripts import audit_chemistry_catalog as audit
 from scripts import build_chemistry_catalog as builder
 
 # Complete KPP labels, effective sides, molecular coefficient and exp(C/T).
+_PERACIDS = {
+    7750: ("HO2 MC3CODBCO3", "MC3CODBCO3H_P1 O2", 5.2e-13 * 0.41, 980),
+    7761: ("C3MCODBCO3 HO2", "C3MCODBCO3H_P1 O2", 5.2e-13 * 0.56, 980),
+}
 _FORMATIONS = {
     5850: ("ETOMEO2 NO", "ETOMENO3_P1", 2.7e-12 * 0.019, 360),
     13832: ("HO2 MACRNBCO3", "MACRNBCO3H_P1 O2", 5.2e-13 * 0.41, 980),
@@ -53,6 +58,7 @@ _LOSSES = {
 }
 _CASES = {
     **_FORMATIONS,
+    **_PERACIDS,
     9220: ("DM124O2 NO3", "DM124O NO2 O2", 2.3e-12, 0),
     14551: ("C626O O2", "C517CO3", 1e6, 0),
     14916: ("C1H4C5CO3 HO2", "C1H4C5CO2H O3", 5.2e-13 * 0.15, 980),
@@ -62,6 +68,10 @@ _CASES = {
 }
 # York species_complete.tsv and independently counted proposed structures.
 _FORMULAS = {
+    "MC3CODBCO3": "C5H5O4",
+    "C3MCODBCO3": "C5H5O4",
+    "MC3CODBCO3H_P1": "C5H6O4",
+    "C3MCODBCO3H_P1": "C5H6O4",
     "ETOMEO2": "C3H7O3",
     "ETOMENO3_P1": "C3H7NO4",
     "MACRNBCO3": "C4H6NO7",
@@ -100,6 +110,12 @@ def release(tmp_path_factory):
     assert species.with_suffix(".json.sha256").read_text().split() == [
         hashlib.sha256(species.read_bytes()).hexdigest(),
         species.name,
+    ]
+    peracids = assets / corrections.PERACID_ASSET
+    assert peracids.read_bytes() == corrections.peracid_bytes()
+    assert peracids.with_suffix(".json.sha256").read_text().split() == [
+        hashlib.sha256(peracids.read_bytes()).hexdigest(),
+        peracids.name,
     ]
     return catalog, snapshots["mcm-full"]["id"]
 
@@ -238,11 +254,12 @@ def _check_channel(catalog, sid, label, path):
     assert row["correction"] == saved["correction"]
     reaction = row["native_reaction"]
     assert reaction == row["correction"]["native_reaction"]
-    prefix, digest = (
-        ("mcm-species-correction", corrections.SPECIES_SHA256)
-        if label in _FORMATIONS
-        else ("mcm-correction", corrections.SHA256)
-    )
+    if label in _PERACIDS:
+        prefix, digest = "mcm-species-correction", corrections.PERACID_SHA256
+    elif label in _FORMATIONS:
+        prefix, digest = "mcm-species-correction", corrections.SPECIES_SHA256
+    else:
+        prefix, digest = "mcm-correction", corrections.SHA256
     assert reaction["id"] == f"{prefix}:{key}@{digest}/{row['source_id']}"
     left, right, a, c = _CASES[label]
     assert reaction["reactants"] == {"gas:" + n: 1 for n in left.split()}
@@ -263,7 +280,7 @@ def _check_channel(catalog, sid, label, path):
         == box.to_dict()
     )
     dest = path / "native.json"
-    if label in _FORMATIONS:
+    if label in _FORMATIONS or label in _PERACIDS:
         with pytest.raises(ValueError, match="bind_closed_box"):
             offline.export([], dest, lock_path=lock)
         with pytest.raises(ValueError, match="species correction"):
@@ -287,7 +304,7 @@ def _check_channel(catalog, sid, label, path):
             == box.bound.mechanism.to_dict()
         )
     _advance(box, rid, label, [])
-    if label in (9220, 14551, 13832):
+    if label in (9220, 14551, 13832) or label in _PERACIDS:
         _advance(box, rid, label, ["O2"])
 
 
@@ -414,9 +431,11 @@ def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
                 "--json",
             ]
         )
-        peracid, hit = json.loads(capsys.readouterr().out)
-        assert peracid["id"] == sid + "/13832"
-        assert hit["id"] == sid + "/9220"
+        oxygen = json.loads(capsys.readouterr().out)
+        assert [row["id"] for row in oxygen] == [
+            f"{sid}/{n}" for n in (13832, 7750, 7761, 9220)
+        ]
+        hit = oxygen[-1]
         main(["chem", "corrections", "--snapshot", sid, "--product", "O2"])
         assert capsys.readouterr().out.strip().splitlines()[-1].split("\t") == [
             hit["id"],
@@ -695,7 +714,7 @@ def test_raw_label_is_not_a_correction(tmp_path, product):
     )
 
 
-@pytest.mark.parametrize("label", _FORMATIONS)
+@pytest.mark.parametrize("label", _FORMATIONS | _PERACIDS)
 def test_species_replay(sources, tmp_path, label):
     """Replay only the explicit proposed identity with a matching mass."""
     catalog, ids = sources
@@ -707,10 +726,18 @@ def test_species_replay(sources, tmp_path, label):
         edit = json.loads(path.read_bytes())["correction"]
         source = edit["species_change"]["source"]
         proposed = edit["species_change"]["proposed"]
-        assert source["name"] == proposed["name"].removesuffix("_P1")
+        if label in _FORMATIONS:
+            assert source["name"] == proposed["name"].removesuffix("_P1")
+        else:
+            assert (
+                source["molar_mass_kg_per_mol"]
+                == proposed["molar_mass_kg_per_mol"]
+            )
         assert source["inchikey"] != proposed["inchikey"]
         assert edit["scope"].startswith("Only isolated formation")
-        assert len(edit["competing_branches"]) == (2 if label == 13832 else 1)
+        assert len(edit["competing_branches"]) == (
+            2 if label in (7750, 13832) else 1
+        )
         fractions = [edit["expression"], *edit["competing_branches"].values()]
         assert sum(float(x.split("*")[1]) for x in fractions) == pytest.approx(
             1
@@ -727,10 +754,10 @@ def test_species_replay(sources, tmp_path, label):
         original["columns"][2]["name"] = source["name"]
         with pytest.raises(BoxInputError, match="provide a gas column"):
             bind_closed_box(lock_path=path, inputs=original)
-        for mass in (
-            source["molar_mass_kg_per_mol"],
-            source["york_mass_g_per_mol"] / 1000,
-        ):
+        wrong_masses = [source["york_mass_g_per_mol"] / 1000]
+        if label in _FORMATIONS:
+            wrong_masses.append(source["molar_mass_kg_per_mol"])
+        for mass in wrong_masses:
             column["molar_mass_kg_per_mol"] = mass
             with pytest.raises(BoxInputError, match="expected molar mass"):
                 bind_closed_box(lock_path=path, inputs=inputs)
@@ -740,7 +767,7 @@ def test_species_replay(sources, tmp_path, label):
             bind_closed_box(lock_path=path, inputs=inputs)
         box = bind_closed_box(lock_path=path, inputs=_inputs(label))
         solver = ChemistrySolver(rtol=1e-10, atol=1e-22)
-        prescribed = ["O2"] if label == 13832 else []
+        prescribed = ["O2"] if label in (7750, 7761, 13832) else []
         gas = GasChemistry(box.bound, solver, prescribed=prescribed)
         state = box.aerosol(2)
         gas.initialize_budget(state)
@@ -1027,3 +1054,88 @@ def test_catalog_binding_checksums(release, tmp_path):
                 mechanism=ReactionMechanism.from_dict(native),
             )
         )
+
+
+@pytest.mark.parametrize(
+    "label,source,isomer,smiles,key",
+    [
+        (7750, "C5PACALD2", "C5PACALD1", "CC(=CC=O)C(=O)OO", "UTZOYJZISPOIDM"),
+        (7761, "C5PACALD1", "C5PACALD2", "OOC(=O)C=C(C)C=O", "JLZDPUBRQDSTHL"),
+    ],
+)
+def test_peracid_identity(
+    sources, tmp_path, label, source, isomer, smiles, key
+):
+    """Preserve the methyl position without assigning an alkene geometry."""
+    catalog, ids = sources
+    path = tmp_path / "peracid.lock"
+    for sid in ids:
+        rid = f"{sid}/{label}"
+        catalog.export(
+            rid, path, target="lock", correction=f"mcm-3.3.1-{label}"
+        )
+        lock = json.loads(path.read_text())
+        edit = lock["correction"]
+        change = edit["species_change"]
+        assert change["source"]["name"] == source
+        assert change["geometry_specific_product"] == isomer
+        assert change["proposed"]["smiles"] == smiles
+        assert change["proposed"]["inchikey"] == key + "-UHFFFAOYSA-N"
+        assert (
+            edit["source_atom_delta"]
+            == edit["identity_only_atom_delta"]
+            == {"O": -2}
+        )
+        assert edit["oxygen_stoichiometry"] == 1 and edit["oxygen_order"] == 0
+        assert edit["losses"] == []
+        for name in (source, change["proposed"]["name"]):
+            (hit,) = catalog.corrections(snapshot=sid, product=name)
+            assert hit["id"] == rid
+        inputs = _inputs(label)
+        inputs["columns"].append(dict(inputs["columns"][2], name=isomer))
+        with pytest.raises(BoxInputError, match="cannot mix"):
+            bind_closed_box(lock_path=path, inputs=inputs)
+        # A same-formula substitution can preserve every atom and mass check.
+        change["proposed"]["smiles"] = change["source"]["smiles"]
+        del lock["sha256"]
+        lock["sha256"] = store._fingerprint(lock)
+        path.write_text(json.dumps(lock))
+        with pytest.raises(ValueError, match="pinned hypothesis"):
+            catalog.requirements(lock_path=path)
+
+
+def test_unassigned_branches(sources):
+    """Leave other formations, isomer losses and the propyl conflict alone."""
+    catalog, ids = sources
+    for sid in ids:
+        for label in (16372, 16396, 16379, 16403, 10271, 10631, 10626):
+            rid = f"{sid}/{label}"
+            row = catalog.show(rid)
+            assert "correction_option" not in row
+            if label in (10271, 10631, 10626):
+                assert (
+                    not row["native_reaction"] and "reservoir_option" not in row
+                )
+            with pytest.raises(ValueError, match="no matching"):
+                catalog.selection(rid, correction=f"mcm-3.3.1-{label}")
+
+
+def test_release_notice(release, monkeypatch, capsys):
+    """Report bundled hypotheses on stderr and keep machine output intact."""
+    catalog, sid = release
+    monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(catalog.path))
+    assets = catalog.path.parent / "assets"
+    monkeypatch.setattr(
+        bundle,
+        "urlopen",
+        lambda url, timeout: (assets / url.rsplit("/", 1)[1]).open("rb"),
+    )
+    args = ["chem", "fetch", "--catalog-version", "1.0.0"]
+    main(args)
+    result = capsys.readouterr()
+    assert "corrections: 12. Diagnostic losses: 9." in result.err
+    assert "None applied" in result.err and sid in result.err
+    main([*args, "--json"])
+    machine = capsys.readouterr()
+    assert machine.err == ""
+    assert json.loads(machine.out) == json.loads(result.out)
