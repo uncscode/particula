@@ -647,10 +647,12 @@ workflow in Actions.
    again before retention.
 2. The first eligible run builds. Later runs walk consecutive workflow
    numbers backwards to the last verified build, checking original
-   attempts even after a rerun. Newer first attempts waiting in the
-   queue can appear ahead of the current run. Any other newer attempt
-   stops selection. Only a completed successful run and job
-   with successful build, verification and upload steps count. A successful
+   attempts even after a rerun. A newer first attempt can be waiting in
+   the queue. A cancelled replacement or a skipped manual dispatch off
+   main can also appear ahead of the current run. In those two cases
+   the job records must show that no work ran. Other newer attempts stop
+   selection. Only a successful run and job with successful build,
+   verification and upload steps count. A successful
    **Report no change** is a skip. A missing run, incomplete success,
    early artifact loss or broken ancestry stops selection. Inspect the
    original attempts and evidence before repairing any history gap by
@@ -660,7 +662,9 @@ workflow in Actions.
    their registry and shipped study inputs qualify, including Markdown
    declared as a study input. Ordinary guide and project README edits,
    site styling and unrelated infrastructure wait for the next eligible
-   change. Unchanged builds skip even after expiration.
+   change. Match package paths from the repository root and respect
+   source archive exclusions. Unchanged builds skip even after expiration.
+   Check for a version collision before applying the editorial skip.
    Use the actual UTC day. If another commit owns the version or an
    attempt started building and failed or was cancelled, wait for the
    next UTC day and recheck the current head. Never backdate a build.
@@ -676,9 +680,13 @@ the **whole original run** succeeded. A cancellation or runner failure
 after upload can leave an artifact visible on an unsuccessful run.
 Disregard it. These CPU checks provide no CUDA qualification.
 
-GitHub retains this artifact for **30 days**. After that, successful run
-and step records plus the commit and its UTC run date still identify the
-last build. Keep the exact wheel, manifest and independent digest locally
+GitHub retains this artifact for **30 days**. Check the reported
+`expires_at` against the upload step. If the artifact is absent, wait
+until 30 days after the successful upload finished before treating the
+loss as normal expiration. Successful run and step records plus the
+commit and its UTC run date still identify the last build.
+
+Keep the exact wheel, manifest and independent digest locally
 for as long as restart or remote work might need them. SSH and Slurm
 reconciliation and transfers, and Slurm cancellation, can outlast retention.
 Keep the old environment until that work settles. Inspect outstanding
