@@ -63,7 +63,8 @@ Compare the CSVs in `.artifacts/cloud8-sulfur/` with the figure archive. For pai
 |---|---|
 | `budget`, `loss` | Corrected gain, available salt and residual gap in µm³/cm³, survival fractions and duration in seconds |
 | `tracer`, `spectra` | Tracer uptake at two step counts and cumulative counts per cm³ at or above each wet diameter in µm, by height in m and speed in m/s. `held` in the spectra flags maintained SO₂. |
-| `fits`, `screen` | Multipliers, growth, pH, additional ammonium in µmol/m³ and counts passing the growth and joint tests |
+| `fits` | Multipliers, growth, pH and peak additional ammonium in µmol/m³ |
+| `screen` | Counts passing the growth test (`near`) and all three tests (`joint`). Among the cases passing the growth test, `median_peak_nh4` gives the median peak additional ammonium in µmol/m³ of air. With `follow=1`, this includes ammonium supplied as sulfate forms. |
 | `midpoint`, `peak`, `fine` | Median paired differences in growth (µm³/cm³) and counts (cm⁻³) at or above 3 µm, at or above 6 µm, and from 3 to under 6 µm. `delta` adjusts liquid water in g/m³. |
 | `water`, `edges` | Individual 1249.09 ammonia-fit differences by setting `j` and refined endpoints with original values prefixed `old_` |
 
@@ -71,4 +72,4 @@ Compare the CSVs in `.artifacts/cloud8-sulfur/` with the figure archive. For pai
 
 - Article PDF — `715d759e1858881d350dabedf8a8fb60bd532c420dfcbb805f93fb5d240e0f7e`
 - Source ZIP — `ea7b6eb8130fbb093845b873c3a1d426d6dc713981970997943dd0d932001eda`
-- Figure ZIP — `11c9901f10bd7ab3bf5bde9e797f96e8fac85203d8b1f17fa4c08a53d1b3824a`
+- Figure ZIP — `228dbc24b505db7c2a660542b4222c6e6123bb4233ce5ba098082cb6036d67b0`

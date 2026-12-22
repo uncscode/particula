@@ -198,13 +198,29 @@ def calibrate():
     return {**factors, "nominal": {}, "limited": {"am": -1.0}}
 
 
+def check_ammonium_budget():
+    """Isolate the prescribed ammonium source by switching off gas NH₃."""
+    for i, row in enumerate(ref):
+        gain, _, peak, *_ = solve(i, nb=64, nt=180, held=True, am=0, follow=1)
+        # All new NH₄⁺ follows sulfate. Undo the common air-loss correction
+        # on growth. The last wet midpoint approximates the final inventory.
+        supplied = row["neutral"] * 0.8 * gain / V
+        if not supplied > 0:
+            raise ValueError("Expected positive sulfate production")
+        np.testing.assert_allclose(peak, supplied, rtol=1e-5, atol=0)
+        _, _, seed_only, *_ = solve(i, nb=64, nt=180, held=True, am=0, follow=0)
+        np.testing.assert_equal(seed_only, 0.0)
+
+
 def screen():
     """Test the published model's three diagnostics on common Sobol settings."""
+    check_ammonium_budget()
     draws = qmc.Sobol(d=7, scramble=True, seed=20131120).random_base2(12)
     rows = []
     for follow in (0, 1):
         for i, s in enumerate(ref):
-            near = joint = 0
+            peaks = []
+            joint = 0
             for x in draws:
                 g, ph, peak, *_ = solve(
                     i,
@@ -221,15 +237,26 @@ def screen():
                     frac=min(0.999, s["act"] * (0.9 + 0.2 * x[6])),
                 )
                 if abs(g / s["model"] - 1) <= 0.2:
-                    near += 1
+                    peaks.append(peak)
                     if (
                         abs(ph - s["pH"]) <= 0.2
                         and abs(peak / (s["peakNH4"] * 1e12) - 1) <= 0.25
                     ):
                         joint += 1
-            rows.append((s["stage"], follow, len(draws), near, joint))
+            rows.append(
+                (
+                    s["stage"],
+                    follow,
+                    len(draws),
+                    len(peaks),
+                    joint,
+                    float(np.median(peaks)) if peaks else None,
+                )
+            )
     pl.DataFrame(
-        rows, schema=["stage", "follow", "cases", "near", "joint"], orient="row"
+        rows,
+        schema=["stage", "follow", "cases", "near", "joint", "median_peak_nh4"],
+        orient="row",
     ).write_csv(OUT / "screen.csv")
 
 
