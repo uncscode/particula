@@ -5,7 +5,10 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-from gradient import CUT, Design, N, aperture, draws, references, wilson
+from gradient import Design, aperture, draws
+from joint import CUT, N
+from repeat import wilson
+from visibility import references
 
 
 def pairs():

@@ -1,4 +1,4 @@
-"""Prospective test for persistent spectral variation in a selected patch.
+"""Calibrate the disk and annulus contrast under the null hypothesis.
 
 All reference counts are effective independent events per blank site and
 energy in a new acquisition. The model acts on transmitted intensity.
@@ -6,7 +6,6 @@ energy in a new acquisition. The model acts on transmitted intensity.
 
 from dataclasses import dataclass
 from itertools import product
-from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -25,10 +24,6 @@ class Setup:
     shape: str
     height: float
     shift: float = 0.0
-    width: float = 1.0
-    base: float = 0.15
-    damage: float = 0.0
-    stray: float = 0.0
 
 
 def masks(folder):
@@ -46,30 +41,22 @@ def masks(folder):
     return grid, disk, ring
 
 
-def transmissions(apertures, ratio, setup, contrast):
-    """Model a known change in the 288.5-to-307 ratio at fixed totals."""
+def transmissions(apertures, ratio, setup):
+    """Hold the 288.5-to-307 ratio fixed across both apertures."""
     grid, disk, ring = apertures
     distance = ndi.distance_transform_edt(grid > 0)
     if setup.shape == "step":
         height = np.choose(grid, [0.0, 1 / 3, 1.0])
     elif setup.shape == "taper":
         height = np.sqrt(distance / distance.max())
-    elif setup.shape == "steep":
-        height = (distance / distance.max()) ** 2
     else:
         raise ValueError(setup.shape)
     g = setup.height * height
-    c = g * (ratio + contrast * (g[disk].sum() / g.sum() - disk))
-    np.testing.assert_allclose(c.sum(), ratio * g.sum())
-    # An unmodelled differential spectral loss confined to the disk.
-    c[disk] *= 1.0 - setup.damage
-    p = setup.base * g
+    c = g * ratio
+    p = 0.15 * g
     raw = np.exp(-np.stack([p, p + c, p + g]))
-    raw = ndi.gaussian_filter(
-        raw, (0, setup.width / 2.35482, setup.width / 2.35482)
-    )
+    raw = ndi.gaussian_filter(raw, (0, 1.0 / 2.35482, 1.0 / 2.35482))
     raw[1] = ndi.shift(raw[1], (0, setup.shift), order=1, mode="nearest")
-    raw = (1 - setup.stray) * raw + setup.stray
     return np.hstack([raw[:, disk], raw[:, ring]])
 
 
@@ -100,9 +87,9 @@ def statistic(counts, blank, size):
     return np.where(valid, z, -np.inf)
 
 
-def simulate(rng, apertures, ratio, setup, contrast, count, repeats):
+def simulate(rng, apertures, ratio, setup, count, repeats):
     """Simulate a whole prospective experiment per row of the batch."""
-    prob = transmissions(apertures, ratio, setup, contrast)
+    prob = transmissions(apertures, ratio, setup)
     batch = 256
     values = []
     for start in range(0, repeats, batch):
@@ -120,7 +107,7 @@ def nominal():
 
 
 def experiment(folder):
-    """Calibrate first, save the decision boundary, then simulate new trials."""
+    """Save the null quantiles used to choose the common cutoff of 2.371."""
     t = pl.read_csv(folder / "anchors.csv")
     ref = t.filter((pl.col("panel") == 2) & (pl.col("kind") == "blue"))
     c, g = ref.filter(pl.col("energy").is_in([288.5, 307.0]))["od"]
@@ -129,7 +116,7 @@ def experiment(folder):
     runs = []
     for k, s in enumerate(nominal()):
         for count in COUNTS:
-            z = simulate(rng, apertures, c / g, s, 0, count, TRIALS)
+            z = simulate(rng, apertures, c / g, s, count, TRIALS)
             runs.append(
                 dict(case=k, count=count, quantile=np.quantile(z, 0.975))
             )
@@ -137,7 +124,7 @@ def experiment(folder):
     t.write_csv(folder / "repeat_calibration.csv")
     limit = t["quantile"].max()
     print("calibrated z", limit, flush=True)
-    return apertures, c / g, limit
+    return limit
 
 
 def wilson(hits, n):
@@ -147,88 +134,3 @@ def wilson(hits, n):
     mid = p + z**2 / (2 * n)
     radius = z * np.sqrt((p * (1 - p) + z**2 / (4 * n)) / n)
     return (mid - radius) / (1 + z**2 / n), (mid + radius) / (1 + z**2 / n)
-
-
-def tests(config, seed, cases, effects, counts=COUNTS):
-    """Count rejections including inconclusive runs in the denominator."""
-    aper, ratio, limit = config
-    rng = np.random.default_rng(seed)
-    for k, s in enumerate(cases):
-        for count in counts:
-            for effect in effects:
-                z = simulate(rng, aper, ratio, s, effect, count, TRIALS)
-                hits = (z > limit).sum()
-                lo, hi = wilson(hits, len(z))
-                yield dict(
-                    case=k,
-                    **vars(s),
-                    count=count,
-                    effect=effect,
-                    threshold=limit,
-                    hits=hits,
-                    trials=len(z),
-                    unresolved=np.isneginf(z).sum(),
-                    rate=hits / len(z),
-                    low=lo,
-                    high=hi,
-                )
-
-
-def cases():  # noqa: C901 (explicit experimental design)
-    """Specify deliberate departures from the calibration model."""
-    for fx in [0, 0.15]:
-        for h in [0.25, 0.5]:
-            for shape in ["taper", "steep"]:
-                for dx in [-1, -0.5, 0.5, 1]:
-                    yield fx, Setup(shape, h, dx)
-            for dx in [-0.25, 0.25]:
-                for shape in ["step", "taper", "steep"]:
-                    yield fx, Setup(shape, h, dx, width=2)
-                    yield fx, Setup(shape, h, dx, base=0.35, stray=0.03)
-            for dmg in [0.02, 0.05, 0.1, 0.15, 0.2]:
-                yield fx, Setup("taper", h, 0.25, damage=dmg)
-    for fx in [0, 0.05, 0.1, 0.15, 0.2]:
-        for h in [0.125, 0.25, 0.5, 1]:
-            for shape in ["step", "taper", "steep"]:
-                yield fx, Setup(shape, h)
-
-
-def allrows(root):
-    """Evaluate stresses on the single frozen cutoff."""
-    t = pl.read_csv(root / "anchors.csv")
-    c, g = t.filter(
-        (pl.col("panel") == 2)
-        & (pl.col("kind") == "blue")
-        & pl.col("energy").is_in([288.5, 307.0])
-    )["od"]
-    limit = pl.read_csv(root / "repeat_calibration.csv")["quantile"].max()
-    config = masks(root), c / g, limit
-    for k, (fx, s) in enumerate(cases()):
-        grid = (
-            (1024, 4096)
-            if s.damage or (s.shape == "steep" and s.shift == 0.5)
-            else (1024,)
-        )
-        for row in tests(config, 728079 + k, [s], [fx], grid):
-            yield dict(row, case=k)
-
-
-def main(folder):
-    """Calibrate once and test primary and stress scenarios."""
-    config = experiment(folder)
-    t = pl.DataFrame(list(tests(config, 160091, nominal(), [0.0, 0.15])))
-    t.write_csv(folder / "repeat_test.csv")
-    pl.DataFrame(list(allrows(folder)), infer_schema_length=None).write_csv(
-        folder / "repeat_stress.csv"
-    )
-    print(
-        t.group_by("count", "effect")
-        .agg(pl.col("rate").min(), pl.col("rate").max().alias("upper"))
-        .sort("count", "effect")
-    )
-
-
-if __name__ == "__main__":
-    import sys
-
-    main(Path(sys.argv[1]))

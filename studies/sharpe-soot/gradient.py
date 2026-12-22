@@ -6,12 +6,11 @@ population. The same projected contrast can arise without a soot core.
 """
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
-import polars as pl
-from joint import CUT, N_BLANK, N, wilson
-from visibility import PITCH, projection, references
+from joint import N
+from repeat import N_BLANK
+from visibility import PITCH, projection
 
 
 @dataclass(frozen=True)
@@ -25,24 +24,6 @@ class Design:
     bias: float = 0.0
     host: int = 31
     q: float = 2.0
-
-
-def conditions():
-    """Specify isolated shifts, beam widths and material changes."""
-    for mode in ["core", "dispersed", "skin", "organic"]:
-        yield Design(mode)
-        for dx in [0.10, 0.25, 0.50]:
-            for reverse in [False, True]:
-                yield Design(mode, shift=dx, balance=reverse)
-        for width in [30.0, 40.0, 50.0]:
-            yield Design(mode, beam=width)
-        for b in [21, 30, 32]:
-            yield Design(mode, host=b)
-        for q in [1.0, 3.0]:
-            yield Design(mode, q=q)
-        if mode in ["organic", "dispersed"]:
-            for bias in [0.02, 0.05, 0.1]:
-                yield Design(mode, bias=bias)
 
 
 def ideal(refs, v):
@@ -103,42 +84,3 @@ def draws(rng, prob, n, count):
         od[:, :, :, 2] - od[:, :, :, 0]
     )
     return ratio[:, :, 0] - ratio[:, :, 1]
-
-
-def trials(refs):
-    """Test fresh specimens for a central aromatic excess."""
-    rng = np.random.default_rng(381213)
-    for k, v in enumerate(conditions()):
-        prob, n = aperture(refs, v)
-        for count in [1024, 4096]:
-            x = draws(rng, prob, n, count)
-            for size in [8, 16, 32, 64]:
-                z = x[:, :size]
-                t = z.mean(1) / z.std(1, ddof=1) * np.sqrt(size)
-                hits = np.count_nonzero(t > CUT)
-                lo, hi = wilson(hits, N)
-                yield dict(
-                    case=k,
-                    **vars(v),
-                    count=count,
-                    size=size,
-                    trials=N,
-                    mean=z.mean(),
-                    sd=z.std(),
-                    hit=hits / N,
-                    low=lo,
-                    high=hi,
-                )
-
-
-def main(folder):
-    """Write sensitivity to the laboratory imaging assumptions."""
-    pl.DataFrame(list(trials(references(folder)))).write_csv(
-        folder / "gradient.csv"
-    )
-
-
-if __name__ == "__main__":
-    import sys
-
-    main(Path(sys.argv[1]))

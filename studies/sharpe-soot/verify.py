@@ -20,7 +20,7 @@ DATA = (
 def read(folder):
     """Check the ZIPs and keep their simple CSV names distinct."""
     tables = {}
-    for name, n in [("source-data", 36), ("figure-data", 160)]:
+    for name, n in [("source-data", 36), ("figure-data", 145)]:
         with ZipFile(folder / f"{name}.zip") as z:
             if z.testzip() is not None or len(z.namelist()) != n:
                 raise ValueError("Study archive is incomplete")
@@ -296,6 +296,46 @@ def absorption(t):
     print("Verified missed core, spectral overlap, aggregates and bare bound")
 
 
+def materials_and_depth(t):
+    """Separate prescribed and fitted materials and compare matched loads."""
+    fixed = t["prior_indices"].filter(first=450, last=870)
+    coating = fixed.filter(pl.col("max_share") < 0.5)
+    np.testing.assert_equal((len(fixed), len(coating)), (36, 12))
+    gap = coating.select("abs_error", "sca_error").to_numpy().max(axis=1)
+    np.testing.assert_allclose(gap.min(), 0.27409, atol=1e-5)
+    fits = t["fitted_indices"].filter(
+        pl.col("dc").round(2) == 92.83, limit=0.5, tolerance=0.05
+    )
+    np.testing.assert_equal(
+        fits.select("rooted", "intact").rows(), [(3016, 380)]
+    )
+
+    grid = t["relief_summary"].filter(wave=450, refine=2, order=14)
+    for key, raw, load, gain in [
+        ("standard", t["relief_initial"], 2, 0.0673),
+        ("light", t["relief_controls"].filter(control="light"), 1, 0.0940),
+    ]:
+        pair = grid.filter(control=key)
+        means = []
+        for layout in ("middle", "split"):
+            rays = raw.filter(pl.col("id") < 14, wave=450, layout=layout)
+            np.testing.assert_equal(
+                rays["soot_voxels"].to_numpy(), 917 * 8 * load
+            )
+            # The stored half-sphere folds reflected directions into +z.
+            weights = np.where(rays["id"] < 6, 1 / 15, 3 / 40)
+            weights *= np.where(rays["dz"] == 0, 1, 2)
+            np.testing.assert_allclose(weights.sum(), 1)
+            means.append(weights @ rays["abs_um2"].to_numpy())
+            row = pair.filter(layout=layout)
+            np.testing.assert_allclose(row["mean"].item(), means[-1])
+            np.testing.assert_allclose(
+                row["volume_share"].item(), 0.172 * load, atol=0.0005
+            )
+        np.testing.assert_allclose(means[1] / means[0] - 1, gain, atol=0.00005)
+    print("Verified material choices and depth contrasts at both loadings")
+
+
 def challenges(t):
     """Reconstruct cutoff ties, repeat agreement and optical ambiguities."""
     from scipy.stats import hypergeom
@@ -369,6 +409,7 @@ def main():
         discrimination,
         classifications,
         absorption,
+        materials_and_depth,
         challenges,
     ]:
         check(tables)

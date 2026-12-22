@@ -36,9 +36,11 @@ We also used the footprint of [the flaming particle](maps.md) to test a more irr
 | 450 nm | 0.9919 | 1.0545 | +6.3% | +17.0% |
 | 870 nm | 0.7527 | 0.7536 | +0.1% | +3.6% |
 
-These are absorption cross sections from [ADDA](https://github.com/adda-team/adda/releases/tag/v1.4.0) on an 8.75 nm grid, with 26 weighted directions for the mean. At 450 nm a 17.5 nm grid gave +6.6% and 14 directions on the fine grid gave +6.5%. The red difference is small enough to treat as unresolved. Neither averaged contrast reached our 10% criterion. The wavelength dependence, expressed as the two-band absorption Ångström exponent, changed by about 0.09, below our target of 0.2.
+These are absorption cross sections from [ADDA](https://github.com/adda-team/adda/releases/tag/v1.4.0) on an 8.75 nm grid, with 26 weighted directions for the mean. At 450 nm a 17.5 nm grid with the same 26 directions gave +6.6% and 14 directions on the fine grid gave +6.5%. The red difference is small enough to treat as unresolved. Neither averaged contrast reached our 10% criterion. The wavelength dependence, expressed as the two-band absorption Ångström exponent, changed by about 0.09, below our target of 0.2.
 
-The prescribed depths imply a soot volume fraction of 34.4%. They illustrate the effect of rearrangement only. For example, forcing these columns to reproduce the Figure 1B mean optical depths with S25 host, S28 rim and $q=2$ requires a residual soot spectrum with peak-normalized SI 0.569, above every point in Figure 3. Closing a column budget this way gives no independent evidence for that composition.
+The assigned soot thickness also mattered. At 450 nm on the 17.5 nm grid with 14 directions, moving soot from the middle to the two faces raised absorption by 6.7%. [Halving the soot thickness](../../../../studies/sharpe-soot/relief_check.py) from 70 to 35 nm reduced the soot volume fraction from 34.4% to 17.2% and raised the contrast to 9.4%. Each comparison conserved its own soot volume. We did not refine the lower-loading case, so we cannot tell whether its contrast would stay below 10% on a finer grid.
+
+The image alone cannot establish either loading. For example, forcing the original columns to reproduce the Figure 1B mean optical depths with S25 host, S28 rim and $q=2$ requires a residual soot spectrum with peak-normalized SI 0.569, above every point in Figure 3. Closing a column budget this way gives no independent evidence for that composition.
 
 ## Does a branching core change the answer?
 

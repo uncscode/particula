@@ -7,11 +7,9 @@ design the estimand is minus log mean transmission in each aperture.
 
 from dataclasses import dataclass
 from itertools import product
-from pathlib import Path
 
 import numpy as np
 import polars as pl
-from repeat import N_BLANK, masks, wilson
 from scipy.ndimage import distance_transform_edt, gaussian_filter, shift
 from scipy.optimize import brentq
 
@@ -134,62 +132,3 @@ def scenarios():
             yield Scene(shape, h, bias_g=bias)
         for eff in [0.05, 0.10, 0.15]:
             yield Scene(shape, h, effect=eff, shift_g=0.25, reverse=True)
-
-
-def simulation(folder):
-    """Apply both contrasts to the same pooled photon draws."""
-    aper = masks(folder)
-    curve = spectra(folder)
-    n = np.array([a.sum() for a in aper[1:]])
-    rng = np.random.default_rng(219512)
-    for k, s in enumerate(scenarios()):
-        prob, scale, dk = aperture_means(s, aper, curve)
-        d = -np.log(prob)
-        for count in [256, 1024, 4096, 16384]:
-            obs = rng.poisson(prob * count * n[:, None], size=(N, 2, 6))
-            blank = rng.poisson(N_BLANK * count, size=(N, 6))
-            od = np.log((blank[:, None, :] + 0.5) / N_BLANK) - np.log(
-                (obs + 0.5) / n[:, None]
-            )
-            v = 1 / (obs + 0.5)
-            a = scores(od, v, blank, n, RATIO, 1) > CUT
-            b = scores(od, v, blank, n, CURVE, -1) > CUT
-            joint = (a & b).sum()
-            lo, hi = wilson(joint, N)
-            yield dict(
-                case=k,
-                **vars(s),
-                scale=scale,
-                delta_k=dk,
-                expected_r=ratio(d[1]) - ratio(d[0]),
-                expected_k=np.diff((d @ CURVE[0]) / (d @ CURVE[1]))[0] * -1,
-                count=count,
-                trials=N,
-                ratio=a.sum() / N,
-                chord=b.sum() / N,
-                both=joint / N,
-                low=lo,
-                high=hi,
-            )
-
-
-def main(folder):
-    """Write power for the two correlated ratios."""
-    t = pl.DataFrame(list(simulation(folder)))
-    t.write_csv(folder / "band_joint.csv")
-    for label, sub in [
-        ("primary", t.filter(pl.col("case") < 24)),
-        ("stress", t.filter(pl.col("case") >= 24)),
-    ]:
-        print(
-            label,
-            sub.group_by("effect", "count")
-            .agg(pl.col("both").min(), pl.col("both").max().alias("upper"))
-            .sort("effect", "count"),
-        )
-
-
-if __name__ == "__main__":
-    import sys
-
-    main(Path(sys.argv[1]))

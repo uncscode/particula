@@ -6,11 +6,7 @@ strength budgets and target optical range are constructed constraints,
 not a retrieval. Energies and widths in eV, strengths in eV².
 """
 
-from pathlib import Path
-
 import numpy as np
-import polars as pl
-from rival import CORE, D, W, materials, result
 from scipy.constants import c, e, h
 from spectra import _solve
 
@@ -64,103 +60,3 @@ def fit(total, gamma, phase, soot, host, edge=None):
     keep = weights > 0
     np.testing.assert_allclose(weights[keep].sum(), total, atol=1e-7, rtol=1e-9)
     return centers[keep], weights[keep], ans.fun
-
-
-def evaluate(wave, lines, gamma):
-    """Principal square root in the passive upper half-plane of epsilon."""
-    p, v, _ = lines
-    eps = 1 + susceptibility(HC / wave, p, gamma) @ v
-    if not (eps.imag > 0).all():
-        raise ArithmeticError("Nonpassive mode")
-    return np.sqrt(eps)
-
-
-def cases():
-    """Return common widths and relative oscillator budgets."""
-    for gamma in [0.35, 0.8]:
-        for factor in [1.0, 0.75, 1.25]:
-            yield gamma, factor
-
-
-def analyze():
-    """Check fitted functions on a denser grid than the fit itself."""
-    wave = np.linspace(405, 1064, 660)
-    visible = (wave >= 450) & (wave <= 870)
-    xray = HC / np.linspace(278, 320, 421)
-    line_table, summary, band = [], [], []
-    for width, factor in cases():
-        outputs = []
-        tails = []
-        for label, soot, host in materials():
-            shape = {"width": width, "factor": factor, "model": label}
-            phases = []
-            xray_ods = []
-            for phase, budget in [("core", 400.0), ("host", 250.0)]:
-                lines = fit(budget * factor, width, phase, soot, host)
-                for center, weight in zip(*lines[:2], strict=True):
-                    line_table.append(
-                        dict(
-                            **shape,
-                            phase=phase,
-                            center=center,
-                            strength=weight,
-                            total=budget * factor,
-                            l_inf=lines[-1],
-                        )
-                    )
-                m = evaluate(wave, lines, width)
-                ref = soot if phase == "core" else index(wave, host)
-                delta = np.abs(m - ref)
-                phases.append(m)
-                xray_ods.append(
-                    4 * np.pi * D / xray * evaluate(xray, lines, width).imag
-                )
-                for j in np.flatnonzero(np.isin(wave, W)):
-                    band.append(
-                        dict(
-                            **shape,
-                            phase=phase,
-                            wave=wave[j],
-                            n=m[j].real,
-                            k=m[j].imag,
-                            max_error=delta.max(),
-                            max_tail=xray_ods[-1].max(),
-                        )
-                    )
-            tails.append(np.array(xray_ods))
-            outputs.append(result(D, CORE, wave, phases[1], phases[0]))
-        a, b = outputs
-        ratio = b / a
-        for where, mask in [
-            ("visible", visible),
-            ("full", np.ones_like(visible)),
-        ]:
-            summary.append(
-                dict(
-                    width=width,
-                    factor=factor,
-                    span=where,
-                    core_min=a[mask, 2].min(),
-                    core_max=a[mask, 2].max(),
-                    rival_min=b[mask, 2].min(),
-                    rival_max=b[mask, 2].max(),
-                    abs_error=np.abs(ratio[mask, 0] - 1).max(),
-                    sca_error=np.abs(ratio[mask, 1] - 1).max(),
-                    bare_gap=(a[mask, 3] - b[mask, 3]).min(),
-                    max_tail=np.max(tails),
-                    delta_tail=np.abs(tails[0] - tails[1]).max(),
-                )
-            )
-    return dict(oscillators=line_table, dispersion=summary, causal_index=band)
-
-
-def main(folder):
-    """Save the valence oscillators and dense spectral comparison."""
-    for name, rows in analyze().items():
-        pl.DataFrame(rows).write_csv(folder / (name + ".csv"))
-
-
-if __name__ == "__main__":
-    import sys
-
-    main(Path(sys.argv[1]))

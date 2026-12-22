@@ -6,7 +6,11 @@ The simplest experiment would measure absorption and scattering at several wavel
 
 We kept the [200 nm particle and its 92.83 nm core](core.md) fixed. The reference soot has imaginary refractive index $k=0.79$. Lowering that to 0.50 and setting the coating to $k=0.08876(550\,\mathrm{nm}/\lambda)^{0.337}$ reproduces the reference absorption at 450 and 870 nm. The core share falls from 60% to 39% in blue light and from 65% to 41% in the near infrared. We fitted those two absorption values. At 550 and 660 nm the differences stayed below 1.5%.
 
-This construction varies absorption almost freely. Real and imaginary refractive indices are linked across frequency, so we made a second test. For photon energy $E$ we used a sum of damped resonances,
+How much does this reversal depend on choosing the materials? We paired two soot indices with 18 prescribed coating spectra from the [wildfire and nanochar comparisons](optics.md). In 12 of the 36 cases the coating absorbed more than half the light at 450, 550, 660 and 870 nm. **None of those 12 matched the reference sphere** in both absorption and scattering across all four wavelengths. We allowed ±5% on each prediction and required the intervals to overlap. The closest case required ±27.4%.
+
+We then [searched a wider range of indices](../../../../studies/sharpe-soot/screen.py) at the same diameters. For each choice of core index and coating real index, we fitted coating loss at 450 and 870 nm and used a power law between them. Of 3,016 solutions with exponents from 0 to 2.5, 380 gave a coating majority and matched both signals at all four wavelengths under the ±5% rule. The two searches used different material ranges. These counts show how much the choice of materials matters, without estimating how often such particles occur in smoke.
+
+The fit lets coating loss vary independently of the real index. Real and imaginary refractive indices are linked across frequency, so we next tested whether that link rules out a reversal. For photon energy $E$ we used a sum of damped resonances,
 
 $$
 m^2(E)=1+\sum_\ell\frac{F_\ell}{E_\ell^2-E^2-i\gamma_\ell E}.

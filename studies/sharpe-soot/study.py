@@ -122,7 +122,7 @@ def analyze(out, profiles_enabled):
     transfer.decisions(out, out)
     d, f = budget.run(out, out)
     comparisons.run(out, out, f)
-    design.run(out, out, d, f)
+    design.run(out, d, f)
     population.run(out, out, d, f)
     followup.run(out, out, d, f)
     diagnostics.run(out)

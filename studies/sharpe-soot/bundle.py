@@ -24,21 +24,19 @@ transfer tail optical_score regional alignment variants offsets oxygen
 transforms calibration blur common literal regression pockets strict foot_scan
 footprints profiles parameters profile_curves stress stress_parameters
 stress_curves stress_blank budget densities contrast mimics benchmark
-allocation sizes bounds decision effective dda sphere fire_trials fire_mixes
+allocation sizes bounds effective dda sphere fire_trials
 duplicates sp2_size interference joint closure normalization ideal_soot
 population examples frontier frontier_examples index_scan index_examples
 omissions omission_curves section
 path_scan path_examples path_predictions single hold_scan hold_spectrum
 thickness diameters albedo_summary size_ranges rings
 paper_scores group_cutoffs shuffle condition map_power site_swaps
-noise_map noise_min repeat_calibration repeat_test repeat_stress band_joint
-guard radial_test gradient paired_radius edge_thresholds projection
+repeat_calibration guard radial_test paired_radius edge_thresholds projection
 flux_checks phase_power majority sphere_compare chamber coating
-rival intervene phase_limits oscillators dispersion causal_index
-dielectric edge_residual causal prior_indices fitted_indices
+rival dielectric edge_residual causal prior_indices fitted_indices
 selection selection_summary forced relief_summary offset_summary
 hopkins hopkins_extra transfer_si contrasts_si drift_si rays_si index_limits
-edge_fine witnesses precision sensitivity
+edge_fine witnesses
 seed_bins seed_ratios seed_signals seed_thresholds
 peak_weights peak_curves peak_design peak_test peak_gate peak_archive
 crossover detection divisors divisor_shifts
