@@ -509,6 +509,10 @@
           {
             "label": "3.3 Drag, inertia and settling",
             "slug": "theory/properties/drag-inertia-settling"
+          },
+          {
+            "label": "3.5 Brownian motion and particle diffusion",
+            "slug": "theory/properties/brownian-motion"
           }
         ]
       },

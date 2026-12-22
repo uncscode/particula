@@ -4,7 +4,9 @@ description: Derive the Fuchs Brownian coagulation kernel, locate its square-roo
 
 # Brownian coagulation and distinct-pair sampling
 
-How does Brownian motion bring two particles into contact? Far apart, they
+How does Brownian motion bring two particles into contact?
+[Section 3.5](../properties/brownian-motion.md#theory-3.5.3) shows when
+diffusion describes the approach of a pair all the way to contact. Far apart, they
 approach by diffusion. Close to contact, they cross the remaining gap by
 thermal motion. The Fuchs kernel matches those two descriptions at a distance
 set by how far the particles move relative to each other. For identical
@@ -23,8 +25,10 @@ The matching distance starts with a geometric question. How far from the
 contact surface does a single thermal jump carry a particle? Consider dilute,
 spherical particles in a gas at temperature $T$, with negligible long-range
 interactions. For a particle of diameter $d=2r$ and mass $m$, let $D$ be its
-translational diffusivity [m²/s] and $c=\sqrt{8k_\mathrm{B}T/(\pi m)}$ its
-Maxwellian mean speed [m/s]. Fuchs defines the effective particle jump length
+[translational diffusivity](../properties/brownian-motion.md#theory-3.5.1)
+[m²/s] and $c=\sqrt{8k_\mathrm{B}T/(\pi m)}$ its
+Maxwellian mean speed [m/s]. Section 3.5 uses $\kappa$ for diffusivity and $D$
+for diameter. Fuchs defines the effective particle jump length
 $\ell=8D/(\pi c)$ [m].
 
 Two equal particles touch when their centres are $d$ apart. Imagine an outward
