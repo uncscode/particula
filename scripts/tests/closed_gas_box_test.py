@@ -393,9 +393,18 @@ def test_evolving_oxygen(select, inputs, source, label, prefactor, activation):
         budget_report(
             lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["O2"]
         )
-    bound = bind_closed_box(lock_path=lock, inputs=inputs).bound
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    bound = box.bound
     with pytest.raises(ValueError, match="saved box"):
         GasChemistry(replace(bound, evolving_oxygen=False), prescribed=["O2"])
+    standalone = bound.mechanism.bind(box.gas)
+    fixed = GasChemistry(standalone, prescribed=["O2"])
+    evolving = GasChemistry(bound, track_budget=True)
+    evolving.bound = replace(bound)
+    with pytest.raises(ValueError, match="change catalog binding"):
+        fixed.bound = bound
+    with pytest.raises(ValueError, match="change catalog binding"):
+        evolving.bound = standalone
     result = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=3, solver=_EXPOSURE
     )

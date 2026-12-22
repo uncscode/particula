@@ -6,7 +6,7 @@ the initial state. Only mixing ratios use the ideal gas law, c = x P/(RT).
 
 import json
 import math
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, astuple, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -459,6 +459,16 @@ def _binding_record(record):
     return box
 
 
+def _compiled_fingerprint(bound):
+    """Check the immutable layout before JSON erases list/tuple differences."""
+    from particula.execution.process_extensions import _immutable
+
+    compiled = astuple(replace(bound, _catalog_fingerprint=None))
+    if not _immutable(compiled):
+        raise ValueError("mutable catalog binding differs from the saved box")
+    return _fingerprint(compiled)
+
+
 def _check_standard_binding(bound):
     """Reject a relabeled restricted channel or a stale closed-box record."""
     record = _binding_record(bound.catalog_record)
@@ -482,8 +492,7 @@ def _check_standard_binding(bound):
     # binding with its original preflight, including the unchanged box.
     if (
         bound._catalog_fingerprint is None
-        or bound._catalog_fingerprint
-        != _fingerprint(asdict(replace(bound, _catalog_fingerprint=None)))
+        or bound._catalog_fingerprint != _compiled_fingerprint(bound)
     ):
         raise ValueError("catalog binding differs from the saved box")
 
@@ -659,7 +668,9 @@ def _attach_catalog_record(bound, saved, report):
     ):
         # This consistency check belongs to the in-memory binding only.
         # Replaying a saved box recomputes it without changing the file.
-        bound = replace(bound, _catalog_fingerprint=_fingerprint(asdict(bound)))
+        bound = replace(
+            bound, _catalog_fingerprint=_compiled_fingerprint(bound)
+        )
     return bound
 
 
