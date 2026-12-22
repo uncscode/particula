@@ -491,8 +491,9 @@ for one O₂ product. Keep each full ID in its own lock, even when the
 ### Inspect a proposed MCM product correction
 
 A missing product can change the chemistry even when an oxygen reservoir
-could close the atom budget. For example, substituting BCLKET for BCKET
-opens a ring. Simply adding O₂ to BCKET would keep the cyclic structure.
+could close the atom budget. For example, BCLKET preserves the carbon
+skeleton of BCKBOO, including its four-membered ring. BCKET has an
+additional ring that an O₂ adjustment cannot explain.
 
 These six alternatives are **Particula hypotheses, unconfirmed by York**.
 The numbers are complete KPP labels from the
@@ -535,6 +536,8 @@ sid = catalog.import_file(
 
 In either session, query by proposed product. Ordinary search still finds
 the source products. Check the rationale and `issue` before selecting.
+For direct MCM imports and named source fetches, the CLI reports matches
+on standard error unless you use `--json`. The source stays unchanged.
 Matching subsets and relabeled equations can give an advisory. Only the
 complete pinned source with both companions or its catalog 1.0.0 conversion
 can apply a proposal.

@@ -61,7 +61,9 @@ For a catalog installation or a direct import of the
 [York archive](https://mcm.york.ac.uk/MCM/about/archive), run
 `particula chem corrections --product BCLKET --json` or
 `catalog.corrections(product="BCLKET")`. Inspect the returned source ID
-and `correction_option.issue`. Follow the
+and `correction_option.issue`. For local imports, select `--release 3.3.1`,
+omit `--aerosol` and include both the constants and species files as
+companions to the complete KPP equations. Follow the
 [selection and replay guide](../docs/guide/processes/gas-chemistry.md#inspect-a-proposed-mcm-product-correction)
 to opt into one isolated change. Never apply by reaction number alone.
 

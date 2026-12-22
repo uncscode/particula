@@ -18,7 +18,10 @@ from particula.dynamics.chemistry.catalog.bundle import (
     catalog_tag,
 )
 from particula.dynamics.chemistry.catalog.native import compile_channel
-from particula.dynamics.chemistry.catalog.store import IMPORT_VERSION
+from particula.dynamics.chemistry.catalog.store import (
+    IMPORT_VERSION,
+    _fingerprint,
+)
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
 
 DATA = Path(__file__).resolve().parents[1] / "chemistry_catalog"
@@ -152,10 +155,12 @@ def build(output, directory=DATA):
             # The packaged JSON is canonical. Never rewrite the catalog ZIP.
             sidecar = corrections.ASSET
             data = corrections.database_bytes()
-            if (
-                json.loads(data)["catalog_snapshot"]
-                != snapshots["mcm-full"]["id"]
-            ):
+            pins = json.loads(data)
+            mcm = snapshots["mcm-full"]
+            provenance = {k: v for k, v in mcm.items() if k != "id"}
+            if pins["catalog_snapshot"] != mcm["id"] or pins[
+                "catalog_manifest_sha256"
+            ] != _fingerprint(provenance):
                 raise ValueError("stale MCM correction database")
             (work / sidecar).write_bytes(data)
             (work / f"{sidecar}.sha256").write_text(

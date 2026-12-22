@@ -235,7 +235,8 @@ class ChemistryCatalog:
 
         Returns:
             The release manifest for a prebuilt catalog, or the immutable
-            snapshot ID for a named source import.
+            snapshot ID for a named source import. For MCM, inspect
+            proposals with `corrections(snapshot=snapshot_id)`.
         """
         if recipe is None:
             from particula.dynamics.chemistry.catalog.bundle import (
@@ -261,7 +262,11 @@ class ChemistryCatalog:
         aerosol=None,
         origins=(),
     ):
-        """Pin a source and optional companion files; return its snapshot ID."""
+        """Pin a source and optional companion files and return a snapshot ID.
+
+        For MCM, use `corrections(snapshot=snapshot_id)` to inspect proposed
+        product changes. Importing a source never applies a correction.
+        """
         if source not in SOURCES:
             raise ValueError(f"unknown source {source!r}")
         if not all(re.fullmatch(r"[\w.-]+", v) for v in (release, mechanism)):
