@@ -389,6 +389,20 @@ def test_selection_and_cli(sources, tmp_path, monkeypatch, capsys):
             f"{sid}/{n}" for n in _CASES | _LOSSES
         }
         assert len(catalog.corrections(snapshot=sid, product="BCLKET")) == 3
+        assert not catalog.corrections(snapshot=sid, product="OH")
+        assert {
+            hit["id"]
+            for hit in catalog.corrections(snapshot=sid, product="NO2")
+        } == {sid + "/16284", sid + "/9220"}
+        main(["chem", "corrections", "--snapshot", sid])
+        rows = capsys.readouterr().out.splitlines()
+        (loss,) = [
+            row.split("\t") for row in rows if row.startswith(sid + "/13839\t")
+        ]
+        assert loss[2:4] == [
+            "Diagnostic loss",
+            catalog.show(sid + "/13839")["equation"],
+        ]
         main(
             [
                 "chem",
@@ -591,7 +605,7 @@ def test_direct_manifest_identity(release):
 
 
 def test_recipe_records_offline(release):
-    """Check all eligible direct source pins from the archived importer fields."""
+    """Check formation and loss source pins from the archived importer fields."""
     catalog, sid = release
     snapshot = catalog.show(sid)
     manifest = {
@@ -607,19 +621,22 @@ def test_recipe_records_offline(release):
             "count",
         )
     }
-    for label in _CASES:
+    for label in _CASES | _LOSSES:
         (record,) = catalog.selection(f"{sid}/{label}")["reactions"]
         source = audit._source_record(record, snapshot)
         option = corrections.discovery(source, manifest)["correction_option"]
-        assert not option["issue"]
+        assert option["issue"] == option.get("blocked_reason", "")
         assert option["equation"] == source["equation"]
         assert option["rate_definitions"] == source["metadata"].get(
             "rate_definitions", {}
         )
-        source["kinetics"][0] *= 2
-        assert corrections.discovery(source, manifest)["correction_option"][
-            "issue"
-        ]
+        if source["kinetics"]:
+            source["kinetics"][0] *= 2
+        else:
+            source["metadata"]["elements"] = {}
+        changed = corrections.discovery(source, manifest)["correction_option"]
+        assert "unmodified" in changed["issue"]
+        assert changed["issue"].endswith(option["issue"])
 
 
 def test_stale_correction_manifest(tmp_path, monkeypatch):
@@ -719,8 +736,19 @@ def test_species_replay(sources, tmp_path, label):
             CPUSimulation(
                 state, gas | Dilution(DilutionStrategy(0.2)), time_step=dt
             )
+        changed = box.aerosol(2)
+        gas.initialize_budget(changed)
+        index = list(changed.gas.name).index(proposed["name"])
+        changed.gas.concentration[0, index] += 1e-13
+        with pytest.raises(ValueError, match="changed outside chemistry"):
+            CPUSimulation(changed, gas, time_step=dt)
         sim = CPUSimulation(state, gas, time_step=dt)
         sim.step(dt / 2)
+        changed_checkpoint = sim.checkpoint()
+        arrays = {spec.name: data for spec, data in changed_checkpoint.state[3]}
+        arrays["gas_chemistry.extent_0"][0] *= 2
+        with pytest.raises(BoxInputError, match="inventory"):
+            CPUSimulation.resume(changed_checkpoint, gas)
         disk = tmp_path / "species.npz"
         save_cpu_checkpoint(sim.checkpoint(), disk)
         replay = bind_closed_box(lock_path=path, inputs=box.to_dict())
@@ -760,6 +788,8 @@ def test_species_usage(sources):
                 diagnostic = catalog.show(rid)["correction_option"]
                 delta, rate, reason = _LOSSES[int(row["label"])]
                 assert diagnostic["formation_id"] == opt["id"]
+                assert "effective_equation" not in diagnostic
+                assert "proposed_products" not in diagnostic
                 assert diagnostic["identity_only_atom_delta"] == delta
                 assert diagnostic["expression"] == rate
                 assert reason in diagnostic["issue"] == row["blocked_reason"]
@@ -773,6 +803,67 @@ def test_species_usage(sources):
                         [f"{sid}/{label}", rid], correction=opt["id"]
                     )
         assert losses.keys() == _LOSSES.keys()
+
+
+def test_species_maintained_targets(release, tmp_path):
+    """Check both scheduled and fixed targets even if publication was edited."""
+    catalog, sid = release
+    path = tmp_path / "nitrate.lock"
+    catalog.export(
+        sid + "/5850", path, target="lock", correction="mcm-3.3.1-5850"
+    )
+    inputs = _inputs(5850)
+    inputs["columns"].reverse()
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    dt = box.duration_s
+    forcing = {
+        "format": "particula.gas-targets/1",
+        "units": "mol/m^3",
+        "times_s": [0, dt],
+        "targets": {
+            "NO": dict(
+                source="model",
+                provenance="Synthetic",
+                values=[1e-8, 2e-8],
+                qc=[0, 0],
+                interpolation="linear",
+                max_gap_s=dt,
+            )
+        },
+    }
+    gas = GasChemistry(box.bound, prescribed=["ETOMEO2"], forcing=forcing)
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=dt)
+    owner.step(dt)
+    CPUSimulation.resume(owner.checkpoint(), gas)
+    for name in ("NO", "ETOMEO2"):
+        checkpoint = owner.checkpoint()
+        i = box.gas.name.index(name)
+        arrays = {spec.name: data for spec, data in checkpoint.state[3]}
+        checkpoint.state[1].concentration[0, i] *= 2
+        arrays["gas_chemistry.published"][0, i] *= 2
+        with pytest.raises(BoxInputError, match=f"prescribed {name} differs"):
+            CPUSimulation.resume(checkpoint, gas)
+
+
+def test_species_direct_interleaving(release, tmp_path):
+    """Direct execution must respect the same isolation as the pipeline."""
+    catalog, sid = release
+    path = tmp_path / "nitrate.lock"
+    catalog.export(
+        sid + "/5850", path, target="lock", correction="mcm-3.3.1-5850"
+    )
+    box = bind_closed_box(lock_path=path, inputs=_inputs(5850))
+    gas = GasChemistry(box.bound, ChemistrySolver())
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    gas.execute(state, 5.0, time=0.0)
+    Dilution(DilutionStrategy(0.1)).execute(state, 5.0)
+    with pytest.raises(BoxInputError, match="changed outside chemistry"):
+        gas.report(state)
+    with pytest.raises(BoxInputError, match="changed outside chemistry"):
+        gas.execute(state, 5.0, time=5.0)
 
 
 def test_species_integrity(sources, tmp_path):
@@ -822,6 +913,15 @@ def test_species_integrity(sources, tmp_path):
                 GasChemistry(
                     replace(box.bound, catalog_record=record), ChemistrySolver()
                 )
+        altered = box.bound.mechanism.to_dict()
+        altered["reactions"][0]["id"] = " " + altered["reactions"][0]["id"]
+        relabeled = replace(
+            box.bound, mechanism=ReactionMechanism.from_dict(altered)
+        )
+        with pytest.raises(ValueError, match="locked reaction ID"):
+            relabeled.kinetics(285)
+        with pytest.raises(ValueError, match="locked reaction ID"):
+            GasChemistry(relabeled, ChemistrySolver())
         mixed = box.bound.mechanism.to_dict()
         mixed["reactions"].append(dict(mixed["reactions"][0], id="other"))
         with pytest.raises(ValueError, match="isolated"):

@@ -440,7 +440,8 @@ class ChemistryCatalog:
         """List proposed MCM edits, including advisory matches.
 
         Filter by snapshot ID or proposed product name. Species changes
-        also match the original product name. Losses are diagnostic only.
+        also match the original product name. Diagnostic losses appear only
+        when no product filter is supplied.
         The result pairs each source ID with its correction_option. An empty
         issue permits isolated selection by the option's id.
         """
@@ -458,6 +459,8 @@ class ChemistryCatalog:
         result = []
         for rid in hits:
             option = self.show(rid)["correction_option"]
+            if product is not None and "formation_id" in option:
+                continue
             if (
                 product is None
                 or product in option["proposed_products"]

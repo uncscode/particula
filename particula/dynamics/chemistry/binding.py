@@ -195,10 +195,20 @@ class BoundMechanism:
             _check_falloff_binding,
         )
 
+        # An edited reaction ID must not detach a species proposal from
+        # the reviewed lock while still claiming its catalog provenance.
+        record = _binding_record(self.catalog_record)
+        correction = record.get("correction")
+        if "species_selection" in record or (
+            isinstance(correction, dict) and "species_change" in correction
+        ):
+            raise ValueError(
+                "species correction requires its locked reaction ID"
+            )
         if self.requires_falloff:
             _check_falloff_binding(self)
         elif not self.requires_photolysis:
-            inputs = _binding_record(self.catalog_record)["inputs"]
+            inputs = record["inputs"]
             if "accept_excess_oxygen" in inputs:
                 raise ValueError("excess O2 inputs require a reviewed O2 donor")
             if "falloff" in inputs:

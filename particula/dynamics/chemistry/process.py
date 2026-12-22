@@ -378,7 +378,7 @@ class GasChemistry(BoxProcess):
         _cpu_batch.validate(aerosol)
         self.validate(aerosol)
         if self._budget.excess_oxygen:
-            self._budget.check_oxygen(aerosol, initial=True)
+            self._budget.check_isolated(aerosol, initial=True)
         self._budget.initialize(aerosol, self.bound, validate_time(time))
 
     def report(self, aerosol, *, box=0):

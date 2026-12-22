@@ -601,7 +601,7 @@ That analogy cannot identify these particular products or validate the yields.
 | [5850](https://mcm.york.ac.uk/MCM/species/ETOMENO3) | C–N to C–O–N | ETOMENO3_P1, C₃H₇NO₄ | 0.121092 | KRO2NO × 0.019 |
 | [15529](https://mcm.york.ac.uk/MCM/species/C139NO3) | C–O–O–N to C–O–N | C139NO3_P1, C₁₃H₂₁NO₆ | 0.287312 | KRO2NO × 0.134 |
 | [16017](https://mcm.york.ac.uk/MCM/species/C1212NO3) | C–O–O–N to C–O–N | C1212NO3_P1, C₁₂H₁₉NO₇ | 0.289284 | KRO2NO × 0.132 |
-| [13832](https://mcm.york.ac.uk/MCM/species/MACRNBCO3) | –C(=O)OH to –C(=O)OOH | MACRNBCO3H_P1, C₄H₇NO₇ | 0.181100 | KAPHO2 × 0.41 |
+| [13832](https://mcm.york.ac.uk/MCM/species/MACRNBCO3H) | –C(=O)OH to –C(=O)OOH | MACRNBCO3H_P1, C₄H₇NO₇ | 0.181100 | KAPHO2 × 0.41 |
 
 Use `catalog` and `sid` from [one source above](#inspect-a-proposed-mcm-product-correction).
 Compare both structures and their masses. The gas box uses the same
@@ -621,7 +621,9 @@ for loss in option["losses"]:
 catalog.export(rid, "peracid.lock", target="lock", correction=option["id"])
 ```
 
-All nine losses remain blocked. The nitrate photolyses (5869, 15550,
+All nine losses remain blocked. Run `particula chem corrections` without
+`--product` to include loss diagnostics. Each shows the original equation
+and why it is blocked. The nitrate photolyses (5869, 15550,
 16038) now balance but lack supplied frequencies. The OH reactions
 5870, 13837 and 13838 lack two H and one O. Reactions 15551 and 16039
 still lack two H and involve ring opening. Photolysis 13839 leaves one
@@ -629,8 +631,10 @@ carbon unaccounted for. No missing product is assumed.
 
 Use the lock with `bind_closed_box` and one isolated CPU gas process.
 A detached native export would lose the identity evidence. Omit the
-original species column. In this synthetic five-second experiment, hold
-O₂ fixed so its removal measures the oxygen released by 13832.
+original species column. After budget initialization, use the process
+to prescribe or evolve participating gases. Direct concentration edits
+invalidate the isolated budget. In this synthetic five-second experiment,
+hold O₂ fixed so its removal measures the oxygen released by 13832.
 
 ```python
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box

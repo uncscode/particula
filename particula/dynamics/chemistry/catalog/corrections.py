@@ -81,10 +81,6 @@ def _entries():
                     id="mcm-3.3.1-" + loss["label"],
                     formation_id=edit["id"],
                     species_change=change,
-                    proposed_products=loss["products"],
-                    effective_equation=loss["equation"].replace(
-                        change["source"]["name"], new["name"]
-                    ),
                     oxygen_stoichiometry=0,
                     references=edit["references"],
                     rationale=loss["blocked_reason"],
@@ -207,8 +203,8 @@ def discovery(record, manifest):
     species = "species_change" in edit
     data = _species_database() if species else _database()
     issue = _issue(record, manifest, edit)
-    if species:
-        issue = " ".join(filter(None, (issue, edit.get("blocked_reason"))))
+    if reason := edit.get("blocked_reason"):
+        issue = f"{issue.rstrip('.')}. {reason}" if issue else reason
     option = dict(
         **deepcopy(edit),
         status=data["status"],

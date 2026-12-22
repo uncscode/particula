@@ -200,17 +200,20 @@ class _GasBudget:
         ]
         self.excess_oxygen = bound.requires_excess_oxygen
         self.species_lock = bound.requires_species_lock
-        if self.excess_oxygen:
-            self.oxygen_column = bound.gas_names.index("O2")
+        self.isolated = self.excess_oxygen or self.species_lock
+        if self.isolated:
+            self.inventory_field = "O2" if self.excess_oxygen else "species"
             self.locked_initial = tuple(
                 json.loads(bound.catalog_record)["initial_kg_m3"]
             )
-            self.oxygen_binding = bound
+            self.isolated_binding = bound
             self.masses = bound.molar_masses
             self.inert = [
                 i for i in range(len(bound.gas_names)) if i not in self.indices
             ]
-            if any(i != self.oxygen_column for i in self.columns):
+        if self.excess_oxygen:
+            oxygen_column = bound.gas_names.index("O2")
+            if any(i != oxygen_column for i in self.columns):
                 raise IncompatibleBoxInputError(
                     "prescribed", "only O2 may be prescribed for oxygen uptake"
                 )
@@ -308,8 +311,8 @@ class _GasBudget:
         """Check evolving gas amounts against the accepted extent in mol/m³."""
         start = fields[_PREFIX + "initial"][:, self.indices] / self.masses
         extent = fields[_PREFIX + "extent_0"]
-        (net,) = self.oxygen_binding.stoichiometry
-        # Only maintained O2 may exchange mass. Its target is checked below.
+        (net,) = self.isolated_binding.stoichiometry
+        # Maintained gases are checked against their targets separately.
         evolving = np.logical_not(self.fixed)
         change = extent[:, None] * np.asarray(net)[evolving]
         before = start[:, evolving]
@@ -322,20 +325,13 @@ class _GasBudget:
         error = np.abs(molar[:, evolving] - (before + change))
         if not np.all(np.isfinite(error) & (error <= tolerance)):
             raise IncompatibleBoxInputError(
-                "O2", "isolated gas inventory disagrees with reaction extent"
+                self.inventory_field,
+                "isolated gas inventory disagrees with reaction extent",
             )
 
-    def check_oxygen(self, aerosol, *, initial=False):
-        """Check native supply and the current prescribed value on resume."""
+    def _check_isolated_history(self, aerosol):
+        """Check clock, initial inventory and exclusive ownership."""
         fields = aerosol.fields
-        gas = aerosol.gas.concentration[:, self.indices]
-        molar = gas / self.masses
-        prescribed = bool(self.columns)
-        _check_oxygen_supply(self.oxygen_binding, molar, prescribed=prescribed)
-        if initial:
-            # Initialization checks the bound state at zero and matches
-            # any maintained target at the actual starting time.
-            return
         # No other writer may replenish a limiting reactant between calls.
         # Unlike a shared budget, this channel never rebases gas columns.
         if (
@@ -344,7 +340,8 @@ class _GasBudget:
             or np.any(fields[_PREFIX + "other_carry"])
         ):
             raise IncompatibleBoxInputError(
-                "O2", "isolated gas inventory changed outside chemistry"
+                self.inventory_field,
+                "isolated gas inventory changed outside chemistry",
             )
         origin = fields[_PREFIX + "origin"]
         start = fields[_PREFIX + "start"]
@@ -364,24 +361,44 @@ class _GasBudget:
         at_zero = origin == 0
         if np.any(fields[_PREFIX + "initial"][at_zero] != self.locked_initial):
             raise IncompatibleBoxInputError(
-                "O2", "isolated initial inventory differs from catalog"
+                self.inventory_field,
+                "isolated initial inventory differs from catalog",
             )
         if self.inert and np.any(
             aerosol.gas.concentration[:, self.inert]
             != fields[_PREFIX + "initial"][:, self.inert]
         ):
-            raise IncompatibleBoxInputError("O2", "inert gas inventory changed")
+            raise IncompatibleBoxInputError(
+                self.inventory_field, "inert gas inventory changed"
+            )
+
+    def check_isolated(self, aerosol, *, initial=False):
+        """Validate isolated gas inventories and any required oxygen supply."""
+        fields = aerosol.fields
+        gas = aerosol.gas.concentration[:, self.indices]
+        molar = gas / self.masses
+        prescribed = bool(self.columns)
+        if self.excess_oxygen:
+            _check_oxygen_supply(
+                self.isolated_binding, molar, prescribed=prescribed
+            )
+        if initial:
+            # Initialization checks the bound state at zero and matches
+            # any maintained target at the actual starting time.
+            return
+        self._check_isolated_history(aerosol)
         # Recover the exact molar state before comparing to the extent.
         # A rounded kg/m³ value can lose many molar ulps near underflow.
         conversion = fields[_PREFIX + "conversion"][:, self.indices]
         carry = fields[_PREFIX + "carry"][:, self.indices]
         restored = molar + conversion
-        _check_oxygen_supply(
-            self.oxygen_binding, restored, prescribed=prescribed
-        )
+        if self.excess_oxygen:
+            _check_oxygen_supply(
+                self.isolated_binding, restored, prescribed=prescribed
+            )
         # A nonzero conversion must come from publishing this very density.
         # TwoSum carries at most a rounding error, never a second inventory.
-        # Fixed and scheduled O2 use the native target with no corrections.
+        # Fixed and scheduled gases use the native target with no corrections.
         eps = np.finfo(float).eps
         changed = conversion != 0
         if (
@@ -396,35 +413,41 @@ class _GasBudget:
             or np.any(carry[:, self.fixed])
         ):
             raise IncompatibleBoxInputError(
-                "O2", "invalid isolated inventory roundoff"
+                self.inventory_field, "invalid isolated inventory roundoff"
             )
         self._check_isolated_inventory(fields, restored)
-        _check_oxygen_supply(
-            self.oxygen_binding, restored + carry, prescribed=prescribed
-        )
+        if self.excess_oxygen:
+            _check_oxygen_supply(
+                self.isolated_binding, restored + carry, prescribed=prescribed
+            )
         if prescribed:
-            self._check_oxygen_target(aerosol)
+            self._check_isolated_targets(aerosol)
 
-    def _check_oxygen_target(self, aerosol):
-        """Match maintained oxygen to its fixed or scheduled concentration."""
+    def _check_isolated_targets(self, aerosol):
+        """Match every maintained gas to its fixed or scheduled density."""
         fields = aerosol.fields
-        i = self.oxygen_column
         for box, time in enumerate(fields[_PREFIX + "time"]):
             self.check_time(time)
-            expected = fields[_PREFIX + "initial"][box, i]
+            initial = fields[_PREFIX + "initial"][box]
+            expected = {i: initial[i] for i in self.columns}
             if self.schedule:
                 origin = fields[_PREFIX + "origin"][box]
                 self.check_time(origin)
-                ((_, (_, start), _),) = self.schedule.at(origin, origin)
-                if expected != start:
+                for index, (_, start), _ in self.schedule.at(origin, origin):
+                    i = self.indices[index]
+                    if initial[i] != start:
+                        name = self.isolated_binding.gas_names[i]
+                        raise IncompatibleBoxInputError(
+                            name, f"initial {name} differs from its target"
+                        )
+                for index, (_, density), _ in self.schedule.at(time, time):
+                    expected[self.indices[index]] = density
+            for i, target in expected.items():
+                if aerosol.gas.concentration[box, i] != target:
+                    name = self.isolated_binding.gas_names[i]
                     raise IncompatibleBoxInputError(
-                        "O2", "initial O2 differs from its target"
+                        name, f"prescribed {name} differs from its target"
                     )
-                ((_, (_, expected), _),) = self.schedule.at(time, time)
-            if aerosol.gas.concentration[box, i] != expected:
-                raise IncompatibleBoxInputError(
-                    "O2", "prescribed O2 differs from its target"
-                )
 
     def check(self, aerosol, time=None):
         """Reject resets, changed sample volume and competing gas writers."""
@@ -443,8 +466,8 @@ class _GasBudget:
             != fields[_PREFIX + "published"][:, self.columns]
         ):
             raise ValueError("another process changed a prescribed gas")
-        if self.excess_oxygen:
-            self.check_oxygen(aerosol)
+        if self.isolated:
+            self.check_isolated(aerosol)
 
     def check_neighbor(self, process, aerosol):
         """Reject known conflicting writers before starting the cycle."""
@@ -504,7 +527,7 @@ class _GasBudget:
         """Require adequate O2 in solver and storage units before staging."""
         for amounts in (final, final + errors[: len(final)], density / masses):
             _check_oxygen_supply(
-                self.oxygen_binding, amounts, prescribed=bool(self.columns)
+                self.isolated_binding, amounts, prescribed=bool(self.columns)
             )
 
     def advance(self, process, aerosol, start, stop):
@@ -592,8 +615,8 @@ class _GasBudget:
         fields[_PREFIX + "start"][0] = start
         fields[_PREFIX + "time"][0] = stop
         # Check the full staged state before a direct execute publishes it.
-        if self.excess_oxygen:
-            self.check_oxygen(aerosol)
+        if self.isolated:
+            self.check_isolated(aerosol)
         # Reject an unrepresentable exchange before native batch publication.
         self._ledger(bound, aerosol, 0)
 
