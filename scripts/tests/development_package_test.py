@@ -11,10 +11,12 @@ import tarfile
 import tempfile
 import zipfile
 from dataclasses import asdict, replace
+from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import Mock
 
 import build
+import flit_core
 import pytest
 from scripts import development_package as package
 from scripts.development_release import DevelopmentBuild
@@ -397,6 +399,7 @@ def test_preview_scopes_installer_settings(tmp_path, monkeypatch, action):
         raise RuntimeError("installer reached")
 
     if action == "build":
+        (tmp_path / "source").mkdir()
         monkeypatch.setattr(build, "ProjectBuilder", Mock())
         output = tmp_path / "dist"
         output.mkdir()
@@ -423,7 +426,7 @@ def isolated_pip(tmp_path, monkeypatch):
     (fake / "METADATA").write_text("Name: pip\nVersion: 0.0\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    assert package.version("pip") == "0.0" != expected
+    assert version("pip") == "0.0" != expected
     return expected
 
 
@@ -522,6 +525,7 @@ def test_missing_profile_pip_stops_before_smoke(tmp_path, monkeypatch):
 @pytest.mark.parametrize("count", [0, 2])
 def test_build_requires_one_wheel(tmp_path, monkeypatch, count):
     """Never emit a handoff from a partial or ambiguous build."""
+    (tmp_path / "source").mkdir()
     candidate = tmp_path / "candidate"
     output = tmp_path / "dist"
     output.mkdir()
@@ -535,8 +539,34 @@ def test_build_requires_one_wheel(tmp_path, monkeypatch, count):
     assert not candidate.exists()
 
 
+@pytest.mark.parametrize("overlay_version", ["0.0", flit_core.__version__])
+def test_build_rejects_parent_flit_overlay(
+    tmp_path, monkeypatch, overlay_version
+):
+    """Even a same-version Flit at a different path invalidates the audit."""
+    (tmp_path / "source").mkdir()
+    overlay = tmp_path / "overlay"
+    module = overlay / "flit_core"
+    module.mkdir(parents=True)
+    (module / "__init__.py").write_text(f"__version__ = {overlay_version!r}\n")
+    monkeypatch.setenv("PYTHONPATH", str(overlay))
+    monkeypatch.syspath_prepend(str(overlay))
+    monkeypatch.delitem(sys.modules, "flit_core")
+    candidate = tmp_path / "candidate"
+    with pytest.raises(ValueError, match="Flit mismatch") as error:
+        package._build(tmp_path, BUILD, candidate)
+    assert str(module) in str(error.value)
+    assert not candidate.exists()
+
+
 def test_build_handoff_and_copy_failure(tmp_path, monkeypatch, isolated_pip):
     """Keep only audited bytes and remove partial output on a copy failure."""
+    (tmp_path / "source").mkdir()
+    for name in ("build", "flit_core"):
+        fake = tmp_path / f"{name}-0.0.dist-info"
+        fake.mkdir()
+        (fake / "METADATA").write_text(f"Name: {name}\nVersion: 0.0\n")
+        assert version(name) == "0.0"
     output = tmp_path / "dist"
     output.mkdir()
     (output / SDIST).write_bytes(b"source")
@@ -563,6 +593,8 @@ def test_build_handoff_and_copy_failure(tmp_path, monkeypatch, isolated_pip):
     assert report.items() <= record.items()
     assert set(record["toolchain"]) == {"python", "pip", "build", "flit_core"}
     assert record["toolchain"]["pip"] == isolated_pip
+    assert record["toolchain"]["build"] == build.__version__ != "0.0"
+    assert record["toolchain"]["flit_core"] == flit_core.__version__ != "0.0"
     wheel, pinned = package._receive(tmp_path, BUILD, candidate, digest)
     assert wheel.read_bytes() == b"wheel"
     assert pinned == report["wheel_sha256"]

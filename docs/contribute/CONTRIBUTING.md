@@ -671,7 +671,9 @@ Keep the stable version literal and release triggers unchanged.
 #### Build and test one development wheel
 
 Use a trusted checkout with Git, Python 3.12–3.14, pip, `build` and
-`flit_core>=3.12,<4`. The manifest's `toolchain.pip` records the build
+`flit_core>=3.12,<4`. The manifest records the imported `build` version.
+The offline backend and the source archive audit must load the same Flit
+version from the same file. The manifest's `toolchain.pip` records the build
 interpreter's pip under `python -I`. The documentation checker can use
 `ensurepip` inside its temporary environments if that pip lacks `--python`.
 In each disposable environment running `verify`,
@@ -692,12 +694,20 @@ outside the checkout with space for the export, unpacked archive and
 temporary environments. The script directs all temporary files there.
 Both preview commands ignore pip configuration files, install destinations
 and dependency selection overrides inherited from the shell. They keep
-explicit index, proxy, certificate and trusted-host settings, including
+explicit index, proxy, certificate and trusted-host settings supplied
+through environment variables. Settings in `pip.conf` are ignored. Use
 `PIP_NO_INDEX` and `PIP_FIND_LINKS` for local wheel collections. Nested
 installers run without user-site packages or inherited Python import paths.
 Prepare the pinned interpreter separately before running the script.
 
+By default the `EXIT` trap removes the candidate even if verification
+fails. To keep a copy for retries, first run
+`export PREVIEW_SAVE="$PREVIEW_TMPDIR/saved-preview"` in the calling
+shell. Choose a new path outside the checkout. The script saves the
+candidate and the original digest separately before it starts verification.
+
 ```bash
+(
 set -euo pipefail
 sha=${VERIFIED_SHA:?Set VERIFIED_SHA to the planned full commit SHA}
 day=2026-12-22                     # replace with the planned UTC day
@@ -708,8 +718,14 @@ args=(--commit "$sha" --utc-day "$day" --candidate "$scratch/candidate")
 digest=$(python -m scripts.development_package build "${args[@]}")
 printf 'Manifest SHA-256 %s\n' "$digest"
 cat "$scratch/candidate/manifest.json"
+if [[ -n ${PREVIEW_SAVE:-} ]]; then
+  mkdir -m 700 -- "$PREVIEW_SAVE"
+  cp -R -- "$scratch/candidate" "$PREVIEW_SAVE/candidate"
+  printf '%s\n' "$digest" > "$PREVIEW_SAVE/manifest.sha256"
+fi
 python -m scripts.development_package verify "${args[@]}" \
   --manifest-sha256 "$digest"
+)
 ```
 
 The build changes the version only in a Git export. It checks the source
@@ -719,14 +735,34 @@ directory contains exactly one wheel and a JSON manifest with the planned
 `build` fields, tool versions, filenames, byte counts, SHA-256 digests and
 documentation checks. The command prints the manifest SHA-256.
 
-The `EXIT` trap removes the candidate when the script exits, including on
-failure. For retries or multiple interpreters, copy the two files together
-to a separate private directory **before the first verification** and save
-the printed digest separately from the trusted build output. Run only
-`verify` again with that directory, the original digest, SHA and day. A
-rebuild can change archive timestamps and produce different bytes for the
-same version. Recomputing the expected digest from the received files
-would defeat the integrity check.
+For a retry or another interpreter, run only the following block with
+the original SHA and UTC day. Keep the digest in trusted storage and
+transfer it independently of the candidate. Never recompute it from the
+received files. Rebuilding can change timestamps and produce different
+bytes for the same version.
+
+```bash
+(
+set -euo pipefail
+scratch=$(mktemp -d "${PREVIEW_TMPDIR:?Set PREVIEW_TMPDIR}/verify.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+export TMPDIR="$scratch" TEMP="$scratch" TMP="$scratch"
+day=2026-12-22                     # use the original UTC day
+digest=$(cat "${PREVIEW_SAVE:?Set PREVIEW_SAVE}/manifest.sha256")
+python -m scripts.development_package verify \
+  --commit "${VERIFIED_SHA:?Set VERIFIED_SHA}" --utc-day "$day" \
+  --candidate "$PREVIEW_SAVE/candidate" --manifest-sha256 "$digest"
+)
+```
+
+After all consumers finish, remove only the saved preview and its digest.
+
+```bash
+rm -- "${PREVIEW_SAVE:?Set PREVIEW_SAVE}/candidate"/particula-*.whl \
+  "$PREVIEW_SAVE/candidate/manifest.json" "$PREVIEW_SAVE/manifest.sha256"
+rmdir -- "$PREVIEW_SAVE/candidate" "$PREVIEW_SAVE"
+unset PREVIEW_SAVE
+```
 
 Verification can download dependencies. It installs the audited wheel
 outside the checkout, checks pip requirements, configured and observed
