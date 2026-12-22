@@ -212,25 +212,25 @@ def _compare(report, rid, net, orders, extent, volume, controls):
             )
 
 
-@pytest.mark.parametrize(
-    "extended", [False, pytest.param(True, marks=pytest.mark.slow)]
-)
-def test_oxygen_uptake(release, tmp_path, extended):
-    """Run six boxes per lock, with a small subset for local non-slow runs."""
+def test_oxygen_uptake_smoke(release, tmp_path):
+    """Exercise both catalogs, both volumes and all three oxygen controls."""
     catalog, snapshots = release
     sample = {snapshots["mcm"]["id"] + "/103"} | {
         snapshots["mcm-full"]["id"] + f"/{n}"
         for n in (3902, 4281, 7375, 7376, 14949, 16350, 16373, 16375)
     }
+    assert sample <= reservoir._uptake_pins().keys()
+    for rid in sorted(sample):
+        _check_uptake(catalog, tmp_path / "oxygen.lock", rid)
+
+
+@pytest.mark.slow
+def test_oxygen_uptake_full_catalog(release, tmp_path):
+    """Check every reviewed reaction even when run separately from smoke."""
+    catalog, _ = release
     pins = reservoir._uptake_pins()
-    assert sample <= pins.keys()
-    if extended:
-        run_sweep(
-            _check_uptake, catalog, tmp_path, sorted(pins.keys() - sample)
-        )
-    else:
-        for rid in sorted(sample):
-            _check_uptake(catalog, tmp_path / "oxygen.lock", rid)
+    assert len(pins) == 1450
+    run_sweep(_check_uptake, catalog, tmp_path, sorted(pins))
 
 
 def _check_uptake(catalog, path, rid):

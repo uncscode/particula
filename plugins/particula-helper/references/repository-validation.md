@@ -27,7 +27,7 @@ Local equivalents of the source CI selections:
 pytest -Werror -m "not slow and not performance" --ignore=particula/remote/tests
 pytest particula/dynamics/wall_loss/tests/*_test.py -Werror -m "not slow and not performance"
 pytest examples_tests -Werror -m "not slow and not performance"
-pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py
+pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py -k "not (slow and catalog_uptake_test)"
 pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m "not slow and not performance and not remote_integration"
 ruff check particula/ examples_tests/ scripts/ --no-fix
 ruff format particula/ examples_tests/ scripts/ --check
@@ -39,6 +39,11 @@ package, execution, and example and script tests serially. The fourth installs
 the base package and checks the offline Compute interface using two
 pytest-xdist workers. The required `testing` checks aggregate the results and
 combine Python 3.14 coverage without rerunning pytest.
+
+Routine scripts check the complete oxygen uptake inventory and simulate
+nine representative reactions. Release validation simulates all 1,450.
+Run `python -m pytest scripts/tests/catalog_uptake_test.py -Werror -m slow`
+to reproduce the full sweep locally. Other slow script tests remain in CI.
 
 Compute checks planning, approval, queueing, cancellation, provider errors,
 and transfer integrity with local fixtures. One real CPU recipe goes through
