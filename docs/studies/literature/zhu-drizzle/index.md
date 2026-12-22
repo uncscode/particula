@@ -31,6 +31,20 @@ When drizzle started above, the coarse and finest runs differed by less than 1 m
 
 *One-hour mass gain from collisions in mg/m², using CARMA’s own speeds and collection efficiencies. We subtracted a cloud-only control from the gain in bins centered at 50 µm radius and above. The finest run provides a comparison. Its accuracy remains uncertain.*
 
+A useful check is to divide the gain from above by the gain from inside.
+A ratio near one means the extra path through cloud added little water.
+In the [result tables](../../../../website/public/study-data/zhu-drizzle/figure-data.zip),
+open `coupled/final/pairs.csv`. The column `co` means both layers started
+together. The file reports `above` divided by `co` as `ratio`.
+
+For CARMA’s own collision laws, select `mode = 2` with zero wind (`w`),
+`seed = 8` for the starting drizzle bin, `eff = 1` and `extra = 0`.
+The ratio rises from 0.980 at 100 m and 600 s to 2.114 at 6.25 m and
+7.5 s. The gain from above hardly changes. The smaller gain from inside
+accounts for the separation. Both grid spacing and timestep changed in
+this comparison. The [fixed-speed tests](methods.md) vary the timestep
+on a single grid.
+
 ## Particula recovered the difference between a partial and a full crossing
 
 To isolate path length, we prescribed how much cloud each collector passed through. Particula’s statistical particles sampled collisions along that path. We let the collector grow and assumed every geometric encounter led to collection. The same paths gave a full crossing and an average over starting positions inside the cloud.

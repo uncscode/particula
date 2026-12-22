@@ -89,7 +89,22 @@ The coefficients are apparent rates in 10⁻⁷ cm³/s for the reference classif
 
 **The uncovered population is consequential.** We check the actual size ratio, charge strength and opposite-charge attraction for each pair. We assign the earlier charged hard-sphere rate to every uncovered pair in all four controls and retain its full population weight. At 4 nm, 17.2% of pairs lie outside the domain, primarily because the collector-to-tracer size ratio exceeds 32. These pairs supply 26.4% of the reference true collision rate under that assumption. Pair fractions use steady number populations. Collision-rate fractions use flux weighting.
 
-With the seven recorded 4 nm SMPS channels, the full calculation gives **1.066** against **1.760** measured. Assigning zero capture to uncovered pairs gives 0.780. Giving them the older additive dispersion correction gives 1.159. These are sensitivity scenarios; 1.159 is not a physical upper bound. Halving or doubling the Hamaker constant on the supported pairs gives 1.038 and 1.099 with the same hard-sphere treatment outside. The previously reported 1.672 uses the authors’ neutral attraction curve to set the absolute scale. Its closer agreement cannot identify dielectric polarization as the cause of the measured excess. At 10 nm, 99.3% of pairs are covered and the full prediction is still 34% low. The two alternative treatments of the uncovered pairs give 0.279 and 0.282 there, compared with 0.425 measured. [Measurement and scan sources](https://doi.org/10.5281/zenodo.13291658) · [Native campaign provenance](https://github.com/uncscode/particula/blob/main/docs/data/nacl-scavenging/capture-run.json)
+The seven recorded SMPS channels give a slightly lower 4 nm prediction
+than the reference settings in the table. To reproduce the opening
+comparison, use the [seven-channel retrievals](https://github.com/uncscode/particula/blob/main/docs/data/nacl-scavenging/pulse-matched-steady.csv).
+Keep `case = reference` and `target_nm = 4.0`. Here `reference` selects the
+tracer input. Choose the two models `dispersion_only` and `full`. Both
+use the recorded channels.
+
+Read `apparent_cm3_s` in that order. In units of
+10⁻⁷ cm³/s the values are 1.06507828 and 1.06576373. Dividing the
+increase by the dispersion value and multiplying by 100 gives 0.0644%.
+Rounding the two rates to four decimal places first gives 0.0657%.
+The `true_capture_cm3_s` column describes capture in the chamber before
+the instrument response enters the comparison.
+
+The full seven-channel prediction of 1.066 remains well below the measured
+1.760 in the same units. Assigning zero capture to uncovered pairs gives 0.780. Giving them the older additive dispersion correction gives 1.159. The larger value describes one sensitivity test and leaves the physical upper bound open. Halving or doubling the Hamaker constant on the supported pairs gives 1.038 and 1.099 with the same hard-sphere treatment outside. The previously reported 1.672 uses the authors’ neutral attraction curve to set the absolute scale. Its closer agreement cannot identify dielectric polarization as the cause of the measured excess. At 10 nm, 99.3% of pairs are covered and the full prediction is still 34% low. The two alternative treatments of the uncovered pairs give 0.279 and 0.282 there, compared with 0.425 measured. [Measurement and scan sources](https://doi.org/10.5281/zenodo.13291658) · [Native campaign provenance](https://github.com/uncscode/particula/blob/main/docs/data/nacl-scavenging/capture-run.json)
 
 <a id="can-settling-turbulence-or-another-thermal-kernel-explain-the-residual"></a>
 

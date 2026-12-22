@@ -18,4 +18,19 @@ Fitting starts with the 3–5 s spatial background. The sectional calculation tr
 
 The **early fit** uses optical spectra only before 5 s. The **blocked fit** uses 3–5 and 5.5–6.25 s. Its 5–5.5 s comparison interpolates across a gap with fitting observations on both sides. After 6.25 s, the fitted controls are frozen and the model advances under the measured gas forcing. The spatial update uses earlier camera residuals only in training quarters. The four-family ranking first scores paired model configurations under both fan settings and both withheld windows, then selects the lowest whole-spectrum density error in each family. These are two previously studied experimental records. The scores describe transfer within the available records. [Recalculate the fan-off result](burst.py) · [Full-study figures](index.md)
 
+The spatial update in [Figures 1–2](index.md) uses 576 volumes. Figure 3 shows a
+different member of the same family. To connect the time traces to the
+ranking, open `scores.csv` in the [figure tables](../../../../website/public/study-data/reach-droplets/figure-data.zip).
+For `Spatial update`, keep the `gap` and `late` rows for both `forced`
+and `unforced`. The `all` rows also cover times used in fitting.
+
+Square each of the four `density_rmse` values, average the squares,
+then take the square root. This gives each window equal weight even
+though the gap contains two quarter seconds and the late window
+contains three. The result, 0.01794 cm⁻³ µm⁻¹, matches
+`576-redistribute-1` in `ranked-configurations.csv`. The lower score
+of 0.01698 cm⁻³ µm⁻¹ belongs to `18-redistribute-1`. This ranking
+compares agreement across the full spectrum. It cannot tell us which
+model came closest in the 50–65 µm band alone.
+
 The virtual cameras sample the same simulation at each time step. Their position changes the sampling weights and leaves the simulated droplets alone. One source intervention moves existing large droplets to a parcel above the beam, conserving each size’s chamber inventory. The other increases the likelihood of middle-sized droplets merging near the original beam. Their central excess peaks were calibrated to a common 0.080 droplets/cm³ during the measured peak quarter. This common-amplitude test asks where an additional measurement could distinguish the sources. [Two-camera test and placement uncertainty](camera.md)

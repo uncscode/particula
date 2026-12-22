@@ -16,7 +16,23 @@ Compare the two middle CARMA rows. A shorter step nearly doubled the runtime but
 | CARMA 6.25 m, 7.5 s | 1.110 | 1.223 | 1.110–1.403 | 1.49% |
 | Particula, 1,024 paths | 3.558 | 3.947 | 3.558–5.782 | 0.44% |
 
-*Five fresh trials after a full warm-up. Each CARMA time sums two one-hour columns. One Particula batch estimates both releases. Ranking uses minimum elapsed time. The statistical speedup, defined as CARMA time divided by Particula time, was 0.091 against the fastest qualifying pair. Median times give 0.095.*
+*Five trials after warm-up. Each CARMA time sums two one-hour columns.
+One Particula batch estimates both releases.*
+
+To check the comparison, open `timing/results/trials.csv` in the
+[timing tables](../../../../website/public/study-data/zhu-drizzle/figure-data.zip).
+Exclude the warm-up (`rep = 0`) and keep the CARMA cases ending in
+`3600` alongside `Particula`. The rows ending in `720` stop early.
+For `CARMA 12.5/15 3600`, the inside gain of 23.0908 mg/m² falls about
+2.52% short of its target. The above gain of 47.5349 mg/m² is only
+0.34% high. The larger miss sets `max_error_pct`, so the pair qualifies.
+
+Take the smallest `total_s` for each qualifying case. Dividing the GPU
+time by the CPU time gives 3.558 / 0.325 ≈ 10.9 for the fastest pair
+and 3.558 / 0.592 ≈ 6.0 for the pair with similar errors. The
+`best_s_ratio` column in `timing/results/timing.csv` divides in the
+opposite direction. Its 0.091 means the fastest qualifying CARMA pair
+took about 9% of the Particula time.
 
 The paper’s separate settling test did not provide these timings. We used [our controlled collision setup](methods.md) with 19 CARMA bins, zero wind and fixed geometric cross sections. Particula started every call at 50 µm radius. A collector could grow during that call. Its mass gain counted even when we reset its radius. Unlike the native CARMA runs on the [main page](index.md), the controlled runs held fall speeds and the collision kernel fixed in CARMA. They can still change the number of collectors through allocation of collision products to bins.
 

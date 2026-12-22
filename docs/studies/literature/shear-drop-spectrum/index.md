@@ -46,6 +46,20 @@ The ratio of the CUDA shear result to the fitted constant-rate result is **6.00*
 
 At $K=0.09$, just **141 of 1,024** simulated 0.427 mL boxes (13.8%) contained an exact eightfold drop. Increasing the volume to **1.71 mL** raised the fraction to **363 of 768** (47.3%). The pooled abundances were similar at **595 and 610 per million initial drops**. Fitting the constant rate to each volume’s own mean mass gave 100 and 102 per million, respectively. The sixfold difference persisted even though the chance of seeing one of these drops in a single sample changed substantially. Earlier, at $K=0.03$, only one of the 768 larger boxes contained a drop in this class.
 
+A box can contain several large drops. In the [saved counts](https://github.com/uncscode/particula/blob/main/website/results/shear-drop-spectrum/data.json),
+look under `summary` for
+`large_fine_pooled` at $K=0.09$. There, 363 boxes contained at least one
+exact eightfold drop (`with8`), but those boxes held 480 such drops
+in all (`n8_count`). Divide 363 by 768 to estimate the chance of
+detection. For abundance, divide 480 by the 768 × 1,024 starting drops
+and multiply by a million. That gives 610 per million.
+
+A probe that counts every drop at or above twice the starting radius
+would include heavier drops too. At the same time, the simulated
+fraction relative to the starting count (`ge8`) gives 1,218 per million.
+That change of threshold alone nearly doubles the count. The estimates
+below also use a minimum mass, but at earlier times.
+
 The authors also estimated roughly **100 drops/L** at two different times and minimum masses. These are cumulative counts. At 90 minutes every drop at or above eight times the initial mass contributes, including drops that have outgrown the exact eightfold class. The shear simulations reproduced the scale of both estimates. [Authors’ physical-time estimates, p. 24](https://authors.library.caltech.edu/records/mvczm-fey53)
 
 | Time and minimum mass | Authors’ approximate theory, drops/L | Constant rate at its initial value, drops/L | Integrated shear equations, drops/L | Particula shear, drops/L (95% sampling interval) |
