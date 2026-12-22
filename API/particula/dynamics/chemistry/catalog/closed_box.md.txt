@@ -289,7 +289,7 @@ def _attach_catalog_record(bound, saved, report)
 
 Keep compiled fields and channel ownership tied to this preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L655-L676)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L660-L681)
 
 ## particula.dynamics.chemistry.catalog.closed_box._bind_selection
 
@@ -301,7 +301,7 @@ def _bind_selection(lock, report, inputs)
 
 Apply the same checks to a file selection and an embedded CPU lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L679-L746)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L684-L751)
 
 ## particula.dynamics.chemistry.catalog.closed_box._binding_record
 
@@ -527,7 +527,7 @@ def _species_binding(change, mechanism, gas, temperature)
 
 Keep each hypothetical product separate from its York identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L657)
 
 ## particula.dynamics.chemistry.catalog.closed_box._species_map
 

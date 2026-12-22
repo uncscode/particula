@@ -14,7 +14,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L133-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L143-L190)
 
 ## particula.dynamics.chemistry.catalog.cli._exit_error
 
@@ -24,7 +24,7 @@ def _chem(args, parser)
 def _exit_error(parser, args, exc)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L193-L197)
 
 ## particula.dynamics.chemistry.catalog.cli._import_source
 
@@ -41,12 +41,24 @@ def _import_source(catalog, args)
 *function*
 
 ```python
-def _notice_corrections(catalog, snapshot)
+def _notice_corrections(catalog, result)
+```
+
+Inspect a single import or each MCM snapshot in a release.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L117-L124)
+
+## particula.dynamics.chemistry.catalog.cli._notice_snapshot
+
+*function*
+
+```python
+def _notice_snapshot(catalog, snapshot)
 ```
 
 Keep the original manifest on stdout for downstream tools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L117-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L127-L140)
 
 ## particula.dynamics.chemistry.catalog.cli._print_result
 
@@ -56,7 +68,7 @@ Keep the original manifest on stdout for downstream tools.
 def _print_result(result, as_json)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L190-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L200-L217)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
