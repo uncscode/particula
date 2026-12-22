@@ -272,10 +272,12 @@ def get_particle_settling_velocity_with_drag(
 
     At or above the threshold, the magnitude of the Stokes velocity sets
     the upper search bound. The numerical force balance omits the slip
-    correction. For a sphere denser than the fluid at 0 < Re < 1, the
-    drag coefficient 24/Re gives the no-slip Stokes speed. For slip factors
-    above one, a slightly larger particle can therefore settle more slowly
-    when it crosses the default threshold.
+    correction. For a sphere denser than the fluid, the solver uses a drag
+    coefficient of 24/Re when the trial speed gives 0 < Re < 1. The positive
+    root in this regime is the no-slip Stokes speed. A slip factor below one
+    puts this root above the search bound. With a slip factor above one, a
+    slightly larger particle can settle more slowly as it crosses the
+    default threshold.
 
     - vₛ = fminbound(mismatch, 0, v_upper)
         - mismatch = (v_pred - v)²
@@ -291,7 +293,7 @@ def get_particle_settling_velocity_with_drag(
             default is 9.80665.
         re_threshold: Reynolds number threshold (dimensionless),
             default is 0.1.
-        tol: Numeric tolerance for solver (dimensionless),
+        tol: Absolute velocity tolerance for the solver (m/s),
             default is 1e-6.
         max_iter: Maximum function evaluations in numeric solver,
             default is 100.
