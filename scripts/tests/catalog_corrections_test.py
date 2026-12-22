@@ -398,6 +398,38 @@ def test_isolated_channel(sources, label, tmp_path):
         _check_channel(catalog, sid, label, tmp_path)
 
 
+@pytest.mark.parametrize("label", [7773, 8296, 14551])
+@pytest.mark.parametrize("fixed", [False, True])
+@pytest.mark.parametrize("dose", [0.999999, 1.0, 1.000001])
+def test_decay_time(sources, tmp_path, label, fixed, dose):
+    """The embedded RK23 error vanishes at k*h = 1 despite a biased extent."""
+    catalog, ids = sources
+    rid = f"{ids[0]}/{label}"
+    path = tmp_path / "decay.lock"
+    catalog.export(rid, path, target="lock", correction=f"mcm-3.3.1-{label}")
+    inputs = _inputs(label)
+    duration = dose / _CASES[label][2]
+    inputs["duration_s"] = duration
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound, prescribed=["O2"] if fixed else [])
+    state = box.aerosol(0.25)
+    gas.initialize_budget(state)
+    sim = CPUSimulation(state, gas, time_step=duration)
+    sim.step(duration)
+    report = gas.report(sim.snapshot())
+    expected = -1e-8 * math.expm1(-dose)
+    assert report["channels"][rid]["extent_mol_m3"] == pytest.approx(
+        expected, rel=5e-6, abs=0
+    )
+    oxygen = report["species"]["O2"]
+    assert oxygen["chemistry"]["mol_m3"] == pytest.approx(
+        -expected, rel=5e-6, abs=0
+    )
+    assert oxygen["replacement"]["mol_m3"] == pytest.approx(
+        expected if fixed else 0, rel=5e-6, abs=0
+    )
+
+
 @pytest.mark.parametrize("label", sorted(_UPTAKE))
 def test_uptake_limits(sources, tmp_path, label):
     """Require explicit acceptance and strictly excess finite inventory."""

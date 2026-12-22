@@ -150,7 +150,7 @@ class _GasBoxSolver(AdaptiveSolver):
         return end
 
 
-class _PhotolysisSolver(_GasBoxSolver):
+class _FirstOrderSolver(_GasBoxSolver):
     """Check RK23 against the local dose on each isolated first-order trial."""
 
     frequency: Callable[[float], float]
@@ -163,20 +163,29 @@ class _PhotolysisSolver(_GasBoxSolver):
 
     def _rk23(self, t, y, h, *, end=None):
         candidate, error = super()._rk23(t, y, h, end=end)
-        # The embedded error can cancel even on a mild ramp. Within a
-        # segment J is affine, with the incoming limit at a step change.
+        # The embedded error cancels at k*h = 1 for constant decay and
+        # can vanish on ramps. Each segment has constant or affine rate.
         a = self.frequency(t)
         b = self.frequency(t + h if end is None else end)
         dose = h * (min(a, b) + abs(b - a) / 2)
         exact = -y[self.reactant] * expm1(-dose)
-        # This pinned branch has unit loss and gains, so the same absolute
-        # defect applies to every gas and the extent. Keep the RK candidate.
+        # Unit stoichiometry makes the extent defect a bound for each
+        # gas, including maintained O2. Keep the RK candidate.
         defect = abs(self._trial_extent - exact)
         return candidate, np.maximum(np.abs(error), defect)
 
 
 def _integrate_gas_extents(
-    kinetics, initial, fixed, duration, solver, *, segments, extents, carry
+    kinetics,
+    initial,
+    fixed,
+    duration,
+    solver,
+    *,
+    segments,
+    extents,
+    carry,
+    decay,
 ):
     """Co-integrate gas and extents in mol/m³ with optional stage targets.
 
@@ -194,12 +203,16 @@ def _integrate_gas_extents(
 
     for span, targets, frequency in segments:
         problem = _extent_problem(kinetics, net, width, targets, frequency)
-        if frequency is None:
-            ode = _solver(_GasBoxSolver, problem, state, solver)
-        else:
-            ode = _solver(_PhotolysisSolver, problem, state, solver)
+        if frequency is not None:
+            ode = _solver(_FirstOrderSolver, problem, state, solver)
             ode.frequency = frequency
             ode.reactant = kinetics.reactant
+        elif decay is not None:
+            ode = _solver(_FirstOrderSolver, problem, state, solver)
+            ode.reactant = decay[0]
+            ode.frequency = lambda _: decay[1]
+        else:
+            ode = _solver(_GasBoxSolver, problem, state, solver)
         ode.statistics = stats
         ode._carry = carry
         _advance(ode, span, solver, "gas box")

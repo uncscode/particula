@@ -530,6 +530,19 @@ class _GasBudget:
                 self.isolated_binding, amounts, prescribed=bool(self.columns)
             )
 
+    def _oxygen_decay(self, bound, kinetics):
+        """Identify isolated first-order losses independent of O2 supply."""
+        if not self.excess_oxygen:
+            return None
+        (orders,) = bound.orders
+        (net,) = bound.stoichiometry
+        if sum(orders) != 1 or 1 not in orders:
+            return None
+        i = orders.index(1)
+        if self.fixed[i] or net[i] != -1 or max(map(abs, net)) != 1:
+            return None
+        return i, float(kinetics.coefficients[0])
+
     def advance(self, process, aerosol, start, stop):
         """Stage one box, its accepted roundoff and its complete budget."""
         from particula.dynamics.chemistry.process import _integrate_gas_extents
@@ -583,6 +596,7 @@ class _GasBudget:
             stop - start,
             process.solver,
             segments=segments,
+            decay=self._oxygen_decay(bound, kinetics),
             extents=extents,
             carry=np.concatenate(
                 (
