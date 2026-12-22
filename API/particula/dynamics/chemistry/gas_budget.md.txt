@@ -40,7 +40,7 @@ class _GasBudget
 
 Describe one CPU ledger. All evolving values live on the aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L717)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L731)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.channels
 
@@ -272,7 +272,7 @@ def _exposure(bound, concentrations, origin, stop)
 
 Recover the integral from the original knots, independent of cuts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L651-L668)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L665-L682)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._ledger
 
@@ -282,7 +282,19 @@ Recover the integral from the original knots, independent of cuts.
 def _ledger(bound, aerosol, box)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L623-L649)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L637-L663)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget._oxygen_decay
+
+*method*
+
+```python
+def _oxygen_decay(bound, kinetics)
+```
+
+Identify isolated first-order losses independent of O2 supply.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L533-L544)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._register
 
@@ -304,7 +316,7 @@ def advance(process, aerosol, start, stop)
 
 Stage one box, its accepted roundoff and its complete budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L533-L621)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L546-L635)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check
 
@@ -412,7 +424,7 @@ def report(process, aerosol, box)
 
 Reconstruct detached diagnostics from accepted native arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L685-L717)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L699-L731)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.validate_boundary
 
@@ -424,7 +436,7 @@ def validate_boundary(process, aerosol, time)
 
 Verify every detached report before committing an entire cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L670-L683)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L684-L697)
 
 ## particula.dynamics.chemistry.gas_budget._affected_channels
 

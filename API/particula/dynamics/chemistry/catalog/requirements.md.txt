@@ -21,7 +21,7 @@ FORMAT = 'particula.chemical-requirements/1'
 *attribute* · *module attribute*
 
 ```python
-GUIDANCE = {: FAMILY_INPUTS, 'proposed_correction': 'Unconfirmed Particula hypothesis. Supply the effective native species and review the product assignment and any O2 term.', 'reviewed_reservoir': 'Supply the declared gas column. Choose evolving, constant prescribed or time-series ownership in GasChemistry.', 'SOAP': "Map precursors and oxidants to the declared yield bins. Check each table's unit evidence, NOx endpoints and density scaling.", 'aging': "Map source and target gas bins. Verify OH exposure and the aging coefficient against each host's unit evidence."}
+GUIDANCE = {: FAMILY_INPUTS, 'proposed_correction': 'Unconfirmed Particula hypothesis. Supply the effective native species and review the species assignment and any O2 term.', 'reviewed_reservoir': 'Supply the declared gas column. Choose evolving, constant prescribed or time-series ownership in GasChemistry.', 'SOAP': "Map precursors and oxidants to the declared yield bins. Check each table's unit evidence, NOx endpoints and density scaling.", 'aging': "Map source and target gas bins. Verify OH exposure and the aging coefficient against each host's unit evidence."}
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L60-L78)

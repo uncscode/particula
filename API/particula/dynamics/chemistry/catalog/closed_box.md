@@ -403,7 +403,7 @@ Check concentrations in mechanism order, on a common molar basis.
 def _check_species_identity(change, gas)
 ```
 
-Keep each hypothetical product separate from its York identity.
+Keep each hypothetical species separate from its York identity.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L653)
 
