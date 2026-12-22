@@ -44,7 +44,9 @@ We added 10% of the original surface as 35 µm grains to both transport calculat
 
 ![At a 6 µm immersion midpoint, 55 of 70 releases fall below zero with the counter bins alone. Adding 10% extra surface as 35 µm grains leaves nine below zero.](../../../images/morocco-dust/delivery.webp)
 
-Each line joins two simulations of the same release. The added grains are a sensitivity test. The field record leaves both their abundance and the probability of entering drops unresolved.
+Each line joins two simulations of the same release. One line crosses zero even though none of the added grains reached 1 km in the simulated paths. For the [first release in time](data.md#check-the-saved-results) (`start_s` 44100), the selective estimate stayed at 881 potential ice particles per m² per second of emission. The uniform estimate fell from 937 to 863 as the control allocated some of its fixed delivered area to the large grains. The entire reversal in this pair came from the change in the control.
+
+The added grains are a sensitivity test. The field record leaves both their abundance and the probability of entering drops unresolved.
 
 ## A paired inlet test could separate two reasons a grain fails to freeze a drop
 
