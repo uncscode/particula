@@ -889,9 +889,10 @@ Each event consumes one O₂. The isolated rate uses half of KDEC
 (5 × 10⁵ s⁻¹) times the proposed radical concentration, with zero
 kinetic order in O₂. This assumes excess O₂ throughout.
 
-Limit the RK23 trial step to 0.5 µs here. A single trial spanning
-the 2 µs decay time can give a zero error estimate even when the extent
-is wrong. Check the result against the exponential decay below.
+At the 2 µs decay time, the two RK23 estimates can agree even when
+both are wrong. For these isolated first-order channels, the CPU gas
+process also checks each trial extent against exponential decay.
+You can verify the final extent with the expression below.
 
 ```python
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
@@ -918,7 +919,7 @@ inputs = dict(
     ],
 )
 box = bind_closed_box(lock_path="epoxide.lock", inputs=inputs)
-solver = ChemistrySolver(rtol=1e-10, atol=1e-22, first_step=5e-7, max_step=5e-7)
+solver = ChemistrySolver(rtol=1e-10, atol=1e-22)
 gas = GasChemistry(box.bound, solver)
 state = box.aerosol(0.25)
 gas.initialize_budget(state)
