@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 import zipfile
 from dataclasses import asdict, replace
+from pathlib import Path
 from unittest.mock import Mock
 
 import build
@@ -324,6 +325,9 @@ def test_failed_install_cleans_scratch(monkeypatch, tmp_path, handoff):
     monkeypatch.setattr(package, "_export", Mock(return_value=BUILD))
     monkeypatch.setattr(package.venv.EnvBuilder, "create", Mock())
     monkeypatch.setattr(
+        subprocess, "check_output", Mock(return_value="pip 26.3")
+    )
+    monkeypatch.setattr(
         sys,
         "argv",
         [
@@ -356,7 +360,7 @@ def test_failed_install_cleans_scratch(monkeypatch, tmp_path, handoff):
 
 
 def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
-    """Read pip provenance with the same isolation as the profile command."""
+    """Probe the actual resolver before installing anything in scratch."""
     expected = subprocess.check_output(  # noqa: S603 - isolated interpreter
         [sys.executable, "-I", "-m", "pip", "--version"], text=True
     ).split()[1]
@@ -365,6 +369,7 @@ def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
     (fake / "METADATA").write_text("Name: pip\nVersion: 0.0\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    monkeypatch.setenv("PYTHONHOME", str(tmp_path))
     assert package.version("pip") == "0.0" != expected
     monkeypatch.setattr(package.venv.EnvBuilder, "create", Mock())
     real_run = subprocess.run
@@ -372,17 +377,85 @@ def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
 
     def run(command, **kwargs):
         commands.append((command, kwargs["cwd"], kwargs["env"]))
-        if command[2] == "-c":
+        if command[1:] == ["-m", "pip", "--version"]:
             return real_run(command, **kwargs)
         return None
 
     monkeypatch.setattr(package.subprocess, "run", run)
     assert package._verify(tmp_path, tmp_path / WHEEL, BUILD) == expected
-    profile, probe = commands[-2:]
+    probe, profile = commands[0], commands[-1]
     assert profile[0][2].name == "check_install_profiles.py"
-    assert tuple(probe[0][:2]) == profile[0][:2] == (sys.executable, "-I")
+    assert probe[0] == [profile[0][0], "-m", "pip", "--version"]
     assert profile[1:] == probe[1:]
     assert profile[2]["PYTHONPATH"] == ""
+    assert "PYTHONHOME" not in profile[2]
+
+
+def test_nested_profile_resolver_excludes_user_site(tmp_path, monkeypatch):
+    """An exported harness's non-isolated child must ignore user-site pip."""
+    # A venv usually disables the user site already. Use its base interpreter
+    # for the control and the nested invocation, even if it has no system pip.
+    base = sys._base_executable
+    monkeypatch.delenv("PYTHONNOUSERSITE", raising=False)
+    monkeypatch.setenv("PYTHONUSERBASE", str(tmp_path / "user"))
+    user = subprocess.check_output(  # noqa: S603 - local Python
+        [base, "-c", "import site; print(site.getusersitepackages())"],
+        cwd=tmp_path,
+        text=True,
+    ).strip()
+    pip = Path(user) / "pip"
+    assert pip.is_relative_to(tmp_path)
+    pip.mkdir(parents=True)
+    (pip / "__init__.py").touch()
+    (pip / "__main__.py").write_text("print('pip user-site')")
+    command = [base, "-m", "pip", "--version"]
+    assert (
+        subprocess.check_output(  # noqa: S603 - local fixture
+            command, cwd=tmp_path, text=True
+        ).strip()
+        == "pip user-site"
+    )
+
+    monkeypatch.setattr(package.venv.EnvBuilder, "create", Mock())
+    real_run = subprocess.run
+
+    def run(args, **kwargs):
+        if args[1:] == ["-m", "pip", "--version"]:
+            return real_run(args, **kwargs)
+        if str(args[2]).endswith("check_install_profiles.py"):
+            env = kwargs["env"]
+            assert env["PYTHONNOUSERSITE"] == "1"
+            assert "PYTHONUSERBASE" not in env
+            result = real_run(
+                command,
+                env=env,
+                cwd=kwargs["cwd"],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            assert "user-site" not in result.stdout
+            assert (
+                result.returncode == 0 or "No module named pip" in result.stderr
+            )
+        return None
+
+    monkeypatch.setattr(subprocess, "run", run)
+    package._verify(tmp_path, tmp_path / WHEEL, BUILD)
+
+
+def test_missing_profile_pip_stops_before_smoke(tmp_path, monkeypatch):
+    """Do not start a smoke installation with an unavailable resolver."""
+    create = Mock()
+    monkeypatch.setattr(package.venv.EnvBuilder, "create", create)
+    monkeypatch.setattr(
+        subprocess,
+        "check_output",
+        Mock(side_effect=subprocess.CalledProcessError(1, "pip")),
+    )
+    with pytest.raises(subprocess.CalledProcessError):
+        package._verify(tmp_path, tmp_path / WHEEL, BUILD)
+    create.assert_not_called()
 
 
 @pytest.mark.parametrize("count", [0, 2])

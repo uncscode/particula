@@ -671,27 +671,34 @@ Keep the stable version literal and release triggers unchanged.
 #### Build and test one development wheel
 
 Use a trusted checkout with Git, Python 3.12–3.14, `build` and
-`flit_core>=3.12,<4`. Use `python -m pip install pip==26.3` in each
-disposable validation environment. With Python 3.13, pip 25.3 raised a
-resolver assertion on the standard profile's nested extras.
+`flit_core>=3.12,<4`. In each disposable environment running `verify`,
+install `pip==26.3` with that interpreter. Its pip resolves the installation
+profiles and appears as `profile_pip` in the result. The separate smoke
+environment uses the pip bundled with Python. With Python 3.13, pip 25.3
+raised a resolver assertion on the standard profile's nested extras.
+
 Start only after the checks above return `build`.
 The packaging commands derive the version again from the selected commit
 and day. They do not check upstream status, CI or previous builds. They
 execute the selected revision's backend and test scripts, so only use a
 verified commit available in the local Git repository.
 
-Run this Bash example from the repository root with the planned SHA and
-UTC day. Use a fresh directory outside the checkout on disk with room for
-the source export and temporary environments.
+Run this one-shot Bash script from the repository root with the planned
+SHA and UTC day. Set `PREVIEW_TMPDIR` to an existing absolute path on disk
+outside the checkout with space for the export, unpacked archive and
+temporary environments. The script directs all temporary files there.
 
 ```bash
 set -euo pipefail
 sha=${VERIFIED_SHA:?Set VERIFIED_SHA to the planned full commit SHA}
 day=2026-12-22                     # replace with the planned UTC day
-scratch=$(mktemp -d)
+scratch=$(mktemp -d "${PREVIEW_TMPDIR:?Set PREVIEW_TMPDIR}/preview.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
+export TMPDIR="$scratch" TEMP="$scratch" TMP="$scratch"
+python -I -m pip install pip==26.3
 args=(--commit "$sha" --utc-day "$day" --candidate "$scratch/candidate")
 digest=$(python -m scripts.development_package build "${args[@]}")
+printf 'Manifest SHA-256 %s\n' "$digest"
 cat "$scratch/candidate/manifest.json"
 python -m scripts.development_package verify "${args[@]}" \
   --manifest-sha256 "$digest"
@@ -704,11 +711,14 @@ directory contains exactly one wheel and a JSON manifest with the planned
 `build` fields, tool versions, filenames, byte counts, SHA-256 digests and
 documentation checks. The command prints the manifest SHA-256.
 
-For multiple interpreters, transfer those two files together and pass the
-digest separately from the trusted build output. Reuse the same SHA and
-day and run only `verify` under each Python with pip. Recomputing the
-expected digest from the received files would defeat the integrity check.
-Keep the scratch directory until all consumers finish.
+The `EXIT` trap removes the candidate when the script exits, including on
+failure. For retries or multiple interpreters, copy the two files together
+to a separate private directory **before the first verification** and save
+the printed digest separately from the trusted build output. Run only
+`verify` again with that directory, the original digest, SHA and day. A
+rebuild can change archive timestamps and produce different bytes for the
+same version. Recomputing the expected digest from the received files
+would defeat the integrity check.
 
 Verification can download dependencies. It installs the audited wheel
 outside the checkout, checks pip requirements, configured and observed
@@ -716,8 +726,9 @@ citations, all launchers, four water conservation cases and exact disk
 restart. The default installation profiles exercise GPU dependencies on
 CPU, core and standard. They provide no CUDA qualification. Require a zero
 exit status and the final JSON result for each interpreter before recording
-success. On failure discard the candidate and investigate the failing
-command. Neither command publishes a distribution or modifies stable builds.
+success. Investigate failures before retrying and discard any candidate
+that fails integrity checks. Neither command publishes a distribution or
+modifies stable builds.
 
 ### 7. Need Help?
 
