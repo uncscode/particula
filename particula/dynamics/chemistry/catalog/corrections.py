@@ -29,10 +29,10 @@ def _database():
 
 
 @cache
-def uptake_suffixes() -> tuple[str, ...]:
+def uptake_prefixes() -> tuple[str, ...]:
     """Guard oxygen uptake even for a detached ID from an older digest."""
     return tuple(
-        f"/{edit['label']}#{edit['id']}"
+        f"mcm-correction:{edit['id']}@"
         for edit in _database()["corrections"]
         if edit["oxygen_stoichiometry"] < 0
     )
@@ -211,7 +211,8 @@ def _selection(lock, identifier):
     term = _oxygen(edit)
     reaction, species, order = _stoichiometry(effective, False, term)
     source = record.get("source_id", record["id"])
-    reaction["id"] = f"{source}#{identifier}@{SHA256}"
+    # KPP labels are free text. Keep the correction outside the source ID.
+    reaction["id"] = f"mcm-correction:{identifier}@{SHA256}/{source}"
     reaction["rate"] = _native_rate(record["kinetics"], order)
     mechanism = _assemble(species, [reaction])
     edit["native_reaction"] = mechanism.reactions[0].to_dict()

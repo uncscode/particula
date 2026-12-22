@@ -203,7 +203,10 @@ def _check_channel(catalog, sid, label, path):
     assert row["correction"] == saved["correction"]
     reaction = row["native_reaction"]
     assert reaction == row["correction"]["native_reaction"]
-    assert reaction["id"] == f"{row['source_id']}#{key}@{corrections.SHA256}"
+    assert (
+        reaction["id"]
+        == f"mcm-correction:{key}@{corrections.SHA256}/{row['source_id']}"
+    )
     left, right, a, c = _CASES[label]
     assert reaction["reactants"] == {"gas:" + n: 1 for n in left.split()}
     assert reaction["products"] == {"gas:" + n: 1 for n in right.split()}
@@ -229,6 +232,11 @@ def _check_channel(catalog, sid, label, path):
             offline.export([], dest, lock_path=lock)
         with pytest.raises(ValueError, match="excess O2"):
             box.bound.mechanism.bind(box.gas)
+        detached = box.bound.mechanism.to_dict()
+        channel = detached["reactions"][0]
+        channel["id"] = channel["id"].replace(corrections.SHA256, "0" * 64)
+        with pytest.raises(ValueError, match="excess O2"):
+            ReactionMechanism.from_dict(detached).bind(box.gas)
     else:
         offline.export([], dest, lock_path=lock)
         assert (
@@ -579,3 +587,33 @@ def test_stale_correction_manifest(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="stale MCM"):
         builder.build(tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_raw_label_is_not_a_correction(tmp_path):
+    """A custom KPP label may look exactly like a corrected channel."""
+    catalog = ChemistryCatalog(tmp_path / "local.db")
+    source = tmp_path / "custom.eqn"
+    label = "14551#mcm-3.3.1-14551@" + corrections.SHA256
+    source.write_text(
+        f"#DEFVAR\nA = C;\nB = C;\n#EQUATIONS\n<{label}> A = B : 2.0;\n"
+    )
+    sid = catalog.import_file("mcm", source, release="1", mechanism="test")
+    lock, native = tmp_path / "plain.lock", tmp_path / "plain.json"
+    catalog.export(sid, lock, target="lock")
+    catalog.export(sid, native)
+    inputs = _inputs(14551)
+    del inputs["accept_excess_oxygen"]
+    inputs["columns"] = [
+        dict(
+            name=name,
+            initial=dose,
+            molar_mass_kg_per_mol=0.012011,
+            saturation_ratio=0,
+        )
+        for name, dose in (("A", 1e-8), ("B", 0))
+    ]
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    assert not box.bound.requires_excess_oxygen
+    assert (
+        not ReactionMechanism.load(native).bind(box.gas).requires_excess_oxygen
+    )
