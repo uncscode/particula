@@ -1,4 +1,4 @@
-"""Offline MCM peroxy sources, isolated oxygen selection and CPU extent."""
+"""Offline MCM peroxy and oxygen product sources, isolated oxygen selection and CPU extent."""
 
 import json
 import math
@@ -67,7 +67,9 @@ def test_peroxy_inventory(release):
             rid = row["id"]
             term = reservoir.reviewed_term(row, manifest)
             if rid not in pins:
-                assert (term is not None) == (row["label"] == "14")
+                assert (term is not None) == (
+                    row["label"] == "14" or rid in reservoir._product_pins()
+                )
                 continue
             pins.pop(rid)
             assert term is not None
@@ -228,34 +230,69 @@ def test_branch(release, tmp_path, key, label, products, a, c):
 
 
 def test_unreviewed_branches(release):
-    """Exclude rearranged, odd, fragmented, nonperoxy and competing channels."""
+    """Exclude rearranged, odd, fragmented, uptake and competing channels."""
     catalog, snapshots = release
     for key, labels in [
-        ("mcm", [18, 52, 111, 113, 726]),
+        ("mcm", [12, 18, 52, 111, 113, 450, 726, 839]),
         (
             "mcm-full",
             [
+                12,
                 18,
-                27,
                 53,
                 1000,
+                5850,
+                6892,
                 7750,
                 7761,
+                8297,
+                8567,
+                8570,
+                8757,
+                9083,
                 9220,
+                9223,
+                9289,
+                9374,
                 9376,
+                9489,
                 9883,
+                9895,
                 10237,
+                10249,
                 10271,
                 10585,
+                10597,
                 10631,
+                11206,
                 11208,
-                11702,
+                11747,
+                11857,
+                12249,
+                12624,
+                12658,
                 13174,
                 13189,
                 13222,
+                13323,
                 13832,
+                14131,
+                14461,
+                14466,
+                14468,
+                14548,
+                14552,
+                14557,
+                14559,
                 14916,
-                14980,
+                14941,
+                14951,
+                14963,
+                14965,
+                16284,
+                16285,
+                16286,
+                *range(16318, 16326),
             ],
         ),
     ]:
@@ -332,9 +369,239 @@ def test_shared_structures(release):
         catalog.selection(ids, reservoir="O2")
 
 
-def test_peroxy_resource(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "name,loader",
+    [("peroxy", reservoir._peroxy_pins), ("products", reservoir._product_pins)],
+)
+def test_peroxy_resource(monkeypatch, tmp_path, name, loader):
     """A damaged or substituted registry must not authorize an ID."""
-    (tmp_path / "mcm_peroxy.tsv").write_text("mcm\t18\tR4-alkyl\tbogus\n")
+    (tmp_path / f"mcm_{name}.tsv").write_text("mcm\t18\tR4-alkyl\tbogus\n")
     monkeypatch.setattr(reservoir, "files", lambda _: tmp_path)
     with pytest.raises(ValueError, match="inventory"):
-        reservoir._peroxy_pins.__wrapped__()
+        loader.__wrapped__()
+
+
+# Literal A and C in A exp(C/T), independent of compiled catalog kinetics.
+_INORGANIC = {
+    4: ("NO2 + O = NO", 5.5e-12, 188),
+    8: ("NO2 + O3 = NO3", 1.4e-13, -2470),
+    11: ("NO2 + NO3 = NO + NO2", 4.50e-14, -1260),
+    27: ("HO2 + NO3 = NO2 + OH", 4.0e-12, 0),
+}
+_COMPLETE = {
+    **_INORGANIC,
+    9188: ("HO2 + TM135O = TM135BZOL", 1e-13, 0),
+    11702: ("DMEPH1O + HO2 = DMEPHOH", 1e-13, 0),
+    11898: ("DEMPHSMS1O + HO2 = DEMPHOH", 1e-13, 0),
+    14942: ("CH3SOO = CH3S", 3.50e10, -3560),
+    14944: ("CH3S + O3 = CH3SO", 1.15e-12, 430),
+    14952: ("CH3SOO2 = CH3SO", 9.10e10, -3560),
+    14964: ("CH3SO2 + O3 = CH3SO3", 3.00e-13, 0),
+    14966: ("CH3SO2O2 = CH3SO2", 3.01e10, -3560),
+    14980: ("CH3SO3 + HO2 = MSA", 5.00e-11, 0),
+    16326: ("ISOPBO2 = CISOPA", 8.62e15, -11322),
+    16327: ("ISOPBO2 = TISOPA", 8.55e15, -10743),
+    16328: ("ISOPAO2 = TISOPA", 2.86e14, -9028),
+    16329: ("CISOPAO2 = CISOPA", 5.22e15, -9838),
+    16330: ("ISOPDO2 = CISOPC", 1.05e16, -11705),
+    16331: ("ISOPDO2 = TISOPC", 1.05e16, -11569),
+    16332: ("ISOPCO2 = TISOPC", 2.13e14, -9984),
+    16333: ("CISOPCO2 = CISOPC", 3.06e15, -10254),
+}
+_PHENOXY_OZONE = {
+    7557: ("C6H5O", "C6H5O2"),
+    7561: ("NPHEN1O", "NPHEN1O2"),
+    7573: ("CATEC1O", "CATEC1O2"),
+    7841: ("TOL1O", "OXYL1O2"),
+    7847: ("MCATEC1O", "MCATEC1O2"),
+    7857: ("NCRES1O", "NCRES1O2"),
+    8163: ("MXY1O", "MXY1O2"),
+    8175: ("MXCATEC1O", "MXCATEC1O2"),
+    8201: ("NMXYOL1O", "NMXYOL1O2"),
+    8577: ("PXY1O", "PXY1O2"),
+    8589: ("PXCATEC1O", "PXCATEC1O2"),
+    8615: ("NPXYOL1O", "NPXYOL1O2"),
+    8925: ("OXY1O", "DM123O2"),
+    8931: ("OXCATEC1O", "OXCATEC1O2"),
+    8957: ("NOXYOL1O", "NOXYOL1O2"),
+    9386: ("T124CAT1O", "T124CAT1O2"),
+    9412: ("NT124L1O", "NT124L1O2"),
+    9645: ("TM123O", "TM123O2"),
+    9656: ("T123CAT1O", "T123CAT1O2"),
+    9682: ("NT123L1O", "NT123L1O2"),
+    10002: ("EBENZO", "EBENZO2"),
+    10014: ("ECATEC1O", "ECATEC1O2"),
+    10026: ("NEBNZ1O", "NEBNZ1O2"),
+    10369: ("PBENZO", "PBENZO2"),
+    10381: ("PCATEC1O", "PCATEC1O2"),
+    10391: ("NPBNZ1O", "NPBNZ1O2"),
+    10727: ("IPBENZO", "IPBENZO2"),
+    10739: ("IPCATEC1O", "IPCATEC1O2"),
+    10749: ("NIPBNZ1O", "NIPBNZ1O2"),
+    10996: ("OET1O", "OET1O2"),
+    11008: ("OTCATEC1O", "OTCATEC1O2"),
+    11034: ("NOETOL1O", "NOETOL1O2"),
+    11218: ("MTCATEC1O", "MTCATEC1O2"),
+    11244: ("NMETOL1O", "NMETOL1O2"),
+    11419: ("PET1O", "PET1O2"),
+    11431: ("PTCATEC1O", "PTCATEC1O2"),
+    11457: ("NPETOL1O", "NPETOL1O2"),
+}
+
+
+def _oxygen_history(duration):
+    return dict(
+        format="particula.gas-targets/1",
+        units="mol/m^3",
+        times_s=[0, duration / 2, duration],
+        targets={
+            "O2": dict(
+                source="model",
+                provenance="Synthetic",
+                values=[0, 2e-8, 1e-8],
+                qc=[0, 0, 0],
+                interpolation="linear",
+                max_gap_s=duration,
+            )
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "extended", [False, pytest.param(True, marks=pytest.mark.slow)]
+)
+def test_oxygen_products(release, tmp_path, extended):
+    """Check molecular laws, net stoichiometry and O2 ownership for every ID."""
+    catalog, snapshots = release
+    path = tmp_path / "product.lock"
+    pins = reservoir._product_pins().copy()
+    assert len(pins) == 62 and pins.keys().isdisjoint(reservoir._peroxy_pins())
+    for key, laws in [("mcm", _INORGANIC), ("mcm-full", _COMPLETE)]:
+        labels = set(laws)
+        if key == "mcm-full":
+            labels.update(_PHENOXY_OZONE)
+        for label in sorted(labels):
+            rid = snapshots[key]["id"] + f"/{label}"
+            pins.pop(rid)
+            catalog.export([rid], path, target="lock", reservoir="O2")
+            lock = json.loads(path.read_text())
+            (row,) = lock["reactions"]
+            assert lock["reactions"] == catalog.selection([rid])["reactions"]
+            term = lock["reservoir"]
+            assert term["stoichiometry"] == 1 and term["kinetic_order"] == 0
+            if label in _PHENOXY_OZONE:
+                radical, product = _PHENOXY_OZONE[label]
+                assert row["reactants"] == {radical: 1, "O3": 1}
+                assert row["products"] == {product: 1}
+                assert "phenoxy" in term["evidence"][1]
+                a, c = 2.86e-13, 0
+            else:
+                equation, a, c = laws[label]
+                assert row["equation"] == equation
+            first_order = len(row["reactants"]) == 1
+            assert row["kinetics"] == [a, c, 0, 300]
+            selected = catalog.requirements(lock_path=path)["channels"][rid]
+            assert selected["source_atom_delta"] == {"O": -2}
+            assert selected["native_reaction"]["rate"]["units"] == (
+                "1/s" if first_order else "m^3/mol/s"
+            )
+            # Compare at 0.3 lifetimes even for rapid S-O2 dissociation.
+            k = a * math.exp(c / 285)
+            duration = 0.3 / (k if first_order else k * 6.02214076e17 * 1e-8)
+            inputs = _inputs(row) | {"duration_s": duration}
+            # NO2 is returned in 11, so only NO3 decays.
+            extent = 1e-8 * (
+                -math.expm1(-0.3) if first_order or label == 11 else 0.3 / 1.3
+            )
+            _check_product(path, inputs, row, extent, extended)
+    assert not pins
+
+
+def _check_product(path, inputs, row, extent, extended):
+    for volume in (0.25, 3):
+        for controls in (
+            {},
+            {"prescribed": ["O2"]},
+            {"forcing": _oxygen_history(inputs["duration_s"])},
+        ):
+            # Cover each ID in CI. The slow run adds the other five cases.
+            if extended == (volume == 0.25 and not controls):
+                continue
+            report = budget_report(
+                lock_path=path,
+                inputs=inputs,
+                volume_m3=volume,
+                solver=ChemistrySolver(
+                    rtol=1e-10,
+                    atol=1e-22,
+                    max_step=max(1, inputs["duration_s"]),
+                ),
+                **controls,
+            )
+            event = report["channels"][row["id"]]
+            assert event["orders"] == {"gas:" + n: 1 for n in row["reactants"]}
+            assert event["extent_mol_m3"] == pytest.approx(
+                extent, rel=2e-8, abs=0
+            )
+            for name, item in report["species"].items():
+                delta = (
+                    (name == "O2")
+                    + row["products"].get(name, 0)
+                    - row["reactants"].get(name, 0)
+                )
+                assert item["chemistry"]["mol"] == pytest.approx(
+                    delta * extent * volume, rel=2e-8, abs=0
+                )
+            oxygen = report["species"]["O2"]
+            assert oxygen["replacement"]["mol"] == pytest.approx(
+                -extent * volume if controls else 0, rel=2e-8, abs=0
+            )
+            assert oxygen["target_change"]["mol"] == pytest.approx(
+                1e-8 * volume if "forcing" in controls else 0, rel=1e-12, abs=0
+            )
+            for table in (report["mass_kg"], *report["atoms_mol"].values()):
+                for basis in ("per_box", "per_m3"):
+                    assert (
+                        abs(table[basis]["residual"])
+                        < 1e-12 * table[basis]["initial"]
+                    )
+
+
+def test_product_isolation(release, tmp_path):
+    """Reject overlap, two O2 owners and tampering even after rechecksumming."""
+    catalog, snapshots = release
+    pair = [snapshots[key]["id"] + "/11" for key in ("mcm", "mcm-full")]
+    assert any(
+        c["kind"] == "overlap" for c in catalog.requirements(pair)["conflicts"]
+    )
+    with pytest.raises(ValueError, match="isolated"):
+        catalog.selection(pair, reservoir="O2")
+    path = tmp_path / "source.lock"
+    catalog.export(pair[:1], path, target="lock", reservoir="O2")
+    original = path.read_text()
+    inputs = _inputs(json.loads(original)["reactions"][0])
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    with pytest.raises(IncompatibleBoxInputError, match="duplicate reservoir"):
+        GasChemistry(box.bound, prescribed=["O2"], forcing=_oxygen_history(1))
+    for field in (
+        "files",
+        "products",
+        "expression",
+        "evidence",
+        "kinetic_order",
+    ):
+        lock = json.loads(original)
+        row = lock["reactions"][0]
+        if field == "files":
+            lock["snapshots"][row["snapshot"]]["files"].pop()
+        elif field == "products":
+            del row[field]["NO2"]
+        elif field == "expression":
+            row[field] += "*1.0"
+        else:
+            lock["reservoir"][field] = 1
+        del lock["sha256"]
+        lock["sha256"] = store._fingerprint(lock)
+        path.write_text(json.dumps(lock))
+        with pytest.raises(IncompatibleBoxInputError, match="reservoir"):
+            bind_closed_box(lock_path=path, inputs=inputs)
