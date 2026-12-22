@@ -201,6 +201,9 @@ class _GasBudget:
         self.excess_oxygen = bound.requires_excess_oxygen
         if self.excess_oxygen:
             self.oxygen_column = bound.gas_names.index("O2")
+            self.locked_initial = tuple(
+                json.loads(bound.catalog_record)["initial_kg_m3"]
+            )
             self.names = names
             self.masses = bound.molar_masses
             if any(i != self.oxygen_column for i in self.columns):
@@ -308,11 +311,24 @@ class _GasBudget:
             # Initialization checks the bound state at zero and matches
             # any maintained target at the actual starting time.
             return
-        # A checkpoint also carries conversion residuals and the next
-        # compensated increment. Rebase changed columns as inventory does.
-        same = gas == fields[_PREFIX + "published"][:, self.indices]
+        # No other writer may replenish a limiting reactant between calls.
+        # Unlike a shared budget, this channel never rebases gas columns.
+        if (
+            np.any(aerosol.gas.concentration != fields[_PREFIX + "published"])
+            or np.any(fields[_PREFIX + "other"])
+            or np.any(fields[_PREFIX + "other_carry"])
+        ):
+            raise IncompatibleBoxInputError(
+                "CH4_OH", "isolated gas inventory changed outside chemistry"
+            )
+        at_zero = fields[_PREFIX + "origin"] == 0
+        if np.any(fields[_PREFIX + "initial"][at_zero] != self.locked_initial):
+            raise IncompatibleBoxInputError(
+                "CH4_OH", "isolated initial inventory differs from catalog"
+            )
+        # Check conversion residuals and the next compensated increment.
         for field in ("conversion", "carry"):
-            molar[same] += fields[_PREFIX + field][:, self.indices][same]
+            molar += fields[_PREFIX + field][:, self.indices]
             _check_oxygen_supply(self.names, molar, prescribed=prescribed)
         if not prescribed:
             return
@@ -321,6 +337,13 @@ class _GasBudget:
             self.check_time(time)
             expected = fields[_PREFIX + "initial"][box, i]
             if self.schedule:
+                origin = fields[_PREFIX + "origin"][box]
+                self.check_time(origin)
+                ((_, (_, start), _),) = self.schedule.at(origin, origin)
+                if expected != start:
+                    raise IncompatibleBoxInputError(
+                        "O2", "initial O2 differs from its target"
+                    )
                 ((_, (_, expected), _),) = self.schedule.at(time, time)
             if aerosol.gas.concentration[box, i] != expected:
                 raise IncompatibleBoxInputError(

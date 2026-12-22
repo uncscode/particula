@@ -575,6 +575,13 @@ prescribed cases. The CPU process checks evolving supply again at each
 step and on restart. This conservative inventory check cannot establish
 that the air is oxygen-rich. No background concentration is assumed.
 
+Once the budget starts, let this process alone update the gas inventory.
+Resetting OH between steps would invalidate the bound on total O₂ demand.
+A restart preserves the original budget. At a fresh start after time zero,
+supply the gas and environment at that time. A constant O₂ prescription
+holds that starting value, while a time series must match the target
+at the start. In both cases, check that rapid oxygen addition still applies.
+
 ### Inspect box inputs before export
 
 Which initial concentrations does a two-reaction box need? After fetching

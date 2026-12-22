@@ -832,6 +832,70 @@ def test_methane_nonzero_start(methane, history):
     assert oxygen["target_change"]["mol"] == 0
     assert oxygen["replacement"]["mol"] > 0
 
+    saved = later.checkpoint()
+    for spec, array in saved.state[3]:
+        if spec.name == "gas_chemistry.initial":
+            array[0, 2] *= 2
+    with pytest.raises(IncompatibleBoxInputError, match="initial O2"):
+        CPUSimulation.resume(saved, gas)
+
+
+def test_methane_late_constant(methane):
+    """The supplied nonzero start defines the constant target on resume."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound, prescribed=["O2"])
+    state = box.aerosol(1)
+    target = 0.5 * state.gas.concentration[0, 2]
+    state.gas.concentration[0, 2] = target
+    gas.initialize_budget(state, time=3)
+    owner = CPUSimulation(state, gas, time=3, time_step=10)
+    owner.step(5)
+    resumed = CPUSimulation.resume(owner.checkpoint(), gas)
+    resumed.step(10)
+    assert resumed.snapshot().gas.concentration[0, 2] == target
+
+
+def test_methane_external_writes(methane):
+    """Reject direct reactant replacement and changes to finite oxygen."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    for prescribed, column in ((["O2"], 1), ([], 2)):
+        gas = GasChemistry(box.bound, prescribed=prescribed)
+        state = box.aerosol(1)
+        gas.initialize_budget(state)
+        gas.execute(state, 2)
+        row = state.gas.concentration[0]
+        row[column] = math.nextafter(row[column], math.inf)
+        before = row.copy()
+        with pytest.raises(IncompatibleBoxInputError, match="isolated"):
+            gas.execute(state, 1, time=2)
+        np.testing.assert_array_equal(row, before)
+        with pytest.raises(IncompatibleBoxInputError, match="isolated"):
+            CPUSimulation(state, gas, time=2, time_step=1)
+
+
+@pytest.mark.parametrize("field", ["other", "other_carry", "initial"])
+def test_methane_checkpoint_inventory(methane, field):
+    """A zero-origin checkpoint belongs to the isolated catalog box."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound, prescribed=["O2"])
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=10)
+    owner.step(3)
+    saved = owner.checkpoint()
+    arrays = {spec.name: array for spec, array in saved.state[3]}
+    if field == "initial":
+        saved.state[1].concentration[0, 2] = 1e-12
+        arrays["gas_chemistry.published"][0, 2] = 1e-12
+        arrays["gas_chemistry.initial"][0, 2] = 1e-12
+    else:
+        arrays["gas_chemistry." + field][0, 1] = 1e-12
+    with pytest.raises(IncompatibleBoxInputError, match="isolated"):
+        CPUSimulation.resume(saved, gas)
+
 
 def test_methane_target_restart(methane, history):
     """Reject a changed target even when the checkpoint publication agrees."""
