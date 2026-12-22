@@ -129,13 +129,14 @@ def test_waccm_python_export(offline_catalog, tmp_path, monkeypatch, capsys):
     assert [row["id"] for row in native["reactions"]] == [source]
 
 
-def test_mcm_oxygen_diagnosis(offline_catalog):
+def test_mcm_oxygen_diagnosis(offline_catalog, capsys):
     """Equal oxygen differences leave different options for the reader."""
     section = GUIDE.read_text().split("### Check an MCM oxygen budget")[1]
     code = section.split("```python")[1].split("```")[0]
     scope = {}
     exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
     assert scope["snapshot"] == offline_catalog["mcm-full"]
+    output = capsys.readouterr().out
     inspect = scope["inspect_channel"]
     for held, admitted, amount in (("11918", "16373", -1), ("14963", "11", 1)):
         blocked, supported = inspect(held), inspect(admitted)
@@ -145,6 +146,11 @@ def test_mcm_oxygen_diagnosis(offline_catalog):
         assert "reservoir_option" not in blocked
         term = supported["reservoir_option"]["declaration"]
         assert term["stoichiometry"] == amount and term["kinetic_order"] == 0
+        if admitted == "16373":
+            assert f"{held} {blocked['equation']}" in output
+            assert f"{admitted} {supported['equation']}" in output
+            assert str(term) in output
+            assert supported["reservoir_option"]["inputs"] in output
 
 
 def test_reservoir_example(offline_catalog):
