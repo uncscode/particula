@@ -77,7 +77,7 @@ How do particles form, grow, move and interact with light?
 
 - [I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md)
 - [I.3.2 Modes, moments and composition](properties/modes-moments.md)
-- I.3.3 Drag, inertia and settling
+- [I.3.3 Drag, inertia and settling](properties/drag-inertia-settling.md)
 - I.3.4 Equivalent diameters and size-selective sampling
 - I.3.5 Brownian motion and particle diffusion
 - I.3.6 Particle charge and electrical mobility

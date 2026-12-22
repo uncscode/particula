@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 1028" width="760" height="1028" role="img" aria-labelledby="title desc">
+<title id="title">Lag fades, settling persists</title>
+<desc id="desc">Two dry spheres of equal density, 1 µm and a gold-ringed 10 µm, with motion calculated for linear drag and constant airflow after the step, linked by size, mass, drag and gravity to two motions. Size sets mass as diameter cubed, 1,000 to 1, and raises drag at the same lag. Air moving right past the lagging sphere exerts a drag force on it to the right. Drag shrinks sideways lag while mass prolongs it. At 0.1 ms after a 10 mm/s sideways air step the small sphere has caught up and the ringed sphere keeps 73% of its lag. At 2 ms it keeps 0.2%. Mass adds weight, which drives steady settling, while drag limits it until upward drag balances net weight, the weight minus buoyancy. Each sphere has one response time linking lag and settling. Through the air the spheres settle down at 0.035 and 3.06 mm/s. In a 1 mm/s updraft the small one rises relative to the ground at 0.965 mm/s and the ringed one falls at 2.06 mm/s.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:24px}
+.head{font:bold 39px "Liberation Serif",Georgia,serif}
+.focus{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.mid{font:bold 27px "Liberation Serif",Georgia,serif}
+.teal{fill:#135963}.copper{fill:#99451c}.bold{font-weight:bold}
+.verb{fill:#116965;font-style:italic}
+path,circle,line{stroke-linecap:round;stroke-linejoin:round}
+.link{stroke:#116965;stroke-width:2.6;fill:none}
+.air{stroke:#5b8fa8;stroke-width:2.4;fill:none}
+.vec{stroke:#193951;stroke-width:5;fill:none;stroke-linecap:butt}
+.small{stroke:#135963}.large{stroke:#99451c}
+</style>
+<radialGradient id="enamel" cx=".29" cy=".25" r=".76">
+<stop stop-color="#effff8"/><stop offset=".38" stop-color="#92ded0"/><stop offset=".76" stop-color="#46afa3"/><stop offset="1" stop-color="#135963"/>
+</radialGradient>
+<radialGradient id="rust" cx=".29" cy=".25" r=".76">
+<stop stop-color="#fff1cd"/><stop offset=".38" stop-color="#db884a"/><stop offset=".76" stop-color="#A44D21"/><stop offset="1" stop-color="#75351e"/>
+</radialGradient>
+<!-- Relationship arrowhead: open. Velocity and force arrowheads: solid. -->
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/>
+</marker>
+<!-- Diameter with outline is 50 units before scaling. The ring tracks identity. -->
+<g id="sphere">
+<circle r="24.3" stroke="#183e53" stroke-width="1.4"/>
+<path d="M-17 -9 Q-14 -16 -6 -18" fill="none" stroke="#fffef5" stroke-width="3"/>
+<path d="M-9 20 Q14 27 22 4 Q13 20 -9 20" fill="#c8e8dd" opacity=".65"/>
+</g>
+<g id="big" fill="url(#rust)">
+<circle r="28" fill="none" stroke="#aa6209" stroke-width="2.8"/>
+<circle r="28" fill="none" stroke="#ffce55" stroke-width="1.65"/>
+<use xlink:href="#sphere"/>
+</g>
+<g id="little" fill="url(#enamel)"><use xlink:href="#sphere" transform="scale(.1)"/></g>
+</defs>
+<rect width="760" height="1028" fill="#fcfaf2"/>
+<path d="M0 668Q97 634 233 650T480 648Q636 632 760 668V1028H0Z" fill="#f6ebd9"/>
+<text x="380" y="45" class="head">Lag fades, settling persists</text>
+<text x="380" y="78">Two dry spheres of equal density in air</text>
+<text x="380" y="107">Calculated for linear drag and constant airflow after the step</text>
+
+<!-- The sphere: size and mass. Diameters are drawn 1:10. -->
+<g id="size" data-node="size">
+<text x="130" y="142" class="topic">Size</text>
+<use xlink:href="#little" transform="translate(62 214) scale(1.8)"/>
+<use xlink:href="#big" transform="translate(163 214) scale(1.8)"/>
+<text x="62" y="294" class="bold teal">1 µm</text>
+<text x="163" y="294" class="bold copper">10 µm</text>
+</g>
+<g id="mass" data-node="mass">
+<text x="630" y="142" class="topic">Mass</text>
+<path d="M630 236L608 268H652Z" fill="#d9c5a6" stroke="#193951" stroke-width="2"/>
+<path d="M548 214L712 257" stroke="#193951" stroke-width="6"/>
+<use xlink:href="#little" x="561" y="207"/>
+<use xlink:href="#big" x="693" y="219"/>
+<text x="630" y="294" class="bold copper">1,000 to 1</text>
+</g>
+<g data-from="size" data-to="mass">
+<path class="link" d="M240 214H516" marker-end="url(#to)"/>
+<text x="378" y="200" class="verb">sets, as diameter³</text>
+</g>
+
+<!-- Velocity arrows share a scale. The full air step is 150 units. -->
+<g id="lag" data-node="lag">
+<text x="380" y="364" class="focus">Sideways lag</text>
+<text x="380" y="396">0.1 ms after an air step</text>
+<path d="M470 414V546" stroke="#193951" stroke-width="1.6" stroke-dasharray="3 6"/>
+<text x="289" y="435">air</text>
+<text x="530" y="435">10 mm/s</text>
+<path d="M320 427H458" stroke="#5b8fa8" stroke-width="5" stroke-linecap="butt"/><path d="M470 427L454 419V435Z" fill="#5b8fa8"/>
+<use xlink:href="#little" x="289" y="463"/>
+<path class="vec small" d="M320 463H458"/><path d="M470 463L454 455V471Z" fill="#135963"/>
+<use xlink:href="#big" x="289" y="517"/>
+<path class="vec large" d="M320 517H349"/><path d="M361 517L345 509V525Z" fill="#99451c"/>
+<path d="M369 517H466M369 510V524" fill="none" stroke="#99451c" stroke-width="2.4" stroke-dasharray="none"/>
+<text x="418" y="504" class="bold copper">73%</text>
+<text x="418" y="546" class="copper">lag left</text>
+<text x="380" y="582">At 2 ms, only 0.2% is left</text>
+</g>
+
+<g id="drag" data-node="drag">
+<text x="115" y="506" class="topic">Drag</text>
+<!-- Air overtakes the lagging sphere. Blue flow and the dark force on the sphere both point right. -->
+<path class="air" d="M24 541H62C84 541 88 526 115 526S146 541 168 541H194M24 626H62C84 626 88 641 115 641S146 626 168 626H194"/>
+<path d="M206 541L191 533V549ZM206 626L191 618V634Z" fill="#5b8fa8"/>
+<text x="50" y="591">air</text>
+<use xlink:href="#big" x="115" y="583"/>
+<path class="vec" d="M147 583H194"/><path d="M208 583L190 574V592Z" fill="#193951"/>
+<text x="179" y="614">force</text>
+</g>
+<g id="gravity" data-node="gravity">
+<text x="645" y="506" class="topic">Gravity</text>
+<use xlink:href="#big" x="645" y="548"/>
+<path class="vec" d="M645 580V607"/><path d="M645 621L636 603H654Z" fill="#193951"/>
+<path d="M568 650Q645 602 722 650Z" fill="#8fb9a5" stroke="#193951" stroke-width="2"/>
+</g>
+
+<g data-from="size" data-to="drag"><path class="link" d="M115 312V470" marker-end="url(#to)"/><text x="188" y="337" class="verb">more drag</text><text x="188" y="364" class="verb">at same lag</text></g>
+<g data-from="mass" data-to="gravity"><path class="link" d="M645 312V470" marker-end="url(#to)"/><text x="694" y="384" class="verb">adds</text><text x="694" y="411" class="verb">weight</text></g>
+<g data-from="drag" data-to="lag"><path class="link" d="M160 496Q205 490 238 462" marker-end="url(#to)"/><text x="180" y="462" class="verb">shrinks</text></g>
+<g data-from="mass" data-to="lag"><path class="link" d="M590 312Q572 352 494 356" marker-end="url(#to)"/><text x="582" y="380" class="verb">prolongs</text></g>
+<g data-from="drag" data-to="settling"><path class="link" d="M115 656Q124 690 244 690" marker-end="url(#to)"/><text x="160" y="722" class="verb">limits</text></g>
+<g data-from="gravity" data-to="settling"><path class="link" d="M645 664Q636 690 516 690" marker-end="url(#to)"/><text x="604" y="722" class="verb">drives</text></g>
+<g data-from="lag" data-to="settling"><path class="link" d="M380 594V604M380 639V656"/><text x="380" y="629" class="verb">one response time per sphere</text></g>
+
+<!-- Settling speeds: 30 units per mm/s. -->
+<g id="settling" data-node="settling">
+<text x="380" y="700" class="focus">Steady settling</text>
+<text x="380" y="732">Upward drag balances net weight</text>
+<text x="170" y="782" class="mid">Through the air</text>
+<use xlink:href="#little" x="105" y="826"/>
+<text x="105" y="814" class="teal">1 µm</text>
+<!-- 0.04 mm/s is 1 unit at this scale, so the label beside the sphere carries it. -->
+<text x="105" y="860" class="bold teal">0.035 mm/s</text>
+<text x="105" y="887" class="bold teal">down</text>
+<use xlink:href="#big" x="235" y="826"/>
+<path class="vec large" d="M235 858V936"/><path d="M235 950L226 933H244Z" fill="#99451c"/>
+<text x="235" y="982" class="bold copper">3.06 mm/s</text>
+<text x="235" y="1009" class="bold copper">down</text>
+</g>
+<g id="ground" data-node="ground">
+<text x="590" y="782" class="mid">From the ground</text>
+<path d="M500 952H700" stroke="#193951" stroke-width="2.6"/>
+<use xlink:href="#little" x="525" y="864"/>
+<text x="525" y="894" class="teal">1 µm</text>
+<path class="vec small" d="M525 857V842"/><path d="M525 828L516 845H534Z" fill="#135963"/>
+<use xlink:href="#big" x="655" y="826"/>
+<path class="vec large" d="M655 858V906"/><path d="M655 920L646 903H664Z" fill="#99451c"/>
+<text x="514" y="982" class="bold teal">0.965 mm/s</text>
+<text x="514" y="1009" class="bold teal">up</text>
+<text x="662" y="982" class="bold copper">2.06 mm/s</text>
+<text x="662" y="1009" class="bold copper">down</text>
+</g>
+<g data-from="settling" data-to="ground">
+<path class="link" d="M305 866H470" marker-end="url(#to)"/>
+<text x="385" y="850" class="verb">add updraft</text>
+<text x="385" y="898">1 mm/s up</text>
+</g>
+</svg>

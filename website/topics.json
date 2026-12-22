@@ -5775,6 +5775,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/drag-inertia-settling.md",
+      "title": "3.3 Drag, inertia and settling",
+      "topic": "transport",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

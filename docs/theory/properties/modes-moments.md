@@ -276,7 +276,7 @@ Measuring A in the 10 µm class would distinguish these two samples. If particle
 > The second and third moments explain how one sphere can match a hundred in surface yet hold ten times their volume. Even within one mode, the peak depends on the weight and the size coordinate. Density converts volume to mass. At equal density the small spheres in this sample carry 1/11 of the mass. At that bulk fraction they could hold all the A. Above it, the large sphere must contain some A too.
 
 <a id="theory-3.2.4-p5"></a>
-Follow the large sphere once more. When the air starts moving, how do the sphere’s diameter and mass affect how quickly it responds to drag?
+Follow the large sphere once more. When the air starts moving, how do the sphere’s diameter and mass affect [how quickly it responds to drag](drag-inertia-settling.md#theory-3.3.2)?
 
 ## Sources
 

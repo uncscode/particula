@@ -496,6 +496,10 @@
           {
             "label": "3.2 Modes, moments and composition",
             "slug": "theory/properties/modes-moments"
+          },
+          {
+            "label": "3.3 Drag, inertia and settling",
+            "slug": "theory/properties/drag-inertia-settling"
           }
         ]
       },
