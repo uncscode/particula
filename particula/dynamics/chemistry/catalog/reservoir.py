@@ -10,6 +10,7 @@ from functools import cache
 from importlib.resources import files
 
 from particula.dynamics.chemistry.binding import CH4_OH_SOURCE
+from particula.dynamics.chemistry.mechanism import MCM_SPECIES_PREFIX
 
 RESERVOIR_LOCK_FORMAT = "particula.gas-reservoir-selection/1"
 MATERIAL_ISSUE = "source equation requires an external material budget"
@@ -448,7 +449,7 @@ def _uptake_sources() -> frozenset[str]:
 
 def requires_excess_oxygen(source_id: str) -> bool:
     """Restrict direct binding even when a selection lock is absent."""
-    if source_id.startswith("mcm-correction:"):
+    if source_id.startswith(("mcm-correction:", MCM_SPECIES_PREFIX)):
         from particula.dynamics.chemistry.catalog.corrections import (
             uptake_prefixes,
         )

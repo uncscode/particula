@@ -640,7 +640,7 @@ def bind_closed_box(
     return _bind_selection(lock, report, inputs)
 
 
-def _species_binding(change, mechanism, gas, temperature):
+def _check_species_identity(change, gas):
     """Keep each hypothetical product separate from its York identity."""
     if change["source"]["name"] in gas.name:
         raise IncompatibleBoxInputError(
@@ -651,10 +651,19 @@ def _species_binding(change, mechanism, gas, temperature):
         raise IncompatibleBoxInputError(
             "columns", f"cannot mix {isomer} with an unspecified peracid"
         )
-    bound = BoundMechanism._from_gas(mechanism, gas, None)
-    with np.errstate(over="raise", invalid="raise", divide="raise"):
-        bound._kinetics(temperature)
-    return bound
+
+
+def _check_initial_oxygen(data, bound, gas):
+    molar = gas.concentration / gas.molar_mass
+    _check_oxygen_supply(bound, molar[:, bound.indices])
+    # A round trip via kg/m³ can turn equal input doses into
+    # adjacent floats. Also check the original common molar basis.
+    if data["units"] != "kg/m^3":
+        start = np.array(
+            [data["columns"][i]["initial"] for i in bound.indices],
+            dtype=float,
+        )
+        _check_oxygen_supply(bound, start)
 
 
 def _attach_catalog_record(bound, saved, report):
@@ -705,20 +714,12 @@ def _bind_selection(lock, report, inputs):
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
         change = lock.get("correction", {}).get("species_change")
-        if change:
-            bound = _species_binding(change, mechanism, gas, temperature)
-        elif excess:
+        if change or excess:
+            if change:
+                _check_species_identity(change, gas)
             bound = BoundMechanism._from_gas(mechanism, gas, None)
-            molar = gas.concentration / gas.molar_mass
-            _check_oxygen_supply(bound, molar[:, bound.indices])
-            # A round trip via kg/m³ can turn equal input doses into
-            # adjacent floats. Also check the original common molar basis.
-            if data["units"] != "kg/m^3":
-                start = np.array(
-                    [data["columns"][i]["initial"] for i in bound.indices],
-                    dtype=float,
-                )
-                _check_oxygen_supply(bound, start)
+            if excess:
+                _check_initial_oxygen(data, bound, gas)
             with np.errstate(over="raise", invalid="raise", divide="raise"):
                 bound._kinetics(temperature)
         elif supplied:
@@ -735,7 +736,7 @@ def _bind_selection(lock, report, inputs):
             mapping,
             gas,
             lock.get("reservoir"),
-            lock if excess else None,
+            lock if excess and not change else None,
             lock.get("correction"),
             species_selection=lock if change else None,
         )

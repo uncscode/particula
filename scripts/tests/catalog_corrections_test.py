@@ -34,6 +34,13 @@ from scripts import audit_chemistry_catalog as audit
 from scripts import build_chemistry_catalog as builder
 
 # Complete KPP labels, effective sides, molecular coefficient and exp(C/T).
+_NITROLACTONES = {
+    8296: ("NBZFUO O2", "HO2 NBZFUONE_P1", 5e5, 0),
+    9894: ("NEBFUO O2", "HO2 NEBFUONE_P1", 5e5, 0),
+    10248: ("NPBFUO O2", "HO2 NPBFUONE_P1", 5e5, 0),
+    10596: ("NIPBFUO O2", "HO2 NIPBFUONE_P1", 5e5, 0),
+}
+_UPTAKE = {14551, *_NITROLACTONES}
 _PERACIDS = {
     7750: ("HO2 MC3CODBCO3", "MC3CODBCO3H_P1 O2", 5.2e-13 * 0.41, 980),
     7761: ("C3MCODBCO3 HO2", "C3MCODBCO3H_P1 O2", 5.2e-13 * 0.56, 980),
@@ -46,6 +53,10 @@ _FORMATIONS = {
 }
 # Residuals after changing the identity alone, before any material terms.
 _LOSSES = {
+    8297: ({"O": -1}, "1.16E-12", "one O atom"),
+    9895: ({"O": -1}, "6.73E-12", "one O atom"),
+    10249: ({"O": -1}, "8.14E-12", "one O atom"),
+    10597: ({"O": -1}, "8.13E-12", "one O atom"),
     5869: ({}, "J(J_NC3H7NO3)", "frequency"),
     5870: ({"H": -2, "O": -1}, "6.22E-12", "H2O"),
     13837: ({"H": -2, "O": -1}, "4.31E-12*0.91", "H2O"),
@@ -57,6 +68,7 @@ _LOSSES = {
     16039: ({"H": -2}, "8.60E-12", "two H"),
 }
 _CASES = {
+    **_NITROLACTONES,
     **_FORMATIONS,
     **_PERACIDS,
     9220: ("DM124O2 NO3", "DM124O NO2 O2", 2.3e-12, 0),
@@ -68,6 +80,14 @@ _CASES = {
 }
 # York species_complete.tsv and independently counted proposed structures.
 _FORMULAS = {
+    "NBZFUO": "C4H4NO6",
+    "NBZFUONE_P1": "C4H3NO6",
+    "NEBFUO": "C6H8NO6",
+    "NEBFUONE_P1": "C6H7NO6",
+    "NPBFUO": "C7H10NO6",
+    "NPBFUONE_P1": "C7H9NO6",
+    "NIPBFUO": "C7H10NO6",
+    "NIPBFUONE_P1": "C7H9NO6",
     "MC3CODBCO3": "C5H5O4",
     "C3MCODBCO3": "C5H5O4",
     "MC3CODBCO3H_P1": "C5H6O4",
@@ -117,6 +137,12 @@ def release(tmp_path_factory):
         hashlib.sha256(peracids.read_bytes()).hexdigest(),
         peracids.name,
     ]
+    lactones = assets / corrections.NITROLACTONE_ASSET
+    assert lactones.read_bytes() == corrections.nitrolactone_bytes()
+    assert lactones.with_suffix(".json.sha256").read_text().split() == [
+        hashlib.sha256(lactones.read_bytes()).hexdigest(),
+        lactones.name,
+    ]
     return catalog, snapshots["mcm-full"]["id"]
 
 
@@ -154,7 +180,7 @@ def _inputs(label):
     lhs, rhs = left.split(), right.split()
     k = a * math.exp(c / 285)
     dose = 1e-8
-    demand = label == 14551
+    demand = label in _UPTAKE
     duration = 0.25 / (k if demand else k * 6.02214076e17 * dose)
     columns = []
     balance: Counter[str] = Counter()
@@ -210,7 +236,7 @@ def _advance(box, rid, label, prescribed):
     assert report["box"]["correction"]["id"] == f"mcm-3.3.1-{label}"
     assert set(report["channels"]) == {rid}
     # First-order decay or equal initial doses at k[A]0 t = 0.25.
-    extent = 1e-8 * (-math.expm1(-0.25) if label == 14551 else 0.25 / 1.25)
+    extent = 1e-8 * (-math.expm1(-0.25) if label in _UPTAKE else 0.25 / 1.25)
     assert report["channels"][rid]["extent_mol_m3"] == pytest.approx(
         extent, rel=2e-8, abs=0
     )
@@ -254,7 +280,12 @@ def _check_channel(catalog, sid, label, path):
     assert row["correction"] == saved["correction"]
     reaction = row["native_reaction"]
     assert reaction == row["correction"]["native_reaction"]
-    if label in _PERACIDS:
+    if label in _NITROLACTONES:
+        prefix, digest = (
+            "mcm-species-correction",
+            corrections.NITROLACTONE_SHA256,
+        )
+    elif label in _PERACIDS:
         prefix, digest = "mcm-species-correction", corrections.PERACID_SHA256
     elif label in _FORMATIONS:
         prefix, digest = "mcm-species-correction", corrections.SPECIES_SHA256
@@ -280,7 +311,17 @@ def _check_channel(catalog, sid, label, path):
         == box.to_dict()
     )
     dest = path / "native.json"
-    if label in _FORMATIONS or label in _PERACIDS:
+    assert box.bound.requires_excess_oxygen == (label in _UPTAKE)
+    if label in _NITROLACTONES:
+        assert box.bound.requires_species_lock
+        assert any(
+            i["quantity"] == "accept_excess_oxygen" for i in report["inputs"]
+        )
+        with pytest.raises(ValueError, match="bind_closed_box"):
+            offline.export([], dest, lock_path=lock)
+        with pytest.raises(ValueError, match="excess O2"):
+            box.bound.mechanism.bind(box.gas)
+    elif label in _FORMATIONS or label in _PERACIDS:
         with pytest.raises(ValueError, match="bind_closed_box"):
             offline.export([], dest, lock_path=lock)
         with pytest.raises(ValueError, match="species correction"):
@@ -304,7 +345,7 @@ def _check_channel(catalog, sid, label, path):
             == box.bound.mechanism.to_dict()
         )
     _advance(box, rid, label, [])
-    if label in (9220, 14551, 13832) or label in _PERACIDS:
+    if "O2" in left.split() + right.split():
         _advance(box, rid, label, ["O2"])
 
 
@@ -316,15 +357,19 @@ def test_isolated_channel(sources, label, tmp_path):
         _check_channel(catalog, sid, label, tmp_path)
 
 
-def test_uptake_limits(sources, tmp_path):
+@pytest.mark.parametrize("label", sorted(_UPTAKE))
+def test_uptake_limits(sources, tmp_path, label):
     """Require explicit acceptance and strictly excess finite inventory."""
     catalog, ids = sources
     path = tmp_path / "uptake.lock"
     for sid in ids:
         catalog.export(
-            sid + "/14551", path, target="lock", correction="mcm-3.3.1-14551"
+            f"{sid}/{label}",
+            path,
+            target="lock",
+            correction=f"mcm-3.3.1-{label}",
         )
-        inputs = _inputs(14551)
+        inputs = _inputs(label)
         del inputs["accept_excess_oxygen"]
         with pytest.raises(BoxInputError, match="accept_excess"):
             bind_closed_box(lock_path=path, inputs=inputs)
@@ -335,20 +380,21 @@ def test_uptake_limits(sources, tmp_path):
         inputs["accept_excess_oxygen"] = True
         box = bind_closed_box(lock_path=path, inputs=inputs)
         with pytest.raises(BoxInputError, match="only O2"):
-            GasChemistry(box.bound, prescribed=["C626O"])
+            GasChemistry(box.bound, prescribed=[inputs["columns"][0]["name"]])
         for bad in (0, 1e-9, 1e-8, math.inf, math.nan):
             inputs["columns"][1]["initial"] = bad
             with pytest.raises(BoxInputError, match="O2"):
                 bind_closed_box(lock_path=path, inputs=inputs)
 
 
-def test_corrected_carbon_restart(release, tmp_path):
+@pytest.mark.parametrize("label", sorted(_UPTAKE))
+def test_corrected_uptake_restart(release, tmp_path, label):
     """Retain the selected chemistry and prescribed oxygen across a restart."""
     catalog, sid = release
-    rid = sid + "/14551"
-    path = tmp_path / "carbon.lock"
-    catalog.export(rid, path, target="lock", correction="mcm-3.3.1-14551")
-    box = bind_closed_box(lock_path=path, inputs=_inputs(14551))
+    rid = f"{sid}/{label}"
+    path = tmp_path / "uptake.lock"
+    catalog.export(rid, path, target="lock", correction=f"mcm-3.3.1-{label}")
+    box = bind_closed_box(lock_path=path, inputs=_inputs(label))
     dt = box.duration_s
     forcing = {
         "format": "particula.gas-targets/1",
@@ -374,7 +420,7 @@ def test_corrected_carbon_restart(release, tmp_path):
     gas.initialize_budget(state)
     owner = CPUSimulation(state, gas, time_step=dt)
     owner.step(dt / 2)
-    disk = tmp_path / "carbon.npz"
+    disk = tmp_path / "uptake.npz"
     save_cpu_checkpoint(owner.checkpoint(), disk)
     replay = bind_closed_box(lock_path=path, inputs=box.to_dict())
     fresh = GasChemistry(replay.bound, solver, forcing=forcing)
@@ -812,7 +858,7 @@ def test_species_usage(sources):
     catalog, ids = sources
     for sid in ids:
         losses = {}
-        for label in _FORMATIONS:
+        for label in _FORMATIONS | _NITROLACTONES:
             opt = catalog.show(f"{sid}/{label}")["correction_option"]
             name = opt["species_change"]["source"]["name"]
             uses = {
@@ -1133,9 +1179,73 @@ def test_release_notice(release, monkeypatch, capsys):
     args = ["chem", "fetch", "--catalog-version", "1.0.0"]
     main(args)
     result = capsys.readouterr()
-    assert "corrections: 12. Diagnostic losses: 9." in result.err
+    assert "corrections: 16. Diagnostic losses: 13." in result.err
     assert "None applied" in result.err and sid in result.err
     main([*args, "--json"])
     machine = capsys.readouterr()
     assert machine.err == ""
     assert json.loads(machine.out) == json.loads(result.out)
+
+
+@pytest.mark.parametrize(
+    "label,smiles,key",
+    [
+        (8296, "O=C1OCC(O[N+](=O)[O-])C1=O", "ZMDMQFWJCQSBMP"),
+        (9894, "CCC1OC(=O)C(=O)C1O[N+](=O)[O-]", "QRZKMVLPZQBTCT"),
+        (10248, "CCCC1OC(=O)C(=O)C1O[N+](=O)[O-]", "XFMZIOIOWOALLH"),
+        (10596, "CC(C)C1OC(=O)C(=O)C1O[N+](=O)[O-]", "SCNYQSPHYVCCJT"),
+    ],
+)
+def test_nitrolactone_identity(sources, tmp_path, label, smiles, key):
+    """Pin the C4 nitrate even when an isomer has exactly the same mass."""
+    catalog, ids = sources
+    path = tmp_path / "lactone.lock"
+    for sid in ids:
+        rid = f"{sid}/{label}"
+        option = f"mcm-3.3.1-{label}"
+        catalog.export(rid, path, target="lock", correction=option)
+        lock = json.loads(path.read_text())
+        edit = lock["correction"]
+        source = edit["species_change"]["source"]
+        product = edit["species_change"]["proposed"]
+        assert product["smiles"] == smiles
+        assert product["inchikey"] == key + "-UHFFFAOYSA-N"
+        assert (
+            product["formula"]
+            == source["formula"]
+            == _FORMULAS[product["name"]]
+        )
+        assert product["name"] == source["name"] + "_P1"
+        assert edit["expression"] == "KDEC*0.5"
+        assert edit["competing_branches"] == {str(label - 1): "KDEC*0.5"}
+        assert (
+            edit["identity_only_atom_delta"]
+            == edit["source_atom_delta"]
+            == {"O": 2}
+        )
+        assert edit["oxygen_stoichiometry"] == -1 and edit["oxygen_order"] == 0
+        (loss,) = edit["losses"]
+        assert loss["source_atom_delta"] == {"O": -1}
+        for name in (source["name"], product["name"]):
+            (hit,) = catalog.corrections(snapshot=sid, product=name)
+            assert hit["id"] == rid
+        data = _inputs(label)
+        column = data["columns"][-1]
+        data["columns"].append(dict(column, name=source["name"]))
+        with pytest.raises(BoxInputError, match="cannot mix"):
+            bind_closed_box(lock_path=path, inputs=data)
+        data["columns"].pop()
+        column["name"] = {10248: "NIPBFUONE_P1", 10596: "NPBFUONE_P1"}.get(
+            label, source["name"]
+        )
+        with pytest.raises(BoxInputError, match="provide a gas column"):
+            bind_closed_box(lock_path=path, inputs=data)
+        for policy in ({"close_oxygen": True}, {"reservoir": "O2"}):
+            with pytest.raises(ValueError, match="correction"):
+                catalog.selection(rid, correction=option, **policy)
+        product["smiles"] = source["smiles"]
+        del lock["sha256"]
+        lock["sha256"] = store._fingerprint(lock)
+        path.write_text(json.dumps(lock))
+        with pytest.raises(ValueError, match="pinned hypothesis"):
+            catalog.requirements(lock_path=path)

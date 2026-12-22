@@ -23,6 +23,10 @@ PERACID_ASSET = "mcm_peracid_corrections.json"
 PERACID_SHA256 = (
     "81a5ffc871ef9fdeb7b3ef508f82a15d3126527a91a47417a62d089bd90ecbad"
 )
+NITROLACTONE_ASSET = "mcm_nitrolactone_corrections.json"
+NITROLACTONE_SHA256 = (
+    "927f5043acc897b1432a5ce789bd187672a88f63f1dac0857c65a91d35ddefb6"
+)
 
 
 def database_bytes():
@@ -53,6 +57,11 @@ def peracid_bytes():
     return _identity_bytes(PERACID_ASSET, PERACID_SHA256)
 
 
+def nitrolactone_bytes():
+    """Check the four alkoxy oxidations and their diagnostic OH losses."""
+    return _identity_bytes(NITROLACTONE_ASSET, NITROLACTONE_SHA256)
+
+
 @cache
 def _database():
     return json.loads(database_bytes())
@@ -62,10 +71,14 @@ def _database():
 def uptake_prefixes() -> tuple[str, ...]:
     """Guard oxygen uptake even for a detached ID from an older digest."""
     return tuple(
-        f"mcm-correction:{edit['id']}@"
-        for edit in _database()["corrections"]
+        f"{_prefix(edit)}{edit['id']}@"
+        for edit, _, _ in _entries()
         if edit["oxygen_stoichiometry"] < 0
     )
+
+
+def _prefix(edit):
+    return MCM_SPECIES_PREFIX if "species_change" in edit else "mcm-correction:"
 
 
 def _identities(data):
@@ -73,9 +86,14 @@ def _identities(data):
     for edit in data["corrections"]:
         change = edit["species_change"]
         new = change["proposed"]
+        # Replace only the affected product. Retain coproducts such as HO2.
+        products = edit["products"].copy()
+        if products.pop(change["source"]["name"]) != 1:
+            raise ValueError("expected one molecule for identity replacement")
+        products[new["name"]] = 1
         yield dict(
             edit,
-            proposed_products={new["name"]: 1},
+            proposed_products=products,
             added_elements={new["name"]: new["elements"]},
         )
         for loss in edit["losses"]:
@@ -98,6 +116,7 @@ def _entries():
     for data, digest in (
         (json.loads(species_bytes()), SPECIES_SHA256),
         (json.loads(peracid_bytes()), PERACID_SHA256),
+        (json.loads(nitrolactone_bytes()), NITROLACTONE_SHA256),
     ):
         entries.extend((edit, data, digest) for edit in _identities(data))
     return entries
@@ -284,14 +303,14 @@ def _selection(lock, identifier):
     reaction, species, order = _stoichiometry(effective, False, term)
     source = record.get("source_id", record["id"])
     # KPP labels are free text. Keep the correction outside the source ID.
-    prefix = "mcm-correction:"
     if "species_change" in edit:
-        prefix = MCM_SPECIES_PREFIX
         proposed = edit["species_change"]["proposed"]
         species["gas:" + proposed["name"]]["molar_mass_kg_per_mol"] = proposed[
             "molar_mass_kg_per_mol"
         ]
-    reaction["id"] = f"{prefix}{identifier}@{edit['database_sha256']}/{source}"
+    reaction["id"] = (
+        f"{_prefix(edit)}{identifier}@{edit['database_sha256']}/{source}"
+    )
     reaction["rate"] = _native_rate(record["kinetics"], order)
     mechanism = _assemble(species, [reaction])
     edit["native_reaction"] = mechanism.reactions[0].to_dict()
