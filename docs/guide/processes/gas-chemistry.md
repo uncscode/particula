@@ -228,6 +228,8 @@ owner. Concentrations can change during an ordinary run. Give each species
 an optional `elements` mapping such as `{"H": 2, "O": 1}` for elemental
 balance checks on reactions with complete compositions. Closed reactions
 always undergo molar mass balance validation.
+For a worked example, [follow sulfur from gas to particles](../../theory/thermodynamics/elemental-budgets.md#theory-1.3.1-p4)
+and see why a balanced reaction can still put an atom in the wrong place.
 
 ## Import an NCAR mechanism
 

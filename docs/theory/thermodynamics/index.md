@@ -13,6 +13,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   amount falls to 1/e in that time. If surfaces store and return
   the tracer, the decay also depends on what they already hold.
   Compare the two cases in [§1.2](residence-times.md).
+- **Element that changes molecule.** Convert each species to the mass
+  of the element it carries before adding amounts. When SO₂ becomes
+  airborne sulfate, its sulfur leaves the gas and stays in the air until
+  it deposits. Check each reservoir as well as the total, because an
+  error in a transfer between two reservoirs can cancel in the sum.
+  Follow the sulfur in [§1.3](elemental-budgets.md).
 - **Vapor pressure above a solution.** For a flat surface at equilibrium,
   divide the measured partial pressure by the pure-component vapor
   pressure at the same temperature to obtain
