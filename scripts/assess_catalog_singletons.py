@@ -627,8 +627,8 @@ def _sweep(work, output, before):
     if oxygen != {
         (True, False): 1584,
         (True, True): 1,
-        (False, False): 2412,
-        (False, True): 8,
+        (False, False): 134,
+        (False, True): 2286,
     }:
         raise ValueError(f"unexpected oxygen inventory: {oxygen}")
     expected = {

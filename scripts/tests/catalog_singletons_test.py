@@ -226,6 +226,7 @@ def test_shared_omission(release, tmp_path, monkeypatch, key, label, reason):
     ("key", "label", "amount"),
     [
         ("camx", "13", 2),
+        ("mcm-full", "998", 1),
         ("waccm", "CH4_OH", -1),
         ("e3sm", "uci5", None),
         ("mcm", "18", None),

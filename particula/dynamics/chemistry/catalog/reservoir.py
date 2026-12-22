@@ -4,7 +4,10 @@ A declaration specifies molecules per reaction event and kinetic order.
 The study separately owns concentrations and external exchange.
 """
 
+import hashlib
 from dataclasses import dataclass
+from functools import cache
+from importlib.resources import files
 
 from particula.dynamics.chemistry.binding import CH4_OH_SOURCE
 
@@ -92,6 +95,14 @@ _MCM = (
     ":catalog@"
     "ca7b21db1c2a43c6087142d4add30a05179e3dfaf66674e9c9ed7e355a519329"
 )
+_MCM_FULL = (
+    "mcm:complete@"
+    "84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278"
+    ":catalog@"
+    "49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec"
+)
+_MCM_HASH = "555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249"
+_FULL_HASH = "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb"
 _REVIEWED = {
     CH4_OH_ID: (
         "c79ea457902c942164d68c885c49dbc9e9672fe525647d549f650555e76f0c06",
@@ -151,26 +162,73 @@ _REVIEWED = {
     # MCM 3.3.1 APINENE KPP line 409.
     _MCM + "/14": (
         "76fd7e1d11851953637ba59248eb6bac1d66e90ed0eaaf4e32121a0b8a5e515b",
-        "555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249",
+        _MCM_HASH,
         _OH_O3,
     ),
     # MCM 3.3.1 complete KPP line 6259.
-    "mcm:complete@"
-    "84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278"
-    ":catalog@"
-    "49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec/14": (
+    _MCM_FULL + "/14": (
         "fcef69bad8e827608eb0f091165fbc2111dbbc16806f5e9347f72027c9ecc0a0",
-        "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+        _FULL_HASH,
         _OH_O3,
     ),
 }
+
+
+# Reviewed against the York KPP, species and constants files. Each line
+# pins the complete installed row (including the full ID), grouped by
+# snapshot to avoid repeating the long source and provenance digests.
+_PEROXY_SHA256 = (
+    "7fd236203c25f418b5ede9479928ae7321dca2a4de47e9a1b3b3ae9eafc737d6"
+)
+
+
+@cache
+def _peroxy_term(branch: str) -> GasTerm:
+    pathway, group = branch.split("-")
+    evidence: tuple[str, ...] = (
+        "MCM 3.3.1 https://mcm.york.ac.uk/MCM/about/construction",
+        f"Jenkin et al. {pathway} https://doi.org/10.5194/acp-19-7691-2019",
+    )
+    if group == "S":
+        evidence += (
+            "MCM sulfur peroxy analogy, reactions 73, 74, 78, 91, 92, 96 "
+            "https://doi.org/10.5194/acp-24-3329-2024",
+        )
+    elif group in ("isomer", "pooled"):
+        evidence += (
+            "Isoprene, including ISOPCO isomerisation and shared "
+            "hydroperoxides https://doi.org/10.5194/acp-15-11433-2015",
+        )
+    return GasTerm("O2", (("O", 2),), 1, 0, evidence)
+
+
+@cache
+def _peroxy_pins() -> dict[str, tuple[str, str, GasTerm]]:
+    """Read the fixed allowlist once, independent of any installed catalog."""
+    snapshots = {"mcm": (_MCM, _MCM_HASH), "mcm-full": (_MCM_FULL, _FULL_HASH)}
+    data = files(__package__).joinpath("mcm_peroxy.tsv").read_text("ascii")
+    if hashlib.sha256(data.encode("ascii")).hexdigest() != _PEROXY_SHA256:
+        raise ValueError("invalid MCM peroxy reservoir inventory")
+    pins = {}
+    for line in data.splitlines():
+        key, label, branch, digest = line.split("\t")
+        snapshot, provenance = snapshots[key]
+        pins[f"{snapshot}/{label}"] = digest, provenance, _peroxy_term(branch)
+    return pins
 
 
 def reviewed_term(record, manifest):
     """Match exact released evidence, never a formula or an atom deficit."""
     from particula.dynamics.chemistry.catalog.store import _fingerprint
 
-    match = _REVIEWED.get(record["id"])
+    rid = record["id"]
+    match = _REVIEWED.get(rid)
+    if (
+        match is None
+        and isinstance(rid, str)
+        and rid.startswith((_MCM + "/", _MCM_FULL + "/"))
+    ):
+        match = _peroxy_pins().get(rid)
     if match is None:
         return None
     row_hash, snapshot_hash, term = match
