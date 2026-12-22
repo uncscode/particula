@@ -1,9 +1,12 @@
-# Packing reduced CUDA scoring time in every synthetic pair
+# Packing reduced CUDA scoring time in all 14 measured synthetic pairs
 
 For 8,193 draws, [packed scoring](scoring_modes.md) took **1.189 s**
 on sparse inputs and **2.232 s** on dense inputs. Optimized scoring took
-3.183 s on each. All 14 measured pairs favored packing. Every independent
-check met its [frozen prediction](timing_s4.md).
+3.183 s on each. Every independent check met its
+[frozen prediction](timing_s4.md). The two warmups included extra copies
+to check the contrasts before heap selection. We excluded them from the
+speed comparisons. In the sparse warmup, packed scoring took 352.734 ms
+and optimized scoring took 319.028 ms.
 
 **Keep the [one-hour hold](admission.md).** Only sparse packed scoring
 fell within the illustrative four-hour balance. Its conditional estimate
@@ -148,7 +151,8 @@ All paired outputs matched byte for byte with unchanged inputs. Both
 warmup triples also matched the reference before heap selection. Offline
 checks regenerated input hashes, compared reopened arrays, checked
 summaries and warmup quantiles, and recovered counts and predictions.
-The sorted checksum list for 103 private raw files has SHA-256
+The checksum list for 103 private raw files, sorted by relative path
+in the C locale (`LC_ALL=C sort -k2` on the checksum lines), has SHA-256
 `55e0d0175b77f553a263638d1382eb1db299ada952a15f02724ee1af6647941e`.
 No physical or held-out comparison, full 35,840,001-draw run, rank
 qualification or launch approval follows.
