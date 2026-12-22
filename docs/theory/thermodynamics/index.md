@@ -7,6 +7,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
 - **Gas concentration in a parcel.** To convert a dry-air mole fraction
   to mass per cubic metre of ambient air, account for water vapor,
   temperature and pressure in [§1.1](air-composition.md).
+- **Decay after a source stops.** Divide the steady amount in the
+  air by its removal rate to get a residence time. In one well-mixed
+  volume with a constant loss coefficient and no incoming tracer, the
+  amount falls to 1/e in that time. If surfaces store and return
+  the tracer, the decay also depends on what they already hold.
+  Compare the two cases in [§1.2](residence-times.md).
 - **Vapor pressure above a solution.** For a flat surface at equilibrium,
   divide the measured partial pressure by the pure-component vapor
   pressure at the same temperature to obtain

@@ -60,6 +60,11 @@ each gas concentration remains. The two 300-second updates each retain
 `exp(-0.5)` of the amount present at the start of that substep. Multiplying
 those two fractions gives the same result as one 600-second update.
 
+This calculation assumes that the chamber surfaces neither store nor
+release the gas. If they do, the time to reach 36.8% also depends on
+how much they hold at the start. See how two starting inventories change
+the decay in [§1.2.3](../../theory/thermodynamics/residence-times.md#theory-1.2.3-p5).
+
 Here `time_step` is in s. Dilution multiplies the stored population in each
 slot by the decay factor at fixed represented air volume. This scales counts
 for resolved/discrete slots and represented dN/dr in m⁻¹ for radius PDFs. All lanes of
