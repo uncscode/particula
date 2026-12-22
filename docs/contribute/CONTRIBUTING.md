@@ -631,6 +631,62 @@ Conda validation and external feedstock publication remain separate; see
 [Conda release checks](../../conda/README.md). These workflows do not merge PRs
 or update the external feedstock automatically.
 
+#### Operate the nightly development wheel dry run
+
+**Development wheel dry run** requests a run at 08:37 UTC each night.
+Maintainers can also choose **Run workflow** on upstream `main`. Both
+routes use the same gates. The workflow has read-only repository access
+and creates no tags, releases or PyPI uploads. To pause it, disable this
+workflow in Actions.
+
+1. Use a new run on `uncscode/particula` at the current `main` SHA. All
+   push workflows for that SHA must succeed, including lint, documentation
+   and Python CI with all source shards and three testing aggregates.
+   Missing, pending or ambiguous evidence stops the run. Wait for CI and
+   dispatch again on current `main`. The workflow checks upstream and CI
+   again before retention.
+2. The first eligible run builds. Later runs walk consecutive workflow
+   numbers backwards to the last verified build, checking original
+   attempts even after a rerun. Only a completed successful run and job
+   with successful build, verification and upload steps count. A successful
+   **Report no change** is a skip. A missing run, incomplete success,
+   early artifact loss or broken ancestry stops selection. Inspect the
+   original attempts and evidence before repairing any history gap by
+   reviewed change. Never reset the history to force a build.
+3. Compare the verified ancestor directly to the current tree. Package
+   files, packaging and validation tools, the workflow, bundled examples,
+   their registry and shipped study inputs qualify. Prose edits to the
+   guide or README, site styling and unrelated infrastructure wait for the
+   next eligible change. Unchanged builds skip even after expiration.
+   Use the actual UTC day. If another commit owns the version or an
+   attempt started building and failed or was cancelled, wait for the
+   next UTC day and recheck the current head. Never backdate a build.
+
+A single Linux runner uses the commit timestamp for `SOURCE_DATE_EPOCH`
+and checks out the selected tooling once. It checks the SHA and clean
+state before building and before each Python 3.12–3.14 verification.
+The build command supplies the manifest digest separately to each check.
+The only upload is the wheel, `manifest.json` and `verification.json`
+after all three pass. Check the artifact name's manifest SHA-256, the
+manifest's wheel hash and the three matching installed results. Confirm
+the **whole original run** succeeded. A cancellation or runner failure
+after upload can leave an artifact visible on an unsuccessful run.
+Disregard it. These CPU checks provide no CUDA qualification.
+
+GitHub retains this artifact for **30 days**. After that, successful run
+and step records plus the commit and its UTC run date still identify the
+last build. Keep the exact wheel, manifest and independent digest locally
+for as long as restart or remote work might need them. SSH and Slurm
+reconciliation and transfers, and Slurm cancellation, can outlast retention.
+Keep the old environment until that work settles. Inspect outstanding
+attempts before planning a replacement with a fresh ID.
+
+**Re-run jobs** cannot restore a runner's temporary files and is refused.
+For a verification retry, use the saved original pair and digest with the
+verify-only command below. Keep `verification.json` outside the pair.
+If the bytes are lost, report the missing evidence. A later eligible
+build is a new candidate. It cannot recover the original.
+
 #### Plan a development version offline
 
 From the repository root, import `plan` and `DevelopmentBuild` from
