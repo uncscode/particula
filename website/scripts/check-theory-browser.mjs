@@ -167,8 +167,11 @@ try {
       assert.equal(await note.getAttribute('id'), await link.getAttribute('aria-describedby'));
       await page.keyboard.press('Escape');
       assert.equal(await note.count(), 0);
+      const href = await link.getAttribute('href');
+      assert.match(href, /^#.+/);
       await page.keyboard.press('Enter');
-      assert.equal(new URL(page.url()).hash, await link.getAttribute('href'));
+      // Keyboard dispatch can finish before the browser commits the fragment.
+      await page.waitForURL(url => url.href === origin + path + href);
 
       const images = article.locator('img');
       for (const theme of ['light', 'dark']) {
