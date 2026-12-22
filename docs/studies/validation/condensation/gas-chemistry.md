@@ -1022,6 +1022,13 @@ unchanged peroxy radical and incomplete alkoxy channels. They need
 resolved products or partner budgets. A fractional O₂ term cannot
 establish molecular identity.
 
+Two of these entries in the complete mechanism also need a rate check.
+Reaction 14131 converts `C818O2` to `C818O` and 14548 converts `C626O2`
+to `C626O`. Both use `1.30E-12*0.6`.
+Each lists one reactant and leaves one oxygen atom unaccounted for.
+Neither expression specifies a partner or an RO₂ pool. Confirm the
+intended rate order and units before supplying any missing partner.
+
 #### Check isolated CPU extents
 
 Run `python -m pytest scripts/tests/catalog_peroxy_test.py -k oxygen_products`
@@ -1034,6 +1041,11 @@ bimolecular reactions. The expected extent per volume is
 $c(1-\exp(-kt))$ for dissociation and $c^2kt/(1+ckt)$ for equal doses
 of two consumed gases. For 11 use
 $[\mathrm{NO_3}]_0(1-\exp(-k[\mathrm{NO_2}]_0 t))$ because NO₂ returns.
+
+For slow reactions the test interval can exceed 100,000 s. The default
+one-second step limit would exhaust the 100,000 trials in one call.
+The 285 K tests set `max_step=max(1, duration_s)` in `ChemistrySolver`
+and keep adaptive error control with `rtol=1e-10` and `atol=1e-22`.
 
 Each ID runs in 0.25 and 3 m³ with evolving, prescribed and linearly
 interpolated O₂. In the last case the O₂ target reaches 20 nmol/m³
