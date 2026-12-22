@@ -2410,14 +2410,38 @@ def test_resume_existing_diagnostics(
         assert not _events(provider, op)
 
 
+def _assert_product_unchanged(attempt, case, saved):
+    """Check both the directory entry and any data behind it."""
+    output = attempt / "work/result.txt"
+    current = output.lstat()
+    assert current.st_mode == saved.st_mode
+    assert current.st_ino == saved.st_ino
+    assert current.st_nlink == saved.st_nlink
+    if case == "dangling":
+        assert os.readlink(output) == "missing" and not output.exists()
+    elif case == "directory":
+        assert not any(output.iterdir())
+    else:
+        assert output.read_bytes() == b"10.0"
+        if case == "hardlink":
+            assert (attempt / "other").samefile(output)
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case", ["dangling", "directory", "hardlink", "denied", "valid"]
 )
-def test_resume_local_product(client, script, provider, monkeypatch, case):
+def test_resume_local_product(
+    interrupted_session, script, provider, monkeypatch, case
+):
     """Refuse linked or non-file evidence without replacing any local entry."""
-    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    root, original = interrupted_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=True)
+    assert status == original
+    ids = _ids(status)
+    (provider.parent / "events").write_text("")
     output = attempt / "work/result.txt"
+    assert not os.path.lexists(output)
     if case == "dangling":
         output.symlink_to("missing")
     elif case == "directory":
@@ -2426,7 +2450,7 @@ def test_resume_local_product(client, script, provider, monkeypatch, case):
         output.write_bytes(b"10.0")
         if case == "hardlink":
             (attempt / "other").hardlink_to(output)
-    saved = output.lstat().st_ino
+    saved = output.lstat()
     monkeypatch.setenv("SCENARIO", "expensive")
     with monkeypatch.context() as patch:
         if case == "denied":
@@ -2438,10 +2462,13 @@ def test_resume_local_product(client, script, provider, monkeypatch, case):
                 return copyfile(src, dst, **kwargs)
 
             patch.setattr(_colab._colab_transfer.shutil, "copyfile", deny)
-        reply = _call(ComputeClient(client.root), "reconcile", **ids)
-    assert output.lstat().st_ino == saved
+        reply = _call(ComputeClient(root), "reconcile", **ids)
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
+    _assert_product_unchanged(attempt, case, saved)
     ref = reply["result"]
     assert _ids(ref) == ids and ref["cleanup"] == "released"
+    assert not ref["possible_charges"]
     if case == "valid":
         assert reply["ok"] and ref["retention"] == "verified_local"
     else:
@@ -2449,7 +2476,11 @@ def test_resume_local_product(client, script, provider, monkeypatch, case):
             "local_io" if case == "denied" else "integrity"
         )
         assert ref["retention"] == "unverified"
-    assert _call(client, "outputs", **ids)["ok"] == (case == "valid")
+    assert _call(ComputeClient(root), "outputs", **ids)["ok"] == (
+        case == "valid"
+    )
+    # Only the manifest, receipt and diagnostics need downloading.
+    assert len(_events(provider, "download")) == 3
     assert _events(provider, "stop") == ["stop -s original"]
     for op in ("new", "ssh", "upload"):
         assert not _events(provider, op)
