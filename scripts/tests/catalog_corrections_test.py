@@ -475,17 +475,26 @@ def test_import_notice(tmp_path, monkeypatch, capsys):
         "--mechanism",
         "subset",
     ]
-    path.write_text("#EQUATIONS\n<1> BCKBOO + NO = BCKET + NO2 : 1.00E-14 ;\n")
+    path.write_text(
+        "#EQUATIONS\n<1> BCKBOO + NO = BCKET + NO2 : 1.00E-14 ;\n"
+        "<2> ETOMENO3 + OH = ETHFORM + NO2 : 6.22E-12 ;\n"
+    )
     main(args)
     notice = capsys.readouterr()
     snapshot = json.loads(notice.out)
     assert snapshot == ChemistryCatalog().show(snapshot["id"])
-    assert "proposed Particula corrections: 1" in notice.err
+    assert "proposed Particula corrections: 1." in notice.err
+    assert "Diagnostic losses: 1." in notice.err
     assert "None applied" in notice.err
     assert f"chem corrections --snapshot {snapshot['id']}" in notice.err
     main([*args, "--json"])
     machine = capsys.readouterr()
     assert json.loads(machine.out) == snapshot and not machine.err
+    path.write_text(
+        "#EQUATIONS\n<1> ETOMENO3 + OH = ETHFORM + NO2 : 6.22E-12 ;\n"
+    )
+    main(args)
+    assert "corrections: 0. Diagnostic losses: 1." in capsys.readouterr().err
     path.write_text("#EQUATIONS\n<1> BCKBOO + NO = BCLKET + NO2 : 1.00E-14 ;\n")
     main(args)
     assert not capsys.readouterr().err
@@ -788,6 +797,7 @@ def test_species_usage(sources):
                 diagnostic = catalog.show(rid)["correction_option"]
                 delta, rate, reason = _LOSSES[int(row["label"])]
                 assert diagnostic["formation_id"] == opt["id"]
+                assert diagnostic["status"] == "Diagnostic loss"
                 assert "effective_equation" not in diagnostic
                 assert "proposed_products" not in diagnostic
                 assert diagnostic["identity_only_atom_delta"] == delta
@@ -926,3 +936,54 @@ def test_species_integrity(sources, tmp_path):
         mixed["reactions"].append(dict(mixed["reactions"][0], id="other"))
         with pytest.raises(ValueError, match="isolated"):
             ReactionMechanism.from_dict(mixed)
+
+
+def test_stripped_species_binding(sources, tmp_path):
+    """Relabeling must not carry source credit into an unrestricted run."""
+    catalog, ids = sources
+    path = tmp_path / "nitrate.lock"
+    for sid in ids:
+        rid = sid + "/5850"
+        catalog.export(rid, path, target="lock", correction="mcm-3.3.1-5850")
+        box = bind_closed_box(lock_path=path, inputs=_inputs(5850))
+        native = box.bound.mechanism.to_dict()
+        native["reactions"][0]["id"] = rid
+        mechanism = ReactionMechanism.from_dict(native)
+        record = box.to_dict()
+        del record["species_selection"], record["correction"]
+        stripped = json.dumps(record)
+        del record["sha256"]
+        record["mechanism_sha256"] = store._fingerprint(native)
+        record["sha256"] = store._fingerprint(record)
+        for saved in (None, stripped, json.dumps(record)):
+            changed = replace(
+                box.bound, mechanism=mechanism, catalog_record=saved
+            )
+            with pytest.raises(
+                ValueError, match="bound record|locked reaction ID"
+            ):
+                changed.kinetics(285)
+            with pytest.raises(
+                ValueError, match="bound record|locked reaction ID"
+            ):
+                GasChemistry(changed, track_budget=True)
+
+
+def test_catalog_binding_checksums(release, tmp_path):
+    """Check the saved record and the compiled mechanism independently."""
+    catalog, sid = release
+    path = tmp_path / "product.lock"
+    catalog.export(
+        sid + "/9220", path, target="lock", correction="mcm-3.3.1-9220"
+    )
+    box = bind_closed_box(lock_path=path, inputs=_inputs(9220))
+    record = box.to_dict()
+    record["sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="saved box"):
+        GasChemistry(replace(box.bound, catalog_record=json.dumps(record)))
+    native = box.bound.mechanism.to_dict()
+    native["reactions"][0]["id"] = "other"
+    with pytest.raises(ValueError, match="saved box"):
+        GasChemistry(
+            replace(box.bound, mechanism=ReactionMechanism.from_dict(native))
+        )

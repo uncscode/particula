@@ -459,6 +459,47 @@ def _binding_record(record):
     return box
 
 
+def _check_standard_binding(bound):
+    """Reject a relabeled restricted channel or a stale closed-box record."""
+    from particula.dynamics.chemistry.catalog.corrections import (
+        proposed_species,
+    )
+
+    record = _binding_record(bound.catalog_record)
+    correction = record.get("correction")
+    # An ordinary catalog conversion supplies elements. An identity proposal
+    # additionally pins the proposed product's mass in the native mechanism.
+    # Check that independent evidence even if both record markers were lost.
+    if (
+        "species_selection" in record
+        or (isinstance(correction, dict) and "species_change" in correction)
+        or any(
+            name in proposed_species()
+            for name, _ in bound.mechanism.declared_masses
+        )
+    ):
+        raise ValueError("species correction requires its locked reaction ID")
+    if bound.requires_photolysis:
+        # The photolysis owner rebuilds the full binding with its history.
+        return
+    inputs = record["inputs"]
+    if "oxygen_selection" in record or "accept_excess_oxygen" in inputs:
+        raise ValueError("excess O2 inputs require a reviewed O2 donor")
+    if "falloff" in inputs:
+        raise ValueError("falloff inputs require the E3SM mechanism")
+    if "photolysis" in inputs:
+        raise ValueError("supplied J requires the photolysis mechanism")
+    checksum = record.pop("sha256", None)
+    if (
+        not bound.catalog_channels
+        or record.get("format") != BOX_FORMAT
+        or checksum != _fingerprint(record)
+        or record.get("mechanism_sha256")
+        != _fingerprint(bound.mechanism.to_dict())
+    ):
+        raise ValueError("catalog binding differs from the saved box")
+
+
 def _check_falloff_binding(bound):
     """Reject detached or modified source bindings before evaluation."""
     data = _binding_record(bound.catalog_record)["inputs"]
