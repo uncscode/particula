@@ -190,8 +190,10 @@ def _print_result(result, as_json):
                 print(
                     row["id"],
                     option["id"],
-                    option["status"],
-                    option["effective_equation"],
+                    "Diagnostic loss"
+                    if "formation_id" in option
+                    else option["status"],
+                    option.get("effective_equation", option["equation"]),
                     option["issue"],
                     sep="\t",
                 )
