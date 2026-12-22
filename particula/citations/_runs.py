@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID
 
+from particula._version import release_key, runtime_key
 from particula.citations import _export, _records
 from particula.citations._catalog import Catalog, assemble, read_json
 from particula.citations._records import Record
@@ -187,7 +188,7 @@ def capture(
             "Incomplete observations cannot claim complete coverage"
         )
     if version is not None:
-        _records.version(version)
+        runtime_key(version)
     for field in [
         boundary,
         backend,
@@ -252,6 +253,7 @@ def _match_rules(
         s["id"] for s in catalog.scopes.values() if s["kind"] == "project"
     )
     ancestry = {k: _ancestors(catalog, k) for k in leaves}
+    key = runtime_key(version) if version is not None else None
     matched: list[Record] = []
     unresolved = _pending(catalog, project, ancestry)
     for rule in catalog.rules:
@@ -267,12 +269,11 @@ def _match_rules(
             work=catalog.aliases.get(rule["work"], rule)["work"],
         )
         if "since" in rule or "until" in rule:
-            if version is None:
+            if key is None:
                 unresolved.append(use)
                 continue
-            v = _records.version(version)
-            if v < _records.version(rule.get("since", "0.0.0")) or (
-                "until" in rule and v >= _records.version(rule["until"])
+            if key < release_key(rule.get("since", "0.0.0")) or (
+                "until" in rule and key >= release_key(rule["until"])
             ):
                 continue
         matched.append(use)

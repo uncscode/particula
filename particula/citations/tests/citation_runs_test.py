@@ -9,6 +9,7 @@ from uuid import UUID
 
 import pytest
 from particula.citations._catalog import load_catalog
+from particula.citations._preview import configuration
 from particula.citations._runs import (
     Snapshot,
     binding_status,
@@ -22,6 +23,14 @@ from particula.execution.analysis_io import save_analysis
 from particula.execution.tests.analysis_io_test import recorded
 
 A, B, C = [str(UUID(int=i)) for i in (1, 2, 3)]
+COMPONENTS = [
+    dict(
+        path="simulation",
+        component="CPUSimulation",
+        basis="configured",
+        scope="project",
+    )
+]
 KEYS = [
     "Project",
     "Section",
@@ -111,6 +120,70 @@ def run(catalog, execution, *leaves, version="1.0.0", **kwargs):
         version=version,
         **kwargs,
     )
+
+
+@pytest.mark.parametrize(
+    "version,expected",
+    [
+        ("0.5.0.dev20240229", set()),
+        ("0.5.0", {"Project"}),
+        ("0.5.99", {"Project"}),
+        ("0.6.0.dev20261221", {"Project"}),
+        ("0.6.0", {"Control"}),
+        ("0.10.0.dev20270101", {"Control"}),
+    ],
+)
+def test_release_intervals(catalog_dir, tmp_path, version, expected):
+    """Resolve the same half-open intervals before and after serialization."""
+    path = catalog_dir / "methods.json"
+    methods = json.loads(path.read_bytes())
+    first = methods["rules"][0]
+    first.update(since="0.5.0", until="0.6.0")
+    methods["rules"].append(
+        dict(first, work="Control", since="0.6.0", until="1.0.0")
+    )
+    path.write_text(json.dumps(methods))
+    catalog = load_catalog(catalog_dir)
+    preview = configuration(catalog, COMPONENTS, version)
+    observed = combine([run(catalog, A, "project", version=version)])
+    assert preview.data()["version"] == version
+    assert observed.snapshots()[0].data()["version"] == version
+    for name, report in [("preview", preview), ("observed", observed)]:
+        assert set(report.data()["works"]) == expected
+        save(tmp_path / name, report)
+        assert load(tmp_path / name) == report
+
+
+@pytest.mark.parametrize(
+    "version",
+    [
+        "0.6.0.dev20260229",
+        "0.6.0.dev20260431",
+        "0.6.0.dev20261301",
+        "0.6.0.dev09991231",
+        "0.6.0.dev2026122",
+        "0.6.0.dev202612210",
+        "0.6.0.dev2026122１",
+        "0.6.0.dev20261221\n",
+        "0.6.1.dev20261221",
+        "1.0.0.dev20261221",
+        "0.06.0.dev20261221",
+        "0.6.0.dev20261221+local",
+        "0.6.0.DEV20261221",
+        "0.6.0rc1",
+        "0.6.0.post1",
+        "v0.6.0",
+        "0.6",
+        "00.6.0",
+    ],
+)
+def test_invalid_runtime_version(catalog_dir, version):
+    """Even unbounded rules must reject ambiguous build identities."""
+    catalog = load_catalog(catalog_dir)
+    with pytest.raises(ValueError):
+        run(catalog, A, version=version)
+    with pytest.raises(ValueError):
+        configuration(catalog, COMPONENTS, version)
 
 
 def test_selection_and_frozen_reload(catalog_dir, tmp_path):

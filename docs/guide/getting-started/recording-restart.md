@@ -375,6 +375,12 @@ resume performs owner-specific configuration and state validation before use.
 These strict compatibility checks do not replace retaining the exact code and
 inputs of a research study, especially with a modified development checkout.
 
+For a development build, retain the full version, including the UTC build
+date. For example, a checkpoint saved with `0.6.0.dev20261221` requires that
+exact build. Both `0.6.0.dev20261222` and the final `0.6.0` fail the version
+check. Analysis archives and saved citation reports retain the original
+version so you can inspect them from another build.
+
 ## Preview citations from a native CPU configuration
 
 Suppose your paper compares Brownian and charged coagulation. You also ran

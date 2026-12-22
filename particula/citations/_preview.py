@@ -1,5 +1,6 @@
 """Frozen configuration provenance, independent of observed run selection."""
 
+from particula._version import runtime_key
 from particula.citations import _records, _runs
 from particula.citations._catalog import Catalog
 from particula.citations._records import Record
@@ -9,7 +10,7 @@ def configuration(
     catalog: Catalog, components: list[Record], version: str
 ) -> _runs.Report:
     """Build a candidate bibliography using the same scope rules as a run."""
-    _records.version(version)
+    runtime_key(version)
     paths = set()
     scopes: set[str] = set()
     for row in components:

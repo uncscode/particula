@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import particula
 from particula.remote import (
     ComputeClient,
     _analysis,
@@ -89,6 +90,30 @@ def target(tmp_path, script, monkeypatch):
         },
     )
     return dict(target="ssh", job=script, profile=profile), events
+
+
+def test_development_profile(target, monkeypatch):
+    """SSH and Slurm allow a matching dated Particula pin only."""
+    args, events = target
+    profile = read(args["profile"])
+    pins = profile["versions"]
+    version = "0.6.0.dev20261221"
+    monkeypatch.setattr(particula, "__version__", version)
+    pins["particula"] = version
+    assert _ssh_worker.profile_terms(profile)["versions"] == pins
+    for name in ("python", "numpy", "scipy"):
+        with pytest.raises(ComputeError, match="Incompatible versions"):
+            _ssh_worker.profile_terms(
+                {**profile, "versions": {**pins, name: version}}
+            )
+    pins["particula"] = "0.6.0"
+    with pytest.raises(ComputeError, match="Incompatible versions"):
+        _ssh_worker.profile_terms(profile)
+    pins["particula"] = "0.6.0.dev20260229"
+    monkeypatch.setattr(particula, "__version__", pins["particula"])
+    with pytest.raises(ComputeError, match="Invalid Particula version"):
+        _ssh_worker.profile_terms(profile)
+    assert not events
 
 
 @pytest.mark.parametrize("snapshot", [0, 800_000, 1_200_000])

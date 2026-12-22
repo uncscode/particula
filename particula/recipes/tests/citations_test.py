@@ -14,7 +14,7 @@ import pytest
 
 from particula import citations
 from particula.citations import _collection, _runs
-from particula.execution import _cpu_citations
+from particula.execution import _cpu_citations, analysis_io
 from particula.execution.analysis_io import AnalysisResult, load_analysis
 from particula.execution.archive import write_archive
 from particula.recipes import (
@@ -55,6 +55,22 @@ def test_resolution_inside_collection(water, binding, monkeypatch):
         cases = expand_sweep(matrix, aerosol=binding).cases
     assert len(calls) == 1 + len(cases)
     assert outer.cite().data()["runs"] == {}
+
+
+def test_development_recipe_provenance(binding, tmp_path, monkeypatch):
+    """The archive and its bound report retain the recording build."""
+    version = "0.6.0.dev20261221"
+    path = tmp_path / "history"
+    companion = tmp_path / "citations.json"
+    with monkeypatch.context() as build:
+        build.setattr(analysis_io, "__version__", version)
+        build.setattr(_citations, "__version__", version)
+        run_simulation(
+            RECIPE, aerosol=binding, output=path, citations_path=companion
+        )
+    assert load_analysis(path).metadata["package_version"] == version
+    (snapshot,) = citations.load(companion, analysis=path).snapshots()
+    assert snapshot.data()["version"] == version
 
 
 def test_plain_and_bound_runs(binding, tmp_path, monkeypatch):

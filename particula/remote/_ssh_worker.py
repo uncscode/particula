@@ -62,16 +62,7 @@ def profile_terms(profile: dict) -> dict:
     require(
         profile["device"] in ("CPU", "L4"), "Expected CPU or L4", "unsupported"
     )
-    exact(profile["versions"], "python", "particula", "numpy", "scipy")
-    require(
-        all(
-            re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v)
-            for v in profile["versions"].values()
-        )
-        and profile["versions"]["particula"] == _plan.pins()["particula"],
-        "Incompatible versions",
-        "environment",
-    )
+    _plan.check_profile_versions(profile["versions"])
     return profile
 
 

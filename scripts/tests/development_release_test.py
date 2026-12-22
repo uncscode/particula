@@ -5,6 +5,7 @@ from dataclasses import asdict, replace
 
 import pytest
 from packaging.version import Version
+from particula._version import runtime_key
 from scripts import release
 from scripts.development_release import DevelopmentBuild, DevelopmentPlan, plan
 
@@ -30,6 +31,7 @@ def _request(
         ("0.9.99", "2028-02-28", "2028-02-29", "0.10.0"),
         ("1.0.0", "2000-02-29", "2000-03-01", "1.1.0"),
         ("10.12.0", "2026-12-31", "2027-01-01", "10.13.0"),
+        ("0.0.0", "1000-01-01", "9999-12-31", "0.1.0"),
     ],
 )
 def test_pep440_order(
@@ -41,6 +43,12 @@ def test_pep440_order(
     assert first.action == second.action == "build"
     a, b = Version(first.build.version), Version(second.build.version)
     assert Version(stable) < a < b < Version(target)
+    assert (
+        runtime_key(stable)
+        < runtime_key(first.build.version)
+        < runtime_key(second.build.version)
+        < runtime_key(target)
+    )
     assert (
         str(a) == first.build.version == target + ".dev" + day.replace("-", "")
     )
