@@ -100,12 +100,28 @@ def test_version_collision(stable: str) -> None:
 
 
 def test_prior_commit_cannot_hide_collision() -> None:
-    """Check the occupied slot before treating a known SHA as unchanged."""
+    """Report the occupied version before rejecting a superseded SHA."""
     second = replace(SECOND, stable_version="0.5.7")
     with pytest.raises(ValueError, match="another commit"):
         _request(day=second.utc_day, history=(FIRST, second))
-    result = _request(day="2026-12-23", history=(FIRST, second))
-    assert result == DevelopmentPlan("skip_unchanged", FIRST)
+    with pytest.raises(ValueError, match="superseded"):
+        _request(day="2026-12-23", history=(FIRST, second))
+
+
+def test_only_latest_commit_can_skip() -> None:
+    """Check every prior SHA even if the stable version never changed."""
+    second = replace(SECOND, stable_version=FIRST.stable_version)
+    third = DevelopmentBuild(
+        "0.5.7", "2026-12-23", "c" * 40, "0.6.0.dev20261223"
+    )
+    history = (FIRST, second, third)
+    for stale in (FIRST, second):
+        with pytest.raises(ValueError, match="superseded"):
+            _request(day="2026-12-24", sha=stale.commit, history=history)
+    retry = _request(day=third.utc_day, sha=third.commit, history=history)
+    assert retry == DevelopmentPlan("skip_retry", third)
+    later = _request(day="2026-12-24", sha=third.commit, history=history)
+    assert later == DevelopmentPlan("skip_unchanged", third)
 
 
 @pytest.mark.parametrize(
