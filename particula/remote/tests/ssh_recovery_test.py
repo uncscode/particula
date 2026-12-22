@@ -364,7 +364,7 @@ def test_saved_completion_environment(client, target, monkeypatch, code):
 
 @pytest.mark.parametrize("interrupted", [True, False])
 def test_saved_before_probe(client, target, monkeypatch, interrupted):
-    """A reservation or prepare failure has no observed environment."""
+    """Only records without evidence of execution may lack a probe."""
     args, events = target
     approved = client.request("plan", **args)["result"]["plan_sha256"]
 
@@ -387,6 +387,37 @@ def test_saved_before_probe(client, target, monkeypatch, interrupted):
     (status,) = client.request("runs", target="ssh")["result"]["runs"]
     assert status["state"] == ("unknown" if interrupted else "failed")
     assert "environment" not in status and "completion_sha256" not in status
+    ids = dict(target="ssh", run_id=status["run_id"], attempt=status["attempt"])
+    attempt = client.root / "ssh" / ids["run_id"] / "attempts" / ids["attempt"]
+    path = attempt / "status.json"
+
+    def reject():
+        before = path.read_bytes()
+        for op, fields in [("status", ids), ("runs", {"target": "ssh"})]:
+            assert client.request(op, **fields)["error"]["code"] == "identity"
+        assert path.read_bytes() == before
+
+    for evidence in (
+        {"started_at": 0},
+        {"finished_at": 1},
+        {"error": "runner_failed"},
+        {"error": "timeout"},
+    ):
+        write(path, {**status, **evidence})
+        reject()
+    write(path, status)
+    for filename in (
+        "start.json",
+        "completion.json",
+        "outputs.json",
+        "receipt.json",
+        "diagnostics.json",
+    ):
+        record = attempt / filename
+        record.touch()
+        reject()
+        record.unlink()
+    assert client.request("status", **ids)["result"] == status
     assert not events
 
 

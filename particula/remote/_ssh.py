@@ -38,10 +38,18 @@ _AFTER_PREPARE = {
     "environment",
     "observed",
     "started",
+    "started_at",
+    "finished_at",
     "exit_status",
     "completion_sha256",
     "manifest_sha256",
 }
+_COMPLETION_FILES = (
+    "start.json",
+    "completion.json",
+    "outputs.json",
+    "receipt.json",
+)
 _JOB = ("job", "profile")
 _SUPPORTED = {
     "capabilities": (),
@@ -163,7 +171,7 @@ def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None:
     _call(["rsync", "-e", " ".join(_SSH), "--", *paths], timeout=600)
 
 
-def _check_stored_pins(run: dict, status: dict) -> None:
+def _check_stored_pins(run: dict, status: dict, attempt: Path) -> None:
     """Bind saved versions and code to the original reservation."""
     versions = run["profile"]["versions"]
     require(
@@ -179,12 +187,17 @@ def _check_stored_pins(run: dict, status: dict) -> None:
     )
     if run["target"] != "ssh":
         return
-    # Only a reservation or a failure before prepare can lack a probe.
-    # An interrupted completion can be recovered even before saving hashes.
-    if (status["state"], status["phase"]) in (
-        ("unknown", "reserved"),
-        ("failed", "complete"),
-    ) and _AFTER_PREPARE.isdisjoint(status):
+    # An interrupted save can leave local evidence without any status hashes.
+    if (
+        (status["state"], status["phase"])
+        in (("unknown", "reserved"), ("failed", "complete"))
+        and _AFTER_PREPARE.isdisjoint(status)
+        and status.get("error") not in ("runner_failed", "timeout")
+        and not any(
+            present(attempt / filename)
+            for filename in (*_COMPLETION_FILES, "diagnostics.json")
+        )
+    ):
         return
     environment = status.get("environment")
     require(
@@ -219,7 +232,7 @@ def _load(
         profile_terms(run["profile"], stored=stored)
     attempt = directory(directory(path / "attempts") / name(run["attempt"]))
     status = read(attempt / "status.json")
-    _check_stored_pins(run, status)
+    _check_stored_pins(run, status, attempt)
     require(
         _evidence.identifiers(status) == _evidence.identifiers(run)
         and status["remote"] == _remote(run),
@@ -352,12 +365,7 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
         return
     with TemporaryDirectory(dir=attempt) as scratch:
         folder = Path(scratch)
-        for key in (
-            "start.json",
-            "completion.json",
-            "outputs.json",
-            "receipt.json",
-        ):
+        for key in _COMPLETION_FILES:
             if key in records:
                 write(folder / key, records[key])
         checked = _terminal(run, status, folder)
