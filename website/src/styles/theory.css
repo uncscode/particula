@@ -1,12 +1,14 @@
 .theory-section { container: theory-article / inline-size; }
 .theory-section img {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
   margin-inline: auto;
   background: white;
   border-radius: var(--toc-corner-radius);
 }
+/* Respect an author's smaller width without shifting the image to the left. */
+.theory-section img:not([width]) { width: 100%; }
 .theory-section p:has(> img:is([src$="/toc.svg" i], [src$="/toc.webp" i], [src$="/toc.png" i])) {
   width: min(100%, 230px);
   margin: 0 auto 1rem;
@@ -43,10 +45,49 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.theory-section mjx-container[display="true"] > svg:not(:has([data-mml-node="mtable"])) {
+.theory-section table {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+}
+@container theory-article (max-width: 24rem) {
+  .theory-section table { font-size: .875rem; line-height: 1.4; }
+  .theory-section :is(th, td) { padding-inline: .3rem; }
+}
+.theory-section mjx-container[display="true"] > svg {
   display: block;
   margin-inline: auto;
 }
+.theory-equation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  break-inside: avoid;
+  margin-block: 1.5rem;
+}
+.theory-section .theory-equation:not(:has(> p)) { margin-block-start: .65rem; }
+.theory-section .theory-equation > p {
+  margin: 0 0 .45rem;
+  text-align: center;
+  font-size: .9em;
+  color: var(--sl-color-gray-2);
+}
+/* Share the full column so the tag never pulls the formula off center. */
+.theory-section .theory-equation > mjx-container[display="true"],
+.theory-section .theory-equation > a {
+  grid-area: 2 / 1;
+  margin: 0;
+}
+.theory-section .theory-equation > a {
+  justify-self: end;
+  font-size: .9em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.theory-section .theory-equation > a:is(:hover, :focus-visible) { text-decoration: underline; }
+.theory-section .theory-equation.stack-number > a { grid-row: 3; margin-top: .2rem; }
 details.theory-proof mjx-container[display="true"] > svg { max-width: 100%; height: auto; }
 @media screen {
   details.theory-proof :is(summary:focus-visible, [id]:focus) {

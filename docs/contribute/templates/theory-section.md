@@ -52,35 +52,43 @@ Use a unique source ID and a short locator at each numbered citation. -->
 <a id="theory-0.0.1"></a>
 ## 0.0.1 Read the area of a bin
 
+<!-- When the equation completes a sentence, leave the lead-in in the
+paragraph. Put only the anchor and self-link between the prose and math.
+The site places the number at the right margin or just below a wide formula. -->
+
 <a id="theory-0.0.1-p1"></a>
 For bin $i$ with positive diameter edges
 $a<b$ in the same units, multiply the **mean** density $\bar n_x$ in cm⁻³
 per decade by the width in decades to recover the bin concentration $N_i$
 in cm⁻³ [[1]](#bin-mean "Topping & Bane (2022) · pp. 23–24 · Bin integrals and finite widths.").
+For a width of $\log_{10}(b/a)$ decades, this gives
 
 <a id="theory-0.0.1-eq1"></a>
-[Equation 0.0.1.1](#theory-0.0.1-eq1) · Concentration between the two edges
+[Equation 0.0.1.1](#theory-0.0.1-eq1)
 
 $$
 N_i=\bar n_x\log_{10}(b/a).
 $$
 
-<!-- Preserve blank lines inside details. Give intermediate steps stable IDs
-so a reader can open an equation directly. Use aligned for shared equals signs. -->
+<!-- Preserve blank lines inside details. Give intermediate steps stable IDs.
+A standalone group may have a short caption after the link, as below.
+Use &= in aligned to center a shared equals column when it fits. The site
+centers the whole display for independent columns or when space is tight. -->
 
 <details class="theory-proof">
 <summary>Show full derivation · From a mean to a concentration</summary>
 
 <a id="theory-0.0.1-p2"></a>
 Let $x(D)=\log_{10}(D/D_0)$ for diameter $D$ and a fixed positive reference
-diameter $D_0$. Subtract the two logarithms. The reference cancels.
+diameter $D_0$. The bin width is $\Delta x=x(b)-x(a)$. Subtract the two
+logarithms and the reference cancels.
 
 <a id="theory-0.0.1-eq2" tabindex="-1"></a>
 [Equation 0.0.1.2](#theory-0.0.1-eq2) · Bin width and mean density
 
 $$
 \begin{aligned}
-\Delta x &= x(b)-x(a)=\log_{10}(b/a), \\
+\Delta x &= \log_{10}(b/a), \\
 \bar n_x &= \frac{1}{\Delta x}\int_{x(a)}^{x(b)} n_x(x)\,dx .
 \end{aligned}
 $$
@@ -103,6 +111,9 @@ axes, data and limitations. Link to the reproducible case and test a change. -->
 <a id="theory-0.0.2"></a>
 ## 0.0.2 Compare the same interval on both scales
 
+<!-- Give each figure its own paragraph. The site centers maps and plots,
+including narrower images. Keep the caption separate. -->
+
 <a id="theory-0.0.2-fig1"></a>
 ![The shaded area from 20 to 80 nm is 300 per cubic centimetre on each scale, although the two peaks occur at different diameters.](../../images/size-measure/spectrum.svg)
 
@@ -110,11 +121,18 @@ axes, data and limitations. Link to the reproducible case and test a change. -->
 a small logarithmic interval spans more nanometres than it does near 20 nm.
 This change in width can shift the peak.
 
+<!-- Stop numbering at the subsection. Use ### for a question within it. -->
+
+### Which bin holds more particles?
+
 <a id="theory-0.0.2-p1"></a>
 Check the width factor separately with a flat density of 100 cm⁻³ per decade.
 [Particula’s diameter spectra](../../guide/data-model/index.md#diameter-spectra)
 use metres and m⁻³. Pass edges of $10^{-8},10^{-7},10^{-5}$ m and two
 means of $10^8$ m⁻³ per decade to `get_bin_number_density`.
+
+<!-- The site centers the table as a unit. Right-align numeric columns
+with a trailing colon in the Markdown separator row. -->
 
 | Diameter (nm) | Width (decades) | Bin concentration (cm⁻³) |
 | --- | ---: | ---: |

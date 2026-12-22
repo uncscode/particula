@@ -47,20 +47,20 @@ There are two divisions behind that height. Dividing the particle count in bin $
 We keep the actual sampled air volume fixed. To compare measurements, first put ambient and standard air volumes on the same basis (planned §1.1). On either basis, 1 cm⁻³ equals $10^6$ m⁻³.
 
 <a id="theory-3.1.1-p1"></a>
-We can recover the same 300 cm⁻³ by counting particles below 80 nm in one cubic centimetre and subtracting those below 20 nm. Let $N(D)$ be the cumulative number concentration of particles with diameter less than $D$. Subtracting the two cumulative values includes particles at the lower edge and excludes those at the upper edge. For a smooth curve the slope $n_D=dN/dD$ gives the density per unit diameter [[2]](#sp "Seinfeld & Pandis (2016) · p. 328, Eqs. 8.1–3 · Cumulative concentration and its derivative."). Between any two diameters $0<a<b$, the increase in $N$ is the area under that density curve.
+We can recover the same 300 cm⁻³ by counting particles below 80 nm in one cubic centimetre and subtracting those below 20 nm. Let $N(D)$ be the cumulative number concentration of particles with diameter less than $D$. Subtracting the two cumulative values includes particles at the lower edge and excludes those at the upper edge. For a smooth curve the slope $n_D=dN/dD$ gives the density per unit diameter [[2]](#sp "Seinfeld & Pandis (2016) · p. 328, Eqs. 8.1–3 · Cumulative concentration and its derivative."). For diameters $0<a<b$, the increase in $N$ equals the area under that curve. The concentration in the bin $[a,b)$ is therefore
 
 <a id="theory-3.1.1-eq1"></a>
-[Equation 3.1.1.1](#theory-3.1.1-eq1) · Concentration in $[a,b)$
+[Equation 3.1.1.1](#theory-3.1.1-eq1)
 
 $$
 N_i=N(b)-N(a)=\int_a^b n_D(D)\,dD .
 $$
 
 <a id="theory-3.1.1-p5"></a>
-Now draw a narrow strip under the curve. Its area must stay the same when we express both edges as radii [[2]](#sp "Seinfeld & Pandis (2016) · p. 334, Eqs. 8.24–25 · Change of variable at fixed particle number."). Even the narrowest strip halves in width. So the density per unit radius $n_r(r)=dN(2r)/dr$ doubles at every matching size. Compare a radius $r$ with its diameter $2r$.
+Now draw a narrow strip under the curve. Its area must stay the same when we express both edges as radii [[2]](#sp "Seinfeld & Pandis (2016) · p. 334, Eqs. 8.24–25 · Change of variable at fixed particle number."). Even the narrowest strip halves in width. So the density per unit radius $n_r(r)=dN(2r)/dr$ doubles at every matching size. For a radius $r$ and its matching diameter $2r$, the densities satisfy
 
 <a id="theory-3.1.1-eq2"></a>
-[Equation 3.1.1.2](#theory-3.1.1-eq2) · Matched sizes
+[Equation 3.1.1.2](#theory-3.1.1-eq2)
 
 $$
 n_r(r)=2n_D(2r).
@@ -179,10 +179,10 @@ Even with perfectly matched rulers, [Equation 3.1.2.1](#theory-3.1.2-eq1) tells 
 ## 3.1.3 Recovering concentration from unequal bins
 
 <a id="theory-3.1.3-p1"></a>
-Imagine replacing the shaded part of the curve with a rectangle of the same area. Its height is the mean density across the bin. To find that mean, integrate the density in the chosen coordinate [[4]](#tb "Topping & Bane, eds. (2022) · §1.3.2, p. 23, Eq. 1.13 · Integration in natural-log diameter."). Then divide the result by the width in that coordinate [[2]](#sp "Seinfeld & Pandis (2016) · p. 328, before Eq. 8.1 and p. 333, Eq. 8.17 · Concentration per interval width and the change to log diameter."). In panel B the height is the mean per decade $\bar n_{x,i}$ and the width in decades is $\log_{10}(b/a)$. Their product gives the bin concentration exactly.
+Imagine replacing the shaded part of the curve with a rectangle of the same area. Its height is the mean density across the bin. To find that mean, integrate the density in the chosen coordinate [[4]](#tb "Topping & Bane, eds. (2022) · §1.3.2, p. 23, Eq. 1.13 · Integration in natural-log diameter."). Then divide the result by the width in that coordinate [[2]](#sp "Seinfeld & Pandis (2016) · p. 328, before Eq. 8.1 and p. 333, Eq. 8.17 · Concentration per interval width and the change to log diameter."). In panel B the height is the mean per decade $\bar n_{x,i}$ and the width in decades is $\log_{10}(b/a)$. Multiplying the height by the width gives the exact bin concentration
 
 <a id="theory-3.1.3-eq1"></a>
-[Equation 3.1.3.1](#theory-3.1.3-eq1) · Exact bin weighting
+[Equation 3.1.3.1](#theory-3.1.3-eq1)
 
 $$
 N_i=\bar n_{x,i}\,\log_{10}(b/a).

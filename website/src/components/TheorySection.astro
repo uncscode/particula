@@ -10,6 +10,60 @@ const { showcase } = Astro.props;
 <script is:inline>
   (() => {
     const article = document.querySelector('.theory-section');
+    // Keep the Markdown self-link readable offline. On the site the fragment
+    // targets the whole display, including the caption and the linked number.
+    for (const math of article.querySelectorAll('mjx-container[display="true"]')) {
+      const caption = math.previousElementSibling;
+      const marker = caption?.querySelector('a[id^="theory-"][id*="-eq"]');
+      const tag = marker?.nextElementSibling;
+      if (!tag || tag.hash !== '#' + marker.id) continue;
+
+      const row = document.createElement('div');
+      row.className = 'theory-equation';
+      row.id = marker.id;
+      row.tabIndex = -1;
+      marker.remove();
+      tag.setAttribute('aria-label', tag.textContent);
+      tag.textContent = '(' + tag.textContent.replace(/^Equation /, '') + ')';
+      if (tag.nextSibling?.nodeType === Node.TEXT_NODE) {
+        tag.nextSibling.data = tag.nextSibling.data.replace(/^\s*·\s*/, '');
+      }
+      caption.before(row);
+      row.append(caption, math, tag);
+      if (!caption.textContent.trim() && !caption.children.length) caption.remove();
+
+      const svg = math.querySelector('svg');
+      const lines = svg.querySelectorAll('[data-mml-node="mtr"]');
+      // Two independent equalities on one line have no single alignment axis.
+      const equals = Array.from(lines, line => {
+        const signs = line.querySelectorAll('[data-c="3D"]');
+        return signs.length === 1 ? signs[0] : null;
+      });
+      // Recompute when a proof opens, the column resizes or fonts finish loading.
+      const layout = new ResizeObserver(() => {
+        const display = svg.getBoundingClientRect();
+        if (!display.width) return;
+        const space = (math.getBoundingClientRect().width - display.width) / 2;
+        const gap = tag.getBoundingClientRect().width + 12;
+        let shift = 0;
+        if (lines.length > 1 && equals.every(Boolean)) {
+          const offsets = equals.map(sign => {
+            const rect = sign.getBoundingClientRect();
+            return (display.left + display.right - rect.left - rect.right) / 2;
+          });
+          // Preserve a same-line number when centering on '=' would displace it.
+          if (offsets.every(offset => Math.abs(offset - offsets[0]) < 1) &&
+              Math.abs(offsets[0]) <= space &&
+              (space < gap || offsets[0] + gap <= space)) shift = offsets[0];
+        }
+        svg.style.translate = shift + 'px';
+        row.classList.toggle('stack-number', space - shift < gap);
+      });
+      layout.observe(math);
+      layout.observe(svg);
+      layout.observe(tag);
+    }
+
     // Markdown puts each empty anchor at the start of its step's paragraph.
     // Give the text itself the fragment ID and a visible focus target.
     for (const marker of article.querySelectorAll('details.theory-proof p > a[id]:empty:first-child')) {

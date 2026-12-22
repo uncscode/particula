@@ -46,10 +46,12 @@ cp docs/contribute/templates/theory-section.md docs/theory/properties/my-section
 Compare the finished page with [§3.1](../../../theory/properties/size-distributions.md).
 Check the graphical abstract beside the text on wide screens and above it on
 phones. Figures should dim to 80% opacity in dark mode while captions stay
-bright. Check centered single-line equations, aligned multi-line steps and
-a direct link to a closed proof. Inspect light mode and print at full
-brightness. Print should reveal all derivations and restore their prior
-state afterwards.
+bright. Check that narrow plots, maps and tables are centered. Keep
+equation numbers flush right, beside the formula when space permits and
+just below it otherwise. Check the shared equals column in multiline
+derivations and follow a direct link to a closed proof. Inspect light mode
+and print at full brightness. Print should reveal all derivations and
+restore their prior state afterwards.
 
 ## What to include
 

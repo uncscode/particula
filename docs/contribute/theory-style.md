@@ -78,8 +78,21 @@ Equation 3.1.1.2, `-fig2` for the second figure and `-p2` for the second
 paragraph. Allocate the next unused number of each type and preserve
 prior links. Keep assumptions, symbols, units and the governing result
 visible. Inside **Show full derivation**, start with the premise and show
-each substitution, change of limits, approximation and final check. Center
-one-line equations and align related steps at their equals signs.
+each substitution, change of limits, approximation and final check.
+
+When a display completes a sentence, leave the lead-in in the preceding
+paragraph and put the punctuation at the end of the formula. Give the
+anchor and linked equation label their own paragraph immediately before
+the display. For a standalone group of equations, you can add a short
+caption after the link. The site places the linked number in parentheses
+at the right margin, beside the formula where space permits and just below
+it on narrow screens. Use `&=` in `aligned` for related steps. The site
+centers a shared equals sign when it fits and otherwise centers the formula
+as a whole. Tables are centered as a unit. Align numeric columns to the right.
+
+Number the section and its scientific subsections, such as §3.1 and
+§3.1.3. Use unnumbered third-level headings for shorter questions within
+a subsection. Link to their heading anchors or to a numbered paragraph.
 
 Cite a premise where it enters the reasoning. Give each source one number
 in first-use order, a short note with the exact locator at each use, and
@@ -104,6 +117,10 @@ a phase, and repeated positions displacement. Distinguish a transfer across
 a boundary from a change of scale. Give each glyph a stable meaning within
 the chapter and explain it in text. Allow several paths through a GRINDE
 map. Keep a process diagram separate.
+
+Center each knowledge graph and plot in its column, including figures
+narrower than the text. The opening illustration sits beside the abstract
+on wide screens and is centered above it on phones.
 
 Save editable originals and plotting code. Export self-contained SVG or a
 300 dpi raster. Use a separate caption for what to notice and alt text
