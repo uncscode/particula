@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1090" width="760" height="1090" role="img" aria-labelledby="title desc">
+<title id="title">Leaving the air isn’t always leaving the room</title>
+<desc id="desc">Tracer leaves room air through the exhaust or by landing on a surface. Only the surface can return it. Counting air alone gives two exits and one return. Counting air plus surface leaves one exit, the exhaust. A long source, now off, had time to load the surface with 50 µg. A brief pulse starts with an empty surface. Both start with 100 µg in air. After 1 h the air holds about 45 µg after the long source, 29 µg after the pulse and 37 µg in a room with no surface storage. Each dot is about 5 µg. Solid arrows move tracer. Dashed arrows show influence. Synthetic, well-mixed room with clean inflow and all sources off from time zero.</desc>
+<defs>
+<style>
+text{font:24px "Liberation Sans",Arial,sans-serif;fill:#193951}
+.head{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 32px "Liberation Serif",Georgia,serif}
+.mid{font:bold 27px "Liberation Serif",Georgia,serif}
+.move{font-weight:bold;font-size:27px}
+.focus{font:bold 38px "Liberation Serif",Georgia,serif}
+.bold{font-weight:bold}
+.verb{font-style:italic}
+.small{font-size:22px}
+.teal{fill:#13606e}.rust{fill:#8a3917}.slate{fill:#56656e}
+path,rect,circle,line{stroke-linecap:round;stroke-linejoin:round}
+.dot{fill:#193951}
+.stored{fill:#8a3917;stroke:#fff8ed;stroke-width:1.2}
+.ghost{fill:none;stroke:#8fa3ab;stroke-width:1.3}
+.air{fill:#dcebea;stroke:#193951;stroke-width:3}
+.slab{fill:#e9c9ac;stroke:#8a3917;stroke-width:3}
+.room{fill:#fffdf7;stroke:#193951;stroke-width:4;stroke-dasharray:14 9}
+.flow{fill:none;stroke:#193951;stroke-width:7}
+.back{fill:none;stroke:#8a3917;stroke-width:7}
+.shape{fill:none;stroke:#56656e;stroke-width:2.8;stroke-dasharray:3 8}
+.card{fill:#fffdf7;stroke-width:2.5}
+</style>
+<marker id="mN" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#193951"/></marker>
+<marker id="mR" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8a3917"/></marker>
+<marker id="mS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#56656e"/></marker>
+</defs>
+<rect width="760" height="1090" fill="#fdfaf2"/>
+<path d="M0 795 C190 770 420 815 760 780 V1090 H0Z" fill="#f4ead9"/>
+<text x="380" y="45" class="head" text-anchor="middle">Leaving the air isn’t always leaving the room</text>
+<g id="history" data-node="source-history">
+<rect class="card" stroke="#8a3917" x="12" y="66" width="362" height="176" rx="12"/>
+<rect class="card" stroke="#13606e" x="386" y="66" width="362" height="176" rx="12"/>
+<text x="193" y="98" class="mid rust" text-anchor="middle">Shutoff after long use</text>
+<text x="567" y="98" class="mid teal" text-anchor="middle">Brief pulse, now over</text>
+<path d="M36 196h104l-10 16H46z" fill="#b9c3c6" stroke="#56656e" stroke-width="2.5"/>
+<path d="M32 188h112M88 188v-12" stroke="#56656e" stroke-width="6"/>
+<text x="88" y="162" class="small slate" text-anchor="middle">patch, lid on</text>
+<path d="M432 180h34v32h-34zM440 180v-14h18v14M458 170h18" fill="#c9e0e3" stroke="#13606e" stroke-width="2.5"/>
+<text x="452" y="152" class="small slate" text-anchor="middle">one puff</text>
+<rect class="air" x="166" y="112" width="190" height="68" rx="5"/>
+<circle class="dot" cx="323.3" cy="124.5" r="5"/>
+<circle class="dot" cx="232.4" cy="127.7" r="5"/>
+<circle class="dot" cx="285.4" cy="120.4" r="5"/>
+<circle class="dot" cx="271.6" cy="122.9" r="5"/>
+<circle class="dot" cx="266.0" cy="156.8" r="5"/>
+<circle class="dot" cx="284.9" cy="158.7" r="5"/>
+<circle class="dot" cx="212.2" cy="126.9" r="5"/>
+<circle class="dot" cx="217.0" cy="151.6" r="5"/>
+<circle class="dot" cx="179.6" cy="128.3" r="5"/>
+<circle class="dot" cx="196.3" cy="126.9" r="5"/>
+<circle class="dot" cx="232.6" cy="156.3" r="5"/>
+<circle class="dot" cx="179.5" cy="158.7" r="5"/>
+<circle class="dot" cx="338.8" cy="152.6" r="5"/>
+<circle class="dot" cx="338.2" cy="123.9" r="5"/>
+<circle class="dot" cx="249.5" cy="155.8" r="5"/>
+<circle class="dot" cx="198.7" cy="157.6" r="5"/>
+<circle class="dot" cx="250.5" cy="127.4" r="5"/>
+<circle class="dot" cx="305.5" cy="154.3" r="5"/>
+<circle class="dot" cx="322.4" cy="151.3" r="5"/>
+<circle class="dot" cx="304.0" cy="128.2" r="5"/>
+<rect class="slab" x="166" y="188" width="190" height="22" rx="4"/>
+<circle class="stored" cx="270.7" cy="199.0" r="5"/>
+<circle class="stored" cx="339.9" cy="199.0" r="5"/>
+<circle class="stored" cx="233.3" cy="199.0" r="5"/>
+<circle class="stored" cx="255.0" cy="199.0" r="5"/>
+<circle class="stored" cx="288.3" cy="199.0" r="5"/>
+<circle class="stored" cx="304.6" cy="199.0" r="5"/>
+<circle class="stored" cx="213.1" cy="199.0" r="5"/>
+<circle class="stored" cx="322.9" cy="199.0" r="5"/>
+<circle class="stored" cx="200.4" cy="199.0" r="5"/>
+<circle class="stored" cx="180.4" cy="199.0" r="5"/>
+<rect class="air" x="540" y="112" width="190" height="68" rx="5"/>
+<circle class="dot" cx="697.3" cy="124.5" r="5"/>
+<circle class="dot" cx="606.4" cy="127.7" r="5"/>
+<circle class="dot" cx="659.4" cy="120.4" r="5"/>
+<circle class="dot" cx="645.6" cy="122.9" r="5"/>
+<circle class="dot" cx="640.0" cy="156.8" r="5"/>
+<circle class="dot" cx="658.9" cy="158.7" r="5"/>
+<circle class="dot" cx="586.2" cy="126.9" r="5"/>
+<circle class="dot" cx="591.0" cy="151.6" r="5"/>
+<circle class="dot" cx="553.6" cy="128.3" r="5"/>
+<circle class="dot" cx="570.3" cy="126.9" r="5"/>
+<circle class="dot" cx="606.6" cy="156.3" r="5"/>
+<circle class="dot" cx="553.5" cy="158.7" r="5"/>
+<circle class="dot" cx="712.8" cy="152.6" r="5"/>
+<circle class="dot" cx="712.2" cy="123.9" r="5"/>
+<circle class="dot" cx="623.5" cy="155.8" r="5"/>
+<circle class="dot" cx="572.7" cy="157.6" r="5"/>
+<circle class="dot" cx="624.5" cy="127.4" r="5"/>
+<circle class="dot" cx="679.5" cy="154.3" r="5"/>
+<circle class="dot" cx="696.4" cy="151.3" r="5"/>
+<circle class="dot" cx="678.0" cy="128.2" r="5"/>
+<rect class="slab" x="540" y="188" width="190" height="22" rx="4"/>
+<text x="261" y="234" class="small bold rust" text-anchor="middle">loaded sofa</text>
+<text x="635" y="234" class="small bold teal" text-anchor="middle">clean sofa</text>
+</g>
+<g id="room" data-group="combined-boundary">
+<rect class="room" x="160" y="318" width="430" height="418" rx="16"/>
+<g id="air" data-node="air">
+<rect class="air" x="176" y="334" width="398" height="176" rx="10"/>
+<text x="196" y="372" class="topic" text-anchor="start">Air</text>
+<text x="250" y="371" class="bold" text-anchor="start">alone: 2 exits, 1 return</text>
+<circle class="dot" cx="486.9" cy="434.4" r="7"/>
+<circle class="dot" cx="335.5" cy="433.3" r="7"/>
+<circle class="dot" cx="422.2" cy="432.5" r="7"/>
+<circle class="dot" cx="391.5" cy="436.9" r="7"/>
+<circle class="dot" cx="491.2" cy="402.6" r="7"/>
+<circle class="dot" cx="296.9" cy="435.2" r="7"/>
+<circle class="dot" cx="368.2" cy="398.9" r="7"/>
+<circle class="dot" cx="364.3" cy="436.6" r="7"/>
+<circle class="dot" cx="209.7" cy="436.1" r="7"/>
+<circle class="dot" cx="458.0" cy="404.0" r="7"/>
+<circle class="dot" cx="302.6" cy="408.6" r="7"/>
+<circle class="dot" cx="270.9" cy="399.9" r="7"/>
+<circle class="dot" cx="234.4" cy="409.2" r="7"/>
+<circle class="dot" cx="207.9" cy="400.5" r="7"/>
+<circle class="dot" cx="460.7" cy="438.9" r="7"/>
+<circle class="dot" cx="396.4" cy="408.4" r="7"/>
+<circle class="dot" cx="329.7" cy="402.3" r="7"/>
+<circle class="dot" cx="274.0" cy="433.8" r="7"/>
+<circle class="dot" cx="241.8" cy="433.3" r="7"/>
+<circle class="dot" cx="427.0" cy="406.3" r="7"/>
+</g>
+<g id="surface" data-node="surface-store">
+<rect class="slab" x="176" y="640" width="398" height="66" rx="8"/>
+<text x="196" y="683" class="topic rust" text-anchor="start">Surface</text>
+<text x="556" y="681" class="" text-anchor="end">0 or 50 µg at start</text>
+</g></g>
+<rect x="318" y="722" width="256" height="28" fill="#fffdf7"/>
+<text x="446" y="745" class="bold" text-anchor="middle">Air + surface: 1 exit</text>
+<path id="lands" data-from="air" data-to="surface-store" data-verb="lands on" class="flow" marker-end="url(#mN)" d="M290 474V625"/>
+<path id="returns" data-from="surface-store" data-to="air" data-verb="returns to" class="back" marker-end="url(#mR)" d="M424 638V486"/>
+<text x="270" y="588" class="move" text-anchor="end">lands</text>
+<text x="446" y="590" class="focus rust" text-anchor="start">returns</text>
+<path id="leaves" data-from="air" data-to="exhaust" data-verb="leaves through" class="flow" marker-end="url(#mN)" d="M536 452H634"/>
+<g id="exhaust" data-node="exhaust">
+<path d="M654 418h54v68h-54M668 418v68M681 418v68M694 418v68" fill="none" stroke="#193951" stroke-width="4"/>
+<text x="676" y="400" class="topic" text-anchor="middle">Exhaust</text>
+<text x="676" y="516" class="bold" text-anchor="middle">no return</text>
+</g>
+<path id="fills" data-from="source-history" data-to="air" data-verb="either way, same air" class="shape" marker-end="url(#mS)" d="M380 246V330"/>
+<text x="398" y="292" class="verb" text-anchor="start">either way, 100 µg in air</text>
+<path id="loads" data-from="source-history" data-to="surface-store" data-verb="had time to load" class="shape" marker-end="url(#mS)" d="M50 246V640Q50 673 83 673H171"/>
+<text x="64" y="440" class="verb rust" text-anchor="start">had</text>
+<text x="64" y="468" class="verb rust" text-anchor="start">time</text>
+<text x="64" y="496" class="verb rust" text-anchor="start">to load</text>
+<path id="paces" data-from="surface-store" data-to="air-loss" data-verb="changes the pace" class="shape" marker-end="url(#mS)" d="M255 710V836M255 836H368Q380 836 380 848V866"/>
+<path class="shape" marker-end="url(#mS)" d="M255 836H142Q130 836 130 848V866"/>
+<text x="271" y="785" class="verb" text-anchor="start">changes the pace</text>
+<path id="alone" data-from="exhaust" data-to="air-loss" data-verb="acts alone" class="shape" marker-end="url(#mS)" d="M676 530V866"/>
+<text x="664" y="640" class="verb slate" text-anchor="end">acts</text>
+<text x="664" y="668" class="verb slate" text-anchor="end">alone</text>
+<g id="air-loss" data-node="air-loss">
+<text x="530" y="852" class="topic" text-anchor="middle">Air left after 1 h</text>
+<rect class="card" stroke="#8a3917" x="12" y="872" width="236" height="172" rx="12"/>
+<text x="130" y="902" class="mid rust" text-anchor="middle">Shutoff</text>
+<rect class="air" x="28" y="914" width="104" height="88" rx="5"/>
+<circle class="dot" cx="82.1" cy="986.8" r="5.5"/>
+<circle class="dot" cx="119.8" cy="985.2" r="5.5"/>
+<circle class="dot" cx="43.9" cy="966.3" r="5.5"/>
+<circle class="dot" cx="115.6" cy="965.7" r="5.5"/>
+<circle class="dot" cx="41.7" cy="950.1" r="5.5"/>
+<circle class="dot" cx="101.4" cy="990.9" r="5.5"/>
+<circle class="dot" cx="60.7" cy="990.9" r="5.5"/>
+<circle class="dot" cx="60.5" cy="967.2" r="5.5"/>
+<circle class="dot" cx="115.4" cy="925.2" r="5.5"/>
+<circle class="ghost" cx="97.1" cy="950.6" r="4.8"/>
+<circle class="ghost" cx="63.5" cy="950.6" r="4.8"/>
+<circle class="ghost" cx="45.1" cy="923.6" r="4.8"/>
+<circle class="ghost" cx="97.2" cy="969.4" r="4.8"/>
+<circle class="ghost" cx="60.3" cy="928.8" r="4.8"/>
+<circle class="ghost" cx="78.1" cy="926.5" r="4.8"/>
+<circle class="ghost" cx="41.7" cy="988.2" r="4.8"/>
+<circle class="ghost" cx="78.3" cy="966.3" r="4.8"/>
+<circle class="ghost" cx="100.4" cy="924.1" r="4.8"/>
+<circle class="ghost" cx="116.8" cy="951.0" r="4.8"/>
+<circle class="ghost" cx="80.1" cy="948.5" r="4.8"/>
+<text x="190" y="969" class="move rust" text-anchor="middle">45 µg</text>
+<text x="130" y="1031" class="small" text-anchor="middle">surface feeds air</text>
+<rect class="card" stroke="#13606e" x="262" y="872" width="236" height="172" rx="12"/>
+<text x="380" y="902" class="mid teal" text-anchor="middle">Pulse</text>
+<rect class="air" x="278" y="914" width="104" height="88" rx="5"/>
+<circle class="dot" cx="365.1" cy="927.4" r="5.5"/>
+<circle class="dot" cx="331.9" cy="966.4" r="5.5"/>
+<circle class="dot" cx="313.4" cy="948.8" r="5.5"/>
+<circle class="dot" cx="313.7" cy="987.4" r="5.5"/>
+<circle class="dot" cx="327.4" cy="990.6" r="5.5"/>
+<circle class="dot" cx="350.4" cy="926.6" r="5.5"/>
+<circle class="ghost" cx="345.9" cy="965.9" r="4.8"/>
+<circle class="ghost" cx="367.8" cy="966.5" r="4.8"/>
+<circle class="ghost" cx="314.3" cy="968.6" r="4.8"/>
+<circle class="ghost" cx="291.1" cy="948.6" r="4.8"/>
+<circle class="ghost" cx="329.1" cy="950.5" r="4.8"/>
+<circle class="ghost" cx="369.6" cy="947.6" r="4.8"/>
+<circle class="ghost" cx="293.9" cy="969.4" r="4.8"/>
+<circle class="ghost" cx="368.9" cy="991.8" r="4.8"/>
+<circle class="ghost" cx="290.0" cy="926.0" r="4.8"/>
+<circle class="ghost" cx="312.1" cy="925.6" r="4.8"/>
+<circle class="ghost" cx="349.1" cy="944.6" r="4.8"/>
+<circle class="ghost" cx="295.4" cy="988.7" r="4.8"/>
+<circle class="ghost" cx="327.6" cy="928.1" r="4.8"/>
+<circle class="ghost" cx="347.3" cy="986.4" r="4.8"/>
+<text x="440" y="969" class="move teal" text-anchor="middle">29 µg</text>
+<text x="380" y="1031" class="small" text-anchor="middle">surface takes first</text>
+<rect class="card" stroke="#56656e" x="512" y="872" width="236" height="172" rx="12"/>
+<text x="630" y="902" class="mid slate" text-anchor="middle">Air only</text>
+<rect class="air" x="528" y="914" width="104" height="88" rx="5"/>
+<circle class="dot" cx="582.8" cy="926.5" r="5.5"/>
+<circle class="dot" cx="614.9" cy="985.4" r="5.5"/>
+<circle class="dot" cx="614.7" cy="950.1" r="5.5"/>
+<circle class="dot" cx="601.6" cy="924.0" r="5.5"/>
+<circle class="dot" cx="581.2" cy="970.0" r="5.5"/>
+<circle class="dot" cx="563.9" cy="950.4" r="5.5"/>
+<circle class="dot" cx="559.6" cy="986.6" r="5.5"/>
+<circle class="ghost" cx="600.3" cy="991.2" r="4.8"/>
+<circle class="ghost" cx="563.2" cy="929.9" r="4.8"/>
+<circle class="ghost" cx="579.3" cy="946.4" r="4.8"/>
+<circle class="ghost" cx="577.1" cy="990.0" r="4.8"/>
+<circle class="ghost" cx="539.9" cy="987.9" r="4.8"/>
+<circle class="ghost" cx="545.5" cy="929.4" r="4.8"/>
+<circle class="ghost" cx="540.7" cy="966.2" r="4.8"/>
+<circle class="ghost" cx="600.0" cy="970.4" r="4.8"/>
+<circle class="ghost" cx="545.9" cy="944.0" r="4.8"/>
+<circle class="ghost" cx="618.7" cy="924.9" r="4.8"/>
+<circle class="ghost" cx="600.7" cy="946.3" r="4.8"/>
+<circle class="ghost" cx="564.0" cy="965.4" r="4.8"/>
+<circle class="ghost" cx="619.6" cy="968.0" r="4.8"/>
+<text x="690" y="969" class="move slate" text-anchor="middle">37 µg</text>
+<text x="630" y="1031" class="small" text-anchor="middle">exhaust only</text>
+</g>
+<circle class="dot" cx="42" cy="1068" r="5.5"/>
+<text x="56" y="1075" class="small" text-anchor="start">about 5 µg</text>
+<path d="M208 1068h34" class="flow" marker-end="url(#mN)"/>
+<text x="264" y="1075" class="small" text-anchor="start">tracer moves</text>
+<path d="M442 1068h42" class="shape" marker-end="url(#mS)"/>
+<text x="498" y="1075" class="small" text-anchor="start">influence only</text>
+</svg>
