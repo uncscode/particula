@@ -165,6 +165,18 @@ def test_titration(select, inputs, units, basis, factor, volume):
     )
 
 
+def test_numpy_gas_names(select, inputs):
+    """String scalars from tabular inputs bind like their JSON values."""
+    lock = select(("waccm", "NO_O3"))
+    for column in inputs["columns"]:
+        column["name"] = np.str_(column["name"])
+    box = bind_closed_box(lock_path=lock, inputs=inputs)
+    replay = bind_closed_box(lock_path=lock, inputs=box.to_dict())
+    assert all(type(name) is str for name in box.bound.gas_names)
+    assert box.bound == replay.bound
+    assert _run(box, 1) == _run(replay, 1)
+
+
 def test_shared_product(select, inputs):
     """NO₂ evolves once under two channels and NO₃ must be explicit."""
     lock = select(("waccm", "NO_O3"), ("waccm", "NO2_O3"))

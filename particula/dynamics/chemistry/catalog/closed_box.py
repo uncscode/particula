@@ -230,6 +230,8 @@ def _columns(data, scale):
             raise IncompatibleBoxInputError(
                 field, "use a nonblank exact gas name"
             )
+        # Match JSON replay for string subclasses such as NumPy scalars.
+        name = str.__str__(name)
         if name in names or name in ALIASES:
             raise IncompatibleBoxInputError(
                 field, f"use one canonical column for {ALIASES.get(name, name)}"
