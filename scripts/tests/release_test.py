@@ -443,7 +443,8 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "Test repository scripts",
             "examples-and-scripts",
             "scripts",
-            "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror",
+            "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror "
+            '-k "not (slow and catalog_uptake_test)"',
         ),
         (
             "Test remote Compute interface",
@@ -469,6 +470,11 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     assert slow["if"] == "needs.release-plan.outputs.publish == 'true'"
     assert any(
         'pytest examples_tests -Werror -m "slow and not performance"'
+        in step.get("run", "")
+        for step in slow["steps"]
+    )
+    assert any(
+        "pytest scripts/tests/catalog_uptake_test.py -Werror -m slow"
         in step.get("run", "")
         for step in slow["steps"]
     )
