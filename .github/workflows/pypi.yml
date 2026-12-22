@@ -144,6 +144,10 @@ jobs:
 
     - name: Test repository scripts
       if: matrix.suite == 'examples-and-scripts'
+      # Pytest runs @pytest.mark.slow by default. Without this filter the full
+      # oxygen uptake sweep adds several minutes on every Python version.
+      # Keep the smoke test here and the full sweep in slow-examples.
+      # A blanket -m "not slow" would also drop peroxy and SIMBA checks.
       run: >-
         python -m pytest -p scripts.ci_test_timings scripts/tests
         --ignore=scripts/tests/remote_skill_test.py -Werror
