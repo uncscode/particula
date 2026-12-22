@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 import zipfile
 from dataclasses import asdict, replace
+from importlib import invalidate_caches
 from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import Mock
@@ -566,6 +567,8 @@ def test_build_handoff_and_copy_failure(tmp_path, monkeypatch, isolated_pip):
         fake = tmp_path / f"{name}-0.0.dist-info"
         fake.mkdir()
         (fake / "METADATA").write_text(f"Name: {name}\nVersion: 0.0\n")
+        # The pip fixture already searched this directory. Its mtime may repeat.
+        invalidate_caches()
         assert version(name) == "0.0"
     output = tmp_path / "dist"
     output.mkdir()
