@@ -32,7 +32,7 @@ from particula.dynamics.chemistry.catalog.native import (
     _photolysis_mechanism,
     _valid_elements,
     channel_diagnostic,
-    native_mechanism,
+    locked_mechanism,
 )
 from particula.dynamics.chemistry.catalog.operators import pinned_operator
 from particula.dynamics.chemistry.catalog.readers import (
@@ -42,6 +42,10 @@ from particula.dynamics.chemistry.catalog.readers import (
     _valid_rate_metadata,
     _valid_rate_model,
     _valid_rate_units,
+)
+from particula.dynamics.chemistry.catalog.reservoir import (
+    RESERVOIR_LOCK_FORMAT,
+    discovery,
 )
 from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
@@ -53,6 +57,10 @@ FORMAT = "particula.chemical-requirements/1"
 # include unverified local tables with the same labels and different units.
 GUIDANCE = {
     **FAMILY_INPUTS,
+    "reviewed_reservoir": (
+        "Supply the declared gas column. Choose evolving, constant prescribed "
+        "or time-series ownership in GasChemistry."
+    ),
     "SOAP": (
         "Map precursors and oxidants to the declared yield bins. Check "
         "each table's unit evidence, NOx endpoints and density scaling."
@@ -187,7 +195,7 @@ def _check_selection(lock):
         type(lock["close_oxygen"]) is not bool
         or not isinstance(records, list)
         or not records
-        or (lock["format"] == NATIVE_LOCK_FORMAT)
+        or (lock["format"] in (NATIVE_LOCK_FORMAT, RESERVOIR_LOCK_FORMAT))
         != any("mechanism" in r for r in records)
         or {r["snapshot"] for r in records} != set(lock["snapshots"])
     ):
@@ -474,6 +482,7 @@ def _channel(record, manifest, close_oxygen):
         oxygen=oxygen,
         family=family,
         **screen,
+        **discovery(record, manifest),
     )
     _source_dependencies(row, manifest)
     row["blockers"] = _blockers(row)
@@ -790,6 +799,34 @@ def _conflicts(channels, inputs):
                 )
 
 
+def _network_issue(lock, channels):
+    """Check assembly and describe only validated material corrections."""
+    try:
+        mechanism = locked_mechanism(lock)
+    except ValueError as exc:
+        if lock["format"] == RESERVOIR_LOCK_FORMAT or "reservoir" in lock:
+            raise
+        return str(exc)
+    if "reservoir" in lock:
+        (row,) = channels.values()
+        (native,) = mechanism.to_dict()["reactions"]
+        # Keep the listed atom residual, source sides and independent blockers.
+        row.update(
+            native_reaction=native,
+            export_issue="",
+            family="reviewed_reservoir",
+            reservoir=lock["reservoir"],
+        )
+        row["dependencies"].update(
+            gas_inventory="native", photolysis="absent from native law"
+        )
+        if lock["reservoir"]["species"] == "O2":
+            row["oxygen"] = "reviewed reservoir"
+        row["blockers"].pop("native_conversion")
+        row["blockers"].pop("atom_residual")
+    return ""
+
+
 def report(lock):
     """Describe input needs without binding state or evaluating rates."""
     _check_selection(lock)
@@ -801,6 +838,7 @@ def report(lock):
         channels[record["id"]] = _channel(
             record, snapshots[record["snapshot"]], oxygen
         )
+    issue = _network_issue(lock, channels)
     describe_pools(lock, channels)
     supplied = lock["sha256"] == NO2_PHOTOLYSIS_LOCK
     if supplied:
@@ -853,11 +891,6 @@ def report(lock):
             quantities = channel_inputs(row, consumed)
         for item in dict.fromkeys(quantities):
             inputs[item].append(rid)
-    try:
-        native_mechanism(lock["reactions"], close_oxygen=oxygen)
-        issue = ""
-    except ValueError as exc:
-        issue = str(exc)
     return dict(
         format=FORMAT,
         selection_sha256=lock["sha256"],

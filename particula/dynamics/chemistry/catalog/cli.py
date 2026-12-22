@@ -56,6 +56,11 @@ def main(argv=None):
         command.add_argument("ids", nargs="*")
         command.add_argument("--lock")
         command.add_argument("--close-oxygen", action="store_true")
+        command.add_argument(
+            "--reservoir",
+            metavar="GAS",
+            help="include the reviewed omitted gas shown by chem show",
+        )
     export.add_argument("--output", required=True)
     export.add_argument(
         "--target", choices=["lock", "native"], default="native"
@@ -115,7 +120,10 @@ def _chem(args, parser):
             result = catalog.show(args.id)
         elif args.command == "requirements":
             result = catalog.requirements(
-                args.ids, lock_path=args.lock, close_oxygen=args.close_oxygen
+                args.ids,
+                lock_path=args.lock,
+                close_oxygen=args.close_oxygen,
+                reservoir=args.reservoir,
             )
         else:
             catalog.export(
@@ -124,6 +132,7 @@ def _chem(args, parser):
                 target=args.target,
                 lock_path=args.lock,
                 close_oxygen=args.close_oxygen,
+                reservoir=args.reservoir,
             )
             result = {"output": args.output, "target": args.target}
     except (ValueError, OSError, sqlite3.Error) as exc:

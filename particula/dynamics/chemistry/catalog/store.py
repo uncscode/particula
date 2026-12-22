@@ -12,13 +12,19 @@ from tempfile import NamedTemporaryFile
 from particula.dynamics.chemistry.catalog import camx, cmc
 from particula.dynamics.chemistry.catalog.native import (
     channel_diagnostic,
-    native_mechanism,
+    locked_mechanism,
 )
 from particula.dynamics.chemistry.catalog.readers import (
     SOURCES,
     labeled,
     mozart,
     ro2_members,
+)
+from particula.dynamics.chemistry.catalog.reservoir import (
+    RESERVOIR_LOCK_FORMAT,
+    discovery,
+    locked_term,
+    select_term,
 )
 from particula.dynamics.chemistry.catalog.sources import recipes
 from particula.dynamics.chemistry.mechanism import _unique
@@ -409,10 +415,12 @@ class ChemistryCatalog:
         if not row:
             raise ValueError(f"unknown catalog ID: {identifier}")
         r = json.loads(row[0])
+        manifest = json.loads(row[1])
         native, issue = channel_diagnostic(r)
         return dict(
             **r,
-            provenance=json.loads(row[1]),
+            provenance=manifest,
+            **discovery(r, manifest),
             export_issue=issue,
             native_reaction=native,
             implementation=None
@@ -422,11 +430,13 @@ class ChemistryCatalog:
             ),
         )
 
-    def selection(self, identifiers, *, close_oxygen=False):
+    def selection(self, identifiers, *, close_oxygen=False, reservoir=None):
         """Pin source records once per ID, including unsupported channels.
 
         Use requirements to review joint constraints before native export.
-        The lock fingerprint covers source revisions and the oxygen policy.
+        The fingerprint covers source revisions and any explicit policy.
+        Set reservoir to the exact gas name offered by show() for an
+        isolated channel. The study still supplies the gas inventory.
         """
         ids = _selection_ids(identifiers, close_oxygen)
         records = {}
@@ -461,10 +471,17 @@ class ChemistryCatalog:
             snapshots=dict(sorted(manifests.items())),
             reactions=[records[k] for k in sorted(records)],
         )
+        if reservoir is not None:
+            term = select_term(lock, reservoir)
+            lock.update(
+                format=RESERVOIR_LOCK_FORMAT, reservoir=term.declaration()
+            )
         return dict(**lock, sha256=_fingerprint(lock))
 
-    def _selection(self, identifiers, lock_path, close_oxygen):
+    def _selection(self, identifiers, lock_path, close_oxygen, reservoir=None):
         if lock_path is not None:
+            if reservoir is not None:
+                raise ValueError("select --reservoir when creating the lock")
             if not lock_path:
                 raise ValueError("expected a lock path")
             if _selection_ids(identifiers, close_oxygen):
@@ -476,20 +493,29 @@ class ChemistryCatalog:
             if not isinstance(lock, dict) or lock.get("format") not in (
                 LOCK_FORMAT,
                 NATIVE_LOCK_FORMAT,
+                RESERVOIR_LOCK_FORMAT,
             ):
                 raise ValueError("unsupported lock format")
             checksum = lock.pop("sha256", None)
             if checksum != _fingerprint(lock):
                 raise ValueError("selection lock checksum mismatch")
             lock["sha256"] = checksum
+            locked_term(lock)
         else:
-            lock = self.selection(identifiers, close_oxygen=close_oxygen)
+            lock = self.selection(
+                identifiers, close_oxygen=close_oxygen, reservoir=reservoir
+            )
         if lock_path and close_oxygen and not lock.get("close_oxygen"):
             raise ValueError("select --close-oxygen when creating the lock")
         return lock
 
     def requirements(
-        self, identifiers=(), *, lock_path=None, close_oxygen=False
+        self,
+        identifiers=(),
+        *,
+        lock_path=None,
+        close_oxygen=False,
+        reservoir=None,
     ) -> dict:
         """Describe box inputs and unresolved science before native export.
 
@@ -500,6 +526,8 @@ class ChemistryCatalog:
                 No database is needed with read_only=True.
             close_oxygen: Request the explicit evolving O2 convention for
                 eligible titrations. Cannot change a saved assumption.
+            reservoir: Exact omitted gas name from the isolated channel's
+                reservoir_option. Supply only when selecting IDs.
 
         Returns:
             A detached, versioned JSON-compatible mapping of source evidence,
@@ -513,14 +541,16 @@ class ChemistryCatalog:
             FileNotFoundError: If the requested lock or read-only catalog
                 does not exist.
         """
-        return self._inspect(identifiers, lock_path, close_oxygen)[1]
+        return self._inspect(identifiers, lock_path, close_oxygen, reservoir)[1]
 
-    def _inspect(self, identifiers, lock_path, close_oxygen):
+    def _inspect(self, identifiers, lock_path, close_oxygen, reservoir=None):
         """Inspect and retain the same selection for offline binding."""
         from particula.dynamics.chemistry.catalog.requirements import report
 
         try:
-            lock = self._selection(identifiers, lock_path, close_oxygen)
+            lock = self._selection(
+                identifiers, lock_path, close_oxygen, reservoir
+            )
             # Use the same nested key order as the selection fingerprint.
             lock = json.loads(_json(lock))
             return lock, report(lock)
@@ -543,6 +573,7 @@ class ChemistryCatalog:
         target="native",
         lock_path=None,
         close_oxygen=False,
+        reservoir=None,
     ):
         """Write a study selection lock or an executable native mechanism.
 
@@ -560,6 +591,9 @@ class ChemistryCatalog:
                 resulting mechanism to a gas inventory with an O₂ column.
                 Defaults to False. To change a saved assumption, create a
                 new lock from the source IDs.
+            reservoir: Select an isolated reviewed omitted gas by exact
+                name. The lock records the term and its evidence. Choose
+                evolving or prescribed ownership separately in GasChemistry.
 
         Raises:
             ValueError: If the selection, lock, or target is invalid, or a
@@ -580,15 +614,17 @@ class ChemistryCatalog:
                 assembly_error,
             )
 
-            lock, report = self._inspect(identifiers, lock_path, close_oxygen)
+            lock, report = self._inspect(
+                identifiers, lock_path, close_oxygen, reservoir
+            )
             issue = assembly_error(report, binding=False)
             if issue:
                 raise ValueError(issue[1])
-            mechanism = native_mechanism(
-                lock["reactions"], close_oxygen=lock["close_oxygen"]
-            )
+            mechanism = locked_mechanism(lock)
         else:
-            lock = self._selection(identifiers, lock_path, close_oxygen)
+            lock = self._selection(
+                identifiers, lock_path, close_oxygen, reservoir
+            )
         with NamedTemporaryFile(
             dir=dest.parent, suffix=dest.suffix, delete=False
         ) as f:

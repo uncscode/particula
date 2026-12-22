@@ -1,0 +1,139 @@
+"""Bind reviewed omitted gas terms to immutable catalog source evidence.
+
+A declaration specifies molecules per reaction event and kinetic order.
+The study separately owns concentrations and external exchange.
+"""
+
+from dataclasses import dataclass
+
+RESERVOIR_LOCK_FORMAT = "particula.gas-reservoir-selection/1"
+
+
+@dataclass(frozen=True)
+class GasTerm:
+    """An omitted material term. Positive coefficients denote production."""
+
+    species: str
+    elements: tuple[tuple[str, int], ...]
+    stoichiometry: int
+    kinetic_order: int
+    evidence: tuple[str, ...]
+
+    def declaration(self):
+        """Return detached, JSON-compatible science for a selection lock."""
+        return dict(
+            species=self.species,
+            elements=dict(self.elements),
+            stoichiometry=self.stoichiometry,
+            kinetic_order=self.kinetic_order,
+            evidence=list(self.evidence),
+        )
+
+
+# Catalog 1.0.0, MCM 3.3.1 complete KPP line 6259. Fingerprint the whole
+# installed row (including revision, source ID and law) and snapshot manifest
+# (including source files, companion digests and importer) independently.
+_REVIEWED = {
+    "mcm:complete@"
+    "84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278"
+    ":catalog@"
+    "49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec/14": (
+        "fcef69bad8e827608eb0f091165fbc2111dbbc16806f5e9347f72027c9ecc0a0",
+        "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+        GasTerm(
+            species="O2",
+            elements=(("O", 2),),
+            stoichiometry=1,
+            kinetic_order=0,
+            evidence=(
+                "https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf",
+                "WACCM OH_O3 https://github.com/ESCOMP/CAM/blob/"
+                "405a3f21446439d8f952660f0300332d9b860279/src/chemistry/"
+                "pp_waccm_tsmlt_mam4/chem_mech.in#L761",
+            ),
+        ),
+    ),
+}
+
+
+def reviewed_term(record, manifest):
+    """Match exact released evidence, never a formula or an atom deficit."""
+    from particula.dynamics.chemistry.catalog.store import _fingerprint
+
+    match = _REVIEWED.get(record["id"])
+    if match is None:
+        return None
+    row_hash, snapshot_hash, term = match
+    if (
+        _fingerprint(record) != row_hash
+        or _fingerprint(manifest) != snapshot_hash
+    ):
+        raise ValueError(
+            "reservoir source record or provenance differs from release"
+        )
+    return term
+
+
+def discovery(record, manifest):
+    """Describe opt-in and required inputs without choosing an owner."""
+    term = reviewed_term(record, manifest)
+    if term is None:
+        return {}
+    name = term.species
+    return dict(
+        reservoir_option=dict(
+            declaration=term.declaration(),
+            selection=f"select this channel alone with --reservoir {name}",
+            inputs=f"provide {name} initial concentration, molar mass and "
+            "saturation ratio. Evolve it or use GasChemistry prescribed "
+            "or forcing.targets.",
+        )
+    )
+
+
+def select_term(lock, name):
+    """Require one eligible channel and one unambiguous material policy."""
+    if lock["close_oxygen"] is not False or len(lock["reactions"]) != 1:
+        raise ValueError(
+            "reservoir requires an isolated channel without --close-oxygen"
+        )
+    (record,) = lock["reactions"]
+    term = reviewed_term(record, lock["snapshots"][record["snapshot"]])
+    if term is None or not isinstance(name, str) or name != term.species:
+        raise ValueError("no reviewed reservoir for this selection and gas")
+    return term
+
+
+def locked_term(lock):
+    """Recompute the scientific declaration even for a rechecksummed lock."""
+    from particula.dynamics.chemistry.catalog.store import _json
+
+    if lock["format"] != RESERVOIR_LOCK_FORMAT:
+        if "reservoir" in lock:
+            raise ValueError("unexpected reservoir in ordinary selection")
+        return None
+    if (
+        set(lock)
+        != {
+            "format",
+            "snapshots",
+            "reactions",
+            "close_oxygen",
+            "reservoir",
+            "sha256",
+        }
+        or not isinstance(lock["reactions"], list)
+        or not isinstance(lock["snapshots"], dict)
+        or len(lock["snapshots"]) != 1
+    ):
+        raise ValueError("invalid reservoir selection")
+    declaration = lock.get("reservoir")
+    if not isinstance(declaration, dict):
+        raise ValueError("missing reservoir declaration")
+    try:
+        term = select_term(lock, declaration.get("species"))
+    except (KeyError, TypeError) as exc:
+        raise ValueError("invalid reservoir source record") from exc
+    if _json(declaration) != _json(term.declaration()):
+        raise ValueError("reservoir differs from reviewed declaration")
+    return term

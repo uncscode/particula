@@ -20,7 +20,7 @@ from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
     _falloff_mechanism,
     _photolysis_mechanism,
-    native_mechanism,
+    locked_mechanism,
 )
 from particula.dynamics.chemistry.catalog.store import (
     ChemistryCatalog,
@@ -275,9 +275,7 @@ def _network(lock, report):
     issue = assembly_error(report, binding=True)
     if issue:
         raise IncompatibleBoxInputError(*issue)
-    return native_mechanism(
-        lock["reactions"], close_oxygen=lock["close_oxygen"]
-    )
+    return locked_mechanism(lock)
 
 
 def _species_map(mechanism, report, gas):
@@ -370,7 +368,9 @@ def _box_gas(data, temperature, pressure):
     return gas, saturation
 
 
-def _box_record(selection, oxygen, mechanism, data, mapping, gas):
+def _box_record(
+    selection, oxygen, mechanism, data, mapping, gas, reservoir=None
+):
     """Seal study inputs together with the derived inventories and mapping."""
     record = dict(
         format=BOX_FORMAT,
@@ -382,6 +382,8 @@ def _box_record(selection, oxygen, mechanism, data, mapping, gas):
         initial_kg_m3=gas.concentration[0].tolist(),
         initial_mol_m3=(gas.concentration[0] / gas.molar_mass).tolist(),
     )
+    if reservoir is not None:
+        record["reservoir"] = reservoir
     return _json(dict(**record, sha256=_fingerprint(record)))
 
 
@@ -528,7 +530,13 @@ def bind_closed_box(
             with np.errstate(over="raise", invalid="raise", divide="raise"):
                 bound.kinetics(temperature)
         saved = _box_record(
-            lock["sha256"], lock["close_oxygen"], mechanism, data, mapping, gas
+            lock["sha256"],
+            lock["close_oxygen"],
+            mechanism,
+            data,
+            mapping,
+            gas,
+            lock.get("reservoir"),
         )
         if replay is not None and _json(replay) != saved:
             raise IncompatibleBoxInputError(
