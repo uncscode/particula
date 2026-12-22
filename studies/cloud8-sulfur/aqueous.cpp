@@ -10,7 +10,7 @@ extern "C" int integrate(int n, int nt, int gas, int am, double *par, double *K,
                          double *made, double *diag) {
   const double T = par[0], atm = par[1], g0 = par[2], n0 = par[3],
                water = par[4], dt = par[5] / nt, neutral = par[6], o3 = par[7],
-               mult = par[8], bias = par[9];
+               mult = par[8], bias = par[9], follow = par[11];
   const double B = 8.314462618 * T / 101325e6, k1 = K[0], k2 = K[1], k3 = K[2],
                kb = K[3], kw = K[4], ho = K[5], hs = K[6], r0 = K[7], r1 = K[8],
                r2 = K[9], hn = K[10],
@@ -44,7 +44,7 @@ extern "C" int integrate(int n, int nt, int gas, int am, double *par, double *K,
         double sol = hs * B * G, ba = hn * B * N, bc = ba * kb / kw;
         for (int j = 0; j < n; j++) {
           const double U = W * 1e3 * weight[j], s6 = (seed[j] + y[j]) / U,
-                       base = neutral * (seed[j] + par[11] * y[j]) / U;
+                       base = neutral * (seed[j] + follow * y[j]) / U;
           double x = h[j];
           // Charge residual strictly increasing. Newton limited to positive H.
           for (int l = 0; l < 80; l++) {
@@ -100,7 +100,10 @@ extern "C" int integrate(int n, int nt, int gas, int am, double *par, double *K,
       }
       if (pass) {
         prod += used;
-        diag[0] = max(diag[0], nh4);
+        // Table 5 excludes the initial seed. Sum both additional sources
+        // at this midpoint before taking the maximum over time.
+        const double supplied = neutral * follow * total;
+        diag[0] = max(diag[0], nh4 + supplied);
         diag[1] = max(diag[1], siv);
         diag[2] = max(diag[2], -log10(h[int(par[10])]));
         diag[3] = max(diag[3], abs(G + siv - avail));
