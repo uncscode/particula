@@ -461,22 +461,10 @@ def _binding_record(record):
 
 def _check_standard_binding(bound):
     """Reject a relabeled restricted channel or a stale closed-box record."""
-    from particula.dynamics.chemistry.catalog.corrections import (
-        proposed_species,
-    )
-
     record = _binding_record(bound.catalog_record)
     correction = record.get("correction")
-    # An ordinary catalog conversion supplies elements. An identity proposal
-    # additionally pins the proposed product's mass in the native mechanism.
-    # Check that independent evidence even if both record markers were lost.
-    if (
-        "species_selection" in record
-        or (isinstance(correction, dict) and "species_change" in correction)
-        or any(
-            name in proposed_species()
-            for name, _ in bound.mechanism.declared_masses
-        )
+    if "species_selection" in record or (
+        isinstance(correction, dict) and "species_change" in correction
     ):
         raise ValueError("species correction requires its locked reaction ID")
     if bound.requires_photolysis:
@@ -489,13 +477,13 @@ def _check_standard_binding(bound):
         raise ValueError("falloff inputs require the E3SM mechanism")
     if "photolysis" in inputs:
         raise ValueError("supplied J requires the photolysis mechanism")
-    checksum = record.pop("sha256", None)
+    # The saved box alone cannot check a copied binding's compiled arrays,
+    # channel attribution or evolving oxygen policy. Compare the entire
+    # binding with its original preflight, including the unchanged box.
     if (
-        not bound.catalog_channels
-        or record.get("format") != BOX_FORMAT
-        or checksum != _fingerprint(record)
-        or record.get("mechanism_sha256")
-        != _fingerprint(bound.mechanism.to_dict())
+        bound._catalog_fingerprint is None
+        or bound._catalog_fingerprint
+        != _fingerprint(asdict(replace(bound, _catalog_fingerprint=None)))
     ):
         raise ValueError("catalog binding differs from the saved box")
 
@@ -653,6 +641,28 @@ def _species_binding(change, mechanism, gas, temperature):
     return bound
 
 
+def _attach_catalog_record(bound, saved, report):
+    """Keep compiled fields and channel ownership tied to this preflight."""
+    bound = replace(
+        bound,
+        catalog_record=saved,
+        catalog_channels=tuple(report["channels"]),
+        evolving_oxygen=any(
+            row["oxygen"] == "explicit evolving O2"
+            for row in report["channels"].values()
+        ),
+    )
+    if not (
+        bound.requires_species_lock
+        or bound.requires_excess_oxygen
+        or bound.requires_photolysis
+    ):
+        # This consistency check belongs to the in-memory binding only.
+        # Replaying a saved box recomputes it without changing the file.
+        bound = replace(bound, _catalog_fingerprint=_fingerprint(asdict(bound)))
+    return bound
+
+
 def _bind_selection(lock, report, inputs):
     """Apply the same checks to a file selection and an embedded CPU lock."""
     try:
@@ -719,13 +729,5 @@ def _bind_selection(lock, report, inputs):
         raise
     except (ValueError, TypeError, ArithmeticError) as exc:
         raise IncompatibleBoxInputError("box", str(exc)) from exc
-    bound = replace(
-        bound,
-        catalog_record=saved,
-        catalog_channels=tuple(report["channels"]),
-        evolving_oxygen=any(
-            row["oxygen"] == "explicit evolving O2"
-            for row in report["channels"].values()
-        ),
-    )
+    bound = _attach_catalog_record(bound, saved, report)
     return ClosedGasBox(gas, environment, bound, duration, saved)

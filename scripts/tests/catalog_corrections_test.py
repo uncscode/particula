@@ -661,13 +661,16 @@ def test_stale_correction_manifest(tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())
 
 
-def test_raw_label_is_not_a_correction(tmp_path):
+@pytest.mark.parametrize("product", ["B", "ETOMENO3_P1"])
+def test_raw_label_is_not_a_correction(tmp_path, product):
     """A custom KPP label may look exactly like a corrected channel."""
     catalog = ChemistryCatalog(tmp_path / "local.db")
     source = tmp_path / "custom.eqn"
     label = "14551#mcm-3.3.1-14551@" + corrections.SHA256
+    if product == "ETOMENO3_P1":
+        label = "5850"
     source.write_text(
-        f"#DEFVAR\nA = C;\nB = C;\n#EQUATIONS\n<{label}> A = B : 2.0;\n"
+        f"#DEFVAR\nA = C;\n{product} = C;\n#EQUATIONS\n<{label}> A = {product} : 2.0;\n"
     )
     sid = catalog.import_file("mcm", source, release="1", mechanism="test")
     lock, native = tmp_path / "plain.lock", tmp_path / "plain.json"
@@ -682,9 +685,10 @@ def test_raw_label_is_not_a_correction(tmp_path):
             molar_mass_kg_per_mol=0.012011,
             saturation_ratio=0,
         )
-        for name, dose in (("A", 1e-8), ("B", 0))
+        for name, dose in (("A", 1e-8), (product, 0))
     ]
     box = bind_closed_box(lock_path=lock, inputs=inputs)
+    GasChemistry(box.bound)
     assert not box.bound.requires_excess_oxygen
     assert (
         not ReactionMechanism.load(native).bind(box.gas).requires_excess_oxygen
@@ -938,7 +942,8 @@ def test_species_integrity(sources, tmp_path):
             ReactionMechanism.from_dict(mixed)
 
 
-def test_stripped_species_binding(sources, tmp_path):
+@pytest.mark.parametrize("omit_mass", [False, True])
+def test_stripped_species_binding(sources, tmp_path, omit_mass):
     """Relabeling must not carry source credit into an unrestricted run."""
     catalog, ids = sources
     path = tmp_path / "nitrate.lock"
@@ -948,7 +953,13 @@ def test_stripped_species_binding(sources, tmp_path):
         box = bind_closed_box(lock_path=path, inputs=_inputs(5850))
         native = box.bound.mechanism.to_dict()
         native["reactions"][0]["id"] = rid
+        if omit_mass:
+            del native["species"]["gas:ETOMENO3_P1"]["molar_mass_kg_per_mol"]
         mechanism = ReactionMechanism.from_dict(native)
+        standalone = mechanism.bind(box.gas)
+        assert not standalone.catalog_channels and not standalone.catalog_record
+        standalone.kinetics(285)
+        GasChemistry(standalone)
         record = box.to_dict()
         del record["species_selection"], record["correction"]
         stripped = json.dumps(record)
@@ -959,13 +970,9 @@ def test_stripped_species_binding(sources, tmp_path):
             changed = replace(
                 box.bound, mechanism=mechanism, catalog_record=saved
             )
-            with pytest.raises(
-                ValueError, match="bound record|locked reaction ID"
-            ):
+            with pytest.raises(ValueError, match="bound record|saved box"):
                 changed.kinetics(285)
-            with pytest.raises(
-                ValueError, match="bound record|locked reaction ID"
-            ):
+            with pytest.raises(ValueError, match="bound record|saved box"):
                 GasChemistry(changed, track_budget=True)
 
 
@@ -986,4 +993,32 @@ def test_catalog_binding_checksums(release, tmp_path):
     with pytest.raises(ValueError, match="saved box"):
         GasChemistry(
             replace(box.bound, mechanism=ReactionMechanism.from_dict(native))
+        )
+
+    for changes in (
+        dict(catalog_channels=("fake",)),
+        dict(parameters=((0.0, 0.0, 0.0, 1.0),)),
+        dict(stoichiometry=(tuple(0 for _ in box.bound.indices),)),
+        dict(indices=tuple(reversed(box.bound.indices))),
+        dict(_catalog_fingerprint=None),
+    ):
+        changed = replace(box.bound, **changes)
+        with pytest.raises(ValueError, match="saved box"):
+            changed.kinetics(285)
+        with pytest.raises(ValueError, match="saved box"):
+            GasChemistry(changed, track_budget=True)
+    # A relabeled product proposal with internally consistent box fields
+    # still disagrees with the original preflight.
+    record = box.to_dict()
+    del record["sha256"], record["correction"], record["reservoir"]
+    native["reactions"][0]["id"] = sid + "/9220"
+    record["mechanism_sha256"] = store._fingerprint(native)
+    record["sha256"] = store._fingerprint(record)
+    with pytest.raises(ValueError, match="saved box"):
+        GasChemistry(
+            replace(
+                box.bound,
+                catalog_record=json.dumps(record),
+                mechanism=ReactionMechanism.from_dict(native),
+            )
         )

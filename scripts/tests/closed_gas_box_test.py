@@ -3,6 +3,7 @@
 import json
 import math
 from copy import deepcopy
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -392,6 +393,9 @@ def test_evolving_oxygen(select, inputs, source, label, prefactor, activation):
         budget_report(
             lock_path=lock, inputs=inputs, volume_m3=3, prescribed=["O2"]
         )
+    bound = bind_closed_box(lock_path=lock, inputs=inputs).bound
+    with pytest.raises(ValueError, match="saved box"):
+        GasChemistry(replace(bound, evolving_oxygen=False), prescribed=["O2"])
     result = budget_report(
         lock_path=lock, inputs=inputs, volume_m3=3, solver=_EXPOSURE
     )
