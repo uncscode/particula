@@ -59,6 +59,18 @@ def test_links_use_base_for_complete_site():
     assert "print('[x](fake.md)')" in result
 
 
+def test_sized_figure_uses_bundled_path_and_site_url():
+    """Keep the offline image path in examples and the width on the site."""
+    figure = '<img src="../../images/demo/plot.svg" width="400" alt="Plot" />'
+    example = f"```html\n{figure}\n```"
+    text = f"{figure}\n\n{example}"
+    source = "docs/theory/thermodynamics/demo.md"
+    result = site.rewrite_links(text, source)
+    assert result == text.replace("../../images/", "/images/", 1)
+    assert site.rewrite_links(result, source) == result
+    assert site.rewrite_links(text, "docs/guide/demo.md") == text
+
+
 def test_guide_embeds_saved_figure_from_local_result_bundle():
     """The guide and runnable example share the published image asset."""
     result = site.rewrite_links(
