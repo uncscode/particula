@@ -31737,7 +31737,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L300-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L307-L466)
 
 ### particula.dynamics.chemistry.ReactionMechanism.declared_masses
 
@@ -31747,7 +31747,7 @@ Version 2 admits explicit particle materials and reactive gas uptake.
 declared_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L310-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L317-L317)
 
 ### particula.dynamics.chemistry.ReactionMechanism.reactions
 
@@ -31757,7 +31757,7 @@ declared_masses: tuple
 reactions: tuple[Reaction, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L309-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L316-L316)
 
 ### particula.dynamics.chemistry.ReactionMechanism.species
 
@@ -31767,7 +31767,7 @@ reactions: tuple[Reaction, ...]
 species: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L315-L315)
 
 ### particula.dynamics.chemistry.ReactionMechanism.version
 
@@ -31777,7 +31777,7 @@ species: tuple
 version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L311-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L318-L318)
 
 ### particula.dynamics.chemistry.ReactionMechanism.__init__
 
@@ -31789,7 +31789,7 @@ def __init__(record: dict)
 
 Validate the versioned fields and copy the reaction definitions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L313-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L320-L360)
 
 ### particula.dynamics.chemistry.ReactionMechanism._validate_balances
 
@@ -31801,7 +31801,7 @@ def _validate_balances(masses)
 
 Check every known net element and mass balance before assembly.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L391-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L398-L420)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind
 
@@ -31813,7 +31813,7 @@ def bind(gas, overrides=None)
 
 Resolve gas identities using exact names and explicit overrides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L415-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L422-L432)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind_resolved
 
@@ -31825,7 +31825,7 @@ def bind_resolved(aerosol, particle_columns, gas_overrides=None)
 
 Bind explicit material columns and gas names in resolved state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L427-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L434-L444)
 
 ### particula.dynamics.chemistry.ReactionMechanism.bind_statistical
 
@@ -31847,7 +31847,7 @@ Bind dry material and liquid water lanes for statistical chemistry.
 
 - StatisticalBinding with the ordered material registry and rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L439-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L446-L466)
 
 ### particula.dynamics.chemistry.ReactionMechanism.from_dict
 
@@ -31859,7 +31859,7 @@ def from_dict(record)
 
 Validate and detach native Python mechanism data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L355-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L362-L365)
 
 ### particula.dynamics.chemistry.ReactionMechanism.load
 
@@ -31871,7 +31871,7 @@ def load(path)
 
 Read a native .json, .yaml or .yml file with unique mapping keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L375-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L382-L385)
 
 ### particula.dynamics.chemistry.ReactionMechanism.save
 
@@ -31883,7 +31883,7 @@ def save(path)
 
 Write a normalized native mechanism file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L380-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L387-L396)
 
 ### particula.dynamics.chemistry.ReactionMechanism.to_dict
 
@@ -31895,7 +31895,7 @@ def to_dict()
 
 Return a detached, normalized representation for interchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L360-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L367-L380)
 
 **Modules**
 
@@ -32277,7 +32277,7 @@ Resolve native gas identities and compile molar kinetic coefficients.
 CH4_OH_SOURCE = 'waccm:TSMLT1@7da64ddd0dc06f4a6be51c3bd5b26eca3f56d5bf9aab21f3022b1fe6228cef3d/CH4_OH'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L14-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L17-L20)
 
 ## particula.dynamics.chemistry.binding.BoundMechanism
 
@@ -32292,7 +32292,17 @@ Immutable layout and mechanism shared by CPU and device preparation.
 Matrix rows are reactions and columns follow the mechanism species order.
 Concentrations supplied to rate and Jacobian evaluation are mol/m³ of air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L90-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L93-L242)
+
+### particula.dynamics.chemistry.binding.BoundMechanism._catalog_fingerprint
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_catalog_fingerprint: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L115-L115)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.catalog_channels
 
@@ -32302,7 +32312,7 @@ Concentrations supplied to rate and Jacobian evaluation are mol/m³ of air.
 catalog_channels: tuple[str, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L111-L111)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.catalog_record
 
@@ -32312,7 +32322,7 @@ catalog_channels: tuple[str, ...] = ()
 catalog_record: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L110-L110)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.evolving_oxygen
 
@@ -32322,7 +32332,7 @@ catalog_record: str | None = None
 evolving_oxygen: bool = False
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L112-L112)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.gas_names
 
@@ -32332,7 +32342,7 @@ evolving_oxygen: bool = False
 gas_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L102-L102)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.indices
 
@@ -32342,7 +32352,7 @@ gas_names: tuple[str, ...]
 indices: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L100-L100)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L103-L103)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.mechanism
 
@@ -32352,7 +32362,7 @@ indices: tuple[int, ...]
 mechanism: ReactionMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L101-L101)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.molar_masses
 
@@ -32362,7 +32372,7 @@ mechanism: ReactionMechanism
 molar_masses: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L101-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L104-L104)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.orders
 
@@ -32372,7 +32382,7 @@ molar_masses: tuple[float, ...]
 orders: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L106-L106)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.parameters
 
@@ -32382,7 +32392,7 @@ orders: tuple
 parameters: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L104-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L107-L107)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.stoichiometry
 
@@ -32392,7 +32402,7 @@ parameters: tuple
 stoichiometry: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L105-L105)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.requires_excess_oxygen
 
@@ -32404,7 +32414,7 @@ requires_excess_oxygen
 
 Whether this channel needs the locked oxygen-rich approximation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L112-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L118-L126)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.requires_falloff
 
@@ -32416,7 +32426,7 @@ requires_falloff
 
 Whether this binding needs total air pressure as well as kelvin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L128-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L139-L141)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.requires_photolysis
 
@@ -32428,14 +32438,26 @@ requires_photolysis
 
 Whether this isolated channel needs the locked study history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L123-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L134-L136)
+
+### particula.dynamics.chemistry.binding.BoundMechanism.requires_species_lock
+
+*property*
+
+```python
+requires_species_lock
+```
+
+Whether the gas identity is local to one proposed MCM correction.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L129-L131)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.__init__
 
 *method*
 
 ```python
-def __init__(mechanism: ReactionMechanism, gas_names: tuple[str, ...], indices: tuple[int, ...], molar_masses: tuple[float, ...], stoichiometry: tuple, orders: tuple, parameters: tuple, catalog_record: str | None = None, catalog_channels: tuple[str, ...] = (), evolving_oxygen: bool = False) -> None
+def __init__(mechanism: ReactionMechanism, gas_names: tuple[str, ...], indices: tuple[int, ...], molar_masses: tuple[float, ...], stoichiometry: tuple, orders: tuple, parameters: tuple, catalog_record: str | None = None, catalog_channels: tuple[str, ...] = (), evolving_oxygen: bool = False, _catalog_fingerprint: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L0-L0)
@@ -32450,7 +32472,7 @@ def _check_catalog_binding()
 
 Validate the immutable source binding at public entry points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L170-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L185-L210)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._from_gas
 
@@ -32462,7 +32484,7 @@ def _from_gas(mechanism, gas, overrides)
 
 Compile before attaching the catalog record for restricted laws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L140-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L155-L172)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism._kinetics
 
@@ -32474,7 +32496,7 @@ def _kinetics(temperature, *, pressure=None)
 
 Use current conditions after checking the binding at setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L202-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L217-L242)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.from_gas
 
@@ -32486,7 +32508,7 @@ def from_gas(mechanism, gas, overrides)
 
 Compile layout indices, balance checks and rate parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L132-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L143-L153)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.kinetics
 
@@ -32498,7 +32520,7 @@ def kinetics(temperature, *, pressure=None)
 
 Evaluate at fixed K and, for E3SM falloff, total pressure in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L197-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L212-L215)
 
 ### particula.dynamics.chemistry.binding.BoundMechanism.validate
 
@@ -32510,7 +32532,7 @@ def validate(gas)
 
 Reject a stale ordered layout or mass before evaluating chemistry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L159-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L174-L183)
 
 ## particula.dynamics.chemistry.binding.MolarKinetics
 
@@ -32522,7 +32544,7 @@ class MolarKinetics
 
 Rate of concentration change in mol/m³/s and its state derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L257-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L272-L299)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.coefficients
 
@@ -32532,7 +32554,7 @@ Rate of concentration change in mol/m³/s and its state derivative.
 coefficients: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L278-L278)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.net
 
@@ -32542,7 +32564,7 @@ coefficients: np.ndarray
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L261-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L276-L276)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.orders
 
@@ -32552,7 +32574,7 @@ net: np.ndarray
 orders: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L262-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L277-L277)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.__init__
 
@@ -32574,7 +32596,7 @@ def extent_rates(state)
 
 Return mol/m³/s per reaction for concentrations in mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L265-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L280-L282)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.jacobian
 
@@ -32586,7 +32608,7 @@ def jacobian(time, state)
 
 Evaluate the rate derivative even at zero concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L273-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L288-L299)
 
 ### particula.dynamics.chemistry.binding.MolarKinetics.rate
 
@@ -32598,7 +32620,7 @@ def rate(time, state)
 
 Evaluate all reaction extents before summing species tendencies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L269-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L284-L286)
 
 ## particula.dynamics.chemistry.binding._PhotolysisKinetics
 
@@ -32610,7 +32632,7 @@ class _PhotolysisKinetics
 
 First-order flux for the single reviewed channel in mol/m³/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L230-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L245-L269)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.duration
 
@@ -32620,7 +32642,7 @@ First-order flux for the single reviewed channel in mol/m³/s.
 duration: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L237-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L252-L252)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.net
 
@@ -32630,7 +32652,7 @@ duration: float
 net: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L234-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L249-L249)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.reactant
 
@@ -32640,7 +32662,7 @@ net: np.ndarray
 reactant: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L235-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L250-L250)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.tolerance
 
@@ -32650,7 +32672,7 @@ reactant: int
 tolerance: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L236-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L251-L251)
 
 ### particula.dynamics.chemistry.binding._PhotolysisKinetics.__init__
 
@@ -32672,7 +32694,7 @@ def extent_rates(state, frequency)
 
 Apply a branch frequency in 1/s exactly once to mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L239-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L254-L269)
 
 ## particula.dynamics.chemistry.binding._compile_network
 
@@ -32682,7 +32704,7 @@ Apply a branch frequency in 1/s exactly once to mol/m³.
 def _compile_network(mechanism, species, masses)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L71-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L74-L90)
 
 ## particula.dynamics.chemistry.binding._gas_indices
 
@@ -32694,7 +32716,7 @@ def _gas_indices(species, names, overrides)
 
 Report every ambiguous or missing gas target before reading state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L43-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L46-L63)
 
 ## particula.dynamics.chemistry.binding._resolve_species
 
@@ -32704,7 +32726,7 @@ Report every ambiguous or missing gas target before reading state.
 def _resolve_species(mechanism, gas, overrides)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L20-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L23-L43)
 
 ## particula.dynamics.chemistry.binding._sparse_stoichiometry
 
@@ -32716,7 +32738,7 @@ def _sparse_stoichiometry(rows)
 
 Compile reaction offsets, affected columns and signed coefficients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L63-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/binding.py#L66-L71)
 
 ---
 
@@ -32740,7 +32762,7 @@ Re-exported from: `particula.dynamics.chemistry.catalog.store`
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L720)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L729)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._read_only
 
@@ -32794,7 +32816,7 @@ def _inspect(identifiers, lock_path, close_oxygen, reservoir=None, correction=No
 
 Inspect and retain the same selection for offline binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L612-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L620-L647)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._selection
 
@@ -32804,7 +32826,7 @@ Inspect and retain the same selection for offline binding.
 def _selection(identifiers, lock_path, close_oxygen, reservoir=None, correction=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L528-L571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L535-L578)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.corrections
 
@@ -32816,11 +32838,13 @@ def corrections(snapshot=None, product=None)
 
 List proposed MCM edits, including advisory matches.
 
-Filter by imported snapshot ID or exact effective product name.
+Filter by snapshot ID or proposed product name. Species changes
+also match the original product name. Diagnostic losses appear only
+when no product filter is supplied.
 The result pairs each source ID with its correction_option. An empty
 issue permits isolated selection by the option's id.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L473)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.export
 
@@ -32839,7 +32863,7 @@ Write a study selection lock or an executable native mechanism.
 - `target` (default: `'native'`) — Use ``"lock"`` to preserve the source records and oxygen assumption, or ``"native"`` to assemble the native channels.
 - `lock_path` (default: `None`) — Path to a saved selection lock. Replay uses the oxygen treatment recorded at lock creation.
 - `close_oxygen` (default: `False`) — For NO + O₃ → NO₂ + O₂, include O₂ as an evolving product when the source omits or prescribes it. Bind the resulting mechanism to a gas inventory with an O₂ column. Defaults to False. To change a saved assumption, create a new lock from the source IDs.
-- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock.
+- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock. Species edits require a lock and bind_closed_box.
 - `reservoir` (default: `None`) — Select an isolated reviewed omitted gas by exact name. The lock records the term and its evidence. Choose evolving or prescribed ownership separately in GasChemistry. Oxygen uptake requires target="lock" and explicit acceptance of excess O2 when binding the box.
 
 **Raises**
@@ -32847,7 +32871,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L641-L720)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L649-L729)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.fetch
 
@@ -32883,7 +32907,7 @@ def import_file(source, path, *, release, mechanism, companions=(), aerosol=None
 Pin a source and optional companion files and return a snapshot ID.
 
 For MCM, use `corrections(snapshot=snapshot_id)` to inspect proposed
-product changes. Importing a source never applies a correction.
+product and species changes. Import never applies a correction.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L254-L351)
 
@@ -32902,7 +32926,7 @@ Describe box inputs and unresolved science before native export.
 - `identifiers` (default: `()`) — Reaction and/or snapshot IDs. Repetitions select the same record once, as in export.
 - `lock_path` (default: `None`) — Replay a saved selection instead of selecting IDs. No database is needed with read_only=True.
 - `close_oxygen` (default: `False`) — Request the explicit evolving O2 convention for eligible titrations. Cannot change a saved assumption.
-- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock.
+- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock. Species edits require a lock and bind_closed_box.
 - `reservoir` (default: `None`) — Exact omitted gas name from the isolated channel's reservoir_option. Supply only when selecting IDs.
 
 **Returns**
@@ -32919,7 +32943,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L573-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L580-L618)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.search
 
@@ -32947,9 +32971,9 @@ Use requirements to review joint constraints before native export.
 The fingerprint covers source revisions and any explicit policy.
 Set reservoir to the exact gas name offered by show() for an
 isolated channel. The study still supplies the gas inventory.
-Use correction for one exact proposed product edit instead.
+Use correction for one exact proposed product or species edit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L468-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L475-L533)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.show
 
@@ -33336,7 +33360,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L126-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L133-L180)
 
 ## particula.dynamics.chemistry.catalog.cli._exit_error
 
@@ -33346,7 +33370,7 @@ def _chem(args, parser)
 def _exit_error(parser, args, exc)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L176-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L187)
 
 ## particula.dynamics.chemistry.catalog.cli._import_source
 
@@ -33356,7 +33380,7 @@ def _exit_error(parser, args, exc)
 def _import_source(catalog, args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L97-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L100-L114)
 
 ## particula.dynamics.chemistry.catalog.cli._notice_corrections
 
@@ -33368,7 +33392,7 @@ def _notice_corrections(catalog, snapshot)
 
 Keep the original manifest on stdout for downstream tools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L114-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L117-L130)
 
 ## particula.dynamics.chemistry.catalog.cli._print_result
 
@@ -33378,7 +33402,7 @@ Keep the original manifest on stdout for downstream tools.
 def _print_result(result, as_json)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L190-L207)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
@@ -33390,7 +33414,7 @@ def main(argv=None)
 
 Run environment diagnostics or a chemistry catalog command.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L17-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L17-L97)
 
 ---
 
@@ -33675,6 +33699,18 @@ Identify the field and explain the corrective action.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L56-L59)
 
+## particula.dynamics.chemistry.catalog.closed_box._attach_catalog_record
+
+*function*
+
+```python
+def _attach_catalog_record(bound, saved, report)
+```
+
+Keep compiled fields and channel ownership tied to this preflight.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L655-L676)
+
 ## particula.dynamics.chemistry.catalog.closed_box._bind_selection
 
 *function*
@@ -33685,7 +33721,7 @@ def _bind_selection(lock, report, inputs)
 
 Apply the same checks to a file selection and an embedded CPU lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L593-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L679-L746)
 
 ## particula.dynamics.chemistry.catalog.closed_box._binding_record
 
@@ -33697,7 +33733,7 @@ def _binding_record(record)
 
 Require the saved box and its inputs to be JSON objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L447-L456)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L452-L461)
 
 ## particula.dynamics.chemistry.catalog.closed_box._box_gas
 
@@ -33709,19 +33745,19 @@ def _box_gas(data, temperature, pressure)
 
 Replay gas columns in their saved storage order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L376-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L378-L384)
 
 ## particula.dynamics.chemistry.catalog.closed_box._box_record
 
 *function*
 
 ```python
-def _box_record(selection, oxygen, mechanism, data, mapping, gas, reservoir=None, oxygen_selection=None, correction=None)
+def _box_record(selection, oxygen, mechanism, data, mapping, gas, reservoir=None, oxygen_selection=None, correction=None, species_selection=None)
 ```
 
 Seal study inputs together with the derived inventories and mapping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L385-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L387-L418)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_falloff_binding
 
@@ -33733,7 +33769,7 @@ def _check_falloff_binding(bound)
 
 Reject detached or modified source bindings before evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L459-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L502-L515)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_fractions
 
@@ -33743,19 +33779,19 @@ Reject detached or modified source bindings before evaluation.
 def _check_fractions(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L259-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L261-L283)
 
-## particula.dynamics.chemistry.catalog.closed_box._check_oxygen_binding
+## particula.dynamics.chemistry.catalog.closed_box._check_locked_binding
 
 *function*
 
 ```python
-def _check_oxygen_binding(bound)
+def _check_locked_binding(bound)
 ```
 
 Rebuild the exact reviewed selection before accepting a CPU owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L504-L527)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L547-L575)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_oxygen_supply
 
@@ -33767,7 +33803,19 @@ def _check_oxygen_supply(bound, molar, *, prescribed=False)
 
 Check concentrations in mechanism order, on a common molar basis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L475-L501)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L518-L544)
+
+## particula.dynamics.chemistry.catalog.closed_box._check_standard_binding
+
+*function*
+
+```python
+def _check_standard_binding(bound)
+```
+
+Reject a relabeled restricted channel or a stale closed-box record.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L474-L499)
 
 ## particula.dynamics.chemistry.catalog.closed_box._columns
 
@@ -33777,7 +33825,19 @@ Check concentrations in mechanism order, on a common molar basis.
 def _columns(data, scale)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L214-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L214-L258)
+
+## particula.dynamics.chemistry.catalog.closed_box._compiled_fingerprint
+
+*function*
+
+```python
+def _compiled_fingerprint(bound)
+```
+
+Check the immutable layout before JSON erases list/tuple differences.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L464-L471)
 
 ## particula.dynamics.chemistry.catalog.closed_box._conditions
 
@@ -33799,7 +33859,7 @@ def _falloff_box(data, replay=None)
 
 Rebuild this isolated box from the reviewed source interpretation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L416-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L421-L449)
 
 ## particula.dynamics.chemistry.catalog.closed_box._fields
 
@@ -33829,7 +33889,7 @@ def _molar_scale(data, temperature, pressure)
 def _network(lock, report)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L284-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L286-L294)
 
 ## particula.dynamics.chemistry.catalog.closed_box._number
 
@@ -33851,7 +33911,7 @@ def _parse_float(token)
 
 Prevent a nonzero JSON amount from silently becoming an explicit zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L340-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L342-L347)
 
 ## particula.dynamics.chemistry.catalog.closed_box._read_inputs
 
@@ -33863,7 +33923,7 @@ def _read_inputs(inputs, selection_sha256)
 
 Keep the original study data separate from any saved derivations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L348-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L350-L375)
 
 ## particula.dynamics.chemistry.catalog.closed_box._resolve_selection
 
@@ -33875,7 +33935,19 @@ def _resolve_selection(lock, report, inputs)
 
 Check joint requirements before dispatching isolated input routes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L530-L552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L578-L600)
+
+## particula.dynamics.chemistry.catalog.closed_box._species_binding
+
+*function*
+
+```python
+def _species_binding(change, mechanism, gas, temperature)
+```
+
+Keep each hypothetical product separate from its York identity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L652)
 
 ## particula.dynamics.chemistry.catalog.closed_box._species_map
 
@@ -33885,7 +33957,7 @@ Check joint requirements before dispatching isolated input routes.
 def _species_map(mechanism, report, gas)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L295-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L297-L339)
 
 ## particula.dynamics.chemistry.catalog.closed_box.bind_closed_box
 
@@ -33900,7 +33972,7 @@ Check a saved catalog selection and bind a single native gas box.
 **Parameters**
 
 - `lock_path` (`str | Path`) — Selection lock saved by ChemistryCatalog.export.
-- `inputs` (`dict | str | Path`) — JSON path or mapping of explicit initial inputs or a saved box record. Columns follow storage order. Use kg/mol for masses, K for temperature, Pa for pressure and seconds for duration. For the isolated catalog 1.0.0 CAMx CB6r5 /1 lock include a particula.photolysis/1 series in photolysis (branch J in 1/s). For the isolated E3SM v3.0.0 HO2NO2f selection in that release, set falloff to e3sm_ho2no2 and supply total pressure in Pa. For isolated excess O2 channels set accept_excess_oxygen to True and supply more O2 than the maximum net demand in mol/m³. All other species must evolve freely.
+- `inputs` (`dict | str | Path`) — JSON path or mapping of explicit initial inputs or a saved box record. Columns follow storage order. Use kg/mol for masses, K for temperature, Pa for pressure and seconds for duration. For species corrections supply the proposed column and mass in correction.species_change.proposed. Omit the source name. For the isolated catalog 1.0.0 CAMx CB6r5 /1 lock include a particula.photolysis/1 series in photolysis (branch J in 1/s). For the isolated E3SM v3.0.0 HO2NO2f selection in that release, set falloff to e3sm_ho2no2 and supply total pressure in Pa. For isolated excess O2 channels set accept_excess_oxygen to True and supply more O2 than the maximum net demand in mol/m³. All other species must evolve freely.
 
 **Returns**
 
@@ -33914,7 +33986,7 @@ Check a saved catalog selection and bind a single native gas box.
 inconsistent replay, units, shape, identity or numerical domain.
 - `OSError` — An input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L555-L590)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L603-L640)
 
 ---
 
@@ -33964,7 +34036,7 @@ Read literal CMC assignments from a matched gain/loss and flux pair.
 
 *module*
 
-Match proposed Particula product edits against pinned York MCM evidence.
+Match Particula product and identity hypotheses to York MCM records.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L1-L1)
 
@@ -33976,7 +34048,7 @@ Match proposed Particula product edits against pinned York MCM evidence.
 ASSET = 'mcm_corrections.json'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L14-L14)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L15-L15)
 
 ## particula.dynamics.chemistry.catalog.corrections.FORMAT
 
@@ -33986,7 +34058,7 @@ ASSET = 'mcm_corrections.json'
 FORMAT = 'particula.mcm-correction-selection/1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L14-L14)
 
 ## particula.dynamics.chemistry.catalog.corrections.SHA256
 
@@ -33996,7 +34068,27 @@ FORMAT = 'particula.mcm-correction-selection/1'
 SHA256 = '7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L16-L16)
+
+## particula.dynamics.chemistry.catalog.corrections.SPECIES_ASSET
+
+*attribute* · *module attribute*
+
+```python
+SPECIES_ASSET = 'mcm_species_corrections.json'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L18-L18)
+
+## particula.dynamics.chemistry.catalog.corrections.SPECIES_SHA256
+
+*attribute* · *module attribute*
+
+```python
+SPECIES_SHA256 = '07650d7c7b1a49d434e8f96c6adeac8870ea9cd9eb3ff0d119a9fa1a7ee46b98'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L19-L21)
 
 ## particula.dynamics.chemistry.catalog.corrections._database
 
@@ -34006,7 +34098,7 @@ SHA256 = '7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784'
 def _database()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L26-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L43-L45)
 
 ## particula.dynamics.chemistry.catalog.corrections._direct_issue
 
@@ -34018,7 +34110,19 @@ def _direct_issue(record, manifest, edit)
 
 Check complete York bytes, parsed evidence and local snapshot ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L93-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L144-L182)
+
+## particula.dynamics.chemistry.catalog.corrections._entries
+
+*function* · *cached*
+
+```python
+def _entries()
+```
+
+Match formations and diagnostic losses by the same source fields.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L63-L89)
 
 ## particula.dynamics.chemistry.catalog.corrections._file_issue
 
@@ -34030,7 +34134,7 @@ def _file_issue(supplied, expected, mechanism)
 
 Validate local filenames and the complete named recipe separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L55-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L106-L141)
 
 ## particula.dynamics.chemistry.catalog.corrections._issue
 
@@ -34040,7 +34144,7 @@ Validate local filenames and the complete named recipe separately.
 def _issue(record, manifest, edit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L134-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L185-L195)
 
 ## particula.dynamics.chemistry.catalog.corrections._match
 
@@ -34052,7 +34156,7 @@ def _match(record)
 
 Allow relabeled advisory matches, never activate from a label.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L41-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L92-L103)
 
 ## particula.dynamics.chemistry.catalog.corrections._oxygen
 
@@ -34062,7 +34166,7 @@ Allow relabeled advisory matches, never activate from a label.
 def _oxygen(edit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L164-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L223-L236)
 
 ## particula.dynamics.chemistry.catalog.corrections._selection
 
@@ -34074,7 +34178,17 @@ def _selection(lock, identifier)
 
 Compile a detached product change, then add any material-only O2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L180-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L239-L294)
+
+## particula.dynamics.chemistry.catalog.corrections._species_database
+
+*function* · *cached*
+
+```python
+def _species_database()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L58-L60)
 
 ## particula.dynamics.chemistry.catalog.corrections.database_bytes
 
@@ -34086,7 +34200,7 @@ def database_bytes()
 
 Read the same checked sidecar in a source checkout and a wheel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L18-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L24-L29)
 
 ## particula.dynamics.chemistry.catalog.corrections.discovery
 
@@ -34098,7 +34212,7 @@ def discovery(record, manifest)
 
 Describe an alternative and report any missing application evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L147-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L198-L220)
 
 ## particula.dynamics.chemistry.catalog.corrections.locked_correction
 
@@ -34110,7 +34224,7 @@ def locked_correction(lock)
 
 Rebuild every field on replay, even after checksum regeneration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L236-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L302-L318)
 
 ## particula.dynamics.chemistry.catalog.corrections.select
 
@@ -34122,7 +34236,19 @@ def select(lock, identifier)
 
 Pin one explicit hypothesis with its effective native channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L231-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L297-L299)
+
+## particula.dynamics.chemistry.catalog.corrections.species_bytes
+
+*function*
+
+```python
+def species_bytes()
+```
+
+Pin the additional hypotheses to the original York source pins.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L32-L40)
 
 ## particula.dynamics.chemistry.catalog.corrections.uptake_prefixes
 
@@ -34134,7 +34260,7 @@ def uptake_prefixes() -> tuple[str, ...]
 
 Guard oxygen uptake even for a detached ID from an older digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L31-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L48-L55)
 
 ---
 
@@ -36348,7 +36474,7 @@ def _assembly_issues(report, binding)
 
 Explain joint denials while preserving single-law export for review.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L760-L808)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L760-L810)
 
 ## particula.dynamics.chemistry.catalog.requirements._bin_blockers
 
@@ -36486,7 +36612,7 @@ Validate rate fields when conversion relies on the source.
 def _conflicts(channels, inputs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L811-L841)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L813-L843)
 
 ## particula.dynamics.chemistry.catalog.requirements._host_routine
 
@@ -36522,7 +36648,7 @@ def _network_issue(lock, channels)
 
 Check assembly and describe only validated material corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L844-L889)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L846-L895)
 
 ## particula.dynamics.chemistry.catalog.requirements._operator_blockers
 
@@ -36686,7 +36812,7 @@ def report(lock)
 
 Describe input needs without binding state or evaluating rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L892-L983)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L898-L989)
 
 ---
 
@@ -37943,7 +38069,7 @@ class ChemistryCatalog
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L720)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L729)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._read_only
 
@@ -37997,7 +38123,7 @@ def _inspect(identifiers, lock_path, close_oxygen, reservoir=None, correction=No
 
 Inspect and retain the same selection for offline binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L612-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L620-L647)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._selection
 
@@ -38007,7 +38133,7 @@ Inspect and retain the same selection for offline binding.
 def _selection(identifiers, lock_path, close_oxygen, reservoir=None, correction=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L528-L571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L535-L578)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.corrections
 
@@ -38019,11 +38145,13 @@ def corrections(snapshot=None, product=None)
 
 List proposed MCM edits, including advisory matches.
 
-Filter by imported snapshot ID or exact effective product name.
+Filter by snapshot ID or proposed product name. Species changes
+also match the original product name. Diagnostic losses appear only
+when no product filter is supplied.
 The result pairs each source ID with its correction_option. An empty
 issue permits isolated selection by the option's id.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L473)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.export
 
@@ -38042,7 +38170,7 @@ Write a study selection lock or an executable native mechanism.
 - `target` (default: `'native'`) — Use ``"lock"`` to preserve the source records and oxygen assumption, or ``"native"`` to assemble the native channels.
 - `lock_path` (default: `None`) — Path to a saved selection lock. Replay uses the oxygen treatment recorded at lock creation.
 - `close_oxygen` (default: `False`) — For NO + O₃ → NO₂ + O₂, include O₂ as an evolving product when the source omits or prescribes it. Bind the resulting mechanism to a gas inventory with an O₂ column. Defaults to False. To change a saved assumption, create a new lock from the source IDs.
-- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock.
+- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock. Species edits require a lock and bind_closed_box.
 - `reservoir` (default: `None`) — Select an isolated reviewed omitted gas by exact name. The lock records the term and its evidence. Choose evolving or prescribed ownership separately in GasChemistry. Oxygen uptake requires target="lock" and explicit acceptance of excess O2 when binding the box.
 
 **Raises**
@@ -38050,7 +38178,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L641-L720)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L649-L729)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.fetch
 
@@ -38086,7 +38214,7 @@ def import_file(source, path, *, release, mechanism, companions=(), aerosol=None
 Pin a source and optional companion files and return a snapshot ID.
 
 For MCM, use `corrections(snapshot=snapshot_id)` to inspect proposed
-product changes. Importing a source never applies a correction.
+product and species changes. Import never applies a correction.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L254-L351)
 
@@ -38105,7 +38233,7 @@ Describe box inputs and unresolved science before native export.
 - `identifiers` (default: `()`) — Reaction and/or snapshot IDs. Repetitions select the same record once, as in export.
 - `lock_path` (default: `None`) — Replay a saved selection instead of selecting IDs. No database is needed with read_only=True.
 - `close_oxygen` (default: `False`) — Request the explicit evolving O2 convention for eligible titrations. Cannot change a saved assumption.
-- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock.
+- `correction` (default: `None`) — Proposed correction ID from corrections(). Select one channel without other policies when creating a lock. Species edits require a lock and bind_closed_box.
 - `reservoir` (default: `None`) — Exact omitted gas name from the isolated channel's reservoir_option. Supply only when selecting IDs.
 
 **Returns**
@@ -38122,7 +38250,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L573-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L580-L618)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.search
 
@@ -38150,9 +38278,9 @@ Use requirements to review joint constraints before native export.
 The fingerprint covers source revisions and any explicit policy.
 Set reservoir to the exact gas name offered by show() for an
 isolated channel. The study still supplies the gas inventory.
-Use correction for one exact proposed product edit instead.
+Use correction for one exact proposed product or species edit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L468-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L475-L533)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.show
 
@@ -38975,7 +39103,7 @@ class _GasBudget
 
 Describe one CPU ledger. All evolving values live on the aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L717)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.channels
 
@@ -38985,7 +39113,7 @@ Describe one CPU ledger. All evolving values live on the aerosol.
 channels = range(len(bound.mechanism.reactions))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L220-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L224-L224)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.columns
 
@@ -39025,7 +39153,7 @@ fixed = _ownership(bound, names, prescribed, self.schedule)
 identity = ('gas-budget/2', self.fixed, self.schedule.record if self.schedule else None, bound.catalog_record, bound.catalog_channels, bound.evolving_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L221-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L225-L232)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.indices
 
@@ -39045,7 +39173,37 @@ indices = list(bound.indices)
 inert = [i for i in range(len(bound.gas_names)) if i not in self.indices]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L209-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L211-L213)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.inventory_field
+
+*attribute* · *instance attribute*
+
+```python
+inventory_field = 'O2' if self.excess_oxygen else 'species'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L205-L205)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.isolated
+
+*attribute* · *instance attribute*
+
+```python
+isolated = self.excess_oxygen or self.species_lock
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L203-L203)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.isolated_binding
+
+*attribute* · *instance attribute*
+
+```python
+isolated_binding = bound
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L209-L209)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.locked_initial
 
@@ -39055,7 +39213,7 @@ inert = [i for i in range(len(bound.gas_names)) if i not in self.indices]
 locked_initial = tuple(json.loads(bound.catalog_record)['initial_kg_m3'])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L204-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L206-L208)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.masses
 
@@ -39065,27 +39223,7 @@ locked_initial = tuple(json.loads(bound.catalog_record)['initial_kg_m3'])
 masses = bound.molar_masses
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L208-L208)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.oxygen_binding
-
-*attribute* · *instance attribute*
-
-```python
-oxygen_binding = bound
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L207-L207)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.oxygen_column
-
-*attribute* · *instance attribute*
-
-```python
-oxygen_column = bound.gas_names.index('O2')
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L203-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L210-L210)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.photolysis
 
@@ -39107,6 +39245,16 @@ schedule = None if forcing is None else _read_forcing(forcing, bound, names)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L185-L189)
 
+### particula.dynamics.chemistry.gas_budget._GasBudget.species_lock
+
+*attribute* · *instance attribute*
+
+```python
+species_lock = bound.requires_species_lock
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L202-L202)
+
 ### particula.dynamics.chemistry.gas_budget._GasBudget.specs
 
 *attribute* · *instance attribute*
@@ -39115,7 +39263,7 @@ schedule = None if forcing is None else _read_forcing(forcing, bound, names)
 specs = tuple(_specs((name, process.configuration(), self.identity), len(self.channels)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L229-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L233-L238)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.__init__
 
@@ -39127,7 +39275,19 @@ def __init__(process, name, prescribed, forcing)
 
 Freeze input identity and define native field schemas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L171-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L171-L238)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_history
+
+*method*
+
+```python
+def _check_isolated_history(aerosol)
+```
+
+Check clock, initial inventory and exclusive ownership.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L332-L373)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_inventory
 
@@ -39139,7 +39299,19 @@ def _check_isolated_inventory(fields, molar)
 
 Check evolving gas amounts against the accepted extent in mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L306-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L310-L330)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_targets
+
+*method*
+
+```python
+def _check_isolated_targets(aerosol)
+```
+
+Match every maintained gas to its fixed or scheduled density.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L426-L450)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._check_oxygen_step
 
@@ -39151,19 +39323,7 @@ def _check_oxygen_step(final, errors, density, masses)
 
 Require adequate O2 in solver and storage units before staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L497-L502)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget._check_oxygen_target
-
-*method*
-
-```python
-def _check_oxygen_target(aerosol)
-```
-
-Match maintained oxygen to its fixed or scheduled concentration.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L407-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L526-L531)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._exposure
 
@@ -39175,7 +39335,7 @@ def _exposure(bound, concentrations, origin, stop)
 
 Recover the integral from the original knots, independent of cuts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L622-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L651-L668)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._ledger
 
@@ -39185,7 +39345,7 @@ Recover the integral from the original knots, independent of cuts.
 def _ledger(bound, aerosol, box)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L594-L620)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L623-L649)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._register
 
@@ -39195,7 +39355,7 @@ def _ledger(bound, aerosol, box)
 def _register(aerosol, time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L269-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L273-L281)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.advance
 
@@ -39207,7 +39367,7 @@ def advance(process, aerosol, start, stop)
 
 Stage one box, its accepted roundoff and its complete budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L504-L592)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L533-L621)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check
 
@@ -39219,7 +39379,7 @@ def check(aerosol, time=None)
 
 Reject resets, changed sample volume and competing gas writers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L428-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L452-L470)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_interval
 
@@ -39231,7 +39391,19 @@ def check_interval(start, stop, dt, count)
 
 Reject collapsed substeps before even the first writer runs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L292-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L296-L308)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.check_isolated
+
+*method*
+
+```python
+def check_isolated(aerosol, *, initial=False)
+```
+
+Validate isolated gas inventories and any required oxygen supply.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L375-L424)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_neighbor
 
@@ -39243,19 +39415,7 @@ def check_neighbor(process, aerosol)
 
 Reject known conflicting writers before starting the cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L448-L467)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.check_oxygen
-
-*method*
-
-```python
-def check_oxygen(aerosol, *, initial=False)
-```
-
-Check native supply and the current prescribed value on resume.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L327-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L472-L496)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_time
 
@@ -39267,7 +39427,7 @@ def check_time(time)
 
 Require a supported elapsed time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L279-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L283-L294)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.extents
 
@@ -39279,7 +39439,7 @@ def extents(fields, box)
 
 Return cumulative mol/m³ in bound reaction order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L493-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L522-L524)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.initialize
 
@@ -39291,7 +39451,7 @@ def initialize(aerosol, bound, time)
 
 Validate all boxes before registering any fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L236-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L240-L271)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.inventory
 
@@ -39303,7 +39463,7 @@ def inventory(aerosol, box, masses)
 
 Rebase only columns written since the previous chemistry step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L469-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L498-L520)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.report
 
@@ -39315,7 +39475,7 @@ def report(process, aerosol, box)
 
 Reconstruct detached diagnostics from accepted native arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L656-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L685-L717)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.validate_boundary
 
@@ -39327,7 +39487,7 @@ def validate_boundary(process, aerosol, time)
 
 Verify every detached report before committing an entire cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L641-L654)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L670-L683)
 
 ## particula.dynamics.chemistry.gas_budget._affected_channels
 
@@ -39729,6 +39889,16 @@ Versioned native mechanism records for irreversible gas mass action.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L1-L1)
 
+## particula.dynamics.chemistry.mechanism.MCM_SPECIES_PREFIX
+
+*attribute* · *module attribute*
+
+```python
+MCM_SPECIES_PREFIX = 'mcm-species-correction:'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L11-L11)
+
 ## particula.dynamics.chemistry.mechanism.Reaction
 
 *class* · *dataclass*
@@ -39739,7 +39909,7 @@ class Reaction
 
 Validated immutable reaction with SI molar coefficients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L86-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L89-L204)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.coefficient
 
@@ -39749,7 +39919,7 @@ Validated immutable reaction with SI molar coefficients.
 coefficient: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L98-L98)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.energy
 
@@ -39759,7 +39929,7 @@ coefficient: float | None
 energy: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L100-L100)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.exponent
 
@@ -39769,7 +39939,7 @@ energy: float
 exponent: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L99-L99)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.law
 
@@ -39779,7 +39949,7 @@ exponent: float
 law: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L94-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L97-L97)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.name
 
@@ -39789,7 +39959,7 @@ law: str
 name: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L90-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L93-L93)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.orders
 
@@ -39799,7 +39969,7 @@ name: str
 orders: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L93-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L96-L96)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.products
 
@@ -39809,7 +39979,7 @@ orders: tuple
 products: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L92-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L95-L95)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.reactants
 
@@ -39819,7 +39989,7 @@ products: tuple
 reactants: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L91-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L94-L94)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.reference_temperature
 
@@ -39829,7 +39999,7 @@ reactants: tuple
 reference_temperature: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L101-L101)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.__init__
 
@@ -39851,7 +40021,7 @@ def parse(record, names)
 
 Check a reaction against the declared species and SI units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L100-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L103-L160)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.signed_coefficients
 
@@ -39863,7 +40033,7 @@ def signed_coefficients()
 
 Return affected species and net molecular counts per reaction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L159-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L162-L169)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.to_dict
 
@@ -39875,7 +40045,7 @@ def to_dict()
 
 Serialize reaction orders and rate parameters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L178-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L181-L204)
 
 ### particula.dynamics.chemistry.mechanism.Reaction.validate_masses
 
@@ -39887,7 +40057,7 @@ def validate_masses(signed, masses)
 
 Check closed mass balance when every net participant has a mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L168-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L171-L179)
 
 ## particula.dynamics.chemistry.mechanism.ReactionMechanism
 
@@ -39902,7 +40072,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L300-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L307-L466)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.declared_masses
 
@@ -39912,7 +40082,7 @@ Version 2 admits explicit particle materials and reactive gas uptake.
 declared_masses: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L310-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L317-L317)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.reactions
 
@@ -39922,7 +40092,7 @@ declared_masses: tuple
 reactions: tuple[Reaction, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L309-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L316-L316)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.species
 
@@ -39932,7 +40102,7 @@ reactions: tuple[Reaction, ...]
 species: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L315-L315)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.version
 
@@ -39942,7 +40112,7 @@ species: tuple
 version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L311-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L318-L318)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.__init__
 
@@ -39954,7 +40124,7 @@ def __init__(record: dict)
 
 Validate the versioned fields and copy the reaction definitions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L313-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L320-L360)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism._validate_balances
 
@@ -39966,7 +40136,7 @@ def _validate_balances(masses)
 
 Check every known net element and mass balance before assembly.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L391-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L398-L420)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind
 
@@ -39978,7 +40148,7 @@ def bind(gas, overrides=None)
 
 Resolve gas identities using exact names and explicit overrides.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L415-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L422-L432)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_resolved
 
@@ -39990,7 +40160,7 @@ def bind_resolved(aerosol, particle_columns, gas_overrides=None)
 
 Bind explicit material columns and gas names in resolved state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L427-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L434-L444)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.bind_statistical
 
@@ -40012,7 +40182,7 @@ Bind dry material and liquid water lanes for statistical chemistry.
 
 - StatisticalBinding with the ordered material registry and rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L439-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L446-L466)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.from_dict
 
@@ -40024,7 +40194,7 @@ def from_dict(record)
 
 Validate and detach native Python mechanism data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L355-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L362-L365)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.load
 
@@ -40036,7 +40206,7 @@ def load(path)
 
 Read a native .json, .yaml or .yml file with unique mapping keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L375-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L382-L385)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.save
 
@@ -40048,7 +40218,7 @@ def save(path)
 
 Write a normalized native mechanism file.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L380-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L387-L396)
 
 ### particula.dynamics.chemistry.mechanism.ReactionMechanism.to_dict
 
@@ -40060,7 +40230,7 @@ def to_dict()
 
 Return a detached, normalized representation for interchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L360-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L367-L380)
 
 ## particula.dynamics.chemistry.mechanism._MechanismLoader
 
@@ -40074,7 +40244,7 @@ Bases: `yaml.SafeLoader`
 
 Preserve duplicate-key diagnostics for scientific input.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L20-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L23-L24)
 
 ## particula.dynamics.chemistry.mechanism._catalog
 
@@ -40084,7 +40254,7 @@ Preserve duplicate-key diagnostics for scientific input.
 def _catalog(catalog, phases)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L262-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L269-L291)
 
 ## particula.dynamics.chemistry.mechanism._check_isolated
 
@@ -40094,7 +40264,7 @@ def _catalog(catalog, phases)
 def _check_isolated(reaction, version, count)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L204-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L207-L236)
 
 ## particula.dynamics.chemistry.mechanism._check_phases
 
@@ -40106,7 +40276,7 @@ def _check_phases(reaction)
 
 Restrict the kinetic collision law to one gas and particle products.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L232-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L239-L266)
 
 ## particula.dynamics.chemistry.mechanism._counts
 
@@ -40116,7 +40286,7 @@ Restrict the kinetic collision law to one gas and particle products.
 def _counts(values, names, label, *, minimum)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L63-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L66-L76)
 
 ## particula.dynamics.chemistry.mechanism._declared_masses
 
@@ -40126,7 +40296,7 @@ def _counts(values, names, label, *, minimum)
 def _declared_masses(catalog)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L287-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L294-L304)
 
 ## particula.dynamics.chemistry.mechanism._fields
 
@@ -40136,7 +40306,7 @@ def _declared_masses(catalog)
 def _fields(value, required, optional=())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L48-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L51-L57)
 
 ## particula.dynamics.chemistry.mechanism._number
 
@@ -40146,7 +40316,7 @@ def _fields(value, required, optional=())
 def _number(value, name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L57-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L60-L63)
 
 ## particula.dynamics.chemistry.mechanism._read_mapping
 
@@ -40158,7 +40328,7 @@ def _read_mapping(path)
 
 Read JSON or YAML without silently discarding duplicate keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L33-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L36-L48)
 
 ## particula.dynamics.chemistry.mechanism._unique
 
@@ -40168,7 +40338,7 @@ Read JSON or YAML without silently discarding duplicate keys.
 def _unique(pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L11-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L14-L20)
 
 ## particula.dynamics.chemistry.mechanism._units
 
@@ -40178,7 +40348,7 @@ def _unique(pairs)
 def _units(order)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L76-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L79-L86)
 
 ## particula.dynamics.chemistry.mechanism._yaml_mapping
 
@@ -40188,7 +40358,7 @@ def _units(order)
 def _yaml_mapping(loader, node)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L24-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L27-L28)
 
 ---
 
@@ -40548,12 +40718,13 @@ E3SM falloff uses total pressure (Pa) at each interval and requires
 freely evolving gases. Falloff, supplied photolysis and prescribed gases
 enable the closed budget fields automatically. All budget modes use
 scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
+Locked species corrections require an isolated CPU budget.
 Locked excess O2 channels require an isolated CPU budget with all
 other gases evolving freely. Only O2 may be prescribed in these cases.
 Call initialize_budget once on the native aerosol for those modes. Its
 fields carry accepted extents and roundoff across calls and checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L227-L583)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L227-L599)
 
 ### particula.dynamics.chemistry.process.GasChemistry._bound
 
@@ -40563,7 +40734,7 @@ fields carry accepted extents and roundoff across calls and checkpoints.
 _bound: BoundMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L242-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L243-L243)
 
 ### particula.dynamics.chemistry.process.GasChemistry._budget
 
@@ -40573,7 +40744,7 @@ _bound: BoundMechanism
 _budget = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L279-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L280-L280)
 
 ### particula.dynamics.chemistry.process.GasChemistry._namespace
 
@@ -40583,7 +40754,7 @@ _budget = None
 _namespace = 'gas_chemistry'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L241-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L242-L242)
 
 ### particula.dynamics.chemistry.process.GasChemistry.solver
 
@@ -40593,7 +40764,7 @@ _namespace = 'gas_chemistry'
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L279-L279)
 
 ### particula.dynamics.chemistry.process.GasChemistry.extension_id
 
@@ -40701,7 +40872,7 @@ bound
 
 Return the binding used to compile the process and its schedules.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L317-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L323-L325)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__init__
 
@@ -40722,7 +40893,7 @@ Bind a gas process without retaining any evolving box state.
 - `forcing` (default: `None`) — Absolute concentrations as a particula.gas-targets/1 mapping or JSON path. Targets use elapsed simulation seconds. Optional origin_utc labels time zero and must match on resume.
 - `track_budget` (default: `False`) — Track closed chemistry too. Prescribed gases, falloff and supplied photolysis require complete elemental compositions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L244-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L245-L320)
 
 ### particula.dynamics.chemistry.process.GasChemistry._advance_gas_row
 
@@ -40740,7 +40911,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 - `temperature` — Box temperature in K.
 - `time_step` — Duration in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L482-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L498-L516)
 
 ### particula.dynamics.chemistry.process.GasChemistry._require_closed
 
@@ -40750,7 +40921,7 @@ Update one staged concentration vector (kg/m³) at fixed temperature.
 def _require_closed()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L411-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L427-L429)
 
 ### particula.dynamics.chemistry.process.GasChemistry.advance
 
@@ -40762,7 +40933,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Convert bound columns to molar units and publish accepted mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L461-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L477-L496)
 
 ### particula.dynamics.chemistry.process.GasChemistry.configuration
 
@@ -40774,7 +40945,7 @@ def configuration()
 
 Return native mechanism, binding and solver identity for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L338-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L354-L366)
 
 ### particula.dynamics.chemistry.process.GasChemistry.execute
 
@@ -40798,7 +40969,7 @@ Run gas kinetics without projecting a statistical particle packet.
 
 - The original aerosol with successful gas substeps published.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L502-L583)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L518-L599)
 
 ### particula.dynamics.chemistry.process.GasChemistry.initialize_budget
 
@@ -40815,7 +40986,7 @@ Register transactional fields on a fresh native aerosol.
 - `aerosol` — State with finite nonnegative gas densities in kg/m³ and constant positive represented volumes in m³. At time zero, every box using a catalog binding must match the bound gas densities, temperature (K) and pressure (Pa) at this call.
 - `time` (default: `0.0`) — Accepted starting time in seconds. A supplied history must already match the gas at this instant. No past dose is added.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L352-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L368-L388)
 
 ### particula.dynamics.chemistry.process.GasChemistry.integrate
 
@@ -40827,7 +40998,7 @@ def integrate(state, temperature, duration)
 
 Advance mol/m³ for one interval and return solver statistics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L446-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L462-L475)
 
 ### particula.dynamics.chemistry.process.GasChemistry.report
 
@@ -40851,7 +41022,7 @@ Return a detached JSON-compatible budget for one native box.
 - Positive exchange enters the gas. Exposure uses mol s/m³. Work
 - statistics describe only the last accepted process substep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L374-L409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L390-L425)
 
 ### particula.dynamics.chemistry.process.GasChemistry.validate
 
@@ -40863,7 +41034,7 @@ def validate(aerosol)
 
 Check bound layout, temperature and all reported gas densities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L415-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L431-L460)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__or__
 

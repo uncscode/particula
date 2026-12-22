@@ -40,7 +40,7 @@ class _GasBudget
 
 Describe one CPU ledger. All evolving values live on the aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L168-L717)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.channels
 
@@ -50,7 +50,7 @@ Describe one CPU ledger. All evolving values live on the aerosol.
 channels = range(len(bound.mechanism.reactions))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L220-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L224-L224)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.columns
 
@@ -90,7 +90,7 @@ fixed = _ownership(bound, names, prescribed, self.schedule)
 identity = ('gas-budget/2', self.fixed, self.schedule.record if self.schedule else None, bound.catalog_record, bound.catalog_channels, bound.evolving_oxygen)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L221-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L225-L232)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.indices
 
@@ -110,7 +110,37 @@ indices = list(bound.indices)
 inert = [i for i in range(len(bound.gas_names)) if i not in self.indices]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L209-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L211-L213)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.inventory_field
+
+*attribute* · *instance attribute*
+
+```python
+inventory_field = 'O2' if self.excess_oxygen else 'species'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L205-L205)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.isolated
+
+*attribute* · *instance attribute*
+
+```python
+isolated = self.excess_oxygen or self.species_lock
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L203-L203)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.isolated_binding
+
+*attribute* · *instance attribute*
+
+```python
+isolated_binding = bound
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L209-L209)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.locked_initial
 
@@ -120,7 +150,7 @@ inert = [i for i in range(len(bound.gas_names)) if i not in self.indices]
 locked_initial = tuple(json.loads(bound.catalog_record)['initial_kg_m3'])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L204-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L206-L208)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.masses
 
@@ -130,27 +160,7 @@ locked_initial = tuple(json.loads(bound.catalog_record)['initial_kg_m3'])
 masses = bound.molar_masses
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L208-L208)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.oxygen_binding
-
-*attribute* · *instance attribute*
-
-```python
-oxygen_binding = bound
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L207-L207)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.oxygen_column
-
-*attribute* · *instance attribute*
-
-```python
-oxygen_column = bound.gas_names.index('O2')
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L203-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L210-L210)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.photolysis
 
@@ -172,6 +182,16 @@ schedule = None if forcing is None else _read_forcing(forcing, bound, names)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L185-L189)
 
+### particula.dynamics.chemistry.gas_budget._GasBudget.species_lock
+
+*attribute* · *instance attribute*
+
+```python
+species_lock = bound.requires_species_lock
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L202-L202)
+
 ### particula.dynamics.chemistry.gas_budget._GasBudget.specs
 
 *attribute* · *instance attribute*
@@ -180,7 +200,7 @@ schedule = None if forcing is None else _read_forcing(forcing, bound, names)
 specs = tuple(_specs((name, process.configuration(), self.identity), len(self.channels)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L229-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L233-L238)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.__init__
 
@@ -192,7 +212,19 @@ def __init__(process, name, prescribed, forcing)
 
 Freeze input identity and define native field schemas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L171-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L171-L238)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_history
+
+*method*
+
+```python
+def _check_isolated_history(aerosol)
+```
+
+Check clock, initial inventory and exclusive ownership.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L332-L373)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_inventory
 
@@ -204,7 +236,19 @@ def _check_isolated_inventory(fields, molar)
 
 Check evolving gas amounts against the accepted extent in mol/m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L306-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L310-L330)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget._check_isolated_targets
+
+*method*
+
+```python
+def _check_isolated_targets(aerosol)
+```
+
+Match every maintained gas to its fixed or scheduled density.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L426-L450)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._check_oxygen_step
 
@@ -216,19 +260,7 @@ def _check_oxygen_step(final, errors, density, masses)
 
 Require adequate O2 in solver and storage units before staging.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L497-L502)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget._check_oxygen_target
-
-*method*
-
-```python
-def _check_oxygen_target(aerosol)
-```
-
-Match maintained oxygen to its fixed or scheduled concentration.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L407-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L526-L531)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._exposure
 
@@ -240,7 +272,7 @@ def _exposure(bound, concentrations, origin, stop)
 
 Recover the integral from the original knots, independent of cuts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L622-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L651-L668)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._ledger
 
@@ -250,7 +282,7 @@ Recover the integral from the original knots, independent of cuts.
 def _ledger(bound, aerosol, box)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L594-L620)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L623-L649)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget._register
 
@@ -260,7 +292,7 @@ def _ledger(bound, aerosol, box)
 def _register(aerosol, time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L269-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L273-L281)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.advance
 
@@ -272,7 +304,7 @@ def advance(process, aerosol, start, stop)
 
 Stage one box, its accepted roundoff and its complete budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L504-L592)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L533-L621)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check
 
@@ -284,7 +316,7 @@ def check(aerosol, time=None)
 
 Reject resets, changed sample volume and competing gas writers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L428-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L452-L470)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_interval
 
@@ -296,7 +328,19 @@ def check_interval(start, stop, dt, count)
 
 Reject collapsed substeps before even the first writer runs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L292-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L296-L308)
+
+### particula.dynamics.chemistry.gas_budget._GasBudget.check_isolated
+
+*method*
+
+```python
+def check_isolated(aerosol, *, initial=False)
+```
+
+Validate isolated gas inventories and any required oxygen supply.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L375-L424)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_neighbor
 
@@ -308,19 +352,7 @@ def check_neighbor(process, aerosol)
 
 Reject known conflicting writers before starting the cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L448-L467)
-
-### particula.dynamics.chemistry.gas_budget._GasBudget.check_oxygen
-
-*method*
-
-```python
-def check_oxygen(aerosol, *, initial=False)
-```
-
-Check native supply and the current prescribed value on resume.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L327-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L472-L496)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.check_time
 
@@ -332,7 +364,7 @@ def check_time(time)
 
 Require a supported elapsed time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L279-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L283-L294)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.extents
 
@@ -344,7 +376,7 @@ def extents(fields, box)
 
 Return cumulative mol/m³ in bound reaction order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L493-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L522-L524)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.initialize
 
@@ -356,7 +388,7 @@ def initialize(aerosol, bound, time)
 
 Validate all boxes before registering any fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L236-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L240-L271)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.inventory
 
@@ -368,7 +400,7 @@ def inventory(aerosol, box, masses)
 
 Rebase only columns written since the previous chemistry step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L469-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L498-L520)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.report
 
@@ -380,7 +412,7 @@ def report(process, aerosol, box)
 
 Reconstruct detached diagnostics from accepted native arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L656-L688)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L685-L717)
 
 ### particula.dynamics.chemistry.gas_budget._GasBudget.validate_boundary
 
@@ -392,7 +424,7 @@ def validate_boundary(process, aerosol, time)
 
 Verify every detached report before committing an entire cycle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L641-L654)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/gas_budget.py#L670-L683)
 
 ## particula.dynamics.chemistry.gas_budget._affected_channels
 

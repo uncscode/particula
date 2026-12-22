@@ -14,7 +14,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L126-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L133-L180)
 
 ## particula.dynamics.chemistry.catalog.cli._exit_error
 
@@ -24,7 +24,7 @@ def _chem(args, parser)
 def _exit_error(parser, args, exc)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L176-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L187)
 
 ## particula.dynamics.chemistry.catalog.cli._import_source
 
@@ -34,7 +34,7 @@ def _exit_error(parser, args, exc)
 def _import_source(catalog, args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L97-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L100-L114)
 
 ## particula.dynamics.chemistry.catalog.cli._notice_corrections
 
@@ -46,7 +46,7 @@ def _notice_corrections(catalog, snapshot)
 
 Keep the original manifest on stdout for downstream tools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L114-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L117-L130)
 
 ## particula.dynamics.chemistry.catalog.cli._print_result
 
@@ -56,7 +56,7 @@ Keep the original manifest on stdout for downstream tools.
 def _print_result(result, as_json)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L190-L207)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
@@ -68,4 +68,4 @@ def main(argv=None)
 
 Run environment diagnostics or a chemistry catalog command.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L17-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L17-L97)
