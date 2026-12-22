@@ -448,17 +448,14 @@ def _uptake_sources() -> frozenset[str]:
 
 def requires_excess_oxygen(source_id: str) -> bool:
     """Restrict direct binding even when a selection lock is absent."""
-    from particula.dynamics.chemistry.catalog.corrections import uptake_suffixes
-
-    return source_id == CH4_OH_SOURCE or (
-        source_id.startswith("mcm:")
-        and (
-            (
-                "#" in source_id
-                and source_id.rpartition("@")[0].endswith(uptake_suffixes())
-            )
-            or source_id in _uptake_sources()
+    if source_id.startswith("mcm-correction:"):
+        from particula.dynamics.chemistry.catalog.corrections import (
+            uptake_prefixes,
         )
+
+        return source_id.startswith(uptake_prefixes())
+    return source_id == CH4_OH_SOURCE or (
+        source_id.startswith("mcm:") and source_id in _uptake_sources()
     )
 
 
