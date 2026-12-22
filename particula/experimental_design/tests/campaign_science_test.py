@@ -3,6 +3,7 @@
 from statistics import NormalDist
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from particula import experimental_design as ed
 from particula.dynamics import Dilution, DilutionStrategy
@@ -41,19 +42,21 @@ def test_conditional_score_combines_unequal_training_blocks():
     times training error T from held error H removes their correlation.
     The first scan only trains. The next innovations are 9 - 4/2 = 7
     and 7 - (-3)(-1/3) = 6, with variances 5 - 1 and 10 - 1 nm².
-    The last scan has just a holdout, 5 nm with variance 16 nm².
+    Scan four has just a holdout, 5 nm with variance 16 nm². Scan five
+    withholds both channels. Its errors (4,-7) = (2u,u+3v) for u=2
+    and v=-3 in independent standard units, adding (4+9)/2 to the score.
     """
     data = ed.Signals(
-        [0, 1, 3, 4],
+        [0, 1, 3, 4, 6],
         ("a", "b"),
         ("nm", "nm"),
-        [[10, 10], [10, 10], [10, 10], [np.nan, 10]],
+        [[10, 10], [10, 10], [10, 10], [np.nan, 10], [10, 10]],
     )
     forecast = ed.Signals(
         data.schedule,
         data.names,
         data.units,
-        [[11, 12], [14, 19], [17, 7], [np.nan, 15]],
+        [[11, 12], [14, 19], [17, 7], [np.nan, 15], [14, 3]],
     )
     fit = ed.fit_observations(
         data,
@@ -64,11 +67,21 @@ def test_conditional_score_combines_unequal_training_blocks():
             [[4, 2], [2, 5]],
             [[10, -3], [-3, 9]],
             [[1, 0], [0, 16]],
+            [[4, 2], [2, 10]],
         ],
-        heldout=[[False, False], [False, True], [True, False], [False, True]],
+        heldout=[
+            [False, False],
+            [False, True],
+            [True, False],
+            [False, True],
+            [True, True],
+        ],
     )["fixed"]
     assert_allclose(
-        fit.heldout_score, (49 / 4 + 36 / 9 + 25 / 16) / 2, rtol=2e-14, atol=0
+        fit.heldout_score,
+        (49 / 4 + 36 / 9 + 25 / 16 + 13) / 2,
+        rtol=2e-14,
+        atol=0,
     )
 
 
@@ -168,6 +181,28 @@ def test_counting_conserves_events_across_concentration_units():
         volumes = np.array([0.25, 2, 4]) / scale
         density = measure(np.array([34, 12.125, 5.125]) * scale, volumes, unit)
         assert_allclose(density * volumes, events, rtol=2e-14, atol=0)
+
+
+@pytest.mark.stochastic
+def test_detector_shot_noise_at_constant_concentration():
+    """Check absolute event rate and shot noise in one seeded time series.
+
+    NIST/SEMATECH (2012), §1.3.6.6.19, https://doi.org/10.18434/M32189.
+    A synthetic 4 cm³ sample at 5.125 cm⁻³ has mean λ = 20.5 counts.
+    For Poisson X, E[(X-λ)²] = λ and kurtosis 3 + 1/λ gives
+    Var[(X-λ)²] = 2λ² + λ. Allow six standard errors for each average
+    across independent readings, without fixing the random sequence.
+    """
+    n = 1024
+    expected = ed.Signals(
+        np.arange(n), ("number",), ("cm^-3",), np.full((n, 1), 5.125)
+    )
+    instrument = ed.InstrumentUncertainty(["number"], counts_per_unit=[4])
+    counts = 4 * instrument.observe(expected, seed=17).observed.values[:, 0]
+    mean = 20.5
+    assert abs(counts.mean() - mean) < 6 * np.sqrt(mean / n)
+    noise = np.mean((counts - mean) ** 2)
+    assert abs(noise - mean) < 6 * np.sqrt((2 * mean**2 + mean) / n)
 
 
 def test_realized_abundance_and_flush_rate_control_the_forecast():
