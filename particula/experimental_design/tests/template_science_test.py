@@ -27,17 +27,19 @@ def test_second_exposure_can_reverse_the_selected_template(scoring_device):
     NIST/SEMATECH (2012), §6.5.4.2, https://doi.org/10.18434/M32189.
     Synthetic independent errors have SDs 8 nm and 1 cm⁻³. Relative to
     a common background the first model predicts zero or (1,0,0,3)
-    in SDs. The second predicts (0,2,1,0) or (0,0,3,0). For campaign
-    one the squared training distances are (9,1) and (14,18). For
-    campaign two they are (5,13) and (6,2). Only the selected curves
+    in SDs. The second predicts (0,2,1,0) or (0,0,3,0). Each has a
+    third setting 10 SDs above background on every axis, so the number
+    of settings differs from the number of models. Squared training
+    distances are (9,1,349) and (14,18,349) for campaign one, then
+    (5,13,345) and (6,2,345) for campaign two. Only the selected curves
     score the fresh measurements, at half their squared distance.
     """
     if scoring_device != "numpy":
         _require_warp(scoring_device)
     bank = np.array(
         [
-            [[[40, 5], [40, 5]], [[48, 5], [40, 8]]],
-            [[[40, 7], [48, 5]], [[40, 5], [64, 5]]],
+            [[[40, 5], [40, 5]], [[48, 5], [40, 8]], [[120, 15], [120, 15]]],
+            [[[40, 7], [48, 5]], [[40, 5], [64, 5]], [[120, 15], [120, 15]]],
         ]
     )
     train = [[[40, 5], [40, 8]], [[48, 5], [56, 5]]]
