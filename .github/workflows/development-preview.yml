@@ -1,0 +1,97 @@
+name: Development wheel dry run
+
+on:
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: development-preview-main
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'uncscode/particula' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        id: base
+        with:
+          python-version: '3.12'
+      - name: Select a tested main commit
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all --ignored)"
+          python -m scripts.development_nightly
+
+      # These three step names are part of the successful-run history.
+      - name: Report no change
+        if: startsWith(steps.plan.outputs.action, 'skip_')
+        run: echo "No new candidate required" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.action == 'build'
+        id: middle
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.action == 'build'
+        id: newest
+        with:
+          python-version: '3.14'
+      - name: Prepare the selected backend and profile runners
+        if: steps.plan.outputs.action == 'build'
+        env: &interpreters
+          PY312: ${{ steps.base.outputs.python-path }}
+          PY313: ${{ steps.middle.outputs.python-path }}
+          PY314: ${{ steps.newest.outputs.python-path }}
+        run: |
+          for exe in "$PY312" "$PY313" "$PY314"; do
+            "$exe" -m pip install pip==26.3
+          done
+          "$PY312" - <<'PY'
+          import subprocess, sys, tomllib
+          with open("pyproject.toml", "rb") as project:
+              backend = tomllib.load(project)["build-system"]["requires"]
+          subprocess.run([sys.executable, "-m", "pip", "install", "build", *backend], check=True)
+          PY
+      - name: Build and verify one wheel
+        id: matrix
+        if: steps.plan.outputs.action == 'build'
+        env: *interpreters
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all --ignored)"
+          "$PY312" -m scripts.development_matrix "$PY312" "$PY313" "$PY314"
+      - name: Recheck upstream and CI before retention
+        if: steps.plan.outputs.action == 'build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM_PREVIEW: '1'
+        run: python -m scripts.development_nightly
+      - name: Retain verified wheel
+        if: success() && steps.matrix.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.matrix.outputs.artifact }}
+          path: ${{ runner.temp }}/candidate/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
