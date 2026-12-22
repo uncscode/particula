@@ -20,7 +20,16 @@ The archive README settles a unit discrepancy. Column A in S2 preserves duration
 
 ## The one-minute ground tape has few size-matched speed detections
 
-The short A export directly contains every 14:55–14:56 crossing tabulated under its own clock. The long export also covers its corresponding minute completely. Both place the same conclusion on a small number of particles. Site 2 at the Arimura lava observation deck (A and C) is at 31.555204° N, 130.678855° E. Site 3 (B and D) is at 31.619182° N, 130.689436° E. The campaign used two instruments across three numbered sites. The instrument-method paper reports a nominal beam area of 46.5 cm² and notes differences among instruments. The campaign archive lists no serial-number-specific effective collection area. No area correction is needed for the counts in these tables. [Instrument area and response](https://doi.org/10.1038/s41598-022-08711-1)
+The two clocks select different, nonoverlapping minutes of the recorder file for the same tape exposure. To reproduce the selection, subtract the event A origin in the first table from 14:55:00 JST. Keep the start and exclude the end of the next 60 seconds.
+
+| Clock | Lower limit for S2 column B, inclusive (ms) | Upper limit excluded (ms) |
+| --- | ---: | ---: |
+| Short export | 3,102,252 | 3,162,252 |
+| Long export | 2,642,000 | 2,702,000 |
+
+Both exports cover their respective windows directly. To recover the size-matched counts in the next table from the regenerated `ground.csv`, keep rows for `event` A with `valid` true and `diameter_um` from 250 through 500. Divide the limits above by 1,000 before applying them to `elapsed_s`. The long export’s later origin selects earlier recorder rows. The five and four accepted crossings are alternative samples for one exposure and should stay separate.
+
+Site 2 at the Arimura lava observation deck (A and C) is at 31.555204° N, 130.678855° E. Site 3 (B and D) is at 31.619182° N, 130.689436° E. The campaign used two instruments across three numbered sites. The instrument-method paper reports a nominal beam area of 46.5 cm² and notes differences among instruments. The campaign archive lists no serial-number-specific effective collection area. No area correction is needed for the counts in these tables. [Instrument area and response](https://doi.org/10.1038/s41598-022-08711-1)
 
 | Clock and published ground tape interval | Raw directly matched ground rows | Accepted detections | Accepted 250–500 µm | Median speed and range in this size interval, m/s |
 |---|---:|---:|---:|---|

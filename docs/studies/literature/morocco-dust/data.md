@@ -4,7 +4,7 @@ To check the [chamber ceiling](index.md), run the [grain-count example](bound.py
 
 ## Check the saved results
 
-From the repository root with the Particula `data` extra installed, run these commands.
+For the chamber check alone, open the [grain-count example](bound.py), download its complete ZIP and extract it. Run `python example.py` beside `source-data.zip` with Polars installed. Leave that inner archive compressed. The two scripts that redraw and check the transport comparison live in the repository. To run all three steps from the repository root with the Particula `data` extra installed, use these commands.
 
 ```bash
 python docs/studies/literature/morocco-dust/bound.py
@@ -19,6 +19,12 @@ The figure archive contains three CSV files.
 - `bounds.csv` gives fractions and counts per cm³ for the bar, legend, 40% reduction and run 16 lower whisker. The shared-drop column assumes 10 drops/cm³.
 - `hits.csv` gives the number of paths reaching 1 km for bins 3–16 followed by the 35 µm sensitivity bin. Rows follow the source releases in time order.
 - `delivery.csv` pairs the selective and uniform predictions by release. The gap is selective minus uniform in potential ice particles per m² per second of source emission. Zero midpoint means full immersion. Extra area is a fraction of the original area. The figure sorts both series by the gap without extra area.
+
+To trace one line in the delivery figure, start with `seed_index` 49 in `releases.csv` from the source archive. That row connects two different keys in the figure archive.
+
+1. Match 49 in `hits.csv`. Divide each count by 2,097,152 paths. For bin 3, 98,306 paths reached 1 km (4.69%). For the added 35 µm grains, none did.
+2. Take `start_s` 44100 from the same release and select both rows with that start and `midpoint_um` 6 in `delivery.csv`. Subtract `uniform` from `selective` within each row.
+3. With `extra_area` 0 the gap is −55.33. At 0.10 it is +18.58 potential ice particles per m² per second of emission. These are the endpoints of one line. The [reported medians](index.md#grains-beyond-the-counter-range-can-reverse-the-comparison) summarize all 70 pairs.
 
 ## Trace the chamber measurements
 

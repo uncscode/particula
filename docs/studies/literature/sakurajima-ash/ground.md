@@ -14,6 +14,10 @@ Most large event A detections lay near the lower end of the 250–500 µm interv
 | 300 to <400 µm | 44 | 40 | 2.08 | 1.69–2.63 | 1.48–3.24 |
 | 400 through 500 µm | 1 | 1 | 1.04 | one detection | 1.04 |
 
+Which crossings set the speed range in Figure 3 of the [Sakurajima study](index.md)? The three largest size classes above contribute 135 + 40 + 1 = 176 accepted crossings over the whole file. Restricting the record to the reconstructed main pulse leaves 121 from 250 to below 400 µm. The lone 400 µm observation falls outside that pulse.
+
+The simulated particle near 297 µm belongs in the lower of the two remaining size classes. Of the 121 pulse crossings, 95 were below 300 µm and 26 were at least 300 µm. Taking the 10th and 90th percentiles of the 95 speeds gives the plotted 1.27–2.28 m/s bracket. The same rounded endpoints appear for all 135 crossings in the 250 to below 300 µm class, so check the row count as well as the speeds when [redrawing the figure](replay.md).
+
 ## The physical filter recovers the main speed contrast with a residual in the published counts
 
 A grazing transit through the edge of the laser can shorten a pulse and reduce its extinction, inflating inferred speed and shrinking inferred diameter. For dry events we retain positive downward speeds ≤10 m/s and reported diameters 150–8,000 µm, then exclude detections faster than a compact, 2,700 kg/m³ sphere under Ganser drag. The inputs are the diameter and speed in S2 columns C and D. The local reconstruction solves the weight–drag inequality using air density 1.20 kg/m³, viscosity 1.81 × 10⁻⁵ Pa s and gravity 9.80665 m/s². The lower-density classification line uses 2,150 kg/m³ and sphericity 0.55 with the original instrument study's printed equations. It provides a check on the authors' classification. Using it to select “known aggregates” and verify their speeds would reuse the same velocity. [Instrument calibration and filter, Eqs. 3–6](https://doi.org/10.1038/s41598-022-08711-1)

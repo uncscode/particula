@@ -15,6 +15,8 @@ Let $c$ be the area fraction on grains with volume-equivalent diameter from 10 t
 
 If active grains occupy separate drops, cutting the class leaves at least $I-C$. Uniform thinning leaves an expected $(1-c)I$. The minimum difference is $cI-C$. It is positive when the inferred ice per unit area exceeds the maximum number of large grains per unit area. Neither run has nonzero archived surface at a bin center above 52 µm. A real inlet must still measure any larger grains it removes.
 
+For a positive area share, dividing the minimum difference by $c$ gives $I-S/(100\pi)$. At this 10 µm cutoff, the total surface alone determines the ice count at which the lower bound reaches zero. In run 16 that threshold is $745/(100\pi)$, or 2.37 ice particles/cm³. Even the lower estimate of 2.67 clears it. Run 5 has almost twice the surface, raising its threshold to about 4.71 ice particles/cm³. Reducing its central estimate by 40% gives only 4.65. Below the threshold, counting grains alone leaves the better inlet uncertain.
+
 ## Which reading controls the bound?
 
 We read the cold red and blue diamonds in the [2067 × 2202 pixel Figure 13](https://acp.copernicus.org/articles/26/9113/2026/acp-26-9113-2026-f13.png) from the upper left. In panel a, 246 K is near pixel 145 with 229 pixels per kelvin. The active fraction is 1% at vertical pixel 147 and increases tenfold every 130 pixels upward. The centers for runs 5 and 16 are near (169, 48) and (222, 85). Both inferred fractions agree within a 6% relative reading tolerance.
