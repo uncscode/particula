@@ -264,13 +264,18 @@ def get_particle_settling_velocity_with_drag(
     # pylint: disable=too-many-arguments, too-many-locals, too-many-positional-arguments
     """Calculate terminal settling velocity with full drag model.
 
-    For low Reynolds numbers (Re < re_threshold), the Stokes settling velocity
-    (with slip correction) is used:
+    The switch uses the particle diameter (2r) and the slip-corrected
+    Stokes velocity to calculate the Reynolds number. If its magnitude
+    is below `re_threshold`, the function returns that velocity.
 
     - vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / μ
 
-    For higher Reynolds numbers, a force-balance approach is solved
-    numerically, using a variable drag coefficient (c_d).
+    At or above the threshold, the magnitude of the Stokes velocity sets
+    the upper search bound. The numerical force balance omits the slip
+    correction. For a sphere denser than the fluid at 0 < Re < 1, the
+    drag coefficient 24/Re gives the no-slip Stokes speed. For slip factors
+    above one, a slightly larger particle can therefore settle more slowly
+    when it crosses the default threshold.
 
     - vₛ = fminbound(mismatch, 0, v_upper)
         - mismatch = (v_pred - v)²
