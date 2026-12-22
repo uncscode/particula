@@ -137,7 +137,7 @@ G=\frac{\pi D^2}{4}.
 $$
 
 <a id="theory-8.1.2-p3"></a>
-Try it on the lossless sphere, with $D=500$ nm, $m=1.5$ and $\lambda_0=550$ nm. The projected area is $1.9635\times10^{-13}$ m². Matching the waves inside and outside the sphere at its surface gives a series for the efficiency [[1]](#bh "Bohren & Huffman (1983) · Ch. 4, pp. 100–103, Eqs. 4.56–4.57 and 4.61–4.62 · Sphere coefficients and the scattering and extinction series."), and its sum here is $Q_{\mathrm{ext}}=3.3246$. Section 8.2 will show how the series depends on particle size. Multiplying by the area gives $C_{\mathrm{ext}}=6.528\times10^{-13}$ m². In a beam of 1 W m⁻², the sphere removes $6.528\times10^{-13}$ W.
+Try it on the lossless sphere, with $D=500$ nm, $m=1.5$ and $\lambda_0=550$ nm. The projected area is $1.9635\times10^{-13}$ m². Matching the waves inside and outside the sphere at its surface gives a series for the efficiency [[1]](#bh "Bohren & Huffman (1983) · Ch. 4, pp. 100–103, Eqs. 4.56–4.57 and 4.61–4.62 · Sphere coefficients and the scattering and extinction series."), and its sum here is $Q_{\mathrm{ext}}=3.3246$. [Section 8.2](sphere-limits.md#theory-8.2.1) shows how the series depends on particle size. Multiplying by the area gives $C_{\mathrm{ext}}=6.528\times10^{-13}$ m². In a beam of 1 W m⁻², the sphere removes $6.528\times10^{-13}$ W.
 
 ### What if someone divides by a different area?
 
@@ -342,7 +342,7 @@ What if the detector sees no drop at all? Give the sphere exactly the same index
 > A lossless sphere can dim the beam by scattering light. Adding absorption also changes the scattering, so extinction can rise or fall. Extinction tells us only how much power leaves the direct beam. To find how much the particle absorbs, we also need to know how much it scatters.
 
 <a id="theory-8.1.3-p19"></a>
-That answer holds for one uniform sphere, alone in a lossless medium and lit by a plane wave. If many particles scatter independently, each size bin adds its number concentration times the number-weighted mean of $C_{\mathrm{ext}}$ within the bin to the extinction coefficient in m⁻¹, as in [Section 3.1](../properties/size-distributions.md#theory-3.1.3-p9). First we need to know where an extinction efficiency like 3.32 comes from. Section 8.2 asks how size, wavelength and shape set the efficiency of a single particle.
+That answer holds for one uniform sphere, alone in a lossless medium and lit by a plane wave. If many particles scatter independently, each size bin adds its number concentration times the number-weighted mean of $C_{\mathrm{ext}}$ within the bin to the extinction coefficient in m⁻¹, as in [Section 3.1](../properties/size-distributions.md#theory-3.1.3-p9). First we need to know where an extinction efficiency like 3.32 comes from. [Section 8.2](sphere-limits.md) asks how size, wavelength and shape set the efficiency of a single particle.
 
 ## Sources
 
