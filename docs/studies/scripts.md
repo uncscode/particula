@@ -71,6 +71,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Compare observed isomer timing and conditional organic partitioning](literature/pinic-isomers/pinic_isomers.py)
 - [Compare Pallas cloud-probe spectra and optical sizing](literature/pallas-cloud-probes/pallas_cloud_probes.py)
 - [Compare particle capture laws at the same incoming flux](literature/cloud-1833/growth_law_comparison.py)
+- [Compare smoke particles that absorb nearly the same light](literature/sharpe-soot/absorption.py)
 - [Compare the 220 nm ocimene measurements with two 60 nm forecasts](literature/evaporation-and-uptake/liu-terpene/compare_residues.py)
 - [Compare two Sea2Cloud event peaks with finite local production](literature/sea2cloud-events/sea2cloud_events.py)
 - [Compare wildfire smoke before and after heating](literature/williams-flats-smoke/compare.py)

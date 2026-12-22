@@ -7730,6 +7730,137 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/sharpe-soot/index.md",
+      "title": "A soot core can absorb most of the light and still escape an X-ray map",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "sharpe-soot",
+        "runs": [
+          "sharpe-soot-absorption"
+        ],
+        "companions": [
+          "docs/studies/literature/sharpe-soot/bands.md",
+          "docs/studies/literature/sharpe-soot/maps.md",
+          "docs/studies/literature/sharpe-soot/core.md",
+          "docs/studies/literature/sharpe-soot/geometry.md",
+          "docs/studies/literature/sharpe-soot/closure.md",
+          "docs/studies/literature/sharpe-soot/spectra.md",
+          "docs/studies/literature/sharpe-soot/imaging.md",
+          "docs/studies/literature/sharpe-soot/optics.md",
+          "docs/studies/literature/sharpe-soot/controls.md",
+          "docs/studies/literature/sharpe-soot/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Calculate absorption and scattering by spheres"
+          },
+          {
+            "target": "docs/guide/optics/inverse-modeling.md",
+            "label": "Test which refractive indices an optical measurement can identify"
+          }
+        ]
+      },
+      "tocFigure": "sharpe-soot/toc.svg",
+      "tocSource": "studies/sharpe-soot/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/bands.md",
+      "title": "How to reproduce the Soot Index from four energies",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/maps.md",
+      "title": "One flaming particle gives a reason to repeat a small part of the scan",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/core.md",
+      "title": "When a coating hides the main absorber",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/geometry.md",
+      "title": "Which cores enter a survey of soot positions?",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/closure.md",
+      "title": "Which measurement would identify the main absorber?",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/spectra.md",
+      "title": "The 307 eV peak separates the resolved references but its area depends on the fit",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/imaging.md",
+      "title": "The apparent soot fraction depends on the organic material along each ray",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/optics.md",
+      "title": "How size and refractive index change the optical test",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/controls.md",
+      "title": "Heating can move brown carbon across two soot screens",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/data.md",
+      "title": "Reproduce the soot imaging and optics study",
+      "topic": "optics",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sharpe-soot/absorption.py",
+      "title": "Compare smoke particles that absorb nearly the same light",
+      "topic": "optics",
+      "also": [
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/reach-droplets/index.md",
       "title": "Where did the large droplets in the REACh cloud chamber come from?",
       "topic": "chambers",

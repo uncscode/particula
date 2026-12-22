@@ -2497,6 +2497,20 @@
       "docs/data/xiong-sea-spray/ion-time.csv"
     ]
   },
+  "sharpe-soot-absorption": {
+    "title": "Compare smoke particles that absorb nearly the same light",
+    "source": "docs/studies/literature/sharpe-soot/absorption.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/sharpe-soot/source-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/sharpe-soot/source-data.zip": "source-data.zip"
+    },
+    "data_expression": "dict(wavelength_nm=wave_nm.tolist(), assigned_um2=assigned.tolist(), organic_um2=organic.tolist())"
+  },
   "reach-droplet-burst": {
     "title": "Recover the half-second large-droplet shortfall",
     "source": "docs/studies/literature/reach-droplets/burst.py",

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.963367308024317,
+  "package_source_sha256": "314d9c5c08366d44bc465058b547ae90b7773e0ebe4a6284c2f693c6b76136e4",
+  "scientific_source_sha256": "b56b0d4e414ed5432224143b1e01d5b3d3346dc5fa6bb723c70ff232c0837474",
+  "input_sha256": {
+    "website/public/study-data/sharpe-soot/source-data.zip": "20c1fabace37bd132d29bc12a7f8daec96e8d11304bbf860557c9c4eea32cf26"
+  },
+  "example": "sharpe-soot-absorption",
+  "fingerprint": "a5a4007c2e272d6e7ecd4367d68368b13f417a63adff126bcaa9f3c2172098a5",
+  "source": "docs/studies/literature/sharpe-soot/absorption.py",
+  "revision": "c4e8c951090ff7c018a81cddef6ed74732e1b20a",
+  "package_dirty": false,
+  "executed_at": "2026-12-22T02:18:36.743351+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Graphite comparison 0.371, Soot Index -0.084\n"
+      }
+    ],
+    [
+      {
+        "text": "Volume-equivalent diameter 390.5 nm\nAssigned soot 2.27 fg, 4.04% by volume\n"
+      }
+    ],
+    [],
+    [
+      {
+        "text": "Largest absorption difference 8.4%\nLargest scattering deficit 65.1%\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "4146d55530981879b7ce47f77e61b1273b5ae5517e5890a0d8737487d2ce3da5",
+    "data.json": "86d19e2f77619df329814ddfce7c8ab732eab6696ce794c4b9b044ca627428be",
+    "figure-5-1.png": "1fa488d62d25d7b982533aa6448cd7bb1ae1ac56f72fc5009add489e479e2890"
+  },
+  "simulation_fingerprint": "35d2cbf0f4009ce120f0cb5c9e2a79925434c53fb3d2e52a2d321b6891be27a6"
+}

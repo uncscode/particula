@@ -1,0 +1,83 @@
+{
+  "forestieri.pdf": {
+    "url": "https://acp.copernicus.org/articles/18/12141/2018/acp-18-12141-2018.pdf",
+    "bytes": 5250423,
+    "sha256": "2331d02ad52143fb8cdc290ab2cf1951f854fb3a58f1771d2cb99361e5970a1c"
+  },
+  "hopkins.pdf": {
+    "url": "https://escholarship.org/content/qt4x1064zg/qt4x1064zg.pdf",
+    "bytes": 1127229,
+    "sha256": "649c21082aeb2524ba4be62a48ea835c3fae1890969d06b46d20cb65798e4136"
+  },
+  "si.pdf": {
+    "url": "https://ndownloader.figshare.com/files/68840968",
+    "bytes": 849254,
+    "sha256": "0dcbc077f2e2a2dc8a0298c550075bbd9a2b1bdcb3a78bae54878d14f1e6165f"
+  },
+  "graph.pdf": {
+    "url": "https://ndownloader.figshare.com/files/71602292",
+    "bytes": 1749137,
+    "sha256": "818ed126282d528722f6a893b014d2e427fce2675bb1913fdb5f483c529d048b"
+  },
+  "cheng-2.png": {
+    "url": "https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41467-024-54506-5/MediaObjects/41467_2024_54506_Fig2_HTML.png",
+    "bytes": 949064,
+    "sha256": "794401534dfb0a223386ff9fa7a8a1b3fe970f52aa55a02ff2e4a2b2b6354917"
+  },
+  "fire.xlsx": {
+    "url": "https://data.mendeley.com/public-api/zip/97n9gxp5hz/download/2",
+    "bytes": 82250,
+    "sha256": "d3ac44bde10b8a8bcfba7c6c33a6b906f833ed2051b3e0000326607fe77489ea",
+    "member": "Data for Unraveling characteristics of the dominant light absorbing organic aerosols in wildfire smoke/RI data.xlsx"
+  },
+  "nano-fig1.csv": {
+    "url": "https://zenodo.org/records/22970386/files/Fig%201.csv",
+    "bytes": 43601,
+    "sha256": "55fc448cef227a7490dc3c6f535054109f80fbaf4513b6e16452495374f51c24"
+  },
+  "nano-fig6.csv": {
+    "url": "https://zenodo.org/records/22970386/files/Fig%206.csv",
+    "bytes": 8125,
+    "sha256": "2215e9f566eb31915cdbabc0fcceba0e50dd68ed59875866a888384229cf799b"
+  },
+  "nano-s3.csv": {
+    "url": "https://zenodo.org/records/22970386/files/Fig%20S03.csv",
+    "bytes": 4327,
+    "sha256": "6350f73d6fabc248a9f5750e1a62f5dc7af8385e5db6803bf48fee00a913f373"
+  },
+  "Figure%20S11.zip": {
+    "url": "https://zenodo.org/records/22970386/files/Figure%20S11.zip",
+    "bytes": 5786872,
+    "sha256": "f5633d07c8576a04c26490bfbbf18c2904587d4b6eddcee2374b15fd03e6e8d5"
+  },
+  "c.nff": {
+    "url": "https://henke.lbl.gov/optical_constants/sf/c.nff",
+    "bytes": 13776,
+    "sha256": "bcf593b59cee89ef4e4e71d98dbce61dd2ef961ec29f0cb0152018a14f5b2449"
+  },
+  "o.nff": {
+    "url": "https://henke.lbl.gov/optical_constants/sf/o.nff",
+    "bytes": 13625,
+    "sha256": "adb1540b11008383aaef0b8c4f5fb1a2bc5df14f3717ac4d58fc54fff92ba6cb"
+  },
+  "h.nff": {
+    "url": "https://henke.lbl.gov/optical_constants/sf/h.nff",
+    "bytes": 14865,
+    "sha256": "470dd8087b9893e7d523ff522721d11ce2c023091aaa711a5b320e284f596f4c"
+  },
+  "k.nff": {
+    "url": "https://henke.lbl.gov/optical_constants/sf/k.nff",
+    "bytes": 13312,
+    "sha256": "e259d1383fd1a71dbface35778e8d3ca17be2865928035cd1680c248710935db"
+  },
+  "s.nff": {
+    "url": "https://henke.lbl.gov/optical_constants/sf/s.nff",
+    "bytes": 13344,
+    "sha256": "443b27659c44cb4056bc42ed010de94a4743aa85e4307100abc6c1b1a796c836"
+  },
+  "mathai-si.pdf": {
+    "url": "https://ndownloader.figshare.com/files/42799842",
+    "bytes": 1277487,
+    "sha256": "1c1abd08060c64dad1dc1553a504efae63ba9704db230629afb38623a8f12942"
+  }
+}
