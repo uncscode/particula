@@ -289,7 +289,7 @@ def _binding_inputs(record)
 
 Require the saved box and its inputs to be JSON objects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L421-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L423-L432)
 
 ## particula.dynamics.chemistry.catalog.closed_box._box_gas
 
@@ -301,19 +301,19 @@ def _box_gas(data, temperature, pressure)
 
 Replay gas columns in their saved storage order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L364-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L362-L368)
 
 ## particula.dynamics.chemistry.catalog.closed_box._box_record
 
 *function*
 
 ```python
-def _box_record(selection, oxygen, mechanism, data, mapping, gas)
+def _box_record(selection, oxygen, mechanism, data, mapping, gas, reservoir=None)
 ```
 
 Seal study inputs together with the derived inventories and mapping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L373-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L371-L387)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_falloff_binding
 
@@ -325,7 +325,7 @@ def _check_falloff_binding(bound)
 
 Reject detached or modified source bindings before evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L433-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L435-L448)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_fractions
 
@@ -367,7 +367,7 @@ def _falloff_box(data, replay=None)
 
 Rebuild this isolated box from the reviewed source interpretation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L388-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L390-L420)
 
 ## particula.dynamics.chemistry.catalog.closed_box._fields
 
@@ -397,7 +397,7 @@ def _molar_scale(data, temperature, pressure)
 def _network(lock, report)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L270-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L270-L278)
 
 ## particula.dynamics.chemistry.catalog.closed_box._number
 
@@ -419,7 +419,7 @@ def _parse_float(token)
 
 Prevent a nonzero JSON amount from silently becoming an explicit zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L328-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L326-L331)
 
 ## particula.dynamics.chemistry.catalog.closed_box._read_inputs
 
@@ -431,7 +431,7 @@ def _read_inputs(inputs, selection_sha256)
 
 Keep the original study data separate from any saved derivations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L336-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L334-L359)
 
 ## particula.dynamics.chemistry.catalog.closed_box._resolve_selection
 
@@ -443,7 +443,7 @@ def _resolve_selection(lock, report, inputs)
 
 Check joint requirements before dispatching isolated input routes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L449-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L451-L473)
 
 ## particula.dynamics.chemistry.catalog.closed_box._species_map
 
@@ -453,7 +453,7 @@ Check joint requirements before dispatching isolated input routes.
 def _species_map(mechanism, report, gas)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L283-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L281-L323)
 
 ## particula.dynamics.chemistry.catalog.closed_box.bind_closed_box
 
@@ -482,4 +482,4 @@ Check a saved catalog selection and bind a single native gas box.
 inconsistent replay, units, shape, identity or numerical domain.
 - `OSError` — An input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L474-L550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L476-L558)
