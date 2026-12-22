@@ -28,6 +28,52 @@ from scripts.development_release import DevelopmentBuild, plan
 
 MANIFEST = "manifest.json"
 GIT = ("git", "--no-replace-objects")
+PIP_CONNECTION = {
+    "PIP_NO_INDEX",
+    "PIP_FIND_LINKS",
+    "PIP_INDEX_URL",
+    "PIP_EXTRA_INDEX_URL",
+    "PIP_TRUSTED_HOST",
+    "PIP_CERT",
+    "PIP_CLIENT_CERT",
+    "PIP_PROXY",
+    "PIP_TIMEOUT",
+    "PIP_DEFAULT_TIMEOUT",
+    "PIP_RETRIES",
+    "PIP_RESUME_RETRIES",
+    "PIP_NO_INPUT",
+    "PIP_KEYRING_PROVIDER",
+}
+
+
+@contextmanager
+def _preview_environment() -> Iterator[None]:
+    """Scope installer isolation to the preview and its nested subprocesses."""
+    # The documentation checker inherits the process environment. The exported
+    # profile harness also launches Python again without -I for its resolver.
+    overrides = {
+        "PIP_CONFIG_FILE": os.devnull,
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PYTHONPATH": "",
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONSAFEPATH": "1",
+    }
+    keys = set(overrides) | {"VIRTUAL_ENV", "PYTHONHOME", "PYTHONUSERBASE"}
+    keys.update(
+        k
+        for k in os.environ
+        if k.startswith("PIP_") and k not in PIP_CONNECTION
+    )
+    original = {k: os.environ[k] for k in keys if k in os.environ}
+    try:
+        for key in original:
+            del os.environ[key]
+        os.environ.update(overrides)
+        yield
+    finally:
+        for key in keys:
+            os.environ.pop(key, None)
+        os.environ.update(original)
 
 
 def _digest(path: Path) -> str:
@@ -228,6 +274,7 @@ def _wheel_name(identity: DevelopmentBuild) -> str:
     return f"particula-{identity.version}-py3-none-any.whl"
 
 
+@_preview_environment()
 def _build(root: Path, identity: DevelopmentBuild, candidate: Path) -> str:
     """Build in private scratch. Hand off only the wheel and audit manifest."""
     import build
@@ -304,23 +351,16 @@ def _receive(
     return wheel, record["wheel_sha256"]
 
 
+@_preview_environment()
 def _verify(root: Path, wheel: Path, identity: DevelopmentBuild) -> str:
     """Test the verified wheel and return the profile resolver's pip version."""
     scripts = root / "source/scripts"
-    # The exported profile harness launches Python again without -I. Apply
-    # isolation to its descendants as well as the resolver probe below.
     env = {
         **os.environ,
-        "PYTHONPATH": "",
-        "PYTHONNOUSERSITE": "1",
-        "PYTHONSAFEPATH": "1",
-        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
         "TMPDIR": str(root),
         "TMP": str(root),
         "TEMP": str(root),
     }
-    env.pop("PYTHONHOME", None)
-    env.pop("PYTHONUSERBASE", None)
     resolver = subprocess.check_output(  # noqa: S603 - profile Python and pip
         [sys.executable, "-m", "pip", "--version"],
         cwd=root,

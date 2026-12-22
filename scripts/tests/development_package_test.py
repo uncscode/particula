@@ -4,6 +4,7 @@ import base64
 import gzip
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -357,6 +358,58 @@ def test_failed_install_cleans_scratch(monkeypatch, tmp_path, handoff):
         package.main()
     assert not list(scratch.iterdir())
     assert (candidate / WHEEL).read_bytes() == b"wheel"
+
+
+@pytest.mark.parametrize("action", ["build", "verify"])
+def test_preview_scopes_installer_settings(tmp_path, monkeypatch, action):
+    """Both paths filter pip overrides and restore the parent on failure."""
+    blocked = {
+        "PIP_TARGET",
+        "PIP_USER",
+        "PIP_PREFIX",
+        "PIP_ROOT",
+        "PIP_PYTHON",
+        "PIP_PRE",
+        "PIP_NO_DEPS",
+        "PIP_REQUIREMENT",
+        "PIP_CONSTRAINT",
+        "PIP_ONLY_BINARY",
+        "VIRTUAL_ENV",
+    }
+    kept = {
+        "PIP_NO_INDEX": "1",
+        "PIP_FIND_LINKS": str(tmp_path / "links"),
+        "PIP_INDEX_URL": "https://example.invalid/simple",
+        "PIP_CERT": str(tmp_path / "cert"),
+    }
+    for key in blocked:
+        monkeypatch.setenv(key, "override")
+    for key, value in kept.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("PIP_CONFIG_FILE", str(tmp_path / "pip.conf"))
+    before = os.environ.copy()
+
+    def stop(*args, **kwargs):
+        env = kwargs.get("env", os.environ)
+        assert not blocked.intersection(env)
+        assert env["PIP_CONFIG_FILE"] == os.devnull
+        assert all(env[k] == v for k, v in kept.items())
+        raise RuntimeError("installer reached")
+
+    if action == "build":
+        monkeypatch.setattr(build, "ProjectBuilder", Mock())
+        output = tmp_path / "dist"
+        output.mkdir()
+        (output / SDIST).touch()
+        (output / WHEEL).touch()
+        monkeypatch.setattr(package, "_audit", stop)
+        with pytest.raises(RuntimeError, match="installer reached"):
+            package._build(tmp_path, BUILD, tmp_path / "candidate")
+    else:
+        monkeypatch.setattr(subprocess, "check_output", stop)
+        with pytest.raises(RuntimeError, match="installer reached"):
+            package._verify(tmp_path, tmp_path / WHEEL, BUILD)
+    assert os.environ == before
 
 
 def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
