@@ -5806,6 +5806,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/brownian-motion.md",
+      "title": "3.5 Brownian motion and particle diffusion",
+      "topic": "transport",
+      "also": [
+        "brownian"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

@@ -62,6 +62,14 @@ const { showcase } = Astro.props;
       layout.observe(math);
       layout.observe(svg);
       layout.observe(tag);
+
+      // The printer can paginate before ResizeObserver sees the paper width.
+      // Start centered, then measure again even if the screen width is unchanged.
+      window.addEventListener('beforeprint', () => {
+        svg.style.translate = '0px';
+        layout.unobserve(svg);
+        layout.observe(svg);
+      });
     }
 
     // Markdown puts each empty anchor at the start of its step's paragraph.

@@ -334,7 +334,7 @@ Our two spheres have $\mathrm{Kn}$ of 0.132 and 0.0132 in the original air. Neit
 > When drag is proportional to relative speed and both mobility and the air velocity along the path stay constant, drag alone reduces a mean velocity gap to about 5% in three relaxation times. A steady force instead keeps a gap open, equal to mobility times force. In still air with the original properties, the 1 µm sphere takes about 8 hours to settle one metre and the 10 µm sphere about 5.5 minutes. To find motion relative to the ground, add the air’s velocity to the drift through the air, with signs. An updraft opposes settling.
 
 <a id="theory-3.3.4-p6"></a>
-These paths describe the mean motion of single spheres. Section 3.4 will use settling speed to define an equivalent diameter. Now release many identical spheres together. Molecular collisions scatter them about the path we calculated. How far do they spread? Section 3.5 takes up that question with Brownian motion.
+These paths describe the mean motion of single spheres. Section 3.4 will use settling speed to define an equivalent diameter. Now release many identical spheres together. Molecular collisions scatter them about the path we calculated. How far do they spread? [Section 3.5](brownian-motion.md#theory-3.5) takes up that question with Brownian motion.
 
 ## Sources
 

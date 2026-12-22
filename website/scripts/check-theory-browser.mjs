@@ -118,6 +118,7 @@ async function checkContrast(article) {
 }
 
 try {
+  let exercisedShift = false;
   for (const width of [360, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 840 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(5000);
@@ -185,6 +186,32 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await checkLayout(article);
 
+      // A PDF can snapshot a different page width before ResizeObserver runs.
+      // Expand all proofs so that even normally hidden formulas have a layout.
+      const shifts = await article.evaluate(async root => {
+        const settle = () => new Promise(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const offsets = () => [...root.querySelectorAll('.theory-equation mjx-container > svg')]
+          .map(svg => parseFloat(svg.style.translate) || 0);
+        const closed = root.querySelectorAll('details.theory-proof:not([open])');
+        closed.forEach(proof => proof.open = true);
+        await settle();
+        const before = offsets();
+        window.dispatchEvent(new Event('beforeprint'));
+        const during = offsets();
+        window.dispatchEvent(new Event('afterprint'));
+        await settle();
+        const after = offsets();
+        closed.forEach(proof => proof.open = false);
+        return { before, during, after };
+      });
+      exercisedShift ||= shifts.before.some(shift => Math.abs(shift) > 1);
+      assert.ok(shifts.during.every(shift => shift === 0), 'Stale screen offset in print');
+      // Recomputing bounding boxes can change the last fractional CSS pixels.
+      assert.ok(shifts.before.every((shift, i) => Math.abs(shift - shifts.after[i]) < 0.01),
+        'Restore screen alignment after print');
+      await checkLayout(article);
+
       await page.emulateMedia({ media: 'print' });
       assert.equal(await images.first().evaluate(img => getComputedStyle(img).opacity), '1');
       await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
@@ -201,6 +228,7 @@ try {
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
     await page.close();
   }
+  assert.ok(exercisedShift, 'Expected a screen offset to exercise print realignment');
 } finally {
   await browser.close();
 }
