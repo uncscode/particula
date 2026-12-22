@@ -40,9 +40,9 @@ def test_conditional_score_combines_unequal_training_blocks():
     NIST/SEMATECH (2012), §6.5.4.2, https://doi.org/10.18434/M32189.
     For synthetic Gaussian diameters (nm) subtracting cov(H,T)/var(T)
     times training error T from held error H removes their correlation.
-    The first scan only trains. The next innovations are 8 - 4/2 = 6
+    The first scan only trains. The next innovations are 9 - 4/2 = 7
     and 7 - (-3)(-1/3) = 6, with variances 5 - 1 and 10 - 1 nm².
-    The last scan has just a holdout, 6 nm with variance 4 nm².
+    The last scan has just a holdout, 5 nm with variance 16 nm².
     """
     data = ed.Signals(
         [0, 1, 3, 4],
@@ -54,7 +54,7 @@ def test_conditional_score_combines_unequal_training_blocks():
         data.schedule,
         data.names,
         data.units,
-        [[11, 12], [14, 18], [17, 7], [np.nan, 16]],
+        [[11, 12], [14, 19], [17, 7], [np.nan, 15]],
     )
     fit = ed.fit_observations(
         data,
@@ -64,11 +64,13 @@ def test_conditional_score_combines_unequal_training_blocks():
             [[1, 0], [0, 1]],
             [[4, 2], [2, 5]],
             [[10, -3], [-3, 9]],
-            [[1, 0], [0, 4]],
+            [[1, 0], [0, 16]],
         ],
         heldout=[[False, False], [False, True], [True, False], [False, True]],
     )["fixed"]
-    assert_allclose(fit.heldout_score, (9 + 4 + 9) / 2, rtol=2e-14, atol=0)
+    assert_allclose(
+        fit.heldout_score, (49 / 4 + 36 / 9 + 25 / 16) / 2, rtol=2e-14, atol=0
+    )
 
 
 def test_growth_rate_bound_requires_refitting_initial_diameter():
