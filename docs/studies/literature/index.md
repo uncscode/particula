@@ -202,6 +202,9 @@ With 100 m cells and ten-minute steps, drizzle collected nearly as much water in
 [![Over five seconds the measured count falls from 55 to 35 particles per cm³ while Particula rises from 43 to 49.](../../images/limonene-ice/toc.svg)\
 Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)
 
+[![At 246.33 K in AIDA run 16, grains from 10 to below 62.5 µm carried about 17% of the surface. Their number limits their share of primary ice to about 4.5% at the central estimate.](../../images/morocco-dust/toc.svg)\
+The central estimate for AIDA run 16 limits large dust grains to about 4.5% of primary ice](morocco-dust/index.md)
+
 [![In the simulated 16 July cloud, the mixed fit produces 3.54 fewer crystals per 1,000 litres with log interpolation and 1.39 more with linear interpolation.](../../images/svalbard-inp/toc.svg)\
 How the gaps between Arctic freezing measurements can reverse a cloud ice prediction](svalbard-inp/index.md)
 
@@ -342,6 +345,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 - [With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
 - [Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)
+- [The central estimate for AIDA run 16 limits large dust grains to about 4.5% of primary ice](morocco-dust/index.md)
 - [How the gaps between Arctic freezing measurements can reverse a cloud ice prediction](svalbard-inp/index.md)
 - [How much ice reached the lower cloud over Wuhan?](wuhan-ice/index.md)
 - [More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)

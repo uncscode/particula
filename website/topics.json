@@ -9730,6 +9730,69 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/morocco-dust/index.md",
+      "title": "The central estimate for AIDA run 16 limits large dust grains to about 4.5% of primary ice",
+      "topic": "transport",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "morocco-dust",
+        "runs": [
+          "morocco-dust-bound"
+        ],
+        "companions": [
+          "docs/studies/literature/morocco-dust/methods.md",
+          "docs/studies/literature/morocco-dust/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/svalbard-inp/index.md",
+            "label": "Compare how freezing assumptions affect Arctic cloud ice"
+          },
+          {
+            "target": "docs/theory/properties/air-transport.md",
+            "fragment": "air-viscosity",
+            "label": "Connect air viscosity to particle settling"
+          }
+        ]
+      },
+      "tocFigure": "morocco-dust/toc.svg",
+      "tocSource": "studies/morocco-dust/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/morocco-dust/methods.md",
+      "title": "From one frozen drop per grain to a prediction at 1 km",
+      "topic": "transport",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/morocco-dust/data.md",
+      "title": "Reproduce the Moroccan dust comparison",
+      "topic": "transport",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/morocco-dust/bound.py",
+      "title": "How many drops could the largest dust grains freeze?",
+      "topic": "transport",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/svalbard-inp/index.md",
       "title": "How the gaps between Arctic freezing measurements can reverse a cloud ice prediction",
       "topic": "parcels",
