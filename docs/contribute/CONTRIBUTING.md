@@ -687,6 +687,12 @@ Run this one-shot Bash script from the repository root with the planned
 SHA and UTC day. Set `PREVIEW_TMPDIR` to an existing absolute path on disk
 outside the checkout with space for the export, unpacked archive and
 temporary environments. The script directs all temporary files there.
+Both preview commands ignore pip configuration files, install destinations
+and dependency selection overrides inherited from the shell. They keep
+explicit index, proxy, certificate and trusted-host settings, including
+`PIP_NO_INDEX` and `PIP_FIND_LINKS` for local wheel collections. Nested
+installers run without user-site packages or inherited Python import paths.
+Prepare the pinned interpreter separately before running the script.
 
 ```bash
 set -euo pipefail
@@ -695,7 +701,6 @@ day=2026-12-22                     # replace with the planned UTC day
 scratch=$(mktemp -d "${PREVIEW_TMPDIR:?Set PREVIEW_TMPDIR}/preview.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 export TMPDIR="$scratch" TEMP="$scratch" TMP="$scratch"
-python -I -m pip install pip==26.3
 args=(--commit "$sha" --utc-day "$day" --candidate "$scratch/candidate")
 digest=$(python -m scripts.development_package build "${args[@]}")
 printf 'Manifest SHA-256 %s\n' "$digest"
