@@ -42,7 +42,7 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all --ignored)"
           python -m scripts.development_nightly
 
-      # These three step names are part of the successful-run history.
+      # History uses the report, build, recheck and upload step names.
       - name: Report no change
         if: startsWith(steps.plan.outputs.action, 'skip_')
         run: echo "No new candidate required" >> "$GITHUB_STEP_SUMMARY"
