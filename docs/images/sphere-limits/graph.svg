@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 896" width="760" height="896" role="img" aria-labelledby="title desc">
+<title id="title">One sphere, two different errors</title>
+<desc id="desc">Two regions overlap in the same sphere, which is calculated with a different model on each side. On the left, the full solution for the sphere checks the Rayleigh formula for small spheres, giving the formula error. On the right, a sphere replaces a particle stretched 2:1 at the same volume, giving the shape error. There, the sphere and the stretched particle are both calculated in the dipole approximation, at 10 nm only. Both errors are measured in total scattered power, and direction needs its own test. Index contrast shifts the size limit of the Rayleigh formula. Weaker contrast does not make that formula work at 500 nm. In the 10 nm example, stronger contrast widens the shape gap. Diameter separates two rows. The 10 nm sphere is a tiny dot and the 500 nm sphere is 50 times wider, both drawn to the same scale as the light wave. At 10 nm the Rayleigh power is 0.02% low. The sphere's power is 26% low with the electric field along the stretched particle's long axis and 15% high with the field across it. Averaged over random orientations it is 3.2% low, a result not drawn on the map. At 500 nm the Rayleigh formula gives 4.6 times the full solution's power. The shape error at 500 nm is not calculated. The dipole approximation does not apply there, so it needs a full solver. Particle index 1.5, host index 1, 550 nm light. Double-headed amber arrows show the electric field.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:25px}
+.head{font:bold 40px "Liberation Serif",Georgia,serif}
+.focus{font:bold 54px "Liberation Serif",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.verb{font-weight:bold}
+.teal{fill:#0b5f5e}.rust{fill:#93401a}.indigo{fill:#30377f}.white{fill:#fffdf6}
+.start{text-anchor:start}.end{text-anchor:end}
+path,line,circle,ellipse{stroke-linecap:round;stroke-linejoin:round}
+.t{stroke:#0f7672;fill:none}.r{stroke:#a44d21;fill:none}.i{stroke:#30377f;fill:none}.ink{stroke:#193951;fill:none}
+.light{stroke:#d98a0b;fill:none}
+</style>
+<marker id="mt" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#0f7672"/></marker>
+<marker id="mr" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#a44d21"/></marker>
+<marker id="mi" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#30377f"/></marker>
+<marker id="mw" markerWidth="20" markerHeight="20" refX="14" refY="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L17 9 0 18 4 9Z" fill="#fffdf6"/></marker>
+<marker id="ray" markerWidth="14" markerHeight="14" refX="9" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L11 6 0 12Z" fill="#b06c00"/></marker>
+<radialGradient id="clear" cx=".3" cy=".26" r=".8"><stop stop-color="#fff"/><stop offset=".45" stop-color="#bfe6de"/><stop offset="1" stop-color="#5fb3aa"/></radialGradient>
+</defs>
+<rect width="760" height="896" fill="#fefbf4"/>
+<text class="head" x="380" y="52">One sphere, two different errors</text>
+
+<!-- one shared target -->
+<g id="power" data-node="true">
+<rect x="198" y="80" width="364" height="78" rx="16" fill="#dfe3f3"/>
+<text class="topic indigo" x="380" y="113">Total scattered power</text>
+<text x="380" y="145">Direction needs its own test</text>
+</g>
+<g data-from="formula" data-to="power"><path class="i" d="M110 184V120H184" stroke-width="4" marker-end="url(#mi)"/></g>
+<g data-from="shape" data-to="power"><path class="i" d="M650 184V120H576" stroke-width="4" marker-end="url(#mi)"/></g>
+<text class="verb indigo" x="104" y="106">measured in</text><text class="verb indigo" x="656" y="106">measured in</text>
+
+<!-- two comparisons overlap in the full sphere -->
+<g id="formula" data-node="true"><rect x="20" y="192" width="480" height="358" rx="74" fill="#e2f3ee" stroke="#0f7672" stroke-width="4"/></g>
+<g id="shape" data-node="true"><rect x="260" y="192" width="480" height="358" rx="74" fill="#fae7d6" stroke="#a44d21" stroke-width="4" stroke-dasharray="14 9"/></g>
+<path d="M334 192H426A74 74 0 0 1 500 266V476A74 74 0 0 1 426 550H334A74 74 0 0 1 260 476V266A74 74 0 0 1 334 192Z" fill="#30377f"/>
+<text class="focus teal" x="142" y="258">Formula</text><text class="focus teal" x="142" y="308">error</text>
+<text class="focus rust" x="618" y="258">Shape</text><text class="focus rust" x="618" y="308">error</text>
+<g id="shortcut" data-node="true">
+<circle cx="118" cy="400" r="46" fill="#fefbf4" stroke="#0b5f5e" stroke-width="3" stroke-dasharray="4 8"/>
+<path class="light" d="M118 374V426" stroke-width="6" style="stroke:#b06c00" marker-start="url(#ray)" marker-end="url(#ray)"/>
+<text class="topic teal" x="140" y="486">Rayleigh</text><text x="140" y="516">for small spheres</text>
+</g>
+<g id="sphere" data-node="true">
+<text class="topic white" x="380" y="250">Same sphere</text><text class="white" x="380" y="282">two models</text>
+<circle cx="380" cy="400" r="46" fill="url(#clear)" stroke="#fffdf6" stroke-width="3"/>
+<text class="white" x="380" y="486">Left: full solution</text><text class="white" x="380" y="516">Right: dipole only</text>
+</g>
+<g id="particle" data-node="true">
+<ellipse cx="655" cy="400" rx="36.5" ry="73.0" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/>
+<circle cx="655" cy="400" r="46" fill="none" stroke="#193951" stroke-width="2.5" stroke-dasharray="4 7"/>
+<text class="topic rust" x="620" y="504">Stretched 2:1</text><text x="620" y="534">same volume</text>
+</g>
+<g data-from="sphere" data-to="shortcut"><path d="M322 400H262" stroke="#fffdf6" stroke-width="6"/><path class="t" d="M258 400H182" stroke-width="6" marker-end="url(#mt)"/><text class="verb teal" x="212" y="380">checks</text></g>
+<g data-from="sphere" data-to="particle"><path d="M438 400H498" stroke="#fffdf6" stroke-width="6"/><path class="r" d="M502 400H590" stroke-width="6" marker-end="url(#mr)"/><text class="verb rust" x="554" y="380">replaces</text></g>
+
+<!-- contrast acts on both comparisons -->
+<g id="contrast" data-node="true"><text class="topic" x="380" y="600">Index contrast</text></g>
+<g data-from="contrast" data-to="shortcut"><path class="t" d="M274 592H140V564" stroke-width="4" marker-end="url(#mt)"/><text class="verb teal" x="140" y="626">shifts its size limit</text></g>
+<g data-from="contrast" data-to="particle"><path class="r" d="M486 592H620V564" stroke-width="4" marker-end="url(#mr)"/><text class="verb rust" x="620" y="626">widens gap at 10 nm</text></g>
+
+<!-- size: one axis down the shared column, wave and spheres to one scale (0.16 px per nm) -->
+<g id="size" data-node="true">
+<rect x="260" y="634" width="240" height="218" rx="18" fill="#dfe3f3"/>
+<text class="topic indigo" x="380" y="667">Diameter</text>
+<path class="light" d="M280 710q22 -30 44 0q22 30 44 0" stroke-width="4"/><circle cx="324" cy="710" r="0.8" fill="#193951"/>
+<path d="M388 705 H347 L329 709" stroke="#193951" stroke-width="1.8" fill="none"/><text class="verb" x="436" y="719">10 nm</text>
+<circle cx="324" cy="802" r="40" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/><path class="light" d="M280 802q22 -30 44 0q22 30 44 0" stroke-width="4"/>
+<text class="verb" x="436" y="811">500 nm</text>
+</g>
+<path class="ink" d="M20 754H740" stroke-width="3.5" stroke-dasharray="3 9"/>
+<g data-from="size" data-to="formula"><text class="topic teal" x="140" y="696">0.02% low</text><text x="140" y="728">it works here</text>
+<text class="topic teal" x="140" y="796">4.6 times</text><text x="140" y="828">the full result</text></g>
+<g data-from="size" data-to="shape"><text x="620" y="664">sphere’s power is</text>
+<ellipse cx="540" cy="690" rx="7.5" ry="15" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/><ellipse cx="540" cy="729" rx="7.5" ry="15" fill="url(#clear)" stroke="#0b5f5e" stroke-width="3"/>
+<path class="light" d="M564 677V703" style="stroke:#b06c00" stroke-width="4" marker-start="url(#ray)" marker-end="url(#ray)"/>
+<path class="light" d="M522 729H558" style="stroke:#b06c00" stroke-width="4" marker-start="url(#ray)" marker-end="url(#ray)"/>
+<text class="topic rust start" x="586" y="701">26% low</text><text class="topic rust start" x="586" y="740">15% high</text>
+<text class="topic rust" x="620" y="796">Not calculated</text><text x="620" y="828">needs a full solver</text></g>
+<g id="key"><text class="start" x="88" y="882">Particle index 1.5 · host 1 · 550 nm ·</text>
+<path class="light" d="M510 863V884" style="stroke:#b06c00" stroke-width="4" marker-start="url(#ray)" marker-end="url(#ray)"/>
+<text class="start" x="527" y="882">electric field</text></g>
+</svg>

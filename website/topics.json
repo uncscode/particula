@@ -8672,6 +8672,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/optics/sphere-limits.md",
+      "title": "Sphere scattering, asymptotic limits and morphology",
+      "topic": "optics",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",

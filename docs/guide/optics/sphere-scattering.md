@@ -10,6 +10,8 @@ Start with the optical response of one sphere. For a spectrum, calculate how muc
 
 For a worked example of how a lossless sphere dims a beam, see
 [optical constants, efficiencies and cross sections](../../theory/optics/cross-sections.md).
+To decide when a simpler formula works or when a sphere can stand in for
+another shape, see [sphere scattering and its limits](../../theory/optics/sphere-limits.md).
 
 The model is Lorenz–Mie scattering by homogeneous, nonmagnetic spheres in a
 nonabsorbing medium. Population properties assume independent, incoherent

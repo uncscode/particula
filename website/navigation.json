@@ -611,6 +611,10 @@
             "slug": "theory/optics/cross-sections"
           },
           {
+            "label": "8.2 Sphere scattering, asymptotic limits and morphology",
+            "slug": "theory/optics/sphere-limits"
+          },
+          {
             "label": "Spectral transport in parcels and columns",
             "slug": "theory/optics/spectral-transport"
           },
