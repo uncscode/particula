@@ -799,6 +799,40 @@ def test_methane_bypasses(methane, tmp_path):
         gas.execute(box.aerosol(1), 10)
 
 
+def test_methane_nonzero_start(methane, history):
+    """A positive maintained target can fall below remaining finite demand."""
+    _, path, inputs = methane
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    history["targets"]["O2"].update(
+        values=[1e-3, 5e-7, 5e-7], interpolation="previous"
+    )
+    gas = GasChemistry(box.bound, forcing=history)
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=10)
+    owner.step(3)
+    fresh = box.aerosol(1)
+    fresh.gas.concentration[:] = owner.snapshot().gas.concentration
+    with pytest.raises(IncompatibleBoxInputError, match="O2"):
+        GasChemistry(box.bound).initialize_budget(fresh, time=3)
+    assert not fresh.fields.specs
+    gas.initialize_budget(fresh, time=3)
+    later = CPUSimulation(fresh, gas, time=3, time_step=10)
+    for sim in (owner, later):
+        sim.step(10)
+    np.testing.assert_allclose(
+        later.snapshot().gas.concentration,
+        owner.snapshot().gas.concentration,
+        rtol=1e-12,
+        atol=0,
+    )
+    report = gas.report(later.snapshot())
+    assert report["origin_s"] == 3
+    oxygen = report["species"]["O2"]
+    assert oxygen["target_change"]["mol"] == 0
+    assert oxygen["replacement"]["mol"] > 0
+
+
 def test_methane_target_restart(methane, history):
     """Reject a changed target even when the checkpoint publication agrees."""
     _, path, inputs = methane
