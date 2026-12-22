@@ -628,6 +628,39 @@ Conda validation and external feedstock publication remain separate; see
 [Conda release checks](../../conda/README.md). These workflows do not merge PRs
 or update the external feedstock automatically.
 
+#### Plan a development version offline
+
+From the repository root, import `plan` and `DevelopmentBuild` from
+`scripts.development_release`. Supply the literal stable version at the
+verified upstream `main` commit, its full lowercase Git SHA and the UTC day
+chosen for the build. For example, a first run with `stable_version="0.5.7"`,
+`utc_day="2026-12-21"`, `commit=sha` and `successful=[]` returns
+`action="build"` and `build.version="0.6.0.dev20261221"`. The target is always
+the next minor with patch zero. After `0.6.0` ships, the target becomes
+`0.7.0`. The day must be a real `YYYY-MM-DD` date with a year from 1000
+through 9999 so all eight digits survive version normalization.
+
+Pass `successful` as a list or tuple of verified successes, oldest first.
+After a build succeeds and passes verification, save
+`dataclasses.asdict(result.build)` with the evidence. Restore each record
+with `DevelopmentBuild(**record)`. All four fields are required, including
+the actual development `version`, which the planner checks against the
+recorded `stable_version` and `utc_day`. Use an empty history only for a
+confirmed first run. Stop if evidence is missing or incomplete.
+
+- `build` proposes a new identity. A plan alone is never a success record.
+- `skip_retry` returns the existing success for an identical request.
+  `skip_unchanged` returns the original success when the same commit is
+  requested on a later day. Neither skip adds a record.
+- A different commit claiming the same version raises `ValueError`, even
+  after a stable patch increase. Resolve the conflict before retrying.
+  Duplicate versions or commits in history, inconsistent identities and
+  backwards moves in either stable version or UTC day also fail.
+
+The caller verifies the source revision, UTC date and history completeness
+and serializes attempts. The planner performs no lookups, builds or uploads.
+Keep the stable version literal and release triggers unchanged.
+
 ### 7. Need Help?
 
 * **Questions:** open a “Discussion” or tag a maintainer in your PR.  
