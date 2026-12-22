@@ -670,8 +670,11 @@ Keep the stable version literal and release triggers unchanged.
 
 #### Build and test one development wheel
 
-Use a trusted checkout with Git, Python 3.12–3.14, `build` and
-`flit_core>=3.12,<4`. In each disposable environment running `verify`,
+Use a trusted checkout with Git, Python 3.12–3.14, pip, `build` and
+`flit_core>=3.12,<4`. The manifest's `toolchain.pip` records the build
+interpreter's pip under `python -I`. The documentation checker can use
+`ensurepip` inside its temporary environments if that pip lacks `--python`.
+In each disposable environment running `verify`,
 install `pip==26.3` with that interpreter. Its pip resolves the installation
 profiles and appears as `profile_pip` in the result. The separate smoke
 environment uses the pip bundled with Python. With Python 3.13, pip 25.3

@@ -412,8 +412,9 @@ def test_preview_scopes_installer_settings(tmp_path, monkeypatch, action):
     assert os.environ == before
 
 
-def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
-    """Probe the actual resolver before installing anything in scratch."""
+@pytest.fixture
+def isolated_pip(tmp_path, monkeypatch):
+    """Shadow the parent's metadata without changing the outer interpreter."""
     expected = subprocess.check_output(  # noqa: S603 - isolated interpreter
         [sys.executable, "-I", "-m", "pip", "--version"], text=True
     ).split()[1]
@@ -422,8 +423,15 @@ def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
     (fake / "METADATA").write_text("Name: pip\nVersion: 0.0\n")
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    monkeypatch.setenv("PYTHONHOME", str(tmp_path))
     assert package.version("pip") == "0.0" != expected
+    return expected
+
+
+def test_profile_pip_ignores_parent_metadata(
+    tmp_path, monkeypatch, isolated_pip
+):
+    """Probe the actual resolver before installing anything in scratch."""
+    monkeypatch.setenv("PYTHONHOME", str(tmp_path))
     monkeypatch.setattr(package.venv.EnvBuilder, "create", Mock())
     real_run = subprocess.run
     commands = []
@@ -435,7 +443,7 @@ def test_profile_pip_ignores_parent_metadata(tmp_path, monkeypatch):
         return None
 
     monkeypatch.setattr(package.subprocess, "run", run)
-    assert package._verify(tmp_path, tmp_path / WHEEL, BUILD) == expected
+    assert package._verify(tmp_path, tmp_path / WHEEL, BUILD) == isolated_pip
     probe, profile = commands[0], commands[-1]
     assert profile[0][2].name == "check_install_profiles.py"
     assert probe[0] == [profile[0][0], "-m", "pip", "--version"]
@@ -527,7 +535,7 @@ def test_build_requires_one_wheel(tmp_path, monkeypatch, count):
     assert not candidate.exists()
 
 
-def test_build_handoff_and_copy_failure(tmp_path, monkeypatch):
+def test_build_handoff_and_copy_failure(tmp_path, monkeypatch, isolated_pip):
     """Keep only audited bytes and remove partial output on a copy failure."""
     output = tmp_path / "dist"
     output.mkdir()
@@ -554,6 +562,7 @@ def test_build_handoff_and_copy_failure(tmp_path, monkeypatch):
     assert record["sdist"] == SDIST
     assert report.items() <= record.items()
     assert set(record["toolchain"]) == {"python", "pip", "build", "flit_core"}
+    assert record["toolchain"]["pip"] == isolated_pip
     wheel, pinned = package._receive(tmp_path, BUILD, candidate, digest)
     assert wheel.read_bytes() == b"wheel"
     assert pinned == report["wheel_sha256"]
