@@ -122,6 +122,19 @@ def _stable(commit: str) -> str:
     )
 
 
+def _study_inputs(commit: str) -> set[str]:
+    """Study ZIPs can embed scripts and data outside the docs tree."""
+    registry = json.loads(_git("show", f"{commit}:website/examples.json"))
+    paths = set()
+    for study in registry.values():
+        if study.get("inputs"):
+            paths.update(study["inputs"])
+            if launcher := study.get("download_launcher"):
+                paths.add(launcher)
+                paths.update(study["science_inputs"])
+    return paths
+
+
 def _inputs_changed(base: str, commit: str) -> bool:
     """Include both sides of renames, backend inputs and bundled study data."""
     names = _git("diff", "--no-renames", "--name-only", "-z", base, commit)
@@ -135,6 +148,8 @@ def _inputs_changed(base: str, commit: str) -> bool:
         "particula_docs.py",
         "website/examples.json",
         "plugins/particula-helper/scripts/doctor.py",
+        "packages/particula-aiomfac/tools/public_probe.py",
+        *_study_inputs(commit),
         f".github/workflows/{WORKFLOW}",
         *(
             f"scripts/{tool}.py"
@@ -154,10 +169,10 @@ def _inputs_changed(base: str, commit: str) -> bool:
         ),
     }
     for path in names.split("\0"):
+        if path.endswith((".md", ".rst")) and not path.startswith("particula/"):
+            continue
         if path in fixed or path.startswith("particula/"):
             return True
-        if path.startswith("docs/") and path.endswith((".md", ".rst")):
-            continue
         if path.startswith(("scripts/", "conda/", "examples_tests/")):
             continue
         if any(
@@ -253,10 +268,15 @@ def _built(run: dict, today: str) -> bool:
             raise ValueError("Interrupted candidate. Wait for another UTC day")
         return False
     (job,) = jobs
-    if not _successful(job) or job["head_sha"] != run["head_sha"]:
+    if (
+        not _successful(job)
+        or job["head_sha"] != run["head_sha"]
+        or job["run_id"] != run["id"]
+        or job["run_attempt"] != 1
+    ):
         raise ValueError("Missing successful preview job")
     steps = {step["name"]: step["conclusion"] for step in job["steps"]}
-    outcome = (steps[BUILD], steps[UPLOAD], steps[SKIP])
+    outcome = (steps.get(BUILD), steps.get(UPLOAD), steps.get(SKIP))
     if outcome == ("success", "success", "skipped"):
         return True
     if outcome == ("skipped", "skipped", "success"):
@@ -271,10 +291,11 @@ def _check_artifact(run: dict, build: DevelopmentBuild, now: datetime) -> None:
         print("Retention elapsed. A verification retry needs saved bytes.")
         return
     data = _api(f"actions/runs/{run['id']}/artifacts")
+    if data["total_count"] != 1 or len(data["artifacts"]) != 1:
+        raise ValueError("Expected one retained preview artifact")
     (artifact,) = data["artifacts"]
     if (
-        data["total_count"] != 1
-        or artifact["expired"] is not False
+        artifact["expired"] is not False
         or artifact["workflow_run"]["head_sha"] != build.commit
         or artifact["workflow_run"]["id"] != run["id"]
         or not re.fullmatch(
