@@ -44,7 +44,7 @@ A particle 20 nm across has a radius of 10 nm. Back in the original sample, the 
 There are two divisions behind that height. Dividing the particle count in bin $i$ by the volume of air gives the bin’s number concentration $N_i$ in cm⁻³ [[1]](#hz "Hinds & Zhu (2022) · §1.3, p. 10 · Number per air volume."). Dividing $N_i$ by the width of the bin gives the average density in cm⁻³ nm⁻¹. Switching to radius changed only the bin width.
 
 <a id="theory-3.1-p3"></a>
-We keep the actual sampled air volume fixed. To compare measurements, first put ambient and standard air volumes on the same basis (planned §1.1). On either basis, 1 cm⁻³ equals $10^6$ m⁻³.
+We keep the actual sampled air volume fixed. To compare measurements, first put ambient and standard air volumes on the [same basis (§1.1)](../thermodynamics/air-composition.md#theory-1.1.3-p8). On either basis, 1 cm⁻³ equals $10^6$ m⁻³.
 
 <a id="theory-3.1.1-p1"></a>
 We can recover the same 300 cm⁻³ by counting particles below 80 nm in one cubic centimetre and subtracting those below 20 nm. Let $N(D)$ be the cumulative number concentration of particles with diameter less than $D$. Subtracting the two cumulative values includes particles at the lower edge and excludes those at the upper edge. For a smooth curve the slope $n_D=dN/dD$ gives the density per unit diameter [[2]](#sp "Seinfeld & Pandis (2016) · p. 328, Eqs. 8.1–3 · Cumulative concentration and its derivative."). For diameters $0<a<b$, the increase in $N$ equals the area under that curve. The concentration in the bin $[a,b)$ is therefore

@@ -1512,6 +1512,9 @@ For `molecule/cm^3`, multiply by $10^6/N_A$ where $N_A$ is Avogadro's
 constant in mol⁻¹. The locked WACCM rate already includes the corresponding
 conversion from cm³ molecule⁻¹ s⁻¹ to m³ mol⁻¹ s⁻¹.
 
+For a worked example of how water vapor changes the conversion, see
+[air composition and concentration measures](../../theory/thermodynamics/air-composition.md#theory-1.1.3-p19).
+
 For a molar mixing ratio $x$ use `mol/mol`, `ppm` or `ppb` (scale by
 1, 10⁻⁶ or 10⁻⁹) and specify `air_basis`. Assuming ideal gases at the
 initial temperature, $c=xP_b/(RT)$. For `wet`, $P_b$ is total pressure.

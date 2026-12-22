@@ -39,6 +39,12 @@ async function checkLayout(article) {
       if (table.clientWidth && Math.abs(center(bounds(table)) - center(bounds(table.parentElement))) > 1)
         errors.push('Table is off center');
     }
+    // The SVG width attribute is the intrinsic size, before any CSS limit.
+    for (const svg of root.querySelectorAll('table mjx-container:not([display="true"]) > svg')) {
+      const rendered = bounds(svg).width, intrinsic = svg.width.baseVal.value;
+      if (rendered && Math.abs(rendered - intrinsic) > 1)
+        errors.push('Resized table math ' + rendered.toFixed(1) + ' of ' + intrinsic.toFixed(1) + 'px');
+    }
     const displays = [...root.querySelectorAll('mjx-container[display="true"]')]
       .filter(math => math.clientWidth);
     if (!displays.length) errors.push('No visible displays');
@@ -69,6 +75,44 @@ async function checkLayout(article) {
         errors.push('Expected a centered equals column for ' + number);
     }
     return errors;
+  });
+  assert.deepEqual(errors, []);
+}
+
+async function checkContrast(article) {
+  const errors = await article.evaluate(root => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const paint = colors => {
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, 1, 1);
+      for (const color of colors) {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+        .map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+      return .2126 * r + .7152 * g + .0722 * b;
+    };
+    const items = new Set(root.querySelectorAll('mjx-container > svg > g'));
+    const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (text.nextNode()) {
+      const element = text.currentNode.parentElement;
+      if (text.currentNode.data.trim() && !element.closest('svg, script, style')) items.add(element);
+    }
+    const errors = new Set();
+    for (const item of items) {
+      if (!item.getClientRects().length || !item.checkVisibility({ visibilityProperty: true })) continue;
+      const backgrounds = [];
+      for (let node = item; node; node = node.parentElement)
+        backgrounds.unshift(getComputedStyle(node).backgroundColor);
+      const style = getComputedStyle(item);
+      const color = item.matches('svg *') ? style.fill : style.color;
+      const [low, high] = [paint(backgrounds), paint([...backgrounds, color])].sort((a, b) => a - b);
+      const ratio = (high + .05) / (low + .05);
+      if (ratio < 4.5)
+        errors.add('Low print contrast ' + ratio.toFixed(2) + ' in ' + item.localName + ' ' + color);
+    }
+    return [...errors];
   });
   assert.deepEqual(errors, []);
 }
@@ -143,6 +187,8 @@ try {
       await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
       assert.equal(await article.locator('details.theory-proof:not([open])').count(), 0);
       await checkLayout(article);
+      // The dark theme is still active here.
+      await checkContrast(article);
       await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
       assert.equal(await article.locator('details.theory-proof[open]').count(), 1);
       await page.emulateMedia({ media: 'screen' });
