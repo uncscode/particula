@@ -7,6 +7,7 @@ The study separately owns concentrations and external exchange.
 from dataclasses import dataclass
 
 RESERVOIR_LOCK_FORMAT = "particula.gas-reservoir-selection/1"
+MATERIAL_ISSUE = "source equation requires an external material budget"
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,15 @@ def reviewed_term(record, manifest):
         raise ValueError(
             "reservoir source record or provenance differs from release"
         )
+    # A reviewed material term cannot replace a missing source law or
+    # override a different conversion policy, even with cached kinetics.
+    if (
+        record["reason"]
+        or record["native_issue"] != MATERIAL_ISSUE
+        or record["requires_closed_oxygen"]
+        or record["kinetics"] is None
+    ):
+        return None
     return term
 
 

@@ -8,7 +8,11 @@ from particula.dynamics.chemistry.catalog.readers import (
     _finite_number,
     _valid_kinetics,
 )
-from particula.dynamics.chemistry.catalog.reservoir import GasTerm, locked_term
+from particula.dynamics.chemistry.catalog.reservoir import (
+    MATERIAL_ISSUE,
+    GasTerm,
+    locked_term,
+)
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
 from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
@@ -227,7 +231,7 @@ def _balanced_sides(identifier, lhs, rhs, declared):
             for elem, count in elements.items():
                 delta[elem] += sign * n * count
     if any(delta.values()):
-        raise ValueError("source equation requires an external material budget")
+        raise ValueError(MATERIAL_ISSUE)
     reaction = dict(
         id=identifier,
         reactants={"gas:" + k: v for k, v in lhs.items()},

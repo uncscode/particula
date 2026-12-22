@@ -380,7 +380,8 @@ def test_synthetic_term():
             _stoichiometry(record, False, invalid)
 
 
-def test_synthetic_binding(monkeypatch, tmp_path, inputs):
+@pytest.mark.parametrize("denial", [None, "reason", "native_issue"])
+def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
     """Exercise the entire opt-in route with a test-only nonoxygen term."""
     snapshot = "synthetic"
     rid = snapshot + "/1"
@@ -406,6 +407,8 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs):
         mechanism=None,
         requires_closed_oxygen=False,
     )
+    if denial:
+        row[denial] = "requires a source rate implementation"
     term = GasTerm("X", (("H", 2),), 2, 0, ("synthetic",))
     catalog = ChemistryCatalog(tmp_path / "synthetic.db")
     with catalog._db() as db:
@@ -437,6 +440,13 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs):
             rid,
             (store._fingerprint(row), store._fingerprint(manifest), term),
         )
+        if denial:
+            # Even a pinned material review cannot authorize a rate law.
+            assert "reservoir_option" not in catalog.show(rid)
+            with pytest.raises(ValueError, match="no reviewed reservoir"):
+                catalog.export([rid], path, target="lock", reservoir="X")
+            assert not path.exists()
+            return
         assert (
             catalog.show(rid)["reservoir_option"]["declaration"]
             == term.declaration()
