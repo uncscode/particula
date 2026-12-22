@@ -427,6 +427,14 @@ def test_restart_and_supply(release, tmp_path, mode):
     arrays["gas_chemistry.published"][0, index] = 1e-12
     with pytest.raises(IncompatibleBoxInputError, match="O2"):
         CPUSimulation.resume(changed, gas)
+    # A zero-length interval is valid only before chemistry has run.
+    for keys in (("start",), ("origin", "start")):
+        changed = owner.checkpoint()
+        arrays = {spec.name: a for spec, a in changed.state[3]}
+        for key in keys:
+            arrays["gas_chemistry." + key][0] = changed.time
+        with pytest.raises(IncompatibleBoxInputError, match="budget clock"):
+            CPUSimulation.resume(changed, gas)
     # A later origin cannot change a zero-start budget into a fresh run.
     changed = owner.checkpoint()
     arrays = {spec.name: a for spec, a in changed.state[3]}
