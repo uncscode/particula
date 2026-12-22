@@ -668,6 +668,11 @@ workflow in Actions.
    Use the actual UTC day. If another commit owns the version or an
    attempt started building and failed or was cancelled, wait for the
    next UTC day and recheck the current head. Never backdate a build.
+   A cancelled queue entry with no job or one skipped job with no steps
+   leaves the day available. After an earlier gate fails, start a new run
+   that day only if the original job explicitly skipped the no-change
+   report, build, final CI check and upload. If those records are
+   incomplete or inconsistent, wait until the next UTC day.
 
 A single Linux runner uses the commit timestamp for `SOURCE_DATE_EPOCH`
 and checks out the selected tooling once. It checks the SHA and clean

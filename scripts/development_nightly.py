@@ -36,8 +36,10 @@ REQUIRED = {
     },
 }
 BUILD = "Build and verify one wheel"
+CONFIRM = "Recheck upstream and CI before retention"
 UPLOAD = "Retain verified wheel"
 SKIP = "Report no change"
+PREVIEW_STEPS = (SKIP, BUILD, CONFIRM, UPLOAD)
 RETENTION = timedelta(days=30)
 TIMESTAMP_ROUNDING = timedelta(seconds=1)
 
@@ -249,15 +251,29 @@ def _untouched(run: dict) -> bool:
     ):
         return False
     jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
-    return not jobs or (
-        len(jobs) == 1
-        and jobs[0]["run_id"] == run["id"]
-        and jobs[0]["run_attempt"] == 1
-        and jobs[0]["head_sha"] == run["head_sha"]
-        and jobs[0]["status"] == "completed"
-        and jobs[0]["conclusion"] == "skipped"
-        and jobs[0]["steps"] == []
-    )
+    return _original_job(run, jobs) is None
+
+
+def _original_job(run: dict, jobs: list[dict]) -> dict | None:
+    """Distinguish an untouched queue entry from a job with lost steps."""
+    if not jobs:
+        return None
+    if len(jobs) != 1:
+        raise _history_error(
+            run["run_number"], "expected one original preview job"
+        )
+    (job,) = jobs
+    if (
+        job.get("name") != "preview"
+        or job.get("run_id") != run["id"]
+        or job.get("run_attempt") != 1
+        or job.get("head_sha") != run["head_sha"]
+        or job.get("status") != "completed"
+    ):
+        raise _history_error(run["run_number"], "inconsistent original job")
+    if job.get("conclusion") == "skipped" and job.get("steps") == []:
+        return None
+    return job
 
 
 def _history_error(number: int, detail: str) -> ValueError:
@@ -337,6 +353,24 @@ def _previous_runs(commit: str, day: str) -> Iterator[dict]:
         yield run
 
 
+def _preview_steps(number: int, job: dict) -> dict[str, dict]:
+    """Require each decision step exactly once in a completed job."""
+    records = job.get("steps")
+    if not isinstance(records, list):
+        raise _history_error(number, "missing preview steps")
+    steps = {}
+    for step in records:
+        name = step.get("name")
+        if name not in PREVIEW_STEPS:
+            continue
+        if name in steps or step.get("status") != "completed":
+            raise _history_error(number, "duplicate or unfinished preview step")
+        steps[name] = step
+    if len(steps) != len(PREVIEW_STEPS):
+        raise _history_error(number, "missing preview steps")
+    return steps
+
+
 def _verified_upload(run: dict, today: str) -> dict | None:
     """A finalized upload alone is never a successful preview."""
     if not _successful(run) and _day(run) < today:
@@ -344,40 +378,26 @@ def _verified_upload(run: dict, today: str) -> dict | None:
     number = run["run_number"]
     try:
         jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
-    except (subprocess.CalledProcessError, ValueError) as error:
+    except (subprocess.CalledProcessError, KeyError, ValueError) as error:
         raise _history_error(number, "cannot read original jobs") from error
+    job = _original_job(run, jobs)
+    if job is None:
+        if run["conclusion"] == "cancelled":
+            return None
+        raise _history_error(number, "missing original preview job")
+    if job.get("conclusion") != run["conclusion"]:
+        raise _history_error(number, "inconsistent original job result")
+
+    steps = _preview_steps(number, job)
+    outcome = tuple(steps[key].get("conclusion") for key in PREVIEW_STEPS)
     if not _successful(run):
-        if any(
-            step["name"] == BUILD and step["conclusion"] != "skipped"
-            for job in jobs
-            for step in job["steps"]
-        ):
-            raise ValueError("Interrupted candidate. Wait for another UTC day")
-        return None
-    if len(jobs) != 1:
-        raise _history_error(number, "expected one original preview job")
-    (job,) = jobs
-    if (
-        not _successful(job)
-        or job["head_sha"] != run["head_sha"]
-        or job["run_id"] != run["id"]
-        or job["run_attempt"] != 1
-    ):
-        raise _history_error(number, "inconsistent original job")
-    evidence = [
-        step
-        for step in job.get("steps") or []
-        if step.get("name") in (BUILD, UPLOAD, SKIP)
-    ]
-    steps = {step["name"]: step for step in evidence}
-    if len(evidence) != 3 or len(steps) != 3:
-        raise _history_error(number, "missing or duplicate preview steps")
-    outcome = tuple(
-        steps[key].get("conclusion") for key in (BUILD, UPLOAD, SKIP)
-    )
-    if outcome == ("success", "success", "skipped"):
+        # A failed gate can be retried today only with explicit skips.
+        if outcome == ("skipped",) * len(PREVIEW_STEPS):
+            return None
+        raise ValueError("Interrupted candidate. Wait for another UTC day")
+    if outcome == ("skipped", "success", "success", "success"):
         return steps[UPLOAD]
-    if outcome == ("skipped", "skipped", "success"):
+    if outcome == ("success", "skipped", "skipped", "skipped"):
         return None
     raise _history_error(number, "inconsistent preview step results")
 

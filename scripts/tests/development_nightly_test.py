@@ -40,20 +40,27 @@ def _jobs(jobs):
 
 def _job(run, build="success", upload="success", skip="skipped"):
     return {
+        "name": "preview",
         "status": "completed",
-        "conclusion": "success",
+        "conclusion": run["conclusion"],
         "head_sha": run["head_sha"],
         "run_id": run["id"],
         "run_attempt": 1,
         "steps": [
-            {"name": nightly.BUILD, "conclusion": build},
+            {"name": nightly.BUILD, "status": "completed", "conclusion": build},
             {
                 "name": nightly.UPLOAD,
+                "status": "completed",
                 "conclusion": upload,
                 "started_at": run["created_at"],
                 "completed_at": run["created_at"],
             },
-            {"name": nightly.SKIP, "conclusion": skip},
+            {"name": nightly.SKIP, "status": "completed", "conclusion": skip},
+            {
+                "name": nightly.CONFIRM,
+                "status": "completed",
+                "conclusion": "success" if build == "success" else "skipped",
+            },
         ],
     }
 
@@ -245,16 +252,105 @@ def test_interrupted_attempt(history, api, conclusion):
     history(previous)
     with pytest.raises(ValueError, match="Interrupted"):
         nightly.select(NOW)
-    api["actions/runs/101/attempts/1/jobs?per_page=100"] = _jobs(
-        [_job(previous, "skipped", "skipped", "skipped")]
+    job = _job(previous, "failure", "skipped")
+    api["actions/runs/101/attempts/1/jobs?per_page=100"] = _jobs([job])
+    steps = job["steps"]
+    for missing in (0, 1, len(steps)):
+        job["steps"] = steps[missing:]
+        with pytest.raises(ValueError):
+            nightly.select(NOW)
+    # An earlier gate failed and GitHub explicitly skipped all later work.
+    job["steps"] = _job(previous, "skipped", "skipped")["steps"]
+    job["steps"].insert(
+        0,
+        {
+            "name": "Select a tested main commit",
+            "status": "completed",
+            "conclusion": conclusion,
+        },
     )
     assert nightly.select(NOW).action == "build"
+
+
+@pytest.mark.parametrize("conclusion", ["failure", "cancelled", "timed_out"])
+def test_unstarted_attempt(history, api, conclusion):
+    """Only cancellations can have no job or a provably skipped job."""
+    previous = _run(1, conclusion=conclusion)
+    history(previous)
+    skipped = dict(_job(previous), conclusion="skipped", steps=[])
+    path = "actions/runs/101/attempts/1/jobs?per_page=100"
+    for jobs in ([], [skipped]):
+        api[path] = _jobs(jobs)
+        if conclusion == "cancelled":
+            assert nightly.select(NOW).action == "build"
+        else:
+            with pytest.raises(ValueError):
+                nightly.select(NOW)
+    for field, value in (("run_id", 1), ("head_sha", OLD), ("steps", None)):
+        api[path] = _jobs([{**skipped, field: value}])
+        with pytest.raises(ValueError):
+            nightly.select(NOW)
+    previous["created_at"] = "2026-12-21T23:59:59Z"
+    del api[path]
+    assert nightly.select(NOW).action == "build"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"run_attempt": 2},
+        {"run_id": 42},
+        {"head_sha": OLD},
+        {"status": "in_progress"},
+        {"name": "other"},
+        {"conclusion": "success"},
+        {"conclusion": "skipped"},
+        {"steps": None},
+    ],
+)
+def test_failed_job_identity(history, api, change):
+    """A skip must belong to the completed original job for this run."""
+    previous = _run(1, conclusion="failure")
+    history(previous)
+    job = _job(previous, "skipped", "skipped")
+    path = "actions/runs/101/attempts/1/jobs?per_page=100"
+    api[path] = _jobs([{**job, **change}])
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+
+
+def test_ambiguous_prebuild_failure(history, api):
+    """Require one complete job with no contradictory post-build signals."""
+    previous = _run(1, conclusion="cancelled")
+    history(previous)
+    job = _job(previous, "skipped", "skipped")
+    path = "actions/runs/101/attempts/1/jobs?per_page=100"
+    api[path] = _jobs([job, job])
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+    steps = job["steps"]
+    for index, step in enumerate(steps):
+        others = steps[:index] + steps[index + 1 :]
+        for evidence in (
+            others,
+            [*steps, step],
+            [*others, dict(step, status="in_progress")],
+            [*others, dict(step, conclusion=None)],
+            [*others, dict(step, conclusion="success")],
+        ):
+            api[path] = _jobs([dict(job, steps=evidence)])
+            with pytest.raises(ValueError):
+                nightly.select(NOW)
 
 
 def test_rerun_cannot_hide_original_success(history, api):
     """Do not trust the most recent rerun's replacement conclusion."""
     history(_run(1, OLD, run_attempt=2, conclusion="failure"))
-    api["actions/runs/101/attempts/1"] = _run(1, OLD)
+    original = _run(1, OLD)
+    api["actions/runs/101/attempts/1"] = original
+    api["actions/runs/101/attempts/1/jobs?per_page=100"] = _jobs(
+        [_job(original)]
+    )
     with pytest.raises(ValueError, match="another commit"):
         nightly.select(NOW)
 
@@ -841,7 +937,9 @@ def test_workflow_contract():
         "group": "development-preview-main",
         "cancel-in-progress": False,
     }
-    (job,) = workflow["jobs"].values()
+    (job_id,) = workflow["jobs"]
+    job = workflow["jobs"][job_id]
+    assert job.get("name", job_id) == "preview"
     assert "github.repository == 'uncscode/particula'" in job["if"]
     assert "github.ref == 'refs/heads/main'" in job["if"]
     steps = job["steps"]
@@ -860,11 +958,12 @@ def test_workflow_contract():
         for s in steps
         if "setup-python" in s.get("uses", "")
     ] == list(nightly.PYTHONS)
-    assert [
-        s["name"]
-        for s in steps
-        if s.get("name") in {nightly.SKIP, nightly.BUILD, nightly.UPLOAD}
-    ] == [nightly.SKIP, nightly.BUILD, nightly.UPLOAD]
+    assert (
+        tuple(
+            s["name"] for s in steps if s.get("name") in nightly.PREVIEW_STEPS
+        )
+        == nightly.PREVIEW_STEPS
+    )
     assert steps[-1]["if"] == (
         "success() && steps.matrix.outcome == 'success' && "
         "steps.confirm.outcome == 'success'"
