@@ -997,6 +997,11 @@ def test_catalog_binding_checksums(release, tmp_path):
 
     for changes in (
         dict(catalog_channels=("fake",)),
+        # JSON would accept these rows unchanged, but they could then
+        # be edited after the process has checked the catalog coefficient.
+        dict(parameters=tuple(list(row) for row in box.bound.parameters)),
+        dict(orders=list(box.bound.orders)),
+        dict(stoichiometry=tuple(list(row) for row in box.bound.stoichiometry)),
         dict(parameters=((0.0, 0.0, 0.0, 1.0),)),
         dict(stoichiometry=(tuple(0 for _ in box.bound.indices),)),
         dict(indices=tuple(reversed(box.bound.indices))),

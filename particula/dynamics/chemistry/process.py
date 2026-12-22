@@ -343,6 +343,12 @@ class GasChemistry(BoxProcess):
         ):
             raise ValueError("rebuild the process to change species correction")
         value._check_catalog_binding()
+        # The budget retains the original catalog identity and O2 policy.
+        if (
+            getattr(self, "_budget", None) is not None
+            and self._bound.catalog_record != value.catalog_record
+        ):
+            raise ValueError("rebuild the process to change catalog binding")
         self._bound = value
 
     def configuration(self):
