@@ -698,6 +698,40 @@ success. A GitHub release alone does not prove that PyPI upload succeeded.</p>
 <p>Conda validation and external feedstock publication remain separate; see
 <a href="https://github.com/uncscode/particula/blob/main/conda/README.md">Conda release checks</a>. These workflows do not merge PRs
 or update the external feedstock automatically.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="plan-a-development-version-offline">Plan a development version offline</h4><a class="sl-anchor-link" href="#plan-a-development-version-offline"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Plan a development version offline”</span></a></div>
+<p>From the repository root, import <code dir="auto">plan</code> and <code dir="auto">DevelopmentBuild</code> from
+<code dir="auto">scripts.development_release</code>. Supply the literal stable version at the
+verified upstream <code dir="auto">main</code> commit, its full lowercase Git SHA and the UTC day
+chosen for the build. For example, a first run with <code dir="auto">stable_version="0.5.7"</code>,
+<code dir="auto">utc_day="2026-12-21"</code>, <code dir="auto">commit=sha</code> and <code dir="auto">successful=[]</code> returns
+<code dir="auto">action="build"</code> and <code dir="auto">build.version="0.6.0.dev20261221"</code>. The target is always
+the next minor with patch zero. After <code dir="auto">0.6.0</code> ships, the target becomes
+<code dir="auto">0.7.0</code>. The day must be a real <code dir="auto">YYYY-MM-DD</code> date with a year from 1000
+through 9999 so all eight digits survive version normalization.</p>
+<p>Pass <code dir="auto">successful</code> as a list or tuple of verified successes, oldest first.
+After a build succeeds and passes verification, save
+<code dir="auto">dataclasses.asdict(result.build)</code> with the evidence. Restore each record
+with <code dir="auto">DevelopmentBuild(**record)</code>. All four fields are required, including
+the actual development <code dir="auto">version</code>, which the planner checks against the
+recorded <code dir="auto">stable_version</code> and <code dir="auto">utc_day</code>. Use an empty history only for a
+confirmed first run. Stop if evidence is missing or incomplete.</p>
+<ul>
+<li><code dir="auto">build</code> proposes a new identity. A plan alone is never a success record.</li>
+<li>Only the latest verified commit can skip. An identical request returns
+<code dir="auto">skip_retry</code>. A later day for that commit returns <code dir="auto">skip_unchanged</code>.
+Both return the latest success without adding a record.</li>
+<li>A different commit claiming the same version raises <code dir="auto">ValueError</code>, even
+after a stable patch increase. Resolve the conflict before retrying.
+A request for a superseded commit fails even on a new day. For example,
+after successful builds of A and then B, requesting A again is a regression.
+Duplicate versions or commits in history, inconsistent identities and
+backwards moves in either stable version or UTC day also fail.</li>
+</ul>
+<p>The caller verifies the current upstream revision, UTC date and history
+completeness and serializes attempts. For a commit absent from the records,
+the caller must check its ancestry against the latest success. The offline
+planner performs no lookups, builds or uploads.
+Keep the stable version literal and release triggers unchanged.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="7-need-help">7. Need Help?</h3><a class="sl-anchor-link" href="#7-need-help"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “7. Need Help?”</span></a></div>
 <ul>
 <li><strong>Questions:</strong> open a “Discussion” or tag a maintainer in your PR.</li>
