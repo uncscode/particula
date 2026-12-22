@@ -493,6 +493,36 @@ def _channel(record, manifest, close_oxygen):
     return row
 
 
+def _requires_external_input(quantity, provider, status):
+    """Identify inputs that a standalone native gas law cannot supply."""
+    return status == "required" and (
+        provider in {"host", "measurement"} or quantity == "RO2 pool"
+    )
+
+
+def _material_only(record, manifest):
+    """Require a usable source law independent of the missing gas term."""
+    row = _channel(record, manifest, False)
+    # _native_rate converts molecular number densities and seconds only.
+    if (
+        set(row["blockers"]) != {"native_conversion", "atom_residual"}
+        or "raw_rate_model" not in row["unit_evidence"]
+        or row["raw_rate_model"]["concentration_unit"] != "molecule/cm^3"
+        or row["raw_rate_model"]["time_unit"] != "s"
+        or row["host_routine"]
+        or "operator" in row["dependencies"]
+        or row["dependencies"]["photolysis"] != "unknown"
+    ):
+        return False
+    # The checked molecular law replaces the provisional rate placeholder.
+    # Inspect the original inputs before a native rate hides host variables.
+    return not any(
+        item.quantity != "effective rate law"
+        and _requires_external_input(item.quantity, item.provider, item.status)
+        for item in channel_inputs(row, set())
+    )
+
+
 def _signature(row):
     """Screen matching sides, including unsupported and aliased pathways."""
     native = row["native_reaction"]
@@ -758,9 +788,8 @@ def _assembly_issues(report, binding):
                 "Identify the missing species and stoichiometry first.",
             )
     for item in report["inputs"]:
-        if item["status"] == "required" and (
-            item["provider"] in {"host", "measurement"}
-            or item["quantity"] == "RO2 pool"
+        if _requires_external_input(
+            item["quantity"], item["provider"], item["status"]
         ):
             yield (
                 item["quantity"],

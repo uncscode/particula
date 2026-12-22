@@ -434,6 +434,9 @@ def _synthetic_source(denial):
     if denial == "photolysis":
         row["metadata"]["rate_definitions"] = {"JX": "J(1)"}
         row["expression"] = "JX"
+    elif denial in ("RH", "M", "C_O2", "H2O"):
+        row["metadata"]["fixed_species"] = ["O2"]
+        row["expression"] = f"0.1*{denial}"
     elif denial == "rate_units":
         row["metadata"]["source_rate_units"] = dict(
             concentration_unit=None, time_unit=None, evidence="none"
@@ -463,6 +466,10 @@ def _synthetic_source(denial):
         "reason",
         "native_issue",
         "photolysis",
+        "RH",
+        "M",
+        "C_O2",
+        "H2O",
         "rate_units",
         "ppm",
         "inconsistent_model",
