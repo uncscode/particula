@@ -231729,7 +231729,7 @@ Return drag coefficient c_d given a Reynolds number Re.
 
 - (`float`) — Drag coefficient c_d [-].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L397-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L404-L420)
 
 ## particula.particles.properties.settling_velocity._velocity_mismatch
 
@@ -231754,7 +231754,7 @@ Calculate the mismatch between predicted and actual velocities.
 
 - (`float`) — Squared difference between predicted and actual velocities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L417-L450)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L424-L457)
 
 ## particula.particles.properties.settling_velocity.get_particle_settling_velocity
 
@@ -231927,13 +231927,20 @@ def get_particle_settling_velocity_with_drag(particle_radius: Union[float, NDArr
 
 Calculate terminal settling velocity with full drag model.
 
-For low Reynolds numbers (Re < re_threshold), the Stokes settling velocity
-(with slip correction) is used:
+The switch uses the particle diameter (2r) and the slip-corrected
+Stokes velocity to calculate the Reynolds number. If its magnitude
+is below `re_threshold`, the function returns that velocity.
 
 - vₛ(Stokes) = (2/9) × [r² × (ρₚ − ρ_f) × g × C_c] / μ
 
-For higher Reynolds numbers, a force-balance approach is solved
-numerically, using a variable drag coefficient (c_d).
+At or above the threshold, the magnitude of the Stokes velocity sets
+the upper search bound. The numerical force balance omits the slip
+correction. For a sphere denser than the fluid, the solver uses a drag
+coefficient of 24/Re when the trial speed gives 0 < Re < 1. The positive
+root in this regime is the no-slip Stokes speed. A slip factor below one
+puts this root above the search bound. With a slip factor above one, a
+slightly larger particle can settle more slowly as it crosses the
+default threshold.
 
 - vₛ = fminbound(mismatch, 0, v_upper)
     - mismatch = (v_pred - v)²
@@ -231948,7 +231955,7 @@ numerically, using a variable drag coefficient (c_d).
 - `slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor, dimensionless.
 - `gravitational_acceleration` (`float`) (default: `STANDARD_GRAVITY`) — Gravitational acceleration (m/s²), default is 9.80665.
 - `re_threshold` (`float`) (default: `0.1`) — Reynolds number threshold (dimensionless), default is 0.1.
-- `tol` (`float`) (default: `1e-06`) — Numeric tolerance for solver (dimensionless), default is 1e-6.
+- `tol` (`float`) (default: `1e-06`) — Absolute velocity tolerance for the solver (m/s), default is 1e-6.
 - `max_iter` (`int`) (default: `100`) — Maximum function evaluations in numeric solver, default is 100.
 
 **Returns**
@@ -231979,7 +231986,7 @@ par.particles.get_particle_settling_velocity_with_drag(
 > - Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry
 >   and Physics*, 3rd ed., John Wiley & Sons.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L245-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/settling_velocity.py#L245-L401)
 
 ---
 
