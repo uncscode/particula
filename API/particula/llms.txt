@@ -36507,6 +36507,16 @@ RESERVOIR_LOCK_FORMAT = 'particula.gas-reservoir-selection/1'
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L14-L14)
 
+## particula.dynamics.chemistry.catalog.reservoir._AROMATICS
+
+*attribute* · *module attribute*
+
+```python
+_AROMATICS = 'Jenkin et al. https://doi.org/10.5194/acp-3-181-2003'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L209-L209)
+
 ## particula.dynamics.chemistry.catalog.reservoir._CAMX
 
 *attribute* · *module attribute*
@@ -36546,6 +36556,16 @@ _HO2_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=2, kinetic_or
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L56-L67)
+
+## particula.dynamics.chemistry.catalog.reservoir._IUPAC
+
+*attribute* · *module attribute*
+
+```python
+_IUPAC = 'Atkinson et al. https://doi.org/10.5194/acp-4-1461-2004'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L208-L208)
 
 ## particula.dynamics.chemistry.catalog.reservoir._MCM
 
@@ -36607,6 +36627,26 @@ _PMCAMX = 'pmcamx:CB05@91f8df403da9dacb29fc51df1277d6017ad88cb7ae6e5068384962db5
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L80-L85)
 
+## particula.dynamics.chemistry.catalog.reservoir._PRODUCTS_SHA256
+
+*attribute* · *module attribute*
+
+```python
+_PRODUCTS_SHA256 = '4107854e861c533f57c6e810e3fa98715307741e999bea25c9071142a541e220'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L205-L207)
+
+## particula.dynamics.chemistry.catalog.reservoir._PRODUCT_EVIDENCE
+
+*attribute* · *module attribute*
+
+```python
+_PRODUCT_EVIDENCE = {'O-NO2': ({_IUPAC} reaction 32), 'NO2-O3': ({_IUPAC} reaction 58), 'NO2-NO3': ('Cantrell et al. https://doi.org/10.1029/JD095iD12p20531'), 'HO2-NO3': ({_IUPAC} reaction 48, OH channel (2)), 'phenoxy-O3': ({_AROMATICS} reaction (4), phenoxy analogy), 'phenoxy-HO2': ({_AROMATICS} p. 188, trialkylphenol regeneration, 'Phenoxy H transfer https://doi.org/10.5194/acp-25-199-2025 section 6.1'), 'S-loss': ({_SULFUR} reverse O2 addition pairs 39/56, 52/79, 70/97), 'CH3S-O3': ({_SULFUR} reaction 38, 'CH3SO channel https://doi.org/10.5194/acp-11-293-2011'), 'CH3SO2-O3': ({_SULFUR} reaction 68, 'Table 1 https://doi.org/10.5194/acp-3-487-2003'), 'CH3SO3-HO2': ({_SULFUR} reaction 82, 'MSA and O2 https://doi.org/10.1021/cr020529+'), 'isoprene': ('Jenkin et al. Table S1 https://doi.org/10.5194/acp-15-11433-2015')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L211-L238)
+
 ## particula.dynamics.chemistry.catalog.reservoir._REVIEWED
 
 *attribute* · *module attribute*
@@ -36616,6 +36656,16 @@ _REVIEWED = {CH4_OH_ID: ('c79ea457902c942164d68c885c49dbc9e9672fe525647d549f6505
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L106-L174)
+
+## particula.dynamics.chemistry.catalog.reservoir._SULFUR
+
+*attribute* · *module attribute*
+
+```python
+_SULFUR = 'Jacob et al. Table A1 https://doi.org/10.5194/acp-24-3329-2024'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L210-L210)
 
 ## particula.dynamics.chemistry.catalog.reservoir.GasTerm
 
@@ -36711,6 +36761,18 @@ Return detached, JSON-compatible science for a selection lock.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L29-L40)
 
+## particula.dynamics.chemistry.catalog.reservoir._mcm_pins
+
+*function*
+
+```python
+def _mcm_pins(name, expected_hash, term_for) -> dict[str, tuple[str, str, GasTerm]]
+```
+
+Read a fixed allowlist independently of any installed catalog.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L250-L263)
+
 ## particula.dynamics.chemistry.catalog.reservoir._peroxy_pins
 
 *function* · *cached*
@@ -36719,9 +36781,7 @@ Return detached, JSON-compatible science for a selection lock.
 def _peroxy_pins() -> dict[str, tuple[str, str, GasTerm]]
 ```
 
-Read the fixed allowlist once, independent of any installed catalog.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L205-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L266-L268)
 
 ## particula.dynamics.chemistry.catalog.reservoir._peroxy_term
 
@@ -36733,6 +36793,26 @@ def _peroxy_term(branch: str) -> GasTerm
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L185-L202)
 
+## particula.dynamics.chemistry.catalog.reservoir._product_pins
+
+*function* · *cached*
+
+```python
+def _product_pins() -> dict[str, tuple[str, str, GasTerm]]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L271-L273)
+
+## particula.dynamics.chemistry.catalog.reservoir._product_term
+
+*function* · *cached*
+
+```python
+def _product_term(branch: str) -> GasTerm
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L241-L247)
+
 ## particula.dynamics.chemistry.catalog.reservoir.discovery
 
 *function*
@@ -36743,7 +36823,7 @@ def discovery(record, manifest)
 
 Describe opt-in and required inputs without choosing an owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L268-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L324-L345)
 
 ## particula.dynamics.chemistry.catalog.reservoir.locked_term
 
@@ -36755,7 +36835,7 @@ def locked_term(lock)
 
 Recompute the scientific declaration even for a rechecksummed lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L305-L337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L361-L393)
 
 ## particula.dynamics.chemistry.catalog.reservoir.reviewed_term
 
@@ -36767,7 +36847,7 @@ def reviewed_term(record, manifest)
 
 Match exact released evidence, never a formula or an atom deficit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L220-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L276-L321)
 
 ## particula.dynamics.chemistry.catalog.reservoir.select_term
 
@@ -36779,7 +36859,7 @@ def select_term(lock, name)
 
 Require one eligible channel and one unambiguous material policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L292-L302)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L348-L358)
 
 ---
 
