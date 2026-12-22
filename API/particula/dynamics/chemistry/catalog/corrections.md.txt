@@ -26,6 +26,26 @@ FORMAT = 'particula.mcm-correction-selection/1'
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L14-L14)
 
+## particula.dynamics.chemistry.catalog.corrections.NITROLACTONE_ASSET
+
+*attribute* · *module attribute*
+
+```python
+NITROLACTONE_ASSET = 'mcm_nitrolactone_corrections.json'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L26-L26)
+
+## particula.dynamics.chemistry.catalog.corrections.NITROLACTONE_SHA256
+
+*attribute* · *module attribute*
+
+```python
+NITROLACTONE_SHA256 = '927f5043acc897b1432a5ce789bd187672a88f63f1dac0857c65a91d35ddefb6'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L27-L29)
+
 ## particula.dynamics.chemistry.catalog.corrections.PERACID_ASSET
 
 *attribute* · *module attribute*
@@ -84,7 +104,7 @@ SPECIES_SHA256 = '07650d7c7b1a49d434e8f96c6adeac8870ea9cd9eb3ff0d119a9fa1a7ee46b
 def _database()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L56-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L65-L67)
 
 ## particula.dynamics.chemistry.catalog.corrections._direct_issue
 
@@ -96,7 +116,7 @@ def _direct_issue(record, manifest, edit)
 
 Check complete York bytes, parsed evidence and local snapshot ID.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L158-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L177-L215)
 
 ## particula.dynamics.chemistry.catalog.corrections._entries
 
@@ -108,7 +128,7 @@ def _entries()
 
 Keep each entry with its own version and immutable replay digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L93-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L111-L122)
 
 ## particula.dynamics.chemistry.catalog.corrections._file_issue
 
@@ -120,7 +140,7 @@ def _file_issue(supplied, expected, mechanism)
 
 Validate local filenames and the complete named recipe separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L120-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L139-L174)
 
 ## particula.dynamics.chemistry.catalog.corrections._identities
 
@@ -132,7 +152,7 @@ def _identities(data)
 
 Match formations and diagnostic losses by the same source fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L71-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L84-L108)
 
 ## particula.dynamics.chemistry.catalog.corrections._identity_bytes
 
@@ -142,7 +162,7 @@ Match formations and diagnostic losses by the same source fields.
 def _identity_bytes(asset, digest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L36-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L40-L47)
 
 ## particula.dynamics.chemistry.catalog.corrections._issue
 
@@ -152,7 +172,7 @@ def _identity_bytes(asset, digest)
 def _issue(record, manifest, edit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L199-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L218-L228)
 
 ## particula.dynamics.chemistry.catalog.corrections._match
 
@@ -164,7 +184,7 @@ def _match(record)
 
 Allow relabeled advisory matches, never activate from a label.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L106-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L125-L136)
 
 ## particula.dynamics.chemistry.catalog.corrections._oxygen
 
@@ -174,7 +194,17 @@ Allow relabeled advisory matches, never activate from a label.
 def _oxygen(edit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L236-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L255-L268)
+
+## particula.dynamics.chemistry.catalog.corrections._prefix
+
+*function*
+
+```python
+def _prefix(edit)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L80-L81)
 
 ## particula.dynamics.chemistry.catalog.corrections._selection
 
@@ -186,7 +216,7 @@ def _selection(lock, identifier)
 
 Compile a detached product change, then add any material-only O2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L252-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L271-L326)
 
 ## particula.dynamics.chemistry.catalog.corrections.database_bytes
 
@@ -198,7 +228,7 @@ def database_bytes()
 
 Read the same checked sidecar in a source checkout and a wheel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L28-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L32-L37)
 
 ## particula.dynamics.chemistry.catalog.corrections.discovery
 
@@ -210,7 +240,7 @@ def discovery(record, manifest)
 
 Describe an alternative and report any missing application evidence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L212-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L231-L252)
 
 ## particula.dynamics.chemistry.catalog.corrections.locked_correction
 
@@ -222,7 +252,19 @@ def locked_correction(lock)
 
 Rebuild every field on replay, even after checksum regeneration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L315-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L334-L350)
+
+## particula.dynamics.chemistry.catalog.corrections.nitrolactone_bytes
+
+*function*
+
+```python
+def nitrolactone_bytes()
+```
+
+Check the four alkoxy oxidations and their diagnostic OH losses.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L60-L62)
 
 ## particula.dynamics.chemistry.catalog.corrections.peracid_bytes
 
@@ -234,7 +276,7 @@ def peracid_bytes()
 
 Check the two geometry-unspecified peracids independently.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L51-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L55-L57)
 
 ## particula.dynamics.chemistry.catalog.corrections.select
 
@@ -246,7 +288,7 @@ def select(lock, identifier)
 
 Pin one explicit hypothesis with its effective native channel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L310-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L329-L331)
 
 ## particula.dynamics.chemistry.catalog.corrections.species_bytes
 
@@ -258,7 +300,7 @@ def species_bytes()
 
 Check the first four identities against the original source pins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L46-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L50-L52)
 
 ## particula.dynamics.chemistry.catalog.corrections.uptake_prefixes
 
@@ -270,4 +312,4 @@ def uptake_prefixes() -> tuple[str, ...]
 
 Guard oxygen uptake even for a detached ID from an older digest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L61-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/corrections.py#L70-L77)

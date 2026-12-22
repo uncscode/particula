@@ -289,7 +289,7 @@ def _attach_catalog_record(bound, saved, report)
 
 Keep compiled fields and channel ownership tied to this preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L660-L681)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L669-L690)
 
 ## particula.dynamics.chemistry.catalog.closed_box._bind_selection
 
@@ -301,7 +301,7 @@ def _bind_selection(lock, report, inputs)
 
 Apply the same checks to a file selection and an embedded CPU lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L684-L751)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L693-L752)
 
 ## particula.dynamics.chemistry.catalog.closed_box._binding_record
 
@@ -361,6 +361,16 @@ def _check_fractions(data)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L261-L283)
 
+## particula.dynamics.chemistry.catalog.closed_box._check_initial_oxygen
+
+*function*
+
+```python
+def _check_initial_oxygen(data, bound, gas)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L656-L666)
+
 ## particula.dynamics.chemistry.catalog.closed_box._check_locked_binding
 
 *function*
@@ -384,6 +394,18 @@ def _check_oxygen_supply(bound, molar, *, prescribed=False)
 Check concentrations in mechanism order, on a common molar basis.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L518-L544)
+
+## particula.dynamics.chemistry.catalog.closed_box._check_species_identity
+
+*function*
+
+```python
+def _check_species_identity(change, gas)
+```
+
+Keep each hypothetical product separate from its York identity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L653)
 
 ## particula.dynamics.chemistry.catalog.closed_box._check_standard_binding
 
@@ -516,18 +538,6 @@ def _resolve_selection(lock, report, inputs)
 Check joint requirements before dispatching isolated input routes.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L578-L600)
-
-## particula.dynamics.chemistry.catalog.closed_box._species_binding
-
-*function*
-
-```python
-def _species_binding(change, mechanism, gas, temperature)
-```
-
-Keep each hypothetical product separate from its York identity.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/closed_box.py#L643-L657)
 
 ## particula.dynamics.chemistry.catalog.closed_box._species_map
 
