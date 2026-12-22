@@ -34,6 +34,14 @@ from particula.remote._ssh_worker import profile_terms, rejection
 
 _IDS = ("run_id", "attempt")
 _OFFLINE_READS = {"runs", "lookup", "status", "outputs", "logs"}
+_AFTER_PREPARE = {
+    "environment",
+    "observed",
+    "started",
+    "exit_status",
+    "completion_sha256",
+    "manifest_sha256",
+}
 _JOB = ("job", "profile")
 _SUPPORTED = {
     "capabilities": (),
@@ -156,7 +164,7 @@ def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None:
 
 
 def _check_stored_pins(run: dict, status: dict) -> None:
-    """Bind saved versions to the reservation, independently of the client."""
+    """Bind saved versions and code to the original reservation."""
     versions = run["profile"]["versions"]
     require(
         digest(status.get("profile")) == digest(run["profile"])
@@ -169,18 +177,23 @@ def _check_stored_pins(run: dict, status: dict) -> None:
         "Changed remote profile",
         "identity",
     )
-    if run["target"] == "ssh" and (
-        "environment" in status
-        or status["state"] == "succeeded"
-        or status["phase"] == "running"
-    ):
-        environment = status.get("environment")
-        require(
-            isinstance(environment, dict)
-            and environment.get("versions") == versions,
-            "Changed SSH environment",
-            "identity",
-        )
+    if run["target"] != "ssh":
+        return
+    # Only a reservation or a failure before prepare can lack a probe.
+    # An interrupted completion can be recovered even before saving hashes.
+    if (status["state"], status["phase"]) in (
+        ("unknown", "reserved"),
+        ("failed", "complete"),
+    ) and _AFTER_PREPARE.isdisjoint(status):
+        return
+    environment = status.get("environment")
+    require(
+        isinstance(environment, dict)
+        and environment.get("versions") == versions
+        and environment.get("code_sha256") == run["code_sha256"],
+        "Changed SSH environment",
+        "identity",
+    )
 
 
 def _load(
