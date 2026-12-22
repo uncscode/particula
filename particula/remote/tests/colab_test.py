@@ -345,6 +345,36 @@ def test_recipe_plan(client, recipe, provider):
     assert not client.root.exists()
 
 
+def test_development_recipe_plan(client, recipe, provider, monkeypatch):
+    """Bind the full build to the plan and require its exact locked wheel."""
+    args = dict(job=recipe, profile=provider)
+    original = _call(client, "plan", **args)["result"]
+    version = "0.6.0.dev20261221"
+    if version == particula.__version__:
+        version = "0.6.0.dev20261220"
+    monkeypatch.setattr(particula, "__version__", version)
+    profile = json.loads(provider.read_bytes())
+    profile["versions"]["particula"] = version
+    _edit(provider, versions=profile["versions"])
+    assert _call(client, "plan", **args)["error"]["code"] == "environment"
+
+    wheels = profile["wheels"]
+    old = next(name for name in wheels if name.startswith("particula-"))
+    new = f"particula-{version}-py3-none-any.whl"
+    root = provider.parent / "wheels"
+    (root / old).rename(root / new)
+    wheels[new] = wheels.pop(old)
+    _edit(provider, wheels=wheels)
+    plan = _call(client, "plan", **args)["result"]
+    assert plan["environment"]["versions"]["particula"] == version
+    assert plan["scientific_sha256"] == original["scientific_sha256"]
+    assert plan["plan_sha256"] != original["plan_sha256"]
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    assert _call(client, "plan", **args)["error"]["code"] == "environment"
+    assert not (provider.parent / "events").exists()
+    assert not client.root.exists()
+
+
 @pytest.mark.remote_integration
 def test_recipe(client, recipe, provider):
     """Run the installed Brownian resolver and archive verifier on CPU."""

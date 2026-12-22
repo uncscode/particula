@@ -39,12 +39,10 @@ def _check_extras(packages: dict[str, str]) -> None:
 def _lock(profile: dict, wheels: Path) -> int:
     """Require a complete, flat wheelhouse with one version per package."""
     pins = profile["versions"]
-    exact(pins, "python", "particula", "numpy", "scipy")
+    _plan.check_profile_versions(pins)
     require(
-        all(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v) for v in pins.values())
-        and tuple(map(int, pins["python"].split("."))) >= (3, 12, 0)
-        and pins["particula"] == _plan.pins()["particula"],
-        "Expected Python 3.12+ and matching Particula release",
+        tuple(map(int, pins["python"].split("."))) >= (3, 12, 0),
+        "Expected Python 3.12+",
         "environment",
     )
     lock = profile["wheels"]

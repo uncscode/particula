@@ -4,13 +4,14 @@ from zipfile import ZipFile
 
 import pytest
 
+import particula
 from particula import citations, dynamics
 from particula.citations._collection import mark
 from particula.dynamics.tests.native_runnable_test import condensation
 from particula.dynamics.tests.native_runnable_test import (
     state as resolved_state,
 )
-from particula.execution import _cpu_citations
+from particula.execution import _cpu_citations, _cpu_preview, cpu_restart
 from particula.execution.cpu_restart import save_cpu_checkpoint
 from particula.execution.cpu_simulation import CPUSimulation
 
@@ -35,6 +36,47 @@ def _archive(owner, path):
     save_cpu_checkpoint(owner.checkpoint(), path)
     with ZipFile(path) as archive:
         return {name: archive.read(name) for name in archive.namelist()}
+
+
+def test_development_run_and_restart(monkeypatch, tmp_path):
+    """Keep the exact identity across citation modes and disk continuation."""
+    version = "0.6.0.dev20261221"
+    for module in (particula, _cpu_preview, cpu_restart):
+        monkeypatch.setattr(module, "__version__", version)
+    state, process, dt = scenario("coagulation")
+    owner = CPUSimulation(
+        state, process, time_step=dt, root_seed=35, capture_citations=True
+    )
+    preview = owner.cite()
+    assert preview.data()["version"] == version
+    with citations.collect() as scope:
+        owner.step(dt)
+    observed = owner.cite(mode="observed")
+    scoped = scope.cite()
+    for report in (observed, scoped):
+        assert report.snapshots()[0].data()["version"] == version
+    for name, report in (
+        ("config", preview),
+        ("run", observed),
+        ("scope", scoped),
+    ):
+        report.save(tmp_path / name)
+        assert citations.load(tmp_path / name) == report
+
+    path = tmp_path / "saved.pcr"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    resumed = CPUSimulation.resume(
+        cpu_restart.load_cpu_checkpoint(path), process
+    )
+    for simulation in (owner, resumed):
+        simulation.step(2 * dt)
+    assert _archive(owner, tmp_path / "original") == _archive(
+        resumed, tmp_path / "resumed"
+    )
+    for other in ("0.6.0.dev20261222", "0.6.0"):
+        monkeypatch.setattr(cpu_restart, "__version__", other)
+        with pytest.raises(ValueError, match="matching schema/package/runtime"):
+            cpu_restart.load_cpu_checkpoint(path)
 
 
 def test_sequence_credits_only_accepted_work(monkeypatch, tmp_path):

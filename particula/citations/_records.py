@@ -182,13 +182,6 @@ def works(value: object) -> list[Record]:
     return records
 
 
-def version(value: str) -> tuple[int, ...]:
-    """Parse a release bound numerically, rejecting ambiguous versions."""
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", value):
-        raise ValueError(f"Invalid version: {value}")
-    return tuple(map(int, value.split(".")))
-
-
 def _scope(entry: object) -> None:
     scope = _record(entry, "id kind parents", "pending", nested="parents")
     if scope["kind"] not in PARENT_KINDS:

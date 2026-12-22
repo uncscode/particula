@@ -402,6 +402,9 @@ Dataset. Assign `priority` per use, from P1 (central) through P2 to P3
 an existing Theory rule. Restrict a rule to known Particula releases with
 optional `since` (inclusive) and `until` (exclusive) in `major.minor.patch`
 form. Ranges for the same scope, work and category must be disjoint.
+Use stable versions for both bounds. A development build such as
+`0.6.0.dev20261221` precedes `0.6.0`, so it still matches a rule with
+`until: "0.6.0"` and falls before a rule with `since: "0.6.0"`.
 
 **Add a reference to an indexed method.** Add the verified work to the
 topic's `works.csl.json` or reuse its existing ID. Append the use to

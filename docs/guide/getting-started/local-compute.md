@@ -92,6 +92,12 @@ method. Other backends fail before launch. For an `unsupported` mode or
 operation, check the installed catalog. For an `invalid` field, check its
 value against the recipe schema and scientific input constraints.
 
+When using a development build, check the full Particula version in the
+plan, including the date in a pin such as `0.6.0.dev20261221`. SSH, Slurm
+and Colab profiles must match that version exactly. For Colab, the wheel
+lock must also contain that build. Changing builds requires a new plan
+even when the recipe and aerosol stay the same.
+
 This case takes 100 substeps and records 26,752 bytes of numbers.
 Solver workspace and archive overhead are additional. CPU count and memory
 are advisory. The supervisor applies the wall time in seconds to the

@@ -17,6 +17,7 @@ import numpy
 import scipy
 
 import particula
+from particula._version import runtime_key
 from particula.recipes import resolve_simulation
 from particula.remote._records import (
     VERSION,
@@ -246,6 +247,27 @@ def pins() -> dict:
         "numpy": numpy.__version__,
         "scipy": scipy.__version__,
     }
+
+
+def check_profile_versions(versions: dict) -> None:
+    """Require the exact Particula runtime and three-part dependency pins."""
+    exact(versions, "python", "particula", "numpy", "scipy")
+    try:
+        runtime_key(versions["particula"])
+    except ValueError as error:
+        raise ComputeError(
+            "environment", "Invalid Particula version"
+        ) from error
+    require(
+        versions["particula"] == pins()["particula"]
+        and all(
+            isinstance(versions[name], str)
+            and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", versions[name])
+            for name in ("python", "numpy", "scipy")
+        ),
+        "Incompatible versions",
+        "environment",
+    )
 
 
 def _wheel_hash() -> str | None:

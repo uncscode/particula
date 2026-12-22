@@ -234,6 +234,8 @@ def test_duplicate_fields(tmp_path, name, content):
         (("methods", "rules", 0, "category"), "Other"),
         (("methods", "rules", 0, "locator"), ""),
         (("methods", "rules", 0, "since"), "v2"),
+        (("methods", "rules", 0, "since"), "0.6.0.dev20261221"),
+        (("methods", "rules", 0, "until"), "0.6.0.dev20261221"),
         (("methods", "rules", 0, "since"), "2.0.0\n"),
         (("methods", "rules", 0, "until"), "2.0.0\n"),
         (("methods", "rules", 0, "weight"), 5),

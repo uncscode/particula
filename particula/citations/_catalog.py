@@ -8,8 +8,9 @@ from importlib import resources
 from importlib.resources.abc import Traversable
 from typing import Any, NoReturn
 
+from particula._version import release_key
 from particula.citations import _records
-from particula.citations._records import PARENT_KINDS, Record, version
+from particula.citations._records import PARENT_KINDS, Record
 
 
 @dataclass
@@ -136,8 +137,8 @@ def _check_rules(catalog: Catalog) -> None:
             raise ValueError(f"Unknown work: {work}")
         used.add(scope)
         key = scope, work, rule["category"]
-        start = version(rule.get("since", "0.0.0"))
-        end = version(rule["until"]) if "until" in rule else None
+        start = release_key(rule.get("since", "0.0.0"))
+        end = release_key(rule["until"]) if "until" in rule else None
         if end is not None and start >= end:
             raise ValueError(f"Empty version range: {key}")
         previous = ends.get(key)
@@ -192,7 +193,7 @@ def assemble(
             r["scope"],
             keys.get(r["work"], r)["work"],
             r["category"],
-            version(r.get("since", "0.0.0")),
+            release_key(r.get("since", "0.0.0")),
         )
     )
     catalog = Catalog(works, scopes, rules, keys, dois)

@@ -38,6 +38,7 @@ def test_literal_version_never_imports_package(source):
     "source",
     [
         '__version__ = "0.3.2rc1"',
+        '__version__ = "0.6.0.dev20261221"',
         '__version__ = "03.2.0"',
         "__version__ = 3",
         "__version__ = get_version()",

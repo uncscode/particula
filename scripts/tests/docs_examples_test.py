@@ -94,16 +94,17 @@ def test_library_change_during_execution_preserves_previous_bundle(
     assert not list((root / "results").glob(".pending-*"))
 
 
+@pytest.mark.parametrize("version", ["9.8.7", "0.6.0.dev20261221"])
 def test_checkout_version_is_distinct_from_installed_metadata(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, version
 ):
     """Editable source identity wins without disguising stale wheel metadata."""
     package = tmp_path / "particula"
     package.mkdir()
-    (package / "__init__.py").write_text('__version__ = "9.8.7"\n')
+    (package / "__init__.py").write_text(f'__version__ = "{version}"\n')
     monkeypatch.setattr(examples.importlib.metadata, "version", lambda _: "old")
     versions = examples.package_versions(tmp_path)
-    assert versions["particula"] == "9.8.7"
+    assert versions["particula"] == version
     assert versions["particula-distribution"] == "old"
     assert versions["numpy"] == "old"
 
