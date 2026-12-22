@@ -7,6 +7,9 @@ from pathlib import Path
 
 import yaml  # type: ignore[import-untyped]
 
+# A species edit cannot be detached from its reviewed identity and mass.
+MCM_SPECIES_PREFIX = "mcm-species-correction:"
+
 
 def _unique(pairs):
     result = {}
@@ -202,6 +205,10 @@ class Reaction:
 
 
 def _check_isolated(reaction, version, count):
+    if reaction.name.startswith(MCM_SPECIES_PREFIX) and (
+        version != 1 or count != 1
+    ):
+        raise ValueError("species corrections require one isolated gas channel")
     if version == 2:
         from particula.dynamics.chemistry.catalog.reservoir import (
             requires_excess_oxygen,

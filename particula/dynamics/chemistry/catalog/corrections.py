@@ -1,4 +1,4 @@
-"""Match proposed Particula product edits against pinned York MCM evidence."""
+"""Match Particula product and identity hypotheses to York MCM records."""
 
 import hashlib
 import json
@@ -9,10 +9,16 @@ from importlib.resources import files
 from pathlib import Path
 
 from particula.dynamics.chemistry.catalog.reservoir import GasTerm
+from particula.dynamics.chemistry.mechanism import MCM_SPECIES_PREFIX
 
 FORMAT = "particula.mcm-correction-selection/1"
 ASSET = "mcm_corrections.json"
 SHA256 = "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784"
+# Keep the six product hypotheses and their replay digests immutable.
+SPECIES_ASSET = "mcm_species_corrections.json"
+SPECIES_SHA256 = (
+    "07650d7c7b1a49d434e8f96c6adeac8870ea9cd9eb3ff0d119a9fa1a7ee46b98"
+)
 
 
 def database_bytes():
@@ -20,6 +26,17 @@ def database_bytes():
     data = files(__package__).joinpath(ASSET).read_bytes()
     if hashlib.sha256(data).hexdigest() != SHA256:
         raise ValueError("MCM correction database checksum mismatch")
+    return data
+
+
+def species_bytes():
+    """Pin the additional hypotheses to the original York source pins."""
+    data = files(__package__).joinpath(SPECIES_ASSET).read_bytes()
+    if (
+        hashlib.sha256(data).hexdigest() != SPECIES_SHA256
+        or json.loads(data)["source_pins_sha256"] != SHA256
+    ):
+        raise ValueError("MCM species correction database checksum mismatch")
     return data
 
 
@@ -38,11 +55,49 @@ def uptake_prefixes() -> tuple[str, ...]:
     )
 
 
+@cache
+def _species_database():
+    return json.loads(species_bytes())
+
+
+@cache
+def _entries():
+    """Match formations and diagnostic losses by the same source fields."""
+    entries = list(_database()["corrections"])
+    for edit in _species_database()["corrections"]:
+        change = edit["species_change"]
+        new = change["proposed"]
+        entries.append(
+            dict(
+                edit,
+                proposed_products={new["name"]: 1},
+                added_elements={new["name"]: new["elements"]},
+            )
+        )
+        for loss in edit["losses"]:
+            entries.append(
+                dict(
+                    loss,
+                    id="mcm-3.3.1-" + loss["label"],
+                    formation_id=edit["id"],
+                    species_change=change,
+                    proposed_products=loss["products"],
+                    effective_equation=loss["equation"].replace(
+                        change["source"]["name"], new["name"]
+                    ),
+                    oxygen_stoichiometry=0,
+                    references=edit["references"],
+                    rationale=loss["blocked_reason"],
+                )
+            )
+    return entries
+
+
 def _match(record):
     """Allow relabeled advisory matches, never activate from a label."""
     if record["source"] != "mcm":
         return None
-    for edit in _database()["corrections"]:
+    for edit in _entries():
         if (
             record["reactants"] == edit["reactants"]
             and record["products"] == edit["products"]
@@ -149,15 +204,23 @@ def discovery(record, manifest):
     edit = _match(record)
     if edit is None:
         return {}
-    data = _database()
+    species = "species_change" in edit
+    data = _species_database() if species else _database()
+    issue = _issue(record, manifest, edit)
+    if species:
+        issue = " ".join(filter(None, (issue, edit.get("blocked_reason"))))
     option = dict(
         **deepcopy(edit),
         status=data["status"],
         version=data["version"],
-        database_sha256=SHA256,
+        database_sha256=SPECIES_SHA256 if species else SHA256,
         archive=data["archive"],
-        issue=_issue(record, manifest, edit),
+        issue=issue,
     )
+    if species:
+        option["scope"] = data["scope"]
+        option["mass_basis"] = data["mass_basis"]
+        option["source_pins_sha256"] = data["source_pins_sha256"]
     return {"correction_option": option}
 
 
@@ -212,7 +275,14 @@ def _selection(lock, identifier):
     reaction, species, order = _stoichiometry(effective, False, term)
     source = record.get("source_id", record["id"])
     # KPP labels are free text. Keep the correction outside the source ID.
-    reaction["id"] = f"mcm-correction:{identifier}@{SHA256}/{source}"
+    prefix = "mcm-correction:"
+    if "species_change" in edit:
+        prefix = MCM_SPECIES_PREFIX
+        proposed = edit["species_change"]["proposed"]
+        species["gas:" + proposed["name"]]["molar_mass_kg_per_mol"] = proposed[
+            "molar_mass_kg_per_mol"
+        ]
+    reaction["id"] = f"{prefix}{identifier}@{edit['database_sha256']}/{source}"
     reaction["rate"] = _native_rate(record["kinetics"], order)
     mechanism = _assemble(species, [reaction])
     edit["native_reaction"] = mechanism.reactions[0].to_dict()

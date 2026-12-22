@@ -392,6 +392,7 @@ def _box_record(
     reservoir=None,
     oxygen_selection=None,
     correction=None,
+    species_selection=None,
 ):
     """Seal study inputs together with the derived inventories and mapping."""
     record = dict(
@@ -408,6 +409,8 @@ def _box_record(
         record["reservoir"] = reservoir
     if correction is not None:
         record["correction"] = correction
+    if species_selection is not None:
+        record["species_selection"] = species_selection
     if oxygen_selection is not None:
         record["oxygen_selection"] = oxygen_selection
     return _json(dict(**record, sha256=_fingerprint(record)))
@@ -501,17 +504,22 @@ def _check_oxygen_supply(bound, molar, *, prescribed=False):
         )
 
 
-def _check_oxygen_binding(bound):
+def _check_locked_binding(bound):
     """Rebuild the exact reviewed selection before accepting a CPU owner."""
     from particula.dynamics.chemistry.catalog.requirements import report
 
     record = _binding_record(bound.catalog_record)
+    species = bound.requires_species_lock
+    kind = "species correction" if species else "excess O2"
     try:
-        lock = record["oxygen_selection"]
+        lock = record["species_selection" if species else "oxygen_selection"]
         payload = {k: v for k, v in lock.items() if k != "sha256"}
         if lock["sha256"] != _fingerprint(payload):
-            raise ValueError("excess O2 selection checksum mismatch")
-        if not oxygen_uptake(lock):
+            raise ValueError(f"{kind} selection checksum mismatch")
+        if species:
+            if "species_change" not in lock["correction"]:
+                raise ValueError("expected an isolated species correction")
+        elif not oxygen_uptake(lock):
             raise ValueError("expected an isolated oxygen uptake lock")
         expected = _bind_selection(lock, report(lock), record).bound
     except (
@@ -521,10 +529,10 @@ def _check_oxygen_binding(bound):
         AttributeError,
         ArithmeticError,
     ) as exc:
-        raise ValueError("invalid excess O2 binding") from exc
+        raise ValueError(f"invalid {kind} binding") from exc
     # JSON distinguishes bool from int in copied column/operator tuples.
     if bound != expected or _json(asdict(bound)) != _json(asdict(expected)):
-        raise ValueError("excess O2 binding differs from the locked box")
+        raise ValueError(f"{kind} binding differs from the locked box")
 
 
 def _resolve_selection(lock, report, inputs):
@@ -562,6 +570,8 @@ def bind_closed_box(
         inputs: JSON path or mapping of explicit initial inputs or a saved
             box record. Columns follow storage order. Use kg/mol for masses,
             K for temperature, Pa for pressure and seconds for duration.
+            For species corrections supply the proposed column and mass
+            in correction.species_change.proposed. Omit the source name.
             For the isolated catalog 1.0.0 CAMx CB6r5 /1 lock include a
             particula.photolysis/1 series in photolysis (branch J in 1/s).
             For the isolated E3SM v3.0.0 HO2NO2f selection in that release,
@@ -590,6 +600,18 @@ def bind_closed_box(
     return _bind_selection(lock, report, inputs)
 
 
+def _species_binding(change, mechanism, gas, temperature):
+    """Keep each hypothetical product separate from its York identity."""
+    if change["source"]["name"] in gas.name:
+        raise IncompatibleBoxInputError(
+            "columns", "cannot mix source and proposed species"
+        )
+    bound = BoundMechanism._from_gas(mechanism, gas, None)
+    with np.errstate(over="raise", invalid="raise", divide="raise"):
+        bound._kinetics(temperature)
+    return bound
+
+
 def _bind_selection(lock, report, inputs):
     """Apply the same checks to a file selection and an embedded CPU lock."""
     try:
@@ -613,7 +635,10 @@ def _bind_selection(lock, report, inputs):
         gas, saturation = _box_gas(data, temperature, pressure)
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
-        if excess:
+        change = lock.get("correction", {}).get("species_change")
+        if change:
+            bound = _species_binding(change, mechanism, gas, temperature)
+        elif excess:
             bound = BoundMechanism._from_gas(mechanism, gas, None)
             molar = gas.concentration / gas.molar_mass
             _check_oxygen_supply(bound, molar[:, bound.indices])
@@ -643,6 +668,7 @@ def _bind_selection(lock, report, inputs):
             lock.get("reservoir"),
             lock if excess else None,
             lock.get("correction"),
+            species_selection=lock if change else None,
         )
         if replay is not None and _json(replay) != saved:
             raise IncompatibleBoxInputError(

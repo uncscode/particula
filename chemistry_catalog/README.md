@@ -53,9 +53,16 @@ The published ZIP, source records, counts and default locks stay unchanged.
 These are **Particula hypotheses, unconfirmed by York**. Each entry gives
 a complete KPP label, original equation and rate, proposed products,
 signed O₂ stoichiometry (positive for release), effective equation,
-evidence and source fingerprints. The five oxygen discrepancies at
-9220, 14916 and 16284–16286 leave 168 of the 173 screened records without
-a proposal. The extra carbon in 14551 puts it outside that oxygen-only set.
+evidence and source fingerprints. The separate
+[species database](../particula/dynamics/chemistry/catalog/mcm_species_corrections.json)
+keeps the original six proposal digests stable. Check the additional
+file with `sha256sum -c mcm_species_corrections.json.sha256`. It pins
+both identities, the formation branches and all nine blocked losses.
+Only the four isolated formations can use the proposed species via
+[a saved lock and CPU box](../docs/guide/processes/gas-chemistry.md#test-a-proposed-mcm-species-identity).
+Of the 173 screened oxygen discrepancies, five have product proposals
+and four have species proposals. The other 164 remain unresolved.
+The extra carbon in 14551 puts it outside that oxygen-only set.
 
 For a catalog installation or a direct import of the
 [York archive](https://mcm.york.ac.uk/MCM/about/archive), run
