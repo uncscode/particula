@@ -633,8 +633,17 @@ Use the lock with `bind_closed_box` and one isolated CPU gas process.
 A detached native export would lose the identity evidence. Omit the
 original species column. After budget initialization, use the process
 to prescribe or evolve participating gases. Direct concentration edits
-invalidate the isolated budget. In this synthetic five-second experiment,
-hold O₂ fixed so its removal measures the oxygen released by 13832.
+invalidate the isolated budget.
+
+On restart, the budget checks prescribed gases against their targets
+and compares changes in evolving gases with the saved reaction extent.
+If you prescribe every participating gas, reservoir exchange offsets
+every chemical change. Concentrations then cannot reveal an edited
+extent. Keep the original checkpoint and leave at least one reacting
+gas free to evolve if you need this independent check.
+
+In this synthetic five-second experiment, hold O₂ fixed so its removal
+measures the oxygen released by 13832.
 
 ```python
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box

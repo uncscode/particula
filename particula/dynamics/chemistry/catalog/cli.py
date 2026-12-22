@@ -118,9 +118,13 @@ def _notice_corrections(catalog, snapshot):
     """Keep the original manifest on stdout for downstream tools."""
     matches = catalog.corrections(snapshot=snapshot)
     if matches:
+        losses = sum(
+            "formation_id" in row["correction_option"] for row in matches
+        )
         print(
             f"MCM records matching proposed Particula corrections: "
-            f"{len(matches)}. York has not confirmed them. None applied. "
+            f"{len(matches) - losses}. Diagnostic losses: {losses}. "
+            "York has not confirmed these proposals. None applied. "
             f"Inspect with particula chem corrections --snapshot {snapshot}",
             file=sys.stderr,
         )
@@ -190,9 +194,7 @@ def _print_result(result, as_json):
                 print(
                     row["id"],
                     option["id"],
-                    "Diagnostic loss"
-                    if "formation_id" in option
-                    else option["status"],
+                    option["status"],
                     option.get("effective_equation", option["equation"]),
                     option["issue"],
                     sep="\t",

@@ -61,6 +61,15 @@ def _species_database():
 
 
 @cache
+def proposed_species() -> frozenset[str]:
+    """Return native gas IDs for products with a pinned identity proposal."""
+    return frozenset(
+        "gas:" + edit["species_change"]["proposed"]["name"]
+        for edit in _species_database()["corrections"]
+    )
+
+
+@cache
 def _entries():
     """Match formations and diagnostic losses by the same source fields."""
     entries = list(_database()["corrections"])
@@ -207,7 +216,7 @@ def discovery(record, manifest):
         issue = f"{issue.rstrip('.')}. {reason}" if issue else reason
     option = dict(
         **deepcopy(edit),
-        status=data["status"],
+        status="Diagnostic loss" if "formation_id" in edit else data["status"],
         version=data["version"],
         database_sha256=SPECIES_SHA256 if species else SHA256,
         archive=data["archive"],

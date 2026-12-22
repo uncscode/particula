@@ -189,32 +189,18 @@ class BoundMechanism:
             _check_locked_binding(self)
             return
         if self.catalog_record is None and not self.requires_falloff:
+            if self.catalog_channels or self.evolving_oxygen:
+                raise ValueError("catalog metadata requires a bound record")
             return
         from particula.dynamics.chemistry.catalog.closed_box import (
-            _binding_record,
             _check_falloff_binding,
+            _check_standard_binding,
         )
 
-        # An edited reaction ID must not detach a species proposal from
-        # the reviewed lock while still claiming its catalog provenance.
-        record = _binding_record(self.catalog_record)
-        correction = record.get("correction")
-        if "species_selection" in record or (
-            isinstance(correction, dict) and "species_change" in correction
-        ):
-            raise ValueError(
-                "species correction requires its locked reaction ID"
-            )
         if self.requires_falloff:
             _check_falloff_binding(self)
-        elif not self.requires_photolysis:
-            inputs = record["inputs"]
-            if "accept_excess_oxygen" in inputs:
-                raise ValueError("excess O2 inputs require a reviewed O2 donor")
-            if "falloff" in inputs:
-                raise ValueError("falloff inputs require the E3SM mechanism")
-            if "photolysis" in inputs:
-                raise ValueError("supplied J requires the photolysis mechanism")
+        else:
+            _check_standard_binding(self)
 
     def kinetics(self, temperature, *, pressure=None):
         """Evaluate at fixed K and, for E3SM falloff, total pressure in Pa."""
