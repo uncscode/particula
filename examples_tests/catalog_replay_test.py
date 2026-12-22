@@ -140,6 +140,20 @@ def test_reservoir_example(offline_catalog):
     assert oxygen["replacement"]["mol"] == -oxygen["chemistry"]["mol"]
     assert oxygen["final"] == oxygen["initial"]
 
+    # Continue with the second radical in a fresh, evolving box.
+    follow = section.split("### Choose a radical and ozone source")[1]
+    code = follow.split("```python")[1].split("```")[0]
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    assert scope["rid"] == offline_catalog["camx"]["id"] + "/13"
+    species = scope["species"]
+    assert species["O3"]["chemistry"]["mol"] == pytest.approx(
+        -3.00e-9, rel=0.002, abs=0
+    )
+    produced = species["O2"]["chemistry"]["mol"]
+    assert produced == pytest.approx(5.99e-9, rel=0.001, abs=0)
+    assert produced == -2 * species["O3"]["chemistry"]["mol"]
+    assert species["O2"]["replacement"]["mol"] == 0
+
 
 def test_methane_example(offline_catalog):
     """Check that oxygen import offsets the guide's molecular extent."""
