@@ -65,7 +65,7 @@ B &= \frac{C}{3\pi\mu D}.
 $$
 
 <a id="theory-3.3.1-p4"></a>
-Slip raises mobility above its no-slip value by 16.6% at 1 µm and by 1.66% at 10 µm. This mobility is a speed per force. Electrical mobility, a speed per electric field, also depends on charge.
+Slip raises mobility above its no-slip value by 16.6% at 1 µm and by 1.66% at 10 µm. This mobility is a speed per force. [Electrical mobility](electrical-mobility.md#theory-3.6.3-p2), a speed per electric field, also depends on charge.
 
 <details class="theory-proof">
 <summary>Show full derivation · Check both ends of the slip correction</summary>

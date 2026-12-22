@@ -65,6 +65,9 @@ rate is $10^5$ encounters per m³ per second, or **100 encounters per second
 in one litre**. For a single aerosol particle, the corresponding rate is
 $K n_{\mathrm{ion}}=10^{-3}$ s⁻¹. As attachment depletes ions or changes
 particle charge, update the populations and the coefficients to follow the
-rate in time. [Atmospheric ion collisions](../../guide/gpu/prepared.md#atmospheric-ion-collisions)
+rate in time. [Section 3.6](../properties/electrical-mobility.md#theory-3.6.1)
+connects ion attachment to the fraction of particles in each charge state.
+
+[Atmospheric ion collisions](../../guide/gpu/prepared.md#atmospheric-ion-collisions)
 
 [Compare collision kernels for a negatively charged ion and positively charged particles](../../studies/examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py).
