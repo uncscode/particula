@@ -59,7 +59,7 @@ How do particles form, grow, move and interact with light?
 
 - [I.1.1 Air composition and concentration measures](thermodynamics/air-composition.md)
 - [I.1.2 Trace constituents, sources and residence times](thermodynamics/residence-times.md)
-- I.1.3 Elemental budgets and biogeochemical cycles
+- [I.1.3 Elemental budgets and biogeochemical cycles](thermodynamics/elemental-budgets.md)
 - I.1.4 Hydrostatic balance and parcel thermodynamics
 - I.1.5 Atmospheric structure and Earth-system reservoirs
 

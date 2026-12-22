@@ -404,7 +404,7 @@ Return to the two rooms. Dividing 100 µg by 100 µg h⁻¹ gave 1 h for the tot
 > Name the boundary and the departures you counted. Before using a residence time to predict a decay, check that the source has stopped, test the supply air and find out what the surfaces hold.
 
 <a id="theory-1.2.3-p23"></a>
-Our tracer stayed the same molecule as it moved between the air and the sofa. Sulfur and carbon can change their chemical form on the way. How do we keep one account when the molecule changes and the element remains? The next section, §1.3, follows elements through their reservoirs.
+Our tracer stayed the same molecule as it moved between the air and the sofa. Sulfur and carbon can change their chemical form on the way. How do we keep one account when the molecule changes and the element remains? The next section, [§1.3](elemental-budgets.md), follows elements through their reservoirs.
 
 ## Sources
 
