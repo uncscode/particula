@@ -86,6 +86,7 @@ describe the supported range and how to inspect any other ID.
 | Question | Path through this guide |
 | --- | --- |
 | Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
+| Can O₂ close this MCM reaction? | [Check the source and the oxygen option](#check-an-mcm-oxygen-budget) before selecting a lock. |
 | Where does the oxygen go? | Compare [MCM 14 production](#account-for-oxygen-from-mcm-14) with [WACCM methane oxidation](#supply-oxygen-for-waccm-methane-oxidation). |
 | What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
 | Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
@@ -443,6 +444,48 @@ atom difference visible beside the closure decision. The same initial conditions
 give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
 this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
 Native export rejects this overlap across snapshots.
+
+### Check an MCM oxygen budget
+
+Two extra oxygen atoms in the listed products could come from one O₂.
+How do you tell whether the reaction supports that interpretation?
+After the [offline setup](#replay-catalog-100-offline), compare two
+complete MCM entries in the replay directory. Inspect the default
+blockers and look for a separate `reservoir_option`.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog(read_only=True)
+snapshot = json.loads(Path("release.json").read_text())["snapshots"]["mcm-full"]
+
+def inspect_channel(label):
+    rid = snapshot["id"] + "/" + label
+    return catalog.requirements([rid])["channels"][rid]
+
+for label in ("11918", "16373"):
+    channel = inspect_channel(label)
+    print(label, channel["equation"], channel["source_atom_delta"])
+    print(channel["blockers"])
+    option = channel.get("reservoir_option")
+    if option:
+        print(option["declaration"], option["inputs"])
+```
+
+Both show `{'O': 2.0}` and fail default conversion. **Stop at 11918.**
+The listed product places the substituents at different ring positions
+from the parent. Adding O₂ would balance the atoms while leaving the
+[structural discrepancy](../../studies/validation/condensation/gas-chemistry.md#why-123-candidates-stay-blocked)
+unresolved. For [16373](#supply-oxygen-when-oh-returns-in-mcm-16373),
+the declaration gives −1 O₂ per event and zero kinetic order in O₂.
+Follow that example only if you can justify excess oxygen throughout.
+
+To check production, try `"14963"` and `"11"`. Both lack two product
+oxygen atoms. Only [11](#keep-no2-in-the-rate-for-mcm-11) has evidence
+for one O₂ product. Keep each full ID in its own lock, even when the
+[α-pinene and complete listings overlap](../../studies/validation/condensation/gas-chemistry.md#compare-the-two-mcm-inventories).
 
 ### Account for oxygen from MCM 14
 
