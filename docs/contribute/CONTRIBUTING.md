@@ -649,16 +649,20 @@ recorded `stable_version` and `utc_day`. Use an empty history only for a
 confirmed first run. Stop if evidence is missing or incomplete.
 
 - `build` proposes a new identity. A plan alone is never a success record.
-- `skip_retry` returns the existing success for an identical request.
-  `skip_unchanged` returns the original success when the same commit is
-  requested on a later day. Neither skip adds a record.
+- Only the latest verified commit can skip. An identical request returns
+  `skip_retry`. A later day for that commit returns `skip_unchanged`.
+  Both return the latest success without adding a record.
 - A different commit claiming the same version raises `ValueError`, even
   after a stable patch increase. Resolve the conflict before retrying.
+  A request for a superseded commit fails even on a new day. For example,
+  after successful builds of A and then B, requesting A again is a regression.
   Duplicate versions or commits in history, inconsistent identities and
   backwards moves in either stable version or UTC day also fail.
 
-The caller verifies the source revision, UTC date and history completeness
-and serializes attempts. The planner performs no lookups, builds or uploads.
+The caller verifies the current upstream revision, UTC date and history
+completeness and serializes attempts. For a commit absent from the records,
+the caller must check its ancestry against the latest success. The offline
+planner performs no lookups, builds or uploads.
 Keep the stable version literal and release triggers unchanged.
 
 ### 7. Need Help?

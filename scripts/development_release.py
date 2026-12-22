@@ -101,7 +101,7 @@ def plan(
             collection only for a known first run.
 
     Returns:
-        The proposed identity for a build, or the original identity on a skip.
+        The proposed identity for a build, or the latest success on a skip.
 
     Raises:
         ValueError: Inputs are invalid, inconsistent, stale or in conflict.
@@ -116,6 +116,8 @@ def plan(
     existing = by_commit.get(commit)
     if existing is None:
         return DevelopmentPlan("build", candidate)
+    if existing != successful[-1]:
+        raise ValueError("Requested commit was superseded by a later success")
     if existing.stable_version != stable_version:
         raise ValueError("One commit cannot have two stable versions")
     if existing == candidate:
