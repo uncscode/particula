@@ -289,7 +289,7 @@ def test_finite_demand(release, tmp_path, label, count):
 
 
 def test_source_evidence(release):
-    """Distinguish aldehydic carbonyl oxides from vinyl hydroperoxides."""
+    """Check the declared pathways and their source limitations."""
     catalog, snapshots = release
     prefix = snapshots["mcm-full"]["id"]
     for label, marker in (
@@ -298,12 +298,17 @@ def test_source_evidence(release):
         (4251, "Table 40"),
         (4222, "analogy to (8)"),
         (4266, "analogy to (8)"),
+        (9042, "no CO loss"),
+        (9593, "no CO loss"),
         (16533, "high NO"),
     ):
         lock = catalog.selection([f"{prefix}/{label}"], reservoir="O2")
         evidence = " ".join(lock["reservoir"]["evidence"])
         assert marker in evidence
-        assert "vinyl hydroperoxide" not in evidence
+        if label in (9042, 9593):
+            assert "Carter" not in evidence
+        else:
+            assert "vinyl hydroperoxide" not in evidence
 
 
 def test_tampering(release, tmp_path):
@@ -375,6 +380,15 @@ def test_restart_and_supply(release, tmp_path, mode):
     rid = snapshots["mcm-full"]["id"] + "/16373"
     path = tmp_path / "uptake.lock"
     inputs, _, _, extent = _case(catalog, rid, path)
+    inputs["columns"].insert(
+        1,
+        dict(
+            name="N2",
+            initial=30,
+            molar_mass_kg_per_mol=0.028014,
+            saturation_ratio=0,
+        ),
+    )
     box = bind_closed_box(lock_path=path, inputs=inputs)
     dt = box.duration_s
     controls = {
@@ -413,9 +427,19 @@ def test_restart_and_supply(release, tmp_path, mode):
     arrays["gas_chemistry.published"][0, index] = 1e-12
     with pytest.raises(IncompatibleBoxInputError, match="O2"):
         CPUSimulation.resume(changed, gas)
+    # A later origin cannot change a zero-start budget into a fresh run.
+    changed = owner.checkpoint()
+    arrays = {spec.name: a for spec, a in changed.state[3]}
+    arrays["gas_chemistry.origin"][0] = dt / 4
+    index = box.gas.name.index("OH")
+    changed.state[1].concentration[0, index] *= 100
+    for field in ("initial", "published"):
+        arrays["gas_chemistry." + field][0, index] *= 100
+    with pytest.raises(IncompatibleBoxInputError, match="budget clock"):
+        CPUSimulation.resume(changed, gas)
     # Matching the published copy is insufficient. The accepted extent
     # fixes the amount of every gas except externally maintained oxygen.
-    for name in ("OH", "C5HPALD1", "O2"):
+    for name in ("OH", "C5HPALD1", "O2", "N2"):
         if name == "O2" and mode != "evolving":
             continue
         changed = owner.checkpoint()
@@ -430,6 +454,20 @@ def test_restart_and_supply(release, tmp_path, mode):
     arrays["gas_chemistry.extent_0"][0] *= 2
     with pytest.raises(IncompatibleBoxInputError, match="inventory"):
         CPUSimulation.resume(changed, gas)
+    arrays["gas_chemistry.carry_0"][0] -= (
+        arrays["gas_chemistry.extent_0"][0] / 2
+    )
+    with pytest.raises(IncompatibleBoxInputError, match="roundoff"):
+        CPUSimulation.resume(changed, gas)
+    for name in ("OH", "O2"):
+        changed = owner.checkpoint()
+        arrays = {spec.name: a for spec, a in changed.state[3]}
+        index = box.gas.name.index(name)
+        arrays["gas_chemistry.conversion"][0, index] += 1e-8
+        if name == "OH":
+            arrays["gas_chemistry.carry"][0, index] -= 1e-8
+        with pytest.raises(IncompatibleBoxInputError, match="roundoff"):
+            CPUSimulation.resume(changed, gas)
     for sim in (owner, restored):
         sim.step(dt)
     assert continuation(owner) == continuation(restored)
@@ -443,3 +481,28 @@ def test_restart_and_supply(release, tmp_path, mode):
     assert loose["channels"][rid]["extent_mol_m3"] == pytest.approx(
         extent, rel=1e-5, abs=0
     )
+
+
+@pytest.mark.parametrize("label", [3902, 3914])
+def test_subnormal_uptake(release, tmp_path, label):
+    """Rounding a trace gas to kg/m³ must not invalidate its molar extent."""
+    catalog, snapshots = release
+    rid = snapshots["mcm-full"]["id"] + f"/{label}"
+    path = tmp_path / "uptake.lock"
+    inputs, *_ = _case(catalog, rid, path)
+    for column in inputs["columns"]:
+        column["initial"] *= 1e-302
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    gas = GasChemistry(box.bound)
+    state = box.aerosol(1)
+    gas.initialize_budget(state)
+    owner = CPUSimulation(state, gas, time_step=box.duration_s)
+    owner.step(box.duration_s)
+    replay = CPUSimulation.resume(owner.checkpoint(), gas)
+    report = gas.report(replay.snapshot())
+    assert 0 < report["channels"][rid]["extent_mol_m3"] < 1e-310
+    assert report["species"]["O2"]["chemistry"]["mol"] < 0
+    direct = box.aerosol(1)
+    gas.initialize_budget(direct)
+    gas.execute(direct, box.duration_s)
+    assert gas.report(direct) == report
