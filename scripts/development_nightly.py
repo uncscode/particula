@@ -169,10 +169,10 @@ def _inputs_changed(base: str, commit: str) -> bool:
         ),
     }
     for path in names.split("\0"):
-        if path.endswith((".md", ".rst")) and not path.startswith("particula/"):
-            continue
         if path in fixed or path.startswith("particula/"):
             return True
+        if path.endswith((".md", ".rst")):
+            continue
         if path.startswith(("scripts/", "conda/", "examples_tests/")):
             continue
         if any(
@@ -194,21 +194,39 @@ def _day(run: dict) -> str:
     )
 
 
+def _waiting(run: dict) -> bool:
+    """Only a waiting first attempt can safely precede us in the API list."""
+    return (
+        _main(run, WORKFLOW)
+        and run["event"] in ("schedule", "workflow_dispatch")
+        and run["run_attempt"] == 1
+        and run["status"] in ("queued", "pending", "requested", "waiting")
+        and run["conclusion"] is None
+    )
+
+
 def _runs(number: int) -> Iterator[dict]:
-    """Require consecutive workflow numbers back to a build or run one."""
+    """Walk consecutive numbers, yielding only the current run and older."""
     if number < 1:
         raise ValueError("Invalid run number")
     page = 1
-    while number:
+    expected = None
+    while expected != 0:
         runs = _api(
             f"actions/workflows/{WORKFLOW}/runs?per_page=100&page={page}"
         )["workflow_runs"]
         if not runs:
             raise ValueError("Missing preview history")
         for run in sorted(runs, key=lambda r: r["run_number"], reverse=True):
-            if run["run_number"] != number:
+            if expected is None:
+                expected = max(number, run["run_number"])
+            if run["run_number"] != expected:
                 raise ValueError("Out-of-order or incomplete preview history")
-            number -= 1
+            expected -= 1
+            if run["run_number"] > number:
+                if not _waiting(run):
+                    raise ValueError("Unexpected newer preview attempt")
+                continue
             yield run
         page += 1
 

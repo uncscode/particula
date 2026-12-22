@@ -315,13 +315,73 @@ def test_invalid_history_fails_closed(history, api, fault):
         nightly.select(NOW)
 
 
-def test_pagination(api):
-    """Continue through an entire page of attempts without losing order."""
+@pytest.mark.parametrize(
+    "status", ["queued", "pending", "requested", "waiting"]
+)
+def test_newer_waiting_run(history, api, monkeypatch, status):
+    """A later dispatch waiting on concurrency cannot displace our history."""
+    monkeypatch.setattr(nightly, "_git", lambda *args: SHA)
+    history(_run(1))
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page=1"
+    api[path]["workflow_runs"].insert(
+        0, _run(3, status=status, conclusion=None)
+    )
+    assert nightly.select(NOW).action == "skip_retry"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": "completed", "conclusion": "success"},
+        {"status": "in_progress"},
+        {"status": "unknown"},
+        {"conclusion": "failure"},
+        {"run_attempt": 2},
+        {"event": "pull_request"},
+        {"path": ".github/workflows/another.yml"},
+        {"run_number": 4},
+    ],
+)
+def test_unexplained_newer_run(history, api, change):
+    """Newer successes, reruns and gaps cannot hide a version collision."""
+    history(_run(1, OLD, created_at="2026-12-21T08:37:00Z"))
+    assert nightly.select(NOW).action == "build"
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page=1"
+    later = _run(3, OLD, status="queued", conclusion=None)
+    later.update(change)
+    api[path]["workflow_runs"].insert(0, later)
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+
+
+@pytest.mark.parametrize("remaining", [1, 2])
+def test_waiting_run_preserves_continuity(api, remaining):
+    """Missing current or prior evidence still fails at a page boundary."""
     path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page="
-    api[path + "1"] = {"workflow_runs": [_run(i) for i in range(2, 102)]}
-    api[path + "2"] = {"workflow_runs": [_run(1)]}
-    assert [r["run_number"] for r in nightly._runs(101)] == list(
-        range(101, 0, -1)
+    api[path + "1"] = {
+        "workflow_runs": [_run(3, status="queued", conclusion=None)]
+    }
+    api[path + "2"] = {"workflow_runs": [_run(remaining)]}
+    api[path + "3"] = {"workflow_runs": []}
+    with pytest.raises(ValueError, match="history"):
+        list(nightly._runs(2))
+
+
+@pytest.mark.parametrize("current", [2, 101, 102])
+def test_pagination(api, current):
+    """Find the current attempt on either page and preserve the full tail."""
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page="
+    api[path + "1"] = {
+        "workflow_runs": [
+            _run(i, status="queued", conclusion=None)
+            if i > current
+            else _run(i)
+            for i in range(102, 2, -1)
+        ]
+    }
+    api[path + "2"] = {"workflow_runs": [_run(2), _run(1)]}
+    assert [r["run_number"] for r in nightly._runs(current)] == list(
+        range(current, 0, -1)
     )
 
 
@@ -335,6 +395,7 @@ def test_pagination(api):
         "pyproject.toml",
         "scripts/study_downloads.py",
         "scripts/pi_chamber_lidar/chamber.cu",
+        "scripts/straw_combustion/README.md",
         "plugins/particula-helper/scripts/doctor.py",
         "website/examples.json",
         "website/public/study-data/angle-glycine/raman-signals.zip",
@@ -367,7 +428,9 @@ def test_checkout_and_editorial(tmp_path, monkeypatch):
     (tmp_path / ".gitignore").write_text("*.pyc\n")
     shutil.copy(ROOT / "pyproject.toml", tmp_path)
     (tmp_path / "website").mkdir()
-    (tmp_path / "website/examples.json").write_text("{}")
+    (tmp_path / "website/examples.json").write_text(
+        '{"study":{"inputs":["scripts/input.rst"]}}'
+    )
 
     def commit():
         nightly._git("add", ".")
@@ -389,12 +452,15 @@ def test_checkout_and_editorial(tmp_path, monkeypatch):
     (tmp_path / "readme.md").write_text("News")
     head = commit()
     assert not nightly._inputs_changed(base, head)
-    assert nightly.checkout(head) == {"commit": head, "clean": True}
+    (tmp_path / "scripts/input.rst").write_text("Bundled study instructions")
+    bundled = commit()
+    assert nightly._inputs_changed(head, bundled)
+    assert nightly.checkout(bundled) == {"commit": bundled, "clean": True}
     with pytest.raises(ValueError, match="clean"):
         nightly.checkout(base)
     tool.write_text("# changed")
     with pytest.raises(ValueError, match="clean"):
-        nightly.checkout(head)
+        nightly.checkout(bundled)
     changed = commit()
     assert nightly._inputs_changed(base, changed)
     tool.with_suffix(".pyc").touch()

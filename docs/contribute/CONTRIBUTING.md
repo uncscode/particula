@@ -647,7 +647,9 @@ workflow in Actions.
    again before retention.
 2. The first eligible run builds. Later runs walk consecutive workflow
    numbers backwards to the last verified build, checking original
-   attempts even after a rerun. Only a completed successful run and job
+   attempts even after a rerun. Newer first attempts waiting in the
+   queue can appear ahead of the current run. Any other newer attempt
+   stops selection. Only a completed successful run and job
    with successful build, verification and upload steps count. A successful
    **Report no change** is a skip. A missing run, incomplete success,
    early artifact loss or broken ancestry stops selection. Inspect the
@@ -655,9 +657,10 @@ workflow in Actions.
    reviewed change. Never reset the history to force a build.
 3. Compare the verified ancestor directly to the current tree. Package
    files, packaging and validation tools, the workflow, bundled examples,
-   their registry and shipped study inputs qualify. Prose edits to the
-   guide or README, site styling and unrelated infrastructure wait for the
-   next eligible change. Unchanged builds skip even after expiration.
+   their registry and shipped study inputs qualify, including Markdown
+   declared as a study input. Ordinary guide and project README edits,
+   site styling and unrelated infrastructure wait for the next eligible
+   change. Unchanged builds skip even after expiration.
    Use the actual UTC day. If another commit owns the version or an
    attempt started building and failed or was cancelled, wait for the
    next UTC day and recheck the current head. Never backdate a build.
