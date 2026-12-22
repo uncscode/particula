@@ -189,6 +189,40 @@ def test_nitrate_example(offline_catalog):
         )
 
 
+def test_oxygen_uptake_example(offline_catalog):
+    """Returned OH fixes the first-order decay rate for this one branch."""
+    heading = "### Supply oxygen when OH returns in MCM 16373"
+    code = (
+        GUIDE.read_text()
+        .split(heading)[1]
+        .split("```python")[1]
+        .split("```")[0]
+    )
+    scope = {}
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    rid = offline_catalog["mcm-full"]["id"] + "/16373"
+    report = scope["report"]
+    assert report["channels"][rid]["orders"] == {
+        "gas:OH": 1,
+        "gas:C5HPALD1": 1,
+        "gas:O2": 0,
+    }
+    k = 5.20e-11 * 0.359 * 6.02214076e17
+    extent = 0.25 * 1e-7 * (1 - exp(-k * 1e-9 * 20))
+    for name, sign in (
+        ("OH", 0),
+        ("C5HPALD1", -1),
+        ("C4MALOHOOH", 1),
+        ("O2", -1),
+    ):
+        assert report["species"][name]["chemistry"]["mol"] == pytest.approx(
+            sign * extent, rel=1e-6, abs=0
+        )
+    assert scope["oxygen"]["replacement"]["mol"] == pytest.approx(
+        extent, rel=1e-6, abs=0
+    )
+
+
 def test_methane_example(offline_catalog):
     """Check that oxygen import offsets the guide's molecular extent."""
     section = GUIDE.read_text().split(

@@ -291,9 +291,10 @@ versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-`--close-oxygen` for NO + O₃. Separately, 2,349 isolated selections offer
+`--close-oxygen` for NO + O₃. Separately, 3,799 isolated selections offer
 `--reservoir O2` for [peroxy branches](#track-oxygen-from-one-mcm-peroxy-branch),
 [other MCM products](#keep-no2-in-the-rate-for-mcm-11),
+[MCM oxygen uptake](#supply-oxygen-when-oh-returns-in-mcm-16373),
 [ozone reactions](#choose-a-radical-and-ozone-source)
 or [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
 A conversion still needs a compatible gas layout
@@ -751,6 +752,75 @@ A restart preserves the original budget. At a fresh start after time zero,
 supply the gas and environment at that time. A constant O₂ prescription
 holds that starting value, while a time series must match the target
 at the start. In both cases, check that rapid oxygen addition still applies.
+
+### Supply oxygen when OH returns in MCM 16373
+
+In the complete MCM export, reaction 16373 returns OH after converting
+C5HPALD1 to C4MALOHOOH. [Figure 9 of Jenkin et al.](https://doi.org/10.5194/acp-15-11433-2015)
+shows the oxygen addition on this 0.359 branch. Each event consumes
+one O₂. OH controls the rate, yet even a small OH dose can turn over
+the entire C5HPALD1 inventory.
+
+After the [offline setup](#replay-catalog-100-offline), select this
+reaction alone with `reservoir="O2"` and `target="lock"`. The CLI
+equivalent uses `--reservoir O2 --target lock`. The following synthetic
+box holds oxygen constant for 20 s. Check both the chemical loss and the
+import that maintains the target.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+rid = release["snapshots"]["mcm-full"]["id"] + "/16373"
+catalog.export([rid], "uptake.lock", target="lock", reservoir="O2")
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=20, units="mol/m^3",
+    accept_excess_oxygen=True,
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("C5HPALD1", 1e-7, 0.116116), ("OH", 1e-9, 0.017007),
+            ("C4MALOHOOH", 0, 0.148114), ("O2", 8, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path="uptake.lock", inputs=inputs)
+gas = GasChemistry(box.bound, prescribed=["O2"])
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+report = gas.report(sim.snapshot())
+print(report["channels"][rid]["orders"])
+oxygen = report["species"]["O2"]
+print(oxygen["chemistry"]["mol"], oxygen["replacement"]["mol"])
+```
+
+The box consumes **5.03 nmol** of O₂ and imports the same amount.
+OH starts at just 0.25 nmol and has zero net change. Remove
+`prescribed` to let O₂ fall by 5.03 nmol with no replacement. The rate
+is unchanged because O₂ has kinetic order zero. To maintain a time series
+instead, supply one O₂ [history](#specify-the-clock-and-sample-quality)
+with strictly positive values, starting at the initial concentration.
+Its net target change is separate from replacement.
+
+Use this approximation only when you can justify rapid oxygen chemistry
+in oxygen-rich air throughout. Binding requires initial O₂ strictly above
+the largest possible demand even for a short or prescribed run. Here
+the bound is 100 nmol/m³. For a two-O₂ channel such as complete 7375,
+double the smaller of the benzene and OH molar concentrations. Evolving
+O₂ must stay above the remaining demand. Run the gas process alone and
+leave all other species free to evolve. Keep the lock and inputs for
+restart. See the [uptake study](../../studies/validation/condensation/gas-chemistry.md#mcm-oxygen-uptake)
+for channel evidence and exclusions.
 
 ### Inspect box inputs before export
 

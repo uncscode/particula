@@ -204,11 +204,11 @@ class _GasBudget:
             self.locked_initial = tuple(
                 json.loads(bound.catalog_record)["initial_kg_m3"]
             )
-            self.names = names
+            self.oxygen_binding = bound
             self.masses = bound.molar_masses
             if any(i != self.oxygen_column for i in self.columns):
                 raise IncompatibleBoxInputError(
-                    "prescribed", "only O2 may be prescribed for CH4_OH"
+                    "prescribed", "only O2 may be prescribed for oxygen uptake"
                 )
             if self.schedule and min(self.schedule.targets["O2"].values) <= 0:
                 raise IncompatibleBoxInputError(
@@ -306,7 +306,7 @@ class _GasBudget:
         gas = aerosol.gas.concentration[:, self.indices]
         molar = gas / self.masses
         prescribed = bool(self.columns)
-        _check_oxygen_supply(self.names, molar, prescribed=prescribed)
+        _check_oxygen_supply(self.oxygen_binding, molar, prescribed=prescribed)
         if initial:
             # Initialization checks the bound state at zero and matches
             # any maintained target at the actual starting time.
@@ -319,17 +319,19 @@ class _GasBudget:
             or np.any(fields[_PREFIX + "other_carry"])
         ):
             raise IncompatibleBoxInputError(
-                "CH4_OH", "isolated gas inventory changed outside chemistry"
+                "O2", "isolated gas inventory changed outside chemistry"
             )
         at_zero = fields[_PREFIX + "origin"] == 0
         if np.any(fields[_PREFIX + "initial"][at_zero] != self.locked_initial):
             raise IncompatibleBoxInputError(
-                "CH4_OH", "isolated initial inventory differs from catalog"
+                "O2", "isolated initial inventory differs from catalog"
             )
         # Check conversion residuals and the next compensated increment.
         for field in ("conversion", "carry"):
             molar += fields[_PREFIX + field][:, self.indices]
-            _check_oxygen_supply(self.names, molar, prescribed=prescribed)
+            _check_oxygen_supply(
+                self.oxygen_binding, molar, prescribed=prescribed
+            )
         if not prescribed:
             return
         i = self.oxygen_column
@@ -375,7 +377,9 @@ class _GasBudget:
         from particula.dynamics.particle_process import Dilution
 
         if self.excess_oxygen:
-            raise ValueError("CH4_OH requires an isolated CPU gas process")
+            raise ValueError(
+                "oxygen uptake requires an isolated CPU gas process"
+            )
         if any(
             key.startswith(_PREFIX) for key in getattr(process, "writes", ())
         ):
@@ -493,7 +497,7 @@ class _GasBudget:
                 density / masses,
             ):
                 _check_oxygen_supply(
-                    self.names, amounts, prescribed=bool(self.columns)
+                    self.oxygen_binding, amounts, prescribed=bool(self.columns)
                 )
         gas[self.indices] = density
         fields[_PREFIX + "published"][0] = gas
