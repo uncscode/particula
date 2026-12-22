@@ -447,7 +447,7 @@ def discovery(record, manifest)
 
 Describe opt-in and required inputs without choosing an owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L508-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L524-L546)
 
 ## particula.dynamics.chemistry.catalog.reservoir.locked_term
 
@@ -459,7 +459,19 @@ def locked_term(lock)
 
 Recompute the scientific declaration even for a rechecksummed lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L546-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L562-L594)
+
+## particula.dynamics.chemistry.catalog.reservoir.oxygen_uptake
+
+*function*
+
+```python
+def oxygen_uptake(selection)
+```
+
+Identify negative O2 terms in a validated lock or channel report.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L462-L469)
 
 ## particula.dynamics.chemistry.catalog.reservoir.requires_excess_oxygen
 
@@ -471,7 +483,7 @@ def requires_excess_oxygen(source_id: str) -> bool
 
 Restrict direct binding even when a selection lock is absent.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L449-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L449-L459)
 
 ## particula.dynamics.chemistry.catalog.reservoir.reviewed_term
 
@@ -483,7 +495,7 @@ def reviewed_term(record, manifest)
 
 Match exact released evidence, never a formula or an atom deficit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L456-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L472-L521)
 
 ## particula.dynamics.chemistry.catalog.reservoir.select_term
 
@@ -495,4 +507,4 @@ def select_term(lock, name)
 
 Require one eligible channel and one unambiguous material policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L533-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L549-L559)

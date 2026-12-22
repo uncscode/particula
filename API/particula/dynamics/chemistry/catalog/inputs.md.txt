@@ -248,7 +248,7 @@ def _environment(row, tokens)
 def _forcing(row, tokens)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L543-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L543-L644)
 
 ## particula.dynamics.chemistry.catalog.inputs._inventory
 
@@ -328,7 +328,7 @@ def _ro2_inputs()
 
 Separate diagnostic source quantities from native gas inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L808-L856)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L809-L857)
 
 ## particula.dynamics.chemistry.catalog.inputs._soap
 
@@ -338,7 +338,7 @@ Separate diagnostic source quantities from native gas inputs.
 def _soap(row)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L646-L732)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L647-L733)
 
 ## particula.dynamics.chemistry.catalog.inputs._source_parameters
 
@@ -374,7 +374,7 @@ def channel_inputs(row, consumed)
 
 Yield input and derived quantity contracts without supplying values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L859-L887)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L860-L888)
 
 ## particula.dynamics.chemistry.catalog.inputs.falloff_inputs
 
@@ -386,7 +386,7 @@ def falloff_inputs(reaction)
 
 Describe the opt-in isolated EAM box separately from generic export.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L774-L805)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L775-L806)
 
 ## particula.dynamics.chemistry.catalog.inputs.photolysis_inputs
 
@@ -398,4 +398,4 @@ def photolysis_inputs(reaction)
 
 Describe the isolated box with supplied J, apart from raw deck facts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L735-L771)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L736-L772)

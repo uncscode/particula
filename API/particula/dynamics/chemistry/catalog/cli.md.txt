@@ -14,7 +14,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L88-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L126-L173)
 
 ## particula.dynamics.chemistry.catalog.cli._exit_error
 
@@ -24,7 +24,29 @@ def _chem(args, parser)
 def _exit_error(parser, args, exc)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L144-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L176-L180)
+
+## particula.dynamics.chemistry.catalog.cli._import_source
+
+*function*
+
+```python
+def _import_source(catalog, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L97-L111)
+
+## particula.dynamics.chemistry.catalog.cli._notice_corrections
+
+*function*
+
+```python
+def _notice_corrections(catalog, snapshot)
+```
+
+Keep the original manifest on stdout for downstream tools.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L114-L123)
 
 ## particula.dynamics.chemistry.catalog.cli._print_result
 
@@ -34,7 +56,7 @@ def _exit_error(parser, args, exc)
 def _print_result(result, as_json)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L151-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L183-L200)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
@@ -46,4 +68,4 @@ def main(argv=None)
 
 Run environment diagnostics or a chemistry catalog command.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L16-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L17-L94)
