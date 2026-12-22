@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import particula
 from particula.remote import ComputeClient, _slurm, _slurm_site, _ssh
 from particula.remote._records import (
     ComputeError,
@@ -1017,6 +1018,25 @@ def _pilot_args(cluster, tmp_path):
     return {"job": job, "plan_sha256": sha}
 
 
+def test_saved_sweep_after_upgrade(cluster, tmp_path, monkeypatch):
+    """An old profile permits offline sweep inspection only."""
+    args = _pilot_args(cluster, tmp_path)
+    pilot = cluster.api("pilot", **args)
+    calls = len(cluster.calls)
+    other = "1.1.0" if particula.__version__ == "1.0.0" else "1.0.0"
+    monkeypatch.setattr(particula, "__version__", other)
+    assert cluster.api("sweep", sweep_id="water") == pilot
+    cluster.api("pilot", **args, error="environment")
+    cluster.api(
+        "extend",
+        sweep_id="water",
+        attempt=pilot["cases"][0]["attempt"],
+        plan_sha256=args["plan_sha256"],
+        error="environment",
+    )
+    assert len(cluster.calls) == calls
+
+
 def test_failed_pilot(cluster, tmp_path, monkeypatch, capsys):
     """A refused pilot returns its original attempt on every replay."""
     args = _pilot_args(cluster, tmp_path)
@@ -1048,6 +1068,47 @@ def test_sweep_retries(cluster, tmp_path):
     write(job, request)
     cluster.api("plan-sweep", job=job, error="unsupported")
     assert not cluster.calls
+
+
+def test_mixed_build_store(cluster, recipe, monkeypatch):
+    """Filter a shared store by the saved profile and refuse stale controls."""
+    api = cluster.api
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261221")
+    cluster.configure(versions=_slurm._plan.pins())
+    first = cluster.submit(recipe)
+    key = ids(first)
+    calls = len(cluster.calls)
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    for op, fields in [
+        ("plan", dict(job=recipe)),
+        ("validate", dict(job=recipe)),
+        ("submit", dict(job=recipe, plan_sha256=first["plan_sha256"])),
+        ("reconcile", key),
+        ("cancel", dict(key, job_id="410")),
+        ("fetch", key),
+        ("persist", dict(key, to=cluster.root)),
+    ]:
+        api(op, **fields, error="environment")
+    assert len(cluster.calls) == calls
+
+    cluster.configure(versions=_slurm._plan.pins())
+    write(recipe, {**read(recipe), "submission_id": "other-001"})
+    second = cluster.submit(recipe)
+    calls = len(cluster.calls)
+    assert api("runs")["runs"] == [second]
+    api("status", **key, error="identity")
+    write(cluster.profile, first["profile"])
+    assert api("runs")["runs"] == [first]
+    assert api("status", **key) == first
+    assert api("lookup", submission_id="brownian-001") == first
+    api("lookup", submission_id="other-001", error="identity")
+    write(cluster.profile, second["profile"])
+    write(
+        _folder(cluster, first) / "status.json",
+        {**first, "profile": second["profile"]},
+    )
+    api("runs", error="identity")
+    assert len(cluster.calls) == calls
 
 
 def test_profile_runs(cluster, recipe):

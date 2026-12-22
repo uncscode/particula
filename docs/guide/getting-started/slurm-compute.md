@@ -151,6 +151,14 @@ profiles share ROOT, `runs` lists only the selected profile. Use distinct
 submission and sweep IDs across that store and keep the original ROOT and
 PROFILE together for every subsequent operation.
 
+Profiles for different Particula builds can share that store. After an
+upgrade, supply the original profile to inspect an older run with `runs`,
+`lookup`, `status`, `outputs`, `logs` or `sweep`. These reads use local
+records and still check the saved bindings before filtering by profile.
+A damaged reservation can block listing. Restore the original records
+before retrying. Planning, submission, reconciliation, cancellation and
+transfers require the profile's exact Particula version.
+
 ```sh
 particula-compute lookup --target slurm --root "$ROOT" --profile "$PROFILE" --submission-id brownian-001
 particula-compute status --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"

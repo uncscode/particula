@@ -44,11 +44,11 @@ _LIMITS = (
 )
 
 
-def terms(profile: dict) -> dict:
+def terms(profile: dict, *, stored: bool = False) -> dict:
     """Accept an explicit operator profile with no implicit allocation."""
     exact(profile, *_SSH, *_SITE, *_LIMITS, "device", "gres", "template_sha256")
     _ssh_worker.profile_terms(
-        {**{k: profile[k] for k in _SSH}, "device": "CPU"}
+        {**{k: profile[k] for k in _SSH}, "device": "CPU"}, stored=stored
     )
     for key in _SITE:
         _plan._public(name(profile[key]))

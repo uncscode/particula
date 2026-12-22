@@ -249,8 +249,8 @@ def pins() -> dict:
     }
 
 
-def check_profile_versions(versions: dict) -> None:
-    """Require the exact Particula runtime and three-part dependency pins."""
+def check_profile_versions(versions: dict, *, stored: bool = False) -> None:
+    """Validate all pins and require the live build outside offline reads."""
     exact(versions, "python", "particula", "numpy", "scipy")
     try:
         runtime_key(versions["particula"])
@@ -259,7 +259,7 @@ def check_profile_versions(versions: dict) -> None:
             "environment", "Invalid Particula version"
         ) from error
     require(
-        versions["particula"] == pins()["particula"]
+        (stored or versions["particula"] == pins()["particula"])
         and all(
             isinstance(versions[name], str)
             and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", versions[name])
