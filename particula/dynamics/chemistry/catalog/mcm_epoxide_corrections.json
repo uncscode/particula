@@ -1,0 +1,735 @@
+{
+  "format": "particula.mcm-epoxide-corrections/1",
+  "version": "1.0.0",
+  "status": "Proposed by Particula. Unconfirmed by York.",
+  "source": "MCM 3.3.1 complete KPP",
+  "archive": "https://mcm.york.ac.uk/MCM/about/archive",
+  "source_pins": "mcm_corrections.json",
+  "scope": "Isolated reactant sensitivity via bind_closed_box. Supply only the proposed isomer and excess O2 with the listed products. No precursor conversion or competition. Stereochemistry unspecified.",
+  "source_pins_sha256": "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784",
+  "catalog_snapshot": "mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec",
+  "catalog_manifest_sha256": "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+  "mass_basis": "CIAAW 2024 abridged. York tabulated masses retained separately.",
+  "corrections": [
+    {
+      "id": "mcm-3.3.1-7773",
+      "label": "7773",
+      "line": 14018,
+      "equation": "TLEMUCO = C3DIALO2 + CO2H3CHO",
+      "expression": "KDEC*0.50",
+      "reactants": {
+        "TLEMUCO": 1.0
+      },
+      "products": {
+        "C3DIALO2": 1.0,
+        "CO2H3CHO": 1.0
+      },
+      "facsimile_line": 9258,
+      "fortran_index": 6679,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "a4615534b8c509716871cc59866c59683247cb271e835704bd4bd1638b824600",
+      "catalog_record_sha256": "fd13b4698ed792768e3483b59defaf621b5f32905d07e97368ac5a43d1a60e20",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "TLEMUCO",
+          "smiles": "O=CC1OC1C(O)C([O])C(=O)C",
+          "inchikey": "KCDKCJJQBLLJPB-UHFFFAOYSA-N",
+          "formula": "C7H9O5",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.173144,
+          "species_line": 5748,
+          "york_mass_g_per_mol": 173.1434
+        },
+        "proposed": {
+          "name": "TLEMUCO_P1",
+          "smiles": "CC(=O)C(O)C([O])C1OC1C=O",
+          "inchikey": "WHUADYUTHPRFBG-UHFFFAOYSA-N",
+          "formula": "C7H9O5",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.173144
+        }
+      },
+      "competing_branches": {
+        "7774": "KDEC*0.50"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "TLEMUCO_P1 + O2 = C3DIALO2 + CO2H3CHO",
+      "rationale": "The printed TLEMUCO2 and TLEMUCO put the radical group on the carbonyl side of the former double bond in TLEPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO2H3CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3DIALO2. Either placement fits the intact epoxide branch 7774. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/TLEPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/TLEMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/TLEMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3DIALO2",
+        "https://mcm.york.ac.uk/MCM/species/CO2H3CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-8072",
+      "label": "8072",
+      "line": 14317,
+      "equation": "MXYMUCO = C3MDIALO2 + CO2H3CHO",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "MXYMUCO": 1.0
+      },
+      "products": {
+        "C3MDIALO2": 1.0,
+        "CO2H3CHO": 1.0
+      },
+      "facsimile_line": 9574,
+      "fortran_index": 6842,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "d46380f46a4f3cacc1a2cd640e13558ed6d65a7f266412a4bbbed0f9893a57b3",
+      "catalog_record_sha256": "703828c2603b62dff14276b521fda3ddf6be33f0926f856d450c8051142feb0e",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "MXYMUCO",
+          "smiles": "O=CC1(C)OC1C(O)C([O])C(=O)C",
+          "inchikey": "OLYXSOWLHBUDOX-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171,
+          "species_line": 4694,
+          "york_mass_g_per_mol": 187.1699
+        },
+        "proposed": {
+          "name": "MXYMUCO_P1",
+          "smiles": "CC(=O)C(O)C([O])C1OC1(C)C=O",
+          "inchikey": "ATVIZBXIFSWZSI-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171
+        }
+      },
+      "competing_branches": {
+        "8071": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "MXYMUCO_P1 + O2 = C3MDIALO2 + CO2H3CHO",
+      "rationale": "The printed MXYMUCO2 and MXYMUCO put the radical group on the carbonyl side of the former double bond in MXYEPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO2H3CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3MDIALO2. Either placement fits the intact epoxide branch 8071. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/MXYEPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/MXYMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/MXYMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3MDIALO2",
+        "https://mcm.york.ac.uk/MCM/species/CO2H3CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-8478",
+      "label": "8478",
+      "line": 14723,
+      "equation": "PXYMUCO = C4CO2O2 + CO2H3CHO",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "PXYMUCO": 1.0
+      },
+      "products": {
+        "C4CO2O2": 1.0,
+        "CO2H3CHO": 1.0
+      },
+      "facsimile_line": 9997,
+      "fortran_index": 6913,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "e2248806c7012005a9d746e8ea4d59b5f6bec4cc588f989fe883c7f58438d116",
+      "catalog_record_sha256": "f28ff78b2b00057f06bdbb71fe14d19e1f3c7bc97e8b2ebb8960597ea34e9f90",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "PXYMUCO",
+          "smiles": "O=CC1OC1(C)C(O)C([O])C(=O)C",
+          "inchikey": "FKKFIZHLJWKBQI-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171,
+          "species_line": 5636,
+          "york_mass_g_per_mol": 187.1699
+        },
+        "proposed": {
+          "name": "PXYMUCO_P1",
+          "smiles": "CC(=O)C(O)C([O])C1(C)OC1C=O",
+          "inchikey": "MACNDQGCEZTHRQ-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171
+        }
+      },
+      "competing_branches": {
+        "8477": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "PXYMUCO_P1 + O2 = C4CO2O2 + CO2H3CHO",
+      "rationale": "The printed PXYMUCO2 and PXYMUCO put the radical group on the carbonyl side of the former double bond in PXYEPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO2H3CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C4CO2O2. Either placement fits the intact epoxide branch 8477. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/PXYEPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/PXYMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/PXYMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C4CO2O2",
+        "https://mcm.york.ac.uk/MCM/species/CO2H3CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-8767",
+      "label": "8767",
+      "line": 15012,
+      "equation": "OXYMUCO = C32OH13CO + C4MCO2O2",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "OXYMUCO": 1.0
+      },
+      "products": {
+        "C32OH13CO": 1.0,
+        "C4MCO2O2": 1.0
+      },
+      "facsimile_line": 10298,
+      "fortran_index": 6745,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "882ce583016a77430831e1e5fdc294abdc7b593fbceebd6afe8382f5ac4b630f",
+      "catalog_record_sha256": "9697ba491eed386c15483d70c4162f8d50aa89e6f7db7de0360f3f4956ec9b8b",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "OXYMUCO",
+          "smiles": "O=CC([O])C(O)C1(C)OC1(C)C=O",
+          "inchikey": "NXYVFATUXLFSDY-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171,
+          "species_line": 5296,
+          "york_mass_g_per_mol": 187.1699
+        },
+        "proposed": {
+          "name": "OXYMUCO_P1",
+          "smiles": "CC1(C=O)OC1(C)C([O])C(O)C=O",
+          "inchikey": "ZOFVNPXJOUDKJE-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171
+        }
+      },
+      "competing_branches": {
+        "8766": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "OXYMUCO_P1 + O2 = C32OH13CO + C4MCO2O2",
+      "rationale": "The printed OXYMUCO2 and OXYMUCO put the radical group on the carbonyl side of the former double bond in OXYEPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives C32OH13CO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C4MCO2O2. Either placement fits the intact epoxide branch 8766. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/OXYEPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/OXYMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/OXYMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C32OH13CO",
+        "https://mcm.york.ac.uk/MCM/species/C4MCO2O2",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-9949",
+      "label": "9949",
+      "line": 16194,
+      "equation": "EBZMUCO = C3DIALO2 + CO3H4CHO",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "EBZMUCO": 1.0
+      },
+      "products": {
+        "C3DIALO2": 1.0,
+        "CO3H4CHO": 1.0
+      },
+      "facsimile_line": 11524,
+      "fortran_index": 7019,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "73c5fb65243114777395a226952d9fc4a809e7b47b69d2c3170de0aff589d02d",
+      "catalog_record_sha256": "ae0c9773f125301e3e4a09bc26f3a252abf39e1555fd2d95d79de1f0e509c76f",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "EBZMUCO",
+          "smiles": "CCC(=O)C([O])C(O)C1OC1C=O",
+          "inchikey": "XQSNOOMCAJGUCE-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171,
+          "species_line": 3054,
+          "york_mass_g_per_mol": 187.1699
+        },
+        "proposed": {
+          "name": "EBZMUCO_P1",
+          "smiles": "CCC(=O)C(O)C([O])C1OC1C=O",
+          "inchikey": "FKBSYEQVLYOJIB-UHFFFAOYSA-N",
+          "formula": "C8H11O5",
+          "elements": {
+            "C": 8,
+            "H": 11,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.187171
+        }
+      },
+      "competing_branches": {
+        "9948": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "EBZMUCO_P1 + O2 = C3DIALO2 + CO3H4CHO",
+      "rationale": "The printed EBZMUCO2 and EBZMUCO put the radical group on the carbonyl side of the former double bond in EBZPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO3H4CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3DIALO2. Either placement fits the intact epoxide branch 9948. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/EBZPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/EBZMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/EBZMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3DIALO2",
+        "https://mcm.york.ac.uk/MCM/species/CO3H4CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-10303",
+      "label": "10303",
+      "line": 16548,
+      "equation": "PBZMUCO = C3DIALO2 + C6O132OH",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "PBZMUCO": 1.0
+      },
+      "products": {
+        "C3DIALO2": 1.0,
+        "C6O132OH": 1.0
+      },
+      "facsimile_line": 11900,
+      "fortran_index": 7108,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "6a1489e781a960112afcad12aca6c521121bcf0510641dd3f02bc7b594763ace",
+      "catalog_record_sha256": "f0e6f3adc70f812a311436ffcfe64206842c6af013dfd3e60116c55828566fee",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "PBZMUCO",
+          "smiles": "CCCC(=O)C([O])C(O)C1OC1C=O",
+          "inchikey": "YRAUIRXBCYYANC-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198,
+          "species_line": 5340,
+          "york_mass_g_per_mol": 201.1965
+        },
+        "proposed": {
+          "name": "PBZMUCO_P1",
+          "smiles": "CCCC(=O)C(O)C([O])C1OC1C=O",
+          "inchikey": "RIBWKSAFJZLDET-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198
+        }
+      },
+      "competing_branches": {
+        "10302": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "PBZMUCO_P1 + O2 = C3DIALO2 + C6O132OH",
+      "rationale": "The printed PBZMUCO2 and PBZMUCO put the radical group on the carbonyl side of the former double bond in PBZPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives C6O132OH. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3DIALO2. Either placement fits the intact epoxide branch 10302. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/PBZPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/PBZMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/PBZMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3DIALO2",
+        "https://mcm.york.ac.uk/MCM/species/C6O132OH",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-10661",
+      "label": "10661",
+      "line": 16906,
+      "equation": "IPBZMUCO = C3DIALO2 + C5MO132OH",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "IPBZMUCO": 1.0
+      },
+      "products": {
+        "C3DIALO2": 1.0,
+        "C5MO132OH": 1.0
+      },
+      "facsimile_line": 12281,
+      "fortran_index": 7191,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "f878ca4d730d6c47d27a08586bd2dd6fa3cb2706cd7d3c93f3fd41ab2fa2065e",
+      "catalog_record_sha256": "32121ae0a5e2cb64bbeaf5d7ebf5f80101d17741e856ef42c977371b2ec4f59b",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "IPBZMUCO",
+          "smiles": "O=CC1OC1C(O)C([O])C(=O)C(C)C",
+          "inchikey": "GQRSTIAHPZPJIC-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198,
+          "species_line": 3947,
+          "york_mass_g_per_mol": 201.1965
+        },
+        "proposed": {
+          "name": "IPBZMUCO_P1",
+          "smiles": "CC(C)C(=O)C(O)C([O])C1OC1C=O",
+          "inchikey": "NVGWQUJWMFJVCQ-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198
+        }
+      },
+      "competing_branches": {
+        "10660": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "IPBZMUCO_P1 + O2 = C3DIALO2 + C5MO132OH",
+      "rationale": "The printed IPBZMUCO2 and IPBZMUCO put the radical group on the carbonyl side of the former double bond in IPBZPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives C5MO132OH. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3DIALO2. Either placement fits the intact epoxide branch 10660. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/IPBZPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/IPBZMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/IPBZMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3DIALO2",
+        "https://mcm.york.ac.uk/MCM/species/C5MO132OH",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-10927",
+      "label": "10927",
+      "line": 17172,
+      "equation": "OETLMUCO = C32OH13CO + C4ECO2O2",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "OETLMUCO": 1.0
+      },
+      "products": {
+        "C32OH13CO": 1.0,
+        "C4ECO2O2": 1.0
+      },
+      "facsimile_line": 12561,
+      "fortran_index": 7447,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "e716f709a179f11ab976740b9cf03cb89357ac243d827cee81fbdadda99cc5dc",
+      "catalog_record_sha256": "35529c3a20d4da30120bf6f6fb220d37b39e94b1d985a75a256e38a1ec56a112",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "OETLMUCO",
+          "smiles": "O=CC([O])C(O)C1(C)OC1(CC)C=O",
+          "inchikey": "CTGYWBHYSQSTNQ-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198,
+          "species_line": 5222,
+          "york_mass_g_per_mol": 201.1965
+        },
+        "proposed": {
+          "name": "OETLMUCO_P1",
+          "smiles": "CCC1(C=O)OC1(C)C([O])C(O)C=O",
+          "inchikey": "OPNNFDFYUIUBCI-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198
+        }
+      },
+      "competing_branches": {
+        "10926": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "OETLMUCO_P1 + O2 = C32OH13CO + C4ECO2O2",
+      "rationale": "The printed OETLMUCO2 and OETLMUCO put the radical group on the carbonyl side of the former double bond in OETLPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives C32OH13CO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C4ECO2O2. Either placement fits the intact epoxide branch 10926. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/OETLPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/OETLMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/OETLMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C32OH13CO",
+        "https://mcm.york.ac.uk/MCM/species/C4ECO2O2",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-11157",
+      "label": "11157",
+      "line": 17402,
+      "equation": "METLMUCO = C3MDIALO2 + CO3H4CHO",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "METLMUCO": 1.0
+      },
+      "products": {
+        "C3MDIALO2": 1.0,
+        "CO3H4CHO": 1.0
+      },
+      "facsimile_line": 12805,
+      "fortran_index": 7500,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "fef7066ae3347f56f061733aa63e7ba7189ec6e843151a0f83dae5cca89b42e2",
+      "catalog_record_sha256": "b89fd870f783f7a78b3006aa73a9068f9af7cb12a3584b310b4929a73a1cd755",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "METLMUCO",
+          "smiles": "CC1(OC1C(O)C([O])C(=O)CC)C=O",
+          "inchikey": "DPRKYYCOYQQMMT-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198,
+          "species_line": 4441,
+          "york_mass_g_per_mol": 201.1965
+        },
+        "proposed": {
+          "name": "METLMUCO_P1",
+          "smiles": "CCC(=O)C(O)C([O])C1OC1(C)C=O",
+          "inchikey": "FMKDJIMKIGCIOZ-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198
+        }
+      },
+      "competing_branches": {
+        "11156": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "METLMUCO_P1 + O2 = C3MDIALO2 + CO3H4CHO",
+      "rationale": "The printed METLMUCO2 and METLMUCO put the radical group on the carbonyl side of the former double bond in METLPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO3H4CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C3MDIALO2. Either placement fits the intact epoxide branch 11156. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/METLPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/METLMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/METLMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C3MDIALO2",
+        "https://mcm.york.ac.uk/MCM/species/CO3H4CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-11373",
+      "label": "11373",
+      "line": 17618,
+      "equation": "PETLMUCO = C4CO2O2 + CO3H4CHO",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "PETLMUCO": 1.0
+      },
+      "products": {
+        "C4CO2O2": 1.0,
+        "CO3H4CHO": 1.0
+      },
+      "facsimile_line": 13032,
+      "fortran_index": 7560,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "a86fe10dd71369e4a8c2fbcb356aa46c2484a5687b63adefb7ae6fb0332c8781",
+      "catalog_record_sha256": "b0ec03ab0ed57ec6c6ac58625fdddcb83f04f56dc30e187ae1f944b4bb540a87",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "role": "reactant",
+        "source": {
+          "name": "PETLMUCO",
+          "smiles": "CC1(OC1C=O)C(O)C([O])C(=O)CC",
+          "inchikey": "LHUHPNVBEHHPAX-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198,
+          "species_line": 5418,
+          "york_mass_g_per_mol": 201.1965
+        },
+        "proposed": {
+          "name": "PETLMUCO_P1",
+          "smiles": "CCC(=O)C(O)C([O])C1(C)OC1C=O",
+          "inchikey": "KVAXPESNZYTZDR-UHFFFAOYSA-N",
+          "formula": "C9H13O5",
+          "elements": {
+            "C": 9,
+            "H": 13,
+            "O": 5
+          },
+          "molar_mass_kg_per_mol": 0.201198
+        }
+      },
+      "competing_branches": {
+        "11372": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "PETLMUCO_P1 + O2 = C4CO2O2 + CO3H4CHO",
+      "rationale": "The printed PETLMUCO2 and PETLMUCO put the radical group on the carbonyl side of the former double bond in PETLPOXMUC. Test the opposite addition isomer. Scission next to the epoxide gives CO3H4CHO. Formally opening the ring to a carbonyl and capturing O2 at the other ring carbon gives C4CO2O2. Either placement fits the intact epoxide branch 11372. The listed half-KDEC rate is a sensitivity assumption. Related calculations disfavor this scission and opening (R7 and R12, DOI 10.1039/D0CP05555G).",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/PETLPOXMUC",
+        "https://mcm.york.ac.uk/MCM/species/PETLMUCO2",
+        "https://mcm.york.ac.uk/MCM/species/PETLMUCO",
+        "https://mcm.york.ac.uk/MCM/species/C4CO2O2",
+        "https://mcm.york.ac.uk/MCM/species/CO3H4CHO",
+        "https://doi.org/10.5194/acp-3-181-2003",
+        "https://doi.org/10.1039/D0CP05555G"
+      ]
+    }
+  ]
+}

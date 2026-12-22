@@ -176,6 +176,11 @@ def build(output, directory=DATA):
                     corrections.nitrolactone_bytes(),
                     corrections.NITROLACTONE_SHA256,
                 ),
+                (
+                    corrections.EPOXIDE_ASSET,
+                    corrections.epoxide_bytes(),
+                    corrections.EPOXIDE_SHA256,
+                ),
             ):
                 pins = json.loads(data)
                 if pins["catalog_snapshot"] != mcm["id"] or pins[

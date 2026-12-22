@@ -27,6 +27,10 @@ NITROLACTONE_ASSET = "mcm_nitrolactone_corrections.json"
 NITROLACTONE_SHA256 = (
     "927f5043acc897b1432a5ce789bd187672a88f63f1dac0857c65a91d35ddefb6"
 )
+EPOXIDE_ASSET = "mcm_epoxide_corrections.json"
+EPOXIDE_SHA256 = (
+    "49f6aa8a8b2b5568554051e392372371b659220004da53ea59ab9b86a2152e16"
+)
 
 
 def database_bytes():
@@ -62,6 +66,11 @@ def nitrolactone_bytes():
     return _identity_bytes(NITROLACTONE_ASSET, NITROLACTONE_SHA256)
 
 
+def epoxide_bytes():
+    """Check the ten alternate alkoxy reactants for epoxide cleavage."""
+    return _identity_bytes(EPOXIDE_ASSET, EPOXIDE_SHA256)
+
+
 @cache
 def _database():
     return json.loads(database_bytes())
@@ -82,21 +91,26 @@ def _prefix(edit):
 
 
 def _identities(data):
-    """Match formations and diagnostic losses by the same source fields."""
+    """Replace one identity on its specified side of a single channel."""
     for edit in data["corrections"]:
         change = edit["species_change"]
         new = change["proposed"]
-        # Replace only the affected product. Retain coproducts such as HO2.
-        products = edit["products"].copy()
-        if products.pop(change["source"]["name"]) != 1:
+        # The earlier sidecars only replace products. Keep their lock
+        # fields intact when introducing distinct starting isomers.
+        reactant = change.get("role") == "reactant"
+        side = edit["reactants" if reactant else "products"].copy()
+        if side.pop(change["source"]["name"]) != 1:
             raise ValueError("expected one molecule for identity replacement")
-        products[new["name"]] = 1
-        yield dict(
+        side[new["name"]] = 1
+        option = dict(
             edit,
-            proposed_products=products,
+            proposed_products=edit["products"].copy() if reactant else side,
             added_elements={new["name"]: new["elements"]},
         )
-        for loss in edit["losses"]:
+        if reactant:
+            option["proposed_reactants"] = side
+        yield option
+        for loss in edit.get("losses", ()):
             yield dict(
                 loss,
                 id="mcm-3.3.1-" + loss["label"],
@@ -117,6 +131,7 @@ def _entries():
         (json.loads(species_bytes()), SPECIES_SHA256),
         (json.loads(peracid_bytes()), PERACID_SHA256),
         (json.loads(nitrolactone_bytes()), NITROLACTONE_SHA256),
+        (json.loads(epoxide_bytes()), EPOXIDE_SHA256),
     ):
         entries.extend((edit, data, digest) for edit in _identities(data))
     return entries
@@ -269,7 +284,7 @@ def _oxygen(edit):
 
 
 def _selection(lock, identifier):
-    """Compile a detached product change, then add any material-only O2."""
+    """Compile a detached channel change, then add any material-only O2."""
     from particula.dynamics.chemistry.catalog.native import (
         _assemble,
         _native_rate,
@@ -294,6 +309,7 @@ def _selection(lock, identifier):
     metadata = record["metadata"]
     effective = dict(
         record,
+        reactants=edit.get("proposed_reactants", record["reactants"]),
         products=edit["proposed_products"],
         metadata=dict(
             metadata, elements=metadata["elements"] | edit["added_elements"]
