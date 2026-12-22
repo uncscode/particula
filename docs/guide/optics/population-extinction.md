@@ -84,6 +84,24 @@ bin's contribution in m⁻¹. This approximation assumes a cross section
 evaluated at one radius adequately represents the particles across the bin.
 [Read the units of an exported size spectrum](../data-model/measurements.md#work-with-spectra-and-matrices).
 
+How much can one radius miss? Suppose the 100–200 nm channel contains
+lossless spheres of refractive index 1.5 in a host of index 1, with equal
+numbers in equal intervals of log diameter. At 550 nm, the midpoint gives
+**44% less extinction** than the converged value of 8.16 × 10⁻⁷ m⁻¹.
+Divide the channel into 16 equal slices in log diameter and give each
+slice one sixteenth of the original 301 cm⁻³. Using each slice’s midpoint
+reduces the shortfall to 0.23%.
+
+To repeat the test, run the
+[code in Section 8.3.2](../../theory/optics/population-extinction.md#theory-8.3.2-p8)
+with `bin_edges = np.array([100e-9, 200e-9])` and `slices_per_bin = 1`.
+Add `print(total_extinction)` to see the result in m⁻¹ before rounding.
+Double the slice count until successive estimates agree within your
+tolerance. The error can change sign in other channels. Refining the
+calculation cannot tell you how the particles were distributed within
+a measured channel, so test other plausible distributions if that
+assumption matters.
+
 Use the exact distribution names in the API. PDF weights apply trapezoidal
 quadrature to the product of number density and optical cross section.
 Numerical GPU PDF integration does not imply support for native GPU PDF
