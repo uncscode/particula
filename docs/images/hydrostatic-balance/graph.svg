@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1304" width="640" height="1304" role="img" aria-labelledby="title desc">
+<title id="title">A thermometer can’t weigh air</title>
+<desc id="desc">Map of why temperature alone can mislead about density in a rising parcel. Ambient pressure falls with height, so the parcel expands, and the work it does cools it. Once the parcel is saturated, condensation slows the cooling, uses up vapor and makes liquid. At fixed pressure, lower temperature, less vapor or retained liquid would each make the parcel denser on its own. A thermometer misses the last two. Below, two samples share temperature, pressure and vapor. Taking the liquid out of one makes it less dense. A separate sample of clear ambient air at that pressure has unknown temperature and vapor. Depending on both, it could be lighter than the two samples, heavier than both or between them.</desc>
+<defs>
+<style>
+text{font:24px "Liberation Sans",Arial,sans-serif;fill:#193951}
+.head{font:bold 32px "Liberation Serif",Georgia,serif}
+.topic{font:bold 28px "Liberation Serif",Georgia,serif}
+.focus{font:bold 42px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.teal{fill:#13606e}.slate{fill:#4c5c65}
+path,rect,circle,line{stroke-linecap:round;stroke-linejoin:round}
+.flow{fill:none;stroke:#193951;stroke-width:5}
+.light{fill:none;stroke:#56656e;stroke-width:3}
+.parcel{fill:#fffdf7;stroke:#193951;stroke-width:4}
+.hidden{fill:#d9e9e8;stroke:none}
+.gas{fill:#8a9aa2}
+.drop{fill:#13606e;stroke:#0b3f49;stroke-width:1.5}
+.gone{fill:none;stroke:#13606e;stroke-width:2;stroke-dasharray:3 5}
+.air{fill:#dbe8ee;stroke:#193951;stroke-width:4;stroke-dasharray:10 8}
+.glass{fill:#fffdf7;stroke:#193951;stroke-width:3}
+.warm{fill:#8a3917}
+.before{fill:none;stroke:#56656e;stroke-width:2.5;stroke-dasharray:4 6}
+</style>
+<marker id="mN" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#193951"/></marker>
+<marker id="mT" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#13606e"/></marker>
+<marker id="mS" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#56656e"/></marker>
+<!-- one water molecule, one drop, one sample of gas, one thermometer reading -->
+<g id="v" fill="#fffdf7" stroke="#13606e" stroke-width="2"><circle cx="-8" cy="5" r="4.500"/><circle cx="8" cy="5" r="4.500"/><circle cy="-2" r="7.500" fill="#8dbcc0"/></g>
+<path id="d" d="M0-14C5-6 10-1 10 5A10 10 0 0 1-10 5C-10-1-5-6 0-14Z"/>
+<g id="contents">
+ <g class="gas"><circle cx="-57" cy="-36" r="4"/><circle cx="-14" cy="-38" r="4"/><circle cx="24" cy="-36" r="4"/><circle cx="-59" cy="-6" r="4"/><circle cx="-16" cy="-4" r="4"/><circle cx="24" cy="-8" r="4"/><circle cx="-58" cy="36" r="4"/><circle cx="26" cy="38" r="4"/></g>
+ <use href="#v" x="-36" y="-20"/><use href="#v" x="6" y="-20"/>
+ <rect x="42" y="-39" width="13" height="60" rx="6.500" class="glass"/><circle cx="48.500" cy="27" r="12" class="glass"/><circle cx="48.500" cy="27" r="7" class="warm"/>
+</g>
+<g id="sample"><rect x="-72" y="-52" width="144" height="104" rx="16" class="parcel"/><use href="#contents"/><path d="M48.500 27V-8" stroke="#8a3917" stroke-width="5"/></g>
+<g id="unknown">
+ <g class="gas"><circle cx="-59" cy="-38" r="4"/><circle cx="-14" cy="-38" r="4"/><circle cx="20" cy="-38" r="4"/><circle cx="-59" cy="40" r="4"/><circle cx="-20" cy="40" r="4"/><circle cx="22" cy="36" r="4"/></g>
+ <g fill="none" stroke="#13606e" stroke-width="2.5" stroke-dasharray="3 4.500"><circle cx="-54" cy="17" r="9"/><circle cx="-18" cy="17" r="9"/><circle cx="-36" cy="1" r="18" fill="#dbe8ee"/></g>
+ <rect x="42" y="-39" width="13" height="60" rx="6.500" class="glass"/><circle cx="48.500" cy="27" r="12" class="glass"/><path d="M48.500 14V24" stroke="#fffdf7" stroke-width="9"/>
+ <text x="-36" y="10" class="mid bold" style="font-size:26px">?</text><text x="28" y="10" class="mid bold" style="font-size:26px">?</text>
+</g>
+</defs>
+<rect width="640" height="1304" fill="#e8f0f3"/>
+<path d="M0 848C190 840 420 854 640 845V1304H0Z" fill="#f4ead9"/>
+<text x="24" y="44" class="head">A thermometer can’t weigh air</text>
+
+<g id="pressure" data-node="pressure">
+ <g class="light"><path d="M22 212H84M22 199H84M22 183H84M22 162H84M22 134H84M22 98H84"/></g>
+ <g class="gas"><circle cx="30" cy="206" r="3.500"/><circle cx="43" cy="205" r="3.500"/><circle cx="56" cy="206" r="3.500"/><circle cx="70" cy="205" r="3.500"/><circle cx="34" cy="191" r="3.500"/><circle cx="50" cy="191" r="3.500"/><circle cx="66" cy="191" r="3.500"/><circle cx="38" cy="173" r="3.500"/><circle cx="68" cy="172" r="3.500"/><circle cx="50" cy="149" r="3.500"/><circle cx="72" cy="116" r="3.500"/></g>
+ <text x="104" y="98" class="topic">Ambient pressure</text>
+ <text x="104" y="127">falls with height</text>
+</g>
+<g id="expansion" data-node="expansion">
+ <text x="412" y="98" class="topic">Expansion work</text>
+ <circle cx="556" cy="170" r="38" class="parcel"/><circle cx="556" cy="170" r="21" class="before"/>
+ <g class="light" marker-end="url(#mS)"><path d="M586 143 603 128" marker-end="url(#mS)"/><path d="M586 197 603 212" marker-end="url(#mS)"/><path d="M526 143 509 128" marker-end="url(#mS)"/><path d="M526 197 509 212" marker-end="url(#mS)"/></g>
+</g>
+<path data-from="pressure" data-to="expansion" class="flow" d="M106 176H492" marker-end="url(#mN)"/>
+<text x="120" y="164" class="verb">lets a rising parcel do</text>
+
+<path id="parcel" class="parcel" d="M108 262C230 246 480 248 584 260Q622 264 622 304C630 430 628 590 620 700Q616 740 578 744C430 754 250 754 112 744Q72 740 70 700C62 570 64 420 70 302Q72 266 108 262Z"/>
+<text x="94" y="296" class="bold slate">Inside the parcel</text>
+<path data-from="expansion" data-to="temperature" class="flow" d="M556 214V322" marker-end="url(#mN)"/>
+<text x="540" y="296" class="verb end">cools</text>
+
+<g id="condensation" data-node="condensation">
+ <use href="#v" x="102" y="336"/><use href="#v" x="96" y="376"/><use href="#v" x="152" y="334"/>
+ <use href="#d" class="drop" transform="translate(134 372) scale(1.5)"/>
+ <text x="172" y="360" class="topic">Condensation</text>
+ <text x="172" y="389">once saturated</text>
+</g>
+<path data-from="condensation" data-to="temperature" class="flow" d="M352 351H526" marker-end="url(#mN)"/>
+<text x="436" y="339" class="verb mid">slows</text><text x="436" y="381" class="verb mid">the cooling</text>
+
+<path class="hidden" d="M108 486C200 478 330 478 412 486Q434 488 434 512V690Q434 712 412 714C320 720 200 720 108 714Q86 712 86 690V512Q86 488 108 486Z"/>
+<text x="260" y="705" class="mid bold teal">Thermometer misses these</text>
+<path data-from="condensation" data-to="vapor" class="flow" d="M150 408V502" marker-end="url(#mN)"/><text x="162" y="456" class="verb">uses up</text>
+<path data-from="condensation" data-to="liquid" class="flow" d="M328 402V502" marker-end="url(#mN)"/><text x="340" y="456" class="verb">makes</text>
+<g id="vapor" data-node="vapor">
+ <use href="#v" x="120" y="544"/><use href="#v" x="166" y="534"/><use href="#v" x="150" y="572"/>
+ <text x="150" y="622" class="topic mid">Vapor</text><text x="150" y="650" class="mid">less left</text>
+</g>
+<g id="liquid" data-node="liquid">
+ <g class="drop"><use href="#d" transform="translate(292 540) scale(1.2)"/><use href="#d" transform="translate(334 556) scale(1.2)"/><use href="#d" transform="translate(372 538) scale(1.2)"/><use href="#d" transform="translate(300 580) scale(.9)"/><use href="#d" transform="translate(366 578) scale(.9)"/></g>
+ <text x="332" y="622" class="topic mid">Liquid</text><text x="332" y="650" class="mid">if retained</text>
+</g>
+<g id="temperature" data-node="temperature">
+ <rect x="544" y="334" width="24" height="200" rx="12" class="glass"/><circle cx="556" cy="550" r="26" class="glass"/>
+ <circle cx="556" cy="550" r="17" class="warm"/><path d="M556 550V448" stroke="#8a3917" stroke-width="11"/>
+ <path class="light" d="M576 448H592"/><path class="before" d="M576 384H592"/><path class="light" d="M600 390V438" marker-end="url(#mS)"/>
+ <text x="530" y="622" class="topic mid">Temperature</text><text x="530" y="650" class="mid">lower</text>
+</g>
+
+<g class="flow">
+<path data-from="vapor" data-to="density" d="M150 722V772" marker-end="url(#mN)"/>
+<path data-from="liquid" data-to="density" d="M332 722V772" marker-end="url(#mN)"/>
+<path data-from="temperature" data-to="density" d="M530 666V772" marker-end="url(#mN)"/></g>
+<g id="density" data-node="density">
+ <text x="150" y="803" class="mid bold">denser</text><text x="332" y="803" class="mid bold">denser</text><text x="530" y="803" class="mid bold">denser</text>
+ <text x="340" y="831" class="mid">changing one at a time, at fixed pressure</text>
+<g transform="translate(0 14)">
+ <text x="330" y="876" class="focus mid">Same temperature,</text>
+ <text x="330" y="919" class="focus mid">different density</text>
+ <text x="330" y="954" class="mid">with vapor and pressure also held fixed</text>
+ <use href="#sample" x="124" y="1026"/>
+ <g class="gone"><use href="#d" transform="translate(84 1040)"/><use href="#d" transform="translate(110 1054)"/><use href="#d" transform="translate(136 1040)"/></g>
+ <use href="#sample" x="516" y="1026"/>
+ <g class="drop"><use href="#d" transform="translate(476 1040)"/><use href="#d" transform="translate(502 1054)"/><use href="#d" transform="translate(528 1040)"/></g>
+ <path d="M434 1032H212" fill="none" stroke="#13606e" stroke-width="7" marker-end="url(#mT)"/>
+ <text x="322" y="1016" class="mid bold teal">take liquid out</text>
+ <path class="flow" d="M52 1100H594" marker-start="url(#mN)" marker-end="url(#mN)"/>
+ <text x="52" y="1130">less dense</text><text x="592" y="1130" class="end">denser</text>
+ <g id="ambient">
+ <rect x="250" y="1118" width="144" height="104" class="air"/><use href="#unknown" x="322" y="1170"/>
+ <path class="before" d="M238 1170H62" marker-end="url(#mS)"/><path class="before" d="M406 1170H584" marker-end="url(#mS)"/>
+ <text x="322" y="1250" class="mid"><tspan class="bold">Clear air</tspan> at this pressure can be lighter, heavier</text>
+ <text x="322" y="1278" class="mid">or between. Its vapor and temperature decide.</text>
+ </g>
+</g></g>
+</svg>
