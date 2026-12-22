@@ -87,7 +87,30 @@
 <p>The raw UTC cells, converted using JST = UTC + 9 h, provide the clock evidence. The short A filename begins at 05:45:00 UTC while its first data row is 05:47:00 UTC. The row clocks take precedence over filenames. Clock differences in B and D are within a minute-count bin. C differs by nearly four minutes despite matching individual recorder timestamps and pulse characteristics. An event label or a high count-pattern correlation can therefore conceal an absolute clock offset. The companion Fries et al. session start at 14:00 is a deployment annotation and does not match either A epoch. File audit (<code dir="auto">ground_archive_files.csv</code>) · Row-to-row UTC/JST matches (<code dir="auto">ground_archive_matches.csv</code>)</p>
 <p>The archive README settles a unit discrepancy. Column A in S2 preserves duration ticks of <strong>10 µs</strong> despite its millisecond heading. A value of 25 is 0.25 ms. Column B is elapsed milliseconds on the running instrument timebase. The long A export uses a shifted timebase. The S2 optical diameter and velocity correspond to the standard archive columns on matched rows. In the ground table (<code dir="auto">ground.csv</code>), <code dir="auto">duration_ticks_10us</code> retains the original field and <code dir="auto">duration_ms</code> gives its converted value.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="the-one-minute-ground-tape-has-few-size-matched-speed-detections">The one-minute ground tape has few size-matched speed detections</h2><a class="sl-anchor-link" href="#the-one-minute-ground-tape-has-few-size-matched-speed-detections"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The one-minute ground tape has few size-matched speed detections”</span></a></div>
-<p>The short A export directly contains every 14:55–14:56 crossing tabulated under its own clock. The long export also covers its corresponding minute completely. Both place the same conclusion on a small number of particles. Site 2 at the Arimura lava observation deck (A and C) is at 31.555204° N, 130.678855° E. Site 3 (B and D) is at 31.619182° N, 130.689436° E. The campaign used two instruments across three numbered sites. The instrument-method paper reports a nominal beam area of 46.5 cm² and notes differences among instruments. The campaign archive lists no serial-number-specific effective collection area. No area correction is needed for the counts in these tables. <a href="https://doi.org/10.1038/s41598-022-08711-1">Instrument area and response</a></p>
+<p>The two clocks select different, nonoverlapping minutes of the recorder file for the same tape exposure. To reproduce the selection, subtract the event A origin in the first table from 14:55:00 JST. Keep the start and exclude the end of the next 60 seconds.</p>
+<table>
+<thead>
+<tr>
+<th>Clock</th>
+<th align="right">Lower limit for S2 column B, inclusive (ms)</th>
+<th align="right">Upper limit excluded (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Short export</td>
+<td align="right">3,102,252</td>
+<td align="right">3,162,252</td>
+</tr>
+<tr>
+<td>Long export</td>
+<td align="right">2,642,000</td>
+<td align="right">2,702,000</td>
+</tr>
+</tbody>
+</table>
+<p>Both exports cover their respective windows directly. To recover the size-matched counts in the next table from the regenerated <code dir="auto">ground.csv</code>, keep rows for <code dir="auto">event</code> A with <code dir="auto">valid</code> true and <code dir="auto">diameter_um</code> from 250 through 500. Divide the limits above by 1,000 before applying them to <code dir="auto">elapsed_s</code>. The long export’s later origin selects earlier recorder rows. The five and four accepted crossings are alternative samples for one exposure and should stay separate.</p>
+<p>Site 2 at the Arimura lava observation deck (A and C) is at 31.555204° N, 130.678855° E. Site 3 (B and D) is at 31.619182° N, 130.689436° E. The campaign used two instruments across three numbered sites. The instrument-method paper reports a nominal beam area of 46.5 cm² and notes differences among instruments. The campaign archive lists no serial-number-specific effective collection area. No area correction is needed for the counts in these tables. <a href="https://doi.org/10.1038/s41598-022-08711-1">Instrument area and response</a></p>
 <table>
 <thead>
 <tr>
