@@ -398,6 +398,7 @@ def test_saved_before_probe(client, target, monkeypatch, interrupted):
         assert path.read_bytes() == before
 
     for evidence in (
+        {"detail": "transport"},
         {"started_at": 0},
         {"finished_at": 1},
         {"error": "runner_failed"},
@@ -419,6 +420,78 @@ def test_saved_before_probe(client, target, monkeypatch, interrupted):
         record.unlink()
     assert client.request("status", **ids)["result"] == status
     assert not events
+
+
+@pytest.mark.parametrize("refused", [False, True])
+def test_reconcile_restored_reservation(client, target, monkeypatch, refused):
+    """Neither reservation snapshot authorizes saving a worker outcome."""
+    args, events = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+    reservations = []
+
+    def checkpoint(path, record):
+        if path.name == "status.json":
+            if record["phase"] == "reserved":
+                reservations.append(record.copy())
+            elif record["phase"] == "complete" or "completion_sha256" in record:
+                # Stop before publishing any of the worker's evidence locally.
+                raise SystemExit
+        write(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "write", checkpoint)
+        if refused:
+            _inject_fault(patch, "capacity")
+        else:
+            patch.setattr(
+                _ssh_worker._colab_worker, "_execute", script_execution(0)
+            )
+        with pytest.raises(SystemExit):
+            client.request(
+                "submit", **args, trust_script=True, plan_sha256=approved
+            )
+
+    before, prepared = reservations
+    assert "environment" not in before and "environment" in prepared
+    ids = dict(target="ssh", run_id=before["run_id"], attempt=before["attempt"])
+    attempt = client.root / "ssh" / ids["run_id"] / "attempts" / ids["attempt"]
+    path = attempt / "status.json"
+    running = read(path)
+    assert running["phase"] == "running"
+    for saved in reservations:
+        write(path, saved)
+        snapshot = path.read_bytes()
+        assert client.request("reconcile", **ids)["result"] == saved
+        assert client.request("status", **ids)["result"] == saved
+        assert client.request("runs", target="ssh")["result"]["runs"] == [saved]
+        assert path.read_bytes() == snapshot
+        assert set(attempt.iterdir()) == {path, attempt / "work"}
+    write(path, {**before, "phase": "running"})
+    assert client.request("reconcile", **ids)["error"]["code"] == "identity"
+    assert [event["action"] for event in events] == ["prepare", "launch"]
+
+    write(path, running)
+    with monkeypatch.context() as patch:
+
+        def offline(run, action):
+            raise ComputeError("transport", "Disconnected")
+
+        patch.setattr(_ssh, "_control", offline)
+        assert client.request("reconcile", **ids)["result"] == {
+            **running,
+            "detail": "transport",
+        }
+        assert read(path) == running
+    outcome = client.request("reconcile", **ids)["result"]
+    assert outcome["state"] == ("failed" if refused else "succeeded")
+    assert outcome["error"] == ("capacity" if refused else None)
+    assert client.request("status", **ids)["result"] == outcome
+    assert client.request("runs", target="ssh")["result"]["runs"] == [outcome]
+    assert [event["action"] for event in events] == [
+        "prepare",
+        "launch",
+        "inspect",
+    ]
 
 
 def test_saved_refusal_environment(client, target, monkeypatch):

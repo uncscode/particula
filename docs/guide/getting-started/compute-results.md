@@ -238,9 +238,11 @@ reconcile, fetch or persist results, even when only the development build
 date has changed.
 
 Run `particula-compute reconcile --target ssh --run-id "$RUN" --attempt "$ID"`
-to save a verified outcome. If the outcome remains `unknown`, reconciliation
-asks the original host for existing receipts or a recorded refusal. It never
-relaunches the job. Check the host if the outcome stays unknown.
+to save a verified outcome. If the local record shows a launch and the
+outcome remains `unknown`, reconciliation asks the original host for
+existing receipts or a recorded refusal. If only a reservation remains,
+the outcome stays `unknown` without contacting the host. Reconciliation
+never relaunches the job. Check the host if the outcome stays unknown.
 
 SSH logs are optional. Missing or damaged logs leave a verified success,
 failure or timeout intact. Neither `fetch` nor `persist` needs the remote

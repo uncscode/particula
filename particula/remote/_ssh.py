@@ -34,9 +34,11 @@ from particula.remote._ssh_worker import profile_terms, rejection
 
 _IDS = ("run_id", "attempt")
 _OFFLINE_READS = {"runs", "lookup", "status", "outputs", "logs"}
+_LAUNCH_PHASES = ("running", "complete")
 _AFTER_PREPARE = {
     "environment",
     "observed",
+    "detail",
     "started",
     "started_at",
     "finished_at",
@@ -242,11 +244,7 @@ def _load(
     if (
         target == "ssh"
         and status["state"] == "unknown"
-        and status["phase"]
-        in (
-            "running",
-            "complete",
-        )
+        and status["phase"] in _LAUNCH_PHASES
     ):
         try:
             if present(attempt / "completion.json"):
@@ -575,6 +573,10 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
     )
     inspect_outcome = operation == "reconcile" and status["state"] == "unknown"
     if inspect_outcome:
+        # A reservation can predate the probe or the recorded launch. Only
+        # recover outcomes from phases whose probe was verified by _load.
+        if status["phase"] not in _LAUNCH_PHASES:
+            return status
         try:
             _complete(run, status, attempt, _control(run, "inspect"))
         except ComputeError as error:
