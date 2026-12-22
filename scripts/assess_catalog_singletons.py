@@ -19,6 +19,10 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     bind_closed_box,
 )
 from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
+from particula.dynamics.chemistry.catalog.reservoir import (
+    MATERIAL_ISSUE,
+    reviewed_term,
+)
 from scripts import assess_catalog_inputs as discovery
 from scripts import audit_chemistry_catalog as audit
 from scripts import catalog_box_checks as boxes
@@ -542,6 +546,35 @@ def _verify_rows(path, before):
     return digest.hexdigest()
 
 
+def _oxygen_record(catalog, record, manifest, row):
+    """Index first material failures separately from reviewed opt-in locks."""
+    attempt = row["attempts"][0]
+    delta = attempt["source_atom_delta"]
+    term = reviewed_term(record, manifest)
+    if (
+        row["first_diagnostic"] != MATERIAL_ISSUE
+        or attempt["gaps"]
+        or not delta
+        or delta.keys() != {"O"}
+    ):
+        if term is not None:
+            raise ValueError(
+                f"unexpected reservoir outside inventory: {row['id']}"
+            )
+        return None
+    result = dict(
+        id=row["id"],
+        configuration=row["configuration"],
+        source_atom_delta=delta,
+        default_blockers=attempt["blockers"],
+        reservoir=None,
+    )
+    if term is not None:
+        lock = catalog.selection([row["id"]], reservoir="O2")
+        result.update(reservoir=lock["reservoir"], lock_sha256=lock["sha256"])
+    return result
+
+
 def _sweep(work, output, before):
     catalog = ChemistryCatalog(work / "db")
     reader = ChemistryCatalog(work / "empty")
@@ -550,7 +583,11 @@ def _sweep(work, output, before):
     configurations = {}
     totals: defaultdict[str, Counter] = defaultdict(Counter)
     path = output / "singletons.jsonl"
-    with path.open("w", encoding="utf-8") as stream:
+    oxygen = Counter()
+    with (
+        path.open("w", encoding="utf-8") as stream,
+        (output / "oxygen.jsonl").open("w", encoding="utf-8") as ledger,
+    ):
         for key, snapshot in sorted(snapshots.items()):
             selection = audit._selection(catalog, snapshot, work)
             records = selection["reactions"]
@@ -571,12 +608,29 @@ def _sweep(work, output, before):
                 _count(counts, row)
                 _count(totals, row)
                 stream.write(audit.store._json(row) + "\n")
+                entry = _oxygen_record(
+                    catalog, record, selection["snapshots"][snapshot["id"]], row
+                )
+                if entry:
+                    oxygen[
+                        entry["source_atom_delta"]["O"] > 0,
+                        entry["reservoir"] is not None,
+                    ] += 1
+                    ledger.write(audit.store._json(entry) + "\n")
             configurations[key] = dict(
                 snapshot=snapshot["id"],
                 lock_sha256=selection["sha256"],
                 counts=counts,
             )
     changes = _compare(before, current)
+    # (positive listed oxygen difference, reviewed option available).
+    if oxygen != {
+        (True, False): 1584,
+        (True, True): 1,
+        (False, False): 2412,
+        (False, True): 8,
+    }:
+        raise ValueError(f"unexpected oxygen inventory: {oxygen}")
     expected = {
         "default": 2304,
         "oxygen_only": 7,

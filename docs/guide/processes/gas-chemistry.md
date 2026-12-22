@@ -290,8 +290,11 @@ search or [Python export](#export-waccm-offline-in-python). Catalog data
 versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
-Of these, 2,304 convert individually by default and seven more require
-explicit oxygen closure. A conversion still needs a compatible gas layout
+Of these, 2,304 convert individually by default and seven more use
+`--close-oxygen` for NO + O₃. Separately, nine isolated selections offer
+`--reservoir O2` for [ozone reactions](#choose-a-radical-and-ozone-source)
+or [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
+A conversion still needs a compatible gas layout
 and a box scenario. Every entry retains its
 reported chemistry and source location. For example, you can inspect and lock
 both PMCAMx SOAP yield schemes. Entries that require host physics report the
@@ -499,6 +502,50 @@ for O₂ covering elapsed seconds 0 through 10, starting at 2 × 10⁻⁶ mol/m�
 UTC is optional. Read `target_change` separately from the removal that
 offsets chemistry.
 
+### Choose a radical and ozone source
+
+Which O₂ yield applies when the radical changes? OH + O₃ produces HO₂
+and one O₂. HO₂ + O₃ produces OH and **two** O₂
+([IUPAC HOx15](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf)).
+Choose one cell below for an isolated run. The entries in a column
+describe alternative sources for the same loss. Adding their rates would
+count that loss more than once.
+
+| Catalog key | OH + O₃ | HO₂ + O₃ |
+| --- | --- | --- |
+| `mcm`, `mcm-full` | 14 in each | 18 in each still needs a rate implementation |
+| `camx` | 12 | 13 |
+| `pmcamx` | 12 | 13 |
+| `cmaq` | R034 | R035 |
+
+Use `OH` in the box even when CMAQ lists `HO`. Oxygen contributes no
+kinetic factor. The [source laws and exclusions](../../studies/validation/condensation/gas-chemistry.md#oxygen-in-omitted-gas-products)
+explain why identical yields can give different production rates.
+
+Continue the MCM example above in the same Python session. Swap the
+radical doses and select CAMx 13 in a fresh lock. Let O₂ accumulate
+and compare its increase with the loss of O₃ in the same box.
+
+```python
+rid = release["snapshots"]["camx"]["id"] + "/13"
+catalog.export([rid], "ho2-ozone.lock", target="lock", reservoir="O2")
+doses = {"O3": 1e-6, "HO2": 1e-6, "OH": 0, "O2": 2e-6}
+columns = [dict(c, initial=doses[c["name"]]) for c in inputs["columns"]]
+box = bind_closed_box(lock_path="ho2-ozone.lock", inputs=dict(inputs, columns=columns))
+state = box.aerosol(volume_m3=0.25)
+gas = GasChemistry(box.bound, track_budget=True)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+species = gas.report(sim.snapshot())["species"]
+print(species["O2"]["chemistry"]["mol"], species["O3"]["chemistry"]["mol"])
+```
+
+Expect about +5.99 × 10⁻⁹ mol of O₂ and −3.00 × 10⁻⁹ mol of O₃ after
+10 s. Here the O₂ replacement is zero. To hold O₂ constant instead,
+pass `prescribed=["O2"]` to the new process and check that replacement
+cancels the full two-molecule yield.
+
 ### Supply oxygen for WACCM methane oxidation
 
 Where do the two oxygen atoms in methylperoxy come from?
@@ -677,7 +724,9 @@ still needs an initial concentration when modeled as a gas. A
 temperature or branch J. An `external` quantity needs a separate model
 or source decision, such as the particle population for uptake. A
 `diagnostic` quantity, such as reaction flux, is calculated from other
-quantities.
+quantities. An `assumption` records a condition you must justify. For
+example, `accept_excess_oxygen=True` acknowledges rapid oxygen addition
+throughout the methane run. You still supply the O₂ inventory separately.
 
 Use the evidence for each channel to decide what to supply.
 

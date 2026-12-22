@@ -37,10 +37,60 @@ class GasTerm:
         return result
 
 
+# The evaluations identify the products. Each deck supplies its own rate.
+_OH_O3 = GasTerm(
+    species="O2",
+    elements=(("O", 2),),
+    stoichiometry=1,
+    kinetic_order=0,
+    evidence=(
+        "https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf",
+        "WACCM OH_O3 https://github.com/ESCOMP/CAM/blob/"
+        "405a3f21446439d8f952660f0300332d9b860279/src/chemistry/"
+        "pp_waccm_tsmlt_mam4/chem_mech.in#L761",
+    ),
+)
+_HO2_O3 = GasTerm(
+    species="O2",
+    elements=(("O", 2),),
+    stoichiometry=2,
+    kinetic_order=0,
+    evidence=(
+        "https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf",
+        "WACCM HO2_O3 https://github.com/ESCOMP/CAM/blob/"
+        "405a3f21446439d8f952660f0300332d9b860279/src/chemistry/"
+        "pp_waccm_tsmlt_mam4/chem_mech.in#L755",
+    ),
+)
+
 # Fingerprint each full catalog 1.0.0 row and snapshot manifest separately.
 CH4_OH_ID = (
     CH4_OH_SOURCE.removesuffix("/CH4_OH") + ":catalog@"
     "c1b2d4dc00cb0cce22bda86b5be72a890f7afaffabcf08141c16ad2c5f519557/CH4_OH"
+)
+_CAMX = (
+    "camx:CB6r5@"
+    "f1954108b1fc6ad31e0cee504af09d6e79e87ecf4b3446dee86f18d1e1bf08a6"
+    ":catalog@"
+    "5c406f091c63fb4c42ef103b73c0efd3800a5c0d06e5886eca0c93dfdc7a0fb9"
+)
+_PMCAMX = (
+    "pmcamx:CB05@"
+    "91f8df403da9dacb29fc51df1277d6017ad88cb7ae6e5068384962db5a384a7f"
+    ":catalog@"
+    "4fad7e2367c907d78c3c247d9248ce2e5fa6e30f22975f054691ec1429405f75"
+)
+_CMAQ = (
+    "cmaq:CRACMM2@"
+    "f8d9629e85ec86496435697fcaaf4bb707927a860f33a190a8c24bc52aeb6c87"
+    ":catalog@"
+    "f779eb56f0e5da7a7f5a136fe7e982dbe11b3f80eedd3dfe7fd6d41bdb00404c"
+)
+_MCM = (
+    "mcm:APINENE-inorganic-generic@"
+    "12a7c28374b0952b27f4c132fb3761ed85238eb44012882caf7df18b30a9e9c6"
+    ":catalog@"
+    "ca7b21db1c2a43c6087142d4add30a05179e3dfaf66674e9c9ed7e355a519329"
 )
 _REVIEWED = {
     CH4_OH_ID: (
@@ -65,6 +115,45 @@ _REVIEWED = {
             ),
         ),
     ),
+    # CB6r5 parameters 161–162, lsrxn1.f 41–42 and lsrate1.f.
+    _CAMX + "/12": (
+        "94338104009808849c66d153ed4abbdf17e7900a499e8bdc5f7dfe9358d637c7",
+        "00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a",
+        _OH_O3,
+    ),
+    _CAMX + "/13": (
+        "f3d660d79fe31bc7bee41bcbbf02888a36d51a226d2b4664bd259c27426e9ad1",
+        "00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a",
+        _HO2_O3,
+    ),
+    # CB05 parameters 200–201, lsrxn7.f 42–43 and lsrate7.f.
+    _PMCAMX + "/12": (
+        "43dd59985e997bc3d9b45bd6c6cb8936c27710087cf96abb50d57c42833d072a",
+        "60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da",
+        _OH_O3,
+    ),
+    _PMCAMX + "/13": (
+        "8349c568487304a3d45c055a00382e3cc336ff4b4cb88187a5f16b9d58dea18e",
+        "60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da",
+        _HO2_O3,
+    ),
+    # CRACMM2 mech_cracmm2.def 210–211. HO denotes OH.
+    _CMAQ + "/R034": (
+        "e72e68586cce92711dae85c17307499a7721dbed726ef7e5cc24b170ffe2b55a",
+        "d60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079",
+        _OH_O3,
+    ),
+    _CMAQ + "/R035": (
+        "0d1e3946927575b7eb34160f173675d447246bda3ee24f7c55aa3a504193d153",
+        "d60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079",
+        _HO2_O3,
+    ),
+    # MCM 3.3.1 APINENE KPP line 409.
+    _MCM + "/14": (
+        "76fd7e1d11851953637ba59248eb6bac1d66e90ed0eaaf4e32121a0b8a5e515b",
+        "555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249",
+        _OH_O3,
+    ),
     # MCM 3.3.1 complete KPP line 6259.
     "mcm:complete@"
     "84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278"
@@ -72,18 +161,7 @@ _REVIEWED = {
     "49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec/14": (
         "fcef69bad8e827608eb0f091165fbc2111dbbc16806f5e9347f72027c9ecc0a0",
         "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
-        GasTerm(
-            species="O2",
-            elements=(("O", 2),),
-            stoichiometry=1,
-            kinetic_order=0,
-            evidence=(
-                "https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf",
-                "WACCM OH_O3 https://github.com/ESCOMP/CAM/blob/"
-                "405a3f21446439d8f952660f0300332d9b860279/src/chemistry/"
-                "pp_waccm_tsmlt_mam4/chem_mech.in#L761",
-            ),
-        ),
+        _OH_O3,
     ),
 }
 

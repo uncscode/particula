@@ -115,6 +115,10 @@ Count entries by pinned ID, including both overlapping MCM inventories.
 Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
+The table reports the original conversion and singleton policies.
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add nine
+isolated CPU cases for entries denied under those policies.
+
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | camx | 234 | 5 | 1 | 1 | 7 | 7 | 227 |
@@ -703,6 +707,7 @@ python -Werror -m scripts.audit_chemistry_catalog --output .artifacts/conversion
 python -Werror -m scripts.assess_catalog_singletons \
   --baseline .artifacts/conversion/records.jsonl --output .artifacts/singletons
 python -m pytest -Werror --no-cov scripts/tests/catalog_singletons_test.py
+python -m pytest -Werror --no-cov scripts/tests/catalog_reservoir_test.py
 ```
 
 Read `summary.json` by configuration, stage and comparison basis.
@@ -799,6 +804,67 @@ unit scale or reporting a missing channel fails the assessment.
 These comparisons check execution given the pinned interpretation of each
 law. They leave the original import, full host chemistry, field accuracy,
 combined mechanisms and device execution untested.
+
+### Oxygen in omitted gas products
+
+The [singleton sweep](#which-single-reactions-advance-on-cpu) also writes
+`oxygen.jsonl`. Join on the full `id` to see each entry's default blockers
+beside its reviewed `reservoir` declaration and lock digest, if available.
+The sweep records the option. The separate reservoir tests above run it.
+
+Of 8,946 entries whose first conversion failure was an external material
+budget, 4,005 had only oxygen in the listed atom difference and no other
+review flags in `gaps`. Products minus reactants counts atoms per event.
+Neither sign identifies a molecule or establishes a rate law.
+
+| Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
+| --- | ---: | ---: | ---: |
+| Negative | 2,420 | 8 producing O₂ | 2,412 |
+| Positive | 1,585 | 1 consuming O₂ | 1,584 |
+
+All 3,996 remaining entries need a supported material budget. E3SM
+`uci5` also needs a host water enhancement. The nine options include
+[WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation)
+and the eight alternatives below. Counting those separate CPU tests once
+per ID gives 2,322 demonstrated integrations out of 19,655 and 17,333
+without integration. The original 2,304 default exports are unchanged.
+
+The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
+and [HO₂ evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf)
+identify the products. In each case ozone and the radical have order
+one. Use the source coefficient in cm³ molecule⁻¹ s⁻¹ with temperature
+`T` in kelvin. Multiply by the Avogadro constant and 10⁻⁶ once for
+m³ mol⁻¹ s⁻¹.
+
+| Source and label | Products including reviewed oxygen | Source coefficient |
+| --- | --- | --- |
+| MCM α-pinene 14, MCM complete 14, CAMx 12, PMCAMx 12, CMAQ R034 | HO₂ + O₂ | `1.70e-12 exp(-940/T)` |
+| CAMx 13 | OH + 2 O₂ | `2.03e-16 (T/300)^4.57 exp(693/T)` |
+| PMCAMx 13, CMAQ R035 | OH + 2 O₂ | `1.00e-14 exp(-490/T)` |
+
+The MCM KPP files list reaction 14 on lines 409 and 6259. CAMx CB6r5
+lines 161–162 and [PMCAMx CB05](https://doi.org/10.5281/zenodo.4071362)
+lines 200–201 supply type 3 parameters. The corresponding `lsrxn` and
+`lsrate` files give the reactants and species tendencies. Both decks
+use molecular units. The [CAMx evaluator](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/exptbl.f#L162-L169)
+negates the deck energy parameter, giving a positive exponent for row 13.
+[CMAQ R034 and R035](https://github.com/USEPA/CMAQ/blob/5.5/CCTM/src/MECHS/cracmm2/mech_cracmm2.def#L210-L211)
+use [HO for OH](https://github.com/USEPA/CMAQ/blob/5.5/CCTM/src/MECHS/cracmm2/cracmm2_speciesdescription.csv#L56-L57).
+The [generated laws](https://github.com/USEPA/CMAQ/blob/5.5/CCTM/src/MECHS/cracmm2/RXNS_FUNC_MODULE.F90#L381-L384)
+confirm both negative exponents.
+
+The other eight matches stay separate. WACCM `OH_O3` and `HO2_O3`
+already include O₂. E3SM `lo3_oh` and `lo3_ho2` list fixed O₂.
+WRF-Chem T009 and T010 retain their KPP annotation blockers. Both MCM
+18 rows retain their source expression without compiled kinetics.
+Neither SOAP configuration contains either reaction.
+
+The [guide examples](../../../guide/processes/gas-chemistry.md#choose-a-radical-and-ozone-source)
+show how to select one row. For each production lock, the tests compare
+equal-dose depletion with the analytical second-order solution in 0.25
+and 3 m³ boxes. They check signed species, atom and mass budgets with
+evolving, constant and time-varying O₂. These are isolated numerical
+checks. They establish neither host simulation parity nor field accuracy.
 
 ### Which reactions have a tested neighbor?
 

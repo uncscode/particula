@@ -37,11 +37,17 @@ from scripts import audit_chemistry_catalog as audit
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
+def installed(tmp_path_factory):
     """Exercise the original JSONL, installer, SQLite and source metadata."""
     work = tmp_path_factory.mktemp("release")
     catalog = ChemistryCatalog(work / "db")
-    sources = audit._install(catalog, work)
+    return catalog, audit._install(catalog, work)
+
+
+@pytest.fixture(scope="module")
+def release(installed):
+    """Resolve the original production example and its explicit reference."""
+    catalog, sources = installed
     return (
         catalog,
         sources["mcm-full"]["id"] + "/14",
@@ -181,13 +187,56 @@ def test_discovery_and_cli(
         bind_closed_box(lock_path=lock, inputs=record)
 
 
+@pytest.fixture(
+    params=[
+        ("mcm-full", "14", 1),
+        ("mcm", "14", 1),
+        ("camx", "12", 1),
+        ("camx", "13", 2),
+        ("pmcamx", "12", 1),
+        ("pmcamx", "13", 2),
+        ("cmaq", "R034", 1),
+        ("cmaq", "R035", 2),
+    ]
+)
+def ozone(request, installed, inputs, tmp_path):
+    """Select a single pinned record and supply equal radical and O3 doses."""
+    source, label, yield_o2 = request.param
+    catalog, sources = installed
+    rid = sources[source]["id"] + "/" + label
+    path = tmp_path / "ozone.lock"
+    catalog.export([rid], path, target="lock", reservoir="O2")
+    if yield_o2 == 2:
+        inputs["columns"][1]["initial"] = 1e-6
+        inputs["columns"][2]["initial"] = 0
+    return source, rid, path, yield_o2
+
+
 @pytest.mark.parametrize("mode", ["evolving", "constant", "series"])
 @pytest.mark.parametrize("volume", [0.25, 3.0])
-def test_oxygen_extent(release, lock, inputs, history, tmp_path, mode, volume):
+def test_oxygen_extent(
+    installed, ozone, inputs, history, tmp_path, mode, volume
+):
     """Equal doses give c(t) = c0/(1 + k c0 t) for both reactants."""
-    catalog, rid, reference = release
-    other = tmp_path / "explicit.lock"
-    catalog.export([reference], other, target="lock")
+    catalog, sources = installed
+    source, rid, path, yield_o2 = ozone
+    # Use the original molecular equations, including the signed CAMx
+    # temperature term. WACCM has a different HO2 law from CB6r5.
+    temperature = 298 if source == "mcm-full" else 275
+    inputs["temperature_K"] = temperature
+    if yield_o2 == 1:
+        radical, product = "OH", "HO2"
+        rate = 1.70e-12 * math.exp(-940 / temperature)
+    else:
+        radical, product = "HO2", "OH"
+        if source == "camx":
+            rate = (
+                2.03e-16
+                * (temperature / 300) ** 4.57
+                * math.exp(693 / temperature)
+            )
+        else:
+            rate = 1e-14 * math.exp(-490 / temperature)
     options = dict(
         inputs=inputs,
         volume_m3=volume,
@@ -197,31 +246,35 @@ def test_oxygen_extent(release, lock, inputs, history, tmp_path, mode, volume):
         options["prescribed"] = ["O2"]
     if mode == "series":
         options["forcing"] = history
-    run = budget_report(lock_path=lock, **options)
-    waccm = budget_report(lock_path=other, **options)
-    assert run["species"] == waccm["species"]
+    run = budget_report(lock_path=path, **options)
+    if not (source == "camx" and yield_o2 == 2):
+        other = tmp_path / "explicit.lock"
+        reference = sources["waccm"]["id"] + "/" + radical + "_O3"
+        catalog.export([reference], other, target="lock")
+        waccm = budget_report(lock_path=other, **options)
+        assert run["species"] == waccm["species"]
     assert run["box"]["reservoir"]["species"] == "O2"
     channel = run["channels"][rid]
-    assert channel["orders"] == {"gas:OH": 1, "gas:O3": 1}
+    assert channel["orders"] == {"gas:" + radical: 1, "gas:O3": 1}
     assert channel["net"] == {
-        "gas:OH": -1,
+        "gas:" + radical: -1,
         "gas:O3": -1,
-        "gas:HO2": 1,
-        "gas:O2": 1,
+        "gas:" + product: 1,
+        "gas:O2": yield_o2,
     }
-    k = 1.70e-12 * math.exp(-940 / 298) * 6.02214076e17
+    k = rate * 6.02214076e17
     extent = 1e-6 - 1e-6 / (1 + k * 1e-6 * 10)
     assert channel["extent_mol_m3"] == pytest.approx(extent, rel=2e-9, abs=0)
     assert channel["extent_mol"] == pytest.approx(
         extent * volume, rel=2e-9, abs=0
     )
-    replacement = 0 if mode == "evolving" else -extent
+    replacement = 0 if mode == "evolving" else -yield_o2 * extent
     shift = 1e-6 if mode == "series" else 0
     for name, initial, sign in [
         ("O3", 1e-6, -1),
-        ("OH", 1e-6, -1),
-        ("HO2", 0, 1),
-        ("O2", 2e-6, 1),
+        (radical, 1e-6, -1),
+        (product, 0, 1),
+        ("O2", 2e-6, yield_o2),
     ]:
         gas = run["species"][name]
         end = (
@@ -232,6 +285,14 @@ def test_oxygen_extent(release, lock, inputs, history, tmp_path, mode, volume):
         assert gas["final"]["mol_m3"] == pytest.approx(end, rel=2e-9, abs=0)
         assert gas["chemistry"]["mol"] == pytest.approx(
             sign * extent * volume, rel=2e-9, abs=0
+        )
+        mass = next(
+            c["molar_mass_kg_per_mol"]
+            for c in inputs["columns"]
+            if c["name"] == name
+        )
+        assert gas["chemistry"]["kg"] == pytest.approx(
+            sign * extent * volume * mass, rel=2e-9, abs=0
         )
     oxygen = run["species"]["O2"]
     assert oxygen["prescribed"] == (mode != "evolving")
@@ -256,6 +317,96 @@ def test_oxygen_extent(release, lock, inputs, history, tmp_path, mode, volume):
                 weight * scale * (shift + replacement), rel=2e-9, abs=0
             )
             assert abs(totals["residual"]) < 1e-13 * totals["initial"]
+
+
+def test_ozone_lock(installed, ozone, inputs, history, tmp_path):
+    """Retain the alias, provenance, source kinetics and isolated ownership."""
+    catalog, snapshots = installed
+    source, rid, path, yield_o2 = ozone
+    lock = json.loads(path.read_text())
+    assert lock["reactions"] == catalog.selection([rid])["reactions"]
+    declaration = catalog.show(rid)["reservoir_option"]["declaration"]
+    assert lock["reservoir"] == declaration
+    assert declaration["stoichiometry"] == yield_o2
+    assert declaration["kinetic_order"] == 0
+    assert ("HOx13.pdf" if yield_o2 == 1 else "HOx15.pdf") in declaration[
+        "evidence"
+    ][0]
+    default = catalog.requirements([rid])["channels"][rid]
+    assert set(default["blockers"]) == {"atom_residual", "native_conversion"}
+    assert default["source_atom_delta"] == {"O": -2 * yield_o2}
+    hydroxyl = "HO" if source == "cmaq" else "OH"
+    lhs, rhs = (hydroxyl, "HO2") if yield_o2 == 1 else ("HO2", hydroxyl)
+    assert default["reactants"] == {"O3": 1, lhs: 1}
+    assert default["products"] == {rhs: 1}
+    offline = ChemistryCatalog(tmp_path / "empty")
+    selected = offline.requirements(lock_path=path)["channels"][rid]
+    assert not selected["blockers"]
+    assert selected["raw_rate_model"] == default["raw_rate_model"]
+    assert selected["raw_rate_model"]["concentration_unit"] == "molecule/cm^3"
+    assert selected["raw_rate_model"]["time_unit"] == "s"
+    assert selected["native_reaction"]["rate"]["units"] == "m^3/mol/s"
+    box = bind_closed_box(lock_path=path, inputs=inputs)
+    assert (
+        bind_closed_box(lock_path=path, inputs=box.to_dict()).bound == box.bound
+    )
+    with pytest.raises(IncompatibleBoxInputError, match="duplicate reservoir"):
+        GasChemistry(box.bound, prescribed=["O2"], forcing=history)
+    with pytest.raises(ValueError, match="close-oxygen"):
+        catalog.selection([rid], reservoir="O2", close_oxygen=True)
+    reference = "/OH_O3" if yield_o2 == 1 else "/HO2_O3"
+    with pytest.raises(ValueError, match="isolated"):
+        catalog.selection(
+            [rid, snapshots["waccm"]["id"] + reference], reservoir="O2"
+        )
+    for target, change in [
+        (lock["reactions"][0], {"line": 0}),
+        (lock["snapshots"][snapshots[source]["id"]], {"release": "stale"}),
+        (lock["reservoir"], {"stoichiometry": 3 - yield_o2}),
+    ]:
+        original = target.copy()
+        target.update(change)
+        del lock["sha256"]
+        lock["sha256"] = store._fingerprint(lock)
+        path.write_text(json.dumps(lock))
+        with pytest.raises(IncompatibleBoxInputError, match="reservoir"):
+            bind_closed_box(lock_path=path, inputs=inputs)
+        target.update(original)
+
+
+def test_ozone_alternatives(installed):
+    """Even with different laws and HO aliases, both rows describe one loss."""
+    catalog, snapshots = installed
+    pair = [snapshots["camx"]["id"] + "/13", snapshots["cmaq"]["id"] + "/R035"]
+    report = catalog.requirements(pair)
+    assert any(
+        conflict["kind"] == "overlap" and set(conflict["channels"]) == set(pair)
+        for conflict in report["conflicts"]
+    )
+    with pytest.raises(ValueError, match="isolated"):
+        catalog.selection(pair, reservoir="O2")
+
+
+def test_other_ozone_rows(installed):
+    """Reject extra O2 on explicit, fixed, annotated or uncompiled rows."""
+    catalog, snapshots = installed
+    for key, labels, blocker in [
+        ("waccm", ("OH_O3", "HO2_O3"), None),
+        ("e3sm", ("lo3_oh", "lo3_ho2"), "reservoir"),
+        ("wrf-chem", ("T009", "T010"), "annotation"),
+        ("mcm", ("18",), "rate_law"),
+        ("mcm-full", ("18",), "rate_law"),
+    ]:
+        for label in labels:
+            rid = snapshots[key]["id"] + "/" + label
+            row = catalog.requirements([rid])["channels"][rid]
+            assert "reservoir_option" not in row
+            if blocker:
+                assert blocker in row["blockers"]
+            else:
+                assert not row["blockers"]
+            with pytest.raises(ValueError, match="no reviewed reservoir"):
+                catalog.selection([rid], reservoir="O2")
 
 
 def test_selection_limits(release, inputs, tmp_path):

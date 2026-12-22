@@ -222,6 +222,39 @@ def test_shared_omission(release, tmp_path, monkeypatch, key, label, reason):
         _case(release, tmp_path, key, label)
 
 
+@pytest.mark.parametrize(
+    ("key", "label", "amount"),
+    [
+        ("camx", "13", 2),
+        ("waccm", "CH4_OH", -1),
+        ("e3sm", "uci5", None),
+        ("mcm", "18", None),
+    ],
+)
+def test_oxygen_inventory(release, tmp_path, key, label, amount):
+    """A signed residual never suffices to supply an oxygen lock."""
+    catalog, _ = release
+    row = _case(release, tmp_path, key, label)
+    assert row["binding"] == "rejected"
+    lock = catalog.selection([row["id"]])
+    (record,) = lock["reactions"]
+    entry = sweep._oxygen_record(
+        catalog, record, lock["snapshots"][record["snapshot"]], row
+    )
+    if key == "mcm":
+        assert entry is None  # Rate implementation is the first blocker.
+    elif amount is None:
+        assert "host_adjustment" in entry["default_blockers"]
+        assert entry["reservoir"] is None
+    else:
+        assert entry["source_atom_delta"] == {"O": -2 * amount}
+        assert entry["reservoir"]["stoichiometry"] == amount
+        assert (
+            entry["lock_sha256"]
+            == catalog.selection([row["id"]], reservoir="O2")["sha256"]
+        )
+
+
 def test_semantic_evidence(release, tmp_path, monkeypatch):
     """Ignore presentation, detect lost host inputs and reversed atom signs."""
     row = _case(release, tmp_path, "camx", "12")
