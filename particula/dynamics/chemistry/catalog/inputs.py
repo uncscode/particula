@@ -607,7 +607,11 @@ def _forcing(row, tokens):
             species="H2O",
             evidence=PROVISIONAL,
         )
-    if row["source_atom_delta"] and row["oxygen"] != "explicit evolving O2":
+    if (
+        row["source_atom_delta"]
+        and row["oxygen"] != "explicit evolving O2"
+        and "reservoir" not in row
+    ):
         yield Input(
             "material exchange",
             None,

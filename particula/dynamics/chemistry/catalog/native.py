@@ -8,6 +8,7 @@ from particula.dynamics.chemistry.catalog.readers import (
     _finite_number,
     _valid_kinetics,
 )
+from particula.dynamics.chemistry.catalog.reservoir import GasTerm, locked_term
 from particula.dynamics.chemistry.mechanism import ReactionMechanism, _units
 from particula.util.constants import AVOGADRO_NUMBER, GAS_CONSTANT
 
@@ -160,7 +161,30 @@ def _native_rate(kinetics, order):
     )
 
 
-def _stoichiometry(record, close_oxygen):
+def _add_term(term, lhs, rhs, declared):
+    """Add a material-only term to normalized sides, preserving source data."""
+    name = term.species
+    atoms = dict(term.elements)
+    if (
+        name in lhs
+        or name in rhs
+        or name in ALIASES
+        or not _valid_elements(atoms)
+        or (name in FORMULAS and atoms != _elements(name))
+        or (name in declared and declared[name] != atoms)
+        or type(term.stoichiometry) is not int
+        or not term.stoichiometry
+        or type(term.kinetic_order) is not int
+        or term.kinetic_order != 0
+    ):
+        raise ValueError("invalid omitted gas term")
+    declared = {**declared, name: atoms}
+    side = rhs if term.stoichiometry > 0 else lhs
+    side[name] = abs(term.stoichiometry)
+    return declared
+
+
+def _stoichiometry(record, close_oxygen, term: GasTerm | None = None):
     """Check the material budget independently of how the rate is supplied."""
     names = record["reactants"].keys() | record["products"].keys()
     for alias, column in ALIASES.items():
@@ -183,6 +207,17 @@ def _stoichiometry(record, close_oxygen):
         raise ValueError(
             "requires a different reaction order or an open budget"
         )
+    # Freeze the source order before adding any material-only term.
+    if term is not None:
+        declared = _add_term(term, lhs, rhs, declared)
+    reaction, species = _balanced_sides(record["id"], lhs, rhs, declared)
+    if term is not None and term.stoichiometry < 0:
+        # Native reactants default to mass action unless explicitly overridden.
+        reaction["orders"] = {"gas:" + term.species: term.kinetic_order}
+    return reaction, species, order
+
+
+def _balanced_sides(identifier, lhs, rhs, declared):
     delta: Counter[str] = Counter()
     species = {}
     for side, sign in ((lhs, -1), (rhs, 1)):
@@ -194,11 +229,25 @@ def _stoichiometry(record, close_oxygen):
     if any(delta.values()):
         raise ValueError("source equation requires an external material budget")
     reaction = dict(
-        id=record["id"],
+        id=identifier,
         reactants={"gas:" + k: v for k, v in lhs.items()},
         products={"gas:" + k: v for k, v in rhs.items()},
     )
-    return reaction, species, order
+    return reaction, species
+
+
+def locked_mechanism(lock):
+    """Compile a selection without rewriting the released reaction."""
+    term = locked_term(lock)
+    if term is None:
+        return native_mechanism(
+            lock["reactions"], close_oxygen=lock["close_oxygen"]
+        )
+    (record,) = lock["reactions"]
+    reaction, species, order = _stoichiometry(record, False, term)
+    reaction["id"] = record["source_id"]
+    reaction["rate"] = _native_rate(record["kinetics"], order)
+    return _assemble(species, [reaction])
 
 
 def _falloff_mechanism():
@@ -353,6 +402,10 @@ def native_mechanism(records, *, close_oxygen=False):
         )
     if errors:
         raise ValueError("\n".join(errors))
+    return _assemble(species, reactions)
+
+
+def _assemble(species, reactions):
     mechanism = ReactionMechanism.from_dict(
         dict(
             version=1, basis="mol/m^3-air", species=species, reactions=reactions

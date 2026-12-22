@@ -86,6 +86,7 @@ describe the supported range and how to inspect any other ID.
 | Question | Path through this guide |
 | --- | --- |
 | Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
+| Where does the oxygen go? | Run [MCM 14](#account-for-oxygen-from-mcm-14) and compare production with external removal. |
 | What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
 | Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
 | Can pressure supply a collider? | Run the three blocks for [E3SM association](#check-e3sm-peroxynitric-acid-formation). |
@@ -436,6 +437,67 @@ atom difference visible beside the closure decision. The same initial conditions
 give 0.615928 µmol/m³ of each reactant after 60 s. Choose one source for
 this pathway. Combining it with WACCM `NO_O3` would count the loss twice.
 Native export rejects this overlap across snapshots.
+
+### Account for oxygen from MCM 14
+
+The complete MCM 3.3.1 KPP file lists O₃ + OH → HO₂ on line 6259.
+[IUPAC HOx13](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
+and [WACCM OH_O3](https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L761)
+identify one O₂ product per event. The MCM rate still depends only on O₃,
+OH and temperature. The default conversion remains blocked.
+
+After the [offline setup](#replay-catalog-100-offline), run this in the
+replay directory. Inspect `reservoir_option` with `catalog.show(rid)` or
+`particula chem requirements`. Select `reservoir="O2"` (CLI `--reservoir O2`)
+when creating the lock. Only this isolated catalog 1.0.0 record qualifies.
+The lock pins the term and evidence. Keep the original lock with the box
+for replay. The seven `--close-oxygen` titration selections still require
+evolving O₂.
+
+Use synthetic equal reactant doses at 298 K and explicitly supply every
+initial concentration, including O₂. Hold O₂ constant and measure how
+much leaves a 0.25 m³ box in ten seconds.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+rid = release["snapshots"]["mcm-full"]["id"] + "/14"
+catalog.export([rid], "oh-ozone.lock", target="lock", reservoir="O2")
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=10, units="mol/m^3",
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("O3", 1e-6, 0.047997), ("OH", 1e-6, 0.017007),
+            ("HO2", 0, 0.033006), ("O2", 2e-6, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path="oh-ozone.lock", inputs=inputs)
+gas = GasChemistry(box.bound, track_budget=True, prescribed=["O2"])
+state = box.aerosol(volume_m3=0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+oxygen = gas.report(sim.snapshot())["species"]["O2"]
+print(oxygen["chemistry"]["mol"], oxygen["replacement"]["mol"])
+```
+
+Expect about +7.60 × 10⁻⁸ mol produced and −7.60 × 10⁻⁸ mol removed.
+Omit `prescribed` to let that product accumulate. For a varying target,
+replace `prescribed` with a [concentration history](#specify-the-clock-and-sample-quality)
+for O₂ covering elapsed seconds 0 through 10, starting at 2 × 10⁻⁶ mol/m³.
+UTC is optional. Read `target_change` separately from the removal that
+offsets chemistry.
 
 ### Inspect box inputs before export
 
