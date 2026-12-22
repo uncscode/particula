@@ -101,7 +101,7 @@ Write a study selection lock or an executable native mechanism.
 - `target` (default: `'native'`) — Use ``"lock"`` to preserve the source records and oxygen assumption, or ``"native"`` to assemble the native channels.
 - `lock_path` (default: `None`) — Path to a saved selection lock. Replay uses the oxygen treatment recorded at lock creation.
 - `close_oxygen` (default: `False`) — For NO + O₃ → NO₂ + O₂, include O₂ as an evolving product when the source omits or prescribes it. Bind the resulting mechanism to a gas inventory with an O₂ column. Defaults to False. To change a saved assumption, create a new lock from the source IDs.
-- `reservoir` (default: `None`) — Select an isolated reviewed omitted gas by exact name. The lock records the term and its evidence. Choose evolving or prescribed ownership separately in GasChemistry. WACCM CH4_OH requires target="lock" and explicit acceptance of excess O2 when binding the box.
+- `reservoir` (default: `None`) — Select an isolated reviewed omitted gas by exact name. The lock records the term and its evidence. Choose evolving or prescribed ownership separately in GasChemistry. Oxygen uptake requires target="lock" and explicit acceptance of excess O2 when binding the box.
 
 **Raises**
 

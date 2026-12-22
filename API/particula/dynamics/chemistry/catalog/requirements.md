@@ -46,7 +46,7 @@ def _assembly_issues(report, binding)
 
 Explain joint denials while preserving single-law export for review.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L752-L800)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L752-L804)
 
 ## particula.dynamics.chemistry.catalog.requirements._bin_blockers
 
@@ -184,7 +184,7 @@ Validate rate fields when conversion relies on the source.
 def _conflicts(channels, inputs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L803-L833)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L807-L837)
 
 ## particula.dynamics.chemistry.catalog.requirements._host_routine
 
@@ -220,7 +220,7 @@ def _network_issue(lock, channels)
 
 Check assembly and describe only validated material corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L836-L868)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L840-L872)
 
 ## particula.dynamics.chemistry.catalog.requirements._operator_blockers
 
@@ -384,4 +384,4 @@ def report(lock)
 
 Describe input needs without binding state or evaluating rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L871-L961)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/requirements.py#L875-L965)

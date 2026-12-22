@@ -89,6 +89,16 @@ _HO2_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=2, kinetic_or
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L56-L67)
 
+## particula.dynamics.chemistry.catalog.reservoir._ISOPRENE
+
+*attribute* · *module attribute*
+
+```python
+_ISOPRENE = 'Jenkin et al. https://doi.org/10.5194/acp-15-11433-2015'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L281-L281)
+
 ## particula.dynamics.chemistry.catalog.reservoir._IUPAC
 
 *attribute* · *module attribute*
@@ -139,6 +149,16 @@ _OH_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=1, kinetic_ord
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L44-L55)
 
+## particula.dynamics.chemistry.catalog.reservoir._OXIDE
+
+*attribute* · *module attribute*
+
+```python
+_OXIDE = "Carter, generic RCHOO cleavage analogy B' https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=144"
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L282-L285)
+
 ## particula.dynamics.chemistry.catalog.reservoir._PEROXY_SHA256
 
 *attribute* · *module attribute*
@@ -179,6 +199,16 @@ _PRODUCT_EVIDENCE = {'O-NO2': ({_IUPAC} reaction 32), 'NO2-O3': ({_IUPAC} reacti
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L211-L238)
 
+## particula.dynamics.chemistry.catalog.reservoir._PROTOCOL
+
+*attribute* · *module attribute*
+
+```python
+_PROTOCOL = 'Saunders et al. https://doi.org/10.5194/acp-3-161-2003'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L279-L279)
+
 ## particula.dynamics.chemistry.catalog.reservoir._REVIEWED
 
 *attribute* · *module attribute*
@@ -198,6 +228,36 @@ _SULFUR = 'Jacob et al. Table A1 https://doi.org/10.5194/acp-24-3329-2024'
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L210-L210)
+
+## particula.dynamics.chemistry.catalog.reservoir._UPDATE
+
+*attribute* · *module attribute*
+
+```python
+_UPDATE = 'Bloss et al. https://doi.org/10.5194/acp-5-641-2005'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L280-L280)
+
+## particula.dynamics.chemistry.catalog.reservoir._UPTAKE
+
+*attribute* · *module attribute*
+
+```python
+_UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {'abstraction': (1, 'NO3 abstraction and radical capture', _PROTOCOL), 'formyl': (1, 'HCO oxidation (3)', _PROTOCOL), 'alkene': (1, 'OH or NO3 addition and radical capture', _PROTOCOL), 'enol': (1, 'enol addition and hydroxy radical oxidation (6)', _PROTOCOL), 'alkoxy': (1, 'alkoxy scission (22) and O2 trapping (2)', _PROTOCOL), 'hydroxy': (1, 'scission (22) and hydroxy radical oxidation (6)', _PROTOCOL), 'acyl-OH': (1, 'acyl CO loss and hydroxy radical oxidation (6)', _PROTOCOL), 'CO': (1, 'CO elimination and radical capture (2, 8)', _PROTOCOL), 'transfer': (1, '1,5 H shift and oxidation (23, 2, 6)', _PROTOCOL), 'formyl-shift': (1, 'aldehyde H transfer and acyl capture (25, 26) by analogy', _PROTOCOL, 'https://doi.org/10.5194/acp-12-5275-2012'), 'oxidation': (1, 'rapid alkoxy oxidation (21), lumped KDEC', _PROTOCOL), 'carbonyl-oxide': (1, 'OH and CO loss then O2 capture', _OXIDE, _PROTOCOL), 'CH2OO': (1, 'excited CH2OO to OH and HCO then (3)', 'https://doi.org/10.1039/D3EA00094J', _PROTOCOL), 'glyoxal-oxide': (1, 'HCO-CHOO cleavage to OH, CO and HCO, then HCO oxidation (3)', 'Carter, Table 40 https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=147', _PROTOCOL), 'formyl-oxide': (1, 'MGLYOO acetylperoxy formation via CO loss and O2 capture by analogy to (8). Initial OH formation unresolved.', _PROTOCOL), 'hydroperoxide': (1, 'carbonyl oxide via vinyl hydroperoxide (18-20)', _PROTOCOL), 'ozone-retained': (1, 'furanone ozonolysis with OH loss and O2 capture, no CO loss', _UPDATE, _PROTOCOL), 'ozone': (1, 'furanone ozonolysis and radical capture', _UPDATE, _OXIDE, _PROTOCOL), 'phenol': (1, 'hydroxyarene and HO2', _AROMATICS, _UPDATE), 'bicyclic': (2, 'O2 bridge formation and second O2 capture', _AROMATICS, _UPDATE), 'epoxide': (2, 'epoxy-oxy route via peroxy and HO2 formation', _AROMATICS), 'bridge': (1, 'peroxide bridge opening to HO2', _AROMATICS, _PROTOCOL), 'pooled-split': (1, 'representative bicyclic alkoxy splits to HO2', _AROMATICS, _UPDATE), 'anhydride': (1, 'anhydride formation and H or alkyl capture', _UPDATE, _PROTOCOL), 'oxirane': (1, 'epoxyalkyl ring opening and O2 trapping', _AROMATICS, _PROTOCOL), 'oxirane-NO': (1, 'NO propagation (11a), ring scission (22) and (2)', _PROTOCOL), 'ester': (1, 'methyl formate rearrangement and HCO oxidation', 'https://doi.org/10.1021/jp0041398', _PROTOCOL), 'furan': (1, '3-methylfuran ring opening to dialdehyde and HO2. Unit model yield may overestimate dialdehyde at high NO (2.2.6).', _ISOPRENE, 'Strollo and Ziemann https://doi.org/10.1016/j.atmosenv.2013.05.033'), 'methyl-S': (1, 'sulfur fragmentation and CH3 capture', _SULFUR, _PROTOCOL), 'isoprene': (1, 'isoprene branches in Table S1', _ISOPRENE), 'isoprene-double': (2, 'successive O2 additions in Figs S1-S2', _ISOPRENE), 'HPALD': (1, 'OH addition and regeneration in Fig. 9', _ISOPRENE), 'HPALD-NO3': (1, 'NO3 abstraction and acyl pathway of Fig. 9', _ISOPRENE, _PROTOCOL), 'vinylperoxy': (1, 'vinylperoxy fragmentation in Fig. 6', _ISOPRENE), 'vinyl-double': (2, 'vinyl oxidation (7) then formyl or acetyl oxidation', _OXIDE, _PROTOCOL)}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L288-L412)
+
+## particula.dynamics.chemistry.catalog.reservoir._UPTAKE_SHA256
+
+*attribute* · *module attribute*
+
+```python
+_UPTAKE_SHA256 = 'bbaf4722d67c81987aa3d567d1dba80b0a273712ed34c0df0c809e3d485f5e70'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L276-L278)
 
 ## particula.dynamics.chemistry.catalog.reservoir.GasTerm
 
@@ -345,6 +405,38 @@ def _product_term(branch: str) -> GasTerm
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L241-L247)
 
+## particula.dynamics.chemistry.catalog.reservoir._uptake_pins
+
+*function* · *cached*
+
+```python
+def _uptake_pins() -> dict[str, tuple[str, str, GasTerm]]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L435-L437)
+
+## particula.dynamics.chemistry.catalog.reservoir._uptake_sources
+
+*function* · *cached*
+
+```python
+def _uptake_sources() -> frozenset[str]
+```
+
+Recover the exact KPP IDs retained by serialized native reactions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L440-L446)
+
+## particula.dynamics.chemistry.catalog.reservoir._uptake_term
+
+*function* · *cached*
+
+```python
+def _uptake_term(branch: str) -> GasTerm
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L415-L432)
+
 ## particula.dynamics.chemistry.catalog.reservoir.discovery
 
 *function*
@@ -355,7 +447,7 @@ def discovery(record, manifest)
 
 Describe opt-in and required inputs without choosing an owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L324-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L508-L530)
 
 ## particula.dynamics.chemistry.catalog.reservoir.locked_term
 
@@ -367,7 +459,19 @@ def locked_term(lock)
 
 Recompute the scientific declaration even for a rechecksummed lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L361-L393)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L546-L578)
+
+## particula.dynamics.chemistry.catalog.reservoir.requires_excess_oxygen
+
+*function*
+
+```python
+def requires_excess_oxygen(source_id: str) -> bool
+```
+
+Restrict direct binding even when a selection lock is absent.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L449-L453)
 
 ## particula.dynamics.chemistry.catalog.reservoir.reviewed_term
 
@@ -379,7 +483,7 @@ def reviewed_term(record, manifest)
 
 Match exact released evidence, never a formula or an atom deficit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L276-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L456-L505)
 
 ## particula.dynamics.chemistry.catalog.reservoir.select_term
 
@@ -391,4 +495,4 @@ def select_term(lock, name)
 
 Require one eligible channel and one unambiguous material policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L348-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L533-L543)

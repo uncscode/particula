@@ -141,8 +141,8 @@ E3SM falloff uses total pressure (Pa) at each interval and requires
 freely evolving gases. Falloff, supplied photolysis and prescribed gases
 enable the closed budget fields automatically. All budget modes use
 scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
-The locked WACCM CH4_OH channel also requires the CPU budget and
-freely evolving CH4 and OH. Only O2 may be prescribed for this case.
+Locked excess O2 channels require an isolated CPU budget with all
+other gases evolving freely. Only O2 may be prescribed in these cases.
 Call initialize_budget once on the native aerosol for those modes. Its
 fields carry accepted extents and roundoff across calls and checkpoints.
 
