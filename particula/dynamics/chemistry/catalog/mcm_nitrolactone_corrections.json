@@ -1,0 +1,415 @@
+{
+  "format": "particula.mcm-nitrolactone-corrections/1",
+  "version": "1.0.0",
+  "status": "Proposed by Particula. Unconfirmed by York.",
+  "source": "MCM 3.3.1 complete KPP",
+  "archive": "https://mcm.york.ac.uk/MCM/about/archive",
+  "source_pins": "mcm_corrections.json",
+  "scope": "Isolated alkoxy oxidation via bind_closed_box with explicit excess O2. Stereochemistry unspecified. OH losses are diagnostic only.",
+  "source_pins_sha256": "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784",
+  "catalog_snapshot": "mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec",
+  "catalog_manifest_sha256": "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+  "mass_basis": "CIAAW 2024 abridged. York tabulated masses retained separately.",
+  "corrections": [
+    {
+      "id": "mcm-3.3.1-8296",
+      "label": "8296",
+      "line": 14541,
+      "equation": "NBZFUO = HO2 + NBZFUONE",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "NBZFUO": 1.0
+      },
+      "products": {
+        "HO2": 1.0,
+        "NBZFUONE": 1.0
+      },
+      "facsimile_line": 9812,
+      "fortran_index": 11460,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "99f9a9864bd134a1d8ba49035ba1509fa5302365a4123a2899b8d16b90cb337f",
+      "catalog_record_sha256": "7251932af0e474d797cf07e14268a08aa6e5652d0f433f85832f5f35eb27566e",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "source": {
+          "name": "NBZFUONE",
+          "smiles": "O=N(=O)OC1C(=O)COC1=O",
+          "inchikey": "LXADUFLCRLLGHU-UHFFFAOYSA-N",
+          "formula": "C4H3NO6",
+          "elements": {
+            "C": 4,
+            "H": 3,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.161069,
+          "species_line": 4773,
+          "york_mass_g_per_mol": 161.0697
+        },
+        "proposed": {
+          "name": "NBZFUONE_P1",
+          "smiles": "O=C1OCC(O[N+](=O)[O-])C1=O",
+          "inchikey": "ZMDMQFWJCQSBMP-UHFFFAOYSA-N",
+          "formula": "C4H3NO6",
+          "elements": {
+            "C": 4,
+            "H": 3,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.161069
+        }
+      },
+      "competing_branches": {
+        "8295": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "NBZFUO + O2 = HO2 + NBZFUONE_P1",
+      "rationale": "NBZFUO has a C3 alkoxy site bearing H and a C4 nitrate, as expected from NBZFUO2. Reaction with O2 gives HO2 and a C3 carbonyl without moving nitrate (Saunders et al., reaction 21). The listed NBZFUONE reverses those positions. Replacing the proposed nitrate group with OH gives the connectivity of BZFUCO. Keep KDEC*0.5 as an effective first-order assumption. Bloss et al. section 2.3 describes ring opening. The competing branch to CO14O3CHO and NO2 is excluded here.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/NBZFUO2",
+        "https://mcm.york.ac.uk/MCM/species/NBZFUO",
+        "https://mcm.york.ac.uk/MCM/species/NBZFUONE",
+        "https://mcm.york.ac.uk/MCM/species/BZFUCO",
+        "https://doi.org/10.5194/acp-3-161-2003",
+        "https://doi.org/10.5194/acp-5-641-2005"
+      ],
+      "losses": [
+        {
+          "label": "8297",
+          "line": 14542,
+          "equation": "NBZFUONE + OH = BZFUCO + NO2",
+          "expression": "1.16E-12",
+          "reactants": {
+            "NBZFUONE": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "BZFUCO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 9813,
+          "fortran_index": 13228,
+          "rate_definitions": {},
+          "source_record_sha256": "df4f798eb89f63fb234ad81001271a1bf3e0c337534255218c9c652f1f642f3b",
+          "catalog_record_sha256": "cab22bb6fa451b65c59955743d0035d25046ae081fbca39432ebbcdbffa51602",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "O": -1
+          },
+          "blocked_reason": "Only the proposed isomer gives the OH position in BZFUCO by direct substitution. Both isomers leave one O atom unaccounted for. No coproduct or additional reaction is established."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-9894",
+      "label": "9894",
+      "line": 16139,
+      "equation": "NEBFUO = HO2 + NEBFUONE",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "NEBFUO": 1.0
+      },
+      "products": {
+        "HO2": 1.0,
+        "NEBFUONE": 1.0
+      },
+      "facsimile_line": 11466,
+      "fortran_index": 11759,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "7d3842709477655df985aa3eb81c4c7eb6791b5028a26f9611e0249906655fa8",
+      "catalog_record_sha256": "1e6e5e7c285aafbb75781584f37b8676f56989da819364b3922a7a3e8d0da521",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "source": {
+          "name": "NEBFUONE",
+          "smiles": "CCC1OC(=O)C(ON(=O)=O)C1=O",
+          "inchikey": "LZGWKDALCOZNIJ-UHFFFAOYSA-N",
+          "formula": "C6H7NO6",
+          "elements": {
+            "C": 6,
+            "H": 7,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.189123,
+          "species_line": 4943,
+          "york_mass_g_per_mol": 189.1229
+        },
+        "proposed": {
+          "name": "NEBFUONE_P1",
+          "smiles": "CCC1OC(=O)C(=O)C1O[N+](=O)[O-]",
+          "inchikey": "QRZKMVLPZQBTCT-UHFFFAOYSA-N",
+          "formula": "C6H7NO6",
+          "elements": {
+            "C": 6,
+            "H": 7,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.189123
+        }
+      },
+      "competing_branches": {
+        "9893": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "NEBFUO + O2 = HO2 + NEBFUONE_P1",
+      "rationale": "NEBFUO has a C3 alkoxy site bearing H and a C4 nitrate, as expected from NEBFUO2. Reaction with O2 gives HO2 and a C3 carbonyl without moving nitrate (Saunders et al., reaction 21). The listed NEBFUONE reverses those positions. Replacing the proposed nitrate group with OH gives the connectivity of EBFUCO. Keep KDEC*0.5 as an effective first-order assumption. Bloss et al. section 2.3 describes ring opening. The competing branch to C14O3ECHO and NO2 is excluded here.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/NEBFUO2",
+        "https://mcm.york.ac.uk/MCM/species/NEBFUO",
+        "https://mcm.york.ac.uk/MCM/species/NEBFUONE",
+        "https://mcm.york.ac.uk/MCM/species/EBFUCO",
+        "https://doi.org/10.5194/acp-3-161-2003",
+        "https://doi.org/10.5194/acp-5-641-2005"
+      ],
+      "losses": [
+        {
+          "label": "9895",
+          "line": 16140,
+          "equation": "NEBFUONE + OH = EBFUCO + NO2",
+          "expression": "6.73E-12",
+          "reactants": {
+            "NEBFUONE": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "EBFUCO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 11467,
+          "fortran_index": 13424,
+          "rate_definitions": {},
+          "source_record_sha256": "dc91c192c41ca05c70affb8af9ac2d56268c1263325042a059ed400420504ff5",
+          "catalog_record_sha256": "be338ee53b94e73f96dfb42a1a96e2c4339d7c7542f0512267ecca525cba1891",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "O": -1
+          },
+          "blocked_reason": "Only the proposed isomer gives the OH position in EBFUCO by direct substitution. Both isomers leave one O atom unaccounted for. No coproduct or additional reaction is established."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-10248",
+      "label": "10248",
+      "line": 16493,
+      "equation": "NPBFUO = HO2 + NPBFUONE",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "NPBFUO": 1.0
+      },
+      "products": {
+        "HO2": 1.0,
+        "NPBFUONE": 1.0
+      },
+      "facsimile_line": 11842,
+      "fortran_index": 11824,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "e7b3e5eea1fe85e6fa63c6a9bf3a4bfc3ac1e46896d25ed25ec0168b0cf67cf4",
+      "catalog_record_sha256": "077e0878498fe7455af29883a7b478857a800b0b25995c188d2f3fc61efda9cd",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "source": {
+          "name": "NPBFUONE",
+          "smiles": "CCCC1OC(=O)C(ON(=O)=O)C1=O",
+          "inchikey": "WTNUMEKWPLLNDJ-UHFFFAOYSA-N",
+          "formula": "C7H9NO6",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.20315,
+          "species_line": 5096,
+          "york_mass_g_per_mol": 203.1495
+        },
+        "proposed": {
+          "name": "NPBFUONE_P1",
+          "smiles": "CCCC1OC(=O)C(=O)C1O[N+](=O)[O-]",
+          "inchikey": "XFMZIOIOWOALLH-UHFFFAOYSA-N",
+          "formula": "C7H9NO6",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.20315
+        }
+      },
+      "competing_branches": {
+        "10247": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "NPBFUO + O2 = HO2 + NPBFUONE_P1",
+      "rationale": "NPBFUO has a C3 alkoxy site bearing H and a C4 nitrate, as expected from NPBFUO2. Reaction with O2 gives HO2 and a C3 carbonyl without moving nitrate (Saunders et al., reaction 21). The listed NPBFUONE reverses those positions. Replacing the proposed nitrate group with OH gives the connectivity of PBFUCO. Keep KDEC*0.5 as an effective first-order assumption. Bloss et al. section 2.3 describes ring opening. The competing branch to C14O3PCHO and NO2 is excluded here.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/NPBFUO2",
+        "https://mcm.york.ac.uk/MCM/species/NPBFUO",
+        "https://mcm.york.ac.uk/MCM/species/NPBFUONE",
+        "https://mcm.york.ac.uk/MCM/species/PBFUCO",
+        "https://doi.org/10.5194/acp-3-161-2003",
+        "https://doi.org/10.5194/acp-5-641-2005"
+      ],
+      "losses": [
+        {
+          "label": "10249",
+          "line": 16494,
+          "equation": "NPBFUONE + OH = NO2 + PBFUCO",
+          "expression": "8.14E-12",
+          "reactants": {
+            "NPBFUONE": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "NO2": 1.0,
+            "PBFUCO": 1.0
+          },
+          "facsimile_line": 11843,
+          "fortran_index": 13470,
+          "rate_definitions": {},
+          "source_record_sha256": "798a54b61da638abca5ed7b5bfe758f50a824b2b23c391fafb01dad5579dfe8a",
+          "catalog_record_sha256": "d965f91a5695fbe5a2bf6940fe2b031af743b92a8f616ca3abbb3253d0f811ac",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "O": -1
+          },
+          "blocked_reason": "Only the proposed isomer gives the OH position in PBFUCO by direct substitution. Both isomers leave one O atom unaccounted for. No coproduct or additional reaction is established."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-10596",
+      "label": "10596",
+      "line": 16841,
+      "equation": "NIPBFUO = HO2 + NIPBFUONE",
+      "expression": "KDEC*0.5",
+      "reactants": {
+        "NIPBFUO": 1.0
+      },
+      "products": {
+        "HO2": 1.0,
+        "NIPBFUONE": 1.0
+      },
+      "facsimile_line": 12213,
+      "fortran_index": 11892,
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "source_record_sha256": "083b9a8415cbf8f2c03bde06185620cefdd0855e8bc0de02b1c25ecd6e9ee462",
+      "catalog_record_sha256": "f4fbd3c53bb019b7dae53e80ba1ac1a26e0d66c15622fc2feb690321ffc02b02",
+      "source_atom_delta": {
+        "O": 2
+      },
+      "identity_only_atom_delta": {
+        "O": 2
+      },
+      "species_change": {
+        "source": {
+          "name": "NIPBFUONE",
+          "smiles": "O=N(=O)OC1C(=O)OC(C(C)C)C1=O",
+          "inchikey": "OEYHEYBMUYSQHE-UHFFFAOYSA-N",
+          "formula": "C7H9NO6",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.20315,
+          "species_line": 4960,
+          "york_mass_g_per_mol": 203.1495
+        },
+        "proposed": {
+          "name": "NIPBFUONE_P1",
+          "smiles": "CC(C)C1OC(=O)C(=O)C1O[N+](=O)[O-]",
+          "inchikey": "SCNYQSPHYVCCJT-UHFFFAOYSA-N",
+          "formula": "C7H9NO6",
+          "elements": {
+            "C": 7,
+            "H": 9,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.20315
+        }
+      },
+      "competing_branches": {
+        "10595": "KDEC*0.5"
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "NIPBFUO + O2 = HO2 + NIPBFUONE_P1",
+      "rationale": "NIPBFUO has a C3 alkoxy site bearing H and a C4 nitrate, as expected from NIPBFUO2. Reaction with O2 gives HO2 and a C3 carbonyl without moving nitrate (Saunders et al., reaction 21). The listed NIPBFUONE reverses those positions. Replacing the proposed nitrate group with OH gives the connectivity of IPBFUCO. Keep KDEC*0.5 as an effective first-order assumption. Bloss et al. section 2.3 describes ring opening. The competing branch to C14O3IPCHO and NO2 is excluded here.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/NIPBFUO2",
+        "https://mcm.york.ac.uk/MCM/species/NIPBFUO",
+        "https://mcm.york.ac.uk/MCM/species/NIPBFUONE",
+        "https://mcm.york.ac.uk/MCM/species/IPBFUCO",
+        "https://doi.org/10.5194/acp-3-161-2003",
+        "https://doi.org/10.5194/acp-5-641-2005"
+      ],
+      "losses": [
+        {
+          "label": "10597",
+          "line": 16842,
+          "equation": "NIPBFUONE + OH = IPBFUCO + NO2",
+          "expression": "8.13E-12",
+          "reactants": {
+            "NIPBFUONE": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "IPBFUCO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 12214,
+          "fortran_index": 13513,
+          "rate_definitions": {},
+          "source_record_sha256": "1d345c8baca5b14ec665be94a2a47c4eb2e9e25527c21d50688b580b369f9591",
+          "catalog_record_sha256": "d3fc428b5ad4f1c01562cf95f1ace4efe12078af0de198b3f678c8843f866675",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "O": -1
+          },
+          "blocked_reason": "Only the proposed isomer gives the OH position in IPBFUCO by direct substitution. Both isomers leave one O atom unaccounted for. No coproduct or additional reaction is established."
+        }
+      ]
+    }
+  ]
+}

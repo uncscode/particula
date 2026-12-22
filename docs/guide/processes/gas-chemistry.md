@@ -538,9 +538,10 @@ In either session, query by proposed product. Ordinary search still finds
 the source products. Check the rationale and `issue` before selecting.
 For a catalog fetch, direct MCM import or named source fetch, the CLI
 reports matches on standard error unless you use `--json`. The complete
-3.3.1 source has 12 proposals (six product edits, four species changes
-and [two C₅ peracids](#test-the-methyl-position-in-a-c5-peracid)) and
-nine diagnostic losses. The source stays unchanged.
+3.3.1 source has 16 proposals (six product edits, four species changes,
+[two C₅ peracids](#test-the-methyl-position-in-a-c5-peracid) and
+[four nitrolactones](#test-nitrate-position-in-a-lactone)) and
+13 diagnostic losses. The source stays unchanged.
 Matching subsets and relabeled equations can give an advisory. Only the
 complete pinned source with both companions or its catalog 1.0.0 conversion
 can apply a proposal.
@@ -624,7 +625,7 @@ for loss in option["losses"]:
 catalog.export(rid, "peracid.lock", target="lock", correction=option["id"])
 ```
 
-All nine losses remain blocked. Run `particula chem corrections` without
+All nine losses of these four species remain blocked. Run `particula chem corrections` without
 `--product` to include loss diagnostics. Each shows the original equation
 and why it is blocked. The nitrate photolyses (5869, 15550,
 16038) now balance but lack supplied frequencies. The OH reactions
@@ -757,6 +758,88 @@ families also feed the same radical in 10257 and 10617. Changing only
 the products would leave conflicting precursor assignments. The
 [IPRBQCO](https://mcm.york.ac.uk/MCM/species/IPRBQCO) reaction 10626
 still gains one oxygen atom with either isomer. All three remain blocked.
+
+### Test nitrate position in a lactone
+
+Does oxidation of the alkoxy radical retain the nitrate on the adjacent
+carbon? In [NBZFUO](https://mcm.york.ac.uk/MCM/species/NBZFUO), the
+alkoxy site is C3, next to the lactone carbonyl at C2. The nitrate is on
+C4. Reaction with O₂ can form HO₂ and a carbonyl at C3
+([Saunders et al., reaction 21](https://acp.copernicus.org/articles/3/161/2003/acp-3-161-2003.pdf#page=10)).
+York's [NBZFUONE](https://mcm.york.ac.uk/MCM/species/NBZFUONE) has
+these positions reversed. The two isomers have the same mass.
+
+These four **unconfirmed Particula hypotheses** keep the C4 nitrate
+and leave stereochemistry unspecified. Each consumes one radical and
+one O₂ and forms one HO₂ and one proposed molecule.
+
+| Formation and radical | Proposed gas column | kg/mol | Competing ring opening | Blocked OH loss |
+| --- | --- | --- | --- | --- |
+| [8296, NBZFUO](https://mcm.york.ac.uk/MCM/species/NBZFUO) | NBZFUONE_P1 | 0.161069 | 8295 | 8297 |
+| [9894, NEBFUO](https://mcm.york.ac.uk/MCM/species/NEBFUO) | NEBFUONE_P1 | 0.189123 | 9893 | 9895 |
+| [10248, NPBFUO](https://mcm.york.ac.uk/MCM/species/NPBFUO) | NPBFUONE_P1 | 0.203150 | 10247 | 10249 |
+| [10596, NIPBFUO](https://mcm.york.ac.uk/MCM/species/NIPBFUO) | NIPBFUONE_P1 | 0.203150 | 10595 | 10597 |
+
+The [MCM v3.1 protocol, §2.3](https://acp.copernicus.org/articles/5/641/2005/acp-5-641-2005.pdf#page=5)
+describes ring opening. The complete KPP file gives each competing
+branch and each formation half of KDEC. Selecting formation alone uses
+**5 × 10⁵ s⁻¹** times the radical concentration, with zero kinetic order
+in O₂. The isolated radical can therefore convert completely. The factor
+0.5 sets the rate here and does not cap conversion at 50%. This experiment
+cannot establish a branching yield or predict oxygen limitation.
+
+Replacing the C4 nitrate group with OH reproduces the listed hydroxy
+product, for example [BZFUCO](https://mcm.york.ac.uk/MCM/species/BZFUCO).
+That comparison tests connectivity only. With either isomer, the OH
+reaction loses one oxygen atom. All four losses remain diagnostic. The
+selection changes no downstream reaction.
+
+Use `catalog` and `sid` from [one source](#inspect-a-proposed-mcm-product-correction).
+Omit the York product column and supply strictly more initial O₂ than
+radical in mol/m³. Explicitly accept excess O₂ throughout. Only O₂ may
+be maintained and every target must be positive.
+
+```python
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+hit, = catalog.corrections(snapshot=sid, product="NBZFUONE_P1")
+rid, option = hit["id"], hit["correction_option"]
+if option["issue"]:
+    raise ValueError(option["issue"])
+print(option["effective_equation"], option["losses"][0]["blocked_reason"])
+catalog.export(rid, "lactone.lock", target="lock", correction=option["id"])
+doses = [
+    ("NBZFUO", 0.162077, 1e-8), ("O2", 0.031998, 8.0),
+    ("HO2", 0.033006, 0), ("NBZFUONE_P1", 0.161069, 0),
+]
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic oxidation",
+    accept_excess_oxygen=True, temperature_K=298, pressure_Pa=101325,
+    duration_s=5e-7, units="mol/m^3",
+    columns=[
+        dict(name=name, molar_mass_kg_per_mol=mass, initial=dose, saturation_ratio=0)
+        for name, mass, dose in doses
+    ],
+)
+box = bind_closed_box(lock_path="lactone.lock", inputs=inputs)
+gas = GasChemistry(
+    box.bound, ChemistrySolver(rtol=1e-10, atol=1e-22), prescribed=["O2"]
+)
+state = box.aerosol(0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+report = gas.report(sim.snapshot())
+print(report["channels"][rid]["extent_mol_m3"])
+print(report["species"]["O2"]["replacement"]["mol_m3"])
+```
+
+At 0.5 µs, expect an extent of 10⁻⁸ × (1 − exp(−0.25)), about
+**2.21199 × 10⁻⁹ mol/m³**. Fixed O₂ needs positive replacement equal
+to that extent. Remove `prescribed=["O2"]` to let O₂ decrease with zero
+replacement.
 
 ### Account for oxygen from MCM 14
 
