@@ -20,6 +20,7 @@ import tarfile
 import tempfile
 import venv
 import zipfile
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from email.parser import BytesParser
 from pathlib import Path
@@ -380,8 +381,14 @@ def rebuild_and_verify(
     return rebuilt
 
 
-def check(wheel: Path, sdist: Path, source: Path) -> dict:
-    """Verify published artifacts and an offline, Git-free rebuilt wheel."""
+def check(
+    wheel: Path,
+    sdist: Path,
+    source: Path,
+    *,
+    check_rebuild: Callable[[Path, Path], None] | None = None,
+) -> dict:
+    """Verify docs and optionally compare wheels before removing the rebuild."""
     sources = hashes(source)
     archives = study_archives(wheel, source)
     expected = {**sources, **archives}
@@ -398,6 +405,8 @@ def check(wheel: Path, sdist: Path, source: Path) -> dict:
             rebuilt = rebuild_and_verify(
                 sdist, source, root, sources, expected, manifest
             )
+            if check_rebuild is not None:
+                check_rebuild(wheel, rebuilt)
             rebuilt_info = install_and_check(rebuilt, from_sdist, expected)
             direct_info = direct_check.result()
         for info in (direct_info, rebuilt_info):
