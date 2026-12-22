@@ -300,6 +300,26 @@ class _GasBudget:
                 )
             previous = end
 
+    def _check_isolated_inventory(self, fields, molar):
+        """Check evolving gas amounts against the accepted extent in mol/m³."""
+        start = fields[_PREFIX + "initial"][:, self.indices] / self.masses
+        extent = fields[_PREFIX + "extent_0"] + fields[_PREFIX + "carry_0"]
+        (net,) = self.oxygen_binding.stoichiometry
+        # Only maintained O2 may exchange mass. Its target is checked below.
+        evolving = np.logical_not(self.fixed)
+        change = extent[:, None] * np.asarray(net)[evolving]
+        before = start[:, evolving]
+        # Depletion can leave a tiny remainder of two large quantities.
+        # Scale roundoff to the operands, separately for every gas and box.
+        tolerance = (
+            64 * np.finfo(float).eps * np.maximum(before, np.abs(change))
+        )
+        error = np.abs(molar[:, evolving] - (before + change))
+        if not np.all(np.isfinite(error) & (error <= tolerance)):
+            raise IncompatibleBoxInputError(
+                "O2", "isolated gas inventory disagrees with reaction extent"
+            )
+
     def check_oxygen(self, aerosol, *, initial=False):
         """Check native supply and the current prescribed value on resume."""
         fields = aerosol.fields
@@ -326,12 +346,14 @@ class _GasBudget:
             raise IncompatibleBoxInputError(
                 "O2", "isolated initial inventory differs from catalog"
             )
+        self._check_isolated_inventory(fields, molar)
         # Check conversion residuals and the next compensated increment.
         for field in ("conversion", "carry"):
             molar += fields[_PREFIX + field][:, self.indices]
             _check_oxygen_supply(
                 self.oxygen_binding, molar, prescribed=prescribed
             )
+        self._check_isolated_inventory(fields, molar)
         if not prescribed:
             return
         i = self.oxygen_column
