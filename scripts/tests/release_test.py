@@ -455,9 +455,14 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         ),
     ):
         assert steps[name]["if"] == f"matrix.suite == '{suite}'"
+        coverage = (
+            " ${COVERAGE_ARGS:+--cov-config=scripts/tests/coverage.ini}"
+            if report == "scripts"
+            else ""
+        )
         assert steps[name]["run"] == (
             f"python -m pytest -p scripts.ci_test_timings {command} "
-            f'--durations=20 --ci-timings="$RUNNER_TEMP/timings/{report}.json" $COVERAGE_ARGS'
+            f'--durations=20 --ci-timings="$RUNNER_TEMP/timings/{report}.json" $COVERAGE_ARGS{coverage}'
         )
     slow = jobs["slow-examples"]
     assert slow["needs"] == "release-plan"

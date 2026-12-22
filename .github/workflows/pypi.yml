@@ -148,6 +148,7 @@ jobs:
         python -m pytest -p scripts.ci_test_timings scripts/tests
         --ignore=scripts/tests/remote_skill_test.py -Werror --durations=20
         --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS
+        ${COVERAGE_ARGS:+--cov-config=scripts/tests/coverage.ini}
 
     - name: Test remote Compute interface
       if: matrix.suite == 'remote'
