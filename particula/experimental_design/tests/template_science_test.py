@@ -6,16 +6,22 @@ from numpy.testing import assert_array_equal
 from particula.experimental_design import score_template_bank
 
 
-@pytest.fixture(params=["cpu", "cuda:0"])
-def device(request):
+def _require_warp(device):
     """Exercise each installed Warp backend without gating NumPy on Warp."""
     wp = pytest.importorskip("warp")
-    if request.param == "cuda:0" and not wp.is_cuda_available():
+    if device == "cuda:0" and not wp.is_cuda_available():
         pytest.skip("CUDA unavailable")
+
+
+@pytest.fixture(params=["cpu", "cuda:0"])
+def device(request):
+    """Select a device for the direct kernel checks."""
+    _require_warp(request.param)
     return request.param
 
 
-def test_second_exposure_can_reverse_the_selected_template():
+@pytest.mark.parametrize("scoring_device", ["numpy", "cpu", "cuda:0"])
+def test_second_exposure_can_reverse_the_selected_template(scoring_device):
     """Nuisance selection uses both exposures and the channel noise scales.
 
     NIST/SEMATECH (2012), §6.5.4.2, https://doi.org/10.18434/M32189.
@@ -26,6 +32,8 @@ def test_second_exposure_can_reverse_the_selected_template():
     campaign two they are (5,13) and (6,2). Only the selected curves
     score the fresh measurements, at half their squared distance.
     """
+    if scoring_device != "numpy":
+        _require_warp(scoring_device)
     bank = np.array(
         [
             [[[40, 5], [40, 5]], [[48, 5], [40, 8]]],
@@ -34,9 +42,17 @@ def test_second_exposure_can_reverse_the_selected_template():
     )
     train = [[[40, 5], [40, 8]], [[48, 5], [56, 5]]]
     held = [[[48, 6], [48, 6]], [[40, 7], [48, 7]]]
-    scores = score_template_bank(train, held, bank, scale=[8, 1])
     # Held residuals (0,1,1,-2), (1,-1,0,1), (0,2,1,2), (0,2,-2,2).
-    assert_array_equal(scores, [[3, 1.5], [4.5, 6]])
+    for batch_size in (1, 256):
+        scores = score_template_bank(
+            train,
+            held,
+            bank,
+            scale=[8, 1],
+            device=scoring_device,
+            batch_size=batch_size,
+        )
+        assert_array_equal(scores, [[3, 1.5], [4.5, 6]])
 
 
 def test_warp_training_grid_repeats_scales_for_each_exposure(device):

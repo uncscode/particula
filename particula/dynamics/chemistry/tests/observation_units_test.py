@@ -13,6 +13,10 @@ def test_missing_total_retains_marginal_channel_covariance():
     covariance -1. The exact sum has variance 11 and covariances 3 and 8.
     The full matrix is singular, but each observed pair has determinant
     35. Omitting a channel marginalizes it without fixing its error to zero.
+    For residuals (2,1) the inverse covariance gives (19,6)/35, so the
+    penalty is 22/35. Replacing either component by the sum preserves
+    density (unit absolute Jacobian). By the chain rule the gradient
+    for the retained component becomes its old entry minus the other's.
     """
     series = ObservationSeries.create(
         [0, 2, 7],
@@ -29,6 +33,20 @@ def test_missing_total_retains_marginal_channel_covariance():
         assert_array_equal(series.indices[row], indices)
         factor = series.factors[row]
         assert_allclose(factor @ factor.T, marginal, rtol=2e-14, atol=0)
+
+    loss, gradient = series.loss([[6, 10, 4]] * 3)
+    assert_allclose(
+        loss,
+        3 * (22 / 35 + np.log(2 * np.pi * np.sqrt(35))),
+        rtol=2e-14,
+        atol=0,
+    )
+    assert_allclose(
+        gradient,
+        np.array([[19, 0, 6], [13, 6, 0], [0, 19, -13]]) / 35,
+        rtol=2e-14,
+        atol=0,
+    )
 
 
 def test_likelihood_density_and_gradient_change_with_mass_units():

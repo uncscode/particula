@@ -8,7 +8,6 @@ from particula import experimental_design as ed
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.tests.native_runnable_test import state
 from particula.experimental_design.inference import _CovarianceBlock
-from particula.experimental_design.power import _interval
 
 
 def test_training_geometry_with_a_withheld_channel():
@@ -119,57 +118,56 @@ def test_wilson_limits_invert_the_binomial_score_at_both_extremes():
     """
     z = NormalDist().inv_cdf(0.975)
     n = 13
-    calls = np.arange(n)
+    # One calibration score at alpha=1/2 sets the strict cutoff at zero.
+    none = np.zeros(n)
+    all_calls = np.ones(n)
+    extremes = ed.calibrate_test([0], none, all_calls, alpha=0.5)
+    partial = ed.calibrate_test([0], none, np.arange(n) < 3, alpha=0.5)
     upper = z**2 / (n + z**2)
-    assert_allclose(_interval(calls < 0), [0, upper], rtol=2e-14, atol=1e-15)
     assert_allclose(
-        _interval(calls < n), [1 - upper, 1], rtol=2e-14, atol=1e-15
+        extremes.false_positive_interval, [0, upper], rtol=2e-14, atol=1e-15
     )
-    limits = np.array(_interval(calls < 3))
+    assert_allclose(
+        extremes.power_interval, [1 - upper, 1], rtol=2e-14, atol=1e-15
+    )
+    limits = np.array(partial.power_interval)
     scores = (3 - n * limits) / np.sqrt(n * limits * (1 - limits))
     assert_allclose(scores, [z, -z], rtol=2e-14, atol=0)
 
 
-def test_counting_conserves_events_across_concentration_units(monkeypatch):
-    """A fixed Poisson draw represents the same count in cm³ and m³.
+def test_counting_conserves_events_across_concentration_units():
+    """Equivalent sampling volumes must give the same Poisson counts.
 
     NIST/SEMATECH (2012), §1.3.6.6.19, https://doi.org/10.18434/M32189.
-    In synthetic samples the mean count is concentration times sampled
-    volume. Express these factors in reciprocal units and prescribe
-    three possible counts to check both sides of the conversion without
-    depending on any particular random number generator sequence.
+    Synthetic concentrations of 34, 12.125 and 5.125 cm⁻³ in 0.25, 2 and
+    4 cm³ give means of 8.5, 24.25 and 20.5 events. Reproduce the same
+    draws using unit volumes at these means and the same seed. Integral
+    events distinguish counts from their nonintegral expectations.
     """
 
-    class DetectorDraw:
-        def normal(self, size):
-            return np.zeros(size)
-
-        def poisson(self, means):
-            assert_allclose(means, [8, 24, 20], rtol=2e-14, atol=0)
-            return np.array([7, 28, 18])
-
-    monkeypatch.setattr(
-        "particula.experimental_design.uncertainty._stream",
-        lambda *_: DetectorDraw(),
-    )
-    for scale, unit in [(1, "cm^-3"), (1e6, "m^-3")]:
+    def measure(concentrations, volumes, unit):
         data = ed.Signals(
             [1, 4, 6],
             ("diameter", "number"),
             ("nm", unit),
-            [[19, 32 * scale], [22, 12 * scale], [25, 5 * scale]],
+            np.column_stack(([19, 22, 25], concentrations)),
         )
-        volumes = np.array([0.25, 2, 4]) / scale
         instrument = ed.InstrumentUncertainty(
             ["number", "diameter"],
             counts_per_unit=np.column_stack((volumes, np.zeros(3))),
         )
         readings = instrument.observe(data, seed=17).observed.values
         assert_array_equal(readings[:, 0], [19, 22, 25])
-        # Recover concentrations from counts / sampled cm³.
-        assert_allclose(
-            readings[:, 1], np.array([28, 14, 4.5]) * scale, rtol=2e-14, atol=0
-        )
+        return readings[:, 1]
+
+    events = measure([8.5, 24.25, 20.5], np.ones(3), "cm^-3")
+    assert_array_equal(events, np.rint(events))
+    # The fixed draw must exercise the conversion with nonzero counts.
+    assert np.all(events >= 0) and events.sum() > 0
+    for scale, unit in [(1, "cm^-3"), (1e6, "m^-3")]:
+        volumes = np.array([0.25, 2, 4]) / scale
+        density = measure(np.array([34, 12.125, 5.125]) * scale, volumes, unit)
+        assert_allclose(density * volumes, events, rtol=2e-14, atol=0)
 
 
 def test_realized_abundance_and_flush_rate_control_the_forecast():
