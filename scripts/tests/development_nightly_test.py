@@ -1,7 +1,9 @@
 """Offline Actions fixtures for development wheel selection and retention."""
 
 import shutil
+import subprocess
 from datetime import UTC, datetime, timedelta
+from itertools import product
 
 import pytest
 import yaml
@@ -299,6 +301,7 @@ def test_missing_artifact_waits_for_upload_boundary(retention):
     for early in (
         boundary - timedelta(minutes=30),
         boundary - timedelta(seconds=1),
+        boundary - timedelta(microseconds=1),
     ):
         with pytest.raises(ValueError):
             nightly.select(early)
@@ -306,6 +309,60 @@ def test_missing_artifact_waits_for_upload_boundary(retention):
     data["total_count"] = 1
     with pytest.raises(ValueError):
         nightly.select(boundary)
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 3])
+def test_listed_artifact_rounding_and_late_flag(retention, offset):
+    """Bound both ends of a two-second upload to one second of rounding."""
+    data, upload = retention
+    artifact = data["artifacts"][0]
+    upload_start = datetime.fromisoformat(upload["started_at"])
+    expiry = upload_start + timedelta(days=30, seconds=offset)
+    artifact["expires_at"] = expiry.isoformat()
+    assert (
+        nightly.select(expiry - timedelta(seconds=1)).action == "skip_unchanged"
+    )
+    later = expiry + timedelta(minutes=1)
+    assert nightly.select(later).action == "skip_unchanged"
+    artifact["workflow_run"] = {"head_sha": OLD, "id": 101}
+    with pytest.raises(ValueError):
+        nightly.select(later)
+
+
+@pytest.mark.parametrize("offset", [-2, 4])
+def test_listed_artifact_outside_rounding_window(retention, offset):
+    """Reject expiry outside the upload window even for a valid digest."""
+    data, upload = retention
+    start = datetime.fromisoformat(upload["started_at"])
+    artifact = data["artifacts"][0]
+    expiry = start + timedelta(days=30, seconds=offset)
+    artifact["expires_at"] = expiry.isoformat()
+    with pytest.raises(ValueError):
+        nightly.select(expiry - timedelta(seconds=1))
+
+
+def test_expiry_crossed_during_lookup(retention, api, monkeypatch):
+    """A request begun before expiration can return a valid expired record."""
+    data, _ = retention
+    artifact = data["artifacts"][0]
+    artifact["expired"] = True
+    expiry = datetime.fromisoformat(artifact["expires_at"])
+    instant = expiry - timedelta(seconds=1)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return instant.astimezone(tz)
+
+    def request(path):
+        nonlocal instant
+        if path.endswith("/artifacts"):
+            instant = expiry
+        return api[path]
+
+    monkeypatch.setattr(nightly, "datetime", Clock)
+    monkeypatch.setattr(nightly, "_api", request)
+    assert nightly.select().action == "skip_unchanged"
 
 
 def test_reported_expiry_inside_upload_window(retention):
@@ -329,7 +386,9 @@ def test_reported_expiry_inside_upload_window(retention):
     [
         ("expires_at", "2027-01-21T08:37:00Z"),
         ("expires_at", "2027-01-23T09:20:00Z"),
-        ("expired", False),
+        ("expired", 1),
+        ("expired", "true"),
+        ("expired", None),
         ("completed_at", "2026-12-22T08:37:00Z"),
         ("started_at", "2026-12-21T08:37:00Z"),
     ],
@@ -484,6 +543,55 @@ def test_guarded_dispatch_ahead_of_main(history, api):
         api[jobs] = _jobs([{**job, **change}])
         with pytest.raises(ValueError):
             nightly.select(NOW)
+
+
+@pytest.mark.parametrize(
+    "loss", ["rows", "gap", "jobs", "steps", "upload", "timing", "duplicate"]
+)
+def test_history_loss_after_skips_is_not_first_use(history, api, loss):
+    """Give an operator a recovery route without bypassing a lost checkpoint."""
+    history(_run(1, OLD, created_at="2025-01-01T08:37:00Z"), _run(2), _run(3))
+    for number in (2, 3):
+        api[f"actions/runs/{100 + number}/attempts/1/jobs?per_page=100"] = (
+            _jobs([_job(_run(number), "skipped", "skipped", "success")])
+        )
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page="
+    runs = api[path + "1"]["workflow_runs"]
+    jobs = api["actions/runs/101/attempts/1/jobs?per_page=100"]
+    if loss == "rows":
+        runs.pop(0)
+        api[path + "2"] = {"workflow_runs": []}
+    elif loss == "gap":
+        runs.pop(1)
+    elif loss == "jobs":
+        jobs.update(_jobs([]))
+    elif loss == "steps":
+        del jobs["jobs"][0]["steps"]
+    elif loss == "timing":
+        del jobs["jobs"][0]["steps"][1]["completed_at"]
+    elif loss == "duplicate":
+        steps = jobs["jobs"][0]["steps"]
+        steps.append(steps[0])
+    else:
+        jobs["jobs"][0]["steps"].pop(1)
+    with pytest.raises(
+        ValueError, match=r"history.*run #([12]).*Recover preview history"
+    ):
+        nightly.select(NOW)
+
+
+def test_unavailable_original_jobs(history, api, monkeypatch):
+    """Losing access to old jobs gives a recovery hint, never a new build."""
+    history(_run(1, OLD, created_at="2025-01-01T08:37:00Z"))
+
+    def request(path):
+        if "/attempts/1/jobs" in path:
+            raise subprocess.CalledProcessError(1, ["gh", "api", path])
+        return api[path]
+
+    monkeypatch.setattr(nightly, "_api", request)
+    with pytest.raises(ValueError, match="run #1 .*Recover preview history"):
+        nightly.select(NOW)
 
 
 def test_replaced_pending_attempt(history, api):
@@ -679,6 +787,47 @@ def test_checkout_and_editorial(tmp_path, monkeypatch):
         nightly.checkout(changed)
 
 
+def test_required_push_jobs_match_workflows():
+    """Compare required push labels against real job IDs and matrix axes."""
+    required = {
+        "lint.yml": ("lint",),
+        "documentation.yml": ("study-tables", "build"),
+        "pypi.yml": ("release-plan", "validate", "source-tests", "testing"),
+    }
+    assert required.keys() == nightly.REQUIRED.keys()
+    for filename, job_ids in required.items():
+        workflow = yaml.safe_load(
+            (ROOT / ".github/workflows" / filename).read_text()
+        )
+        assert "main" in workflow[True]["push"]["branches"]
+        labels = set()
+        for job_id in job_ids:
+            job = workflow["jobs"][job_id]
+            assert "name" not in job
+            axes = job.get("strategy", {}).get("matrix", {})
+            for values in product(*axes.values()):
+                suffix = f" ({', '.join(values)})" if values else ""
+                labels.add(job_id + suffix)
+        assert labels == nightly.REQUIRED[filename]
+
+
+def test_trailing_slash_exclusion(monkeypatch):
+    """An excluded directory drops its descendants but not sibling names."""
+    project = '[tool.flit.sdist]\ninclude=["docs/"]\nexclude=["docs/output/"]'
+
+    def git(command, *args):
+        if command == "show":
+            return project
+        return changed
+
+    monkeypatch.setattr(nightly, "_git", git)
+    monkeypatch.setattr(nightly, "_study_inputs", lambda _: set())
+    changed = "docs/output/archive.zip"
+    assert not nightly._inputs_changed(OLD, SHA)
+    changed = "docs/output-data/archive.zip"
+    assert nightly._inputs_changed(OLD, SHA)
+
+
 def test_workflow_contract():
     """Allow only one success-gated upload with read-only credentials."""
     text = (ROOT / ".github/workflows" / nightly.WORKFLOW).read_text()
@@ -759,7 +908,7 @@ def test_final_ci_gate(tmp_path, monkeypatch, history):
     monkeypatch.setattr(
         nightly,
         "select",
-        lambda _: nightly.plan(
+        lambda: nightly.plan(
             stable_version="0.5.0",
             utc_day="2026-12-22",
             commit=SHA,
