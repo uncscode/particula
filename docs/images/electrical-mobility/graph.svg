@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1090" width="760" height="1090" role="img" aria-labelledby="title desc">
+<title id="title">Equal drift can hide different spheres</title>
+<desc id="desc">Two causes converge on steady drift. Ion attachment, thermal or assisted by a charging field, leaves a mix of charge states at each size. The two spheres drawn with charge are one pair picked from those mixes. Charge sets electric force in one separate horizontal measuring field. Physical size sets mechanical mobility, the drift per force, and shifts the odds of attachment. A 100 nm sphere with charge +1 and a 151.7 nm sphere with charge +2 have force ratio 1 to 2 and mechanical mobility ratio 1 to one half, so both drift 271 micrometres in 1 second. Mechanical mobility also sets Brownian spread, whose rms width scales as the square root of mechanical mobility: plus or minus 37.0 and 26.2 micrometres rms about the same mean displacement, a ratio of 0.71 at half the mechanical mobility.</desc>
+<defs><style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:25px}
+.head{font:bold 39px "Liberation Serif",Georgia,serif}
+.focus{font:bold 40px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.t0{fill:#135963;font-weight:bold}.t1{fill:#99451c;font-weight:bold}
+.verb{fill:#116965;font-style:italic}
+.link{stroke:#116965;stroke-width:2.8;fill:none;stroke-linecap:round}
+</style>
+<radialGradient id="teal" cx=".3" cy=".25" r=".85"><stop stop-color="#effff8"/><stop offset=".45" stop-color="#92ded0"/><stop offset="1" stop-color="#46a196"/></radialGradient>
+<radialGradient id="rust" cx=".3" cy=".25" r=".85"><stop stop-color="#fff1cd"/><stop offset=".45" stop-color="#e59a60"/><stop offset="1" stop-color="#bd6331"/></radialGradient>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/></marker>
+</defs>
+<rect width="760" height="1090" fill="#fcfaf2"/>
+<path d="M0 650Q190 634 380 644T760 640V1090H0Z" fill="#f6ebd9"/>
+<text x="380" y="46" class="head">Equal drift can hide different spheres</text>
+<text x="380" y="82" class="">Dry spheres in still air. Diameters in proportion.</text>
+<g id="attachment" data-node="true">
+<text x="180" y="142" class="topic">Ion attachment</text>
+<path d="M32 176L52 190L40 208L62 214L56 196L79 199" fill="none" stroke="#5b7f94" stroke-width="2.2"/>
+<circle cx="32" cy="176" r="8.5" fill="#fcfaf2" stroke="#193951" stroke-width="1.8"/><path d="M27.5 176H36.5M32 171.5V180.5" stroke="#193951" stroke-width="2"/>
+<g transform="translate(103.00 200.00)"><circle r="21.50" fill="url(#teal)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<path d="M212 178Q240 178 262 189" fill="none" stroke="#5b7f94" stroke-width="2.2"/>
+<circle cx="212" cy="178" r="8.5" fill="#fcfaf2" stroke="#193951" stroke-width="1.8"/><path d="M207.5 178H216.5M212 173.5V182.5" stroke="#193951" stroke-width="2"/>
+<path d="M212 200Q240 200 262 200" fill="none" stroke="#5b7f94" stroke-width="2.2"/>
+<circle cx="212" cy="200" r="8.5" fill="#fcfaf2" stroke="#193951" stroke-width="1.8"/><path d="M207.5 200H216.5M212 195.5V204.5" stroke="#193951" stroke-width="2"/>
+<path d="M212 222Q240 222 262 211" fill="none" stroke="#5b7f94" stroke-width="2.2"/>
+<circle cx="212" cy="222" r="8.5" fill="#fcfaf2" stroke="#193951" stroke-width="1.8"/><path d="M207.5 222H216.5M212 217.5V226.5" stroke="#193951" stroke-width="2"/>
+<g transform="translate(285.00 200.00)"><circle r="21.50" fill="url(#teal)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<text x="90" y="258" class="">thermal</text>
+<text x="262" y="258" class="">charging field</text>
+</g>
+<g id="size" data-node="true">
+<text x="575" y="142" class="topic">Physical size</text>
+<g transform="translate(505.00 200.00)"><circle r="21.50" fill="url(#teal)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<g transform="translate(645.00 200.00)"><circle r="32.62" fill="url(#rust)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<text x="505" y="262" class="t0">100 nm</text>
+<text x="645" y="262" class="t1">151.7 nm</text>
+</g>
+<path class="link" d="M472 134H292" data-from="size" data-to="attachment" marker-end="url(#to)"/>
+<text x="382" y="122" class="verb">shifts the odds</text>
+<path class="link" d="M180 274V320" data-from="attachment" data-to="charge" marker-end="url(#to)"/>
+<text x="196" y="306" class="verb" style="text-anchor:start">leaves a mix of</text>
+<g id="charge" data-node="true">
+<text x="180" y="354" class="topic">Charge states</text>
+<text x="284" y="354" class="" style="text-anchor:start">at each size</text>
+<g transform="translate(80.00 398.00)"><circle r="21.50" fill="url(#teal)" stroke="#183e53" stroke-width="1.5"/>
+<path d="M-7.5 0H7.5M0 -7.5V7.5" stroke="#102c3e" stroke-width="3.6"/>
+</g>
+<text x="112" y="407" class="t0" style="text-anchor:start">+1</text>
+<g transform="translate(222.00 398.00)"><circle r="32.62" fill="url(#rust)" stroke="#183e53" stroke-width="1.5"/>
+<path d="M-20.0 0H-5.0M-12.5 -7.5V7.5" stroke="#102c3e" stroke-width="3.6"/>
+<path d="M5.0 0H20.0M12.5 -7.5V7.5" stroke="#102c3e" stroke-width="3.6"/>
+</g>
+<text x="264" y="407" class="t1" style="text-anchor:start">+2</text>
+<text x="318" y="407" class="" style="text-anchor:start">one pair</text>
+</g>
+<path class="link" d="M180 442V508" data-from="charge" data-to="force" marker-end="url(#to)"/>
+<text x="196" y="468" class="verb" style="text-anchor:start">sets, in one</text>
+<text x="196" y="496" class="verb" style="text-anchor:start">measuring field</text>
+<g id="force" data-node="true">
+<text x="180" y="542" class="topic">Electric force</text>
+<path d="M60.00 575H124.00" stroke="#135963" stroke-width="7" style="stroke-linecap:butt"/><path d="M122.00 566.5L135.00 575L122.00 583.5Z" fill="#135963"/>
+<text x="238" y="584" class="t0" style="text-anchor:start">1×</text>
+<path d="M60.00 615H199.00" stroke="#99451c" stroke-width="7" style="stroke-linecap:butt"/><path d="M197.00 606.5L210.00 615L197.00 623.5Z" fill="#99451c"/>
+<text x="238" y="624" class="t1" style="text-anchor:start">2×</text>
+</g>
+<path class="link" d="M575 278V400" data-from="size" data-to="mobility" marker-end="url(#to)"/>
+<text x="591" y="330" class="verb" style="text-anchor:start">sets, through</text>
+<text x="591" y="358" class="verb" style="text-anchor:start">air drag</text>
+<g id="mobility" data-node="true">
+<text x="575" y="434" class="topic">Mechanical mobility</text>
+<text x="575" y="468" class="">drift per force</text>
+<path d="M480 488V596" stroke="#193951" stroke-width="2"/>
+<rect x="481" y="500" width="150" height="22" fill="#135963"/>
+<rect x="481" y="560" width="75" height="22" fill="#99451c"/>
+<text x="645" y="520" class="t0" style="text-anchor:start">1×</text>
+<text x="645" y="580" class="t1" style="text-anchor:start">½×</text>
+</g>
+<path class="link" d="M180 640V692" data-from="force" data-to="drift" marker-end="url(#to)"/>
+<text x="196" y="676" class="verb" style="text-anchor:start">drives</text>
+<path class="link" d="M575 608V692" data-from="mobility" data-to="drift" marker-end="url(#to)"/>
+<text x="559" y="676" class="verb" style="text-anchor:end">scales</text>
+<g id="drift" data-node="true">
+<rect x="16" y="698" width="672" height="196" rx="12" fill="#fffefa" stroke="#193951" stroke-width="3"/>
+<text x="352" y="744" class="focus">Equal steady drift</text>
+<text x="352" y="778" class="">271 µm in 1 s, horizontal 10 kV/m field</text>
+<path d="M100 794V882" stroke="#193951" stroke-width="2.4"/>
+<g transform="translate(60.00 812.00)"><circle r="15.48" fill="url(#teal)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<path d="M100.00 812H468.83" stroke="#135963" stroke-width="7" style="stroke-linecap:butt"/><path d="M466.83 803.5L479.83 812L466.83 820.5Z" fill="#135963"/>
+<g transform="translate(60.00 858.00)"><circle r="23.49" fill="url(#rust)" stroke="#183e53" stroke-width="1.5"/>
+</g>
+<path d="M100.00 858H468.83" stroke="#99451c" stroke-width="7" style="stroke-linecap:butt"/><path d="M466.83 849.5L479.83 858L466.83 866.5Z" fill="#99451c"/>
+<text x="600" y="821" class="t0">1 × 1</text>
+<text x="600" y="867" class="t1">2 × ½</text>
+</g>
+<g id="spread" data-node="true">
+<rect x="16" y="940" width="672" height="138" rx="12" fill="#fcfaf2" stroke="#cdb991" stroke-width="1.8"/>
+<text x="34" y="980" class="topic" style="text-anchor:start">Unequal Brownian spread</text>
+<text x="34" y="1016" class="" style="text-anchor:start">±1 rms after 1 s</text>
+<text x="34" y="1052" class="" style="text-anchor:start">width ∝ √mechanical mobility</text>
+<path d="M428.00 980H531.67M428.00 968V992M531.67 968V992" stroke="#135963" stroke-width="5"/>
+<text x="618" y="989" class="t0">±37.0 µm</text>
+<path d="M443.18 1040H516.48M443.18 1028V1052M516.48 1028V1052" stroke="#99451c" stroke-width="5"/>
+<text x="618" y="1049" class="t1">±26.2 µm</text>
+</g>
+<path d="M479.83 794V888M479.83 946V1062" stroke="#193951" stroke-width="2.4" stroke-dasharray="3 6" fill="none"/>
+<path class="link" d="M479.83 897V934" data-from="drift" data-to="spread" marker-end="url(#to)"/>
+<text x="463.8" y="926" class="verb" style="text-anchor:end">centers</text>
+<path class="link" d="M696 545Q726 548 726 590V970Q726 1000 694 1002" data-from="mobility" data-to="spread" marker-end="url(#to)"/>
+<text x="712" y="926" class="verb" style="text-anchor:end">sets width</text>
+</svg>

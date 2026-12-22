@@ -525,6 +525,10 @@
           {
             "label": "3.5 Brownian motion and particle diffusion",
             "slug": "theory/properties/brownian-motion"
+          },
+          {
+            "label": "3.6 Particle charge and electrical mobility",
+            "slug": "theory/properties/electrical-mobility"
           }
         ]
       },

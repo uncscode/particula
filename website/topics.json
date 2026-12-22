@@ -5838,6 +5838,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/properties/electrical-mobility.md",
+      "title": "3.6 Particle charge and electrical mobility",
+      "topic": "charged",
+      "also": [
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

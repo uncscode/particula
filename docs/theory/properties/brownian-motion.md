@@ -392,7 +392,7 @@ The page on [Brownian coagulation](../dynamics/brownian-coagulation.md#two-relat
 > The mobility that sets steady drift also sets the late spread. After one second a free 1 µm sphere has an rms spread of 7.44 µm along one axis and a 10 µm sphere 2.20 µm. Estimate the one-axis MSD as $2\kappa t$ when the lag is much longer than the response time and nothing confines the particle. Before turning that diffusivity into a collision rate, check that the velocity-memory distance is much shorter than the contact distance and that the flow toward contact has become steady.
 
 <a id="theory-3.5.3-p12"></a>
-So far our model spheres have been neutral, and the two sizes spread at different rates. Could different charges make them drift at the same speed in one electric field? Section 3.6 takes up charge and electrical mobility.
+So far our model spheres have been neutral, and the two sizes spread at different rates. Could different charges make them drift at the same speed in one electric field? [Section 3.6](electrical-mobility.md#theory-3.6) takes up charge and electrical mobility.
 
 ## Sources
 
