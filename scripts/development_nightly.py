@@ -6,6 +6,7 @@ import re
 import tomllib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from scripts import release
@@ -36,6 +37,7 @@ REQUIRED = {
 BUILD = "Build and verify one wheel"
 UPLOAD = "Retain verified wheel"
 SKIP = "Report no change"
+RETENTION = timedelta(days=30)
 
 
 def _api(path: str) -> dict:
@@ -59,13 +61,16 @@ def checkout(commit: str) -> dict:
     return {"commit": actual, "clean": True}
 
 
-def _main(run: dict, workflow: str) -> bool:
+def _upstream(run: dict, workflow: str) -> bool:
     return (
         run["repository"]["full_name"] == release.REPOSITORY
         and run["head_repository"]["full_name"] == release.REPOSITORY
-        and run["head_branch"] == "main"
         and run["path"] == f".github/workflows/{workflow}"
     )
+
+
+def _main(run: dict, workflow: str) -> bool:
+    return run["head_branch"] == "main" and _upstream(run, workflow)
 
 
 def _successful(run: dict) -> bool:
@@ -74,7 +79,11 @@ def _successful(run: dict) -> bool:
 
 def _jobs(path: str) -> list[dict]:
     result = _api(f"{path}/jobs?per_page=100")
-    if len(result["jobs"]) != result["total_count"]:
+    if (
+        not isinstance(result["jobs"], list)
+        or type(result["total_count"]) is not int
+        or len(result["jobs"]) != result["total_count"]
+    ):
         raise ValueError("Incomplete job list")
     return result["jobs"]
 
@@ -135,11 +144,35 @@ def _study_inputs(commit: str) -> set[str]:
     return paths
 
 
+def _matches(parts: list[str], pattern: list[str]) -> bool:
+    """Match a root-relative Flit glob, including children of matched dirs.
+
+    Match names lexically so deleted inputs count. Python 3.12 Path.match
+    uses suffixes for relative patterns and lacks recursive ** matching.
+    """
+    if not pattern:
+        return True
+    if pattern[0] == "**":
+        return _matches(parts, pattern[1:]) or (
+            bool(parts)
+            and not parts[0].startswith(".")
+            and _matches(parts[1:], pattern)
+        )
+    return (
+        bool(parts)
+        and (not parts[0].startswith(".") or pattern[0].startswith("."))
+        and fnmatchcase(parts[0], pattern[0])
+        and _matches(parts[1:], pattern[1:])
+    )
+
+
 def _inputs_changed(base: str, commit: str) -> bool:
     """Include both sides of renames, backend inputs and bundled study data."""
     names = _git("diff", "--no-renames", "--name-only", "-z", base, commit)
     project = tomllib.loads(_git("show", f"{commit}:pyproject.toml"))
-    includes = project["tool"]["flit"]["sdist"]["include"]
+    sdist = project["tool"]["flit"]["sdist"]
+    includes = [item.rstrip("/").split("/") for item in sdist["include"]]
+    excludes = [item.split("/") for item in sdist["exclude"]]
     # Prose and site presentation can wait for the next package change.
     fixed = {
         "pyproject.toml",
@@ -169,18 +202,18 @@ def _inputs_changed(base: str, commit: str) -> bool:
         ),
     }
     for path in names.split("\0"):
-        if path in fixed or path.startswith("particula/"):
+        if path in fixed:
+            return True
+        parts = path.split("/")
+        if any(_matches(parts, pattern) for pattern in excludes):
+            continue
+        if path.startswith("particula/"):
             return True
         if path.endswith((".md", ".rst")):
             continue
         if path.startswith(("scripts/", "conda/", "examples_tests/")):
             continue
-        if any(
-            path.startswith(item)
-            if item.endswith("/")
-            else Path(path).match(item)
-            for item in includes
-        ):
+        if any(_matches(parts, pattern) for pattern in includes):
             return True
     return False
 
@@ -194,14 +227,34 @@ def _day(run: dict) -> str:
     )
 
 
-def _waiting(run: dict) -> bool:
-    """Only a waiting first attempt can safely precede us in the API list."""
-    return (
-        _main(run, WORKFLOW)
-        and run["event"] in ("schedule", "workflow_dispatch")
-        and run["run_attempt"] == 1
-        and run["status"] in ("queued", "pending", "requested", "waiting")
-        and run["conclusion"] is None
+def _untouched(run: dict) -> bool:
+    """Exclude newer attempts only when they cannot have built a wheel."""
+    if not _upstream(run, WORKFLOW) or run["run_attempt"] != 1:
+        return False
+    main = run["head_branch"] == "main"
+    if not run["head_branch"] or (
+        run["event"] != "workflow_dispatch"
+        and not (main and run["event"] == "schedule")
+    ):
+        return False
+    # Workflow concurrency applies before the job's main-only guard.
+    if run["status"] in ("queued", "pending", "requested", "waiting"):
+        return run["conclusion"] is None
+    # A newer dispatch can replace the single pending run on either ref.
+    if run["status"] != "completed" or not (
+        run["conclusion"] == "cancelled"
+        or (not main and run["conclusion"] == "skipped")
+    ):
+        return False
+    jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
+    return not jobs or (
+        len(jobs) == 1
+        and jobs[0]["run_id"] == run["id"]
+        and jobs[0]["run_attempt"] == 1
+        and jobs[0]["head_sha"] == run["head_sha"]
+        and jobs[0]["status"] == "completed"
+        and jobs[0]["conclusion"] == "skipped"
+        and jobs[0]["steps"] == []
     )
 
 
@@ -224,7 +277,7 @@ def _runs(number: int) -> Iterator[dict]:
                 raise ValueError("Out-of-order or incomplete preview history")
             expected -= 1
             if run["run_number"] > number:
-                if not _waiting(run):
+                if not _untouched(run):
                     raise ValueError("Unexpected newer preview attempt")
                 continue
             yield run
@@ -272,10 +325,10 @@ def _previous_runs(commit: str, day: str) -> Iterator[dict]:
         yield run
 
 
-def _built(run: dict, today: str) -> bool:
+def _verified_upload(run: dict, today: str) -> dict | None:
     """A finalized upload alone is never a successful preview."""
     if not _successful(run) and _day(run) < today:
-        return False
+        return None
     jobs = _jobs(f"actions/runs/{run['id']}/attempts/1")
     if not _successful(run):
         if any(
@@ -284,7 +337,7 @@ def _built(run: dict, today: str) -> bool:
             for step in job["steps"]
         ):
             raise ValueError("Interrupted candidate. Wait for another UTC day")
-        return False
+        return None
     (job,) = jobs
     if (
         not _successful(job)
@@ -296,24 +349,38 @@ def _built(run: dict, today: str) -> bool:
     steps = {step["name"]: step["conclusion"] for step in job["steps"]}
     outcome = (steps.get(BUILD), steps.get(UPLOAD), steps.get(SKIP))
     if outcome == ("success", "success", "skipped"):
-        return True
+        (upload,) = (step for step in job["steps"] if step["name"] == UPLOAD)
+        return upload
     if outcome == ("skipped", "skipped", "success"):
-        return False
+        return None
     raise ValueError("Incomplete preview evidence")
 
 
-def _check_artifact(run: dict, build: DevelopmentBuild, now: datetime) -> None:
-    """Detect lost evidence early. Expiration never resets build history."""
+def _check_artifact(
+    run: dict, build: DevelopmentBuild, now: datetime, upload: dict
+) -> None:
+    """Use the reported expiry or wait the full retention since upload."""
     created = datetime.fromisoformat(run["created_at"])
-    if now >= created + timedelta(days=30):
+    started = datetime.fromisoformat(upload["started_at"])
+    finished = datetime.fromisoformat(upload["completed_at"])
+    if not created <= started <= finished <= now:
+        raise ValueError("Invalid preview upload timing")
+    data = _api(f"actions/runs/{run['id']}/artifacts")
+    if type(data["total_count"]) is not int:
+        raise ValueError("Invalid artifact count")
+    if data["total_count"] == 0 and data["artifacts"] == []:
+        if now < finished + RETENTION:
+            raise ValueError("Preview artifact missing before retention ended")
         print("Retention elapsed. A verification retry needs saved bytes.")
         return
-    data = _api(f"actions/runs/{run['id']}/artifacts")
     if data["total_count"] != 1 or len(data["artifacts"]) != 1:
         raise ValueError("Expected one retained preview artifact")
     (artifact,) = data["artifacts"]
+    # GitHub can start retention before the upload step finishes.
+    expires = datetime.fromisoformat(artifact["expires_at"])
     if (
-        artifact["expired"] is not False
+        not started + RETENTION <= expires <= finished + RETENTION
+        or artifact["expired"] is not (now >= expires)
         or artifact["workflow_run"]["head_sha"] != build.commit
         or artifact["workflow_run"]["id"] != run["id"]
         or not re.fullmatch(
@@ -321,9 +388,10 @@ def _check_artifact(run: dict, build: DevelopmentBuild, now: datetime) -> None:
             artifact["name"],
         )
         or not re.fullmatch(r"sha256:[a-f0-9]{64}", artifact["digest"])
-        or datetime.fromisoformat(artifact["expires_at"]) <= now
     ):
         raise ValueError("Lost or invalid preview artifact")
+    if artifact["expired"]:
+        print("Retention elapsed. A verification retry needs saved bytes.")
 
 
 def select(now: datetime) -> DevelopmentPlan:
@@ -341,7 +409,7 @@ def select(now: datetime) -> DevelopmentPlan:
     day = now.astimezone(UTC).date().isoformat()
     history = []
     for run in _previous_runs(commit, day):
-        if _built(run, day):
+        if upload := _verified_upload(run, day):
             base = run["head_sha"]
             if (
                 not re.fullmatch("[0-9a-f]{40}", base)
@@ -354,7 +422,7 @@ def select(now: datetime) -> DevelopmentPlan:
                 commit=base,
                 successful=[],
             ).build
-            _check_artifact(run, previous, now)
+            _check_artifact(run, previous, now, upload)
             history.append(previous)
             break
     decision = plan(

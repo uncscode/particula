@@ -1,7 +1,7 @@
 """Offline Actions fixtures for development wheel selection and retention."""
 
 import shutil
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import yaml
@@ -45,7 +45,12 @@ def _job(run, build="success", upload="success", skip="skipped"):
         "run_attempt": 1,
         "steps": [
             {"name": nightly.BUILD, "conclusion": build},
-            {"name": nightly.UPLOAD, "conclusion": upload},
+            {
+                "name": nightly.UPLOAD,
+                "conclusion": upload,
+                "started_at": run["created_at"],
+                "completed_at": run["created_at"],
+            },
             {"name": nightly.SKIP, "conclusion": skip},
         ],
     }
@@ -167,7 +172,10 @@ def history(api, monkeypatch):
                         + "-"
                         + "1" * 64,
                         "expired": False,
-                        "expires_at": "2027-01-19T12:00:00Z",
+                        "expires_at": (
+                            datetime.fromisoformat(run["created_at"])
+                            + timedelta(days=30)
+                        ).isoformat(),
                         "digest": "sha256:" + "2" * 64,
                         "workflow_run": run,
                     }
@@ -249,14 +257,92 @@ def test_rerun_cannot_hide_original_success(history, api):
         nightly.select(NOW)
 
 
+def test_editorial_change_cannot_bypass_collision(history, monkeypatch):
+    """An already claimed version is checked before the input filter."""
+    history(_run(1, OLD))
+    monkeypatch.setattr(nightly, "_inputs_changed", lambda *args: False)
+    with pytest.raises(ValueError, match="another commit"):
+        nightly.select(NOW)
+
+
 def test_replay_and_expiration(history, api, monkeypatch):
     """Expired files neither reset the checkpoint nor permit rebuilding."""
     monkeypatch.setattr(nightly, "_git", lambda *args: SHA)
     history(_run(1))
     assert nightly.select(NOW).action == "skip_retry"
     history(_run(1, created_at="2026-10-10T12:00:00Z"))
-    del api["actions/runs/101/artifacts"]
+    api["actions/runs/101/artifacts"] = {"total_count": 0, "artifacts": []}
     assert nightly.select(NOW).action == "skip_unchanged"
+
+
+@pytest.fixture
+def retention(history, api, monkeypatch):
+    """A 43-minute run whose upload took two seconds."""
+    monkeypatch.setattr(nightly, "_git", lambda *args: SHA)
+    current = history(_run(1))
+    current["created_at"] = "2027-01-21T08:37:00Z"
+    job = api["actions/runs/101/attempts/1/jobs?per_page=100"]["jobs"][0]
+    upload = job["steps"][1]
+    upload.update(
+        started_at="2026-12-22T09:19:58Z", completed_at="2026-12-22T09:20:00Z"
+    )
+    data = api["actions/runs/101/artifacts"]
+    data["artifacts"][0]["expires_at"] = "2027-01-21T09:19:58Z"
+    return data, upload
+
+
+def test_missing_artifact_waits_for_upload_boundary(retention):
+    """A missing file on day 30 is early loss until upload completion + 30d."""
+    data, _ = retention
+    data.update(total_count=0, artifacts=[])
+    boundary = datetime(2027, 1, 21, 9, 20, tzinfo=UTC)
+    for early in (
+        boundary - timedelta(minutes=30),
+        boundary - timedelta(seconds=1),
+    ):
+        with pytest.raises(ValueError):
+            nightly.select(early)
+    assert nightly.select(boundary).action == "skip_unchanged"
+    data["total_count"] = 1
+    with pytest.raises(ValueError):
+        nightly.select(boundary)
+
+
+def test_reported_expiry_inside_upload_window(retention):
+    """Prefer the exact expiry while GitHub still lists the artifact."""
+    data, _ = retention
+    artifact = data["artifacts"][0]
+    expiry = datetime.fromisoformat(artifact["expires_at"])
+    before = expiry - timedelta(seconds=1)
+    assert nightly.select(before).action == "skip_unchanged"
+    artifact["expired"] = True
+    with pytest.raises(ValueError):
+        nightly.select(before)
+    assert nightly.select(expiry).action == "skip_unchanged"
+    artifact["digest"] = "bad"
+    with pytest.raises(ValueError):
+        nightly.select(expiry)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("expires_at", "2027-01-21T08:37:00Z"),
+        ("expires_at", "2027-01-23T09:20:00Z"),
+        ("expired", False),
+        ("completed_at", "2026-12-22T08:37:00Z"),
+        ("started_at", "2026-12-21T08:37:00Z"),
+    ],
+)
+def test_contradictory_expiry_evidence(retention, field, value):
+    """Never use stale, reversed or inconsistent metadata as expiry proof."""
+    data, upload = retention
+    artifact = data["artifacts"][0]
+    artifact["expired"] = True
+    target = upload if field in upload else artifact
+    target[field] = value
+    with pytest.raises(ValueError):
+        nightly.select(datetime(2027, 1, 21, 9, 21, tzinfo=UTC))
 
 
 @pytest.mark.parametrize(
@@ -330,6 +416,104 @@ def test_newer_waiting_run(history, api, monkeypatch, status):
 
 
 @pytest.mark.parametrize(
+    "status", ["pending", "queued", "waiting", "requested"]
+)
+def test_pending_manual_dispatch_off_main(history, api, status):
+    """A pending or displaced topic dispatch never selects its own commit."""
+    history()
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page=1"
+    other = _run(
+        2,
+        OLD,
+        head_branch="topic",
+        event="workflow_dispatch",
+        status=status,
+        conclusion=None,
+    )
+    api[path]["workflow_runs"].insert(0, other)
+    assert nightly.select(NOW).build.commit == SHA
+    other["conclusion"] = "cancelled"
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+    other["status"] = "completed"
+    jobs = "actions/runs/102/attempts/1/jobs?per_page=100"
+    api[jobs] = _jobs([])
+    assert nightly.select(NOW).build.commit == SHA
+    api[jobs] = _jobs([_job(other)])
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+
+
+def test_guarded_dispatch_ahead_of_main(history, api):
+    """Require a skipped manual dispatch with no executed job."""
+    history()
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page=1"
+    other = _run(
+        2,
+        OLD,
+        head_branch="topic",
+        event="workflow_dispatch",
+        conclusion="skipped",
+    )
+    api[path]["workflow_runs"].insert(0, other)
+    jobs = "actions/runs/102/attempts/1/jobs?per_page=100"
+    api[jobs] = _jobs([])
+    assert nightly.select(NOW).action == "build"
+    job = dict(_job(other), conclusion="skipped", steps=[])
+    api[jobs] = _jobs([job])
+    assert nightly.select(NOW).action == "build"
+    for change in (
+        {"run_attempt": 2},
+        {"event": "schedule"},
+        {"head_branch": "main"},
+        {"conclusion": "success"},
+        {"path": ".github/workflows/other.yml"},
+        {"repository": {"full_name": "fork/particula"}},
+        {"head_repository": {"full_name": "fork/particula"}},
+    ):
+        api[path]["workflow_runs"][0] = {**other, **change}
+        with pytest.raises(ValueError):
+            nightly.select(NOW)
+    api[path]["workflow_runs"][0] = other
+    for change in (
+        {"steps": _job(other)["steps"]},
+        {"run_attempt": 2},
+        {"run_id": 1},
+        {"head_sha": SHA},
+    ):
+        api[jobs] = _jobs([{**job, **change}])
+        with pytest.raises(ValueError):
+            nightly.select(NOW)
+
+
+def test_replaced_pending_attempt(history, api):
+    """Run four replaces pending run three while run two checks run one."""
+    history(_run(1, OLD, created_at="2026-12-21T08:37:00Z"))
+    path = f"actions/workflows/{nightly.WORKFLOW}/runs?per_page=100&page="
+    replaced = _run(3, conclusion="cancelled")
+    api[path + "2"] = api[path + "1"]
+    api[path + "1"] = {
+        "workflow_runs": [
+            _run(4, status="pending", conclusion=None),
+            replaced,
+        ]
+    }
+    jobs = "actions/runs/103/attempts/1/jobs?per_page=100"
+    api[jobs] = _jobs([])
+    assert nightly.select(NOW).action == "build"
+    api[jobs]["total_count"] = 1
+    with pytest.raises(ValueError, match="Incomplete job"):
+        nightly.select(NOW)
+    api[jobs] = _jobs([_job(replaced)])
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+    api[jobs] = _jobs([])
+    replaced["run_attempt"] = 2
+    with pytest.raises(ValueError):
+        nightly.select(NOW)
+
+
+@pytest.mark.parametrize(
     "change",
     [
         {"status": "completed", "conclusion": "success"},
@@ -388,11 +572,35 @@ def test_pagination(api, current):
 @pytest.mark.parametrize(
     "path",
     [
+        "website/conftest.py",
+        "packages/particula-aiomfac/tests/conftest.py",
+        "other/website/public/study-data/helmos-activation/input.zip",
+        "website/public/study-data/helmos-activation/nested/input.zip",
+        "docs/guide/.hidden/data.json",
+        "docs/guide/.metadata",
+        "docs/guide/nested/build/output.json",
+        "docs/guide/API/data.json",
+        "docs/guide/example.log",
+        "studies/hyytiala-ice-burst/tmp/data.pyc",
+        "particula/gas/__pycache__/generated.pyc",
+    ],
+)
+def test_unshipped_paths(monkeypatch, path):
+    """Exclude generated inputs and suffix matches outside the selected tree."""
+    _diff_fixture(monkeypatch, path)
+    assert not nightly._inputs_changed(OLD, SHA)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
         "particula/gas/state.py",
         "particula/default.mplstyle",
         "_particula_build.py",
         "particula_docs.py",
         "pyproject.toml",
+        "conftest.py",
+        "website/public/study-data/helmos-activation/figure-data.zip",
         "scripts/study_downloads.py",
         "scripts/pi_chamber_lidar/chamber.cu",
         "scripts/straw_combustion/README.md",
@@ -406,7 +614,11 @@ def test_pagination(api, current):
 )
 def test_shipped_inputs(monkeypatch, path):
     """Include shipped data outside the package and docs source trees."""
+    _diff_fixture(monkeypatch, path)
+    assert nightly._inputs_changed(OLD, SHA)
 
+
+def _diff_fixture(monkeypatch, path):
     def diff(*args):
         if args[0] == "show":
             return (ROOT / args[1].split(":")[1]).read_text()
@@ -414,7 +626,6 @@ def test_shipped_inputs(monkeypatch, path):
         return path + "\0"
 
     monkeypatch.setattr(nightly, "_git", diff)
-    assert nightly._inputs_changed(OLD, SHA)
 
 
 def test_checkout_and_editorial(tmp_path, monkeypatch):
