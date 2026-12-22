@@ -16,7 +16,7 @@ class Catalog
 
 Validated records keyed independently of directory layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L15-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L16-L24)
 
 ### particula.citations._catalog.Catalog.aliases
 
@@ -26,7 +26,7 @@ Validated records keyed independently of directory layout.
 aliases: dict[str, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L23-L23)
 
 ### particula.citations._catalog.Catalog.dois
 
@@ -36,7 +36,7 @@ aliases: dict[str, Record]
 dois: dict[str, str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L24-L24)
 
 ### particula.citations._catalog.Catalog.rules
 
@@ -46,7 +46,7 @@ dois: dict[str, str]
 rules: list[Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L22-L22)
 
 ### particula.citations._catalog.Catalog.scopes
 
@@ -56,7 +56,7 @@ rules: list[Record]
 scopes: dict[str, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L21-L21)
 
 ### particula.citations._catalog.Catalog.works
 
@@ -66,7 +66,7 @@ scopes: dict[str, Record]
 works: dict[str, Record]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L20-L20)
 
 ### particula.citations._catalog.Catalog.__init__
 
@@ -86,7 +86,7 @@ def __init__(works: dict[str, Record], scopes: dict[str, Record], rules: list[Re
 def _check_rules(catalog: Catalog) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L125-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L126-L152)
 
 ## particula.citations._catalog._claim
 
@@ -96,7 +96,7 @@ def _check_rules(catalog: Catalog) -> None
 def _claim(index: dict[str, T], key: str, value: T) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L75-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L76-L79)
 
 ## particula.citations._catalog._files
 
@@ -106,7 +106,7 @@ def _claim(index: dict[str, T], key: str, value: T) -> None
 def _files(root: Traversable) -> Iterator[Traversable]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L53-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L54-L59)
 
 ## particula.citations._catalog._identities
 
@@ -116,7 +116,7 @@ def _files(root: Traversable) -> Iterator[Traversable]
 def _identities(works: dict[str, Record], aliases: list[Record]) -> tuple[dict[str, Record], dict[str, str]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L81-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L82-L110)
 
 ## particula.citations._catalog._parents
 
@@ -126,7 +126,7 @@ def _identities(works: dict[str, Record], aliases: list[Record]) -> tuple[dict[s
 def _parents(scopes: dict[str, Record]) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L112-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L113-L123)
 
 ## particula.citations._catalog._reject_number
 
@@ -136,7 +136,7 @@ def _parents(scopes: dict[str, Record]) -> None
 def _reject_number(token: str) -> NoReturn
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L36-L38)
 
 ## particula.citations._catalog._unique_fields
 
@@ -146,7 +146,7 @@ def _reject_number(token: str) -> NoReturn
 def _unique_fields(pairs: list[tuple[str, Any]]) -> Record
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L26-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L27-L33)
 
 ## particula.citations._catalog.assemble
 
@@ -158,7 +158,7 @@ def assemble(works: dict[str, Record], scopes: dict[str, Record], rules: list[Re
 
 Check catalog relationships, including embedded snapshot subsets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L174-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L175-L201)
 
 ## particula.citations._catalog.documents
 
@@ -170,7 +170,7 @@ def documents(root: Traversable) -> Iterator[tuple[Traversable, Any]]
 
 Read only the two documented file formats, including nested topics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L61-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L62-L73)
 
 ## particula.citations._catalog.load_catalog
 
@@ -182,7 +182,7 @@ def load_catalog(root: Traversable | None = None) -> Catalog
 
 Validate all catalog files together, with no network or checkout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L154-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L155-L172)
 
 ## particula.citations._catalog.read_json
 
@@ -194,4 +194,4 @@ def read_json(path: Traversable) -> Any
 
 Parse strict UTF-8 catalog JSON before any schema validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L40-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_catalog.py#L41-L51)

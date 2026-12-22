@@ -58,7 +58,7 @@ def _lock(profile: dict, wheels: Path) -> int
 
 Require a complete, flat wheelhouse with one version per package.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L39-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L39-L84)
 
 ## particula.remote._colab_plan.plan
 
@@ -70,7 +70,7 @@ def plan(root: Path, job_path: Path, profile_path: Path, keep: bool) -> dict
 
 Resolve the same science as local Compute under remote approval terms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L150-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L148-L203)
 
 ## particula.remote._colab_plan.profile_terms
 
@@ -82,4 +82,4 @@ def profile_terms(path: Path) -> dict
 
 Read explicit personal terms without invoking any provider tools.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L89-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_plan.py#L87-L145)

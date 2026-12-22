@@ -392,4 +392,4 @@ def dispatch(base: Path, operation: str, args: dict) -> dict
 
 Run one Slurm operation with a private, persistent client store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L938-L1015)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L938-L1018)

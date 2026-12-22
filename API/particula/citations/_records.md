@@ -168,7 +168,7 @@ Require exact field sets and check all scalar fields as text.
 def _scope(entry: object) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L192-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L185-L193)
 
 ## particula.citations._records._text
 
@@ -236,19 +236,7 @@ def methods(value: object) -> Record
 
 Check one versioned file before resolving cross-file identities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L203-L226)
-
-## particula.citations._records.version
-
-*function*
-
-```python
-def version(value: str) -> tuple[int, ...]
-```
-
-Parse a release bound numerically, rejecting ambiguous versions.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L185-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/citations/_records.py#L196-L219)
 
 ## particula.citations._records.works
 

@@ -291,7 +291,7 @@ Bind the array slot to a specific complete request.
 *function*
 
 ```python
-def terms(profile: dict) -> dict
+def terms(profile: dict, *, stored: bool = False) -> dict
 ```
 
 Accept an explicit operator profile with no implicit allocation.
