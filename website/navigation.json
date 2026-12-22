@@ -590,9 +590,13 @@
         "slug": "theory/dynamics/ion-particle-encounters"
       },
       {
-        "label": "Optics",
+        "label": "8 · Aerosol optics and radiative transfer",
         "collapsed": true,
         "items": [
+          {
+            "label": "8.1 Optical constants, efficiencies and cross sections",
+            "slug": "theory/optics/cross-sections"
+          },
           {
             "label": "Spectral transport in parcels and columns",
             "slug": "theory/optics/spectral-transport"

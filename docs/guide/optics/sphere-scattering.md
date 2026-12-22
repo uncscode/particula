@@ -8,6 +8,9 @@ Start with the optical response of one sphere. For a spectrum, calculate how muc
 
 ## Physical scope and units
 
+For a worked example of how a lossless sphere dims a beam, see
+[optical constants, efficiencies and cross sections](../../theory/optics/cross-sections.md).
+
 The model is Lorenz–Mie scattering by homogeneous, nonmagnetic spheres in a
 nonabsorbing medium. Population properties assume independent, incoherent
 scattering. This sphere model describes individual scattering events. The [CPU shortwave solver](solar-flux.md) uses layer extinction, scattering, and phase moments

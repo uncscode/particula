@@ -8642,6 +8642,16 @@
       }
     },
     {
+      "source": "docs/theory/optics/cross-sections.md",
+      "title": "Optical constants, efficiencies and cross sections",
+      "topic": "optics",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",
