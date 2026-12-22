@@ -111,7 +111,13 @@ class BoundMechanism:
     @property
     def requires_excess_oxygen(self):
         """Whether this channel needs the locked oxygen-rich approximation."""
-        return any(r.name == CH4_OH_SOURCE for r in self.mechanism.reactions)
+        from particula.dynamics.chemistry.catalog.reservoir import (
+            requires_excess_oxygen,
+        )
+
+        return any(
+            requires_excess_oxygen(r.name) for r in self.mechanism.reactions
+        )
 
     @property
     def requires_photolysis(self):
@@ -182,9 +188,7 @@ class BoundMechanism:
         elif not self.requires_photolysis:
             inputs = _binding_record(self.catalog_record)["inputs"]
             if "accept_excess_oxygen" in inputs:
-                raise ValueError(
-                    "excess O2 inputs require the CH4_OH mechanism"
-                )
+                raise ValueError("excess O2 inputs require a reviewed O2 donor")
             if "falloff" in inputs:
                 raise ValueError("falloff inputs require the E3SM mechanism")
             if "photolysis" in inputs:

@@ -22,7 +22,9 @@ from particula.dynamics.chemistry.catalog.native import (
     _photolysis_mechanism,
     locked_mechanism,
 )
-from particula.dynamics.chemistry.catalog.reservoir import CH4_OH_ID
+from particula.dynamics.chemistry.catalog.reservoir import (
+    requires_excess_oxygen,
+)
 from particula.dynamics.chemistry.catalog.store import (
     ChemistryCatalog,
     _fingerprint,
@@ -467,21 +469,32 @@ def _check_falloff_binding(bound):
         raise ValueError("falloff binding differs from the locked box")
 
 
-def _check_oxygen_supply(names, molar, *, prescribed=False):
-    """Bound future O2 demand by complete loss of the scarcer reactant."""
-    oxygen = molar[..., names.index("O2")]
-    demand = (
-        0
-        if prescribed
-        else np.minimum(
-            molar[..., names.index("CH4")], molar[..., names.index("OH")]
-        )
-    )
-    if not np.all(np.isfinite(oxygen) & (demand >= 0) & (oxygen > demand)):
+def _check_oxygen_supply(bound, molar, *, prescribed=False):
+    """Check concentrations in mechanism order, on a common molar basis."""
+    (net,) = bound.stoichiometry
+    oxygen = bound.indices.index(bound.gas_names.index("O2"))
+    supply = molar[..., oxygen]
+    if not np.all(np.isfinite(molar) & (molar >= 0)):
+        raise IncompatibleBoxInputError("O2", "invalid molar inventory")
+    if prescribed:
+        sufficient = supply > 0
+    else:
+        # For one irreversible channel the smallest net depletion limit
+        # bounds the event extent. A returned catalyst sets no such limit.
+        with np.errstate(over="raise"):
+            extent = np.minimum.reduce(
+                [
+                    molar[..., i] / -change
+                    for i, change in enumerate(net)
+                    if change < 0 and i != oxygen
+                ]
+            )
+            sufficient = supply > -net[oxygen] * extent
+    if not np.all(sufficient):
         raise IncompatibleBoxInputError(
             "O2",
-            "require positive targets and evolving O2 above min(CH4, OH) "
-            "in mol/m³",
+            "require positive targets and evolving O2 above maximum "
+            "net stoichiometric demand in mol/m³",
         )
 
 
@@ -495,8 +508,10 @@ def _check_oxygen_binding(bound):
         payload = {k: v for k, v in lock.items() if k != "sha256"}
         if lock["sha256"] != _fingerprint(payload):
             raise ValueError("excess O2 selection checksum mismatch")
-        if lock["reactions"][0]["id"] != CH4_OH_ID or "reservoir" not in lock:
-            raise ValueError("expected the isolated CH4_OH reservoir lock")
+        if "reservoir" not in lock or not requires_excess_oxygen(
+            lock["reactions"][0]["source_id"]
+        ):
+            raise ValueError("expected an isolated oxygen uptake lock")
         expected = _bind_selection(lock, report(lock), record).bound
     except (
         KeyError,
@@ -550,9 +565,9 @@ def bind_closed_box(
             particula.photolysis/1 series in photolysis (branch J in 1/s).
             For the isolated E3SM v3.0.0 HO2NO2f selection in that release,
             set falloff to e3sm_ho2no2 and supply total pressure in Pa.
-            For the isolated WACCM CH4_OH reservoir set accept_excess_oxygen
-            to True and supply more O2 than the smaller of CH4 and OH in
-            mol/m³. Both kinetic reactants must evolve freely.
+            For isolated excess O2 channels set accept_excess_oxygen to True
+            and supply more O2 than the maximum net demand in mol/m³.
+            All other species must evolve freely.
 
     Returns:
         Detached GasData (kg/m³ air), EnvironmentData, binding and duration.
@@ -581,7 +596,9 @@ def _bind_selection(lock, report, inputs):
         if mechanism is None:
             return _falloff_box(data, replay)
         supplied = isinstance(data, dict) and "photolysis" in data
-        excess = CH4_OH_ID in report["channels"] and "reservoir" in lock
+        excess = "reservoir" in lock and requires_excess_oxygen(
+            lock["reactions"][0]["source_id"]
+        )
         temperature, pressure, duration = _conditions(
             data, excess_oxygen=excess
         )
@@ -598,16 +615,17 @@ def _bind_selection(lock, report, inputs):
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
         if excess:
-            _check_oxygen_supply(gas.name, gas.concentration / gas.molar_mass)
+            bound = BoundMechanism._from_gas(mechanism, gas, None)
+            molar = gas.concentration / gas.molar_mass
+            _check_oxygen_supply(bound, molar[:, bound.indices])
             # A round trip via kg/m³ can turn equal input doses into
             # adjacent floats. Also check the original common molar basis.
             if data["units"] != "kg/m^3":
-                start = {c["name"]: c["initial"] for c in data["columns"]}
-                if start["O2"] <= min(start["CH4"], start["OH"]):
-                    raise IncompatibleBoxInputError(
-                        "O2", "initial O2 must exceed min(CH4, OH)"
-                    )
-            bound = BoundMechanism._from_gas(mechanism, gas, None)
+                start = np.array(
+                    [data["columns"][i]["initial"] for i in bound.indices],
+                    dtype=float,
+                )
+                _check_oxygen_supply(bound, start)
             with np.errstate(over="raise", invalid="raise", divide="raise"):
                 bound._kinetics(temperature)
         elif supplied:

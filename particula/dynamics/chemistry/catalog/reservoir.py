@@ -273,6 +273,167 @@ def _product_pins() -> dict[str, tuple[str, str, GasTerm]]:
     return _mcm_pins("products", _PRODUCTS_SHA256, _product_term)
 
 
+_UPTAKE_SHA256 = (
+    "0c4dd32ddf933915dab0308ea0c40ae39352744e9cde017e9aa12ac1008c64f0"
+)
+_PROTOCOL = "Saunders et al. https://doi.org/10.5194/acp-3-161-2003"
+_UPDATE = "Bloss et al. https://doi.org/10.5194/acp-5-641-2005"
+_ISOPRENE = "Jenkin et al. https://doi.org/10.5194/acp-15-11433-2015"
+_OXIDE = (
+    "Excited RCHOO pathway B' https://ww2.arb.ca.gov/sites/g/files/"
+    "classic/research/apr/past/92-329%2695-308b_v1.pdf#page=37"
+)
+# Counts follow the mapped pathway, including O2 incorporated before
+# rearrangement. A branch is a single alternative, never a sum of yields.
+_UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {
+    "abstraction": (1, "NO3 abstraction and radical capture", _PROTOCOL),
+    "formyl": (1, "HCO oxidation (3)", _PROTOCOL),
+    "alkene": (1, "OH or NO3 addition and radical capture", _PROTOCOL),
+    "enol": (1, "enol addition and hydroxy radical oxidation (6)", _PROTOCOL),
+    "alkoxy": (1, "alkoxy scission (22) and O2 trapping (2)", _PROTOCOL),
+    "hydroxy": (
+        1,
+        "scission (22) and hydroxy radical oxidation (6)",
+        _PROTOCOL,
+    ),
+    "acyl-OH": (1, "acyl CO loss and hydroxy radical oxidation (6)", _PROTOCOL),
+    "CO": (1, "CO elimination and radical capture (2, 8)", _PROTOCOL),
+    "transfer": (1, "1,5 H shift and oxidation (23, 2, 6)", _PROTOCOL),
+    "formyl-shift": (
+        1,
+        "aldehyde H transfer and acyl capture (25, 26) by analogy",
+        _PROTOCOL,
+        "https://doi.org/10.5194/acp-12-5275-2012",
+    ),
+    "oxidation": (1, "rapid alkoxy oxidation (21), lumped KDEC", _PROTOCOL),
+    "carbonyl-oxide": (1, "OH and CO loss then O2 capture", _OXIDE, _PROTOCOL),
+    "CH2OO": (
+        1,
+        "excited CH2OO to OH and HCO then (3)",
+        "https://doi.org/10.1039/D3EA00094J",
+        _PROTOCOL,
+    ),
+    "hydroperoxide": (
+        1,
+        "carbonyl oxide via vinyl hydroperoxide (18-20)",
+        _PROTOCOL,
+    ),
+    "ozone": (
+        1,
+        "furanone ozonolysis and radical capture",
+        _UPDATE,
+        _OXIDE,
+        _PROTOCOL,
+    ),
+    "phenol": (1, "hydroxyarene and HO2", _AROMATICS, _UPDATE),
+    "bicyclic": (
+        2,
+        "O2 bridge formation and second O2 capture",
+        _AROMATICS,
+        _UPDATE,
+    ),
+    "epoxide": (
+        2,
+        "epoxy-oxy route via peroxy and HO2 formation",
+        _AROMATICS,
+    ),
+    "bridge": (1, "peroxide bridge opening to HO2", _AROMATICS, _PROTOCOL),
+    "pooled-split": (
+        1,
+        "representative bicyclic alkoxy splits to HO2",
+        _AROMATICS,
+        _UPDATE,
+    ),
+    "anhydride": (
+        1,
+        "anhydride formation and H or alkyl capture",
+        _UPDATE,
+        _PROTOCOL,
+    ),
+    "oxirane": (
+        1,
+        "epoxyalkyl ring opening and O2 trapping",
+        _AROMATICS,
+        _PROTOCOL,
+    ),
+    "oxirane-NO": (
+        1,
+        "NO propagation (11a), ring scission (22) and (2)",
+        _PROTOCOL,
+    ),
+    "ester": (
+        1,
+        "methyl formate rearrangement and HCO oxidation",
+        "https://doi.org/10.1021/jp0041398",
+        _PROTOCOL,
+    ),
+    "furan": (
+        1,
+        "3-methylfuran ring opening to dialdehyde and HO2",
+        "https://acm.aqrc.ucdavis.edu/sites/g/files/dgvnsk3471/files/"
+        "inline-files/Benjamin%20Brown-Steiner.pdf#page=17",
+    ),
+    "methyl-S": (1, "sulfur fragmentation and CH3 capture", _SULFUR, _PROTOCOL),
+    "isoprene": (1, "isoprene branches in Table S1", _ISOPRENE),
+    "isoprene-double": (2, "successive O2 additions in Figs S1-S2", _ISOPRENE),
+    "HPALD": (1, "OH addition and regeneration in Fig. 9", _ISOPRENE),
+    "HPALD-NO3": (
+        1,
+        "NO3 abstraction and acyl pathway of Fig. 9",
+        _ISOPRENE,
+        _PROTOCOL,
+    ),
+    "vinylperoxy": (1, "vinylperoxy fragmentation in Fig. 6", _ISOPRENE),
+    "vinyl-double": (
+        2,
+        "vinyl oxidation (7) then formyl or acetyl oxidation",
+        _OXIDE,
+        _PROTOCOL,
+    ),
+}
+
+
+@cache
+def _uptake_term(branch: str) -> GasTerm:
+    count, pathway, *sources = _UPTAKE[branch]
+    return GasTerm(
+        species="O2",
+        elements=(("O", 2),),
+        stoichiometry=-count,
+        kinetic_order=0,
+        evidence=(
+            "MCM 3.3.1 https://mcm.york.ac.uk/MCM/about/construction",
+            pathway,
+            *sources,
+        ),
+        applicability=(
+            "Excess O2 throughout. Isolated lumped source law with rapid "
+            "oxygen chemistry. No oxygen-limited kinetics."
+        ),
+    )
+
+
+@cache
+def _uptake_pins() -> dict[str, tuple[str, str, GasTerm]]:
+    return _mcm_pins("uptake", _UPTAKE_SHA256, _uptake_term)
+
+
+@cache
+def _uptake_sources() -> frozenset[str]:
+    """Recover the exact KPP IDs retained by serialized native reactions."""
+    return frozenset(
+        rid.partition(":catalog@")[0] + "/" + rid.rsplit("/", 1)[1]
+        for rid in _uptake_pins()
+    )
+
+
+def requires_excess_oxygen(source_id: str) -> bool:
+    """Restrict direct binding even when a selection lock is absent."""
+    return source_id == CH4_OH_SOURCE or (
+        source_id.startswith("mcm:") and source_id in _uptake_sources()
+    )
+
+
 def reviewed_term(record, manifest):
     """Match exact released evidence, never a formula or an atom deficit."""
     from particula.dynamics.chemistry.catalog.store import _fingerprint
@@ -284,7 +445,11 @@ def reviewed_term(record, manifest):
         and isinstance(rid, str)
         and rid.startswith((_MCM + "/", _MCM_FULL + "/"))
     ):
-        match = _peroxy_pins().get(rid) or _product_pins().get(rid)
+        match = (
+            _peroxy_pins().get(rid)
+            or _product_pins().get(rid)
+            or _uptake_pins().get(rid)
+        )
     if match is None:
         return None
     row_hash, snapshot_hash, term = match
@@ -328,11 +493,12 @@ def discovery(record, manifest):
         return {}
     name = term.species
     extra = ""
-    if record["id"] == CH4_OH_ID:
+    if requires_excess_oxygen(record["source_id"]):
         extra = (
             " Export a lock and set inputs.accept_excess_oxygen=true in "
-            "bind_closed_box. Start with O2 above min(CH4, OH) in mol/m³. "
-            "Keep CH4 and OH evolving and all O2 targets positive."
+            "bind_closed_box. Supply more O2 than the maximum demand "
+            "from net reactant losses in mol/m³. Only O2 may be maintained. "
+            "Keep all O2 targets positive."
         )
     return dict(
         reservoir_option=dict(

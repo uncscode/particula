@@ -44,9 +44,9 @@ from particula.dynamics.chemistry.catalog.readers import (
     _valid_rate_units,
 )
 from particula.dynamics.chemistry.catalog.reservoir import (
-    CH4_OH_ID,
     RESERVOIR_LOCK_FORMAT,
     discovery,
+    requires_excess_oxygen,
 )
 from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
@@ -772,7 +772,11 @@ def _assembly_issues(report, binding):
         subject = f"{kind} {conflict.get('species', '')}".rstrip()
         yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"
     for rid, row in report["channels"].items():
-        if not binding and rid == CH4_OH_ID and "reservoir" in row:
+        if (
+            not binding
+            and "reservoir" in row
+            and requires_excess_oxygen(row["source_id"])
+        ):
             yield rid, row["export_issue"]
         # Isolated numeric laws allow inspection of conditional uptake.
         # Required external inputs and atom deficits still apply below.
@@ -859,7 +863,7 @@ def _network_issue(lock, channels):
         )
         if lock["reservoir"]["species"] == "O2":
             row["oxygen"] = "reviewed reservoir"
-        if lock["reactions"][0]["id"] == CH4_OH_ID:
+        if requires_excess_oxygen(row["source_id"]):
             row["export_issue"] = (
                 "excess O2 requires --target lock and bind_closed_box"
             )

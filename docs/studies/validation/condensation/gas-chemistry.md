@@ -116,7 +116,7 @@ Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
 The table reports the original conversion and singleton policies.
-The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 2,349
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 3,799
 isolated CPU cases for entries denied under those policies.
 
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
@@ -820,15 +820,16 @@ Neither sign identifies a molecule or establishes a rate law.
 | Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
 | --- | ---: | ---: | ---: |
 | Negative | 2,420 | 2,348 producing O₂ | 72 |
-| Positive | 1,585 | 1 consuming O₂ | 1,584 |
+| Positive | 1,585 | 1,451 consuming O₂ | 134 |
 
-All 1,656 remaining entries need a supported material budget. E3SM
+All 206 remaining entries need a supported material budget. E3SM
 `uci5` also needs a host water enhancement. The options include
 [WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
-the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products)
-and 62 [other MCM oxygen products](#mcm-oxygen-production).
-Counting the separate CPU tests once per ID gives 4,662 demonstrated
-integrations out of 19,655 and 14,993 without integration. The original
+the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products),
+62 [other MCM oxygen products](#mcm-oxygen-production)
+and 1,450 [MCM uptake channels](#mcm-oxygen-uptake).
+Counting the separate CPU tests once per ID gives 6,112 demonstrated
+integrations out of 19,655 and 13,543 without integration. The original
 2,304 default exports are unchanged.
 
 The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
@@ -1062,6 +1063,105 @@ of the duration. The largest component error divided by extent was
 inventory was 3.19 × 10⁻¹⁶. These tests cover isolated CPU bookkeeping
 and kinetics. They leave atmospheric yields, host concentrations,
 networks and GPU execution untested.
+
+### MCM oxygen uptake
+
+Which entries can consume O₂ without adding a concentration factor to
+the source rate? Of **1,573** MCM candidates with excess O atoms on
+the product side, **1,450** have an identified pathway under an explicit
+excess-O₂ assumption. All 64 α-pinene entries also occur in the complete
+export. This leaves 1,386 supported equation and rate pairs out of 1,509.
+Select just one full ID as in the [returned OH example](../../../guide/processes/gas-chemistry.md#supply-oxygen-when-oh-returns-in-mcm-16373).
+
+For each line of `mcm_uptake.tsv`, use the configuration and label to
+retrieve the original row from catalog 1.0.0. Compare the complete row
+SHA-256 and snapshot pin. Check the [York v3.3.1 files](https://mcm.york.ac.uk/MCM/about/archive)
+against the listed equation, kinetic expression, species structures and
+constant definitions. The complete FACSIMILE and Fortran exports agree
+on each channel, including repeated products. Match equations and rates
+across formats because numbering differs.
+
+#### How many O₂ molecules enter each event?
+
+Start with the [construction protocol](https://mcm.york.ac.uk/MCM/about/construction).
+Trace the radical site and its fate using the source structures, including
+the positions of substituents and any specified alkene geometry. For example,
+after NO₃ abstraction from an aldehyde, check for HNO₃ and for O₂ capture
+at the acyl site. If the channel expels CO first, follow the remaining
+radical instead. Verify the entire product set and then the elemental
+balance. The atom difference alone cannot identify a donor.
+
+| Pathways in the two exports | IDs | O₂ per event | Basis |
+| --- | ---: | ---: | --- |
+| Abstraction, addition to C=C, enols and the hydroxy fragment in 3891 | 462 | 1 | [Saunders et al.](https://doi.org/10.5194/acp-3-161-2003), §§4.1, 4.3 and 4.5. Include the allyl and pinene alternatives before radical capture. |
+| Alkoxy cleavage, H shifts, CO losses and oxidation to HO₂ | 654 | 1 | Saunders reactions 2, 3, 6, 8 and 21–26. A ring can open without splitting the carbon skeleton. The aldehyde H shifts include the [β-caryophyllene analogy](https://doi.org/10.5194/acp-12-5275-2012). For 5748, 5984 and 12155 retain the rapid lumped `KDEC` law. |
+| Excited carbonyl oxides and furanone ozonolysis | 78 | 1 | Separate the vinyl hydroperoxide route (Saunders 18–20), [CH₂OO to HCO](https://doi.org/10.1039/D3EA00094J) and [OH + CO + radical cleavage, pathway B′](https://ww2.arb.ca.gov/sites/g/files/classic/research/apr/past/92-329%2695-308b_v1.pdf#page=37). Follow oxygen capture by the radical or oxidation to HO₂. |
+| Hydroxyarenes, peroxide bridge cleavage and anhydrides | 122 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-3-181-2003), §4.5.3, and [Bloss et al.](https://doi.org/10.5194/acp-5-641-2005), §§2.1–2.4. Check both fragments for each representative alkoxy split. Anhydride closure releases H or alkyl for O₂ capture. |
+| Epoxide opening, methyl formate, methylfuran and sulfur fragments | 14 | 1 | Apply alkoxy scission and trapping to epoxyalkyl radicals and to ETHOXO₂ after NO propagation. See [ester rearrangement to HCO](https://doi.org/10.1021/jp0041398), [3-methylfuran to dialdehyde](https://acm.aqrc.ucdavis.edu/sites/g/files/dgvnsk3471/files/inline-files/Benjamin%20Brown-Steiner.pdf#page=17) and [Jacob et al., Table A1](https://doi.org/10.5194/acp-24-3329-2024), rows 33, 49, 55, 69 and 83 for CH₃ capture. Keep the York coefficients. |
+| Selected isoprene, vinylperoxy and hydroperoxyaldehyde branches | 10 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-15-11433-2015), Table S1 and Figs. 6 and 9. For 16375 and 16399, NO₃ abstracts the aldehydic H to give HNO₃ and the corresponding acyl radical. Follow each isomer separately through O₂ addition to its peracid and OH. |
+| Bicyclic peroxy and epoxy-oxy routes | 106 | 2 | In 91 bicyclic channels the first O₂ forms the bridge and the second forms the peroxy group. In 15 epoxy-oxy channels the opened radical reacts with a second O₂ to yield HO₂ (Jenkin §4.5.3). |
+| CISOPAO and CISOPCO to hydroperoxy peroxy radicals | 2 | 2 | Follow **both** O₂ arrows in [Figs. S1 and S2](https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015-supplement.zip) for 16350 and 16353. A 1,6 H shift after the first capture leaves the –OOH group and a second site for capture. Table S1 abbreviates the sequence as (+O₂). |
+| ACROOA and MACROOA fragmentation | 2 | 2 | In 3902 and 4187 the B′ cleavage leaves a vinyl or isopropenyl radical. Its O₂ reaction gives HCHO and formyl or acetyl (Saunders 7). Another O₂ gives CO and HO₂ or acetylperoxy (3 or 2). Count both CO molecules in 3902. |
+
+The representative hydroxyarene products in Bloss §2.4 cover several
+positions of the phenolic OH on the same alkyl skeleton. Similarly,
+Jenkin §4.5.3 assigns alternative dicarbonyl and furanone pairs to a
+single bicyclic radical. The check allows these documented groups and
+retains each original name, branch and rate. It does not identify an
+individual isomer yield in air.
+
+#### Why 123 candidates stay blocked
+
+- 69 have one extra oxygen atom and three have three. An O₂-only budget
+  cannot account for them. Check the complete coproducts and identities.
+- 48 lack a supported structural mapping, including 13 nitroarene
+  additions and 13 nitrocatechol fragmentations. Other cases need
+  resolution of oxygen and nitrate positions, the epoxide cleavage
+  site or the carbon skeleton. For example, 11918 and 11919 list the
+  ortho product ETOLO2 for meta and para parents.
+- For 12559 and 16275 the acid formation and CO loss sequences,
+  respectively, need independent support. For 14940 the listed sulfur
+  products alone do not establish how HO₂ forms after NO propagation.
+
+#### Reproduce the uptake checks
+
+Run `python -m pytest scripts/tests/catalog_uptake_test.py` including
+the slow test. Of the 817 first-order and 633 bimolecular entries,
+655 use `KDEC` (10⁶ s⁻¹), 187 use `KNO3AL`
+($1.44 \times 10^{-12}\exp(-1862/T)$) and one uses `KRO2NO`
+($2.7 \times 10^{-12}\exp(360/T)$). The other 607 use literal rates.
+Retain each source multiplier. Multiply cm³ molecule⁻¹ s⁻¹ by
+6.02214076 × 10¹⁷ once for m³ mol⁻¹ s⁻¹. Oxygen has order zero in
+every uptake channel.
+
+At 285 K use 10 nmol/m³ per source reactant and 40 nmol/m³ of O₂.
+For first-order decay set $kt=0.25$ and for bimolecular reactions
+$kct=0.25$ with initial dose $c$. The extent per volume is
+$c(1-\exp(-0.25))$ for first-order loss or regenerated OH and
+$c\,0.25/1.25$ for two consumed reactants. Compare chemical change,
+replacement and target drift separately in 0.25 and 3 m³ boxes with
+evolving, fixed and linearly varying O₂. The varying targets reach
+50 nmol/m³ halfway and finish at 1 nmol/m³. Replacement offsets the
+chemical loss even as the target falls.
+
+The finite bound is $m\min_i(c_i/(-\nu_i))$ for uptake of $m$ O₂
+per event, using **only other gases with negative net coefficients**
+$\nu_i$. For 16373, $k=5.20\times10^{-11}\times0.359$ in molecular
+units and the loss frequency is $k[\mathrm{OH}]$ in consistent units.
+C5HPALD1 alone limits extent. Keep O₂ strictly above this bound at
+binding and throughout evolving runs. Maintained targets must stay
+positive and have one owner. These checks cannot determine whether
+oxygen is sufficiently abundant for the source approximation.
+
+A second 8,700 runs at 310 K and 95 kPa used 150 and 80 nmol/m³ in
+source reactant order where present. O₂ started at 400 nmol/m³ with
+history targets of 500 and 200 nmol/m³ at 40% and 100% of the interval.
+The largest component error divided by extent was below 4.91 × 10⁻¹¹
+against analytical solutions. The largest relative mass or element
+residual was below 3.68 × 10⁻¹⁶. Both matrices use adaptive RK23 with
+`rtol=1e-10`, `atol=1e-22` and `max_step=max(1, duration_s)`.
+These are isolated CPU tests with synthetic concentrations. They leave
+atmospheric branching, competing reactions and device execution untested.
 
 ### Which reactions have a tested neighbor?
 

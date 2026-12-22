@@ -68,7 +68,9 @@ def test_peroxy_inventory(release):
             term = reservoir.reviewed_term(row, manifest)
             if rid not in pins:
                 assert (term is not None) == (
-                    row["label"] == "14" or rid in reservoir._product_pins()
+                    row["label"] == "14"
+                    or rid in reservoir._product_pins()
+                    or rid in reservoir._uptake_pins()
                 )
                 continue
             pins.pop(rid)
@@ -371,7 +373,11 @@ def test_shared_structures(release):
 
 @pytest.mark.parametrize(
     "name,loader",
-    [("peroxy", reservoir._peroxy_pins), ("products", reservoir._product_pins)],
+    [
+        ("peroxy", reservoir._peroxy_pins),
+        ("products", reservoir._product_pins),
+        ("uptake", reservoir._uptake_pins),
+    ],
 )
 def test_peroxy_resource(monkeypatch, tmp_path, name, loader):
     """A damaged or substituted registry must not authorize an ID."""
