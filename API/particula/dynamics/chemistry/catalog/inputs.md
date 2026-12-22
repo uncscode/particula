@@ -14,7 +14,7 @@ Describe quantities at the catalog, host and native box boundaries.
 HISTORY = 'throughout interval'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L18-L18)
 
 ## particula.dynamics.chemistry.catalog.inputs.INITIAL
 
@@ -24,7 +24,7 @@ HISTORY = 'throughout interval'
 INITIAL = 'initial'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L19-L19)
 
 ## particula.dynamics.chemistry.catalog.inputs.NATIVE
 
@@ -34,7 +34,7 @@ INITIAL = 'initial'
 NATIVE = 'native gas contract'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L21-L21)
 
 ## particula.dynamics.chemistry.catalog.inputs.NONNEGATIVE
 
@@ -44,7 +44,7 @@ NATIVE = 'native gas contract'
 NONNEGATIVE = 'finite >= 0'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L16-L16)
 
 ## particula.dynamics.chemistry.catalog.inputs.POSITIVE
 
@@ -54,7 +54,7 @@ NONNEGATIVE = 'finite >= 0'
 POSITIVE = 'finite > 0'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L17-L17)
 
 ## particula.dynamics.chemistry.catalog.inputs.PROVISIONAL
 
@@ -64,7 +64,7 @@ POSITIVE = 'finite > 0'
 PROVISIONAL = 'provisional, verify with host'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L23-L23)
 
 ## particula.dynamics.chemistry.catalog.inputs.SOURCE
 
@@ -74,7 +74,7 @@ PROVISIONAL = 'provisional, verify with host'
 SOURCE = 'source fields, verify host interpretation'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L22-L22)
 
 ## particula.dynamics.chemistry.catalog.inputs.STATIC
 
@@ -84,7 +84,7 @@ SOURCE = 'source fields, verify host interpretation'
 STATIC = 'constant'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L20-L20)
 
 ## particula.dynamics.chemistry.catalog.inputs.Input
 
@@ -96,7 +96,7 @@ class Input
 
 One specification. Only identical requirements share a channel list.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L25-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L26-L40)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.basis
 
@@ -106,7 +106,7 @@ One specification. Only identical requirements share a channel list.
 basis: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L32-L32)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.dimensions
 
@@ -116,7 +116,7 @@ basis: str
 dimensions: str = 'box'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L35-L35)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.evidence
 
@@ -126,7 +126,7 @@ dimensions: str = 'box'
 evidence: str = SOURCE
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L39-L39)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.provider
 
@@ -136,7 +136,7 @@ evidence: str = SOURCE
 provider: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L33-L33)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.quantity
 
@@ -146,7 +146,7 @@ provider: str
 quantity: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L30-L30)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.range
 
@@ -156,7 +156,7 @@ quantity: str
 range: str | None = NONNEGATIVE
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L36-L36)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.role
 
@@ -166,7 +166,7 @@ range: str | None = NONNEGATIVE
 role: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L34-L34)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.species
 
@@ -176,7 +176,7 @@ role: str
 species: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L40-L40)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.status
 
@@ -186,7 +186,7 @@ species: str | None = None
 status: str = 'required'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L38-L38)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.time_support
 
@@ -196,7 +196,7 @@ status: str = 'required'
 time_support: str = HISTORY
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L37-L37)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.units
 
@@ -206,7 +206,7 @@ time_support: str = HISTORY
 units: str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L31-L31)
 
 ### particula.dynamics.chemistry.catalog.inputs.Input.__init__
 
@@ -228,7 +228,7 @@ def _cmaq_temperature(expr)
 
 Check standard thermal terms, without assigning a host rate law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L337-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L353-L371)
 
 ## particula.dynamics.chemistry.catalog.inputs._environment
 
@@ -238,7 +238,7 @@ Check standard thermal terms, without assigning a host rate law.
 def _environment(row, tokens)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L428-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L444-L538)
 
 ## particula.dynamics.chemistry.catalog.inputs._forcing
 
@@ -248,7 +248,7 @@ def _environment(row, tokens)
 def _forcing(row, tokens)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L525-L625)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L541-L641)
 
 ## particula.dynamics.chemistry.catalog.inputs._inventory
 
@@ -260,7 +260,7 @@ def _inventory(row, consumed)
 
 Separate actual native columns from provisional source candidates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L42-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L43-L125)
 
 ## particula.dynamics.chemistry.catalog.inputs._operator_inputs
 
@@ -272,7 +272,7 @@ def _operator_inputs(operator)
 
 Trace conditional conversions separately from intrinsic rate terms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L368-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L384-L441)
 
 ## particula.dynamics.chemistry.catalog.inputs._operator_temperature
 
@@ -284,7 +284,7 @@ def _operator_temperature(row)
 
 Recognize temperature terms in supported source dialects.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L358-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L374-L381)
 
 ## particula.dynamics.chemistry.catalog.inputs._prefactor
 
@@ -296,7 +296,7 @@ def _prefactor(row)
 
 Resolve the raw source convention only for a supported order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L112-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L128-L149)
 
 ## particula.dynamics.chemistry.catalog.inputs._rates
 
@@ -306,7 +306,7 @@ Resolve the raw source convention only for a supported order.
 def _rates(row)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L159-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L175-L237)
 
 ## particula.dynamics.chemistry.catalog.inputs._reservoirs
 
@@ -316,7 +316,7 @@ def _rates(row)
 def _reservoirs(row, tokens)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L224-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L240-L323)
 
 ## particula.dynamics.chemistry.catalog.inputs._ro2_inputs
 
@@ -328,7 +328,7 @@ def _ro2_inputs()
 
 Separate diagnostic source quantities from native gas inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L790-L838)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L806-L854)
 
 ## particula.dynamics.chemistry.catalog.inputs._soap
 
@@ -338,7 +338,7 @@ Separate diagnostic source quantities from native gas inputs.
 def _soap(row)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L628-L714)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L644-L730)
 
 ## particula.dynamics.chemistry.catalog.inputs._source_parameters
 
@@ -350,7 +350,7 @@ def _source_parameters(row)
 
 Keep the imported convention separate from any effective host law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L136-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L152-L172)
 
 ## particula.dynamics.chemistry.catalog.inputs._temperature_evidence
 
@@ -362,7 +362,7 @@ def _temperature_evidence(row, tokens)
 
 Identify a required temperature without treating a denial as a law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L310-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L326-L350)
 
 ## particula.dynamics.chemistry.catalog.inputs.channel_inputs
 
@@ -374,7 +374,7 @@ def channel_inputs(row, consumed)
 
 Yield input and derived quantity contracts without supplying values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L841-L869)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L857-L885)
 
 ## particula.dynamics.chemistry.catalog.inputs.falloff_inputs
 
@@ -386,7 +386,7 @@ def falloff_inputs(reaction)
 
 Describe the opt-in isolated EAM box separately from generic export.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L756-L787)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L772-L803)
 
 ## particula.dynamics.chemistry.catalog.inputs.photolysis_inputs
 
@@ -398,4 +398,4 @@ def photolysis_inputs(reaction)
 
 Describe the isolated box with supplied J, apart from raw deck facts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L717-L753)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/inputs.py#L733-L769)
