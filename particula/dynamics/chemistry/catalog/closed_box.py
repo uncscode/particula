@@ -641,7 +641,7 @@ def bind_closed_box(
 
 
 def _check_species_identity(change, gas):
-    """Keep each hypothetical product separate from its York identity."""
+    """Keep each hypothetical species separate from its York identity."""
     if change["source"]["name"] in gas.name:
         raise IncompatibleBoxInputError(
             "columns", "cannot mix source and proposed species"

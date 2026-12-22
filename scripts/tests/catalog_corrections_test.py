@@ -40,7 +40,19 @@ _NITROLACTONES = {
     10248: ("NPBFUO O2", "HO2 NPBFUONE_P1", 5e5, 0),
     10596: ("NIPBFUO O2", "HO2 NIPBFUONE_P1", 5e5, 0),
 }
-_UPTAKE = {14551, *_NITROLACTONES}
+_EPOXIDES = {
+    7773: ("TLEMUCO_P1 O2", "C3DIALO2 CO2H3CHO", 5e5, 0),
+    8072: ("MXYMUCO_P1 O2", "C3MDIALO2 CO2H3CHO", 5e5, 0),
+    8478: ("PXYMUCO_P1 O2", "C4CO2O2 CO2H3CHO", 5e5, 0),
+    8767: ("OXYMUCO_P1 O2", "C32OH13CO C4MCO2O2", 5e5, 0),
+    9949: ("EBZMUCO_P1 O2", "C3DIALO2 CO3H4CHO", 5e5, 0),
+    10303: ("PBZMUCO_P1 O2", "C3DIALO2 C6O132OH", 5e5, 0),
+    10661: ("IPBZMUCO_P1 O2", "C3DIALO2 C5MO132OH", 5e5, 0),
+    10927: ("OETLMUCO_P1 O2", "C32OH13CO C4ECO2O2", 5e5, 0),
+    11157: ("METLMUCO_P1 O2", "C3MDIALO2 CO3H4CHO", 5e5, 0),
+    11373: ("PETLMUCO_P1 O2", "C4CO2O2 CO3H4CHO", 5e5, 0),
+}
+_UPTAKE = {14551, *_NITROLACTONES, *_EPOXIDES}
 _PERACIDS = {
     7750: ("HO2 MC3CODBCO3", "MC3CODBCO3H_P1 O2", 5.2e-13 * 0.41, 980),
     7761: ("C3MCODBCO3 HO2", "C3MCODBCO3H_P1 O2", 5.2e-13 * 0.56, 980),
@@ -68,6 +80,7 @@ _LOSSES = {
     16039: ({"H": -2}, "8.60E-12", "two H"),
 }
 _CASES = {
+    **_EPOXIDES,
     **_NITROLACTONES,
     **_FORMATIONS,
     **_PERACIDS,
@@ -80,6 +93,26 @@ _CASES = {
 }
 # York species_complete.tsv and independently counted proposed structures.
 _FORMULAS = {
+    "TLEMUCO_P1": "C7H9O5",
+    "MXYMUCO_P1": "C8H11O5",
+    "PXYMUCO_P1": "C8H11O5",
+    "OXYMUCO_P1": "C8H11O5",
+    "EBZMUCO_P1": "C8H11O5",
+    "PBZMUCO_P1": "C9H13O5",
+    "IPBZMUCO_P1": "C9H13O5",
+    "OETLMUCO_P1": "C9H13O5",
+    "METLMUCO_P1": "C9H13O5",
+    "PETLMUCO_P1": "C9H13O5",
+    "C3DIALO2": "C3H3O4",
+    "C3MDIALO2": "C4H5O4",
+    "C4CO2O2": "C4H5O4",
+    "C4MCO2O2": "C5H7O4",
+    "C4ECO2O2": "C6H9O4",
+    "C32OH13CO": "C3H4O3",
+    "CO2H3CHO": "C4H6O3",
+    "CO3H4CHO": "C5H8O3",
+    "C6O132OH": "C6H10O3",
+    "C5MO132OH": "C6H10O3",
     "NBZFUO": "C4H4NO6",
     "NBZFUONE_P1": "C4H3NO6",
     "NEBFUO": "C6H8NO6",
@@ -142,6 +175,12 @@ def release(tmp_path_factory):
     assert lactones.with_suffix(".json.sha256").read_text().split() == [
         hashlib.sha256(lactones.read_bytes()).hexdigest(),
         lactones.name,
+    ]
+    epoxides = assets / corrections.EPOXIDE_ASSET
+    assert epoxides.read_bytes() == corrections.epoxide_bytes()
+    assert epoxides.with_suffix(".json.sha256").read_text().split() == [
+        hashlib.sha256(epoxides.read_bytes()).hexdigest(),
+        epoxides.name,
     ]
     return catalog, snapshots["mcm-full"]["id"]
 
@@ -280,7 +319,9 @@ def _check_channel(catalog, sid, label, path):
     assert row["correction"] == saved["correction"]
     reaction = row["native_reaction"]
     assert reaction == row["correction"]["native_reaction"]
-    if label in _NITROLACTONES:
+    if label in _EPOXIDES:
+        prefix, digest = "mcm-species-correction", corrections.EPOXIDE_SHA256
+    elif label in _NITROLACTONES:
         prefix, digest = (
             "mcm-species-correction",
             corrections.NITROLACTONE_SHA256,
@@ -312,7 +353,7 @@ def _check_channel(catalog, sid, label, path):
     )
     dest = path / "native.json"
     assert box.bound.requires_excess_oxygen == (label in _UPTAKE)
-    if label in _NITROLACTONES:
+    if label in _NITROLACTONES or label in _EPOXIDES:
         assert box.bound.requires_species_lock
         assert any(
             i["quantity"] == "accept_excess_oxygen" for i in report["inputs"]
@@ -1179,7 +1220,7 @@ def test_release_notice(release, monkeypatch, capsys):
     args = ["chem", "fetch", "--catalog-version", "1.0.0"]
     main(args)
     result = capsys.readouterr()
-    assert "corrections: 16. Diagnostic losses: 13." in result.err
+    assert "corrections: 26. Diagnostic losses: 13." in result.err
     assert "None applied" in result.err and sid in result.err
     main([*args, "--json"])
     machine = capsys.readouterr()
@@ -1244,6 +1285,92 @@ def test_nitrolactone_identity(sources, tmp_path, label, smiles, key):
             with pytest.raises(ValueError, match="correction"):
                 catalog.selection(rid, correction=option, **policy)
         product["smiles"] = source["smiles"]
+        del lock["sha256"]
+        lock["sha256"] = store._fingerprint(lock)
+        path.write_text(json.dumps(lock))
+        with pytest.raises(ValueError, match="pinned hypothesis"):
+            catalog.requirements(lock_path=path)
+
+
+@pytest.mark.parametrize(
+    "label,competitor,smiles,key",
+    [
+        (7773, 7774, "CC(=O)C(O)C([O])C1OC1C=O", "WHUADYUTHPRFBG"),
+        (8072, 8071, "CC(=O)C(O)C([O])C1OC1(C)C=O", "ATVIZBXIFSWZSI"),
+        (8478, 8477, "CC(=O)C(O)C([O])C1(C)OC1C=O", "MACNDQGCEZTHRQ"),
+        (8767, 8766, "CC1(C=O)OC1(C)C([O])C(O)C=O", "ZOFVNPXJOUDKJE"),
+        (9949, 9948, "CCC(=O)C(O)C([O])C1OC1C=O", "FKBSYEQVLYOJIB"),
+        (10303, 10302, "CCCC(=O)C(O)C([O])C1OC1C=O", "RIBWKSAFJZLDET"),
+        (10661, 10660, "CC(C)C(=O)C(O)C([O])C1OC1C=O", "NVGWQUJWMFJVCQ"),
+        (10927, 10926, "CCC1(C=O)OC1(C)C([O])C(O)C=O", "OPNNFDFYUIUBCI"),
+        (11157, 11156, "CCC(=O)C(O)C([O])C1OC1(C)C=O", "FMKDJIMKIGCIOZ"),
+        (11373, 11372, "CCC(=O)C(O)C([O])C1(C)OC1C=O", "KVAXPESNZYTZDR"),
+    ],
+)
+def test_epoxide_reactant(sources, tmp_path, label, competitor, smiles, key):
+    """Require a separate radical dose even for equal-mass isomers."""
+    catalog, ids = sources
+    path = tmp_path / "epoxide.lock"
+    for sid in ids:
+        rid = f"{sid}/{label}"
+        other = f"{sid}/{competitor}"
+        option = f"mcm-3.3.1-{label}"
+        catalog.export(rid, path, target="lock", correction=option)
+        lock = json.loads(path.read_text())
+        edit = lock["correction"]
+        change = edit["species_change"]
+        source, radical = change["source"], change["proposed"]
+        assert change["role"] == "reactant"
+        assert radical["smiles"] == smiles
+        assert radical["inchikey"] == key + "-UHFFFAOYSA-N"
+        assert source["inchikey"] != radical["inchikey"]
+        assert (
+            radical["formula"]
+            == source["formula"]
+            == _FORMULAS[radical["name"]]
+        )
+        assert radical["name"] == source["name"] + "_P1"
+        assert edit["proposed_reactants"] == {radical["name"]: 1}
+        assert edit["proposed_products"] == edit["products"]
+        assert (
+            edit["source_atom_delta"]
+            == edit["identity_only_atom_delta"]
+            == {"O": 2}
+        )
+        assert edit["oxygen_stoichiometry"] == -1 and edit["oxygen_order"] == 0
+        assert edit["competing_branches"] == {
+            str(competitor): edit["expression"]
+        }
+        assert edit["expression"] == (
+            "KDEC*0.50" if label == 7773 else "KDEC*0.5"
+        )
+        assert "correction_option" not in catalog.show(other)
+        if sid == ids[0]:
+            control = catalog.selection(other, reservoir="O2")
+            assert control["reactions"][0]["reactants"] == edit["reactants"]
+            assert control["reactions"][0]["expression"] == edit["expression"]
+            assert control["reservoir"]["stoichiometry"] == -1
+        required = catalog.requirements(lock_path=path)["inputs"]
+        assert {
+            item["species"]
+            for item in required
+            if item["quantity"] == "initial concentration"
+        } == {radical["name"], "O2", *edit["products"]}
+        with pytest.raises(ValueError, match="no matching"):
+            catalog.selection(other, correction=option)
+        with pytest.raises(ValueError, match="isolated"):
+            catalog.selection([rid, other], correction=option)
+        data = _inputs(label)
+        column = data["columns"][0]
+        data["columns"].append(dict(column, name=source["name"]))
+        with pytest.raises(BoxInputError, match="cannot mix"):
+            bind_closed_box(lock_path=path, inputs=data)
+        data["columns"].pop()
+        for name in (source["name"], "RO2"):
+            column["name"] = name
+            with pytest.raises(BoxInputError, match="provide a gas column"):
+                bind_closed_box(lock_path=path, inputs=data)
+        edit["proposed_reactants"] = edit["reactants"]
         del lock["sha256"]
         lock["sha256"] = store._fingerprint(lock)
         path.write_text(json.dumps(lock))

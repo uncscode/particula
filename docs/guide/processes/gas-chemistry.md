@@ -540,9 +540,10 @@ In either session, query by proposed product. Ordinary search still finds
 the source products. Check the rationale and `issue` before selecting.
 For a catalog fetch, direct MCM import or named source fetch, the CLI
 reports matches on standard error unless you use `--json`. The complete
-3.3.1 source has 16 proposals (six product edits, four species changes,
-[two C₅ peracids](#test-the-methyl-position-in-a-c5-peracid) and
-[four nitrolactones](#test-nitrate-position-in-a-lactone)) and
+3.3.1 source has 26 proposals (six product edits, four species changes,
+[two C₅ peracids](#test-the-methyl-position-in-a-c5-peracid),
+[four nitrolactones](#test-nitrate-position-in-a-lactone) and
+[ten alternate epoxide reactants](#test-an-alternate-reactant-for-epoxide-cleavage)) and
 13 diagnostic losses. The source stays unchanged.
 Matching subsets and relabeled equations can give an advisory. Only the
 complete pinned source with both companions or its catalog 1.0.0 conversion
@@ -842,6 +843,99 @@ At 0.5 µs, expect an extent of 10⁻⁸ × (1 − exp(−0.25)), about
 **2.21199 × 10⁻⁹ mol/m³**. Fixed O₂ needs positive replacement equal
 to that extent. Remove `prescribed=["O2"]` to let O₂ decrease with zero
 replacement.
+
+### Test an alternate reactant for epoxide cleavage
+
+Which starting radical could give both fragments in reaction 7773?
+[York’s TLEMUCO](https://mcm.york.ac.uk/MCM/species/TLEMUCO) and its
+[peroxy precursor](https://mcm.york.ac.uk/MCM/species/TLEMUCO2) place
+the radical group next to the ketone. The proposed TLEMUCO_P1 puts
+the alkoxy group next to the epoxide and OH next to the ketone. These
+isomers have the same mass. Supply a separate initial amount for the
+proposed isomer. Leave out TLEMUCO and never assign the entire precursor
+pool to TLEMUCO_P1 by default.
+
+With this placement, breaking the bond between the alkoxy carbon and
+the ring gives CO2H3CHO. Opening the remaining epoxide to form a carbonyl
+and adding O₂ at the other ring carbon gives C3DIALO2. This atom mapping
+tests a hypothesis. [Novelli et al., reactions R7 and R12](https://doi.org/10.1039/D0CP05555G)
+found high barriers to these steps in related radicals. Oxygen capture
+before ring opening could compete. The [aromatic protocol, §4.6.4](https://acp.copernicus.org/articles/3/181/2003/acp-3-181-2003.pdf#page=9)
+describes the limited evidence for how these compounds degrade.
+
+Both placements can give the products of the competing branch, which
+keeps the epoxide intact. That agreement cannot tell us whether York
+grouped two addition isomers under one name. Each Particula proposal
+leaves stereochemistry unspecified and runs only the listed cleavage.
+No precursor produces the proposed radical automatically.
+
+| Complete KPP label | Starting gas column | Hydroxy fragment | Peroxy fragment | Excluded competitor |
+| --- | --- | --- | --- | --- |
+| 7773 | TLEMUCO_P1 | CO2H3CHO | C3DIALO2 | 7774 |
+| 8072 | MXYMUCO_P1 | CO2H3CHO | C3MDIALO2 | 8071 |
+| 8478 | PXYMUCO_P1 | CO2H3CHO | C4CO2O2 | 8477 |
+| 8767 | OXYMUCO_P1 | C32OH13CO | C4MCO2O2 | 8766 |
+| 9949 | EBZMUCO_P1 | CO3H4CHO | C3DIALO2 | 9948 |
+| 10303 | PBZMUCO_P1 | C6O132OH | C3DIALO2 | 10302 |
+| 10661 | IPBZMUCO_P1 | C5MO132OH | C3DIALO2 | 10660 |
+| 10927 | OETLMUCO_P1 | C32OH13CO | C4ECO2O2 | 10926 |
+| 11157 | METLMUCO_P1 | CO3H4CHO | C3MDIALO2 | 11156 |
+| 11373 | PETLMUCO_P1 | CO3H4CHO | C4CO2O2 | 11372 |
+
+Use `catalog` and `sid` from [one source](#inspect-a-proposed-mcm-product-correction).
+Look up the complete label because several cleavages share a product.
+Supply strictly more O₂ than radical in mol/m³, even when maintaining O₂.
+Each event consumes one O₂. The isolated rate uses half of KDEC
+(5 × 10⁵ s⁻¹) times the proposed radical concentration, with zero
+kinetic order in O₂. This assumes excess O₂ throughout.
+
+Limit the RK23 trial step to 0.5 µs here. A single trial spanning
+the 2 µs decay time can give a zero error estimate even when the extent
+is wrong. Check the result against the exponential decay below.
+
+```python
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+rid = f"{sid}/7773"
+option = catalog.show(rid)["correction_option"]
+if option["issue"]:
+    raise ValueError(option["issue"])
+print(option["effective_equation"], option["species_change"]["proposed"])
+catalog.export(rid, "epoxide.lock", target="lock", correction=option["id"])
+doses = [
+    ("TLEMUCO_P1", 0.173144, 1e-8), ("O2", 0.031998, 8.0),
+    ("C3DIALO2", 0.103053, 0), ("CO2H3CHO", 0.102089, 0),
+]
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic cleavage",
+    accept_excess_oxygen=True, temperature_K=298, pressure_Pa=101325,
+    duration_s=2e-6, units="mol/m^3",
+    columns=[
+        dict(name=name, molar_mass_kg_per_mol=mass, initial=dose, saturation_ratio=0)
+        for name, mass, dose in doses
+    ],
+)
+box = bind_closed_box(lock_path="epoxide.lock", inputs=inputs)
+solver = ChemistrySolver(rtol=1e-10, atol=1e-22, first_step=5e-7, max_step=5e-7)
+gas = GasChemistry(box.bound, solver)
+state = box.aerosol(0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=box.duration_s)
+sim.step(box.duration_s)
+report = gas.report(sim.snapshot())
+print(report["channels"][rid]["extent_mol_m3"])
+print(report["species"]["O2"]["chemistry"]["mol_m3"])
+```
+
+After 2 µs each fragment gains 10⁻⁸ × (1 − exp(−1)), about
+6.32121 × 10⁻⁹ mol/m³. The radical and O₂ each lose that amount.
+Adding `prescribed=["O2"]` to `GasChemistry` supplies an equal positive
+replacement. Only O₂ may be maintained. Conversion can exceed 50%
+because the factor 0.5 scales the rate and the competitor is absent.
+This calculation tests the assumed rate and material budget. It cannot
+establish a physical branching fraction.
 
 ### Account for oxygen from MCM 14
 

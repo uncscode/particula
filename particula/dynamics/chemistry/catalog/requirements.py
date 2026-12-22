@@ -61,7 +61,7 @@ GUIDANCE = {
     **FAMILY_INPUTS,
     "proposed_correction": (
         "Unconfirmed Particula hypothesis. Supply the effective native "
-        "species and review the product assignment and any O2 term."
+        "species and review the species assignment and any O2 term."
     ),
     "reviewed_reservoir": (
         "Supply the declared gas column. Choose evolving, constant prescribed "
