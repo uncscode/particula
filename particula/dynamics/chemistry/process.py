@@ -232,6 +232,8 @@ class GasChemistry(BoxProcess):
     freely evolving gases. Falloff, supplied photolysis and prescribed gases
     enable the closed budget fields automatically. All budget modes use
     scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
+    The locked WACCM CH4_OH channel also requires the CPU budget and
+    freely evolving CH4 and OH. Only O2 may be prescribed for this case.
     Call initialize_budget once on the native aerosol for those modes. Its
     fields carry accepted extents and roundoff across calls and checkpoints.
     """
@@ -290,7 +292,7 @@ class GasChemistry(BoxProcess):
             if maintained:
                 raise ValueError("falloff requires freely evolving gases")
             track_budget = True
-        if track_budget or maintained:
+        if track_budget or maintained or bound.requires_excess_oxygen:
             from particula.dynamics.chemistry.gas_budget import _GasBudget
 
             if solver.method != "rk23" or isinstance(solver.atol, tuple):
@@ -326,6 +328,10 @@ class GasChemistry(BoxProcess):
             self._bound.requires_photolysis or value.requires_photolysis
         ):
             raise ValueError("rebuild the process to change photolysis binding")
+        if hasattr(self, "_bound") and (
+            self._bound.requires_excess_oxygen or value.requires_excess_oxygen
+        ):
+            raise ValueError("rebuild the process to change excess O2 binding")
         value._check_catalog_binding()
         self._bound = value
 
@@ -361,6 +367,8 @@ class GasChemistry(BoxProcess):
             raise ValueError("enable track_budget or supply prescribed gases")
         _cpu_batch.validate(aerosol)
         self.validate(aerosol)
+        if self._budget.excess_oxygen:
+            self._budget.check_oxygen(aerosol, initial=True)
         self._budget.initialize(aerosol, self.bound, validate_time(time))
 
     def report(self, aerosol, *, box=0):

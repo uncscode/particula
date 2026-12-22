@@ -6,6 +6,8 @@ The study separately owns concentrations and external exchange.
 
 from dataclasses import dataclass
 
+from particula.dynamics.chemistry.binding import CH4_OH_SOURCE
+
 RESERVOIR_LOCK_FORMAT = "particula.gas-reservoir-selection/1"
 MATERIAL_ISSUE = "source equation requires an external material budget"
 
@@ -19,22 +21,51 @@ class GasTerm:
     stoichiometry: int
     kinetic_order: int
     evidence: tuple[str, ...]
+    applicability: str | None = None
 
     def declaration(self):
         """Return detached, JSON-compatible science for a selection lock."""
-        return dict(
+        result = dict(
             species=self.species,
             elements=dict(self.elements),
             stoichiometry=self.stoichiometry,
             kinetic_order=self.kinetic_order,
             evidence=list(self.evidence),
         )
+        if self.applicability is not None:
+            result["applicability"] = self.applicability
+        return result
 
 
-# Catalog 1.0.0, MCM 3.3.1 complete KPP line 6259. Fingerprint the whole
-# installed row (including revision, source ID and law) and snapshot manifest
-# (including source files, companion digests and importer) independently.
+# Fingerprint each full catalog 1.0.0 row and snapshot manifest separately.
+CH4_OH_ID = (
+    CH4_OH_SOURCE.removesuffix("/CH4_OH") + ":catalog@"
+    "c1b2d4dc00cb0cce22bda86b5be72a890f7afaffabcf08141c16ad2c5f519557/CH4_OH"
+)
 _REVIEWED = {
+    CH4_OH_ID: (
+        "c79ea457902c942164d68c885c49dbc9e9672fe525647d549f650555e76f0c06",
+        "0647aea4d90b667c957d80061284a5d7d9849c4a1236ad08bd2e7c8e70f4572d",
+        GasTerm(
+            species="O2",
+            elements=(("O", 2),),
+            stoichiometry=-1,
+            kinetic_order=0,
+            evidence=(
+                "WACCM CH4_OH https://github.com/ESCOMP/CAM/blob/"
+                "405a3f21446439d8f952660f0300332d9b860279/src/chemistry/"
+                "pp_waccm_tsmlt_mam4/chem_mech.in#L900",
+                "Jacob, Introduction to Atmospheric Chemistry, "
+                "11.3.3 R5 and R16 https://projects.iq.harvard.edu/files/"
+                "acmg/files/intro_atmo_chem_bookchap11.pdf#page=11",
+            ),
+            applicability=(
+                "Excess O2 throughout. Rapid CH3 + O2 addition to CH3O2 "
+                "is lumped into CH4 + OH. No oxygen-limited kinetics."
+            ),
+        ),
+    ),
+    # MCM 3.3.1 complete KPP line 6259.
     "mcm:complete@"
     "84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278"
     ":catalog@"
@@ -104,13 +135,20 @@ def discovery(record, manifest):
     if term is None:
         return {}
     name = term.species
+    extra = ""
+    if record["id"] == CH4_OH_ID:
+        extra = (
+            " Export a lock and set inputs.accept_excess_oxygen=true in "
+            "bind_closed_box. Start with O2 above min(CH4, OH) in mol/m³. "
+            "Keep CH4 and OH evolving and all O2 targets positive."
+        )
     return dict(
         reservoir_option=dict(
             declaration=term.declaration(),
             selection=f"select this channel alone with --reservoir {name}",
             inputs=f"provide {name} initial concentration, molar mass and "
             "saturation ratio. Evolve it or use GasChemistry prescribed "
-            "or forcing.targets.",
+            "or forcing.targets." + extra,
         )
     )
 

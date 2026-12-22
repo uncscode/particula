@@ -9,6 +9,13 @@ import numpy as np
 from particula.dynamics.chemistry.mechanism import ReactionMechanism
 from particula.util.constants import GAS_CONSTANT
 
+# The native reaction retains the source ID even after serialization.
+# This isolated law requires the original catalog selection and gas budget.
+CH4_OH_SOURCE = (
+    "waccm:TSMLT1@"
+    "7da64ddd0dc06f4a6be51c3bd5b26eca3f56d5bf9aab21f3022b1fe6228cef3d/CH4_OH"
+)
+
 
 def _resolve_species(mechanism, gas, overrides):
     names = tuple(gas.name)
@@ -102,6 +109,11 @@ class BoundMechanism:
     evolving_oxygen: bool = False
 
     @property
+    def requires_excess_oxygen(self):
+        """Whether this channel needs the locked oxygen-rich approximation."""
+        return any(r.name == CH4_OH_SOURCE for r in self.mechanism.reactions)
+
+    @property
     def requires_photolysis(self):
         """Whether this isolated channel needs the locked study history."""
         return self.mechanism.reactions[0].law == "photolysis"
@@ -114,6 +126,14 @@ class BoundMechanism:
     @classmethod
     def from_gas(cls, mechanism, gas, overrides):
         """Compile layout indices, balance checks and rate parameters."""
+        bound = cls._from_gas(mechanism, gas, overrides)
+        if bound.requires_excess_oxygen:
+            raise ValueError("use bind_closed_box with the excess O2 lock")
+        return bound
+
+    @classmethod
+    def _from_gas(cls, mechanism, gas, overrides):
+        """Compile before attaching the catalog record for restricted laws."""
         names, species, indices, masses = _resolve_species(
             mechanism, gas, overrides
         )
@@ -143,17 +163,28 @@ class BoundMechanism:
 
     def _check_catalog_binding(self):
         """Validate the immutable source binding at public entry points."""
+        if self.requires_excess_oxygen:
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                _check_oxygen_binding,
+            )
+
+            _check_oxygen_binding(self)
+            return
         if self.catalog_record is None and not self.requires_falloff:
             return
         from particula.dynamics.chemistry.catalog.closed_box import (
-            _binding_inputs,
+            _binding_record,
             _check_falloff_binding,
         )
 
         if self.requires_falloff:
             _check_falloff_binding(self)
         elif not self.requires_photolysis:
-            inputs = _binding_inputs(self.catalog_record)
+            inputs = _binding_record(self.catalog_record)["inputs"]
+            if "accept_excess_oxygen" in inputs:
+                raise ValueError(
+                    "excess O2 inputs require the CH4_OH mechanism"
+                )
             if "falloff" in inputs:
                 raise ValueError("falloff inputs require the E3SM mechanism")
             if "photolysis" in inputs:

@@ -6,7 +6,7 @@ the initial state. Only mixing ratios use the ideal gas law, c = x P/(RT).
 
 import json
 import math
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,6 +22,7 @@ from particula.dynamics.chemistry.catalog.native import (
     _photolysis_mechanism,
     locked_mechanism,
 )
+from particula.dynamics.chemistry.catalog.reservoir import CH4_OH_ID
 from particula.dynamics.chemistry.catalog.store import (
     ChemistryCatalog,
     _fingerprint,
@@ -137,7 +138,7 @@ def _number(value, field, *, positive=False):
     raise IncompatibleBoxInputError(field, f"expected a finite {domain} number")
 
 
-def _conditions(data, *, falloff=False):
+def _conditions(data, *, falloff=False, excess_oxygen=False):
     if not isinstance(data, dict) or data.get("format") != INPUT_FORMAT:
         raise IncompatibleBoxInputError("format", f"expected {INPUT_FORMAT}")
     fields = [
@@ -156,7 +157,18 @@ def _conditions(data, *, falloff=False):
             fields.append("water_pressure_Pa")
     if falloff:
         fields.append("falloff")
-    _fields(data, "inputs", fields, optional=() if falloff else ("photolysis",))
+    if excess_oxygen:
+        fields.append("accept_excess_oxygen")
+    _fields(
+        data,
+        "inputs",
+        fields,
+        optional=() if falloff or excess_oxygen else ("photolysis",),
+    )
+    if excess_oxygen and data["accept_excess_oxygen"] is not True:
+        raise IncompatibleBoxInputError(
+            "accept_excess_oxygen", "explicitly accept excess O2 throughout"
+        )
     if (
         not isinstance(data["provenance"], str)
         or not data["provenance"].strip()
@@ -369,7 +381,14 @@ def _box_gas(data, temperature, pressure):
 
 
 def _box_record(
-    selection, oxygen, mechanism, data, mapping, gas, reservoir=None
+    selection,
+    oxygen,
+    mechanism,
+    data,
+    mapping,
+    gas,
+    reservoir=None,
+    oxygen_selection=None,
 ):
     """Seal study inputs together with the derived inventories and mapping."""
     record = dict(
@@ -384,13 +403,13 @@ def _box_record(
     )
     if reservoir is not None:
         record["reservoir"] = reservoir
+    if oxygen_selection is not None:
+        record["oxygen_selection"] = oxygen_selection
     return _json(dict(**record, sha256=_fingerprint(record)))
 
 
 def _falloff_box(data, replay=None):
     """Rebuild this isolated box from the reviewed source interpretation."""
-    from dataclasses import asdict
-
     from particula.dynamics.chemistry.catalog.inputs import falloff_inputs
 
     temperature, pressure, duration = _conditions(data, falloff=True)
@@ -420,7 +439,7 @@ def _falloff_box(data, replay=None):
     return ClosedGasBox(gas, environment, bound, duration, saved)
 
 
-def _binding_inputs(record):
+def _binding_record(record):
     """Require the saved box and its inputs to be JSON objects."""
     if not isinstance(record, str):
         raise ValueError("expected a bound catalog record in JSON")
@@ -429,12 +448,12 @@ def _binding_inputs(record):
     )
     if not isinstance(box, dict) or not isinstance(box.get("inputs"), dict):
         raise ValueError("catalog record requires an inputs object")
-    return box["inputs"]
+    return box
 
 
 def _check_falloff_binding(bound):
     """Reject detached or modified source bindings before evaluation."""
-    data = _binding_inputs(bound.catalog_record)
+    data = _binding_record(bound.catalog_record)["inputs"]
     try:
         expected = _falloff_box(data).bound
     except (ArithmeticError, TypeError) as exc:
@@ -446,6 +465,50 @@ def _check_falloff_binding(bound):
         for i in row
     ):
         raise ValueError("falloff binding differs from the locked box")
+
+
+def _check_oxygen_supply(names, molar, *, prescribed=False):
+    """Bound future O2 demand by complete loss of the scarcer reactant."""
+    oxygen = molar[..., names.index("O2")]
+    demand = (
+        0
+        if prescribed
+        else np.minimum(
+            molar[..., names.index("CH4")], molar[..., names.index("OH")]
+        )
+    )
+    if not np.all(np.isfinite(oxygen) & (demand >= 0) & (oxygen > demand)):
+        raise IncompatibleBoxInputError(
+            "O2",
+            "require positive targets and evolving O2 above min(CH4, OH) "
+            "in mol/m³",
+        )
+
+
+def _check_oxygen_binding(bound):
+    """Rebuild the exact reviewed selection before accepting a CPU owner."""
+    from particula.dynamics.chemistry.catalog.requirements import report
+
+    record = _binding_record(bound.catalog_record)
+    try:
+        lock = record["oxygen_selection"]
+        payload = {k: v for k, v in lock.items() if k != "sha256"}
+        if lock["sha256"] != _fingerprint(payload):
+            raise ValueError("excess O2 selection checksum mismatch")
+        if lock["reactions"][0]["id"] != CH4_OH_ID or "reservoir" not in lock:
+            raise ValueError("expected the isolated CH4_OH reservoir lock")
+        expected = _bind_selection(lock, report(lock), record).bound
+    except (
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+        ArithmeticError,
+    ) as exc:
+        raise ValueError("invalid excess O2 binding") from exc
+    # JSON distinguishes bool from int in copied column/operator tuples.
+    if bound != expected or _json(asdict(bound)) != _json(asdict(expected)):
+        raise ValueError("excess O2 binding differs from the locked box")
 
 
 def _resolve_selection(lock, report, inputs):
@@ -487,6 +550,9 @@ def bind_closed_box(
             particula.photolysis/1 series in photolysis (branch J in 1/s).
             For the isolated E3SM v3.0.0 HO2NO2f selection in that release,
             set falloff to e3sm_ho2no2 and supply total pressure in Pa.
+            For the isolated WACCM CH4_OH reservoir set accept_excess_oxygen
+            to True and supply more O2 than the smaller of CH4 and OH in
+            mol/m³. Both kinetic reactants must evolve freely.
 
     Returns:
         Detached GasData (kg/m³ air), EnvironmentData, binding and duration.
@@ -505,12 +571,20 @@ def bind_closed_box(
         lock, report = catalog._inspect((), lock_path, False)
     except ValueError as exc:
         raise IncompatibleBoxInputError("lock", str(exc)) from exc
+    return _bind_selection(lock, report, inputs)
+
+
+def _bind_selection(lock, report, inputs):
+    """Apply the same checks to a file selection and an embedded CPU lock."""
     try:
         data, replay, mechanism = _resolve_selection(lock, report, inputs)
         if mechanism is None:
             return _falloff_box(data, replay)
         supplied = isinstance(data, dict) and "photolysis" in data
-        temperature, pressure, duration = _conditions(data)
+        excess = CH4_OH_ID in report["channels"] and "reservoir" in lock
+        temperature, pressure, duration = _conditions(
+            data, excess_oxygen=excess
+        )
         if supplied:
             from particula.dynamics.chemistry.catalog.photolysis import (
                 _read_photolysis,
@@ -523,7 +597,20 @@ def bind_closed_box(
         gas, saturation = _box_gas(data, temperature, pressure)
         environment = EnvironmentData([temperature], [pressure], [saturation])
         mapping = _species_map(mechanism, report, gas)
-        if supplied:
+        if excess:
+            _check_oxygen_supply(gas.name, gas.concentration / gas.molar_mass)
+            # A round trip via kg/m³ can turn equal input doses into
+            # adjacent floats. Also check the original common molar basis.
+            if data["units"] != "kg/m^3":
+                start = {c["name"]: c["initial"] for c in data["columns"]}
+                if start["O2"] <= min(start["CH4"], start["OH"]):
+                    raise IncompatibleBoxInputError(
+                        "O2", "initial O2 must exceed min(CH4, OH)"
+                    )
+            bound = BoundMechanism._from_gas(mechanism, gas, None)
+            with np.errstate(over="raise", invalid="raise", divide="raise"):
+                bound._kinetics(temperature)
+        elif supplied:
             bound = BoundMechanism.from_gas(mechanism, gas, None)
         else:
             bound = mechanism.bind(gas)
@@ -537,6 +624,7 @@ def bind_closed_box(
             mapping,
             gas,
             lock.get("reservoir"),
+            lock if excess else None,
         )
         if replay is not None and _json(replay) != saved:
             raise IncompatibleBoxInputError(

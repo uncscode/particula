@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from particula.dynamics.chemistry.binding import CH4_OH_SOURCE
 from particula.dynamics.chemistry.catalog.native import ALIASES
 from particula.dynamics.chemistry.catalog.readers import (
     _PREFACTOR_UNITS,
@@ -49,6 +50,18 @@ def _inventory(row, consumed):
         )
     else:
         lhs, rhs = row["reactants"], row["products"]
+    excess = "reservoir" in row and row["source_id"] == CH4_OH_SOURCE
+    if excess:
+        yield Input(
+            "accept_excess_oxygen",
+            None,
+            row["reservoir"]["applicability"],
+            "user",
+            "assumption",
+            range="true",
+            time_support=STATIC,
+            evidence="reservoir.evidence",
+        )
     for name in sorted(set(lhs) | set(rhs)):
         if name.lower() == "hv" or (
             not native and name in row["fixed"] and name not in row["unknown"]
@@ -86,6 +99,9 @@ def _inventory(row, consumed):
             "user",
             role,
             time_support=INITIAL,
+            range="above min(CH4, OH) on a molar basis"
+            if excess and column == "O2"
+            else NONNEGATIVE,
             **args,
         )
         yield Input(
