@@ -1,0 +1,532 @@
+{
+  "format": "particula.mcm-species-corrections/1",
+  "version": "1.0.0",
+  "status": "Proposed by Particula. Unconfirmed by York.",
+  "source": "MCM 3.3.1 complete KPP",
+  "archive": "https://mcm.york.ac.uk/MCM/about/archive",
+  "source_pins": "mcm_corrections.json",
+  "scope": "Only isolated formation via bind_closed_box. All losses are diagnostic only.",
+  "source_pins_sha256": "7dfd3b6c37ad902ba0d060e2649f0037efc6b0075422d189c37f1368b5314784",
+  "catalog_snapshot": "mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec",
+  "catalog_manifest_sha256": "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+  "mass_basis": "CIAAW 2024 abridged. York tabulated masses retained separately.",
+  "corrections": [
+    {
+      "id": "mcm-3.3.1-5850",
+      "label": "5850",
+      "line": 12095,
+      "equation": "ETOMEO2 + NO = ETOMENO3",
+      "expression": "KRO2NO*0.019",
+      "reactants": {
+        "ETOMEO2": 1.0,
+        "NO": 1.0
+      },
+      "products": {
+        "ETOMENO3": 1.0
+      },
+      "facsimile_line": 7275,
+      "fortran_index": 5337,
+      "rate_definitions": {
+        "KRO2NO": "2.7E-12*EXP(360./TEMP)"
+      },
+      "source_record_sha256": "f44864588c4806a6b2fe0faa33d08dd47c3d97ee673d968ce462413bdea4c017",
+      "catalog_record_sha256": "5475301faab07d613175f2efeaf651e4807cd5af6f5da3e020103b11321e5bc0",
+      "source_atom_delta": {
+        "O": -1
+      },
+      "identity_only_atom_delta": {},
+      "species_change": {
+        "source": {
+          "name": "ETOMENO3",
+          "smiles": "CCOCN(=O)=O",
+          "inchikey": "ZMUPMMOTQUHRHQ-UHFFFAOYSA-N",
+          "formula": "C3H7NO3",
+          "elements": {
+            "C": 3,
+            "H": 7,
+            "N": 1,
+            "O": 3
+          },
+          "molar_mass_kg_per_mol": 0.105093,
+          "species_line": 3227,
+          "york_mass_g_per_mol": 105.0926
+        },
+        "proposed": {
+          "name": "ETOMENO3_P1",
+          "smiles": "CCOCO[N+](=O)[O-]",
+          "inchikey": "OFCQLMQFPZNAEU-UHFFFAOYSA-N",
+          "formula": "C3H7NO4",
+          "elements": {
+            "C": 3,
+            "H": 7,
+            "N": 1,
+            "O": 4
+          },
+          "molar_mass_kg_per_mol": 0.121092
+        }
+      },
+      "competing_branches": {
+        "5849": "KRO2NO*0.981"
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "ETOMEO2 + NO = ETOMENO3_P1",
+      "rationale": "Insert O in the C-N bond. The nitrate retains the ETOMEO2 skeleton. Cleaving O-N yields the listed ETOMEO radical and NO2. Compare branch 5849 and Jenkin et al. (2019), R2b.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/ETOMENO3",
+        "https://mcm.york.ac.uk/MCM/species/ETOMEO2",
+        "https://mcm.york.ac.uk/MCM/species/ETOMEO",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": [
+        {
+          "label": "5869",
+          "line": 12114,
+          "equation": "ETOMENO3 + hv = ETOMEO + NO2",
+          "expression": "J(J_NC3H7NO3)",
+          "reactants": {
+            "ETOMENO3": 1.0,
+            "hv": 1.0
+          },
+          "products": {
+            "ETOMEO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 7294,
+          "fortran_index": 8204,
+          "rate_definitions": {},
+          "source_record_sha256": "6fc4b5ee760ea6b73f93de8fd29bb36000e275d38ea668a2052ce62b70571b8b",
+          "catalog_record_sha256": "8f075f1c5fcfaddc7020d6bee16ea6abed327835ef7f651b35aa9b86783d7e7b",
+          "source_atom_delta": {
+            "O": 1
+          },
+          "identity_only_atom_delta": {},
+          "blocked_reason": "The nitrate balances the listed products but no branch photolysis frequency is supplied."
+        },
+        {
+          "label": "5870",
+          "line": 12115,
+          "equation": "ETOMENO3 + OH = ETHFORM + NO2",
+          "expression": "6.22E-12",
+          "reactants": {
+            "ETOMENO3": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "ETHFORM": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 7295,
+          "fortran_index": 8203,
+          "rate_definitions": {},
+          "source_record_sha256": "3e50c5d14b7b2e844a897b5669e7fe582693bbefcdb178efbe94abb2cb1802d0",
+          "catalog_record_sha256": "e5226393113e62c6b33dae71286c17cbcf45726e045d4f68d74f690c90aeedd8",
+          "source_atom_delta": {
+            "H": -2
+          },
+          "identity_only_atom_delta": {
+            "H": -2,
+            "O": -1
+          },
+          "blocked_reason": "ETHFORM and NO2 leave H2O unaccounted for. No water product is specified."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-13832",
+      "label": "13832",
+      "line": 20077,
+      "equation": "HO2 + MACRNBCO3 = MACRNBCO3H",
+      "expression": "KAPHO2*0.41",
+      "reactants": {
+        "HO2": 1.0,
+        "MACRNBCO3": 1.0
+      },
+      "products": {
+        "MACRNBCO3H": 1.0
+      },
+      "facsimile_line": 15580,
+      "fortran_index": 6088,
+      "rate_definitions": {
+        "KAPHO2": "5.2E-13*EXP(980./TEMP)"
+      },
+      "source_record_sha256": "bd3826a5041c4af8aa74d3747172faf00de61cf8564f19505a28c9f4d8e2d519",
+      "catalog_record_sha256": "b607a9e76a51c267c5ed54cff0b4b39df2facc0c2004e990b19144a65b643c16",
+      "source_atom_delta": {
+        "O": -3
+      },
+      "identity_only_atom_delta": {
+        "O": -2
+      },
+      "species_change": {
+        "source": {
+          "name": "MACRNBCO3H",
+          "smiles": "O=N(=O)OCC(C)(O)C(=O)O",
+          "inchikey": "WQOIEXBGIWRREH-UHFFFAOYSA-N",
+          "formula": "C4H7NO6",
+          "elements": {
+            "C": 4,
+            "H": 7,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.165101,
+          "species_line": 4278,
+          "york_mass_g_per_mol": 165.1015
+        },
+        "proposed": {
+          "name": "MACRNBCO3H_P1",
+          "smiles": "OOC(=O)C(C)(O)CO[N+](=O)[O-]",
+          "inchikey": "VRPBCRGNMXWOJY-UHFFFAOYSA-N",
+          "formula": "C4H7NO7",
+          "elements": {
+            "C": 4,
+            "H": 7,
+            "N": 1,
+            "O": 7
+          },
+          "molar_mass_kg_per_mol": 0.1811
+        }
+      },
+      "competing_branches": {
+        "13833": "KAPHO2*0.15",
+        "13834": "KAPHO2*0.44"
+      },
+      "oxygen_stoichiometry": 1,
+      "oxygen_order": 0,
+      "effective_equation": "HO2 + MACRNBCO3 = MACRNBCO3H_P1 + O2",
+      "rationale": "The listed structure duplicates MACRNBCO2H in the 0.15 acid branch. Hydrogen termination of MACRNBCO3 gives the peracid and releases one O2 on the 0.41 branch. Compare Jenkin et al. (2019), R6a.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/MACRNBCO3H",
+        "https://mcm.york.ac.uk/MCM/species/MACRNBCO3",
+        "https://mcm.york.ac.uk/MCM/species/MACRNBCO2H",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": [
+        {
+          "label": "13837",
+          "line": 20082,
+          "equation": "MACRNBCO3H + OH = MACRNBCO3",
+          "expression": "4.31E-12*0.91",
+          "reactants": {
+            "MACRNBCO3H": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "MACRNBCO3": 1.0
+          },
+          "facsimile_line": 15585,
+          "fortran_index": 8827,
+          "rate_definitions": {},
+          "source_record_sha256": "0107cc9078d9ba494819727a13d498b671b52f13bae3f9022cbbab03e6e4b9db",
+          "catalog_record_sha256": "3b0a6496dc435e28c160ffb3f64c0f529265943474e4365c702837daa34a21ce",
+          "source_atom_delta": {
+            "H": -2
+          },
+          "identity_only_atom_delta": {
+            "H": -2,
+            "O": -1
+          },
+          "blocked_reason": "The 0.91 OH branch returns the acylperoxy radical but leaves H2O unaccounted for."
+        },
+        {
+          "label": "13838",
+          "line": 20083,
+          "equation": "MACRNBCO3H + OH = COHM2CO3H + NO2",
+          "expression": "4.31E-12*0.09",
+          "reactants": {
+            "MACRNBCO3H": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "COHM2CO3H": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 15586,
+          "fortran_index": 8826,
+          "rate_definitions": {},
+          "source_record_sha256": "b327947f656ff419ece9e97943a8e094585fe9c80bd68d5397d8ede70e6b43f1",
+          "catalog_record_sha256": "f2cccab3f9411d868c0f85de849738f9b56ad3fc2612fbb3840220d011e7b5e8",
+          "source_atom_delta": {
+            "H": -2
+          },
+          "identity_only_atom_delta": {
+            "H": -2,
+            "O": -1
+          },
+          "blocked_reason": "The 0.09 OH branch gives COHM2CO3H and NO2 but leaves H2O unaccounted for."
+        },
+        {
+          "label": "13839",
+          "line": 20084,
+          "equation": "MACRNBCO3H + hv = HO2 + NOA + OH",
+          "expression": "J(J_CH3OOH)",
+          "reactants": {
+            "MACRNBCO3H": 1.0,
+            "hv": 1.0
+          },
+          "products": {
+            "HO2": 1.0,
+            "NOA": 1.0,
+            "OH": 1.0
+          },
+          "facsimile_line": 15587,
+          "fortran_index": 8828,
+          "rate_definitions": {},
+          "source_record_sha256": "0f7a4a5575e792d4f5e49caba166f92216587dc7c17e8240896567df03d75d0f",
+          "catalog_record_sha256": "0428200137830ecdd610c6ab081a3bee93414d82202c27a12c30819e493abe7d",
+          "source_atom_delta": {
+            "C": -1,
+            "O": 1
+          },
+          "identity_only_atom_delta": {
+            "C": -1
+          },
+          "blocked_reason": "NOA contains only three of four carbons. Carbon fate and the J(J_CH3OOH) frequency are unresolved."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-15529",
+      "label": "15529",
+      "line": 21774,
+      "equation": "C139O2 + NO = C139NO3",
+      "expression": "KRO2NO*0.134",
+      "reactants": {
+        "C139O2": 1.0,
+        "NO": 1.0
+      },
+      "products": {
+        "C139NO3": 1.0
+      },
+      "facsimile_line": 17316,
+      "fortran_index": 16320,
+      "rate_definitions": {
+        "KRO2NO": "2.7E-12*EXP(360./TEMP)"
+      },
+      "source_record_sha256": "e7e8e98b59df916f433f721ca08cdad3e3e0b53c29919767b47d487eacea3515",
+      "catalog_record_sha256": "398d47182d19ece1ad59eea0fd2e3c546be491672f2c147a4d92a8bce1cc45db",
+      "source_atom_delta": {
+        "O": 1
+      },
+      "identity_only_atom_delta": {},
+      "species_change": {
+        "source": {
+          "name": "C139NO3",
+          "smiles": "OCCC(=C)C1(OO[N+](=O)[O-])CC(C)(C)C1CCC(=O)O",
+          "inchikey": "UFNZJLDHNJULFY-UHFFFAOYSA-N",
+          "formula": "C13H21NO7",
+          "elements": {
+            "C": 13,
+            "H": 21,
+            "N": 1,
+            "O": 7
+          },
+          "molar_mass_kg_per_mol": 0.303311,
+          "species_line": 672,
+          "york_mass_g_per_mol": 303.3083
+        },
+        "proposed": {
+          "name": "C139NO3_P1",
+          "smiles": "OCCC(=C)C1(O[N+](=O)[O-])CC(C)(C)C1CCC(=O)O",
+          "inchikey": "MHUHLPWZCNAYFB-UHFFFAOYSA-N",
+          "formula": "C13H21NO6",
+          "elements": {
+            "C": 13,
+            "H": 21,
+            "N": 1,
+            "O": 6
+          },
+          "molar_mass_kg_per_mol": 0.287312
+        }
+      },
+      "competing_branches": {
+        "15528": "KRO2NO*0.866"
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "C139O2 + NO = C139NO3_P1",
+      "rationale": "Remove one O from C-O-O-N without opening the ring. The nitrate retains the C139O2 skeleton. Cleaving O-N yields the listed C139O radical and NO2. Compare branch 15528 and Jenkin et al. (2019), R2b.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/C139NO3",
+        "https://mcm.york.ac.uk/MCM/species/C139O2",
+        "https://mcm.york.ac.uk/MCM/species/C139O",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": [
+        {
+          "label": "15550",
+          "line": 21795,
+          "equation": "C139NO3 + hv = C139O + NO2",
+          "expression": "J(J_TC4H9NO3)",
+          "reactants": {
+            "C139NO3": 1.0,
+            "hv": 1.0
+          },
+          "products": {
+            "C139O": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 17337,
+          "fortran_index": 16613,
+          "rate_definitions": {},
+          "source_record_sha256": "71939eda4f04adbe9ff8cdca20df651c89a423f5cec879a81b1d615c27b8a855",
+          "catalog_record_sha256": "48b92be0c4cd124a6bb055f746c213f4f37ed99a77c1669665d615ccbac4f5a7",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {},
+          "blocked_reason": "The nitrate balances the listed products but no branch photolysis frequency is supplied."
+        },
+        {
+          "label": "15551",
+          "line": 21796,
+          "equation": "C139NO3 + OH = C1310CO + NO2",
+          "expression": "5.87E-11",
+          "reactants": {
+            "C139NO3": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "C1310CO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 17338,
+          "fortran_index": 16612,
+          "rate_definitions": {},
+          "source_record_sha256": "ca8aafc247394e0a746d26b0a627d356c912c5eef99cc601a0f4ea63cbee95e1",
+          "catalog_record_sha256": "79747ddb54fd77628e2796a533ed532c31a0d6707b102e81fe2c2d7959256584",
+          "source_atom_delta": {
+            "H": -2,
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "H": -2
+          },
+          "blocked_reason": "The open-chain C1310CO and NO2 leave two H atoms unaccounted for. Ring opening and hydrogen fate are unresolved."
+        }
+      ]
+    },
+    {
+      "id": "mcm-3.3.1-16017",
+      "label": "16017",
+      "line": 22262,
+      "equation": "C1212O2 + NO = C1212NO3",
+      "expression": "KRO2NO*0.132",
+      "reactants": {
+        "C1212O2": 1.0,
+        "NO": 1.0
+      },
+      "products": {
+        "C1212NO3": 1.0
+      },
+      "facsimile_line": 17804,
+      "fortran_index": 16826,
+      "rate_definitions": {
+        "KRO2NO": "2.7E-12*EXP(360./TEMP)"
+      },
+      "source_record_sha256": "d44729c8f4291e5c07265ca3bf2cb4aa09ee03bdeaf62efe26464d0d2f4ab66d",
+      "catalog_record_sha256": "8ffed345b459e1ceb47348ab0c9d99d81efc773fea83aaaed266ae76ab1f0f9f",
+      "source_atom_delta": {
+        "O": 1
+      },
+      "identity_only_atom_delta": {},
+      "species_change": {
+        "source": {
+          "name": "C1212NO3",
+          "smiles": "OCCC(=O)C1(OO[N+](=O)[O-])CC(C)(C)C1CCC(=O)O",
+          "inchikey": "NTNWJSADTNTFHH-UHFFFAOYSA-N",
+          "formula": "C12H19NO8",
+          "elements": {
+            "C": 12,
+            "H": 19,
+            "N": 1,
+            "O": 8
+          },
+          "molar_mass_kg_per_mol": 0.305283,
+          "species_line": 533,
+          "york_mass_g_per_mol": 305.2812
+        },
+        "proposed": {
+          "name": "C1212NO3_P1",
+          "smiles": "OCCC(=O)C1(O[N+](=O)[O-])CC(C)(C)C1CCC(=O)O",
+          "inchikey": "QFHUJGYFRPVMHH-UHFFFAOYSA-N",
+          "formula": "C12H19NO7",
+          "elements": {
+            "C": 12,
+            "H": 19,
+            "N": 1,
+            "O": 7
+          },
+          "molar_mass_kg_per_mol": 0.289284
+        }
+      },
+      "competing_branches": {
+        "16016": "KRO2NO*0.868"
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "C1212O2 + NO = C1212NO3_P1",
+      "rationale": "Remove one O from C-O-O-N without opening the ring. The nitrate retains the C1212O2 skeleton. Cleaving O-N yields the listed C1212O radical and NO2. Compare branch 16016 and Jenkin et al. (2019), R2b.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/C1212NO3",
+        "https://mcm.york.ac.uk/MCM/species/C1212O2",
+        "https://mcm.york.ac.uk/MCM/species/C1212O",
+        "https://doi.org/10.5194/acp-19-7691-2019"
+      ],
+      "losses": [
+        {
+          "label": "16038",
+          "line": 22283,
+          "equation": "C1212NO3 + hv = C1212O + NO2",
+          "expression": "J(J_TC4H9NO3)",
+          "reactants": {
+            "C1212NO3": 1.0,
+            "hv": 1.0
+          },
+          "products": {
+            "C1212O": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 17825,
+          "fortran_index": 17012,
+          "rate_definitions": {},
+          "source_record_sha256": "42b46b31cd99f104386fc732616604a788a23afa09719322d218b9892ed0ed13",
+          "catalog_record_sha256": "19d47c4114c73ca683c5fb16d508d792402a04d259de4be4a41907d186eb0e64",
+          "source_atom_delta": {
+            "O": -1
+          },
+          "identity_only_atom_delta": {},
+          "blocked_reason": "The nitrate balances the listed products but no branch photolysis frequency is supplied."
+        },
+        {
+          "label": "16039",
+          "line": 22284,
+          "equation": "C1212NO3 + OH = C1213CO + NO2",
+          "expression": "8.60E-12",
+          "reactants": {
+            "C1212NO3": 1.0,
+            "OH": 1.0
+          },
+          "products": {
+            "C1213CO": 1.0,
+            "NO2": 1.0
+          },
+          "facsimile_line": 17826,
+          "fortran_index": 17011,
+          "rate_definitions": {},
+          "source_record_sha256": "4f14c52201a8d19086ff1d78562a71d00ccb6ac1af4f2f91833c6ff36b6fe18d",
+          "catalog_record_sha256": "a720cdee503fd8fd50c0d55facd7ba09ec6c3e7642e12ff4417695a210f6f799",
+          "source_atom_delta": {
+            "H": -2,
+            "O": -1
+          },
+          "identity_only_atom_delta": {
+            "H": -2
+          },
+          "blocked_reason": "The open-chain C1213CO and NO2 leave two H atoms unaccounted for. Ring opening and hydrogen fate are unresolved."
+        }
+      ]
+    }
+  ]
+}

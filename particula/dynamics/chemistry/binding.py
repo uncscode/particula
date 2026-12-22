@@ -6,7 +6,10 @@ from sys import float_info
 
 import numpy as np
 
-from particula.dynamics.chemistry.mechanism import ReactionMechanism
+from particula.dynamics.chemistry.mechanism import (
+    MCM_SPECIES_PREFIX,
+    ReactionMechanism,
+)
 from particula.util.constants import GAS_CONSTANT
 
 # The native reaction retains the source ID even after serialization.
@@ -120,6 +123,11 @@ class BoundMechanism:
         )
 
     @property
+    def requires_species_lock(self):
+        """Whether the gas identity is local to one proposed MCM correction."""
+        return self.mechanism.reactions[0].name.startswith(MCM_SPECIES_PREFIX)
+
+    @property
     def requires_photolysis(self):
         """Whether this isolated channel needs the locked study history."""
         return self.mechanism.reactions[0].law == "photolysis"
@@ -135,6 +143,10 @@ class BoundMechanism:
         bound = cls._from_gas(mechanism, gas, overrides)
         if bound.requires_excess_oxygen:
             raise ValueError("use bind_closed_box with the excess O2 lock")
+        if bound.requires_species_lock:
+            raise ValueError(
+                "use bind_closed_box with the species correction lock"
+            )
         return bound
 
     @classmethod
@@ -169,12 +181,12 @@ class BoundMechanism:
 
     def _check_catalog_binding(self):
         """Validate the immutable source binding at public entry points."""
-        if self.requires_excess_oxygen:
+        if self.requires_excess_oxygen or self.requires_species_lock:
             from particula.dynamics.chemistry.catalog.closed_box import (
-                _check_oxygen_binding,
+                _check_locked_binding,
             )
 
-            _check_oxygen_binding(self)
+            _check_locked_binding(self)
             return
         if self.catalog_record is None and not self.requires_falloff:
             return

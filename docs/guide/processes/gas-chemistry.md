@@ -87,7 +87,7 @@ describe the supported range and how to inspect any other ID.
 | --- | --- |
 | Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
 | Can O₂ close this MCM reaction? | [Check the source and the oxygen option](#check-an-mcm-oxygen-budget) before selecting a lock. |
-| Does a proposed product change affect my study? | [Inspect MCM corrections](#inspect-a-proposed-mcm-product-correction) from a catalog or a York import. |
+| Does a proposed product change affect my study? | [Inspect MCM corrections](#inspect-a-proposed-mcm-product-correction) or [test a species identity](#test-a-proposed-mcm-species-identity) from a catalog or a York import. |
 | Where does the oxygen go? | Compare [MCM 14 production](#account-for-oxygen-from-mcm-14) with [WACCM methane oxidation](#supply-oxygen-for-waccm-methane-oxidation). |
 | What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
 | Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
@@ -581,6 +581,95 @@ O₂ than C626O in mol/m³. Only O₂ may be maintained, with positive targets.
 The [oxygen uptake example](#supply-oxygen-when-oh-returns-in-mcm-16373)
 shows the signed supply convention. Balancing atoms and reproducing the
 rate law cannot establish which product nature forms.
+
+### Test a proposed MCM species identity
+
+A species change affects every reaction that uses the name. For example,
+York lists the same structure for
+[MACRNBCO3H](https://mcm.york.ac.uk/MCM/species/MACRNBCO3H) and the acid
+[MACRNBCO2H](https://mcm.york.ac.uk/MCM/species/MACRNBCO2H). Terminating
+the acylperoxy radical with H gives a peracid on the 0.41 branch and
+releases one O₂. The separate 0.15 branch still forms the acid and O₃.
+
+These four **unconfirmed Particula hypotheses** use distinct gas columns
+ending in `_P1`. Each retains its complete KPP rate expression. The
+reaction families follow [Jenkin et al. (2019), R2b and R6a](https://doi.org/10.5194/acp-19-7691-2019).
+That analogy cannot identify these particular products or validate the yields.
+
+| Formation | Change at the product site | Proposed column and formula | kg/mol | Source rate |
+| --- | --- | --- | --- | --- |
+| [5850](https://mcm.york.ac.uk/MCM/species/ETOMENO3) | C–N to C–O–N | ETOMENO3_P1, C₃H₇NO₄ | 0.121092 | KRO2NO × 0.019 |
+| [15529](https://mcm.york.ac.uk/MCM/species/C139NO3) | C–O–O–N to C–O–N | C139NO3_P1, C₁₃H₂₁NO₆ | 0.287312 | KRO2NO × 0.134 |
+| [16017](https://mcm.york.ac.uk/MCM/species/C1212NO3) | C–O–O–N to C–O–N | C1212NO3_P1, C₁₂H₁₉NO₇ | 0.289284 | KRO2NO × 0.132 |
+| [13832](https://mcm.york.ac.uk/MCM/species/MACRNBCO3) | –C(=O)OH to –C(=O)OOH | MACRNBCO3H_P1, C₄H₇NO₇ | 0.181100 | KAPHO2 × 0.41 |
+
+Use `catalog` and `sid` from [one source above](#inspect-a-proposed-mcm-product-correction).
+Compare both structures and their masses. The gas box uses the same
+abridged atomic weights for all columns. The source's tabulated g/mol
+value is separate. For each loss, inspect the atom difference (products
+minus reactants) after changing only the identity.
+
+```python
+hit, = catalog.corrections(snapshot=sid, product="MACRNBCO3H")
+rid = hit["id"]
+option = hit["correction_option"]
+if option["issue"]:
+    raise ValueError(option["issue"])
+print(option["species_change"])
+for loss in option["losses"]:
+    print(loss["label"], loss["identity_only_atom_delta"], loss["blocked_reason"])
+catalog.export(rid, "peracid.lock", target="lock", correction=option["id"])
+```
+
+All nine losses remain blocked. The nitrate photolyses (5869, 15550,
+16038) now balance but lack supplied frequencies. The OH reactions
+5870, 13837 and 13838 lack two H and one O. Reactions 15551 and 16039
+still lack two H and involve ring opening. Photolysis 13839 leaves one
+carbon unaccounted for. No missing product is assumed.
+
+Use the lock with `bind_closed_box` and one isolated CPU gas process.
+A detached native export would lose the identity evidence. Omit the
+original species column. In this synthetic five-second experiment, hold
+O₂ fixed so its removal measures the oxygen released by 13832.
+
+```python
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+doses = [
+    ("HO2", 0.033006, 1e-8),
+    ("MACRNBCO3", 0.180092, 1e-8),
+    ("MACRNBCO3H_P1", 0.181100, 0),
+    ("O2", 0.031998, 4e-8),
+]
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic equal doses",
+    temperature_K=285, pressure_Pa=95000, duration_s=5, units="mol/m^3",
+    columns=[
+        dict(name=name, molar_mass_kg_per_mol=mass, initial=dose, saturation_ratio=0)
+        for name, mass, dose in doses
+    ],
+)
+box = bind_closed_box(lock_path="peracid.lock", inputs=inputs)
+gas = GasChemistry(
+    box.bound, ChemistrySolver(rtol=1e-10, atol=1e-22), prescribed=["O2"]
+)
+state = box.aerosol(0.25)
+gas.initialize_budget(state)
+sim = CPUSimulation(state, gas, time_step=5)
+sim.step(5)
+report = gas.report(sim.snapshot())
+print(report["channels"][rid]["extent_mol_m3"])
+print(report["species"]["O2"]["replacement"]["mol_m3"])
+```
+
+Expect about **1.66616 × 10⁻⁹ mol/m³** of peracid and the same magnitude
+of **negative** O₂ replacement. With equal initial doses $c_0$, the
+extent is $c_0 u/(1+u)$ with $u=k c_0 t$. Use
+$k=0.41(5.2\times10^{-13})\exp(980/T)$ in cm³ molecule⁻¹ s⁻¹ and
+multiply by $6.02214076\times10^{17}$ for m³ mol⁻¹ s⁻¹. O₂ contributes
+no kinetic order. Remove `prescribed=["O2"]` to let O₂ accumulate instead.
 
 ### Account for oxygen from MCM 14
 

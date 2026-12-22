@@ -199,6 +199,7 @@ class _GasBudget:
             if fixed
         ]
         self.excess_oxygen = bound.requires_excess_oxygen
+        self.species_lock = bound.requires_species_lock
         if self.excess_oxygen:
             self.oxygen_column = bound.gas_names.index("O2")
             self.locked_initial = tuple(
@@ -448,6 +449,11 @@ class _GasBudget:
     def check_neighbor(self, process, aerosol):
         """Reject known conflicting writers before starting the cycle."""
         from particula.dynamics.particle_process import Dilution
+
+        if self.species_lock:
+            raise ValueError(
+                "species correction requires an isolated CPU gas process"
+            )
 
         if self.excess_oxygen:
             raise ValueError(

@@ -265,7 +265,7 @@ class ChemistryCatalog:
         """Pin a source and optional companion files and return a snapshot ID.
 
         For MCM, use `corrections(snapshot=snapshot_id)` to inspect proposed
-        product changes. Importing a source never applies a correction.
+        product and species changes. Import never applies a correction.
         """
         if source not in SOURCES:
             raise ValueError(f"unknown source {source!r}")
@@ -439,7 +439,8 @@ class ChemistryCatalog:
     def corrections(self, *, snapshot=None, product=None):
         """List proposed MCM edits, including advisory matches.
 
-        Filter by imported snapshot ID or exact effective product name.
+        Filter by snapshot ID or proposed product name. Species changes
+        also match the original product name. Losses are diagnostic only.
         The result pairs each source ID with its correction_option. An empty
         issue permits isolated selection by the option's id.
         """
@@ -460,6 +461,9 @@ class ChemistryCatalog:
             if (
                 product is None
                 or product in option["proposed_products"]
+                or (
+                    "species_change" in option and product in option["products"]
+                )
                 or (product == "O2" and option["oxygen_stoichiometry"] > 0)
             ):
                 result.append(dict(id=rid, correction_option=option))
@@ -479,7 +483,7 @@ class ChemistryCatalog:
         The fingerprint covers source revisions and any explicit policy.
         Set reservoir to the exact gas name offered by show() for an
         isolated channel. The study still supplies the gas inventory.
-        Use correction for one exact proposed product edit instead.
+        Use correction for one exact proposed product or species edit.
         """
         ids = _selection_ids(identifiers, close_oxygen)
         records = {}
@@ -590,6 +594,7 @@ class ChemistryCatalog:
                 eligible titrations. Cannot change a saved assumption.
             correction: Proposed correction ID from corrections(). Select
                 one channel without other policies when creating a lock.
+                Species edits require a lock and bind_closed_box.
             reservoir: Exact omitted gas name from the isolated channel's
                 reservoir_option. Supply only when selecting IDs.
 
@@ -667,6 +672,7 @@ class ChemistryCatalog:
                 new lock from the source IDs.
             correction: Proposed correction ID from corrections(). Select
                 one channel without other policies when creating a lock.
+                Species edits require a lock and bind_closed_box.
             reservoir: Select an isolated reviewed omitted gas by exact
                 name. The lock records the term and its evidence. Choose
                 evolving or prescribed ownership separately in GasChemistry.

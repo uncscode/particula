@@ -780,7 +780,9 @@ def _assembly_issues(report, binding):
         subject = f"{kind} {conflict.get('species', '')}".rstrip()
         yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"
     for rid, row in report["channels"].items():
-        if not binding and oxygen_uptake(row):
+        if not binding and (
+            oxygen_uptake(row) or "species_change" in row.get("correction", {})
+        ):
             yield rid, row["export_issue"]
         # Isolated numeric laws allow inspection of conditional uptake.
         # Required external inputs and atom deficits still apply below.
@@ -883,6 +885,10 @@ def _network_issue(lock, channels):
         if oxygen_uptake(row):
             row["export_issue"] = (
                 "excess O2 requires --target lock and bind_closed_box"
+            )
+        if "species_change" in lock.get("correction", {}):
+            row["export_issue"] = (
+                "species corrections require --target lock and bind_closed_box"
             )
         row["blockers"].pop("native_conversion")
         row["blockers"].pop("atom_residual")

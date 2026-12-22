@@ -46,10 +46,13 @@ def main(argv=None):
     search.add_argument("--source", choices=SOURCES)
     search.add_argument("--role", choices=["reactant", "product"])
     edits = commands.add_parser(
-        "corrections", help="find proposed MCM product corrections"
+        "corrections", help="find proposed MCM corrections and affected losses"
     )
     edits.add_argument("--snapshot")
-    edits.add_argument("--product", help="exact proposed product name")
+    edits.add_argument(
+        "--product",
+        help="exact product name, including the original for species edits",
+    )
     show = commands.add_parser("show", help="inspect one reaction or snapshot")
     show.add_argument("id")
     export = commands.add_parser(

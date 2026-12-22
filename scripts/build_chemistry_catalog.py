@@ -153,20 +153,30 @@ def build(output, directory=DATA):
         assets = [ASSET, checksum]
         if "mcm-full" in snapshots:
             # The packaged JSON is canonical. Never rewrite the catalog ZIP.
-            sidecar = corrections.ASSET
-            data = corrections.database_bytes()
-            pins = json.loads(data)
             mcm = snapshots["mcm-full"]
             provenance = {k: v for k, v in mcm.items() if k != "id"}
-            if pins["catalog_snapshot"] != mcm["id"] or pins[
-                "catalog_manifest_sha256"
-            ] != _fingerprint(provenance):
-                raise ValueError("stale MCM correction database")
-            (work / sidecar).write_bytes(data)
-            (work / f"{sidecar}.sha256").write_text(
-                f"{corrections.SHA256}  {sidecar}\n", encoding="ascii"
-            )
-            assets.extend([sidecar, f"{sidecar}.sha256"])
+            for sidecar, data, digest in (
+                (
+                    corrections.ASSET,
+                    corrections.database_bytes(),
+                    corrections.SHA256,
+                ),
+                (
+                    corrections.SPECIES_ASSET,
+                    corrections.species_bytes(),
+                    corrections.SPECIES_SHA256,
+                ),
+            ):
+                pins = json.loads(data)
+                if pins["catalog_snapshot"] != mcm["id"] or pins[
+                    "catalog_manifest_sha256"
+                ] != _fingerprint(provenance):
+                    raise ValueError("stale MCM correction database")
+                (work / sidecar).write_bytes(data)
+                (work / f"{sidecar}.sha256").write_text(
+                    f"{digest}  {sidecar}\n", encoding="ascii"
+                )
+                assets.extend([sidecar, f"{sidecar}.sha256"])
         for name in assets:
             (work / name).replace(output / name)
 
