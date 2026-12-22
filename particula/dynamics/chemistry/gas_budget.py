@@ -348,7 +348,17 @@ class _GasBudget:
         origin = fields[_PREFIX + "origin"]
         start = fields[_PREFIX + "start"]
         stop = fields[_PREFIX + "time"]
-        if not np.all((0 <= origin) & (origin <= start) & (start <= stop)):
+        # Only a freshly registered budget has no last step. It may
+        # start at a nonzero time, but has no progress or solver counts.
+        fresh = start == stop
+        if not np.all((0 <= origin) & (origin <= start) & (start <= stop)) or (
+            np.any(fresh)
+            and (
+                np.any(origin[fresh] != stop[fresh])
+                or np.any(fields[_PREFIX + "extent_0"][fresh])
+                or any(np.any(fields[_PREFIX + k][fresh]) for k in _STATS)
+            )
+        ):
             raise IncompatibleBoxInputError("time", "inconsistent budget clock")
         at_zero = origin == 0
         if np.any(fields[_PREFIX + "initial"][at_zero] != self.locked_initial):
