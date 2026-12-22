@@ -818,7 +818,10 @@ def _network_issue(lock, channels):
             reservoir=lock["reservoir"],
         )
         row["dependencies"].update(
-            gas_inventory="native", photolysis="absent from native law"
+            gas_inventory="native",
+            photolysis=_photolysis(
+                lock["reactions"][0], "", row["host_routine"], native
+            ),
         )
         if lock["reservoir"]["species"] == "O2":
             row["oxygen"] = "reviewed reservoir"
