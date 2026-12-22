@@ -25,6 +25,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   parcel starts. Once vapor condenses, say whether the liquid stays or
   falls out, because that choice changes the parcel’s later temperature
   and density. Follow the ascent in [§1.4](hydrostatic-balance.md).
+- **Water vapor overhead.** Moist air near the surface does not guarantee
+  more vapor above it. For each layer, multiply the mean specific humidity,
+  in kg of vapor per kg of moist air and weighted by air mass, by the
+  pressure difference across the layer. Divide by gravity, then add the
+  layers. Compare columns between the same pressure levels, and say where
+  they stop. Try it in [§1.5](atmospheric-structure.md).
 - **Vapor pressure above a solution.** For a flat surface at equilibrium,
   divide the measured partial pressure by the pure-component vapor
   pressure at the same temperature to obtain

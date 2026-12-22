@@ -504,6 +504,10 @@
           {
             "label": "1.4 Hydrostatic balance and parcel thermodynamics",
             "slug": "theory/thermodynamics/hydrostatic-balance"
+          },
+          {
+            "label": "1.5 Atmospheric structure and Earth-system reservoirs",
+            "slug": "theory/thermodynamics/atmospheric-structure"
           }
         ]
       },

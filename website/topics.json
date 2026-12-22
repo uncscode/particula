@@ -4994,6 +4994,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/thermodynamics/atmospheric-structure.md",
+      "title": "1.5 Atmospheric structure and Earth-system reservoirs",
+      "topic": "gas",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",

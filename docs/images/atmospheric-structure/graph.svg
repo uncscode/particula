@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1440" width="640" height="1440" role="img" aria-labelledby="title desc">
+<title id="title">What moist surface air can’t tell you</title>
+<desc id="desc">Map of what moist surface air leaves open, using example profile B from 1000 to 700 hPa. The column is divided into three boxes of equal air mass. The lower box holds 4 marks of water vapor. Each of the two upper boxes holds 3, so the upper layer is drier per equal mass of air but adds 6 marks. The sum is 10 marks, or 20.4 kilograms per square meter, at about 2.04 per mark. Mixing moves vapor between the layers. Sea, land with plants, and ice trade vapor with the lower air, and wind crosses the sides. A slashed arrow runs from the sum to a label reading source unknown, because the sum cannot identify whether surfaces or wind supplied the vapor. Far above 700 hPa, dashed arrows show conditional steps. Some vapor may reach a cold trap, where ice forms and can limit how much water goes higher. In the route shown, sunlight splits water and some hydrogen escapes to space.</desc>
+<defs>
+<style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 46px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path,line,rect{stroke-linecap:round;stroke-linejoin:round}
+.flux{fill:none;stroke:#0f6a70;stroke-width:5}
+.calc{fill:none;stroke:#1d3550;stroke-width:9;stroke-linecap:butt}
+.maybe{fill:none;stroke:#6b4a86;stroke-width:4;stroke-dasharray:10 9}
+.limit{fill:none;stroke:#9a3b1c;stroke-width:4}
+.air{fill:#cad9d2;stroke:#1d3550;stroke-width:3.5}
+.crystal{fill:none;stroke:#3c6f96;stroke-width:3}
+</style>
+<marker id="aF" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0f6a70"/></marker>
+<marker id="aC" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.7" markerHeight="2.7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<marker id="aM" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#6b4a86"/></marker>
+<marker id="aL" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9a3b1c"/></marker>
+<g id="v"><g fill="#FBF2E3" stroke="#135963" stroke-width="2"><circle cx="-8" cy="5.5" r="4.2"/><circle cx="8" cy="5.5" r="4.2"/></g><circle cy="-1.5" r="7.6" fill="#135963"/></g>
+<path id="ice" class="crystal" d="M0-17V17M-15-8.500 15 8.500M-15 8.500 15-8.500M-5-14 0-9 5-14M-5 14 0 9 5 14"/>
+</defs>
+<rect width="640" height="1440" fill="#e6eaf4"/>
+<path d="M0 484C180 476 430 490 640 480V1240H0Z" fill="#e4f0ef"/>
+<rect y="1240" width="640" height="200" fill="#f6f1e4"/>
+<text x="24" y="46" class="head">What moist surface air can’t tell you</text>
+
+<g id="hydrogen" data-node="hydrogen">
+ <path d="M30 88 58 112M24 114 52 132M48 74 72 98" stroke="#b5791a" stroke-width="4" fill="none"/>
+ <g fill="none" stroke="#6b4a86" stroke-width="3"><circle cx="92" cy="138" r="14"/><circle cx="134" cy="118" r="7"/><circle cx="164" cy="98" r="7"/></g>
+ <path d="M180 88 206 72" class="maybe" style="stroke-dasharray:none" marker-end="url(#aM)"/>
+ <text x="236" y="104" class="topic">Hydrogen loss to space</text>
+ <text x="236" y="138">if sunlight splits water</text>
+ <text x="236" y="170">and the hydrogen escapes</text>
+</g>
+<path data-from="trap" data-to="hydrogen" class="maybe" d="M92 278V178" marker-end="url(#aM)"/>
+<text x="114" y="240" class="verb">can limit</text>
+<g id="trap" data-node="trap">
+ <path d="M24 296C150 282 330 304 616 288V376C420 386 210 366 24 380Z" fill="#c3d9ec" stroke="#3c6f96" stroke-width="3"/>
+ <use href="#ice" x="60" y="338"/><use href="#ice" x="112" y="326"/><use href="#ice" x="164" y="342"/>
+ <text x="236" y="332" class="topic">Cold trap</text>
+ <text x="236" y="364">freezes out vapor</text>
+</g>
+<path data-from="upper" data-to="trap" class="maybe" d="M92 478V392" marker-end="url(#aM)"/>
+<text x="114" y="428" class="verb">some</text><text x="114" y="458" class="verb">vapor</text>
+<text x="236" y="428" class="bold">Far above 700 hPa</text><text x="236" y="458">gap not to scale</text>
+
+<text x="176" y="534" class="topic mid">Example profile B</text>
+<g id="upper" data-node="upper"><rect x="96" y="560" width="160" height="200" class="air"/><path d="M96 660H256" stroke="#1d3550" stroke-width="2"/><use href="#v" class="mark" transform="translate(126 610) scale(1.4)"/><use href="#v" class="mark" transform="translate(176 610) scale(1.4)"/><use href="#v" class="mark" transform="translate(226 610) scale(1.4)"/><use href="#v" class="mark" transform="translate(126 710) scale(1.4)"/><use href="#v" class="mark" transform="translate(176 710) scale(1.4)"/><use href="#v" class="mark" transform="translate(226 710) scale(1.4)"/></g>
+<g id="lower" data-node="lower"><rect x="96" y="760" width="160" height="100" class="air"/><use href="#v" class="mark" transform="translate(146 786) scale(1.4)"/><use href="#v" class="mark" transform="translate(206 786) scale(1.4)"/><use href="#v" class="mark" transform="translate(146 834) scale(1.4)"/><use href="#v" class="mark" transform="translate(206 834) scale(1.4)"/></g>
+<text x="86" y="569" class="end">700</text><text x="86" y="599" class="end">hPa</text><text x="86" y="769" class="end">900</text><text x="86" y="869" class="end">1000</text>
+<path data-from="lower" data-to="upper" class="flux" d="M266 786C284 774 284 746 266 734" marker-start="url(#aF)" marker-end="url(#aF)"/><text x="288" y="768" class="verb">mix</text>
+<g id="sum" data-node="sum">
+ <rect x="344" y="484" width="284" height="392" rx="14" fill="#fffdf7" stroke="#1d3550" stroke-width="3.500"/>
+ <text x="486" y="528" class="focus mid">Drier layer,</text><text x="486" y="572" class="focus mid">more vapor</text>
+ <text x="486" y="608" class="mid">Equal air in each box</text>
+ <text x="360" y="650" class="bold">Upper, drier: 3 + 3</text><use href="#v" class="mark" transform="translate(376 680) scale(1.4)"/><use href="#v" class="mark" transform="translate(420 680) scale(1.4)"/><use href="#v" class="mark" transform="translate(464 680) scale(1.4)"/><use href="#v" class="mark" transform="translate(508 680) scale(1.4)"/><use href="#v" class="mark" transform="translate(552 680) scale(1.4)"/><use href="#v" class="mark" transform="translate(596 680) scale(1.4)"/>
+ <text x="360" y="736" class="bold">Lower, moister: 4</text><use href="#v" class="mark" transform="translate(376 766) scale(1.4)"/><use href="#v" class="mark" transform="translate(420 766) scale(1.4)"/><use href="#v" class="mark" transform="translate(464 766) scale(1.4)"/><use href="#v" class="mark" transform="translate(508 766) scale(1.4)"/>
+ <path d="M360 792H612" stroke="#1d3550" stroke-width="2.500"/>
+ <text x="486" y="824" class="bold mid">Sum: 10 marks</text><text x="486" y="857" class="bold mid">≈ 20.4 kg/m²</text>
+</g>
+<path data-from="upper" data-to="sum" class="calc" d="M264 690H328" marker-end="url(#aC)"/>
+<path data-from="lower" data-to="sum" class="calc" d="M264 826H328" marker-end="url(#aC)"/>
+
+<path data-from="sum" data-to="source" class="limit" d="M400 886V946" marker-end="url(#aL)"/><path class="limit" d="M384 926 416 902" style="stroke-width:6"/>
+<text x="428" y="924" class="verb">can’t identify</text>
+<g id="source" data-node="source">
+ <rect x="344" y="958" width="284" height="84" rx="14" fill="#fffdf7" stroke="#9a3b1c" stroke-width="3" stroke-dasharray="3 8"/>
+ <text x="486" y="994" class="topic mid">Source unknown</text>
+ <text x="486" y="1026" class="mid">surface or wind?</text>
+</g>
+<path data-from="exchange" data-to="lower" class="flux" d="M18 830H86" marker-end="url(#aF)" marker-start="url(#aF)"/><text x="50" y="812" class="verb mid">wind</text>
+<path data-from="exchange" data-to="lower" class="flux" d="M176 1070V874" marker-end="url(#aF)"/>
+<path class="flux" d="M107 1100V1070H533V1100" marker-start="url(#aF)" marker-end="url(#aF)"/>
+<path class="flux" d="M320 1070V1100" marker-end="url(#aF)"/>
+<text x="196" y="960" class="verb">trade</text><text x="196" y="990" class="verb">vapor</text>
+<g id="exchange" data-node="exchange">
+ <path d="M0 1122Q20 1108 40 1122T80 1122 120 1122 160 1122 200 1122L213 1118V1196H0Z" fill="#8fbccb"/>
+ <path d="M213 1118C270 1108 370 1108 427 1118V1196H213Z" fill="#c9b98c"/>
+ <path d="M427 1118 460 1108 500 1116 560 1108 640 1116V1196H427Z" fill="#f7fbfd" stroke="#3c6f96" stroke-width="2.500"/>
+ <text x="107" y="1168" class="mid">sea</text><text x="320" y="1168" class="mid">land, plants</text><text x="533" y="1168" class="mid">ice</text>
+ <text x="320" y="1228" class="topic mid">Exchange at the surface</text>
+</g>
+<g id="key">
+ <use href="#v" transform="translate(44 1268) scale(1.4)"/><text x="76" y="1277">≈ 2.04 kg/m² water vapor</text>
+ <text x="24" y="1313">Each box holds an equal mass of air.</text>
+ <text x="24" y="1347">Drier = less vapor per equal air mass.</text>
+ <path class="flux" d="M26 1378H72" marker-end="url(#aF)"/><text x="88" y="1387">moves water or air</text>
+ <path class="calc" d="M352 1378H390" marker-end="url(#aC)"/><text x="418" y="1387">adds to the sum</text>
+ <path class="maybe" d="M26 1414H72" marker-end="url(#aM)"/><text x="88" y="1423">conditional path</text>
+ <path class="limit" d="M352 1414H400" marker-end="url(#aL)"/><path class="limit" d="M366 1424 384 1404" style="stroke-width:6"/><text x="418" y="1423">can’t be inferred</text>
+</g>
+</svg>

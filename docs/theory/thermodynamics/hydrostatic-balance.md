@@ -606,7 +606,7 @@ We asked why rising air cools and why a balloon can disagree with it. A parcel c
 > Compare parcel and surroundings at the same pressure. Then weigh the vapor and the liquid as well as reading the thermometer.
 
 <a id="theory-1.4.4-p13"></a>
-We borrowed the temperature of the surrounding column from a balloon and never explained it. Between 1000 and 700 hPa the Miami air cools at every step, at rates from 3.7 to 9.5 K km⁻¹. What gives the column its shape above and below these levels, and how do the ocean, land and ice below it take part? The next section, §1.5, takes up the structure of the atmosphere.
+We borrowed the temperature of the surrounding column from a balloon and never explained it. Between 1000 and 700 hPa the Miami air cools at every step, at rates from 3.7 to 9.5 K km⁻¹. What gives the column its shape above and below these levels, and how do the ocean, land and ice below it take part? The next section, [§1.5](atmospheric-structure.md), takes up the structure of the atmosphere.
 
 ## Sources
 
