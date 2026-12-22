@@ -302,11 +302,12 @@ class _GasBudget:
         fields = aerosol.fields
         gas = aerosol.gas.concentration[:, self.indices]
         molar = gas / self.masses
-        if initial:
-            _check_oxygen_supply(self.names, molar)
-            return
         prescribed = bool(self.columns)
         _check_oxygen_supply(self.names, molar, prescribed=prescribed)
+        if initial:
+            # Initialization checks the bound state at zero and matches
+            # any maintained target at the actual starting time.
+            return
         # A checkpoint also carries conversion residuals and the next
         # compensated increment. Rebase changed columns as inventory does.
         same = gas == fields[_PREFIX + "published"][:, self.indices]
