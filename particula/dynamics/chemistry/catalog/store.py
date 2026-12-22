@@ -9,7 +9,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from particula.dynamics.chemistry.catalog import camx, cmc
+from particula.dynamics.chemistry.catalog import camx, cmc, corrections
 from particula.dynamics.chemistry.catalog.native import (
     channel_diagnostic,
     locked_mechanism,
@@ -421,6 +421,7 @@ class ChemistryCatalog:
             **r,
             provenance=manifest,
             **discovery(r, manifest),
+            **corrections.discovery(r, manifest),
             export_issue=issue,
             native_reaction=native,
             implementation=None
@@ -430,13 +431,50 @@ class ChemistryCatalog:
             ),
         )
 
-    def selection(self, identifiers, *, close_oxygen=False, reservoir=None):
+    def corrections(self, *, snapshot=None, product=None):
+        """List proposed MCM edits, including advisory matches.
+
+        Filter by imported snapshot ID or exact effective product name.
+        The result pairs each source ID with its correction_option. An empty
+        issue permits isolated selection by the option's id.
+        """
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT record FROM reactions WHERE source='mcm' "
+                "AND (? IS NULL OR snapshot=?) ORDER BY id",
+                (snapshot, snapshot),
+            )
+            hits = [
+                r["id"]
+                for (row,) in rows
+                if corrections._match(r := json.loads(row))
+            ]
+        result = []
+        for rid in hits:
+            option = self.show(rid)["correction_option"]
+            if (
+                product is None
+                or product in option["proposed_products"]
+                or (product == "O2" and option["oxygen_stoichiometry"] > 0)
+            ):
+                result.append(dict(id=rid, correction_option=option))
+        return result
+
+    def selection(
+        self,
+        identifiers,
+        *,
+        close_oxygen=False,
+        reservoir=None,
+        correction=None,
+    ):
         """Pin source records once per ID, including unsupported channels.
 
         Use requirements to review joint constraints before native export.
         The fingerprint covers source revisions and any explicit policy.
         Set reservoir to the exact gas name offered by show() for an
         isolated channel. The study still supplies the gas inventory.
+        Use correction for one exact proposed product edit instead.
         """
         ids = _selection_ids(identifiers, close_oxygen)
         records = {}
@@ -471,15 +509,28 @@ class ChemistryCatalog:
             snapshots=dict(sorted(manifests.items())),
             reactions=[records[k] for k in sorted(records)],
         )
-        if reservoir is not None:
+        if correction is not None:
+            if reservoir is not None:
+                raise ValueError("correction cannot accompany --reservoir")
+            lock = corrections.select(lock, correction)
+        elif reservoir is not None:
             term = select_term(lock, reservoir)
             lock.update(
                 format=RESERVOIR_LOCK_FORMAT, reservoir=term.declaration()
             )
         return dict(**lock, sha256=_fingerprint(lock))
 
-    def _selection(self, identifiers, lock_path, close_oxygen, reservoir=None):
+    def _selection(
+        self,
+        identifiers,
+        lock_path,
+        close_oxygen,
+        reservoir=None,
+        correction=None,
+    ):
         if lock_path is not None:
+            if correction is not None:
+                raise ValueError("select --correction when creating the lock")
             if reservoir is not None:
                 raise ValueError("select --reservoir when creating the lock")
             if not lock_path:
@@ -494,16 +545,21 @@ class ChemistryCatalog:
                 LOCK_FORMAT,
                 NATIVE_LOCK_FORMAT,
                 RESERVOIR_LOCK_FORMAT,
+                corrections.FORMAT,
             ):
                 raise ValueError("unsupported lock format")
             checksum = lock.pop("sha256", None)
             if checksum != _fingerprint(lock):
                 raise ValueError("selection lock checksum mismatch")
             lock["sha256"] = checksum
-            locked_term(lock)
+            if corrections.locked_correction(lock) is None:
+                locked_term(lock)
         else:
             lock = self.selection(
-                identifiers, close_oxygen=close_oxygen, reservoir=reservoir
+                identifiers,
+                close_oxygen=close_oxygen,
+                reservoir=reservoir,
+                correction=correction,
             )
         if lock_path and close_oxygen and not lock.get("close_oxygen"):
             raise ValueError("select --close-oxygen when creating the lock")
@@ -516,6 +572,7 @@ class ChemistryCatalog:
         lock_path=None,
         close_oxygen=False,
         reservoir=None,
+        correction=None,
     ) -> dict:
         """Describe box inputs and unresolved science before native export.
 
@@ -526,6 +583,8 @@ class ChemistryCatalog:
                 No database is needed with read_only=True.
             close_oxygen: Request the explicit evolving O2 convention for
                 eligible titrations. Cannot change a saved assumption.
+            correction: Proposed correction ID from corrections(). Select
+                one channel without other policies when creating a lock.
             reservoir: Exact omitted gas name from the isolated channel's
                 reservoir_option. Supply only when selecting IDs.
 
@@ -541,15 +600,24 @@ class ChemistryCatalog:
             FileNotFoundError: If the requested lock or read-only catalog
                 does not exist.
         """
-        return self._inspect(identifiers, lock_path, close_oxygen, reservoir)[1]
+        return self._inspect(
+            identifiers, lock_path, close_oxygen, reservoir, correction
+        )[1]
 
-    def _inspect(self, identifiers, lock_path, close_oxygen, reservoir=None):
+    def _inspect(
+        self,
+        identifiers,
+        lock_path,
+        close_oxygen,
+        reservoir=None,
+        correction=None,
+    ):
         """Inspect and retain the same selection for offline binding."""
         from particula.dynamics.chemistry.catalog.requirements import report
 
         try:
             lock = self._selection(
-                identifiers, lock_path, close_oxygen, reservoir
+                identifiers, lock_path, close_oxygen, reservoir, correction
             )
             # Use the same nested key order as the selection fingerprint.
             lock = json.loads(_json(lock))
@@ -574,6 +642,7 @@ class ChemistryCatalog:
         lock_path=None,
         close_oxygen=False,
         reservoir=None,
+        correction=None,
     ):
         """Write a study selection lock or an executable native mechanism.
 
@@ -591,6 +660,8 @@ class ChemistryCatalog:
                 resulting mechanism to a gas inventory with an O₂ column.
                 Defaults to False. To change a saved assumption, create a
                 new lock from the source IDs.
+            correction: Proposed correction ID from corrections(). Select
+                one channel without other policies when creating a lock.
             reservoir: Select an isolated reviewed omitted gas by exact
                 name. The lock records the term and its evidence. Choose
                 evolving or prescribed ownership separately in GasChemistry.
@@ -617,7 +688,7 @@ class ChemistryCatalog:
             )
 
             lock, report = self._inspect(
-                identifiers, lock_path, close_oxygen, reservoir
+                identifiers, lock_path, close_oxygen, reservoir, correction
             )
             issue = assembly_error(report, binding=False)
             if issue:
@@ -625,7 +696,7 @@ class ChemistryCatalog:
             mechanism = locked_mechanism(lock)
         else:
             lock = self._selection(
-                identifiers, lock_path, close_oxygen, reservoir
+                identifiers, lock_path, close_oxygen, reservoir, correction
             )
         with NamedTemporaryFile(
             dir=dest.parent, suffix=dest.suffix, delete=False

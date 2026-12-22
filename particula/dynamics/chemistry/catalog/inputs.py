@@ -12,7 +12,7 @@ from particula.dynamics.chemistry.catalog.readers import (
     number,
 )
 from particula.dynamics.chemistry.catalog.reservoir import (
-    requires_excess_oxygen,
+    oxygen_uptake,
 )
 
 NONNEGATIVE = "finite >= 0"
@@ -52,7 +52,7 @@ def _inventory(row, consumed):
         )
     else:
         lhs, rhs = row["reactants"], row["products"]
-    excess = "reservoir" in row and requires_excess_oxygen(row["source_id"])
+    excess = oxygen_uptake(row)
     if excess:
         yield Input(
             "accept_excess_oxygen",
@@ -629,6 +629,7 @@ def _forcing(row, tokens):
         row["source_atom_delta"]
         and row["oxygen"] != "explicit evolving O2"
         and "reservoir" not in row
+        and "correction" not in row
     ):
         yield Input(
             "material exchange",

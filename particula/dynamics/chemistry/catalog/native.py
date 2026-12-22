@@ -242,6 +242,13 @@ def _balanced_sides(identifier, lhs, rhs, declared):
 
 def locked_mechanism(lock):
     """Compile a selection without rewriting the released reaction."""
+    from particula.dynamics.chemistry.catalog.corrections import (
+        locked_correction,
+    )
+
+    corrected = locked_correction(lock)
+    if corrected is not None:
+        return corrected
     term = locked_term(lock)
     if term is None:
         return native_mechanism(

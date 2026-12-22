@@ -40,3 +40,32 @@ Rebuild locally with `python -m scripts.build_chemistry_catalog --output dist/ca
 
 Use `particula chem fetch` for the latest stable data release or
 `particula chem fetch --catalog-version 1.0.0` to reproduce a study.
+
+## Proposed product corrections for MCM 3.3.1
+
+The [correction database](../particula/dynamics/chemistry/catalog/mcm_corrections.json)
+ships with the library. The offline build above also writes the same
+`mcm_corrections.json` and its `.sha256` beside the ZIP. Check it in the
+output directory with `sha256sum -c mcm_corrections.json.sha256`. Its own
+version and digest identify the proposals independently of catalog 1.0.0.
+The published ZIP, source records, counts and default locks stay unchanged.
+
+These are **Particula hypotheses, unconfirmed by York**. Each entry gives
+a complete KPP label, original equation and rate, proposed products,
+signed O₂ stoichiometry (positive for release), effective equation,
+evidence and source fingerprints. The five oxygen discrepancies at
+9220, 14916 and 16284–16286 leave 168 of the 173 screened records without
+a proposal. The extra carbon in 14551 puts it outside that oxygen-only set.
+
+For a catalog installation or a direct import of the
+[York archive](https://mcm.york.ac.uk/MCM/about/archive), run
+`particula chem corrections --product BCLKET --json` or
+`catalog.corrections(product="BCLKET")`. Inspect the returned source ID
+and `correction_option.issue`. Follow the
+[selection and replay guide](../docs/guide/processes/gas-chemistry.md#inspect-a-proposed-mcm-product-correction)
+to opt into one isolated change. Never apply by reaction number alone.
+
+Run `python -m pytest scripts/tests/catalog_corrections_test.py` for offline
+checks. Set `PARTICULA_MCM_331_DIRECTORY` to the directory containing the
+three original York files to repeat the checks on both a local import and
+the named source recipe using the cached bytes.

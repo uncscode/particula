@@ -7,7 +7,11 @@ import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from particula.dynamics.chemistry.catalog import ChemistryCatalog, sources
+from particula.dynamics.chemistry.catalog import (
+    ChemistryCatalog,
+    corrections,
+    sources,
+)
 from particula.dynamics.chemistry.catalog.bundle import (
     ASSET,
     FORMAT,
@@ -143,7 +147,22 @@ def build(output, directory=DATA):
         digest = hashlib.sha256((work / ASSET).read_bytes()).hexdigest()
         checksum = f"{ASSET}.sha256"
         (work / checksum).write_text(f"{digest}  {ASSET}\n", encoding="ascii")
-        for name in (ASSET, checksum):
+        assets = [ASSET, checksum]
+        if "mcm-full" in snapshots:
+            # The packaged JSON is canonical. Never rewrite the catalog ZIP.
+            sidecar = corrections.ASSET
+            data = corrections.database_bytes()
+            if (
+                json.loads(data)["catalog_snapshot"]
+                != snapshots["mcm-full"]["id"]
+            ):
+                raise ValueError("stale MCM correction database")
+            (work / sidecar).write_bytes(data)
+            (work / f"{sidecar}.sha256").write_text(
+                f"{corrections.SHA256}  {sidecar}\n", encoding="ascii"
+            )
+            assets.extend([sidecar, f"{sidecar}.sha256"])
+        for name in assets:
             (work / name).replace(output / name)
 
 

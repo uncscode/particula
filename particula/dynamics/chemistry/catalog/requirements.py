@@ -7,6 +7,7 @@ from fractions import Fraction
 from math import isfinite
 from sys import float_info
 
+from particula.dynamics.chemistry.catalog import corrections
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
 from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
 from particula.dynamics.chemistry.catalog.evidence import (
@@ -46,7 +47,7 @@ from particula.dynamics.chemistry.catalog.readers import (
 from particula.dynamics.chemistry.catalog.reservoir import (
     RESERVOIR_LOCK_FORMAT,
     discovery,
-    requires_excess_oxygen,
+    oxygen_uptake,
 )
 from particula.dynamics.chemistry.catalog.ro2 import describe_pools
 from particula.dynamics.chemistry.catalog.store import NATIVE_LOCK_FORMAT
@@ -58,6 +59,10 @@ FORMAT = "particula.chemical-requirements/1"
 # include unverified local tables with the same labels and different units.
 GUIDANCE = {
     **FAMILY_INPUTS,
+    "proposed_correction": (
+        "Unconfirmed Particula hypothesis. Supply the effective native "
+        "species and review the product assignment and any O2 term."
+    ),
     "reviewed_reservoir": (
         "Supply the declared gas column. Choose evolving, constant prescribed "
         "or time-series ownership in GasChemistry."
@@ -196,8 +201,11 @@ def _check_selection(lock):
         type(lock["close_oxygen"]) is not bool
         or not isinstance(records, list)
         or not records
-        or (lock["format"] in (NATIVE_LOCK_FORMAT, RESERVOIR_LOCK_FORMAT))
-        != any("mechanism" in r for r in records)
+        or (
+            lock["format"] != corrections.FORMAT
+            and (lock["format"] in (NATIVE_LOCK_FORMAT, RESERVOIR_LOCK_FORMAT))
+            != any("mechanism" in r for r in records)
+        )
         or {r["snapshot"] for r in records} != set(lock["snapshots"])
     ):
         raise ValueError("invalid catalog selection")
@@ -772,11 +780,7 @@ def _assembly_issues(report, binding):
         subject = f"{kind} {conflict.get('species', '')}".rstrip()
         yield "selection", f"{subject} {conflict['channels']}: {actions[kind]}"
     for rid, row in report["channels"].items():
-        if (
-            not binding
-            and "reservoir" in row
-            and requires_excess_oxygen(row["source_id"])
-        ):
+        if not binding and oxygen_uptake(row):
             yield rid, row["export_issue"]
         # Isolated numeric laws allow inspection of conditional uptake.
         # Required external inputs and atom deficits still apply below.
@@ -842,10 +846,14 @@ def _network_issue(lock, channels):
     try:
         mechanism = locked_mechanism(lock)
     except ValueError as exc:
-        if lock["format"] == RESERVOIR_LOCK_FORMAT or "reservoir" in lock:
+        if (
+            lock["format"] in (RESERVOIR_LOCK_FORMAT, corrections.FORMAT)
+            or "reservoir" in lock
+            or "correction" in lock
+        ):
             raise
         return str(exc)
-    if "reservoir" in lock:
+    if "reservoir" in lock or "correction" in lock:
         (row,) = channels.values()
         (native,) = mechanism.to_dict()["reactions"]
         # Keep the listed atom residual, source sides and independent blockers.
@@ -853,7 +861,6 @@ def _network_issue(lock, channels):
             native_reaction=native,
             export_issue="",
             family="reviewed_reservoir",
-            reservoir=lock["reservoir"],
         )
         row["dependencies"].update(
             gas_inventory="native",
@@ -861,9 +868,19 @@ def _network_issue(lock, channels):
                 lock["reactions"][0], "", row["host_routine"], native
             ),
         )
-        if lock["reservoir"]["species"] == "O2":
-            row["oxygen"] = "reviewed reservoir"
-        if requires_excess_oxygen(row["source_id"]):
+        if "correction" in lock:
+            row.update(
+                family="proposed_correction", correction=lock["correction"]
+            )
+        if "reservoir" in lock:
+            row["reservoir"] = lock["reservoir"]
+            if lock["reservoir"]["species"] == "O2":
+                row["oxygen"] = (
+                    "proposed O2 term"
+                    if "correction" in lock
+                    else "reviewed reservoir"
+                )
+        if oxygen_uptake(row):
             row["export_issue"] = (
                 "excess O2 requires --target lock and bind_closed_box"
             )
@@ -883,6 +900,7 @@ def report(lock):
         manifest = snapshots[record["snapshot"]]
         row = _channel(record, manifest, oxygen)
         row.update(discovery(record, manifest))
+        row.update(corrections.discovery(record, manifest))
         channels[record["id"]] = row
     issue = _network_issue(lock, channels)
     describe_pools(lock, channels)

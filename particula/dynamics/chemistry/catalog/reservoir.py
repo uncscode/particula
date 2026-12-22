@@ -449,7 +449,21 @@ def _uptake_sources() -> frozenset[str]:
 def requires_excess_oxygen(source_id: str) -> bool:
     """Restrict direct binding even when a selection lock is absent."""
     return source_id == CH4_OH_SOURCE or (
-        source_id.startswith("mcm:") and source_id in _uptake_sources()
+        source_id.startswith("mcm:")
+        and (
+            "/14551#mcm-3.3.1-14551@" in source_id
+            or source_id in _uptake_sources()
+        )
+    )
+
+
+def oxygen_uptake(selection):
+    """Identify negative O2 terms in a validated lock or channel report."""
+    term = selection.get("reservoir")
+    return (
+        term is not None
+        and term["species"] == "O2"
+        and term["stoichiometry"] < 0
     )
 
 

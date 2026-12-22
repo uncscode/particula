@@ -1,0 +1,257 @@
+{
+  "format": "particula.mcm-corrections/1",
+  "version": "1.0.0",
+  "status": "Proposed by Particula. Unconfirmed by York.",
+  "source": "MCM 3.3.1 complete KPP",
+  "archive": "https://mcm.york.ac.uk/MCM/about/archive",
+  "files": [
+    {
+      "archive_sha256": "58f1e5451b1e9836bcdacabf3dff92c171f083bf64d0beffc54f9c7515ab11c0",
+      "member": "mcm_3-3-1_windows/mcm_3-3-1_kpp_complete.eqn",
+      "name": "mcm_3-3-1_kpp_complete.eqn",
+      "sha256": "57638851109b9d38ecfbadb707736a92aa62eabe678509769b3ce0b99c32f684",
+      "url": "https://mcm.york.ac.uk/static/MCM/download/mcm_3-3-1.zip"
+    },
+    {
+      "archive_sha256": "58f1e5451b1e9836bcdacabf3dff92c171f083bf64d0beffc54f9c7515ab11c0",
+      "member": "mcm_3-3-1_windows/mcm_3-3-1_kpp_constants_mcm.f90",
+      "name": "mcm_3-3-1_kpp_constants_mcm.f90",
+      "sha256": "d98b98ebfc168de798ecdcd2da947438a440d9e0edf95d568436387fc68aa31f",
+      "url": "https://mcm.york.ac.uk/static/MCM/download/mcm_3-3-1.zip"
+    },
+    {
+      "archive_sha256": "58f1e5451b1e9836bcdacabf3dff92c171f083bf64d0beffc54f9c7515ab11c0",
+      "member": "mcm_3-3-1_windows/mcm_3-3-1_species_complete.tsv",
+      "name": "mcm_3-3-1_species_complete.tsv",
+      "sha256": "9ab4217231532645ae2b2d8b6e0ef25542b9fe7bf25bbdad1ac90b60b548dfb3",
+      "url": "https://mcm.york.ac.uk/static/MCM/download/mcm_3-3-1.zip"
+    }
+  ],
+  "catalog_snapshot": "mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec",
+  "catalog_manifest_sha256": "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb",
+  "pool_sha256": "43179d03de123b7e29b44ddb0467252c42a5153ebbc4eeaf427d68e0ef1e752d",
+  "corrections": [
+    {
+      "id": "mcm-3.3.1-9220",
+      "label": "9220",
+      "line": 15465,
+      "equation": "DM124O2 + NO3 = DM124O2 + NO2",
+      "reactants": {
+        "DM124O2": 1.0,
+        "NO3": 1.0
+      },
+      "products": {
+        "DM124O2": 1.0,
+        "NO2": 1.0
+      },
+      "expression": "KRO2NO3",
+      "rate_definitions": {
+        "KRO2NO3": "2.3E-12"
+      },
+      "proposed_products": {
+        "DM124O": 1,
+        "NO2": 1
+      },
+      "added_elements": {
+        "DM124O": {
+          "C": 8,
+          "H": 9,
+          "O": 1
+        }
+      },
+      "oxygen_stoichiometry": 1,
+      "oxygen_order": 0,
+      "effective_equation": "DM124O2 + NO3 = DM124O + NO2 + O2",
+      "rationale": "Only this KRO2NO3 entry among 933 returns the peroxy reactant. Removing its terminal oxygen gives DM124O as in 9218 and 9222. Compare 9068. The new products also release one O2.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/DM124O2",
+        "https://mcm.york.ac.uk/MCM/species/DM124O"
+      ],
+      "source_record_sha256": "9664a966a276dd7d9a2e4e902146f49a405145402e56c54f3dca346ec114af63",
+      "catalog_record_sha256": "693679d6dda11c326e0dc0b0640a96d058511e1f60506b939c2512da575a5e0b"
+    },
+    {
+      "id": "mcm-3.3.1-14551",
+      "label": "14551",
+      "line": 20796,
+      "equation": "C626O = C622CO3",
+      "reactants": {
+        "C626O": 1.0
+      },
+      "products": {
+        "C622CO3": 1.0
+      },
+      "expression": "KDEC",
+      "rate_definitions": {
+        "KDEC": "1.00E+06"
+      },
+      "proposed_products": {
+        "C517CO3": 1
+      },
+      "added_elements": {
+        "C517CO3": {
+          "C": 6,
+          "H": 9,
+          "O": 5
+        }
+      },
+      "oxygen_stoichiometry": -1,
+      "oxygen_order": 0,
+      "effective_equation": "C626O + O2 = C517CO3",
+      "rationale": "The listed products add C +1, H +2 and O +1. Aldehydic H transfer and O2 capture would yield C517CO3 (compare 14225). C622CO3 fits the larger precursor in 14460. Assume rapid capture in excess O2 throughout.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/C626O",
+        "https://mcm.york.ac.uk/MCM/species/C517CO3"
+      ],
+      "source_record_sha256": "58f768813570bf0ae8d08de2aa80dc2aa2c45c202dc37c1787d6828d6e23127e",
+      "catalog_record_sha256": "8b6eaeffc1f2858fe53e428b8ebbc33f5a340c3e428eabbdc773580077cf3883"
+    },
+    {
+      "id": "mcm-3.3.1-14916",
+      "label": "14916",
+      "line": 21161,
+      "equation": "C1H4C5CO3 + HO2 = C1H4C5CO2H",
+      "reactants": {
+        "C1H4C5CO3": 1.0,
+        "HO2": 1.0
+      },
+      "products": {
+        "C1H4C5CO2H": 1.0
+      },
+      "expression": "KAPHO2*0.15",
+      "rate_definitions": {
+        "KAPHO2": "5.2E-13*EXP(980./TEMP)"
+      },
+      "proposed_products": {
+        "C1H4C5CO2H": 1,
+        "O3": 1
+      },
+      "added_elements": {
+        "O3": {
+          "O": 3
+        }
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "C1H4C5CO3 + HO2 = C1H4C5CO2H + O3",
+      "rationale": "The other 175 of 176 KAPHO2*0.15 branches produce reactive ozone. Keep this acid channel separate from the peracid branch 14915.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/C1H4C5CO3",
+        "https://mcm.york.ac.uk/MCM/species/O3"
+      ],
+      "source_record_sha256": "c9eede23543069f7edcef50bbdb3ecb50d166229215886a559110fe263325ae7",
+      "catalog_record_sha256": "bc84139cd7eb341b30a3ea92fff4a87300eee4e0f85d5ee32294bec72ad4eb83"
+    },
+    {
+      "id": "mcm-3.3.1-16284",
+      "label": "16284",
+      "line": 22529,
+      "equation": "BCKBOO + NO = BCKET + NO2",
+      "reactants": {
+        "BCKBOO": 1.0,
+        "NO": 1.0
+      },
+      "products": {
+        "BCKET": 1.0,
+        "NO2": 1.0
+      },
+      "expression": "1.00E-14",
+      "rate_definitions": {},
+      "proposed_products": {
+        "BCLKET": 1,
+        "NO2": 1
+      },
+      "added_elements": {
+        "BCLKET": {
+          "C": 14,
+          "H": 22,
+          "O": 3
+        }
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "BCKBOO + NO = BCLKET + NO2",
+      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/BCKBOO",
+        "https://mcm.york.ac.uk/MCM/species/BCLKET"
+      ],
+      "source_record_sha256": "3b32db2a166232ce46f1fcc9de634df708eadc0138507468947b868ac479f4c8",
+      "catalog_record_sha256": "fea4a9a42b6b8702bca7eb4d33380ff655377466b1ebd416389505e72446043e"
+    },
+    {
+      "id": "mcm-3.3.1-16285",
+      "label": "16285",
+      "line": 22530,
+      "equation": "BCKBOO + NO2 = BCKET + NO3",
+      "reactants": {
+        "BCKBOO": 1.0,
+        "NO2": 1.0
+      },
+      "products": {
+        "BCKET": 1.0,
+        "NO3": 1.0
+      },
+      "expression": "1.00E-15",
+      "rate_definitions": {},
+      "proposed_products": {
+        "BCLKET": 1,
+        "NO3": 1
+      },
+      "added_elements": {
+        "BCLKET": {
+          "C": 14,
+          "H": 22,
+          "O": 3
+        }
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "BCKBOO + NO2 = BCLKET + NO3",
+      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/BCKBOO",
+        "https://mcm.york.ac.uk/MCM/species/BCLKET"
+      ],
+      "source_record_sha256": "95afdbd1a679f4bfb0e8e4771fa97cb1e4f9f904d55888a3f72c77e5b35a0ac9",
+      "catalog_record_sha256": "64675083f64806c0f947f81dad5fe3612a118d96bfb31af9c1cda71891bd9375"
+    },
+    {
+      "id": "mcm-3.3.1-16286",
+      "label": "16286",
+      "line": 22531,
+      "equation": "BCKBOO + SO2 = BCKET + SO3",
+      "reactants": {
+        "BCKBOO": 1.0,
+        "SO2": 1.0
+      },
+      "products": {
+        "BCKET": 1.0,
+        "SO3": 1.0
+      },
+      "expression": "7.00E-14",
+      "rate_definitions": {},
+      "proposed_products": {
+        "BCLKET": 1,
+        "SO3": 1
+      },
+      "added_elements": {
+        "BCLKET": {
+          "C": 14,
+          "H": 22,
+          "O": 3
+        }
+      },
+      "oxygen_stoichiometry": 0,
+      "oxygen_order": 0,
+      "effective_equation": "BCKBOO + SO2 = BCLKET + SO3",
+      "rationale": "Transferring the terminal oxygen of BCKBOO leaves the open BCLKET skeleton, as in BCKAOO channels 15801–15803. Adding oxygen to cyclic BCKET would leave the wrong connectivity.",
+      "references": [
+        "https://mcm.york.ac.uk/MCM/species/BCKBOO",
+        "https://mcm.york.ac.uk/MCM/species/BCLKET"
+      ],
+      "source_record_sha256": "3bb21fbc70c9c241ee2e2d2d2e814e1d6e43adddf819ecd6a0bd5cf21fdef025",
+      "catalog_record_sha256": "cff04a298ed8154e85a1382b0a8dcff7b5963f44f8b728e92d4ed37ebd8cde9d"
+    }
+  ]
+}

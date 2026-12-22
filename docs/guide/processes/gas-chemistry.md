@@ -87,6 +87,7 @@ describe the supported range and how to inspect any other ID.
 | --- | --- |
 | Can I combine two ozone sinks? | Run the titration and network below. Compare the [conflict rules](#decide-which-channels-can-share-a-box). |
 | Can O₂ close this MCM reaction? | [Check the source and the oxygen option](#check-an-mcm-oxygen-budget) before selecting a lock. |
+| Does a proposed product change affect my study? | [Inspect MCM corrections](#inspect-a-proposed-mcm-product-correction) from a catalog or a York import. |
 | Where does the oxygen go? | Compare [MCM 14 production](#account-for-oxygen-from-mcm-14) with [WACCM methane oxidation](#supply-oxygen-for-waccm-methane-oxidation). |
 | What maintains OH? | Run the first three Python blocks in [paired boxes](#compare-evolving-and-maintained-oh), then [OH histories](#drive-oh-with-a-concentration-history) through the exposure check. Try supplying both `prescribed=["OH"]` and `forcing=pulse` to the same process. |
 | Is a peroxy pool enough? | Run both blocks in [MCM 1000](#diagnose-an-mcm-peroxy-branch). Repeat the dynamic call after dropping one member, even one with a zero concentration. |
@@ -486,6 +487,97 @@ To check production, try `"14963"` and `"11"`. Both lack two product
 oxygen atoms. Only [11](#keep-no2-in-the-rate-for-mcm-11) has evidence
 for one O₂ product. Keep each full ID in its own lock, even when the
 [α-pinene and complete listings overlap](../../studies/validation/condensation/gas-chemistry.md#compare-the-two-mcm-inventories).
+
+### Inspect a proposed MCM product correction
+
+A missing product can change the chemistry even when an oxygen reservoir
+could close the atom budget. For example, substituting BCLKET for BCKET
+opens a ring. Simply adding O₂ to BCKET would keep the cyclic structure.
+
+These six alternatives are **Particula hypotheses, unconfirmed by York**.
+The numbers are complete KPP labels from the
+[York 3.3.1 archive](https://mcm.york.ac.uk/MCM/about/archive).
+The default selection retains the source equation and its export blocker.
+Each alternative keeps the source rate and applies to one isolated channel.
+
+| Label and source | Proposed product edit | Separate O₂ term per event |
+| --- | --- | --- |
+| [14916](https://mcm.york.ac.uk/MCM/species/C1H4C5CO3) | Add reactive O₃ to C1H4C5CO2H on the 0.15 branch. Keep the 0.41 peracid branch 14915 separate. | None |
+| [9220](https://mcm.york.ac.uk/MCM/species/DM124O2) | Replace the returned DM124O2 radical with DM124O and retain NO₂. | Release one |
+| [16284, 16285, 16286](https://mcm.york.ac.uk/MCM/species/BCKBOO) | Replace BCKET with [BCLKET](https://mcm.york.ac.uk/MCM/species/BCLKET) in the NO, NO₂ and SO₂ channels. | None |
+| [14551](https://mcm.york.ac.uk/MCM/species/C626O) | Replace C622CO3 with [C517CO3](https://mcm.york.ac.uk/MCM/species/C517CO3). The listed reaction creates C₁H₂O per event. | Consume one at zero kinetic order |
+
+Start with **one** source. After the [offline setup](#replay-catalog-100-offline),
+use the installed catalog snapshot in the replay directory.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog(read_only=True)
+sid = json.loads(Path("release.json").read_text())["snapshots"]["mcm-full"]["id"]
+```
+
+Alternatively, run this block in the directory with the three unmodified
+York files. For a named source download, replace the entire `import_file`
+call with `sid = catalog.fetch("mcm-full")`. The IDs differ across imports.
+
+```python
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+
+catalog = ChemistryCatalog()
+sid = catalog.import_file(
+    "mcm", "mcm_3-3-1_kpp_complete.eqn", release="3.3.1", mechanism="local",
+    companions=["mcm_3-3-1_kpp_constants_mcm.f90", "mcm_3-3-1_species_complete.tsv"],
+)
+```
+
+In either session, query by proposed product. Ordinary search still finds
+the source products. Check the rationale and `issue` before selecting.
+Matching subsets and relabeled equations can give an advisory. Only the
+complete pinned source with both companions or its catalog 1.0.0 conversion
+can apply a proposal.
+
+```python
+hit, = catalog.corrections(snapshot=sid, product="DM124O")
+rid = hit["id"]
+option = catalog.show(rid)["correction_option"]
+print(rid, option["equation"], option["effective_equation"], option["rationale"])
+if option["issue"]:
+    raise ValueError(option["issue"])
+report = catalog.requirements(rid, correction=option["id"])
+print(report["channels"][rid]["native_reaction"])
+catalog.export(rid, "radical.lock", target="lock", correction=option["id"])
+catalog.export([], "radical.json", lock_path="radical.lock")
+```
+
+Expect DM124O + NO₂ + O₂, with kinetic orders of one for DM124O2 and
+NO₃. The CLI uses the same options. In the same catalog, use the reaction
+ID printed above and keep the quotes around it.
+
+```bash
+particula chem corrections --product DM124O --json
+RID='replace-with-the-returned-reaction-ID'
+particula chem requirements "$RID" --correction mcm-3.3.1-9220 --json
+particula chem export "$RID" --correction mcm-3.3.1-9220 --target lock --output choice.lock
+particula chem export --lock choice.lock --output choice.json
+```
+
+Keep the lock with the study. It records the original reaction, the
+correction ID, database version and SHA-256, and the effective native
+reaction. Replay checks these against the installed correction data.
+Choose one source and one correction per lock. Do not combine this option
+with `--reservoir` or `--close-oxygen`.
+
+For `mcm-3.3.1-14551`, stop at the lock. The first-order KDEC law assumes
+rapid oxygen capture and cannot model oxygen limitation. Use
+[`bind_closed_box`](#bind-and-replay-a-closed-gas-box) with C626O, C517CO3
+and O₂ columns, `accept_excess_oxygen=True` and strictly more initial
+O₂ than C626O in mol/m³. Only O₂ may be maintained, with positive targets.
+The [oxygen uptake example](#supply-oxygen-when-oh-returns-in-mcm-16373)
+shows the signed supply convention. Balancing atoms and reproducing the
+rate law cannot establish which product nature forms.
 
 ### Account for oxygen from MCM 14
 

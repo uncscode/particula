@@ -44,6 +44,11 @@ def main(argv=None):
     )
     search.add_argument("--source", choices=SOURCES)
     search.add_argument("--role", choices=["reactant", "product"])
+    edits = commands.add_parser(
+        "corrections", help="find proposed MCM product corrections"
+    )
+    edits.add_argument("--snapshot")
+    edits.add_argument("--product", help="exact proposed product name")
     show = commands.add_parser("show", help="inspect one reaction or snapshot")
     show.add_argument("id")
     export = commands.add_parser(
@@ -55,6 +60,9 @@ def main(argv=None):
     for command in (export, requirements):
         command.add_argument("ids", nargs="*")
         command.add_argument("--lock")
+        command.add_argument(
+            "--correction", help="select one proposed correction ID"
+        )
         command.add_argument("--close-oxygen", action="store_true")
         command.add_argument(
             "--reservoir",
@@ -73,7 +81,7 @@ def main(argv=None):
         "--inputs", required=True, help="initial or saved box JSON"
     )
     bind.add_argument("--output", help="save to a new JSON file")
-    for p in (fetch, ingest, search, show, export, requirements, bind):
+    for p in (fetch, ingest, search, edits, show, export, requirements, bind):
         p.add_argument(
             "--json", action="store_true", help="write machine-readable JSON"
         )
@@ -85,6 +93,23 @@ def main(argv=None):
     return _chem(args, parser)
 
 
+def _import_source(catalog, args):
+    if args.command == "fetch":
+        result = catalog.fetch(
+            args.recipe, catalog_version=args.catalog_version
+        )
+        return catalog.show(result) if args.recipe is not None else result
+    snap = catalog.import_file(
+        args.source,
+        args.file,
+        release=args.release,
+        mechanism=args.mechanism,
+        companions=args.companion,
+        aerosol=args.aerosol,
+    )
+    return catalog.show(snap)
+
+
 def _chem(args, parser):
     try:
         if args.command == "bind":
@@ -93,28 +118,18 @@ def _chem(args, parser):
                 box.save(args.output)
             return _print_result(box.to_dict(), args.json)
         catalog = ChemistryCatalog(read_only=args.command == "requirements")
-        if args.command == "fetch":
-            result = catalog.fetch(
-                args.recipe, catalog_version=args.catalog_version
-            )
-            if args.recipe is not None:
-                result = catalog.show(result)
-        elif args.command == "import":
-            snap = catalog.import_file(
-                args.source,
-                args.file,
-                release=args.release,
-                mechanism=args.mechanism,
-                companions=args.companion,
-                aerosol=args.aerosol,
-            )
-            result = catalog.show(snap)
+        if args.command in ("fetch", "import"):
+            result = _import_source(catalog, args)
         elif args.command == "search":
             result = catalog.search(
                 species=args.species,
                 source=args.source,
                 role=args.role,
                 snapshot=args.snapshot,
+            )
+        elif args.command == "corrections":
+            result = catalog.corrections(
+                snapshot=args.snapshot, product=args.product
             )
         elif args.command == "show":
             result = catalog.show(args.id)
@@ -124,6 +139,7 @@ def _chem(args, parser):
                 lock_path=args.lock,
                 close_oxygen=args.close_oxygen,
                 reservoir=args.reservoir,
+                correction=args.correction,
             )
         else:
             catalog.export(
@@ -133,6 +149,7 @@ def _chem(args, parser):
                 lock_path=args.lock,
                 close_oxygen=args.close_oxygen,
                 reservoir=args.reservoir,
+                correction=args.correction,
             )
             result = {"output": args.output, "target": args.target}
     except (ValueError, OSError, sqlite3.Error) as exc:
@@ -151,7 +168,17 @@ def _exit_error(parser, args, exc):
 def _print_result(result, as_json):
     if isinstance(result, list) and not as_json:
         for row in result:
-            print(row["id"], row["equation"], sep="\t")
+            if option := row.get("correction_option"):
+                print(
+                    row["id"],
+                    option["id"],
+                    option["status"],
+                    option["effective_equation"],
+                    option["issue"],
+                    sep="\t",
+                )
+            else:
+                print(row["id"], row["equation"], sep="\t")
     else:
         print(
             json.dumps(result, indent=None if as_json else 2, allow_nan=False)
