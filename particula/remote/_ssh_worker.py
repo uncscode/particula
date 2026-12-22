@@ -29,7 +29,7 @@ from particula.remote._records import (
 )
 
 
-def profile_terms(profile: dict) -> dict:
+def profile_terms(profile: dict, *, stored: bool = False) -> dict:
     """Accept an operator-configured alias and simple absolute POSIX path."""
     exact(
         profile,
@@ -62,7 +62,7 @@ def profile_terms(profile: dict) -> dict:
     require(
         profile["device"] in ("CPU", "L4"), "Expected CPU or L4", "unsupported"
     )
-    _plan.check_profile_versions(profile["versions"])
+    _plan.check_profile_versions(profile["versions"], stored=stored)
     return profile
 
 

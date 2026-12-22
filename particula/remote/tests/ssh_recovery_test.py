@@ -113,6 +113,8 @@ def test_development_profile(target, monkeypatch):
     monkeypatch.setattr(particula, "__version__", pins["particula"])
     with pytest.raises(ComputeError, match="Invalid Particula version"):
         _ssh_worker.profile_terms(profile)
+    with pytest.raises(ComputeError, match="Invalid Particula version"):
+        _ssh_worker.profile_terms(profile, stored=True)
     assert not events
 
 
@@ -267,6 +269,69 @@ def _submit_fixture(client, target, monkeypatch, code=0, *, lost=False):
     ids = dict(target="ssh", run_id=status["run_id"], attempt=status["attempt"])
     attempt = client.root / "ssh" / ids["run_id"] / "attempts" / ids["attempt"]
     return ids, attempt, Path(status["remote"])
+
+
+def test_mixed_build_store(client, target, monkeypatch, tmp_path):
+    """Read both SSH histories offline without admitting the old build."""
+    args, events = target
+    runtime = _ssh._plan.environment()
+    monkeypatch.setattr(_ssh._plan, "environment", lambda: runtime)
+
+    def submit(version, submission):
+        monkeypatch.setattr(particula, "__version__", version)
+        pins = _ssh._plan.pins()
+        runtime["versions"] = pins
+        write(args["profile"], {**read(args["profile"]), "versions": pins})
+        write(
+            args["job"],
+            {
+                **read(args["job"]),
+                "submission_id": submission,
+                "environment": pins,
+            },
+        )
+        return _submit_fixture(client, target, monkeypatch)
+
+    ids, attempt, _ = submit("0.6.0.dev20261221", "day-one")
+    original = read(attempt / "status.json")
+    monkeypatch.setattr(particula, "__version__", "0.6.0.dev20261222")
+    count = len(events)
+    for op, fields in [
+        ("plan", args),
+        ("validate", args),
+        (
+            "submit",
+            dict(args, trust_script=True, plan_sha256=original["plan_sha256"]),
+        ),
+        ("reconcile", ids),
+        ("fetch", ids),
+        ("persist", dict(ids, to=tmp_path)),
+    ]:
+        assert client.request(op, **fields)["error"]["code"] == "environment"
+    with pytest.raises(ComputeError, match="Incompatible versions"):
+        _ssh_worker.dispatch(events[0])
+    assert len(events) == count
+
+    current, _, _ = submit("0.6.0.dev20261222", "day-two")
+    count = len(events)
+    rows = client.request("runs", target="ssh")["result"]["runs"]
+    assert {row["run_id"] for row in rows} == {ids["run_id"], current["run_id"]}
+    assert client.request("status", **ids)["result"] == original
+    lookup = client.request("lookup", target="ssh", submission_id="day-one")
+    assert lookup["result"] == original
+    assert client.request("outputs", **ids)["ok"]
+    assert client.request("logs", **ids)["result"]["stdout"] == "done"
+    assert read(attempt / "status.json") == original
+    for field in ("environment", "profile"):
+        damaged = {**original[field], "versions": runtime["versions"]}
+        write(attempt / "status.json", {**original, field: damaged})
+        assert (
+            client.request("runs", target="ssh")["error"]["code"] == "identity"
+        )
+    write(attempt / "status.json", original)
+    write(attempt / "receipt.json", {"manifest_sha256": "0" * 64})
+    assert not client.request("runs", target="ssh")["ok"]
+    assert len(events) == count
 
 
 @pytest.mark.parametrize("damage", ["missing", "malformed", "unreadable"])

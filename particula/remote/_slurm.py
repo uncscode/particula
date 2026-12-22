@@ -121,7 +121,7 @@ def _load(root, profile, key, attempt=None):
     run, status, path = _ssh._load(root, key, target="slurm")
     if profile is None:
         # Listing validates each stored binding before filtering by profile.
-        profile = _slurm_site.terms(run["profile"])
+        profile = _slurm_site.terms(run["profile"], stored=True)
     require(
         run["profile"] == profile == status["profile"]
         and (attempt is None or run["attempt"] == attempt),
@@ -1002,7 +1002,10 @@ def dispatch(base: Path, operation: str, args: dict) -> dict:
         }
     root = base / "slurm"
     _plan.check_store(root)
-    profile = _slurm_site.terms(read(Path(args["profile"])))
+    profile = _slurm_site.terms(
+        read(Path(args["profile"])),
+        stored=operation in _ssh._OFFLINE_READS or operation == "sweep",
+    )
     if operation in _SWEEPS:
         from particula.remote import _slurm_sweep
 

@@ -229,6 +229,12 @@ without contacting the host or changing the store. A verified success
 shows which files existed on the host at completion. Their current
 availability and any local downloads are separate.
 
+After a Particula upgrade, you can still use `runs`, `lookup`, `status`,
+`outputs` and `logs` to inspect locally saved SSH evidence. These reads
+check the original profile and recorded versions without contacting the
+host. Return to the exact recorded build before you reconcile, fetch or
+persist results, even when only the development build date has changed.
+
 Run `particula-compute reconcile --target ssh --run-id "$RUN" --attempt "$ID"`
 to save a verified outcome. If the outcome remains `unknown`, reconciliation
 asks the original host for existing receipts or a recorded refusal. It never

@@ -33,6 +33,7 @@ from particula.remote._records import (
 from particula.remote._ssh_worker import profile_terms, rejection
 
 _IDS = ("run_id", "attempt")
+_OFFLINE_READS = {"runs", "lookup", "status", "outputs", "logs"}
 _JOB = ("job", "profile")
 _SUPPORTED = {
     "capabilities": (),
@@ -154,8 +155,36 @@ def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None:
     _call(["rsync", "-e", " ".join(_SSH), "--", *paths], timeout=600)
 
 
+def _check_stored_pins(run: dict, status: dict) -> None:
+    """Bind saved versions to the reservation, independently of the client."""
+    versions = run["profile"]["versions"]
+    require(
+        digest(status.get("profile")) == digest(run["profile"])
+        and (
+            run["job"]["kind"] != "script"
+            or run["job"]["environment"]
+            == run["resolved"]["environment"]
+            == versions
+        ),
+        "Changed remote profile",
+        "identity",
+    )
+    if run["target"] == "ssh" and (
+        "environment" in status
+        or status["state"] == "succeeded"
+        or status["phase"] == "running"
+    ):
+        environment = status.get("environment")
+        require(
+            isinstance(environment, dict)
+            and environment.get("versions") == versions,
+            "Changed SSH environment",
+            "identity",
+        )
+
+
 def _load(
-    root: Path, key: str, *, target: str = "ssh"
+    root: Path, key: str, *, target: str = "ssh", stored: bool = False
 ) -> tuple[dict, dict, Path]:
     require(present(root / name(key)), "Unknown SSH run", "not_found")
     path = directory(root / key)
@@ -174,9 +203,10 @@ def _load(
         "identity",
     )
     if target == "ssh":
-        profile_terms(run["profile"])
+        profile_terms(run["profile"], stored=stored)
     attempt = directory(directory(path / "attempts") / name(run["attempt"]))
     status = read(attempt / "status.json")
+    _check_stored_pins(run, status)
     require(
         _evidence.identifiers(status) == _evidence.identifiers(run)
         and status["remote"] == _remote(run),
@@ -503,13 +533,20 @@ def _logs(run: dict, status: dict, attempt: Path) -> dict:
     return logs
 
 
+def _listed_status(root: Path, key: str) -> dict:
+    run, status, attempt = _load(root, key, stored=True)
+    if status["state"] == "succeeded":
+        _inventory(run, status, attempt)
+    return status
+
+
 def _inspect(root: Path, operation: str, args: dict) -> dict:
     key = (
         _local.run_id(args["submission_id"])
         if operation == "lookup"
         else args["run_id"]
     )
-    run, status, attempt = _load(root, key)
+    run, status, attempt = _load(root, key, stored=operation in _OFFLINE_READS)
     require(
         operation == "lookup" or args["attempt"] == run["attempt"],
         "Unknown attempt",
@@ -608,7 +645,8 @@ def dispatch(
     if operation == "runs":
         return {
             "runs": [
-                _load(root, path.name)[1] for path in sorted(run_entries(root))
+                _listed_status(root, path.name)
+                for path in sorted(run_entries(root))
             ]
             if present(root)
             else []
