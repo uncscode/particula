@@ -36485,7 +36485,7 @@ The study separately owns concentrations and external exchange.
 CH4_OH_ID = CH4_OH_SOURCE.removesuffix('/CH4_OH') + ':catalog@c1b2d4dc00cb0cce22bda86b5be72a890f7afaffabcf08141c16ad2c5f519557/CH4_OH'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L67-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L70-L73)
 
 ## particula.dynamics.chemistry.catalog.reservoir.MATERIAL_ISSUE
 
@@ -36495,7 +36495,7 @@ CH4_OH_ID = CH4_OH_SOURCE.removesuffix('/CH4_OH') + ':catalog@c1b2d4dc00cb0cce22
 MATERIAL_ISSUE = 'source equation requires an external material budget'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L12-L12)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L15-L15)
 
 ## particula.dynamics.chemistry.catalog.reservoir.RESERVOIR_LOCK_FORMAT
 
@@ -36505,7 +36505,7 @@ MATERIAL_ISSUE = 'source equation requires an external material budget'
 RESERVOIR_LOCK_FORMAT = 'particula.gas-reservoir-selection/1'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L14-L14)
 
 ## particula.dynamics.chemistry.catalog.reservoir._CAMX
 
@@ -36515,7 +36515,7 @@ RESERVOIR_LOCK_FORMAT = 'particula.gas-reservoir-selection/1'
 _CAMX = 'camx:CB6r5@f1954108b1fc6ad31e0cee504af09d6e79e87ecf4b3446dee86f18d1e1bf08a6:catalog@5c406f091c63fb4c42ef103b73c0efd3800a5c0d06e5886eca0c93dfdc7a0fb9'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L71-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L74-L79)
 
 ## particula.dynamics.chemistry.catalog.reservoir._CMAQ
 
@@ -36525,7 +36525,17 @@ _CAMX = 'camx:CB6r5@f1954108b1fc6ad31e0cee504af09d6e79e87ecf4b3446dee86f18d1e1bf
 _CMAQ = 'cmaq:CRACMM2@f8d9629e85ec86496435697fcaaf4bb707927a860f33a190a8c24bc52aeb6c87:catalog@f779eb56f0e5da7a7f5a136fe7e982dbe11b3f80eedd3dfe7fd6d41bdb00404c'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L83-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L86-L91)
+
+## particula.dynamics.chemistry.catalog.reservoir._FULL_HASH
+
+*attribute* · *module attribute*
+
+```python
+_FULL_HASH = '3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L105-L105)
 
 ## particula.dynamics.chemistry.catalog.reservoir._HO2_O3
 
@@ -36535,7 +36545,7 @@ _CMAQ = 'cmaq:CRACMM2@f8d9629e85ec86496435697fcaaf4bb707927a860f33a190a8c24bc52a
 _HO2_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=2, kinetic_order=0, evidence=('https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf', 'WACCM HO2_O3 https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L755'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L53-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L56-L67)
 
 ## particula.dynamics.chemistry.catalog.reservoir._MCM
 
@@ -36545,7 +36555,27 @@ _HO2_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=2, kinetic_or
 _MCM = 'mcm:APINENE-inorganic-generic@12a7c28374b0952b27f4c132fb3761ed85238eb44012882caf7df18b30a9e9c6:catalog@ca7b21db1c2a43c6087142d4add30a05179e3dfaf66674e9c9ed7e355a519329'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L89-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L92-L97)
+
+## particula.dynamics.chemistry.catalog.reservoir._MCM_FULL
+
+*attribute* · *module attribute*
+
+```python
+_MCM_FULL = 'mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L98-L103)
+
+## particula.dynamics.chemistry.catalog.reservoir._MCM_HASH
+
+*attribute* · *module attribute*
+
+```python
+_MCM_HASH = '555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L104-L104)
 
 ## particula.dynamics.chemistry.catalog.reservoir._OH_O3
 
@@ -36555,7 +36585,17 @@ _MCM = 'mcm:APINENE-inorganic-generic@12a7c28374b0952b27f4c132fb3761ed85238eb440
 _OH_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=1, kinetic_order=0, evidence=('https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf', 'WACCM OH_O3 https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L761'))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L41-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L44-L55)
+
+## particula.dynamics.chemistry.catalog.reservoir._PEROXY_SHA256
+
+*attribute* · *module attribute*
+
+```python
+_PEROXY_SHA256 = '7fd236203c25f418b5ede9479928ae7321dca2a4de47e9a1b3b3ae9eafc737d6'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L180-L182)
 
 ## particula.dynamics.chemistry.catalog.reservoir._PMCAMX
 
@@ -36565,17 +36605,17 @@ _OH_O3 = GasTerm(species='O2', elements=(('O', 2)), stoichiometry=1, kinetic_ord
 _PMCAMX = 'pmcamx:CB05@91f8df403da9dacb29fc51df1277d6017ad88cb7ae6e5068384962db5a384a7f:catalog@4fad7e2367c907d78c3c247d9248ce2e5fa6e30f22975f054691ec1429405f75'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L77-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L80-L85)
 
 ## particula.dynamics.chemistry.catalog.reservoir._REVIEWED
 
 *attribute* · *module attribute*
 
 ```python
-_REVIEWED = {CH4_OH_ID: ('c79ea457902c942164d68c885c49dbc9e9672fe525647d549f650555e76f0c06', '0647aea4d90b667c957d80061284a5d7d9849c4a1236ad08bd2e7c8e70f4572d', GasTerm(species='O2', elements=(('O', 2)), stoichiometry=-1, kinetic_order=0, evidence=('WACCM CH4_OH https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L900', 'Jacob, Introduction to Atmospheric Chemistry, 11.3.3 R5 and R16 https://projects.iq.harvard.edu/files/acmg/files/intro_atmo_chem_bookchap11.pdf#page=11'), applicability='Excess O2 throughout. Rapid CH3 + O2 addition to CH3O2 is lumped into CH4 + OH. No oxygen-limited kinetics.')), _CAMX + '/12': ('94338104009808849c66d153ed4abbdf17e7900a499e8bdc5f7dfe9358d637c7', '00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a', _OH_O3), _CAMX + '/13': ('f3d660d79fe31bc7bee41bcbbf02888a36d51a226d2b4664bd259c27426e9ad1', '00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a', _HO2_O3), _PMCAMX + '/12': ('43dd59985e997bc3d9b45bd6c6cb8936c27710087cf96abb50d57c42833d072a', '60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da', _OH_O3), _PMCAMX + '/13': ('8349c568487304a3d45c055a00382e3cc336ff4b4cb88187a5f16b9d58dea18e', '60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da', _HO2_O3), _CMAQ + '/R034': ('e72e68586cce92711dae85c17307499a7721dbed726ef7e5cc24b170ffe2b55a', 'd60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079', _OH_O3), _CMAQ + '/R035': ('0d1e3946927575b7eb34160f173675d447246bda3ee24f7c55aa3a504193d153', 'd60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079', _HO2_O3), _MCM + '/14': ('76fd7e1d11851953637ba59248eb6bac1d66e90ed0eaaf4e32121a0b8a5e515b', '555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249', _OH_O3), 'mcm:complete@84058353bc3a520f2b3ab1be8e6e3ea8a67218fffa20a2a7cff8f5f53c9ab278:catalog@49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec/14': ('fcef69bad8e827608eb0f091165fbc2111dbbc16806f5e9347f72027c9ecc0a0', '3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb', _OH_O3)}
+_REVIEWED = {CH4_OH_ID: ('c79ea457902c942164d68c885c49dbc9e9672fe525647d549f650555e76f0c06', '0647aea4d90b667c957d80061284a5d7d9849c4a1236ad08bd2e7c8e70f4572d', GasTerm(species='O2', elements=(('O', 2)), stoichiometry=-1, kinetic_order=0, evidence=('WACCM CH4_OH https://github.com/ESCOMP/CAM/blob/405a3f21446439d8f952660f0300332d9b860279/src/chemistry/pp_waccm_tsmlt_mam4/chem_mech.in#L900', 'Jacob, Introduction to Atmospheric Chemistry, 11.3.3 R5 and R16 https://projects.iq.harvard.edu/files/acmg/files/intro_atmo_chem_bookchap11.pdf#page=11'), applicability='Excess O2 throughout. Rapid CH3 + O2 addition to CH3O2 is lumped into CH4 + OH. No oxygen-limited kinetics.')), _CAMX + '/12': ('94338104009808849c66d153ed4abbdf17e7900a499e8bdc5f7dfe9358d637c7', '00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a', _OH_O3), _CAMX + '/13': ('f3d660d79fe31bc7bee41bcbbf02888a36d51a226d2b4664bd259c27426e9ad1', '00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a', _HO2_O3), _PMCAMX + '/12': ('43dd59985e997bc3d9b45bd6c6cb8936c27710087cf96abb50d57c42833d072a', '60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da', _OH_O3), _PMCAMX + '/13': ('8349c568487304a3d45c055a00382e3cc336ff4b4cb88187a5f16b9d58dea18e', '60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da', _HO2_O3), _CMAQ + '/R034': ('e72e68586cce92711dae85c17307499a7721dbed726ef7e5cc24b170ffe2b55a', 'd60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079', _OH_O3), _CMAQ + '/R035': ('0d1e3946927575b7eb34160f173675d447246bda3ee24f7c55aa3a504193d153', 'd60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079', _HO2_O3), _MCM + '/14': ('76fd7e1d11851953637ba59248eb6bac1d66e90ed0eaaf4e32121a0b8a5e515b', _MCM_HASH, _OH_O3), _MCM_FULL + '/14': ('fcef69bad8e827608eb0f091165fbc2111dbbc16806f5e9347f72027c9ecc0a0', _FULL_HASH, _OH_O3)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L95-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L106-L174)
 
 ## particula.dynamics.chemistry.catalog.reservoir.GasTerm
 
@@ -36587,7 +36627,7 @@ class GasTerm
 
 An omitted material term. Positive coefficients denote production.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L15-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L18-L40)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.applicability
 
@@ -36597,7 +36637,7 @@ An omitted material term. Positive coefficients denote production.
 applicability: str | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L27-L27)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.elements
 
@@ -36607,7 +36647,7 @@ applicability: str | None = None
 elements: tuple[tuple[str, int], ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L23-L23)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.evidence
 
@@ -36617,7 +36657,7 @@ elements: tuple[tuple[str, int], ...]
 evidence: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L26-L26)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.kinetic_order
 
@@ -36627,7 +36667,7 @@ evidence: tuple[str, ...]
 kinetic_order: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L25-L25)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.species
 
@@ -36637,7 +36677,7 @@ kinetic_order: int
 species: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L22-L22)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.stoichiometry
 
@@ -36647,7 +36687,7 @@ species: str
 stoichiometry: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L24-L24)
 
 ### particula.dynamics.chemistry.catalog.reservoir.GasTerm.__init__
 
@@ -36669,7 +36709,29 @@ def declaration()
 
 Return detached, JSON-compatible science for a selection lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L26-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L29-L40)
+
+## particula.dynamics.chemistry.catalog.reservoir._peroxy_pins
+
+*function* · *cached*
+
+```python
+def _peroxy_pins() -> dict[str, tuple[str, str, GasTerm]]
+```
+
+Read the fixed allowlist once, independent of any installed catalog.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L205-L217)
+
+## particula.dynamics.chemistry.catalog.reservoir._peroxy_term
+
+*function* · *cached*
+
+```python
+def _peroxy_term(branch: str) -> GasTerm
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L185-L202)
 
 ## particula.dynamics.chemistry.catalog.reservoir.discovery
 
@@ -36681,7 +36743,7 @@ def discovery(record, manifest)
 
 Describe opt-in and required inputs without choosing an owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L210-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L268-L289)
 
 ## particula.dynamics.chemistry.catalog.reservoir.locked_term
 
@@ -36693,7 +36755,7 @@ def locked_term(lock)
 
 Recompute the scientific declaration even for a rechecksummed lock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L247-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L305-L337)
 
 ## particula.dynamics.chemistry.catalog.reservoir.reviewed_term
 
@@ -36705,7 +36767,7 @@ def reviewed_term(record, manifest)
 
 Match exact released evidence, never a formula or an atom deficit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L169-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L220-L265)
 
 ## particula.dynamics.chemistry.catalog.reservoir.select_term
 
@@ -36717,7 +36779,7 @@ def select_term(lock, name)
 
 Require one eligible channel and one unambiguous material policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L234-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/reservoir.py#L292-L302)
 
 ---
 
