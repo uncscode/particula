@@ -668,6 +668,57 @@ the caller must check its ancestry against the latest success. The offline
 planner performs no lookups, builds or uploads.
 Keep the stable version literal and release triggers unchanged.
 
+#### Build and test one development wheel
+
+Use a trusted checkout with Git, Python 3.12–3.14, `build` and
+`flit_core>=3.12,<4`. Use `python -m pip install pip==26.3` in each
+disposable validation environment. With Python 3.13, pip 25.3 raised a
+resolver assertion on the standard profile's nested extras.
+Start only after the checks above return `build`.
+The packaging commands derive the version again from the selected commit
+and day. They do not check upstream status, CI or previous builds. They
+execute the selected revision's backend and test scripts, so only use a
+verified commit available in the local Git repository.
+
+Run this Bash example from the repository root with the planned SHA and
+UTC day. Use a fresh directory outside the checkout on disk with room for
+the source export and temporary environments.
+
+```bash
+set -euo pipefail
+sha=${VERIFIED_SHA:?Set VERIFIED_SHA to the planned full commit SHA}
+day=2026-12-22                     # replace with the planned UTC day
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+args=(--commit "$sha" --utc-day "$day" --candidate "$scratch/candidate")
+digest=$(python -m scripts.development_package build "${args[@]}")
+cat "$scratch/candidate/manifest.json"
+python -m scripts.development_package verify "${args[@]}" \
+  --manifest-sha256 "$digest"
+```
+
+The build changes the version only in a Git export. It checks the source
+archive and wheel against the export, verifies the documentation bundle
+and rebuilds offline. The source archive is temporary. The new candidate
+directory contains exactly one wheel and a JSON manifest with the planned
+`build` fields, tool versions, filenames, byte counts, SHA-256 digests and
+documentation checks. The command prints the manifest SHA-256.
+
+For multiple interpreters, transfer those two files together and pass the
+digest separately from the trusted build output. Reuse the same SHA and
+day and run only `verify` under each Python with pip. Recomputing the
+expected digest from the received files would defeat the integrity check.
+Keep the scratch directory until all consumers finish.
+
+Verification can download dependencies. It installs the audited wheel
+outside the checkout, checks pip requirements, configured and observed
+citations, all launchers, four water conservation cases and exact disk
+restart. The default installation profiles exercise GPU dependencies on
+CPU, core and standard. They provide no CUDA qualification. Require a zero
+exit status and the final JSON result for each interpreter before recording
+success. On failure discard the candidate and investigate the failing
+command. Neither command publishes a distribution or modifies stable builds.
+
 ### 7. Need Help?
 
 * **Questions:** open a “Discussion” or tag a maintainer in your PR.  
