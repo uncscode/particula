@@ -18,6 +18,7 @@ from particula.dynamics.chemistry.catalog.closed_box import (
     bind_closed_box,
 )
 from particula.dynamics.chemistry.catalog.native import _stoichiometry
+from particula.dynamics.chemistry.catalog.readers import _rate_model
 from particula.dynamics.chemistry.catalog.reservoir import GasTerm
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.dynamics.chemistry.tests.budget_cases import budget_report
@@ -380,11 +381,32 @@ def test_synthetic_term():
             _stoichiometry(record, False, invalid)
 
 
-@pytest.mark.parametrize(
-    "denial", [None, "reason", "native_issue", "photolysis"]
-)
-def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
-    """Exercise the entire opt-in route with a test-only nonoxygen term."""
+def test_material_review_cannot_supply_host_adjustment(
+    release, monkeypatch, tmp_path
+):
+    """E3SM uci5 still needs water enhancement after accounting for O2."""
+    catalog, _, _ = release
+    rid = next(
+        r["id"] for r in catalog.search(source="e3sm") if r["label"] == "uci5"
+    )
+    original = catalog.selection([rid])
+    (row,) = original["reactions"]
+    manifest = original["snapshots"][row["snapshot"]]
+    term = GasTerm("O2", (("O", 2),), 1, 0, ("test only",))
+    monkeypatch.setitem(
+        reservoir._REVIEWED,
+        rid,
+        (store._fingerprint(row), store._fingerprint(manifest), term),
+    )
+    report = catalog.requirements([rid])
+    assert "host_adjustment" in report["channels"][rid]["blockers"]
+    assert "reservoir_option" not in catalog.show(rid)
+    with pytest.raises(ValueError, match="no reviewed reservoir"):
+        catalog.export([rid], tmp_path / "uci5.json", reservoir="O2")
+
+
+def _synthetic_source(denial):
+    """Build a record with one omitted gas and an optional rate restriction."""
     snapshot = "synthetic"
     rid = snapshot + "/1"
     manifest = dict(
@@ -412,8 +434,46 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
     if denial == "photolysis":
         row["metadata"]["rate_definitions"] = {"JX": "J(1)"}
         row["expression"] = "JX"
-    elif denial:
+    elif denial == "rate_units":
+        row["metadata"]["source_rate_units"] = dict(
+            concentration_unit=None, time_unit=None, evidence="none"
+        )
+    elif denial == "ppm":
+        row["metadata"]["source_rate_units"] = dict(
+            concentration_unit="ppm", time_unit="min", evidence="synthetic"
+        )
+    elif denial == "inactive":
+        row["kinetics"][0] = 0
+    elif denial == "overflow":
+        row["kinetics"][1] = 1e308
+    elif denial in ("reason", "native_issue"):
         row[denial] = "requires a source rate implementation"
+    row["rate_model"] = _rate_model(
+        row["kinetics"], row["reactants"], row["metadata"]
+    )
+    if denial == "inconsistent_model":
+        row["rate_model"]["order"] = 2
+    return row, manifest
+
+
+@pytest.mark.parametrize(
+    "denial",
+    [
+        None,
+        "reason",
+        "native_issue",
+        "photolysis",
+        "rate_units",
+        "ppm",
+        "inconsistent_model",
+        "inactive",
+        "overflow",
+    ],
+)
+def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
+    """Exercise the entire opt-in route with a test-only nonoxygen term."""
+    row, manifest = _synthetic_source(denial)
+    rid, snapshot = row["id"], row["snapshot"]
     term = GasTerm("X", (("H", 2),), 2, 0, ("synthetic",))
     catalog = ChemistryCatalog(tmp_path / "synthetic.db")
     with catalog._db() as db:
@@ -446,7 +506,7 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
             (store._fingerprint(row), store._fingerprint(manifest), term),
         )
         if denial == "photolysis":
-            report = catalog.requirements([rid], reservoir="X")
+            report = catalog.requirements([rid])
             channel = report["channels"][rid]
             assert "photolysis" in channel["blockers"]
             assert channel["dependencies"]["photolysis"] == "source diagnostic"
@@ -455,16 +515,13 @@ def test_synthetic_binding(monkeypatch, tmp_path, inputs, denial):
                 and item["status"] == "required"
                 for item in report["inputs"]
             )
-            with pytest.raises(ValueError, match="photolysis frequency"):
-                catalog.export([rid], path, target="native", reservoir="X")
-            assert not path.exists()
-            return
         if denial:
             # Even a pinned material review cannot authorize a rate law.
             assert "reservoir_option" not in catalog.show(rid)
-            with pytest.raises(ValueError, match="no reviewed reservoir"):
-                catalog.export([rid], path, target="lock", reservoir="X")
-            assert not path.exists()
+            for target in ("lock", "native"):
+                with pytest.raises(ValueError, match="no reviewed reservoir"):
+                    catalog.export([rid], path, target=target, reservoir="X")
+                assert not path.exists()
             return
         assert (
             catalog.show(rid)["reservoir_option"]["declaration"]
