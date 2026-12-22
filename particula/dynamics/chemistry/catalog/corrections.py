@@ -61,15 +61,6 @@ def _species_database():
 
 
 @cache
-def proposed_species() -> frozenset[str]:
-    """Return native gas IDs for products with a pinned identity proposal."""
-    return frozenset(
-        "gas:" + edit["species_change"]["proposed"]["name"]
-        for edit in _species_database()["corrections"]
-    )
-
-
-@cache
 def _entries():
     """Match formations and diagnostic losses by the same source fields."""
     entries = list(_database()["corrections"])

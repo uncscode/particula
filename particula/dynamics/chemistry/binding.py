@@ -110,6 +110,9 @@ class BoundMechanism:
     catalog_record: str | None = None
     catalog_channels: tuple[str, ...] = ()
     evolving_oxygen: bool = False
+    # Set only for ordinary catalog boxes. Restricted channels instead
+    # rebuild their binding from a reviewed selection or supplied history.
+    _catalog_fingerprint: str | None = None
 
     @property
     def requires_excess_oxygen(self):
@@ -189,7 +192,11 @@ class BoundMechanism:
             _check_locked_binding(self)
             return
         if self.catalog_record is None and not self.requires_falloff:
-            if self.catalog_channels or self.evolving_oxygen:
+            if (
+                self.catalog_channels
+                or self.evolving_oxygen
+                or self._catalog_fingerprint is not None
+            ):
                 raise ValueError("catalog metadata requires a bound record")
             return
         from particula.dynamics.chemistry.catalog.closed_box import (
