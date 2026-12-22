@@ -614,9 +614,11 @@ material budgets.
 ### Keep NO2 in the rate for MCM 11
 
 Why supply NO₂ if its concentration never changes? In both MCM exports,
-reaction 11 consumes NO₂ and NO₃ and returns NO₂ with NO. The reviewed
-channel also releases one O₂. The net change of NO₂ is zero, but its
-concentration controls the rate of NO₃ loss.
+reaction 11 consumes NO₂ and NO₃ and returns NO₂ with NO. The net
+change of NO₂ is zero, but its concentration controls the rate of NO₃
+loss. This example assumes one O₂ molecule per event. Experiments
+support the net decomposition of NO₃ to NO and O₂, while the role of
+NO₂ in this specific pathway remains uncertain.
 
 After the [offline setup](#replay-catalog-100-offline), choose the
 α-pinene entry alone. Start with 1 µmol/m³ of NO₂ and 0.1 µmol/m³ of
