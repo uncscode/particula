@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import Counter
 
 import pytest
 from particula.dynamics.chemistry.binding import MolarKinetics
@@ -254,6 +255,80 @@ def test_oxygen_inventory(release, tmp_path, key, label, amount):
             entry["lock_sha256"]
             == catalog.selection([row["id"]], reservoir="O2")["sha256"]
         )
+
+
+def _listed_oxygen(row):
+    """Count atoms directly from the two MCM sides, including repeats."""
+    left, right = (
+        Counter(side.split(" + ")) for side in row["equation"].split(" = ")
+    )
+    atoms = row["metadata"]["elements"]
+    assert atoms.keys() == left.keys() | right.keys()
+    delta = Counter()
+    for name, formula in atoms.items():
+        for element, count in formula.items():
+            delta[element] += count * (right[name] - left[name])
+    if {z for z, count in delta.items() if count} == {"O"}:
+        return delta["O"]
+    return None
+
+
+def test_mcm_oxygen_partition(release):
+    """Check both decks independently before comparing overlapping entries."""
+    catalog, snapshots = release
+    complete = {}
+    blocked = []
+    counts = Counter()
+    for key in ("mcm-full", "mcm"):
+        sid = snapshots[key]["id"]
+        lock = catalog.selection([sid])
+        seen = set()
+        for row in lock["reactions"]:
+            # The two OH + ozone locks predate this screen.
+            if (
+                row["label"] == "14"
+                or row["native_issue"] != sweep.MATERIAL_ISSUE
+            ):
+                continue
+            delta = _listed_oxygen(row)
+            if delta is None:
+                continue
+            rid = row["id"]
+            pair = row["equation"], row["expression"]
+            assert pair not in seen, rid
+            seen.add(pair)
+            term = sweep.reviewed_term(row, lock["snapshots"][sid])
+            if term is None:
+                with pytest.raises(ValueError, match="no reviewed reservoir"):
+                    catalog.selection([rid], reservoir="O2")
+                blocked.append(rid)
+                amount = None
+            else:
+                amount = term.stoichiometry
+                assert term.species == "O2" and term.kinetic_order == 0
+                assert delta + 2 * amount == 0, rid
+            counts[key, "surplus" if delta > 0 else "deficit", amount] += 1
+            if key == "mcm-full":
+                complete[pair] = delta, amount
+            else:
+                assert complete[pair] == (delta, amount), rid
+
+    # A swap between two IDs could preserve all counts. Pin the full IDs
+    # with no declaration in the MCM rows of the reviewed oxygen.jsonl.
+    assert hashlib.sha256("\n".join(sorted(blocked)).encode()).hexdigest() == (
+        "3d2a4ab0a73681c749502d57b9e35cb0b61d25a3f5349d21e2088550fb45fa19"
+    )
+    # Each count uses the listed atom balance and signed O2 per event.
+    assert counts == {
+        ("mcm-full", "deficit", 1): 2217,
+        ("mcm-full", "surplus", -1): 1276,
+        ("mcm-full", "surplus", -2): 110,
+        ("mcm-full", "deficit", None): 48,
+        ("mcm-full", "surplus", None): 123,
+        ("mcm", "deficit", 1): 123,
+        ("mcm", "surplus", -1): 64,
+        ("mcm", "deficit", None): 2,
+    }
 
 
 def test_semantic_evidence(release, tmp_path, monkeypatch):

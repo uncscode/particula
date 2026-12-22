@@ -869,6 +869,65 @@ and 3 m³ boxes. They check signed species, atom and mass budgets with
 evolving, constant and time-varying O₂. These are isolated numerical
 checks. They establish neither host simulation parity nor field accuracy.
 
+### Compare the two MCM inventories
+
+Start with the 4,005 entries in [the oxygen ledger](#oxygen-in-omitted-gas-products).
+Keep the two MCM configurations and set aside reaction 14 in each,
+already counted in the ozone comparison. This leaves **3,963 IDs**.
+An earlier failure to convert the rate, as for MCM 18, keeps a reaction
+outside this set even if the listed atoms also disagree.
+
+| Configuration | Produces O₂ | Consumes O₂ | Blocked deficit | Blocked surplus |
+| --- | ---: | ---: | ---: | ---: |
+| Complete | 2,217 | 1,386 | 48 | 123 |
+| α-pinene | 123 | 64 | 2 | 0 |
+
+All 189 α-pinene entries match complete entries by equation and rate
+expression, including the two blocked deficits. The 3,963 IDs represent
+3,774 distinct equation and rate pairs. Keep both full IDs when checking
+provenance. Choose one source for a calculation. Each reservoir lock
+covers just one reaction.
+
+Across both configurations, the 2,340 producers comprise 2,278
+[peroxy branches](#mcm-peroxy-products) and 62 [other pathways](#mcm-oxygen-production).
+Of the 1,450 consumers, 1,340 take one O₂ and 110 take two.
+See the [guide comparison](../../../guide/processes/gas-chemistry.md#check-an-mcm-oxygen-budget)
+and the evidence needed for the [50 deficits](#why-50-entries-remain-blocked)
+and [123 surpluses](#why-123-candidates-stay-blocked) that remain blocked.
+
+From a development checkout, run the first command to count atoms from
+the listed equations, compare the two sources and check all 173 denials.
+Run the longer second command to integrate each supported ID individually
+at 285 K, including the slow cases.
+
+```bash
+python -m pytest -Werror --no-cov scripts/tests/catalog_singletons_test.py -k mcm_oxygen_partition
+python -m pytest -Werror --no-cov scripts/tests/catalog_peroxy_test.py scripts/tests/catalog_uptake_test.py
+```
+
+On Linux with Python 3.12 at `3cd4ed9d4e4`, the [offline sweep](#which-single-reactions-advance-on-cpu)
+reproduced the original conversion and singleton files byte for byte.
+The SHA-256 of `oxygen.jsonl`, including declarations and lock hashes,
+was `e48acf3dea5fe5b2a0291e65d43443be7a9603362f9c34fc93f330a44f92f1f2`.
+All 3,963 default bindings failed. With explicit O₂, the 3,790 supported
+IDs advanced in separate synthetic CPU boxes.
+
+An independent replay of those IDs at 301 K and 97 kPa used 0.4 m³ and
+evolving O₂ initially at 1 µmol/m³. Start the first listed reactant at
+120 nmol/m³ and the second, if present, at 70 nmol/m³. Start product-only
+gases at zero. For two consumed gases with initial concentrations $a>b$,
+choose $kat=0.18$ in consistent molar units. With $E=\exp((a-b)kt)$,
+the extent per volume is $ab(E-1)/(aE-b)$. For one consumed gas, set
+the loss frequency times duration to 0.18, including the concentration
+of any regenerated reactant in the frequency. The expected fractional
+loss is $1-\exp(-0.18)$.
+
+With the [uptake solver settings](#reproduce-the-uptake-checks), the
+largest absolute component error divided by analytical extent was below
+3.75 × 10⁻¹¹. These checks cover source kinetics and material accounting.
+They leave oxygen sufficiency in air, combined mechanisms and GPU
+execution untested.
+
 ### MCM peroxy products
 
 Which branches release one O₂? The [MCM v3.3.1 construction protocols](https://mcm.york.ac.uk/MCM/about/construction)
