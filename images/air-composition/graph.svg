@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 1130" width="720" height="1130" role="img" aria-labelledby="title desc">
+<title id="title">Same ozone, three ways to report it</title>
+<desc id="desc">Three rust ozone molecules stay in a parcel with no ozone gain, loss or reaction. Expansion lowers ozone per cubic metre. If every gas amount stays fixed, with no gas exchange, phase change or reaction, its shares of dry gas and all gas stay unchanged. Added water joins all gas only. Added ozone-free dry gas joins both dry gas and all gas. Either addition enlarges the parcel at fixed temperature and pressure. Water leaves the ozone share of dry gas unchanged. Either addition lowers the ozone share of all gas. Molecules are sorted for counting and are not to scale.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:26px}
+.focal{font:bold 48px "Liberation Serif",Georgia,serif;fill:#8a3b15}
+.head{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.teal{fill:#0f5660}.slate{fill:#3d4a63}.bold{font-weight:bold}.start{text-anchor:start}
+.it{font-style:italic}
+path,circle{stroke-linecap:round;stroke-linejoin:round}
+.link{stroke:#193951;stroke-width:3;fill:none}
+.wlink{stroke:#116965;stroke-width:3;fill:none}
+.olink{stroke:#99451c;stroke-width:4;fill:none}
+.span{stroke:#193951;stroke-width:2.6;fill:none}
+</style>
+<radialGradient id="rust" cx=".32" cy=".27" r=".76">
+<stop stop-color="#fff1cd"/><stop offset=".36" stop-color="#db884a"/><stop offset=".76" stop-color="#A44D21"/><stop offset="1" stop-color="#75351e"/>
+</radialGradient>
+<radialGradient id="enamel" cx=".32" cy=".27" r=".76">
+<stop stop-color="#effff8"/><stop offset=".34" stop-color="#7fd3c5"/><stop offset=".74" stop-color="#2c958c"/><stop offset="1" stop-color="#135963"/>
+</radialGradient>
+<radialGradient id="pale" cx=".32" cy=".27" r=".8">
+<stop stop-color="#ffffff"/><stop offset=".6" stop-color="#e2f3ec"/><stop offset="1" stop-color="#a9d3c9"/>
+</radialGradient>
+<radialGradient id="stone" cx=".32" cy=".27" r=".8">
+<stop stop-color="#ffffff"/><stop offset=".45" stop-color="#c6cddb"/><stop offset="1" stop-color="#8590a8"/>
+</radialGradient>
+<!-- Ozone: three equal atoms, 117 degrees at the middle atom. -->
+<g id="ozone" stroke="#5f2a15" stroke-width="1.3">
+<circle cx="-17" cy="5.2" r="11.5" fill="url(#rust)"/><circle cx="17" cy="5.2" r="11.5" fill="url(#rust)"/>
+<circle cx="0" cy="-5.2" r="11.5" fill="url(#rust)"/>
+</g>
+<!-- Water: one large and two small atoms, 104.5 degrees. -->
+<g id="water" stroke="#12505a" stroke-width="1.3">
+<circle cx="-13.4" cy="7.4" r="7.6" fill="url(#pale)"/><circle cx="13.4" cy="7.4" r="7.6" fill="url(#pale)"/>
+<circle cx="0" cy="-3" r="13" fill="url(#enamel)"/>
+</g>
+<!-- Ozone-free dry gas: a straight pair of equal atoms. -->
+<g id="pair" stroke="#4d5870" stroke-width="1.2">
+<circle cx="-8" r="10.5" fill="url(#stone)"/><circle cx="8" r="10.5" fill="url(#stone)"/>
+</g>
+<marker id="tip" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker>
+<marker id="wtip" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker>
+<marker id="otip" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#99451c"/></marker>
+</defs>
+<rect width="720" height="1130" fill="#fcfaf2"/>
+<path d="M0 655Q120 610 262 640T520 632Q640 612 720 650V1130H0Z" fill="#f6ebd9"/>
+<text x="360" y="46" class="head">How much ozone is in the air?</text>
+
+<g id="volume" data-node="volume">
+<path d="M352 70C470 62 552 118 556 226C560 356 494 403 362 403C230 403 162 356 166 230C168 124 236 76 352 70Z" fill="#e4f0ea"/>
+<text x="360" y="112" class="topic">Actual volume</text>
+<circle cx="236" cy="212" r="50" fill="#fcfaf2" stroke="#193951" stroke-width="2.4"/>
+<use xlink:href="#ozone" transform="translate(236 186) scale(.62)"/>
+<use xlink:href="#ozone" transform="translate(214 224) rotate(-20) scale(.62)"/>
+<use xlink:href="#ozone" transform="translate(258 226) rotate(24) scale(.62)"/>
+<path class="link" d="M294 212H377" marker-end="url(#tip)"/>
+<text x="336" y="198">expand</text>
+<circle cx="466" cy="212" r="80" fill="#fcfaf2" stroke="#193951" stroke-width="2.4"/>
+<use xlink:href="#ozone" transform="translate(470 160) scale(.62)"/>
+<use xlink:href="#ozone" transform="translate(422 228) rotate(-20) scale(.62)"/>
+<use xlink:href="#ozone" transform="translate(506 244) rotate(24) scale(.62)"/>
+<text x="360" y="322" class="bold">Less ozone per m³</text>
+<text x="360" y="354">Same gas molecules</text><text x="360" y="383">keep both shares</text>
+</g>
+
+<g id="add-water" data-node="add-water">
+<text x="112" y="462" class="topic teal">Add water</text>
+<use xlink:href="#water" transform="translate(68 505) rotate(-14) scale(1.2)"/>
+<use xlink:href="#water" transform="translate(150 503) rotate(16) scale(1.2)"/>
+<use xlink:href="#water" transform="translate(109 546) scale(1.2)"/>
+</g>
+<g id="add-dry" data-node="add-dry">
+<text x="608" y="462" class="topic slate">Add dry gas</text>
+<use xlink:href="#pair" transform="translate(568 502) rotate(-24) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(648 502) rotate(28) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(608 532) rotate(4) scale(1.2)"/>
+<text x="608" y="580">ozone-free</text>
+</g>
+<g id="inventory" data-node="inventory">
+<text x="360" y="492" class="focal">Same ozone</text>
+<use xlink:href="#ozone" transform="translate(270 536) rotate(-12) scale(1.2)"/>
+<use xlink:href="#ozone" transform="translate(360 536) scale(1.2)"/>
+<use xlink:href="#ozone" transform="translate(450 536) rotate(12) scale(1.2)"/>
+<text x="360" y="598">none gained or lost</text>
+</g>
+
+<g id="links">
+<path class="olink" data-from="inventory" data-to="volume" d="M360 452V411" marker-end="url(#otip)"/>
+<text x="378" y="440" class="start">fills</text>
+<path class="wlink" data-from="add-water" data-to="volume" d="M92 428Q88 322 166 290" marker-end="url(#wtip)"/>
+<text x="94" y="230">enlarges</text><text x="94" y="262">at fixed <tspan class="it">T</tspan>, <tspan class="it">p</tspan></text>
+<path class="link" data-from="add-dry" data-to="volume" d="M628 428Q632 322 556 290" marker-end="url(#tip)"/>
+<text x="626" y="230">enlarges</text><text x="626" y="262">at fixed <tspan class="it">T</tspan>, <tspan class="it">p</tspan></text>
+</g>
+
+<g id="all-gas" data-node="all-gas">
+<path d="M70 706Q200 690 360 698T650 704Q690 712 690 780T648 864Q500 878 350 870T72 866Q30 858 30 786T70 706Z" fill="#d5ece6" stroke="#193951" stroke-width="2.6"/>
+<use xlink:href="#water" transform="translate(84 748) rotate(-14) scale(1.2)"/>
+<use xlink:href="#water" transform="translate(166 744) rotate(18) scale(1.2)"/>
+<use xlink:href="#water" transform="translate(78 822) rotate(10) scale(1.2)"/>
+<use xlink:href="#water" transform="translate(164 824) rotate(-18) scale(1.2)"/>
+<g id="dry-gas" data-node="dry-gas">
+<path d="M254 718Q440 706 636 718Q674 722 674 782T636 850Q440 862 254 852Q224 846 224 784T254 718Z" fill="#fcfaf2" stroke="#3d4a63" stroke-width="2.6" stroke-dasharray="9 7"/>
+<use xlink:href="#pair" transform="translate(266 752) rotate(30) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(268 822) rotate(-24) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(392 752) rotate(-12) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(396 826) rotate(20) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(514 748) rotate(34) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(516 826) rotate(-8) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(630 756) rotate(-30) scale(1.2)"/>
+<use xlink:href="#pair" transform="translate(628 822) rotate(14) scale(1.2)"/>
+<use xlink:href="#ozone" transform="translate(330 790) rotate(-10) scale(1.2)"/>
+<use xlink:href="#ozone" transform="translate(456 790) scale(1.2)"/>
+<use xlink:href="#ozone" transform="translate(574 790) rotate(12) scale(1.2)"/>
+</g>
+</g>
+<g id="joins">
+<path class="wlink" data-from="add-water" data-to="all-gas" d="M56 582V724" marker-end="url(#wtip)"/>
+<text x="72" y="642" class="start">joins all gas</text>
+<path class="olink" data-from="inventory" data-to="dry-gas" d="M326 616V740" marker-end="url(#otip)"/>
+<text x="344" y="650" class="start">counts in</text><text x="344" y="680" class="start">both shares</text>
+<path class="link" data-from="add-dry" data-to="dry-gas" d="M548 596Q513 638 548 739" marker-end="url(#tip)"/>
+<text x="552" y="642" class="start">joins dry gas</text><text x="552" y="672" class="start">and all gas</text>
+</g>
+
+<g id="shares">
+<path class="span" stroke-dasharray="9 7" d="M226 884V900H672V884"/>
+<text x="449" y="936" class="topic slate">Share of dry gas</text>
+<text x="449" y="970">Dry gas lowers it, water does not</text>
+<path class="span" d="M32 884V996H688V884"/>
+<text x="360" y="1034" class="topic">Share of all gas</text>
+<text x="360" y="1068">Either addition lowers it</text>
+</g>
+<text x="360" y="1112">Molecules sorted for counting, not to scale</text>
+</svg>
