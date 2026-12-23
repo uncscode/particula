@@ -661,6 +661,16 @@
         "slug": "theory/dynamics/ion-particle-encounters"
       },
       {
+        "label": "7 · Atmospheric dynamics, weather and transport",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "7.1 Forces, balanced flow and general circulation",
+            "slug": "theory/dynamics/balanced-flow"
+          }
+        ]
+      },
+      {
         "label": "8 · Aerosol optics and radiative transfer",
         "collapsed": true,
         "items": [
