@@ -173,7 +173,7 @@ gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy
 
 Re-exported from: `particula.activity.gibbs`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L45-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L53-L55)
 
 ## particula.activity.gibbs_mix_weight
 
@@ -635,16 +635,27 @@ def get_gibbs_free_energy_of_mixing(organic_mole_fraction: NDArray[np.float64], 
 
 Re-exported from: `particula.activity.gibbs`
 
-Compute ideal and real Gibbs free energy of mixing.
+Compute dimensionless molar Gibbs energies of mixing for one liquid.
+
+The reference states are the pure liquids at the same temperature and
+pressure. Multiply either result by RT to recover joules per mole of
+mixture, with R in J/(mol K) and T in kelvin.
 
 **Parameters**
 
-- `organic_mole_fraction` (`NDArray[np.float64]`) — Mole fraction of the organic component. Values should be between 0 and 1.
-- `gibbs_mix` (`NDArray[np.float64]`) — Gibbs free energy of mixing (non-ideal contribution).
+- `organic_mole_fraction` (`NDArray[np.float64]`) — Organic mole fraction from 0 to 1.
+- `gibbs_mix` (`NDArray[np.float64]`) — Excess molar Gibbs energy divided by RT (dimensionless). Its shape must broadcast with the organic mole fraction.
 
 **Returns**
 
-- (`Tuple[NDArray[np.float64], NDArray[np.float64]]`) — Tuple containing: gibbs_ideal: Ideal Gibbs free energy of mixing. gibbs_real: Real Gibbs free energy of mixing (ideal + mix).
+- (`NDArray[np.float64]`) — The ideal mixing energy at each input composition and the total
+- (`NDArray[np.float64]`) — mixing energy (ideal plus excess) at the broadcast shape, both
+- (`Tuple[NDArray[np.float64], NDArray[np.float64]]`) — divided by RT.
+
+> **References**
+>
+> DeVoe, H. (2020). Thermodynamics and Chemistry, 2nd ed., version 10,
+> Eqs. 11.1.8 and 11.1.14.
 
 **Examples**
 
@@ -658,7 +669,7 @@ Compute ideal and real Gibbs free energy of mixing.
 ((3,), (3,))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L49)
 
 ## particula.activity.get_molar_mass_from_ratio
 
