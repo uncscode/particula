@@ -41,7 +41,9 @@ to 500.6 nm. For a model that supplies only 550 nm AOD, estimate the station
 value between two channels measured at the same time. A local Ångström
 power law assumes that log AOD varies linearly with log wavelength over
 that interval. Use positive, finite AODs and actual channel wavelengths
-that bracket 0.550 µm. A row with a missing channel can still be used at
+that bracket 0.550 µm. See [how AOD and its Ångström exponent follow from
+the measured voltage](../../theory/measurements/sun-photometers.md#theory-10.26.1).
+A row with a missing channel can still be used at
 its other measured wavelengths.
 
 ```python

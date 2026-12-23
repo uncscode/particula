@@ -44,7 +44,7 @@ In a haze of many sizes, [which particles hide a distant target](optics/populati
 Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
 
 When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
-Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md).
+Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md). Looking up from the ground instead, [which particles could be overhead](measurements/sun-photometers.md) when two columns dim the Sun equally?
 
 If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
 
@@ -218,7 +218,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <details>
 <summary>II.5 · Ground and satellite remote sensing</summary>
 
-- II.5.1 Sun photometers and sky radiance
+- [II.5.1 Sun photometers and sky radiance](measurements/sun-photometers.md)
 - II.5.2 Elastic lidar and ceilometers
 - II.5.3 Raman and high-spectral-resolution lidar
 - II.5.4 Doppler lidar and cloud radar
