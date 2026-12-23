@@ -675,6 +675,10 @@
           {
             "label": "7.3 Atmospheric diffusion and plume dispersion",
             "slug": "theory/dynamics/plume-dispersion"
+          },
+          {
+            "label": "7.4 Air-mass histories and weather systems",
+            "slug": "theory/dynamics/air-mass-histories"
           }
         ]
       },

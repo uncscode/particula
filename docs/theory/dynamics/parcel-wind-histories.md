@@ -2,7 +2,8 @@
 
 The timing of uplift changes how quickly a parcel cools while its aerosol
 takes up water. Two parcels that reach the same height can briefly activate
-different numbers of droplets. A time-dependent wind enters the closed warm
+different numbers of droplets. [Section 7.4](air-mass-histories.md#theory-7.4.2-p4) compares the pace of a front, a ridge
+and a thunderstorm. A time-dependent wind enters the closed warm
 parcel through both its height and its pressure work.
 [Transient activation and cirrus cycling example](../../studies/examples/thermodynamics/parcel-experiments/transient_parcel.py)
 
