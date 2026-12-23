@@ -8932,6 +8932,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/raman-hsrl-lidar.md",
+      "title": "Raman and high-spectral-resolution lidar",
+      "topic": "optics",
+      "also": [
+        "atmosphere",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/coupled-populations/radiation/parcel_surfaces.py",
       "title": "How does the ground change the sunlight reflected by an aerosol layer?",
       "topic": "optics",
