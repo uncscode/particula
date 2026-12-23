@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 884" width="760" height="884" role="img" aria-labelledby="title desc">
+<title id="title">Only excited molecules form P.</title>
+<desc id="desc">A dashed boundary encloses parent A and excited X. Exchange between them keeps A + X unchanged. The family shrinks only when X forms product P outside the boundary. In the full model at 5 seconds, a bar for the whole pulse shows 74.8 percent as A and 7.8 percent as X inside the boundary, with 17.4 percent outside it as P. Formation rate is 0.5 per second times X. A plot of rate from 0 to 5 seconds starts at zero in the full model and at 5 percent of the pulse per second in steady state. Both round to 3.9. The area under each curve builds five one-second product layers, totaling 17.4 percent in the full model and 22.1 percent in steady state. The full model starts with no X and lags by about 1 second. Steady state assumes X tracks A at once, so its extra product comes mostly from the early layers.</desc>
+<defs><style>
+text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;fill:#193951;font-size:27px}
+.head{font:bold 39px "Liberation Serif",Georgia,serif}
+.focus{font:bold 31px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.t0{fill:#135963;font-weight:bold}.t1{fill:#99451c;font-weight:bold}
+.a{fill:#454a86;font-weight:bold}.x{fill:#8f2f5b;font-weight:bold}.w{fill:#fff;font-weight:bold}
+.b{font-weight:bold}
+.verb{fill:#116965;font-style:italic}
+.link{stroke:#116965;stroke-width:2.8;fill:none;stroke-linecap:round}
+</style>
+<radialGradient id="ind" cx=".3" cy=".25" r=".85"><stop stop-color="#f0f1ff"/><stop offset=".45" stop-color="#a3a8dc"/><stop offset="1" stop-color="#5a60a6"/></radialGradient>
+<radialGradient id="ber" cx=".3" cy=".25" r=".85"><stop stop-color="#fff0f5"/><stop offset=".45" stop-color="#df94b4"/><stop offset="1" stop-color="#a8406f"/></radialGradient>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/></marker>
+</defs>
+<rect width="760" height="884" fill="#fcfaf2"/>
+<text x="380" y="44" class="head">Only excited molecules form P.</text>
+<text x="380" y="79" class="">One pulse of A, then no more supply</text>
+<rect x="16" y="96" width="562" height="280" rx="26" fill="#f6ebd9" stroke="#193951" stroke-width="3" stroke-dasharray="11 8"/>
+<g id="parent" data-node="true">
+<g transform="translate(86 188) scale(0.9)"><path d="M-20 0H20" stroke="#193951" stroke-width="9"/>
+<circle cx="-24" r="21" fill="url(#ind)" stroke="#193951" stroke-width="1.6"/>
+<circle cx="24" r="21" fill="url(#ind)" stroke="#193951" stroke-width="1.6"/>
+</g>
+<text x="92" y="246" class="a">A, parent</text>
+</g>
+<g id="excited" data-node="true">
+<g transform="translate(482 188) scale(0.85)"><path d="M-24 0L-17 -11L-9 11L0 -11L9 11L17 -11L24 0" fill="none" stroke="#193951" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="-42" r="21" fill="url(#ber)" stroke="#193951" stroke-width="1.6"/><path d="M-69 -15Q-77 0 -69 15M-79 -20Q-90 0 -79 20" fill="none" stroke="#8f2f5b" stroke-width="3" stroke-linecap="round"/>
+<circle cx="42" r="21" fill="url(#ber)" stroke="#193951" stroke-width="1.6"/><path d="M69 -15Q77 0 69 15M79 -20Q90 0 79 20" fill="none" stroke="#8f2f5b" stroke-width="3" stroke-linecap="round"/>
+</g>
+<text x="482" y="246" class="x">X, excited</text>
+</g>
+<path class="link" d="M142 164Q267 138 396 164" data-from="parent" data-to="excited" marker-end="url(#to)"/>
+<text x="267" y="135" class="verb">activates, 0.1/s</text>
+<text x="267" y="186" class="focus">Exchange</text>
+<text x="267" y="218" class="focus">keeps A + X</text>
+<path class="link" d="M396 226Q280 250 164 226" data-from="excited" data-to="parent" marker-end="url(#to)"/>
+<text x="278" y="269" class="verb">returns, 0.5/s</text>
+<g id="p" data-node="true">
+<rect x="656" y="164" width="80" height="48" rx="24" fill="#4f5f66" stroke="#193951" stroke-width="1.8"/>
+<text x="696" y="198" class="w">P</text>
+<text x="664" y="144" class="verb">leaves family</text>
+<text x="690" y="246" class="">product</text>
+</g>
+<path class="link" d="M566 188H650" data-from="excited" data-to="p" marker-end="url(#to)"/>
+<g id="family" data-node="true">
+<text x="36" y="310" class="topic" style="text-anchor:start">Full model, 5 s: family 82.6%</text>
+<text x="570" y="310" class="x" style="text-anchor:end">X 7.8%</text>
+<text x="588" y="310" class="" style="text-anchor:start">product P</text>
+<rect x="36" y="322" width="490.83" height="40" fill="#454a86"/><rect x="526.83" y="322" width="51.17" height="40" fill="#8f2f5b"/><path d="M526.83 322V362" stroke="#fffefa" stroke-width="2.5"/><rect x="578" y="322" width="114.49" height="40" fill="#fffefa" stroke="#193951" stroke-width="2"/>
+<text x="281.413" y="352" class="w">A 74.8%</text>
+<text x="635.245" y="352" class="b">17.4%</text>
+</g>
+<path class="link" d="M552 366C552 418 330 384 330 440" data-from="excited" data-to="rate" marker-end="url(#to)"/>
+<text x="396" y="434" class="verb" style="text-anchor:start">0.5/s × X</text>
+<path class="link" d="M640 366V440" data-from="p" data-to="product" marker-end="url(#to)"/>
+<text x="654" y="416" class="verb" style="text-anchor:start">collects</text>
+<g id="rate" data-node="true">
+<rect x="16" y="446" width="370" height="222" rx="12" fill="#fffefa" stroke="#193951" stroke-width="2.2"/>
+<text x="201" y="480" class="topic">Rate, % of pulse per s</text>
+<path d="M60 636L60.00 531.00L64.17 531.44L68.33 531.87L72.50 532.30L76.67 532.74L80.83 533.16L85.00 533.59L89.17 534.02L93.33 534.44L97.50 534.86L101.67 535.29L105.83 535.70L110.00 536.12L114.17 536.54L118.33 536.95L122.50 537.36L126.67 537.77L130.83 538.18L135.00 538.59L139.17 538.99L143.33 539.40L147.50 539.80L151.67 540.20L155.83 540.60L160.00 540.99L164.17 541.39L168.33 541.78L172.50 542.17L176.67 542.56L180.83 542.95L185.00 543.34L189.17 543.72L193.33 544.11L197.50 544.49L201.67 544.87L205.83 545.25L210.00 545.63L214.17 546.00L218.33 546.38L222.50 546.75L226.67 547.12L230.83 547.49L235.00 547.86L239.17 548.22L243.33 548.59L247.50 548.95L251.67 549.31L255.83 549.67L260.00 550.03L264.17 550.39L268.33 550.75L272.50 551.10L276.67 551.45L280.83 551.81L285.00 552.16L289.17 552.50L293.33 552.85L297.50 553.20L301.67 553.54L305.83 553.88L310.00 554.23L310 636Z" fill="#efd1a5"/><path d="M60 636L60.00 636.00L64.17 627.64L68.33 620.01L72.50 613.06L76.67 606.73L80.83 600.96L85.00 595.70L89.17 590.92L93.33 586.57L97.50 582.63L101.67 579.04L105.83 575.79L110.00 572.84L114.17 570.17L118.33 567.76L122.50 565.58L126.67 563.61L130.83 561.84L135.00 560.25L139.17 558.83L143.33 557.55L147.50 556.42L151.67 555.41L155.83 554.51L160.00 553.72L164.17 553.03L168.33 552.42L172.50 551.90L176.67 551.45L180.83 551.06L185.00 550.74L189.17 550.48L193.33 550.26L197.50 550.10L201.67 549.97L205.83 549.89L210.00 549.84L214.17 549.83L218.33 549.84L222.50 549.88L226.67 549.95L230.83 550.04L235.00 550.15L239.17 550.28L243.33 550.43L247.50 550.59L251.67 550.76L255.83 550.95L260.00 551.15L264.17 551.36L268.33 551.59L272.50 551.81L276.67 552.05L280.83 552.30L285.00 552.55L289.17 552.80L293.33 553.06L297.50 553.33L301.67 553.60L305.83 553.88L310.00 554.15L310 636Z" fill="#c9dfdf"/>
+<path d="M110 636V572.84" stroke="#fffefa" stroke-width="2"/>
+<path d="M160 636V553.72" stroke="#fffefa" stroke-width="2"/>
+<path d="M210 636V549.84" stroke="#fffefa" stroke-width="2"/>
+<path d="M260 636V551.15" stroke="#fffefa" stroke-width="2"/>
+<path d="M60.00 531.00L64.17 531.44L68.33 531.87L72.50 532.30L76.67 532.74L80.83 533.16L85.00 533.59L89.17 534.02L93.33 534.44L97.50 534.86L101.67 535.29L105.83 535.70L110.00 536.12L114.17 536.54L118.33 536.95L122.50 537.36L126.67 537.77L130.83 538.18L135.00 538.59L139.17 538.99L143.33 539.40L147.50 539.80L151.67 540.20L155.83 540.60L160.00 540.99L164.17 541.39L168.33 541.78L172.50 542.17L176.67 542.56L180.83 542.95L185.00 543.34L189.17 543.72L193.33 544.11L197.50 544.49L201.67 544.87L205.83 545.25L210.00 545.63L214.17 546.00L218.33 546.38L222.50 546.75L226.67 547.12L230.83 547.49L235.00 547.86L239.17 548.22L243.33 548.59L247.50 548.95L251.67 549.31L255.83 549.67L260.00 550.03L264.17 550.39L268.33 550.75L272.50 551.10L276.67 551.45L280.83 551.81L285.00 552.16L289.17 552.50L293.33 552.85L297.50 553.20L301.67 553.54L305.83 553.88L310.00 554.23" fill="none" stroke="#99451c" stroke-width="4" stroke-dasharray="10 6"/><path d="M60.00 636.00L64.17 627.64L68.33 620.01L72.50 613.06L76.67 606.73L80.83 600.96L85.00 595.70L89.17 590.92L93.33 586.57L97.50 582.63L101.67 579.04L105.83 575.79L110.00 572.84L114.17 570.17L118.33 567.76L122.50 565.58L126.67 563.61L130.83 561.84L135.00 560.25L139.17 558.83L143.33 557.55L147.50 556.42L151.67 555.41L155.83 554.51L160.00 553.72L164.17 553.03L168.33 552.42L172.50 551.90L176.67 551.45L180.83 551.06L185.00 550.74L189.17 550.48L193.33 550.26L197.50 550.10L201.67 549.97L205.83 549.89L210.00 549.84L214.17 549.83L218.33 549.84L222.50 549.88L226.67 549.95L230.83 550.04L235.00 550.15L239.17 550.28L243.33 550.43L247.50 550.59L251.67 550.76L255.83 550.95L260.00 551.15L264.17 551.36L268.33 551.59L272.50 551.81L276.67 552.05L280.83 552.30L285.00 552.55L289.17 552.80L293.33 553.06L297.50 553.33L301.67 553.60L305.83 553.88L310.00 554.15" fill="none" stroke="#135963" stroke-width="4"/><path d="M60 525V636H316" fill="none" stroke="#193951" stroke-width="2"/>
+<text x="50" y="540" class="" style="text-anchor:end">5</text>
+<text x="50" y="640" class="" style="text-anchor:end">0</text>
+<text x="74" y="522" class="t1" style="text-anchor:start">Steady state</text>
+<text x="195" y="606" class="t0">Full model</text>
+<text x="348" y="548.152" class="">both</text>
+<text x="348" y="576.152" class="b">3.9</text>
+<text x="185" y="661" class="">0 to 5 s</text>
+</g>
+<g id="product" data-node="true">
+<rect x="482" y="446" width="262" height="422" rx="12" fill="#fffefa" stroke="#193951" stroke-width="2.2"/>
+<text x="613" y="480" class="topic">Product so far</text>
+<text x="613" y="512" class="">% of pulse at 5 s</text>
+<rect x="558" y="780.18" width="76" height="17.82" fill="#135963" stroke="#fffefa" stroke-width="2"/>
+<rect x="558" y="744.59" width="76" height="35.59" fill="#135963" stroke="#fffefa" stroke-width="2"/>
+<rect x="558" y="704.15" width="76" height="40.44" fill="#135963" stroke="#fffefa" stroke-width="2"/>
+<rect x="558" y="663.33" width="76" height="40.83" fill="#135963" stroke="#fffefa" stroke-width="2"/>
+<rect x="558" y="623.60" width="76" height="39.72" fill="#135963" stroke="#fffefa" stroke-width="2"/>
+<text x="596" y="614.604" class="t0">17.4%</text>
+<text x="596" y="826" class="t0">Full</text>
+<text x="596" y="853" class="t0">model</text>
+<rect x="654" y="749.23" width="76" height="48.77" fill="#efd1a5" stroke="#99451c" stroke-width="2"/>
+<rect x="654" y="702.84" width="76" height="46.39" fill="#efd1a5" stroke="#99451c" stroke-width="2"/>
+<rect x="654" y="658.71" width="76" height="44.13" fill="#efd1a5" stroke="#99451c" stroke-width="2"/>
+<rect x="654" y="616.73" width="76" height="41.98" fill="#efd1a5" stroke="#99451c" stroke-width="2"/>
+<rect x="654" y="576.80" width="76" height="39.93" fill="#efd1a5" stroke="#99451c" stroke-width="2"/>
+<text x="692" y="567.801" class="t1">22.1%</text>
+<text x="692" y="826" class="t1">Steady</text>
+<text x="692" y="853" class="t1">state</text>
+<text x="550" y="652.465" class="" style="text-anchor:end">5th s</text>
+<text x="550" y="798.091" class="" style="text-anchor:end">1st s</text>
+</g>
+<path class="link" d="M390 574H476" data-from="rate" data-to="product" marker-end="url(#to)"/>
+<text x="433" y="560" class="verb">area</text>
+<text x="433" y="604" class="verb">builds</text>
+<g id="start" data-node="true">
+<rect x="16" y="722" width="370" height="146" rx="12" fill="#fffefa" stroke="#193951" stroke-width="2.2"/>
+<text x="201" y="756" class="topic">How X starts</text>
+<text x="108" y="792" class="t0">Full model</text>
+<text x="108" y="822" class="">at 0, then</text>
+<text x="108" y="852" class="">lags about 1 s</text>
+<text x="292" y="792" class="t1">Steady state</text>
+<text x="292" y="822" class="">assumes X</text>
+<text x="292" y="852" class="">tracks A</text>
+</g>
+<path class="link" d="M120 718V674" data-from="start" data-to="rate" marker-end="url(#to)"/>
+<text x="136" y="704" class="verb" style="text-anchor:start">sets the early rate</text>
+<path class="link" d="M390 780H476" data-from="start" data-to="product" marker-end="url(#to)"/>
+<text x="433" y="766" class="verb">mostly</text>
+<text x="433" y="810" class="verb">early</text>
+<text x="433" y="838" class="verb">layers</text>
+</svg>

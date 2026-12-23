@@ -5004,6 +5004,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/reaction-kinetics.md",
+      "title": "2.1 Reaction kinetics and chemical families",
+      "topic": "gas",
+      "also": [
+        "processes"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",
