@@ -8911,6 +8911,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/mobile-profiles.md",
+      "title": "10.33 Aircraft, tethered profiles and mobile sampling",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere",
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/aerosol-radiative-effects.md",
       "title": "9.1 Aerosol radiative effects and cloud adjustments",
       "topic": "atmosphere",

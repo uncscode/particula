@@ -760,6 +760,16 @@
             "slug": "theory/measurements/raman-hsrl-lidar"
           }
         ]
+      },
+      {
+        "label": "II.6 · Field observations and independent tests",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "10.33 Aircraft, tethered profiles and mobile sampling",
+            "slug": "theory/measurements/mobile-profiles"
+          }
+        ]
       }
     ]
   },

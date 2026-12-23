@@ -57,6 +57,9 @@ Use [spectral transport](optics/spectral-transport.md) to calculate direct and d
 
 If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
 
+Does a vertical gradient reflect height or changing air?
+[Compare the climb with the descent](measurements/mobile-profiles.md) to separate a sampling delay from a real change in time.
+
 Software architecture and acceleration material is under Contribute in the navigation.
 
 ## Chapter outline
@@ -240,7 +243,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <details>
 <summary>II.6 · Field observations and independent tests</summary>
 
-- II.6.1 Aircraft, tethered profiles and mobile sampling
+- [II.6.1 Aircraft, tethered profiles and mobile sampling](measurements/mobile-profiles.md)
 - II.6.2 Turbulent fluxes and deposition measurements
 - II.6.3 Sensor networks and field calibration
 - II.6.4 Surface, profile and column representativeness
