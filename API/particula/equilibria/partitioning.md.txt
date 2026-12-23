@@ -81,23 +81,25 @@ Implements:
 
     C^*_j = C^*_{j,\mathrm{dry}} \cdot \gamma_{j,\mathrm{phase}} \cdot
     q_{\mathrm{phase}} \cdot \frac{C_{\mathrm{liq}}}
-    {M_j \cdot \overline{M}_{\mathrm{phase}}}
+    {M_j \cdot n_{\mathrm{phase}}}
+
+Here n_phase is the molar concentration of the phase. In a single liquid,
+C_liq / n_phase is its number-mean molar mass.
 
 **Parameters**
 
-- `c_star_j_dry` (`NDArray[np.float64]`) — Dry saturation concentrations [µg/m³].
+- `c_star_j_dry` (`NDArray[np.float64]`) — Pure-liquid saturation concentrations [µg/m³].
 - `gamma_organic_phase` (`NDArray[np.float64]`) — Activity coefficients for the phase [-].
 - `q_phase` (`NDArray[np.float64]`) — Phase fraction for the target phase [-].
 - `c_liquid_total` (`float`) — Total liquid concentration across phases [µg/m³].
 - `molar_mass` (`NDArray[np.float64]`) — Species molar masses [g/mol].
-- `mass_weighted_molar_mass` (`float`) — Mass-weighted mean molar mass for the phase [g/mol].
+- `mass_weighted_molar_mass` (`float`) — Molar concentration of the phase, the sum of mass concentration over molar mass including water [µmol/m³].
 
 **Returns**
 
-- (`NDArray[np.float64]`) — Phase-specific C* array [µg/m³]; zeros if the mass-weighted molar mass
-- (`NDArray[np.float64]`) — is zero to maintain numerical stability.
+- (`NDArray[np.float64]`) — Phase-specific C* array [µg/m³]; zeros if the phase is empty.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L107-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L107-L149)
 
 ## particula.equilibria.partitioning._calculate_phase
 
@@ -154,7 +156,7 @@ Get activity and phase properties for liquid-vapor partitioning.
 - `ValueError` — If input lengths are inconsistent or water activity cannot
 be broadcast to the species dimension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L462-L556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L466-L560)
 
 ## particula.equilibria.partitioning.liquid_vapor_obj_function
 
@@ -169,8 +171,8 @@ Objective function for liquid-vapor partitioning.
 **Parameters**
 
 - `e_j_partition_guess` (`NDArray[np.float64]`) — Partition coefficient guess per species [-].
-- `c_star_j_dry` (`NDArray[np.float64]`) — Dry saturation concentrations [µg/m³].
-- `concentration_organic_matter` (`NDArray[np.float64]`) — Organic aerosol mass concentration [µg/m³].
+- `c_star_j_dry` (`NDArray[np.float64]`) — Pure-liquid saturation concentrations [µg/m³]. The function applies activity coefficients and molar masses.
+- `concentration_organic_matter` (`NDArray[np.float64]`) — Total organic mass concentration per species, gas plus condensed [µg/m³].
 - `gamma_organic_ab` (`NDArray[np.float64]`) — Activity coefficients (shape: (n, 2)) [-].
 - `mass_fraction_water_ab` (`NDArray[np.float64]`) — Water mass fractions (shape: (n, 2)) [-].
 - `q_ab` (`NDArray[np.float64]`) — Phase fractions for alpha/beta (shape: (n, 2)) [-].
@@ -183,7 +185,8 @@ Objective function for liquid-vapor partitioning.
 - (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — ``(alpha_phase_output, beta_phase_output, system_output)`` where each
 - (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — phase output is ``(c_j_liquid, c_j_aq, c_liquid_total, c_aq_total)`` and
 - (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — ``system_output`` is ``(c_liquid_total, c_liquid_total_water,
-- (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — e_j_partition_new, error_out)``.
+- (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — e_j_partition_new, error_out)``. The phase ``c_liquid_total`` includes
+- (`float | tuple[PhaseOutput, PhaseOutput, SystemOutput]`) — water. The system ``c_liquid_total`` is condensed organic mass only.
 
 **Raises**
 
@@ -207,7 +210,7 @@ Objective function for liquid-vapor partitioning.
 True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L178-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L180-L337)
 
 ## particula.equilibria.partitioning.liquid_vapor_partitioning
 
@@ -221,8 +224,8 @@ Thermodynamic equilibrium between liquid and vapor phases.
 
 **Parameters**
 
-- `c_star_j_dry` (`NDArray[np.float64]`) — Dry saturation concentrations [µg/m³], shape (n,).
-- `concentration_organic_matter` (`NDArray[np.float64]`) — Organic aerosol mass concentration [µg/m³], shape (n,).
+- `c_star_j_dry` (`NDArray[np.float64]`) — Pure-liquid saturation concentrations [µg/m³], shape (n,). The solver applies activity coefficients and molar masses.
+- `concentration_organic_matter` (`NDArray[np.float64]`) — Total organic mass concentration per species, gas plus condensed [µg/m³], shape (n,).
 - `molar_mass` (`NDArray[np.float64]`) — Species molar masses [g/mol], shape (n,).
 - `gamma_organic_ab` (`NDArray[np.float64]`) — Activity coefficients, shape (n, 2) [-].
 - `mass_fraction_water_ab` (`NDArray[np.float64]`) — Water mass fractions, shape (n, 2) [-].
@@ -241,4 +244,4 @@ Thermodynamic equilibrium between liquid and vapor phases.
 - `ValueError` — If array lengths are inconsistent or guess length mismatches
 the number of species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L336-L459)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/partitioning.py#L340-L463)
