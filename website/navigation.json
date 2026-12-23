@@ -712,6 +712,15 @@
             "slug": "theory/measurements/filter-gravimetry"
           }
         ]
+      },
+      {
+        "label": "II.5 · Ground and satellite remote sensing",
+        "items": [
+          {
+            "label": "10.26 Sun photometers and sky radiance",
+            "slug": "theory/measurements/sun-photometers"
+          }
+        ]
       }
     ]
   },

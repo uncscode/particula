@@ -372,7 +372,7 @@ Every other row differs. In [Figure 8.5.3.1](#theory-8.5.3-fig1), start at the d
 ### A second view still needs a model
 
 <a id="theory-8.5.3-p20"></a>
-The second view picks between these two layers only because we know everything else about them. Suppose instead that the ground reflects 2% of the light, equally brightly in all directions. A layer of depth 0.316728 that scatters 96.0925% of the light it intercepts then reads 3.68 and 6.02, the same as the original to two decimal places at both angles. It absorbs only 1.95 W m⁻², not 14.4. A third view can test this rival. At 75° the original reads 8.37 and the rival 8.89. More views can rule out more layers, but each one still needs a model to turn brightness into heat. Net flux at both faces gives the heat directly.
+The second view picks between these two layers only because we know everything else about them. Suppose instead that the ground reflects 2% of the light, equally brightly in all directions. A layer of depth 0.316728 that scatters 96.0925% of the light it intercepts then reads 3.68 and 6.02, the same as the original to two decimal places at both angles. It absorbs only 1.95 W m⁻², not 14.4. A third view can test this rival. At 75° the original reads 8.37 and the rival 8.89. More views can rule out more layers, but each one still needs a model to turn brightness into heat. From the ground, [views close to the Sun](../measurements/sun-photometers.md#theory-10.26.2) can separate particle columns that dim the beam equally. Net flux at both faces gives the heat directly.
 
 ### Calculate the layers yourself
 

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 886" width="440" height="886" role="img" aria-labelledby="title desc">
+<title id="title">Which columns still fit?</title>
+<desc id="desc">A map of what Sun photometers can say about the particles overhead. Upper region, looking straight at the Sun: a narrow tube, and a shadowband that subtracts a Sun-blocked reading from the average of two readings with the band on either side of the Sun, each yield optical depth at each wavelength with no particle model. That result needs a calibration constant from a line extended to zero air mass, subtraction of air and gases, and a cloud screen. A wrong constant, as from a morning when optical depth drifted, shifts optical depth by its fractional error divided by air mass. Unscreened thin cirrus adds false coarse optical depth, though less than its true amount, because its forward-scattered light enters the tube. Centre: optical depth alone allows many size distributions, with column volume from 0.033 to 0.277 cubic micrometres per square micrometre, the largest at least 8 times the smallest. Matching sky radiance within 5 percent as well leaves 0.071 to 0.095, about 1.3 times, for spheres in two size modes with known refractive index and single scattering. The bars are to scale and the distribution curves are sketches. Lower region, looking beside the Sun: a sky scan at many angles rules most columns out. Inverting it together with optical depth for size and absorption needs a model of particle shape, ground reflection, layer height and multiple scattering. Both need a wide enough range of angles, and absorption also needs enough haze. Those assumptions shift which columns fit.</desc>
+<rect width="440" height="886" fill="#fffcf5"/>
+<text x="12" y="22.0" font-size="18" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Straight at the Sun</text>
+<text x="428" y="22.0" font-size="14.5" fill="#0b6360" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">no particle model</text>
+<rect x="8" y="32" width="166" height="146" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="154.0,57.0 158.0,57.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.5,65.5 153.3,68.3" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="142.0,69.0 142.0,73.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="133.5,65.5 130.7,68.3" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="130.0,57.0 126.0,57.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="133.5,48.5 130.7,45.7" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="142.0,45.0 142.0,41.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.5,48.5 153.3,45.7" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="142.0" cy="57.0" r="9" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<polyline points="132.0,65.0 68.0,111.0" fill="none" stroke="#f0a92b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(52 122) rotate(-36)"><rect x="0" y="-5.5" width="26" height="11" fill="#18364f"/><rect x="-9" y="-8.5" width="12" height="17" rx="2" fill="#18364f"/></g>
+<path d="M84 82 q8.5 -6 17.0 0 t17.0 0" fill="none" stroke="#9c2a1c" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M92 88 q8.5 -6 17.0 0 t17.0 0" fill="none" stroke="#9c2a1c" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M81 94 q7.5 -6 15.0 0 t15.0 0" fill="none" stroke="#9c2a1c" stroke-width="2.6" stroke-linecap="round"/>
+<text x="48" y="54.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">narrow</text>
+<text x="48" y="71.5" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">tube</text>
+<text x="91" y="153.0" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">missed cirrus adds</text>
+<text x="91" y="169.4" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">false coarse depth</text>
+<rect x="8" y="188" width="166" height="116" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<path d="M19 256 A30 30 0 0 1 79 256 Z" fill="#c4dbe6" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="75.0,212.0 79.0,212.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="72.4,218.4 75.2,221.2" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="66.0,221.0 66.0,225.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="59.6,218.4 56.8,221.2" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="57.0,212.0 53.0,212.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="59.6,205.6 56.8,202.8" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="66.0,203.0 66.0,199.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="72.4,205.6 75.2,202.8" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="66.0" cy="212.0" r="6" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<polyline points="62.0,219.0 51.0,252.0" fill="none" stroke="#f0a92b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M32.4 234.1 L49.5 228.5" stroke="#18364f" stroke-width="6"/>
+<path d="M70.9 239.4 L76.5 256.5" stroke="#18364f" stroke-width="6"/>
+<rect x="40" y="251" width="18" height="6" fill="#18364f"/>
+<path d="M103 256 A30 30 0 0 1 163 256 Z" fill="#c4dbe6" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="159.0,212.0 163.0,212.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="156.4,218.4 159.2,221.2" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.0,221.0 150.0,225.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="143.6,218.4 140.8,221.2" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="141.0,212.0 137.0,212.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="143.6,205.6 140.8,202.8" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="150.0,203.0 150.0,199.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="156.4,205.6 159.2,202.8" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="150.0" cy="212.0" r="6" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<polyline points="146.0,219.0 144.0,230.0" fill="none" stroke="#f0a92b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M137.3 228.8 L153.2 237.3" stroke="#18364f" stroke-width="6"/>
+<rect x="124" y="251" width="18" height="6" fill="#18364f"/>
+<text x="91" y="247.0" font-size="24" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">−</text>
+<text x="91" y="276.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">shadowband</text>
+<text x="91" y="294.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">side bands − blocked</text>
+<rect x="236" y="32" width="196" height="272" rx="9" fill="#fffdf8" stroke="#0b6360" stroke-width="2.4"/>
+<text x="334" y="54.0" font-size="18" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Optical depth</text>
+<text x="334" y="72.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">at each wavelength</text>
+<polyline points="256.0,80.0 256.0,120.0 412.0,120.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="262.0" cy="84.5" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="270.4" cy="88.7" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="282.9" cy="94.1" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="295.4" cy="98.4" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="332.0" cy="106.2" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="372.7" cy="110.4" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="404.0" cy="111.9" r="3.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<polyline points="256.0,142.0 256.0,200.0 412.0,200.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="308.0,165.0 404.0,192.0" fill="none" stroke="#0b6360" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="256.0,150.4 308.0,165.0" fill="none" stroke="#0b6360" stroke-width="2.2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="256.0" cy="150.4" r="4.5" fill="#fff" stroke="#0b6360" stroke-width="2.2"/>
+<polyline points="250.0,158.0 262.0,170.0" fill="none" stroke="#9c2a1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="262.0,158.0 250.0,170.0" fill="none" stroke="#9c2a1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="344" y="150.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">constant from a line</text>
+<text x="268" y="183.0" font-size="14" fill="#9c2a1c" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">drifted</text>
+<text x="334" y="217.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">to zero air mass</text>
+<text x="334" y="239.0" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">wrong constant: error</text>
+<text x="334" y="255.4" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">shrinks as 1 ÷ air mass</text>
+<text x="334" y="276.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">subtract air and gases,</text>
+<text x="334" y="292.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">screen out cloud</text>
+<line x1="176" y1="100" x2="223.0" y2="100.0" stroke="#0b6360" stroke-width="4"/>
+<polygon points="234,100 223.0,106.8 223.0,93.2" fill="#0b6360"/>
+<text x="205" y="91.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">yields</text>
+<line x1="176" y1="254" x2="223.0" y2="254.0" stroke="#0b6360" stroke-width="4"/>
+<polygon points="234,254 223.0,260.8 223.0,247.2" fill="#0b6360"/>
+<text x="205" y="245.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">yields</text>
+<rect x="8" y="350" width="424" height="262" rx="12" fill="#e3f2ee" stroke="#0b6360" stroke-width="5"/>
+<text x="220" y="381.0" font-size="25" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Which columns still fit?</text>
+<polyline points="24.0,458.0 212.0,458.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,456.5 29.0,455.1 32.0,452.9 35.0,449.6 38.0,445.3 41.0,440.7 44.0,436.3 47.0,433.1 50.0,432.0 53.0,433.1 56.0,436.3 59.0,440.6 62.0,445.3 65.0,449.5 68.0,452.8 71.0,455.0 74.0,456.3 77.0,457.0 80.0,457.2 83.0,457.2 86.0,457.0 89.0,456.6 92.0,456.2 95.0,455.7 98.0,455.1 101.0,454.4 104.0,453.6 107.0,452.8 110.0,452.0 113.0,451.2 116.0,450.5 119.0,449.9 122.0,449.4 125.0,449.1 128.0,449.0 131.0,449.1 134.0,449.4 137.0,449.9 140.0,450.5 143.0,451.2 146.0,452.0 149.0,452.8 152.0,453.6 155.0,454.4 158.0,455.1 161.0,455.7 164.0,456.2 167.0,456.7 170.0,457.0 173.0,457.3 176.0,457.5 179.0,457.7 182.0,457.8 185.0,457.8 188.0,457.9 191.0,457.9 194.0,458.0 197.0,458.0 200.0,458.0 203.0,458.0 206.0,458.0 209.0,458.0" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,457.3 29.0,456.8 32.0,455.9 35.0,454.7 38.0,453.0 41.0,450.8 44.0,448.2 47.0,445.3 50.0,442.4 53.0,439.8 56.0,438.0 59.0,437.1 62.0,437.2 65.0,438.5 68.0,440.6 71.0,443.3 74.0,446.2 77.0,449.0 80.0,451.5 83.0,453.5 86.0,455.0 89.0,455.9 92.0,456.5 95.0,456.6 98.0,456.5 101.0,456.1 104.0,455.5 107.0,454.6 110.0,453.5 113.0,452.2 116.0,450.6 119.0,448.9 122.0,447.1 125.0,445.3 128.0,443.6 131.0,442.1 134.0,441.0 137.0,440.2 140.0,440.0 143.0,440.2 146.0,441.0 149.0,442.1 152.0,443.6 155.0,445.3 158.0,447.1 161.0,448.9 164.0,450.6 167.0,452.2 170.0,453.5 173.0,454.6 176.0,455.6 179.0,456.3 182.0,456.8 185.0,457.2 188.0,457.5 191.0,457.7 194.0,457.8 197.0,457.9 200.0,457.9 203.0,458.0 206.0,458.0 209.0,458.0" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,458.0 29.0,458.0 32.0,458.0 35.0,457.9 38.0,457.8 41.0,457.6 44.0,457.1 47.0,456.3 50.0,454.9 53.0,452.8 56.0,450.0 59.0,446.6 62.0,442.8 65.0,439.2 68.0,436.5 71.0,435.1 74.0,435.4 77.0,437.2 80.0,440.3 83.0,444.0 86.0,447.7 89.0,450.9 92.0,453.3 95.0,455.0 98.0,456.0 101.0,456.3 104.0,456.2 107.0,455.8 110.0,455.0 113.0,453.9 116.0,452.5 119.0,450.9 122.0,448.9 125.0,446.6 128.0,444.2 131.0,441.6 134.0,439.1 137.0,436.6 140.0,434.5 143.0,432.8 146.0,431.6 149.0,431.0 152.0,431.1 155.0,431.9 158.0,433.3 161.0,435.2 164.0,437.4 167.0,439.9 170.0,442.5 173.0,445.0 176.0,447.4 179.0,449.6 182.0,451.5 185.0,453.1 188.0,454.3 191.0,455.4 194.0,456.2 197.0,456.7 200.0,457.2 203.0,457.4 206.0,457.6 209.0,457.8" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,458.0 29.0,458.0 32.0,457.9 35.0,457.9 38.0,457.8 41.0,457.6 44.0,457.3 47.0,456.8 50.0,456.2 53.0,455.2 56.0,454.0 59.0,452.4 62.0,450.6 65.0,448.5 68.0,446.4 71.0,444.2 74.0,442.4 77.0,441.0 80.0,440.2 83.0,440.0 86.0,440.6 89.0,441.9 92.0,443.6 95.0,445.6 98.0,447.8 101.0,449.8 104.0,451.7 107.0,453.2 110.0,454.4 113.0,455.1 116.0,455.4 119.0,455.2 122.0,454.5 125.0,453.4 128.0,451.7 131.0,449.5 134.0,446.8 137.0,443.6 140.0,440.0 143.0,436.2 146.0,432.4 149.0,428.8 152.0,425.8 155.0,423.5 158.0,422.2 161.0,422.1 164.0,423.0 167.0,424.9 170.0,427.7 173.0,431.1 176.0,434.9 179.0,438.7 182.0,442.4 185.0,445.8 188.0,448.7 191.0,451.2 194.0,453.1 197.0,454.6 200.0,455.7 203.0,456.5 206.0,457.1 209.0,457.4" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,458.0 29.0,458.0 32.0,458.0 35.0,457.9 38.0,457.8 41.0,457.4 44.0,456.6 47.0,455.0 50.0,452.2 53.0,448.1 56.0,442.9 59.0,437.3 62.0,432.6 65.0,430.2 68.0,430.7 71.0,434.0 74.0,439.1 77.0,444.7 80.0,449.6 83.0,453.3 86.0,455.6 89.0,456.9 92.0,457.6 95.0,457.8 98.0,457.9 101.0,458.0 104.0,458.0 107.0,457.9 110.0,457.9 113.0,457.8 116.0,457.7 119.0,457.4 122.0,457.1 125.0,456.5 128.0,455.8 131.0,454.7 134.0,453.3 137.0,451.4 140.0,448.9 143.0,446.0 146.0,442.5 149.0,438.6 152.0,434.3 155.0,429.8 158.0,425.5 161.0,421.5 164.0,418.1 167.0,415.7 170.0,414.3 173.0,414.1 176.0,415.1 179.0,417.2 182.0,420.3 185.0,424.1 188.0,428.4 191.0,432.8 194.0,437.2 197.0,441.2 200.0,444.9 203.0,448.0 206.0,450.6 209.0,452.7" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,454.6 29.0,453.5 32.0,452.1 35.0,450.5 38.0,448.9 41.0,447.2 44.0,445.5 47.0,444.1 50.0,443.0 53.0,442.2 56.0,442.0 59.0,442.2 62.0,443.0 65.0,444.1 68.0,445.5 71.0,447.1 74.0,448.8 77.0,450.3 80.0,451.7 83.0,452.9 86.0,453.6 89.0,453.9 92.0,453.8 95.0,453.2 98.0,452.2 101.0,450.8 104.0,449.2 107.0,447.5 110.0,446.0 113.0,444.8 116.0,444.1 119.0,444.0 122.0,444.6 125.0,445.6 128.0,447.2 131.0,448.9 134.0,450.7 137.0,452.4 140.0,453.9 143.0,455.2 146.0,456.1 149.0,456.8 152.0,457.3 155.0,457.6 158.0,457.8 161.0,457.9 164.0,457.9 167.0,458.0 170.0,458.0 173.0,458.0 176.0,458.0 179.0,458.0 182.0,458.0 185.0,458.0 188.0,458.0 191.0,458.0 194.0,458.0 197.0,458.0 200.0,458.0 203.0,458.0 206.0,458.0 209.0,458.0" fill="none" stroke="#5d6973" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="24.0,534.0 212.0,534.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,533.8 29.0,533.6 32.0,533.2 35.0,532.5 38.0,531.4 41.0,529.7 44.0,527.4 47.0,524.5 50.0,521.2 53.0,517.7 56.0,514.6 59.0,512.2 62.0,511.1 65.0,511.3 68.0,512.9 71.0,515.6 74.0,518.9 77.0,522.3 80.0,525.5 83.0,528.1 86.0,530.1 89.0,531.4 92.0,532.1 95.0,532.3 98.0,532.2 101.0,531.7 104.0,530.9 107.0,529.8 110.0,528.5 113.0,526.8 116.0,524.9 119.0,522.7 122.0,520.4 125.0,518.0 128.0,515.7 131.0,513.5 134.0,511.7 137.0,510.2 140.0,509.3 143.0,509.0 146.0,509.3 149.0,510.2 152.0,511.7 155.0,513.5 158.0,515.7 161.0,518.0 164.0,520.4 167.0,522.7 170.0,524.9 173.0,526.8 176.0,528.5 179.0,529.8 182.0,531.0 185.0,531.8 188.0,532.5 191.0,533.0 194.0,533.3 197.0,533.6 200.0,533.7 203.0,533.8 206.0,533.9 209.0,533.9" fill="none" stroke="#0b6360" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,533.9 29.0,533.7 32.0,533.5 35.0,532.9 38.0,532.1 41.0,530.8 44.0,528.8 47.0,526.2 50.0,523.0 53.0,519.4 56.0,515.9 59.0,512.8 62.0,510.7 65.0,510.0 68.0,510.7 71.0,512.8 74.0,515.9 77.0,519.4 80.0,522.9 83.0,526.1 86.0,528.6 89.0,530.4 92.0,531.5 95.0,532.1 98.0,532.2 101.0,531.9 104.0,531.2 107.0,530.3 110.0,529.0 113.0,527.5 116.0,525.6 119.0,523.4 122.0,521.0 125.0,518.5 128.0,515.9 131.0,513.4 134.0,511.2 137.0,509.3 140.0,507.9 143.0,507.1 146.0,507.0 149.0,507.6 152.0,508.8 155.0,510.5 158.0,512.6 161.0,515.1 164.0,517.6 167.0,520.2 170.0,522.6 173.0,524.9 176.0,526.9 179.0,528.6 182.0,529.9 185.0,531.1 188.0,531.9 191.0,532.6 194.0,533.0 197.0,533.4 200.0,533.6 203.0,533.7 206.0,533.8 209.0,533.9" fill="none" stroke="#0b6360" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26.0,533.9 29.0,533.8 32.0,533.6 35.0,533.2 38.0,532.5 41.0,531.5 44.0,530.0 47.0,527.9 50.0,525.3 53.0,522.3 56.0,519.1 59.0,516.1 62.0,513.7 65.0,512.3 68.0,512.1 71.0,513.1 74.0,515.2 77.0,518.0 80.0,521.1 83.0,524.2 86.0,526.9 89.0,529.1 92.0,530.6 95.0,531.6 98.0,532.0 101.0,532.1 104.0,531.7 107.0,531.0 110.0,530.0 113.0,528.7 116.0,527.1 119.0,525.2 122.0,523.1 125.0,520.7 128.0,518.2 131.0,515.8 134.0,513.4 137.0,511.4 140.0,509.7 143.0,508.6 146.0,508.0 149.0,508.1 152.0,508.9 155.0,510.2 158.0,512.0 161.0,514.2 164.0,516.6 167.0,519.1 170.0,521.5 173.0,523.8 176.0,525.9 179.0,527.7 182.0,529.2 185.0,530.5 188.0,531.5 191.0,532.2 194.0,532.8 197.0,533.2 200.0,533.5 203.0,533.7 206.0,533.8 209.0,533.9" fill="none" stroke="#0b6360" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="256.39" y="438" width="149.95" height="15" fill="#5d6973"/>
+<rect x="279.78" y="514" width="14.40" height="15" fill="#0b6360"/>
+<polyline points="279.8,455.0 279.8,512.0" fill="none" stroke="#0b6360" stroke-width="1.3" stroke-dasharray="2 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="294.2,455.0 294.2,512.0" fill="none" stroke="#0b6360" stroke-width="1.3" stroke-dasharray="2 4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="326" y="412.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">optical depth alone</text>
+<text x="326" y="431.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">0.033–0.277</text>
+<text x="364" y="508.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">+ sky within 5 %</text>
+<text x="302" y="527.0" font-size="15" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.071–0.095</text>
+<polyline points="236.0,542.0 408.0,542.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="236.0,542.0 236.0,547.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="236.0" y="560.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">0</text>
+<polyline points="297.4,542.0 297.4,547.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="297.4" y="560.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">0.1</text>
+<polyline points="358.9,542.0 358.9,547.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="358.9" y="560.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">0.2</text>
+<text x="326" y="577.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">volume (µm³ µm⁻²)</text>
+<text x="118" y="551.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">sketch: small → large</text>
+<text x="220" y="599.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">if two-mode spheres, known index, single scattering</text>
+<line x1="334" y1="306" x2="334.0" y2="334.0" stroke="#5d6973" stroke-width="5"/>
+<polygon points="334,347 325.9,334.0 342.1,334.0" fill="#5d6973"/>
+<text x="322" y="333.0" font-size="15" fill="#5d6973" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">allows many</text>
+<line x1="91" y1="660" x2="91.0" y2="630.0" stroke="#0b6360" stroke-width="6"/>
+<polygon points="91,616 99.7,630.0 82.3,630.0" fill="#0b6360"/>
+<text x="104" y="642.0" font-size="15" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">rules most out</text>
+<line x1="334" y1="660" x2="334.0" y2="628.0" stroke="#5d6973" stroke-width="3.5" stroke-dasharray="7 5"/>
+<polygon points="334,616 341.4,628.0 326.6,628.0" fill="#5d6973"/>
+<text x="322" y="635.0" font-size="15" fill="#5d6973" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">assumptions</text>
+<text x="322" y="652.5" font-size="15" fill="#5d6973" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">shift the set</text>
+<rect x="8" y="662" width="166" height="176" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="48.0,690.0 52.0,690.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="44.5,698.5 47.3,701.3" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="36.0,702.0 36.0,706.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="27.5,698.5 24.7,701.3" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="24.0,690.0 20.0,690.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="27.5,681.5 24.7,678.7" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="36.0,678.0 36.0,674.0" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="44.5,681.5 47.3,678.7" fill="none" stroke="#f0a92b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="36.0" cy="690.0" r="9" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<polyline points="75.2,758.2 67.1,700.8" fill="none" stroke="#0b6360" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="83.5,758.8 101.2,697.3" fill="none" stroke="#0b6360" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="90.9,762.7 132.0,713.7" fill="none" stroke="#0b6360" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="96.0,769.2 144.5,745.6" fill="none" stroke="#0b6360" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="68.0,761.0 44.0,711.0" fill="none" stroke="#f0a92b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="78.0" cy="778.0" r="14" fill="#18364f" stroke="none" stroke-width="0"/>
+<polyline points="58.0,797.0 78.0,778.0 98.0,797.0" fill="none" stroke="#18364f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="91" y="813.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">sky scan,</text>
+<text x="91" y="830.5" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">many angles</text>
+<rect x="236" y="662" width="196" height="176" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="2.2"/>
+<text x="334" y="683.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Size and absorption</text>
+<text x="334" y="701.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">only with a model of</text>
+<circle cx="271.0" cy="721.0" r="9" fill="#c4dbe6" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="287.0,727.0 290.0,713.0 301.0,711.0 309.0,720.0 300.0,730.0 287.0,727.0" fill="#c4dbe6" stroke="#18364f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="284" y="746.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">shape</text>
+<polyline points="360.0,730.0 408.0,730.0" fill="none" stroke="#18364f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="366" y1="710" x2="378.1" y2="722.1" stroke="#f0a92b" stroke-width="2.4"/>
+<polygon points="383,727 375.0,725.1 381.1,719.0" fill="#f0a92b"/>
+<line x1="385" y1="727" x2="397.1" y2="714.9" stroke="#f0a92b" stroke-width="2.4"/>
+<polygon points="402,710 400.1,718.0 394.0,711.9" fill="#f0a92b"/>
+<text x="384" y="746.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">ground</text>
+<circle cx="284.0" cy="759.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="279.0" cy="768.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="289.0" cy="768.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="269.0" cy="777.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="279.0" cy="777.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="289.0" cy="777.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="299.0" cy="777.0" r="2.8" fill="#18364f" stroke="none" stroke-width="0"/>
+<text x="284" y="793.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">layer height</text>
+<polyline points="358.0,756.0 376.0,774.0 390.0,758.0 408.0,774.0" fill="none" stroke="#f0a92b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="376.0" cy="774.0" r="4" fill="#18364f" stroke="none" stroke-width="0"/>
+<circle cx="390.0" cy="758.0" r="4" fill="#18364f" stroke="none" stroke-width="0"/>
+<text x="384" y="793.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">rescattering</text>
+<text x="334" y="813.0" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">wide angles; absorption</text>
+<text x="334" y="829.4" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">also needs enough haze</text>
+<line x1="176" y1="752" x2="223.0" y2="752.0" stroke="#0b6360" stroke-width="4"/>
+<polygon points="234,752 223.0,758.8 223.0,745.2" fill="#0b6360"/>
+<text x="205" y="742.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">invert</text>
+<text x="205" y="771.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">with</text>
+<text x="205" y="788.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">optical</text>
+<text x="205" y="804.9" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">depth</text>
+<text x="12" y="864.0" font-size="18" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Beside the Sun</text>
+<text x="428" y="864.0" font-size="14.5" fill="#0b6360" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">needs a particle model</text>
+</svg>
