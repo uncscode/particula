@@ -102,8 +102,49 @@ _MCM_FULL = (
     ":catalog@"
     "49b25aa46ff7029740a29653afae77d84171bad6e9a48ef78784e8af5cad57ec"
 )
+_E3SM = (
+    "e3sm:chemUCI-Linoz-v3@"
+    "79287857e06646c5359ef65103296085845bd1c1e44a291627508dbee24e2b23"
+    ":catalog@"
+    "22157d9d64456a6f279f4bcd39f4680724fa2a9436ffa3839d3bafd32f04e018"
+)
+_WRF_CHEM = (
+    "wrf-chem:MOZART@"
+    "803fbd7ed6a016fdbeeccd2d0ed71add32037cc0b154cf3c071a1c981bd568a5"
+    ":catalog@"
+    "7a10086e94b8573d2332b96178a9a6dc9171215f43c0364190427a499ab1b43b"
+)
 _MCM_HASH = "555ff86762121d04db5c1b28cb12878128a8b2e6fb27ce9ab0088adaac395249"
 _FULL_HASH = "3efb19dd668507c86f9879b14c3cff7a2693b45ec22cf2c0cfb8082d30a54ebb"
+# Source snapshot and provenance manifest fingerprint for each inventory key.
+_SNAPSHOTS = {
+    "mcm": (_MCM, _MCM_HASH),
+    "mcm-full": (_MCM_FULL, _FULL_HASH),
+    "camx": (
+        _CAMX,
+        "00a256ff30e0587b886a8a5bf168e6e855e02041cc32925bd19a425e2c20cf5a",
+    ),
+    "pmcamx": (
+        _PMCAMX,
+        "60df6a32f3755bee662e0015e44590c7fef884d908d29581246fefb7047eb8da",
+    ),
+    "cmaq": (
+        _CMAQ,
+        "d60e03684e41b0cee960e0600353a98eef11cd50de3ecf0fdee0f029098ea079",
+    ),
+    "e3sm": (
+        _E3SM,
+        "63952be86fa8c263a2f28840434bb068090de5800ea8da86bfa61b715fb5b428",
+    ),
+    "waccm": (
+        CH4_OH_ID.removesuffix("/CH4_OH"),
+        "0647aea4d90b667c957d80061284a5d7d9849c4a1236ad08bd2e7c8e70f4572d",
+    ),
+    "wrf-chem": (
+        _WRF_CHEM,
+        "529f068d4e41f80e163bd0b2b73d97ce50b210ff11be80e41a3500736a4c2dc8",
+    ),
+}
 _REVIEWED = {
     CH4_OH_ID: (
         "c79ea457902c942164d68c885c49dbc9e9672fe525647d549f650555e76f0c06",
@@ -248,18 +289,21 @@ def _product_term(branch: str) -> GasTerm:
     return GasTerm("O2", (("O", 2),), 1, 0, evidence)
 
 
-def _mcm_pins(
-    name, expected_hash, term_for
+def _mcm_pins(name, expected_hash, term_for):
+    return _pins(f"mcm_{name}.tsv", expected_hash, term_for)
+
+
+def _pins(
+    filename, expected_hash, term_for
 ) -> dict[str, tuple[str, str, GasTerm]]:
     """Read a fixed allowlist independently of any installed catalog."""
-    snapshots = {"mcm": (_MCM, _MCM_HASH), "mcm-full": (_MCM_FULL, _FULL_HASH)}
-    data = files(__package__).joinpath(f"mcm_{name}.tsv").read_text("ascii")
+    data = files(__package__).joinpath(filename).read_text("ascii")
     if hashlib.sha256(data.encode("ascii")).hexdigest() != expected_hash:
-        raise ValueError(f"invalid MCM {name} reservoir inventory")
+        raise ValueError(f"invalid reservoir inventory {filename}")
     pins = {}
     for line in data.splitlines():
         key, label, branch, digest = line.split("\t")
-        snapshot, provenance = snapshots[key]
+        snapshot, provenance = _SNAPSHOTS[key]
         pins[f"{snapshot}/{label}"] = digest, provenance, term_for(branch)
     return pins
 
@@ -456,6 +500,127 @@ def _uptake_sources() -> frozenset[str]:
     )
 
 
+_HOST_SHA256 = (
+    "d73251b9dc84f354e969257cdc0f0e6dae46876bc25eafb2ad2d7496640bc97f"
+)
+_ORGANIC = "Atkinson et al. https://doi.org/10.5194/acp-6-3625-2006"
+_JPL_15 = "JPL 15-10 Table 1-1 https://jpldataeval.jpl.nasa.gov/"
+_JPL_92 = "JPL 92-20 https://ntrs.nasa.gov/citations/19930013935"
+_CB05 = "CB05 report https://www.camx.com/Files/CB05_Final_Report_120805.pdf"
+_THIRD_BODY = (
+    "At fixed composition, low-pressure capture slows with pressure squared."
+)
+# Signed O2 per event for transport model rows outside MCM, then the source
+# caveat or the lumped capture step, then evidence. The printed products and
+# rate stay with each deck. A term closes atoms, not branching.
+_HOST: dict[str, tuple[int, str | None, *tuple[str, ...]]] = {
+    "HO2-O": (1, None, f"{_IUPAC} reaction 16"),
+    "NO2-O": (1, None, f"{_IUPAC} reaction 32"),
+    "NO3-O": (1, None, f"{_IUPAC} reaction 34"),
+    "NO2-O3": (1, None, f"{_IUPAC} reaction 58"),
+    "NO3-NO3": (1, None, f"{_JPL_15} entry C25"),
+    "HO2-NO3-OH": (
+        1,
+        "Assigns the total rate to OH + NO2 + O2. IUPAC recommends no "
+        "branching ratio against HNO3 + O2.",
+        f"{_IUPAC} reaction 48, OH channel (2)",
+    ),
+    "HO2-NO3-HNO3": (
+        1,
+        "Assigns the total rate to HNO3 + O2. IUPAC recommends no branching "
+        "ratio, but the most direct study it cites found almost entirely "
+        "OH + NO2 + O2.",
+        f"{_IUPAC} reaction 48, HNO3 channel (1)",
+    ),
+    "NO2-NO3": (
+        1,
+        "JPL 92-20 calls this channel not firmly established. Its rate is "
+        "inferred from N2O5 studies.",
+        f"{_JPL_15} entry C24",
+        f"{_JPL_92} note C21",
+    ),
+    "NO3-O3": (
+        2,
+        "O2 products are inferred, not measured. Given NO2, 2 O2 is the only "
+        "exothermic assignment of the other four O atoms. No evaluated "
+        "product study was found.",
+        f"{_CB05} attributes the rate to Hjorth et al. "
+        "https://doi.org/10.1002/kin.550240107",
+    ),
+    "HCHO-NO3": (
+        -1,
+        "HCO + O2 forms CO + HO2.",
+        f"{_ORGANIC} reactions 71 and 95",
+    ),
+    "HCHO-O": (
+        -1,
+        "HCO + O2 forms CO + HO2. JPL 92-20 reports a possible, unconfirmed "
+        "30% H + HCO2 channel.",
+        f"{_JPL_92} note D22",
+        f"{_ORGANIC} reaction 95",
+    ),
+    "CH3O2-NO": (
+        -1,
+        "CH3O + O2 forms CH2O + HO2. CH3O + NO can compete near ppm NO.",
+        f"{_ORGANIC} reactions 120 and 100",
+    ),
+    "CH3O2-radical": (
+        -1,
+        "Self-reaction releases one O2, then each CH3O + O2 forms "
+        "CH2O + HO2. Radical branch only.",
+        f"{_ORGANIC} reactions 139 and 100",
+    ),
+    "CH3O2-total": (
+        -1,
+        "Self-reaction releases one O2, then each CH3O + O2 forms "
+        "CH2O + HO2. The source assigns the total rate to this radical "
+        "branch. IUPAC gives a 0.37 share at 298 K.",
+        f"{_ORGANIC} reactions 139 and 100",
+    ),
+    "O1D-CH4-OH": (
+        -1,
+        f"CH3 + O2 + M forms CH3O2. {_THIRD_BODY}",
+        f"{_ORGANIC} data sheet II.A1.2 channel (1), reaction 86",
+    ),
+    "O1D-CH4-H": (
+        -1,
+        "CH3O or CH2OH + O2 forms CH2O + HO2. The listed H stays separate.",
+        f"{_ORGANIC} data sheet II.A1.2 channel (2), reactions 97 and 100",
+    ),
+    "O1D-H2": (
+        -1,
+        f"H + O2 + M forms HO2. {_THIRD_BODY}",
+        f"{_IUPAC} reactions 18 and 14",
+    ),
+}
+
+
+@cache
+def _host_term(branch: str) -> GasTerm:
+    count, note, *evidence = _HOST[branch]
+    if count < 0:
+        note = (
+            f"Excess O2 throughout, with rapid lumped capture. {note} "
+            "No oxygen-limited kinetics."
+        )
+    return GasTerm("O2", (("O", 2),), count, 0, tuple(evidence), note)
+
+
+@cache
+def _host_pins() -> dict[str, tuple[str, str, GasTerm]]:
+    return _pins("host_oxygen.tsv", _HOST_SHA256, _host_term)
+
+
+@cache
+def _host_uptake_sources() -> frozenset[str]:
+    """Recover native reaction IDs that need the excess O2 lock."""
+    return frozenset(
+        rid.partition(":catalog@")[0] + "/" + rid.rsplit("/", 1)[1]
+        for rid, (_, _, term) in _host_pins().items()
+        if term.stoichiometry < 0
+    )
+
+
 def requires_excess_oxygen(source_id: str) -> bool:
     """Restrict direct binding even when a selection lock is absent."""
     if source_id.startswith(("mcm-correction:", MCM_SPECIES_PREFIX)):
@@ -464,8 +629,11 @@ def requires_excess_oxygen(source_id: str) -> bool:
         )
 
         return source_id.startswith(uptake_prefixes())
+    if source_id.startswith("mcm:"):
+        return source_id in _uptake_sources()
     return source_id == CH4_OH_SOURCE or (
-        source_id.startswith("mcm:") and source_id in _uptake_sources()
+        source_id.startswith(("cmaq:", "e3sm:", "waccm:", "wrf-chem:"))
+        and source_id in _host_uptake_sources()
     )
 
 
@@ -485,16 +653,15 @@ def reviewed_term(record, manifest):
 
     rid = record["id"]
     match = _REVIEWED.get(rid)
-    if (
-        match is None
-        and isinstance(rid, str)
-        and rid.startswith((_MCM + "/", _MCM_FULL + "/"))
-    ):
-        match = (
-            _peroxy_pins().get(rid)
-            or _product_pins().get(rid)
-            or _uptake_pins().get(rid)
-        )
+    if match is None and isinstance(rid, str):
+        if rid.startswith((_MCM + "/", _MCM_FULL + "/")):
+            match = (
+                _peroxy_pins().get(rid)
+                or _product_pins().get(rid)
+                or _uptake_pins().get(rid)
+            )
+        else:
+            match = _host_pins().get(rid)
     if match is None:
         return None
     row_hash, snapshot_hash, term = match

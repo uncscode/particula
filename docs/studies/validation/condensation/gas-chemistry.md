@@ -116,7 +116,7 @@ Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
 The table reports the original conversion and singleton policies.
-The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 3,801
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 3,833
 isolated CPU cases for entries denied under those policies.
 
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
@@ -819,17 +819,19 @@ Neither sign identifies a molecule or establishes a rate law.
 
 | Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
 | --- | ---: | ---: | ---: |
-| Negative | 2,420 | 2,348 producing O₂ | 72 |
-| Positive | 1,585 | 1,453 consuming O₂ | 132 |
+| Negative | 2,420 | 2,369 producing O₂ | 51 |
+| Positive | 1,585 | 1,464 consuming O₂ | 121 |
 
-The remaining 204 entries have no reservoir option for the original
-equation. E3SM `uci5` also needs a host water enhancement. The options include
+The remaining 172 entries have no reservoir option for the original
+equation. They are 171 MCM rows and E3SM `uci5`, which also needs a host
+water enhancement. The options include
 [WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
-the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products),
+the eight ozone alternatives below, 32 [host model rows](#oxygen-in-host-model-reactions),
+2,278 [peroxy branches](#mcm-peroxy-products),
 62 [other MCM oxygen products](#mcm-oxygen-production)
 and 1,452 [MCM uptake channels](#mcm-oxygen-uptake).
-Combining the 2,313 original singleton runs with the 3,801 reservoir
-runs gives 6,114 distinct IDs integrated on CPU. The other 13,541 IDs
+Combining the 2,313 original singleton runs with the 3,833 reservoir
+runs gives 6,146 distinct IDs integrated on CPU. The other 13,509 IDs
 were outside those successful runs. This count excludes tests of
 [proposed MCM corrections](../../../guide/processes/gas-chemistry.md#inspect-a-proposed-mcm-product-correction).
 The 2,304 default exports are unchanged.
@@ -871,6 +873,71 @@ and 3 m³ boxes. They check signed species, atom and mass budgets with
 evolving, constant and time-varying O₂. These are isolated numerical
 checks. They establish neither host simulation parity nor field accuracy.
 
+### Oxygen in host model reactions
+
+Which transport model rows omit O₂ from a known reaction? The 32 rows
+below cover 16 distinct reactions. Each deck supplies its own rate and
+products. The added O₂ has kinetic order zero.
+
+| Net reaction with O₂ | Rows | Evidence |
+| --- | --- | --- |
+| O + HO₂ → OH + O₂ | CAMx 15, PMCAMx 44 | [IUPAC][iupac-i] 16 |
+| NO₂ + O → NO + O₂ | CAMx 5, PMCAMx 4, CMAQ R054 | [IUPAC][iupac-i] 32 |
+| NO₃ + O → NO₂ + O₂ | CAMx 31, PMCAMx 46 | [IUPAC][iupac-i] 34 |
+| NO₂ + O₃ → NO₃ + O₂ | CAMx 26, PMCAMx 7, CMAQ R037 | [IUPAC][iupac-i] 58 |
+| 2 NO₃ → 2 NO₂ + O₂ | CAMx 35, PMCAMx 50, CMAQ R062 | [JPL 15-10](https://jpldataeval.jpl.nasa.gov/) C25 |
+| NO₂ + NO₃ → NO + NO₂ + O₂ | CAMx 30, PMCAMx 17, CMAQ R061 | JPL 15-10 C24, [JPL 92-20](https://ntrs.nasa.gov/citations/19930013935) C21 |
+| NO₃ + HO₂ → OH + NO₂ + O₂ | CAMx 33, WRF-Chem T022 | [IUPAC][iupac-i] 48 |
+| NO₃ + HO₂ → HNO₃ + O₂ | PMCAMx 48 | [IUPAC][iupac-i] 48 |
+| NO₃ + O₃ → NO₂ + 2 O₂ | CAMx 34, PMCAMx 49 | Inferred, see below |
+| CH₂O + NO₃ + O₂ → CO + HO₂ + HNO₃ | CMAQ R148, WACCM `CH2O_NO3`, WRF-Chem T041 | [IUPAC][iupac-ii] 71, 95 |
+| CH₂O + O + O₂ → CO + HO₂ + OH | WACCM `CH2O_O` | JPL 92-20 D22, [IUPAC][iupac-ii] 95 |
+| CH₃O₂ + NO + O₂ → CH₂O + HO₂ + NO₂ | WACCM `CH3O2_NO`, E3SM `lch3o2_no` | [IUPAC][iupac-ii] 120, 100 |
+| 2 CH₃O₂ + O₂ → 2 CH₂O + 2 HO₂ | WACCM `CH3O2_CH3O2a`, E3SM `lch3o2` | [IUPAC][iupac-ii] 139, 100 |
+| O(¹D) + CH₄ + O₂ → CH₃O₂ + OH | WACCM `O1D_CH4a` | [IUPAC][iupac-ii] II.A1.2, 86 |
+| O(¹D) + CH₄ + O₂ → CH₂O + H + HO₂ | WACCM `O1D_CH4b` | [IUPAC][iupac-ii] II.A1.2, 97, 100 |
+| O(¹D) + H₂ + O₂ → HO₂ + OH | WRF-Chem T005 | [IUPAC][iupac-i] 18, 14 |
+
+[iupac-i]: https://doi.org/10.5194/acp-4-1461-2004
+[iupac-ii]: https://doi.org/10.5194/acp-6-3625-2006
+
+Closing the oxygen budget does not settle the source chemistry. Each lock
+carries the relevant limit in `applicability`. A native mechanism file has no
+place for it, so `chem export` prints the limit. Share the lock with the file.
+
+- **NO₃ + O₃** has no evaluated product study that we could find. Given
+  the listed NO₂, two O₂ are the only exothermic home for the other four
+  oxygen atoms. The [CB05 report](https://www.camx.com/Files/CB05_Final_Report_120805.pdf)
+  attributes the rate to [Hjorth et al.](https://doi.org/10.1002/kin.550240107)
+  [CB7](https://www.tceq.texas.gov/downloads/air-quality/research/reports/photochemical/5822121802020-20210630-ramboll-cb7.pdf)
+  removed the reaction as uncompetitive.
+- **NO₂ + NO₃** was described in JPL 92-20 as not firmly established. Its
+  rate is inferred from N₂O₅ studies.
+- **NO₃ + HO₂** appears with two sets of products. IUPAC recommends no
+  branching ratio. The most direct study it cites found almost entirely
+  OH + NO₂ + O₂, so treat PMCAMx 48 as a source convention.
+- **E3SM `lch3o2`** assigns the total CH₃O₂ self-reaction rate to the
+  radical branch. IUPAC gives that branch a 0.37 share at 298 K.
+- **WACCM `CH2O_O`** excludes a possible 30% H + HCO₂ channel, which JPL
+  92-20 reports as unconfirmed.
+
+The 11 uptake rows need excess O₂ throughout. The slowest capture step at
+298 K and 1 atm is CH₃O + O₂, about 0.1 ms. It outpaces CH₃O + NO by only
+about 12 to 1 at 1 ppm NO. Excess O₂ alone does not guarantee rapid capture.
+H + O₂ and CH₃ + O₂ also need a third body, so at low pressure they slow
+with pressure squared. In air at 1 Pa, H capture takes about 30 minutes.
+Check that every capture step stays much shorter than the run.
+
+**E3SM `uci5` stays blocked.** The [host routine](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L166-L173)
+multiplies HO₂ + HO₂ by $1 + 1.4 \times 10^{-21}[\mathrm{H_2O}]\exp(2200/T)$
+with water in molecules cm⁻³. At 298 K and 50% relative humidity the
+factor is 1.86, so the listed law alone would be 46% too slow.
+
+Run `python -m pytest -Werror --no-cov scripts/tests/catalog_host_oxygen_test.py`
+to compare all 32 rows with analytical extents at 275 K while O₂ evolves,
+stays fixed or follows a target. The tests check species, atom and mass
+budgets. They establish neither host simulation parity nor field accuracy.
+
 ### Compare the two MCM inventories
 
 Start with the 4,005 entries in [the oxygen ledger](#oxygen-in-omitted-gas-products).
@@ -907,7 +974,7 @@ python -m pytest -Werror --no-cov scripts/tests/catalog_singletons_test.py -k mc
 python -m pytest -Werror --no-cov scripts/tests/catalog_peroxy_test.py scripts/tests/catalog_uptake_test.py
 ```
 
-Before adding 9456 and 14940, the [offline sweep](#which-single-reactions-advance-on-cpu)
+Before adding 9456, 14940 and the 32 host model rows, the [offline sweep](#which-single-reactions-advance-on-cpu)
 on Linux with Python 3.12 at `3cd4ed9d4e4`
 reproduced the original conversion and singleton files byte for byte.
 The SHA-256 of `oxygen.jsonl`, including declarations and lock hashes,

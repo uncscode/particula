@@ -263,6 +263,20 @@ def test_methane_example(offline_catalog):
     assert oxygen["final"] == oxygen["initial"]
 
 
+def test_methylperoxy_example(offline_catalog):
+    """Equal net reactions keep the source rates, here at 298 K for 2 s."""
+    section = GUIDE.read_text().split(
+        "### Compare methylperoxy loss in two host models"
+    )[1]
+    code = section.split("```python")[1].split("```")[0]
+    scope = {}
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    for key, a, c in (("waccm", 5e-13, -424), ("e3sm", 9.5e-14, 390)):
+        rate = a * exp(c / 298) * 6.02214076e17
+        extent = 5e-7 * (1 - 1 / (1 + 2 * rate * 1e-6 * 2))
+        assert scope["oxygen"][key] == pytest.approx(-extent, rel=1e-5)
+
+
 def test_replay(offline_catalog, tmp_path, monkeypatch, capsys):
     """Use the published locks, reject conflicts and compare source extents."""
     snapshots = offline_catalog
