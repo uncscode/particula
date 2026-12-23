@@ -425,7 +425,7 @@ Flat ground, a clear sky and a light wind are not enough for the heat sum to wor
 > Before you blame or credit the fire, ask how deep the air was stirred, what lay above it and whether it is still the same air. Then compare the smoke in the whole column as well as the reading at the ground.
 
 <a id="theory-7.2.3-p25"></a>
-We spread the smoke through the layer all at once. A real puff leaves one fire and needs time to fill the depth, and on the way it is much denser than any average. How does it spread? Section 7.3 follows it.
+We spread the smoke through the layer all at once. A real puff leaves one fire and needs time to fill the depth, and on the way it is much denser than any average. How does it spread? [Section 7.3](plume-dispersion.md) follows it.
 
 ## Sources
 

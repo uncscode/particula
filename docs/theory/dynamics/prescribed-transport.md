@@ -2,6 +2,8 @@
 
 How much of the width of a tracer puff comes from atmospheric mixing, and how much from its numerical representation? A prescribed wind supplies a mean velocity and a thermodynamic history. A supplied eddy diffusivity describes the unresolved spread about that mean. Molecular diffusion describes thermal motion at the molecular scale. Both coefficients have units of m²/s, but the eddy diffusivity depends on the flow, observation scale and averaging time. A point release in uniform wind provides a control for measuring spread before interpreting a terrain or CFD calculation. [Compare the same puff on grids and as particles](../../studies/examples/gas-transport/turbulent_puff.py).
 
+Real eddies let smoke keep its velocity for a while, so a young puff widens more slowly than a constant diffusivity predicts. [Section 7.3](plume-dispersion.md#theory-7.3.2) follows one puff and a steady plume with that memory.
+
 Which wind should you supply for a layer aloft? [Compare winds at two pressure levels](balanced-flow.md) before choosing a velocity for the puff.
 
 ## Gaussian puff in uniform air
@@ -49,7 +51,7 @@ interval for $h$ would underestimate the broadening.
 
 ## Bed contact and reflection
 
-On a flat absorbing plane in still air, the diffusion equation has an image solution. Subtract the reflected free-space Gaussian centered at $-z_0$ from the one centered at $z_0>0$. Integrating the surviving density above the bed gives the probability of first contact by time $t$,
+On a flat absorbing plane in still air, for a particle that does not settle, the diffusion equation has an image solution. Subtract the reflected free-space Gaussian centered at $-z_0$ from the one centered at $z_0>0$. Integrating the surviving density above the bed gives the fraction still airborne. The rest has touched the bed, so the probability of first contact by time $t$ is
 
 $$
 P(T_{\rm bed}\le t)=\operatorname{erfc}\!\left(\frac{z_0}{\sqrt{4K_z t}}\right).
