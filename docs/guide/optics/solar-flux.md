@@ -17,6 +17,9 @@ The solver reports horizontal irradiances. Photolysis needs
 which counts light from every direction without weighting it by the angle
 at which it strikes a plane.
 
+To see how the fluxes at the top and bottom give the heating rate, start with
+[one layer over black ground](../../theory/optics/radiative-transfer.md).
+
 ## Calculate reflected flux over two surfaces
 
 Start with the same cloud-free column over ocean and dusty ground. Holding

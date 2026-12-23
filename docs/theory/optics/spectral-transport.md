@@ -2,6 +2,8 @@
 
 A particle that scatters sunlight removes energy from the direct solar beam. That energy can still reach the ground as diffuse light or escape through the top of the atmosphere. To calculate a change in surface or atmospheric energy uptake, follow both the beam and the scattered light to the boundaries of a column. Each calculation below is at one vacuum wavelength unless an integral over wavelength is shown.
 
+For a worked example, [follow sunlight through a kilometre of haze](radiative-transfer.md) and use the absorbed power to calculate how fast the air warms.
+
 ## From one parcel to a vertical profile
 
 For a binned population, first recover the [number concentration in each bin](../properties/size-distributions.md#theory-3.1.3-eq1). Pair it with

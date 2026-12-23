@@ -2,6 +2,8 @@
 
 A satellite looking toward sun glint can receive a much brighter signal than an instrument looking slightly away, even over ocean pixels receiving the same sunlight. Predicting these views requires a directional radiance. Calculating the energy leaving the ocean requires an integral over all upward directions. Both quantities follow from the surface reflection law and the atmosphere above it.
 
+Even over black ground, [two layers can look equally bright from overhead](radiative-transfer.md#theory-8.5.3) and absorb different amounts of sunlight.
+
 ## Flux and directional reflectance
 
 For fixed wavelength, the bidirectional reflectance distribution function $f_r(\Omega_i,\Omega_v)$ has units of sr⁻¹. Use $\mu_i$ and $\mu_v$ for the positive cosines relative to the surface normal in the incident and viewing hemispheres. With incident diffuse radiance $L_{\rm sky}$ and incident direct-normal irradiance $E_{\rm dir}$ evaluated at the ground, the reflected radiance toward $\Omega_v$ is

@@ -8807,6 +8807,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/optics/radiative-transfer.md",
+      "title": "Radiative transfer, heating and remote sensing",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",
