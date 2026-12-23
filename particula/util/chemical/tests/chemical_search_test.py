@@ -1,4 +1,4 @@
-"""Unit tests for particula.util.materials.chemical_search.
+"""Unit tests for particula.util.chemical.chemical_search.
 
 These tests check:
     • normal behaviour when the optional ``thermo`` package is present;
