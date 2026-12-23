@@ -106,15 +106,21 @@ acceptance around the beam axis, integrate the differential cross section
 over the cone. An angular ring has solid angle
 $2\pi\sin(\theta)\,d\theta$, with $\theta=0$ along the forward beam.
 
-For the 500 nm radius sphere at 550 nm in the
-[worked angular comparison](../../studies/validation/material-properties/sphere-optics/sphere_optics.py),
-a cone spanning 0–30° collects a scattering cross section of about
+The [worked angular comparison](../../studies/validation/material-properties/sphere-optics/sphere_optics.py)
+uses a sphere of radius 500 nm (diameter 1000 nm) and refractive index
+`1.33 + 1e-8j` in a medium of index 1 at 550 nm.
+A cone spanning 0–30° collects a scattering cross section of about
 2.47 × 10⁻¹² m². Integration over 0–180° gives 3.08 × 10⁻¹² m², so about
 80% of the scattered power enters the forward cone. To reproduce the
 fraction, sample the unpolarized differential cross section on a grid that
 includes the cone edge, weight it by the ring solid angle and divide by
 the full-sphere integral. Integrate over the instrument's actual azimuthal
 coverage and sensitivity when its acceptance varies across the cone.
+
+[Section 8.4](../../theory/optics/phase-functions.md) uses a different
+refractive index for the same 1000 nm diameter to match the total power
+scattered by a smaller sphere. Widen the cone in that example to see
+how the power collected from each sphere changes.
 
 The scattering-plane Stokes convention is:
 

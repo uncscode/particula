@@ -470,7 +470,7 @@ It is now 13.9% higher. At 650 nm it is 15.9% lower. Every moment stayed the sam
 > Multiply each bin’s number concentration by its mean cross section and sum to get the extinction coefficient. Integrate that coefficient along the path to get optical depth $\tau$. The fraction of the direct beam left is $e^{-\tau}$. To say how far someone can see, you also need the target, the sky and a threshold.
 
 <a id="theory-8.3.5-p11"></a>
-In our air 30.1% of the spheres supplied 87.4% of the extinction coefficient because, on average, a sphere wider than 500 nm removes 16 times as much light as a narrower one. All of that light went somewhere. Some barely turned aside and could slip into a detector’s cone, and some crossed another line of sight and washed out a distant target. Extinction counts the light that left without saying which way it went. Section 8.4 follows it.
+In our air 30.1% of the spheres supplied 87.4% of the extinction coefficient because, on average, a sphere wider than 500 nm removes 16 times as much light as a narrower one. All of that light went somewhere. Some barely turned aside and could slip into a detector’s cone, and some crossed another line of sight and washed out a distant target. Extinction counts the light that left without saying which way it went. [Section 8.4](phase-functions.md) follows it.
 
 ## Sources
 

@@ -639,6 +639,10 @@
             "slug": "theory/optics/population-extinction"
           },
           {
+            "label": "8.4 Phase functions and angular scattering",
+            "slug": "theory/optics/phase-functions"
+          },
+          {
             "label": "Spectral transport in parcels and columns",
             "slug": "theory/optics/spectral-transport"
           },

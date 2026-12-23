@@ -8746,6 +8746,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/optics/phase-functions.md",
+      "title": "Phase functions and angular scattering",
+      "topic": "optics",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",
