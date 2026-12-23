@@ -94,7 +94,7 @@ How do particles form, grow, move and interact with light?
 <details>
 <summary>I.4 · Aerosol thermodynamics and mass transfer</summary>
 
-- I.4.1 Vapor pressure, activity and curvature
+- [I.4.1 Vapor pressure, activity and curvature](thermodynamics/vapor-pressure.md)
 - I.4.2 Nonideal mixtures and phase separation
 - I.4.3 Organic aerosol partitioning
 - I.4.4 Condensation and evaporation kinetics

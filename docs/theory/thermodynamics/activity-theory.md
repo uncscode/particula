@@ -38,7 +38,7 @@ For an ideal vapor above a spherical liquid droplet, write the equilibrium **sur
 
 $$p_{i,s}=a_i\,p_i^{sat}(T)\,K_i(r,T),$$
 
-where $K_i$ is the Kelvin factor from the selected surface model. At a common temperature, a positive $p_{i,gas}-p_{i,s}$ drives condensation and a negative difference drives evaporation. The kinetic transport law sets the rate. The solver updates the masses and reevaluates activity at the new composition. Each particle can therefore have a different $a_w$ in the same ambient RH.
+where $K_i$ is the [Kelvin factor](vapor-pressure.md#theory-4.1.3) from the selected surface model. At a common temperature, a positive $p_{i,gas}-p_{i,s}$ drives condensation and a negative difference drives evaporation. The kinetic transport law sets the rate. The solver updates the masses and reevaluates activity at the new composition. Each particle can therefore have a different $a_w$ in the same ambient RH.
 
 For example, at 90% RH a particle with $a_w=0.85$ has an inward water driving force in the flat-surface limit. A sufficiently large curvature correction ($K_w>0.90/0.85$) reverses the sign. Equality $\mathrm{RH}/100=a_w K_w$ describes zero net water flux under these assumptions. In a standalone equilibrium calculation one can instead prescribe water activity and solve for the compatible composition. [Equilibria theory](equilibria-theory.md)
 
