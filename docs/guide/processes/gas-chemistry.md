@@ -2132,6 +2132,8 @@ reports horizontal direct-down, diffuse-down and upward irradiances
 (W m⁻² m⁻¹), with optional radiance for one top-of-column view.
 Neither their sum nor a broadband value determines the required spectrum.
 Converting energy to photons leaves that angular problem unchanged.
+[Compare a beam and a uniform sky](../../theory/chemistry/actinic-flux.md#theory-2.2.2)
+at the same horizontal irradiance.
 
 To reproduce the pulse above, start with the same `no2.json` and an
 invented band from 350 to 370 nm. At the peak, the two bins contribute

@@ -12,6 +12,11 @@ parcel, prescribe the light at its upper face. Specify the height of any
 irradiance measurement and supply direct-normal and diffuse-horizontal
 irradiance separately in `SolarInput`.
 
+The solver reports horizontal irradiances. Photolysis needs
+[actinic flux](../../theory/chemistry/actinic-flux.md#theory-2.2.2),
+which counts light from every direction without weighting it by the angle
+at which it strikes a plane.
+
 ## Calculate reflected flux over two surfaces
 
 Start with the same cloud-free column over ocean and dusty ground. Holding

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1066" width="760" height="1066" role="img" aria-labelledby="title desc">
+<title id="title">Why can a plane misjudge photolysis?</title><desc id="desc">Three equal beams reach an upward plane and a gas molecule. The plane counts the overhead beam fully, the 60 degree beam by half and the beam from below not at all. The molecule counts each fully. The comparison sets the overhead beam to 1 and keeps the spectrum on the plane fixed, so the plane reads 1 in every row. Relative photolysis frequency J is 1 for the overhead beam, 2 for a beam at 60 degrees with twice the strength, 2 for a uniform sky, and 2.4 when uniform light from below adds 20 percent of the downward horizontal irradiance at every wavelength. Equal energy holds 7 photons at 350 nm for every 8 at 400 nm. The absorption area at 350 nm is twice that at 400 nm. Of four absorbing molecules, two break at 350 nm and one at 400 nm, shown as open pairs. Each yield counts once.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
+.head{font:bold 37px "Liberation Serif",Georgia,serif}
+.focus{font:bold 40px "Liberation Serif",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.b{font-weight:bold}.big{font-weight:bold;font-size:32px}.r{fill:#a8431a}
+.verb{fill:#116965;font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/></marker><marker id="ray" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker><marker id="up" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker></defs><rect width="760" height="1066" fill="#fcfaf2"/>
+<text x="380" y="44" class="head m">Why can a plane misjudge photolysis?</text>
+<rect x="16" y="62" width="728" height="334" rx="16" fill="#f6ebd9"/>
+<g id="plane" data-node="true">
+<text x="196" y="98" class="topic m">Upward plane</text><text x="196" y="129" class="m">weighs by slant</text>
+<rect x="112" y="272" width="176" height="13" fill="#193951"/>
+<path d="M216.0 166.0L216.0 268.0" stroke="#193951" stroke-width="6" marker-end="url(#ray)"/><path d="M74.3 207.0L180.0 268.0" stroke="#193951" stroke-width="6" marker-end="url(#ray)"/><path d="M196.0 374.0L196.0 289.0" stroke="#a8431a" stroke-width="6" stroke-dasharray="12 6" marker-end="url(#up)"/>
+<text x="230" y="184" class="big">1</text><text x="34" y="178" class="">60°</text><text x="40" y="212" class="big">½</text><text x="212" y="368" class="big r">0</text>
+<text x="98" y="368" class="m r">below</text></g>
+<g id="molecule" data-node="true">
+<text x="572" y="98" class="topic m">Gas molecule</text><text x="572" y="129" class="m">counts every direction</text>
+<circle cx="558.7" cy="272" r="17" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="585.3" cy="272" r="17" fill="#116965" stroke="#116965" stroke-width="3"/>
+<path d="M572.0 146.0L572.0 246.0" stroke="#193951" stroke-width="6" marker-end="url(#ray)"/><path d="M436.9 194.0L540.8 254.0" stroke="#193951" stroke-width="6" marker-end="url(#ray)"/><path d="M572.0 382.0L572.0 298.0" stroke="#a8431a" stroke-width="6" stroke-dasharray="12 6" marker-end="url(#up)"/>
+<text x="588" y="176" class="big">1</text><text x="398" y="178" class="">60°</text><text x="408" y="212" class="big">1</text><text x="588" y="368" class="big r">1</text></g>
+<path data-from="plane" data-to="molecule" d="M308 279H528" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round"/><text x="418" y="311" class="verb m">same beams</text>
+<path data-from="plane" data-to="comparison" d="M120 398V452" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" marker-end="url(#to)"/><text x="136" y="433" class="verb">reads 1 in every row</text>
+<path data-from="molecule" data-to="comparison" d="M572 398V452" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" marker-end="url(#to)"/><text x="556" y="433" class="verb e">helps set J</text>
+<g id="comparison" data-node="true"><rect x="16" y="456" width="728" height="300" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<text x="380" y="499" class="focus m">Same reading, different J</text>
+<text x="310" y="536" class="b m">plane</text><text x="438" y="536" class="b">relative J</text>
+<text x="34" y="573" class="">overhead beam</text>
+<rect x="262" y="550" width="96" height="25" fill="#193951"/><text x="367" y="574" class="b">1</text>
+<rect x="438" y="550" width="96.0" height="25" fill="#116965"/>
+<text x="543" y="574" class="b">1</text>
+<text x="34" y="607" class="">2× beam at 60°</text>
+<rect x="262" y="584" width="96" height="25" fill="#193951"/><text x="367" y="608" class="b">1</text>
+<rect x="438" y="584" width="192.0" height="25" fill="#116965"/>
+<text x="639.0" y="608" class="b">2</text>
+<text x="34" y="641" class="">uniform sky</text>
+<rect x="262" y="618" width="96" height="25" fill="#193951"/><text x="367" y="642" class="b">1</text>
+<rect x="438" y="618" width="192.0" height="25" fill="#116965"/>
+<text x="639" y="642" class="b">2</text>
+<text x="34" y="675" class="">+ 20% from below</text>
+<rect x="262" y="652" width="96" height="25" fill="#193951"/><text x="367" y="676" class="b">1</text>
+<rect x="438" y="652" width="192.0" height="25" fill="#116965"/>
+<rect x="630.0" y="653.5" width="36.9" height="22" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/>
+<text x="677.4" y="676" class="b">2.4</text>
+<text x="380" y="712" class="m">J: breaking frequency. Plane spectrum fixed.</text><text x="380" y="744" class="m">Below: uniform, 20% of downward irradiance.</text></g>
+<path data-from="wavelength" data-to="comparison" d="M60 826V762" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" marker-end="url(#to)"/><text x="76" y="802" class="verb">sets photons per joule</text>
+<path data-from="response" data-to="comparison" d="M704 826V762" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" marker-end="url(#to)"/><text x="688" y="802" class="verb e">sets area × yield</text>
+<g id="wavelength" data-node="true"><rect x="16" y="830" width="330" height="220" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="181" y="868" class="topic m">Wavelength</text><text x="181" y="904" class="m">photons, equal energy</text>
+</g><g id="response" data-node="true"><rect x="414" y="830" width="330" height="220" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="579" y="868" class="topic m">One branch</text><text x="456" y="904" class="m">area</text><circle cx="510.2" cy="895" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/><circle cx="529.8" cy="895" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/><text x="545" y="904" class="">broken</text><text x="700" y="904" class="m">yield</text>
+</g>
+<text x="30" y="953" class="b">350 nm</text>
+<circle cx="141" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="167" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="193" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="219" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="245" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="271" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="297" cy="944" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="456" cy="944" r="22.63" fill="#f6ebd9" stroke="#193951" stroke-width="3"/>
+<circle cx="506.5" cy="944" r="7" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="517.5" cy="944" r="7" fill="#116965" stroke="#116965" stroke-width="3"/>
+<circle cx="549.5" cy="944" r="7" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="560.5" cy="944" r="7" fill="#116965" stroke="#116965" stroke-width="3"/>
+<circle cx="588.2" cy="944" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/><circle cx="607.8" cy="944" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/>
+<circle cx="631.2" cy="944" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/><circle cx="650.8" cy="944" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/>
+<text x="704" y="955" class="big m">½</text>
+<text x="30" y="1015" class="b">400 nm</text>
+<circle cx="141" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="167" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="193" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="219" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="245" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="271" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="297" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="323" cy="1006" r="9" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<circle cx="456" cy="1006" r="16.00" fill="#f6ebd9" stroke="#193951" stroke-width="3"/>
+<circle cx="506.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="517.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/>
+<circle cx="549.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="560.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/>
+<circle cx="592.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/><circle cx="603.5" cy="1006" r="7" fill="#116965" stroke="#116965" stroke-width="3"/>
+<circle cx="631.2" cy="1006" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/><circle cx="650.8" cy="1006" r="7" fill="#fcfaf2" stroke="#a8431a" stroke-width="3"/>
+<text x="704" y="1017" class="big m">¼</text>
+<path data-from="wavelength" data-to="response" d="M350 958H409" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" marker-end="url(#to)"/><text x="380" y="944" class="verb m">sets</text>
+</svg>
