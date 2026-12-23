@@ -715,6 +715,15 @@
         ]
       },
       {
+        "label": "II.1 · Counting, sizing and particle shape",
+        "items": [
+          {
+            "label": "10.1 From ambient population to instrument inlet",
+            "slug": "theory/measurements/inlet-sampling"
+          }
+        ]
+      },
+      {
         "label": "II.2 · Mass, chemistry and mixing state",
         "items": [
           {
