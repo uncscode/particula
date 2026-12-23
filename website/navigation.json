@@ -667,6 +667,10 @@
           {
             "label": "7.1 Forces, balanced flow and general circulation",
             "slug": "theory/dynamics/balanced-flow"
+          },
+          {
+            "label": "7.2 Boundary-layer turbulence and entrainment",
+            "slug": "theory/dynamics/boundary-layer"
           }
         ]
       },

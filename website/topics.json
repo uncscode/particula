@@ -7259,6 +7259,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/boundary-layer.md",
+      "title": "7.2 Boundary-layer turbulence and entrainment",
+      "topic": "transport",
+      "also": [
+        "atmosphere",
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/balanced-flow.md",
       "title": "7.1 Forces, balanced flow and general circulation",
       "topic": "transport",
