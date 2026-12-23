@@ -742,6 +742,10 @@
           {
             "label": "10.26 Sun photometers and sky radiance",
             "slug": "theory/measurements/sun-photometers"
+          },
+          {
+            "label": "10.27 Elastic lidar and ceilometers",
+            "slug": "theory/measurements/elastic-lidar"
           }
         ]
       }
