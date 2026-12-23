@@ -822,15 +822,17 @@ Neither sign identifies a molecule or establishes a rate law.
 | Negative | 2,420 | 2,348 producing O₂ | 72 |
 | Positive | 1,585 | 1,453 consuming O₂ | 132 |
 
-All 204 remaining entries need a supported material budget. E3SM
-`uci5` also needs a host water enhancement. The options include
+The remaining 204 entries have no reservoir option for the original
+equation. E3SM `uci5` also needs a host water enhancement. The options include
 [WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
 the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products),
 62 [other MCM oxygen products](#mcm-oxygen-production)
 and 1,452 [MCM uptake channels](#mcm-oxygen-uptake).
-Counting the separate CPU tests once per ID gives 6,114 demonstrated
-integrations out of 19,655 and 13,541 without integration. The original
-2,304 default exports are unchanged.
+Combining the 2,313 original singleton runs with the 3,801 reservoir
+runs gives 6,114 distinct IDs integrated on CPU. The other 13,541 IDs
+were outside those successful runs. This count excludes tests of
+[proposed MCM corrections](../../../guide/processes/gas-chemistry.md#inspect-a-proposed-mcm-product-correction).
+The 2,304 default exports are unchanged.
 
 The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
 and [HO₂ evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx15.pdf)
