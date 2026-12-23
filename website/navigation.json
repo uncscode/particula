@@ -693,6 +693,16 @@
             "slug": "theory/optics/surface-and-sensor"
           }
         ]
+      },
+      {
+        "label": "9 · Climate dynamics, transport models and inference",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "9.1 Aerosol radiative effects and cloud adjustments",
+            "slug": "theory/climate/aerosol-radiative-effects"
+          }
+        ]
       }
     ]
   },
