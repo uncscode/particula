@@ -41,7 +41,7 @@ pytest-xdist workers. The required `testing` checks aggregate the results and
 combine Python 3.14 coverage without rerunning pytest.
 
 Routine scripts check the complete oxygen uptake inventory and simulate
-nine representative reactions. Release validation simulates all 1,450.
+11 representative reactions. Release validation simulates all 1,452.
 Run `python -m pytest scripts/tests/catalog_uptake_test.py -Werror -m slow`
 to reproduce the full sweep locally. Other slow script tests remain in CI.
 
