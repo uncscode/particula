@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Middle sizes pass the inlet and tube to reach the detector</title>
+<desc id="desc">Air holding equal numbers of small, medium and large particles enters the inlet of a horizontal sampling tube. Large particles settle on the tube floor, small particles diffuse to the wall, and medium particles reach the detector. Below, the fraction that enters the inlet (aspiration, less losses just inside it) and gets through a 5 metre example tube is plotted against particle size from 1 nanometre to 30 micrometres. It is near one for middle sizes and falls to one half near 2 nanometres and near 8 micrometres. The area under the curve is labelled as reaching the detector and the area above it as lost. Particle drawings are not to scale.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-size:16px}.h{font-weight:bold;font-size:15.5px}.b{font-weight:bold}.w{font-weight:bold;fill:#fffefb;font-size:17px}.l{font-weight:bold;font-size:14.5px}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="r" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#243e43"/></marker><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#115f5a"/></marker></defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<text x="38" y="27" class="h m">Air</text>
+<text x="146" y="27" class="h m">Sampling tube</text>
+<text x="254" y="27" class="h m">Detector</text>
+<rect x="78" y="48" width="140" height="94" fill="#fffefb"/>
+<path d="M78 48H218M78 142H218" fill="none" stroke="#243e43" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="218" y="40" width="72" height="110" rx="8" fill="#cad9d2" stroke="#243e43" stroke-width="3"/>
+<circle cx="20" cy="60" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="52" cy="95" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="22" cy="131" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="48" cy="60" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="18" cy="96" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="54" cy="129" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="36" cy="79" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="34" cy="113" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="64" cy="76" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<path d="M84 98Q112 99 125 111" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<circle cx="139" cy="128" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="167" cy="128" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="195" cy="128" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<path d="M84 66L92 58L99 69L108 57L115 66L124 56" fill="none" stroke="#243e43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<circle cx="128" cy="55" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="150" cy="55" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="172" cy="55" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<path d="M114 81H208" fill="none" stroke="#115f5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<circle cx="100" cy="81" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="240" cy="66" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="268" cy="95" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="241" cy="124" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<path d="M26 186H286V262H26Z" fill="#efcfa3"/>
+<path d="M26.0 255.5L27.7 253.3L29.5 250.8L31.2 248.0L33.0 245.1L34.7 242.0L36.5 238.8L38.2 235.6L40.0 232.5L41.7 229.5L43.4 226.5L45.2 223.7L46.9 221.0L48.7 218.5L50.4 216.1L52.2 213.9L53.9 211.8L55.7 209.8L57.4 208.0L59.2 206.3L60.9 204.7L62.6 203.3L64.4 201.9L66.1 200.7L67.9 199.6L69.6 198.3L71.4 197.3L73.1 196.4L74.9 195.6L76.6 194.8L78.3 194.0L80.1 193.4L81.8 192.8L83.6 192.2L85.3 191.7L87.1 191.2L88.8 190.8L90.6 190.4L92.3 190.0L94.1 189.7L95.8 189.4L97.5 189.1L99.3 188.8L101.0 188.6L102.8 188.4L104.5 188.2L106.3 188.0L108.0 187.8L109.8 187.7L111.5 187.6L113.2 187.4L115.0 187.3L116.7 187.2L118.5 187.1L120.2 187.0L122.0 186.9L123.7 186.9L125.5 186.8L127.2 186.7L129.0 186.7L130.7 186.6L132.4 186.6L134.2 186.5L135.9 186.5L137.7 186.5L139.4 186.4L141.2 186.4L142.9 186.4L144.7 186.3L146.4 186.3L148.1 186.3L149.9 186.3L151.6 186.3L153.4 186.2L155.1 186.2L156.9 186.2L158.6 186.2L160.4 186.2L162.1 186.2L163.9 186.2L165.6 186.2L167.3 186.2L169.1 186.2L170.8 186.2L172.6 186.2L174.3 186.2L176.1 186.2L177.8 186.2L179.6 186.2L181.3 186.2L183.0 186.3L184.8 186.3L186.5 186.3L188.3 186.3L190.0 186.4L191.8 186.4L193.5 186.5L195.3 186.5L197.0 186.6L198.8 186.6L200.5 186.7L202.2 186.8L204.0 186.9L205.7 187.0L207.5 187.1L209.2 187.3L211.0 187.5L212.7 187.7L214.5 187.9L216.2 188.2L217.9 188.6L219.7 189.0L221.4 189.5L223.2 190.1L224.9 190.7L226.7 191.4L228.4 192.3L230.2 193.3L231.9 194.4L233.7 195.7L235.4 197.2L237.1 198.8L238.9 200.8L240.6 203.0L242.4 205.5L244.1 208.3L245.9 211.5L247.6 215.1L249.4 219.1L251.1 223.6L252.8 228.6L254.6 234.0L256.3 239.8L258.1 245.9L259.8 252.1L261.6 257.9L263.3 261.9L265.1 262.0L266.8 262.0L268.6 262.0L270.3 262.0L272.0 262.0L273.8 262.0L275.5 262.0L277.3 262.0L279.0 262.0L280.8 262.0L282.5 262.0L284.3 262.0L286.0 262.0L286 262L26 262Z" fill="#115f5a"/>
+<path d="M26 186H286" fill="none" stroke="#243e43" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M26 262H286" fill="none" stroke="#243e43" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="26" y="176" class="b">In the air</text>
+<text x="152" y="234" class="w m">Reaches detector</text>
+<text x="28.5" y="201" class="l">Lost</text>
+<text x="284" y="201" class="l e">Lost</text>
+<circle cx="34" cy="280" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="156" cy="280" r="6" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="272" cy="280" r="11.5" fill="#a8431a" stroke="#243e43" stroke-width="1.6"/>
+<path d="M50 280H136" fill="none" stroke="#243e43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M172 280H248" fill="none" stroke="#243e43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<g fill="#115f5a" transform="translate(263 159) scale(.46)"><circle cx="4.59" cy="4.59" r="4.59"/> <circle cx="18.34" cy="4.59" r="4.59"/> <circle cx="4.59" cy="18.34" r="4.59"/> <circle cx="31.56" cy="32.53" r="4.59"/> <circle cx="44.28" cy="18.78" r="4.59"/> <circle cx="44.28" cy="5.02" r="4.59"/> <circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
