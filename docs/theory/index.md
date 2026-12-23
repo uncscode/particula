@@ -234,7 +234,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.5.1 Sun photometers and sky radiance](measurements/sun-photometers.md)
 - [II.5.2 Elastic lidar and ceilometers](measurements/elastic-lidar.md)
 - [II.5.3 Raman and high-spectral-resolution lidar](measurements/raman-hsrl-lidar.md)
-- II.5.4 Doppler lidar and cloud radar
+- [II.5.4 Doppler lidar and cloud radar](measurements/doppler-lidar-cloud-radar.md)
 - II.5.5 Satellite radiometers and aerosol maps
 - II.5.6 Multiangle imaging and polarimetry
 - II.5.7 Spaceborne lidar and layer classification

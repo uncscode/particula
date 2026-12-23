@@ -8985,6 +8985,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/doppler-lidar-cloud-radar.md",
+      "title": "Doppler lidar and cloud radar",
+      "topic": "optics",
+      "also": [
+        "atmosphere",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/coupled-populations/radiation/parcel_surfaces.py",
       "title": "How does the ground change the sunlight reflected by an aerosol layer?",
       "topic": "optics",
