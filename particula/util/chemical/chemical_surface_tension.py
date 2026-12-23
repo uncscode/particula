@@ -43,7 +43,7 @@ def get_chemical_surface_tension(
             get_chemical_surface_tension
         temps = np.array([280.0, 298.15, 320.0])
         get_chemical_surface_tension("water", temps)
-        # Output: array([0.076, 0.072, 0.065])
+        # Output: array([0.075, 0.072, 0.068])
         ```
 
     References:

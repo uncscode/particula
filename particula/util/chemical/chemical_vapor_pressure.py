@@ -32,14 +32,18 @@ def get_chemical_vapor_pressure(
 
     Examples:
         ``` py title="Example Usage – scalar input"
-        from particula.util.chemical.chemical_vapor_pressure import get_chemical_vapor_pressure
+        from particula.util.chemical.chemical_vapor_pressure import (
+            get_chemical_vapor_pressure,
+        )
         p_sat = get_chemical_vapor_pressure("water", 298.15)
         # p_sat ≈ 3169.0  # Pa
         ```
 
         ``` py title="Example Usage – vectorised input"
         import numpy as np
-        from particula.util.chemical.chemical_vapor_pressure import get_chemical_vapor_pressure
+        from particula.util.chemical.chemical_vapor_pressure import (
+            get_chemical_vapor_pressure,
+        )
         temps = np.array([280.0, 290.0, 300.0])
         p_sat = get_chemical_vapor_pressure("water", temps)
         # p_sat → array([...])  # Pa
