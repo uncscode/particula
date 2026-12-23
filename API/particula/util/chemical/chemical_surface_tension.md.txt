@@ -35,17 +35,17 @@ evaluated at the requested temperature(s):
 **Examples**
 
 ``` py title="Scalar temperature"
-from particula.util.materials.surface_tension import             get_surface_tension
-get_surface_tension("water", 298.15)
+from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
+get_chemical_surface_tension("water", 298.15)
 # Output: 0.072 (≈ N/m)
 ```
 
 ``` py title="Array temperature"
 import numpy as np
-from particula.util.materials.surface_tension import             get_surface_tension
+from particula.util.chemical.chemical_surface_tension import             get_chemical_surface_tension
 temps = np.array([280.0, 298.15, 320.0])
-get_surface_tension("water", temps)
-# Output: array([0.076, 0.072, 0.065])
+get_chemical_surface_tension("water", temps)
+# Output: array([0.075, 0.072, 0.068])
 ```
 
 > **References**
