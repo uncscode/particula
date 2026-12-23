@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1010" width="760" height="1010" role="img" aria-labelledby="title desc">
+<title id="title">Will the ozone come back?</title><desc id="desc">Four linked ideas. NO2 made by O3 plus NO changes O3 plus O by minus 2 if an O atom takes it and by 0 if sunlight splits it. NO2 made by HO2 plus NO changes the count by minus 1 or plus 1. Check if making HO2 used ozone first. Cooling slows overall loss in the upper stratosphere but adds reactive surfaces in the polar lower stratosphere. Sunlight forms ozone from NO2 but drives polar chlorine loss. NO2 can store ClO as ClONO2. Cold surfaces free Cl2 with no ozone lost, then the sunlit ClO dimer cycle removes two O3 per turn without free O atoms.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
+.head{font:bold 35px "Liberation Serif",Georgia,serif}.focus{font:bold 42px "Liberation Serif",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}.num{font-weight:bold;font-size:50px}
+.b{font-weight:bold}.big{font-weight:bold;font-size:30px}.s{font-size:.76em}
+.verb{fill:#116965;font-style:italic}.r{fill:#a8431a}.t{fill:#116965}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="gain" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="loss" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker></defs><rect width="760" height="1010" fill="#fcfaf2"/>
+<text x="380" y="44" class="head m">Will the ozone come back?</text>
+<g id="no2" data-node="true">
+<rect x="16" y="62" width="728" height="400" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<text x="380" y="108" class="focus m">Same NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan>, different ozone</text>
+<text x="380" y="143" class="m">change in O<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan> + O per NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<rect x="206" y="160" width="258" height="286" rx="12" fill="#f6ebd9"/><rect x="474" y="160" width="258" height="286" rx="12" fill="#f6ebd9"/>
+<text x="335" y="194" class="b m">O atom takes it</text>
+<text x="335" y="226" class="m">upper stratosphere</text>
+<text x="603" y="194" class="b m">sunlight splits it</text>
+<text x="603" y="226" class="m">also in troposphere</text>
+<circle cx="46" cy="184" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<text x="68" y="193" class="">lost</text>
+<circle cx="46" cy="218" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<text x="68" y="227" class="">made</text>
+<text x="32" y="280" class="">made by</text>
+<text x="32" y="315" class="big">O<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan> + NO</text>
+<circle cx="239" cy="295" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="265" cy="295" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="252" cy="279" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="300" cy="290" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="507" cy="295" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="533" cy="295" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="520" cy="279" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="573" cy="295" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<circle cx="599" cy="295" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<circle cx="586" cy="279" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<text x="398" y="306" class="num m r">−2</text>
+<text x="670" y="306" class="num m">0</text>
+<text x="32" y="371" class="">made by</text>
+<text x="32" y="406" class="big">HO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> + NO</text>
+<circle cx="300" cy="381" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="573" cy="386" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<circle cx="599" cy="386" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<circle cx="586" cy="370" r="11" fill="#116965" stroke="#116965" stroke-width="3.5"/>
+<text x="32" y="438" class="">HO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> source?</text>
+<text x="398" y="397" class="num m r">−1</text>
+<text x="670" y="397" class="num m t">+1</text>
+<path d="M30 340H732" stroke="#193951" stroke-width="2"/></g>
+<path data-from="cold" data-to="no2" d="M240 548V470" fill="none" stroke="#116965" stroke-width="4" marker-end="url(#gain)"/>
+<text x="222" y="499" class="verb e">slows overall</text>
+<text x="222" y="531" class="verb e">loss aloft</text>
+<path data-from="sunlight" data-to="no2" d="M520 548V470" fill="none" stroke="#116965" stroke-width="4" marker-end="url(#gain)"/>
+<text x="538" y="518" class="verb">forms O<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan></text>
+<g id="cold" data-node="true">
+<rect x="16" y="552" width="262" height="96" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="180" y="611" class="topic m">Cooling</text>
+<g stroke="#193951" stroke-width="4" stroke-linecap="round" fill="none"><path transform="translate(70 600) rotate(0)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/><path transform="translate(70 600) rotate(60)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/><path transform="translate(70 600) rotate(120)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/><path transform="translate(70 600) rotate(180)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/><path transform="translate(70 600) rotate(240)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/><path transform="translate(70 600) rotate(300)" d="M0 0V-30M0 -19L-8 -27M0 -19L8 -27"/></g></g>
+<g id="sunlight" data-node="true">
+<rect x="482" y="552" width="262" height="96" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="646" y="611" class="topic m">Sunlight</text>
+<g stroke="#193951" stroke-width="4" stroke-linecap="round"><path transform="translate(536 600) rotate(0)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(45)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(90)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(135)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(180)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(225)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(270)" d="M0 -24V-32"/><path transform="translate(536 600) rotate(315)" d="M0 -24V-32"/><circle cx="536" cy="600" r="16" fill="#eeb04f" stroke-width="3"/></g></g>
+<path d="M380 464V548" stroke="#116965" stroke-width="4"/>
+<text x="380" y="578" class="verb m">NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> can</text>
+<text x="380" y="611" class="verb m">store ClO as</text>
+<text x="380" y="644" class="verb m">ClONO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<path data-from="no2" data-to="chlorine" d="M380 658V734" fill="none" stroke="#116965" stroke-width="4" marker-end="url(#gain)"/>
+<path data-from="cold" data-to="chlorine" d="M120 650V734" fill="none" stroke="#a8431a" stroke-width="4" stroke-dasharray="11 6" marker-end="url(#loss)"/>
+<text x="138" y="700" class="verb r">adds surfaces</text>
+<path data-from="sunlight" data-to="chlorine" d="M640 650V734" fill="none" stroke="#a8431a" stroke-width="4" stroke-dasharray="11 6" marker-end="url(#loss)"/>
+<text x="622" y="700" class="verb r e">drives loss</text>
+<g id="chlorine" data-node="true">
+<rect x="16" y="738" width="728" height="256" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="380" y="780" class="topic m">Polar chlorine, lower stratosphere</text>
+<rect x="28" y="798" width="344" height="184" rx="12" fill="#f6ebd9"/><rect x="388" y="798" width="344" height="184" rx="12" fill="#f6ebd9"/>
+<text x="200" y="832" class="b m">cold surfaces free Cl<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<text x="44" y="884" class="">HCl + ClONO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<text x="44" y="920" class="">→ Cl<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> + HNO<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan></text>
+<text x="320" y="916" class="num m">0</text>
+<text x="200" y="966" class="m">no ozone lost yet</text>
+<text x="560" y="832" class="b m">sunlit ClO dimer cycle</text>
+<circle cx="429" cy="903" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="455" cy="903" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="442" cy="887" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="495" cy="903" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="521" cy="903" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<circle cx="508" cy="887" r="11" fill="#fcfaf2" stroke="#a8431a" stroke-width="3.5"/>
+<text x="640" y="914" class="num m r">−2</text>
+<text x="560" y="966" class="m">per turn, no free O</text>
+</g>
+</svg>
