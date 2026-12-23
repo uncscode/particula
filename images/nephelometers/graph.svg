@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1530" width="760" height="1530" role="img" aria-labelledby="title desc">
+<title id="title">More particles, or bigger ones?</title><desc id="desc">Map asking whether there are more particles or bigger ones. Number, humidity and size sit at the top, and humidity grows particles to 1.36 times their width. A central card compares two ways to double the true light from one fine mode, with dashed lines at the dry start. Doubling number keeps the Ångström exponent at 1.53 and the back share at 9.4%, which fits number. Humid growth lowers them to 1.32 and 6.1%, which fits water: size flattens color, while water's lower index cuts the back share and damps the rise. In a mix of modes, the exponent alone can mislead. Below, size narrows the forward lobe and a 7° to 170° window cuts it. After gas calibration, 98% of scattering is reported for a fine mode of median 0.2 µm, 96% for that mode at 74% relative humidity and 63% for a coarse mode of median 2 µm. In the window sketches, light enters from the left. Particle discs are not to scale. The window keeps 98.3% of the calibration gas light, which sets the 100% mark. Number leaves the reported share alone. That share trims the reported humid rise to 1.96 times, not 2.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
+.head{font:bold 37px "Liberation Serif","Times New Roman",serif}
+.focus{font:bold 43px "Liberation Serif","Times New Roman",serif}
+.topic{font:bold 31px "Liberation Serif","Times New Roman",serif}
+.b{font-weight:bold}.big{font-weight:bold;font-size:32px}.r{fill:#a8431a}.g{fill:#116965}
+.verb{fill:#116965;font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}</style>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/></marker></defs>
+<rect width="760" height="1530" fill="#fcfaf2"/>
+<text x="380" y="44" class="head m">More particles, or bigger ones?</text>
+<rect x="16" y="62" width="728.0" height="214" fill="#f6ebd9" rx="16"/>
+<g id="number" data-node="true">
+<text x="130" y="100" class="topic m">Number</text>
+<text x="130" y="131" class="m">same size</text>
+<circle cx="48.0" cy="180.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="72.0" cy="214.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="42.0" cy="240.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<path d="M94 210H122M113 202L122 210L113 218" fill="none" stroke="#193951" stroke-width="3"/>
+<circle cx="150.0" cy="180.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="174.0" cy="214.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="144.0" cy="240.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="196.0" cy="178.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="220.0" cy="212.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="192.0" cy="246.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+</g>
+<g id="humidity" data-node="true">
+<text x="362" y="100" class="topic m">Humidity</text>
+<text x="362" y="131" class="m">water vapor</text>
+<path d="M362 154C376 180 394 198 394 219A32 32 0 0 1 330 219C330 198 348 180 362 154Z" fill="#cfe3ea" stroke="#193951" stroke-width="3"/>
+<path d="M347 222A16 16 0 0 0 361 236" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round"/>
+</g>
+<path data-from="humidity" data-to="size" d="M410 212H512" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="460" y="200" class="verb m">grows</text>
+<g id="size" data-node="true">
+<text x="626" y="100" class="topic m">Size</text>
+<text x="626" y="131" class="m">1.36× as wide</text>
+<circle cx="560.0" cy="206.0" r="32.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<path d="M602 206H630M621 198L630 206L621 214" fill="none" stroke="#193951" stroke-width="3"/>
+<circle cx="686.0" cy="206.0" r="43.4" fill="#cfe3ea" stroke="#193951" stroke-width="2.5" />
+<circle cx="686.0" cy="206.0" r="32.0" fill="#116965" stroke="#193951" stroke-width="2.5" fill-opacity=".45" stroke-dasharray="6 5"/>
+</g>
+<path data-from="number" data-to="signature" d="M88 280V388" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="106" y="314" class="verb">scales every</text>
+<text x="106" y="344" class="verb">signal alike</text>
+<path data-from="humidity" data-to="signature" d="M290 280V388" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="306" y="311" class="verb">lower index:</text>
+<text x="306" y="341" class="verb">damps the rise,</text>
+<text x="306" y="371" class="verb">cuts back share</text>
+<path data-from="size" data-to="signature" d="M518 280V388" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="536" y="341" class="verb">flattens color</text>
+<g id="signature" data-node="true">
+<rect x="50" y="394" width="660.0" height="354" fill="#fffefb" rx="16" stroke="#193951" stroke-width="5"/>
+<text x="380" y="442" class="focus m">Same rise, different signature</text>
+<text x="252" y="484" class="b">2× number</text>
+<text x="488" y="484" class="b">humid growth</text>
+<text x="70" y="524" class="">total light</text>
+<rect x="252" y="500" width="164.0" height="27" fill="#116965" />
+<text x="426" y="524" class="b">2×</text>
+<rect x="488" y="500" width="164.0" height="27" fill="#116965" />
+<text x="662" y="524" class="b">2×</text>
+<text x="70" y="562" class="">Ångström å</text>
+<rect x="252" y="538" width="82.0" height="27" fill="#116965" />
+<text x="344" y="562" class="b">1.53</text>
+<rect x="488" y="538" width="71.0" height="27" fill="#a8431a" />
+<text x="580" y="562" class="b r">1.32</text>
+<text x="70" y="600" class="">back share b</text>
+<rect x="252" y="576" width="82.0" height="27" fill="#116965" />
+<text x="344" y="600" class="b">9.4%</text>
+<rect x="488" y="576" width="53.5" height="27" fill="#a8431a" />
+<text x="580" y="600" class="b r">6.1%</text>
+<path d="M334 494V610" stroke="#193951" stroke-width="3" stroke-dasharray="6 5"/>
+<path d="M570 494V610" stroke="#193951" stroke-width="3" stroke-dasharray="6 5"/>
+<text x="252" y="653" class="big g">fits number</text>
+<text x="488" y="653" class="big r">fits water</text>
+<text x="380" y="698" class="m">One fine mode, true values. Dashed: dry start.</text>
+<text x="380" y="729" class="m">In a mix of modes, å alone can mislead.</text>
+</g>
+<path data-from="number" data-to="reported" d="M32 280V838" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="48" y="788" class="verb">leaves the</text>
+<text x="48" y="818" class="verb">share alone</text>
+<path data-from="reported" data-to="signature" d="M290 840V757" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="302" y="788" class="verb">trims the reported</text>
+<text x="302" y="818" class="verb">rise: 1.96×, not 2×</text>
+<path data-from="size" data-to="window" d="M728 280V838" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="710" y="788" class="verb e">narrows the</text>
+<text x="710" y="818" class="verb e">forward lobe</text>
+<g id="reported" data-node="true">
+<rect x="16" y="844" width="314.0" height="508" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="173" y="884" class="topic m">Share reported,</text>
+<text x="173" y="918" class="topic m">after gas calibration</text>
+<text x="173" y="950" class="m">of true scattering</text>
+<text x="38" y="994" class="">fine mode,</text>
+<text x="38" y="1023" class="">median 0.2 µm</text>
+<rect x="38" y="1034" width="186.6" height="40" fill="#116965" />
+<rect x="38" y="1034" width="190.0" height="40" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="240" y="1066" class="big">98%</text>
+<text x="38" y="1188" class="">coarse mode,</text>
+<text x="38" y="1217" class="">median 2 µm</text>
+<rect x="38" y="1228" width="120.1" height="40" fill="#a8431a" />
+<rect x="38" y="1228" width="190.0" height="40" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="240" y="1260" class="big r">63%</text>
+<text x="38" y="1106" class="">humid fine mode,</text>
+<text x="38" y="1136" class="">74% RH · <tspan class="b">96%</tspan></text>
+</g>
+<path data-from="window" data-to="reported" d="M400 1130H336" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="367" y="1114" class="verb m">cuts</text>
+<g id="window" data-node="true">
+<rect x="406" y="844" width="338.0" height="508" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="575" y="884" class="topic m">7° to 170° window</text>
+<path d="M575 1040L702.0 1055.6L702.0 1024.4Z" fill="#b9b4a8"/>
+<path d="M575 1040L448.9 1017.8L448.9 1062.2Z" fill="#b9b4a8"/>
+<path d="M575 1040L692.3 1052.5" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1040L655.6 1024.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L654.5 1060.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L653.3 1015.6" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L652.0 1068.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L650.6 1008.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L649.0 1075.4" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L647.2 1001.1" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L645.2 1082.4" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L642.9 994.0" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L640.2 1089.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L637.1 986.5" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L633.4 1097.6" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L628.9 978.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L623.2 1106.4" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L615.7 968.8" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L605.4 1116.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L589.8 959.3" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L563.3 1121.2" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1040L517.2 981.8" stroke="#193951" stroke-width="2.2"/>
+<circle cx="575.0" cy="1040.0" r="6.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<path d="M413 1040H441M431 1031L441 1040L431 1049" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="424" y="1000" class="b">fine</text>
+<path d="M575 1234L702.0 1249.6L702.0 1218.4Z" fill="#b9b4a8"/>
+<path d="M575 1234L448.9 1211.8L448.9 1256.2Z" fill="#b9b4a8"/>
+<path d="M575 1234L693.0 1235.7" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L693.0 1230.8" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L692.9 1238.5" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L692.9 1228.2" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L692.8 1241.3" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L692.6 1224.8" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L692.4 1245.5" stroke="#a8431a" stroke-width="3"/>
+<path d="M575 1234L656.4 1223.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L655.8 1247.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L654.8 1215.3" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L653.1 1259.0" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L650.6 1202.3" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L647.4 1272.5" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L643.3 1188.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L638.1 1286.3" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L631.2 1174.3" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L621.3 1301.7" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L605.5 1157.9" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L573.7 1316.0" stroke="#193951" stroke-width="2.2"/>
+<path d="M575 1234L497.2 1208.2" stroke="#193951" stroke-width="2.2"/>
+<circle cx="575.0" cy="1234.0" r="13.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<path d="M413 1234H441M431 1225L441 1234L431 1243" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="424" y="1194" class="b">coarse</text>
+<text x="414" y="1084" class="">light</text>
+<text x="424" y="1121" class="">discs not</text>
+<text x="424" y="1150" class="">to scale</text>
+<text x="575" y="916" class="m">each ray: 5% of light</text>
+<text x="575" y="1338" class="m b r">rays in gray go unseen</text>
+</g>
+<path data-from="window" data-to="gas" d="M650 1356V1408" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="634" y="1392" class="verb e">cuts, too</text>
+<path data-from="gas" data-to="reported" d="M100 1410V1360" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="116" y="1392" class="verb">sets the 100% mark</text>
+<g id="gas" data-node="true">
+<rect x="16" y="1414" width="728.0" height="100" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<circle cx="40.0" cy="1448.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="52.0" cy="1448.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="86.0" cy="1472.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="98.0" cy="1472.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="42.0" cy="1490.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<circle cx="54.0" cy="1490.0" r="8.0" fill="#116965" stroke="#193951" stroke-width="2.5" />
+<text x="122" y="1456" class="topic">Calibration gas</text>
+<text x="122" y="1492" class="">window keeps 98.3%</text>
+<rect x="420" y="1444" width="186.8" height="40" fill="#116965" />
+<rect x="420" y="1444" width="190.0" height="40" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="624" y="1476" class="b">= 100%</text>
+</g>
+</svg>
