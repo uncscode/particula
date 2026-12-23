@@ -5899,6 +5899,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/thermodynamics/nonideal-mixtures.md",
+      "title": "4.2 Nonideal mixtures and phase separation",
+      "topic": "activity-nonideal",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

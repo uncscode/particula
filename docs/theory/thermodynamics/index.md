@@ -42,6 +42,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   initially condenses if its partial pressure in the air is higher than
   this product and evaporates if it is lower.
   Compare two drops in [§4.1](vapor-pressure.md).
+- **One liquid or two.** At fixed temperature and pressure, compare the
+  free energy of the uniform mixture with that of two liquids holding the
+  same total amounts. A mixture can resist small changes in composition
+  and still lower its free energy by splitting. A nucleation barrier
+  or slow diffusion can delay the split.
+  Compare three mixtures in [§4.2](nonideal-mixtures.md).
 - **Fraction of an organic compound in particles.** Use the
   [gas and liquid balance](equilibria-theory.md). A vapor measurement
   alone gives no fraction until you know the total amount of that
