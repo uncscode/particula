@@ -4,7 +4,7 @@ At 0.2% water supersaturation, a spherical seed with hygroscopicity $\kappa=0.3$
 
 ## The equilibrium barrier
 
-Let $D_d$ be the volume-equivalent diameter of the dry, non-water material and $D$ the wet diameter. Assume additive material volumes, a wettable surface, and constant temperature, surface tension and effective $\kappa$ during water uptake. At each wet diameter, dissolved material lowers water activity while surface curvature raises equilibrium vapor pressure. Their product gives the ratio of equilibrium water vapor pressure to saturation vapor pressure over flat pure water at the same temperature. [Petters and Kreidenweis (2007), Eq. 6](https://doi.org/10.5194/acp-7-1961-2007)
+Let $D_d$ be the volume-equivalent diameter of the dry, non-water material and $D$ the wet diameter. Assume additive material volumes, a wettable surface, and constant temperature, surface tension and effective $\kappa$ during water uptake. At each wet diameter, dissolved material lowers water activity while [surface curvature](vapor-pressure.md#theory-4.1.3) raises equilibrium vapor pressure. Their product gives the ratio of equilibrium water vapor pressure to saturation vapor pressure over flat pure water at the same temperature. [Petters and Kreidenweis (2007), Eq. 6](https://doi.org/10.5194/acp-7-1961-2007)
 
 $$
 S_{\rm eq}(D;D_d)=

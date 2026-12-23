@@ -264,7 +264,7 @@ Dew point 22.0 °C: onset at 948.4 hPa, 20.87 °C
 The drier parcel must rise farther, until the pressure is about 14 hPa lower, and it is colder when it saturates. The printed digits let you check the arithmetic. The onset itself is less certain. The archive does not identify the surface instrument, so for scale only we borrow the figures for a related radiosonde in flight, a total uncertainty of 0.5 °C and five percentage points of relative humidity [[7]](#vaisala "Vaisala (2013) · RS92-SGP datasheet B210358EN-F · Total uncertainty in sounding, k = 2. A proxy used for scale."). At this launch, five points of humidity are worth about 1 °C of dew point.
 
 <a id="theory-1.4.3-p7"></a>
-This is saturation over flat, pure water. Real droplets form on particles, whose curvature and dissolved material shift the balance. [Droplet activation](kappa-kohler-activation.md) treats that step. We assume here that vapor above saturation condenses at once.
+This is saturation over flat, pure water. Real droplets form on particles, whose [curvature and dissolved material](vapor-pressure.md#theory-4.1) shift the balance. [Droplet activation](kappa-kohler-activation.md) treats that step. We assume here that vapor above saturation condenses at once.
 
 ### What does condensation change?
 

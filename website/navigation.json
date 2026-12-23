@@ -550,6 +550,15 @@
         ]
       },
       {
+        "label": "4 · Aerosol thermodynamics and mass transfer",
+        "items": [
+          {
+            "label": "4.1 Vapor pressure, activity and curvature",
+            "slug": "theory/thermodynamics/vapor-pressure"
+          }
+        ]
+      },
+      {
         "label": "Experimental design and inference",
         "slug": "theory/methods/experimental-design"
       },

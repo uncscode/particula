@@ -36,6 +36,12 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   pressure at the same temperature to obtain
   [activity](activity-theory.md). To infer an activity coefficient you
   also need the component's liquid mole fraction.
+- **Water exchange with a small drop.** Multiply the flat pure-water
+  vapor pressure by the drop’s water activity and by the Kelvin factor
+  for its wet radius. With air and drop at the same temperature, water
+  initially condenses if its partial pressure in the air is higher than
+  this product and evaporates if it is lower.
+  Compare two drops in [§4.1](vapor-pressure.md).
 - **Fraction of an organic compound in particles.** Use the
   [gas and liquid balance](equilibria-theory.md). A vapor measurement
   alone gives no fraction until you know the total amount of that
