@@ -7269,6 +7269,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/surface-contrasts.md",
+      "title": "7.5 Surface heterogeneity and local circulation",
+      "topic": "transport",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/air-mass-histories.md",
       "title": "7.4 Air-mass histories and weather systems",
       "topic": "transport",
