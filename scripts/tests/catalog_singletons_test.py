@@ -316,15 +316,15 @@ def test_mcm_oxygen_partition(release):
     # A swap between two IDs could preserve all counts. Pin the full IDs
     # with no declaration in the MCM rows of the reviewed oxygen.jsonl.
     assert hashlib.sha256("\n".join(sorted(blocked)).encode()).hexdigest() == (
-        "3d2a4ab0a73681c749502d57b9e35cb0b61d25a3f5349d21e2088550fb45fa19"
+        "fb7c9c74c3378e1366fd5dea3ebdc1acfe799b6ccc59b86a8284b6aa48b5d992"
     )
     # Each count uses the listed atom balance and signed O2 per event.
     assert counts == {
         ("mcm-full", "deficit", 1): 2217,
-        ("mcm-full", "surplus", -1): 1276,
-        ("mcm-full", "surplus", -2): 110,
+        ("mcm-full", "surplus", -1): 1277,
+        ("mcm-full", "surplus", -2): 111,
         ("mcm-full", "deficit", None): 48,
-        ("mcm-full", "surplus", None): 123,
+        ("mcm-full", "surplus", None): 121,
         ("mcm", "deficit", 1): 123,
         ("mcm", "surplus", -1): 64,
         ("mcm", "deficit", None): 2,

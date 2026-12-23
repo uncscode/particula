@@ -214,6 +214,25 @@ def sources(release):
     return catalog, ids
 
 
+@pytest.mark.parametrize("label", [9456, 14940])
+def test_uptake_is_bundle_only(sources, label):
+    """Matching York files retain their own IDs and unmodified source laws."""
+    catalog, ids = sources
+    bundled = catalog.show(f"{ids[0]}/{label}")
+    assert "reservoir_option" in bundled
+    for sid in ids:
+        rid = f"{sid}/{label}"
+        row = catalog.show(rid)
+        assert "correction_option" not in row
+        assert not row["native_reaction"]
+        assert row["expression"] == bundled["expression"]
+        assert row["equation"] == bundled["equation"]
+        if sid != ids[0]:
+            assert "reservoir_option" not in row
+            with pytest.raises(ValueError, match="no reviewed reservoir"):
+                catalog.selection(rid, reservoir="O2")
+
+
 def _inputs(label):
     left, right, a, c = _CASES[label]
     lhs, rhs = left.split(), right.split()

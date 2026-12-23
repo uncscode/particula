@@ -275,7 +275,7 @@ def _product_pins() -> dict[str, tuple[str, str, GasTerm]]:
 
 
 _UPTAKE_SHA256 = (
-    "bbaf4722d67c81987aa3d567d1dba80b0a273712ed34c0df0c809e3d485f5e70"
+    "b5cbed8687a72bcb29fababb12bc92f6d64cbdcf308bfcb7a4fa49fc8f5d5b60"
 )
 _PROTOCOL = "Saunders et al. https://doi.org/10.5194/acp-3-161-2003"
 _UPDATE = "Bloss et al. https://doi.org/10.5194/acp-5-641-2005"
@@ -392,6 +392,15 @@ _UPTAKE: dict[str, tuple[int, str, *tuple[str, ...]]] = {
         "Unit model yield may overestimate dialdehyde at high NO (2.2.6).",
         _ISOPRENE,
         "Strollo and Ziemann https://doi.org/10.1016/j.atmosenv.2013.05.033",
+    ),
+    "sulfone": (
+        1,
+        "NO propagation then (CH3)2S(OH)O + O2 to DMSO2 and HO2. "
+        "MCM assigns this fate to the entire NO channel. Keep KRO2NO.",
+        "Chen and Jang, Tables S2 (79) and S1 (6), competing (5) "
+        "https://acp.copernicus.org/articles/12/10257/2012/"
+        "acp-12-10257-2012-supplement.pdf",
+        f"{_SULFUR} reaction 24 (different coefficient)",
     ),
     "methyl-S": (1, "sulfur fragmentation and CH3 capture", _SULFUR, _PROTOCOL),
     "isoprene": (1, "isoprene branches in Table S1", _ISOPRENE),
