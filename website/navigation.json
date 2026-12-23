@@ -555,6 +555,10 @@
           {
             "label": "4.1 Vapor pressure, activity and curvature",
             "slug": "theory/thermodynamics/vapor-pressure"
+          },
+          {
+            "label": "4.2 Nonideal mixtures and phase separation",
+            "slug": "theory/thermodynamics/nonideal-mixtures"
           }
         ]
       },

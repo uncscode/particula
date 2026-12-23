@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1538" width="640" height="1538" role="img" aria-labelledby="title desc">
+<title id="title">When does a liquid split in two?</title>
+<desc id="desc">Concept map of a water and organic liquid in a model with interaction strength χ of 2.5 at fixed temperature and pressure. Teal circles are water and rust diamonds are organic. Random mixing favors one liquid. Costly contacts between unlike neighbors favor two liquids, which can coexist only if χ exceeds 2. The central panel has 20 percent organic by mole. Three drawings of the liquid sit on shelves whose height orders free energy. A small exchange of molecules between two halves sits higher than one mixed liquid, so it fades. Two separate liquids sit lower, with 92 percent of all molecules in the water-rich liquid and 8 percent in the organic-rich liquid. Those are shares of the molecules. By composition, the water-rich liquid is 14 percent organic and the organic-rich liquid is 86 percent organic. The strip for the 8 percent share is drawn to scale and is too narrow for sample molecules. The mixture is metastable. It resists small changes even though two liquids have lower free energy. Forming a nucleus is a barrier that holds back this split. Adding organic leads to a second panel at 50 percent. There the small exchange sits lower than the mixed liquid, so it grows, and the same two liquids, now in equal amounts, sit lower still. This unstable range runs from about 28 to 72 percent organic. Within it, the bulk liquid has no nucleation barrier to separating. Slow diffusion can delay either split. A nucleation barrier can also delay salt crystals, which are a solid phase. Shelf heights show order only.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 33px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 44px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7;stroke-width:3}.liq{fill:#f1ece0;stroke:#1d3550;stroke-width:3}
+.w{fill:#0f7480}.o{fill:#e08a5a;stroke:#1d3550;stroke-width:2.5}
+</style>
+<marker id="m1d3550" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550;stroke:none"/></marker><marker id="m6b3f86" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#6b3f86;stroke:none"/></marker><marker id="ma8481a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#a8481a;stroke:none"/></marker></defs>
+<rect width="640" height="1538" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">When does a liquid split in two?</text>
+<circle cx="196" cy="72" r="10" class="w"/>
+<text x="214" y="81" class="">water</text>
+<path d="M330 59l13 13l-13 13l-13 -13z" class="o"/>
+<text x="350" y="81" class="">organic</text>
+<g id="mixing" data-node="mixing"><rect x="16" y="98" width="240" height="164" rx="14" class="node" stroke="#1d3550"/>
+<text x="136" y="134" class="topic mid">Random mixing</text>
+<text x="136" y="168" class="mid">spreads molecules</text>
+<circle cx="71" cy="201" r="8" class="w"/>
+<path d="M97 190l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="123" cy="201" r="8" class="w"/>
+<circle cx="149" cy="201" r="8" class="w"/>
+<circle cx="175" cy="201" r="8" class="w"/>
+<circle cx="201" cy="201" r="8" class="w"/>
+<circle cx="71" cy="227" r="8" class="w"/>
+<circle cx="97" cy="227" r="8" class="w"/>
+<circle cx="123" cy="227" r="8" class="w"/>
+<path d="M149 216l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="175" cy="227" r="8" class="w"/>
+<circle cx="201" cy="227" r="8" class="w"/>
+</g>
+<g id="contacts" data-node="contacts"><rect x="384" y="98" width="240" height="164" rx="14" class="node" stroke="#1d3550"/>
+<text x="504" y="134" class="topic mid">Unlike contacts</text>
+<text x="504" y="168" class="mid">cost free energy</text>
+<circle cx="434" cy="199" r="14" class="w"/>
+<path d="M465 182l17 17l-17 17l-17 -17z" class="o"/>
+<text x="510" y="208" class="bold">χ = 2.5</text>
+<text x="504" y="246" class="mid">interaction strength</text>
+</g>
+<path data-from="mixing" data-to="contacts" d="M264 192H376" stroke="#1d3550" stroke-width="3"/>
+<text x="320" y="180" class="verb mid">compete</text>
+<path data-from="mixing" data-to="x20" d="M52 270V308" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d3550)"/>
+<text x="72" y="298" class="verb">favors one liquid</text>
+<path data-from="contacts" data-to="x20" d="M588 270V308" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d3550)"/>
+<text x="568" y="298" class="verb end">can favor two, χ &gt; 2</text>
+<g id="x20" data-node="x20"><rect x="12" y="320" width="616" height="498" rx="16" class="node" style="stroke-width:6" stroke="#1d3550"/>
+<text x="320" y="366" class="focus mid">Resists small changes,</text>
+<text x="320" y="408" class="focus mid">yet two liquids are lower</text>
+<text x="28" y="456" class="bold">20% organic</text>
+<text x="28" y="486" class="">x = 0.20</text>
+<path d="M22 662H618" stroke="#1d3550" stroke-width="3" stroke-dasharray="3 9"/>
+<text x="108" y="538" class="bold mid">one liquid</text>
+<rect x="41" y="550" width="134" height="108" class="liq"/>
+<circle cx="56" cy="565" r="8" class="w"/>
+<path d="M82 554l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="108" cy="565" r="8" class="w"/>
+<circle cx="134" cy="565" r="8" class="w"/>
+<circle cx="160" cy="565" r="8" class="w"/>
+<circle cx="56" cy="591" r="8" class="w"/>
+<circle cx="82" cy="591" r="8" class="w"/>
+<circle cx="108" cy="591" r="8" class="w"/>
+<path d="M134 580l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="160" cy="591" r="8" class="w"/>
+<path d="M56 606l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="82" cy="617" r="8" class="w"/>
+<circle cx="108" cy="617" r="8" class="w"/>
+<circle cx="134" cy="617" r="8" class="w"/>
+<circle cx="160" cy="617" r="8" class="w"/>
+<circle cx="56" cy="643" r="8" class="w"/>
+<circle cx="82" cy="643" r="8" class="w"/>
+<path d="M108 632l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="134" cy="643" r="8" class="w"/>
+<circle cx="160" cy="643" r="8" class="w"/>
+<path d="M30 662H186" stroke="#1d3550" stroke-width="7"/>
+<text x="320" y="492" class="bold mid">small exchange</text>
+<rect x="253" y="504" width="134" height="108" class="liq"/>
+<rect x="254.5" y="505.5" width="131" height="52" fill="#eaf0ec"/><rect x="254.5" y="558" width="131" height="52" fill="#f3e6da"/>
+<circle cx="268" cy="519" r="8" class="w"/>
+<circle cx="294" cy="519" r="8" class="w"/>
+<circle cx="320" cy="519" r="8" class="w"/>
+<circle cx="346" cy="519" r="8" class="w"/>
+<circle cx="372" cy="519" r="8" class="w"/>
+<circle cx="268" cy="545" r="8" class="w"/>
+<circle cx="294" cy="545" r="8" class="w"/>
+<path d="M320 534l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="346" cy="545" r="8" class="w"/>
+<circle cx="372" cy="545" r="8" class="w"/>
+<circle cx="268" cy="571" r="8" class="w"/>
+<path d="M294 560l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="320" cy="571" r="8" class="w"/>
+<circle cx="346" cy="571" r="8" class="w"/>
+<path d="M372 560l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="268" cy="597" r="8" class="w"/>
+<circle cx="294" cy="597" r="8" class="w"/>
+<path d="M320 586l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="346" cy="597" r="8" class="w"/>
+<circle cx="372" cy="597" r="8" class="w"/>
+<path d="M253 558H387" stroke="#1d3550" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M242 616H398" stroke="#1d3550" stroke-width="7"/>
+<text x="522" y="528" class="bold mid">two liquids</text>
+<text x="522" y="556" class="mid">molecule shares</text>
+<text x="529" y="584" class="bold mid">92%</text>
+<text x="596" y="584" class="bold mid">8%</text>
+<rect x="467" y="596" width="134" height="108" class="liq"/>
+<rect x="467" y="596" width="123.59" height="108" fill="#cfe8ea"/>
+<rect x="590.59" y="596" width="10.41" height="108" fill="#f3d3bf" data-region="organic-rich"/>
+<circle cx="484" cy="611" r="8" class="w"/>
+<circle cx="514" cy="611" r="8" class="w"/>
+<circle cx="544" cy="611" r="8" class="w"/>
+<path d="M574 600l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="484" cy="637" r="8" class="w"/>
+<circle cx="514" cy="637" r="8" class="w"/>
+<circle cx="544" cy="637" r="8" class="w"/>
+<circle cx="574" cy="637" r="8" class="w"/>
+<circle cx="484" cy="663" r="8" class="w"/>
+<path d="M514 652l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="544" cy="663" r="8" class="w"/>
+<circle cx="574" cy="663" r="8" class="w"/>
+<circle cx="499" cy="689" r="8" class="w"/>
+<circle cx="529" cy="689" r="8" class="w"/>
+<path d="M590.59 596v108" stroke="#1d3550" stroke-width="2"/>
+<rect x="467" y="596" width="134" height="108" fill="none" stroke="#1d3550" stroke-width="3"/>
+<path d="M456 708H612" stroke="#1d3550" stroke-width="7"/>
+<path d="M320 660V630" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d3550)"/>
+<path d="M440 665V702" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d3550)"/>
+<text x="316" y="696" class="bold mid">rises, so it fades</text>
+<text x="534" y="742" class="bold mid">lowest</text>
+<text x="108" y="696" class="mid">metastable</text>
+<text x="320" y="774" class="mid">8% of all molecules are in the organic-rich part</text>
+<text x="320" y="804" class="bold mid">That part is itself 86% organic</text>
+</g>
+<g id="nucleus" data-node="nucleus"><rect x="16" y="880" width="240" height="164" rx="14" class="node" stroke="#6b3f86"/>
+<text x="136" y="916" class="topic mid">Nucleus barrier</text>
+<path d="M46 972C96 972 100 932 134 932S176 980 226 980" stroke="#6b3f86" stroke-width="5"/>
+<path d="M68 946l10 10l-10 10l-10 -10z" class="o"/>
+<text x="136" y="1004" class="mid">can also delay</text>
+<text x="136" y="1032" class="mid">salt crystals (solid)</text>
+</g>
+<g id="diffusion" data-node="diffusion"><rect x="384" y="880" width="240" height="164" rx="14" class="node" stroke="#6b3f86"/>
+<text x="504" y="916" class="topic mid">Slow diffusion</text>
+<path d="M424 964L446 942L468 970L494 938L516 968L540 946L562 956" stroke="#6b3f86" stroke-width="4" stroke-dasharray="7 7"/>
+<path d="M418 953l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M580 945l11 11l-11 11l-11 -11z" class="o"/>
+<text x="504" y="1004" class="mid">can leave a split</text>
+<text x="504" y="1032" class="mid">unfinished</text>
+</g>
+<path data-from="nucleus" data-to="x20" d="M52 872V830" stroke="#6b3f86" stroke-width="5" marker-end="url(#m6b3f86)"/>
+<text x="72" y="858" class="verb">holds back split</text>
+<path data-from="diffusion" data-to="x20" d="M588 872V830" stroke="#6b3f86" stroke-width="5" marker-end="url(#m6b3f86)"/>
+<text x="568" y="858" class="verb end">can delay split</text>
+<path data-from="nucleus" data-to="x50" d="M52 1052V1094" stroke="#6b3f86" stroke-width="5" stroke-dasharray="12 10"/>
+<text x="72" y="1082" class="verb">no barrier in bulk</text>
+<path data-from="diffusion" data-to="x50" d="M588 1052V1090" stroke="#6b3f86" stroke-width="5" marker-end="url(#m6b3f86)"/>
+<text x="568" y="1082" class="verb end">can delay split</text>
+<path d="M320 826V926" stroke="#a8481a" stroke-width="8"/>
+<text x="320" y="956" class="verb mid">add</text>
+<text x="320" y="984" class="verb mid">organic</text>
+<path data-from="x20" data-to="x50" d="M320 998V1086" stroke="#a8481a" stroke-width="8" marker-end="url(#ma8481a)"/>
+<g id="x50" data-node="x50"><rect x="16" y="1102" width="608" height="372" rx="16" class="node" stroke="#a8481a" style="stroke-width:4"/>
+<text x="320" y="1137" class="topic mid">At 50%, small changes grow</text>
+<path d="M22 1298H618" stroke="#1d3550" stroke-width="3" stroke-dasharray="3 9"/>
+<text x="108" y="1174" class="bold mid">one liquid</text>
+<rect x="41" y="1186" width="134" height="108" class="liq"/>
+<path d="M56 1190l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="82" cy="1201" r="8" class="w"/>
+<path d="M108 1190l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="134" cy="1201" r="8" class="w"/>
+<path d="M160 1190l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="56" cy="1227" r="8" class="w"/>
+<path d="M82 1216l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="108" cy="1227" r="8" class="w"/>
+<path d="M134 1216l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="160" cy="1227" r="8" class="w"/>
+<circle cx="56" cy="1253" r="8" class="w"/>
+<path d="M82 1242l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="108" cy="1253" r="8" class="w"/>
+<path d="M134 1242l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="160" cy="1253" r="8" class="w"/>
+<path d="M56 1268l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="82" cy="1279" r="8" class="w"/>
+<path d="M108 1268l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="134" cy="1279" r="8" class="w"/>
+<path d="M160 1268l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M30 1298H186" stroke="#1d3550" stroke-width="7"/>
+<text x="320" y="1204" class="bold mid">small exchange</text>
+<rect x="253" y="1216" width="134" height="108" class="liq"/>
+<rect x="254.5" y="1217.5" width="131" height="52" fill="#eaf0ec"/><rect x="254.5" y="1270" width="131" height="52" fill="#f3e6da"/>
+<circle cx="268" cy="1231" r="8" class="w"/>
+<path d="M294 1220l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="320" cy="1231" r="8" class="w"/>
+<path d="M346 1220l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="372" cy="1231" r="8" class="w"/>
+<path d="M268 1246l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="294" cy="1257" r="8" class="w"/>
+<circle cx="320" cy="1257" r="8" class="w"/>
+<circle cx="346" cy="1257" r="8" class="w"/>
+<path d="M372 1246l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M268 1272l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="294" cy="1283" r="8" class="w"/>
+<path d="M320 1272l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="346" cy="1283" r="8" class="w"/>
+<path d="M372 1272l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="268" cy="1309" r="8" class="w"/>
+<path d="M294 1298l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M320 1298l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M346 1298l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="372" cy="1309" r="8" class="w"/>
+<path d="M253 1270H387" stroke="#1d3550" stroke-width="2" stroke-dasharray="7 5"/>
+<path d="M242 1328H398" stroke="#1d3550" stroke-width="7"/>
+<text x="522" y="1208" class="bold mid">two liquids</text>
+<text x="522" y="1236" class="mid">equal amounts</text>
+<rect x="467" y="1248" width="134" height="108" class="liq"/>
+<rect x="467" y="1248" width="67.00" height="108" fill="#cfe8ea"/>
+<rect x="534.00" y="1248" width="67.00" height="108" fill="#f3d3bf" data-region="organic-rich"/>
+<circle cx="485" cy="1266" r="8" class="w"/>
+<circle cx="515" cy="1266" r="8" class="w"/>
+<circle cx="485" cy="1290" r="8" class="w"/>
+<path d="M515 1279l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="485" cy="1314" r="8" class="w"/>
+<circle cx="515" cy="1314" r="8" class="w"/>
+<circle cx="500" cy="1338" r="8" class="w"/>
+<path d="M552 1255l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M582 1255l11 11l-11 11l-11 -11z" class="o"/>
+<circle cx="552" cy="1290" r="8" class="w"/>
+<path d="M582 1279l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M552 1303l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M582 1303l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M567 1327l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M534.00 1248v108" stroke="#1d3550" stroke-width="4"/>
+<rect x="467" y="1248" width="134" height="108" fill="none" stroke="#1d3550" stroke-width="3"/>
+<path d="M456 1360H612" stroke="#1d3550" stroke-width="7"/>
+<path d="M226 1301V1322" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d3550)"/>
+<path d="M440 1301V1354" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d3550)"/>
+<text x="316" y="1362" class="bold mid">falls, so it grows</text>
+<text x="534" y="1394" class="bold mid">lowest</text>
+<text x="108" y="1332" class="mid">unstable</text>
+<text x="320" y="1430" class="mid">Unstable at about 28% to 72% organic</text>
+<text x="320" y="1460" class="mid">Same two liquids, 14% and 86% organic</text>
+</g>
+<text x="320" y="1502" class="mid">Lower shelf = lower free energy. Order only.</text>
+<text x="320" y="1529" class="mid">Model at fixed temperature and pressure</text>
+</svg>

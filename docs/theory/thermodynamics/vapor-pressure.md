@@ -292,7 +292,7 @@ Yes, two drops of the same solution can start in opposite directions in the same
 > Multiply the saturation vapor pressure over flat, pure water by the water activity and the Kelvin factor. If the vapor pressure in the air exceeds that product, the drop gains water. If it falls short, the drop loses water.
 
 <a id="theory-4.1.3-p23"></a>
-We assumed that each drop holds one uniform liquid, and we simply chose its activity. Real mixtures of water, salts and organic compounds can do something else. When would one liquid separate into two? Section 4.2 takes up that question.
+We assumed that each drop holds one uniform liquid, and we simply chose its activity. Real mixtures of water, salts and organic compounds can do something else. When would one liquid separate into two? [Section 4.2](nonideal-mixtures.md#theory-4.2) takes up that question.
 
 ## Sources
 
