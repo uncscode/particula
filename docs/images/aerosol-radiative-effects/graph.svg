@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1720" width="760" height="1720" role="img" aria-labelledby="title desc">
+<title id="title">What decides whether haze makes a column gain or lose?</title>
+<desc id="desc">Smoky haze splits the light it intercepts. The scattered share, 85 percent, sends some light up, so the ground loses. The absorbed share, 15 percent, stops light bound for the ground or for space, so the ground loses and the air gains. Ground plus air gives the change at the top, which is the gain or loss of the whole column. Changes come from a simple model, in watts per square meter, with 100 arriving and the cloud fixed. Over dark ocean, which reflects 5 percent, most absorbed light would have stayed anyway: ground −3.2 plus air +1.5 gives top −1.7. Over a bright surface, which reflects 60 percent, most of it would have escaped: ground −0.9 plus air +2.3 gives top +1.4. A scale of surface albedo from 0 to 0.8 shows the crossing, where the top turns from loss to gain. Dots mark the simple model: 0.33 for the smoky haze and 0.53 for the bright haze, which scatters 95 percent. Bars show how far the Sun moves the crossing, from overhead at the dark end to 75 degrees from the vertical at the bright end: 0.11 to 0.48 for the smoky haze and 0.18 to 0.74 for the bright haze. More absorption moves the crossing to darker surfaces. A cloud below the haze acts as a bright surface. Separately, haze can change the cloud. For a scene with 30 percent cloud cover over dark ground, whose cloud-free part reflects 10 percent, with 100 arriving, prescribed changes give these effects, where plus means the column gains: 10 percent more droplets with the same water brighten the cloud, −0.23. Droplets and 5 percent less water together give a net +0.08. Reducing cover from 30 to 29 percent, with nothing else changed, uncovers a darker scene, +0.47.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
+.head{font:bold 35px "Liberation Serif","Times New Roman",Georgia,serif}
+.focus{font:bold 38px "Liberation Serif","Times New Roman",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif","Times New Roman",Georgia,serif}
+.b{font-weight:bold}.big{font-weight:bold;font-size:32px}.huge{font-weight:bold;font-size:40px;fill:#343a85}
+.g{fill:#99401a}.a{fill:#0f625e}.t{fill:#343a85}
+.verb{font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}
+.link{fill:none;stroke:#193951;stroke-width:3;stroke-linecap:round}
+.ray{fill:none;stroke:#193951;stroke-width:6}
+.gbar{fill:#f3cdb8;stroke:#99401a;stroke-width:3.5;stroke-dasharray:9 5}
+.abar{fill:#cbe6e0;stroke:#0f625e;stroke-width:3.5;stroke-dasharray:13 5 3 5}
+.tbar{fill:#343a85;stroke:#343a85;stroke-width:3.5}
+.zero{stroke:#193951;stroke-width:2.5}
+.drop{fill:#fff;stroke:#193951;stroke-width:2.6}</style>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#193951" stroke-width="2.4"/></marker>
+<marker id="ray" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker>
+<path id="cloud" d="M-52 28H50C80 28 82 -10 52 -12C50 -44 12 -52 -6 -30C-28 -46 -54 -30 -50 -8C-82 -8 -82 28 -52 28Z"/></defs>
+<rect width="760" height="1720" fill="#fcfaf2"/>
+<text x="380" y="42" class="head m">When does haze make a column gain?</text>
+
+<g id="haze" data-node="true"><rect x="16" y="60" width="728" height="230" rx="16" fill="#f6ebd9"/>
+<text x="380" y="96" class="topic m">Light the smoky haze intercepts</text>
+<text x="190" y="128" class="m">scattered, 85%</text><text x="570" y="128" class="m">absorbed, 15%</text>
+<rect x="40" y="172" width="680" height="54" rx="27" fill="#d9cdb8"/>
+<circle cx="72" cy="206" r="7" class="drop"/><circle cx="290" cy="190" r="7" class="drop"/><circle cx="330" cy="210" r="7" class="drop"/><circle cx="380" cy="194" r="7" fill="#193951"/><circle cx="428" cy="208" r="7" class="drop"/><circle cx="474" cy="190" r="7" class="drop"/><circle cx="688" cy="206" r="7" class="drop"/>
+<path d="M112 146L164 186" class="ray"/><path d="M196 188L244 148" class="ray" style="stroke-width:2.5" marker-end="url(#ray)"/><path d="M196 210L236 238" class="ray" marker-end="url(#ray)"/>
+<circle cx="180" cy="199" r="18" class="drop" style="stroke-width:4"/>
+<path d="M490 146L542 186" class="ray" marker-end="url(#ray)"/>
+<circle cx="562" cy="199" r="18" fill="#193951"/>
+<path d="M594 184q8 8 0 15t0 15M611 184q8 8 0 15t0 15M628 184q8 8 0 15t0 15" fill="none" stroke="#99401a" stroke-width="4" stroke-linecap="round"/>
+<text x="28" y="276" class="verb">haze can change the cloud</text></g>
+
+<g transform="translate(0 36)">
+<path data-from="haze" data-to="ground" d="M112 256V324" class="link" marker-end="url(#to)"/>
+<text x="128" y="283" class="verb">sends some</text><text x="128" y="313" class="verb">light up</text>
+<path data-from="haze" data-to="air" d="M476 256V324" class="link" marker-end="url(#to)"/>
+<path data-from="haze" data-to="ground" d="M462 256L348 324" class="link" marker-end="url(#to)"/>
+<text x="492" y="283" class="verb">stops light bound for</text><text x="492" y="313" class="verb">ground or space</text>
+
+<g id="ground" data-node="true"><rect x="58" y="330" width="326" height="56" rx="12" class="gbar" style="fill:#fbe9de"/>
+<path d="M78 366H124M84 375L92 366M98 375L106 366M112 375L120 366" stroke="#99401a" stroke-width="4" fill="none"/>
+<text x="142" y="368"><tspan class="b g">Ground</tspan> loses</text></g>
+<g id="air" data-node="true"><rect x="418" y="330" width="326" height="56" rx="12" class="abar" style="fill:#e6f3ef"/>
+<path d="M440 350q10 -9 20 0t20 0M440 366q10 -9 20 0t20 0" stroke="#0f625e" stroke-width="4" fill="none" stroke-linecap="round"/>
+<text x="502" y="368"><tspan class="b a">Air</tspan> gains</text></g>
+<path data-from="ground" data-to="balance" d="M230 390V430" class="link" marker-end="url(#to)"/><text x="246" y="419" class="verb">lowers top</text>
+<path data-from="air" data-to="balance" d="M572 390V430" class="link" marker-end="url(#to)"/><text x="588" y="419" class="verb">raises top</text>
+
+<g id="balance" data-node="true"><rect x="58" y="436" width="686" height="812" rx="16" fill="#fffefb" stroke="#193951" stroke-width="5"/>
+<text x="401" y="481" class="focus m">Same haze, opposite sign at top</text>
+<path d="M401 500V582M401 652V868" stroke="#193951" stroke-width="1.5" stroke-dasharray="3 6"/>
+<text x="230" y="520" class="topic m">Dark ocean</text><text x="572" y="520" class="topic m">Bright surface</text>
+<rect x="90" y="584" width="280" height="16" fill="#193951"/>
+<path d="M158 534L190 576" class="ray" style="stroke-width:12"/><path d="M214 578L240 544" stroke="#193951" stroke-width="2" fill="none"/><text x="252" y="566">5% back</text>
+<rect x="432" y="584" width="280" height="16" fill="#fff" stroke="#193951" stroke-width="3"/>
+<path d="M490 534L522 576" class="ray" style="stroke-width:12"/><path d="M546 578L574 540" class="ray" style="stroke-width:7.2"/><text x="590" y="566">60% back</text>
+<text x="401" y="636" class="m">Without haze, most absorbed light</text>
+<text x="230" y="668" class="b m">would have stayed</text><text x="572" y="668" class="b m">would have escaped</text>
+<path d="M78 766H384M420 766H726" class="zero"/>
+<g><rect x="99" y="766" width="62" height="76.4" class="gbar"/><rect x="199" y="730.1" width="62" height="35.9" class="abar"/><rect x="299" y="766" width="62" height="40.5" class="tbar"/>
+<text x="130" y="756" class="m g">ground</text><text x="230" y="794" class="m a">air</text><text x="330" y="756" class="m b t">top</text>
+<text x="130" y="870" class="m b g">−3.2</text><text x="230" y="720" class="m b a">+1.5</text><text x="330" y="845" class="m huge">−1.7</text></g>
+<g><rect x="441" y="766" width="62" height="21.7" class="gbar"/><rect x="541" y="711.7" width="62" height="54.3" class="abar"/><rect x="641" y="733.4" width="62" height="32.6" class="tbar"/>
+<text x="472" y="756" class="m g">ground</text><text x="572" y="794" class="m a">air</text><text x="672" y="794" class="m b t">top</text>
+<text x="472" y="815" class="m b g">−0.9</text><text x="572" y="702" class="m b a">+2.3</text><text x="672" y="722" class="m huge">+1.4</text></g>
+<text x="401" y="906" class="b m">top = ground + air = the whole column</text>
+<text x="401" y="938" class="m">Simple model, W m⁻², 100 arriving, cloud fixed</text>
+<path d="M78 958H726" stroke="#193951" stroke-width="1.5" stroke-dasharray="3 6"/>
+<text x="401" y="990" class="b m">Crossing: where top turns to gain</text>
+<text x="348" y="1028" class="b m t">smoky haze 0.33</text>
+<rect x="182.8" y="1041" width="278.4" height="16" rx="3" fill="#cfcdea" stroke="#343a85" stroke-width="2.5"/><circle cx="348.3" cy="1049" r="11" fill="#343a85" stroke="#fffefb" stroke-width="3"/><text x="173" y="1059" class="e">0.11</text><text x="471" y="1059">0.48</text>
+<text x="499" y="1092" class="b m t">bright haze 0.53</text>
+<rect x="235.4" y="1105" width="421.4" height="16" rx="3" fill="#cfcdea" stroke="#343a85" stroke-width="2.5"/><circle cx="498.8" cy="1113" r="11" fill="#fffefb" stroke="#343a85" stroke-width="4"/><text x="225" y="1123" class="e">0.18</text><text x="667" y="1123">0.74</text>
+<path d="M100 1132V1146M702 1132V1146M100 1139H702" stroke="#193951" stroke-width="2.5" fill="none"/>
+<text x="78" y="1174">0 dark</text><text x="401" y="1174" class="m">surface albedo</text><text x="726" y="1174" class="e">0.8 bright</text>
+<text x="401" y="1208" class="m">Dot: simple model. Bar: overhead Sun to 75°</text>
+<text x="401" y="1239" class="m">More absorption: crossing at darker surface</text></g>
+
+<path data-from="haze" data-to="cloudchange" d="M34 258V1312" class="link" stroke-dasharray="10 8" marker-end="url(#to)"/>
+<path data-from="cloudchange" data-to="balance" d="M572 1314V1256" class="link" marker-end="url(#to)"/><text x="556" y="1278" class="verb e">below haze, acts</text><text x="556" y="1306" class="verb e">as a bright surface</text>
+
+<g id="cloudchange" data-node="true" transform="translate(0 334)"><rect x="16" y="984" width="728" height="350" rx="16" fill="#e8eef0" stroke="#193951" stroke-width="2.5"/>
+<text x="380" y="1022" class="topic m">The cloud itself: prescribed changes</text>
+<text x="380" y="1054" class="m">W m⁻², 100 arriving, + means column gains</text>
+<text x="380" y="1086" class="m">30% cloud over dark ground, clear part reflects 10%</text>
+<g transform="translate(0 32)">
+<use href="#cloud" x="380" y="1134" fill="#fff" stroke="#193951" stroke-width="4"/>
+<g fill="#193951"><circle cx="336" cy="1146" r="4"/><circle cx="352" cy="1130" r="4"/><circle cx="364" cy="1150" r="4"/><circle cx="374" cy="1122" r="4"/><circle cx="386" cy="1140" r="4"/><circle cx="398" cy="1118" r="4"/><circle cx="406" cy="1150" r="4"/><circle cx="416" cy="1130" r="4"/><circle cx="430" cy="1146" r="4"/></g>
+<text x="34" y="1108" class="b">+10% droplets</text><text x="34" y="1140">same water</text><text x="34" y="1182" class="big t">−0.23</text>
+<path d="M190 1132H298" class="link" marker-end="url(#to)"/><text x="244" y="1163" class="verb m">brighten</text>
+<text x="726" y="1108" class="b e">−5% water</text><text x="726" y="1140" class="e">as well</text><text x="726" y="1182" class="big t e">+0.08</text>
+<path d="M614 1132H464" class="link" marker-end="url(#to)"/><text x="536" y="1163" class="verb m">dims</text>
+<text x="726" y="1214" class="e">net of both</text>
+<path d="M380 1174V1230" class="link" marker-end="url(#to)"/><text x="364" y="1214" class="b e">30% → 29% cover</text><text x="396" y="1214" class="verb">uncovers</text>
+<rect x="250" y="1236" width="260" height="48" rx="8" fill="#193951"/><text x="380" y="1269" class="m" style="fill:#fff">a darker scene</text>
+<text x="528" y="1262" class="big t">+0.47</text><text x="528" y="1292">cover only</text></g></g></g>
+</svg>

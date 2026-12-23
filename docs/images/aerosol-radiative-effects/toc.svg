@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">The same smoky haze over a dark ocean and over a bright surface</title>
+<desc id="desc">Two columns share one smoky haze layer. Arrows show the change in net downward sunlight caused by the haze in a simple model with diffuse light, up for less and down for more, with width proportional to its size, in watts per square meter for 100 arriving. Over dark ocean, an upward arrow of 3.2 leaves the ground and an upward arrow of 1.7 leaves the top, so the air keeps 1.5 and the column loses energy. Over a bright surface, an upward arrow of 0.9 leaves the ground and a downward arrow of 1.4 enters at the top, so the air keeps 2.3 and the column gains energy.</desc>
+<!-- Arrow shafts are 10 units wide per W m-2. Up = change is negative, down = change is positive. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<text x="12" y="19" font-size="13.5" text-anchor="start" font-weight="400">Change in net sunlight, W m⁻²</text>
+<text x="12" y="36" font-size="13.5" text-anchor="start" font-weight="400">100 arriving: ↑ less, ↓ more</text>
+<g transform="translate(265.5 9) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+<path fill="#efd1a5" d="M12 91H288V147H12Z"/>
+<g fill="#243e43"><circle cx="20" cy="99" r="2.4"/><circle cx="33" cy="107" r="1.8"/><circle cx="21" cy="117" r="1.7"/><circle cx="31" cy="128" r="2.2"/><circle cx="20" cy="139" r="2"/><circle cx="48" cy="97" r="1.8"/><circle cx="64" cy="103" r="1.6"/><circle cx="236" cy="103" r="2.4"/><circle cx="252" cy="97" r="1.8"/><circle cx="268" cy="106" r="1.7"/><circle cx="281" cy="98" r="2.2"/><circle cx="279" cy="117" r="2"/><circle cx="281" cy="139" r="1.8"/><circle cx="269" cy="129" r="1.6"/><circle cx="150" cy="121" r="2.4"/><circle cx="144" cy="135" r="1.8"/><circle cx="157" cy="139" r="1.7"/><circle cx="76" cy="97" r="2.2"/><circle cx="224" cy="97" r="2"/><circle cx="32" cy="142" r="1.8"/><circle cx="259" cy="141" r="1.6"/></g>
+<text x="150" y="109" font-size="13.5" text-anchor="middle" font-weight="400">same smoky haze</text>
+<path fill="#243e43" d="M12 205H146V239H12Z"/>
+<path fill="none" stroke="#cad9d2" stroke-width="1.6" d="M18 212q4 -4 8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0t8 0"/>
+<path fill="#ffffff" stroke="#243e43" stroke-width="1.6" d="M154.8 205.8H287.2V238.2H154.8Z"/>
+<text x="79" y="231" font-size="13.5" text-anchor="middle" font-weight="400" fill="#fbf2e3">dark ocean</text>
+<text x="221" y="227" font-size="13.5" text-anchor="middle" font-weight="400">bright surface</text>
+<path fill="#4338ca" d="M36.5 88V59.325H30.5L45 47L59.5 59.325H53.5V88Z"/>
+<path fill="#a8380a" d="M29 202V168.7H23L45 150L67 168.7H61V202Z"/>
+<text x="74" y="60" font-size="13.5" text-anchor="start" font-weight="400">top</text>
+<text x="74" y="80" font-size="19" text-anchor="start" font-weight="700" fill="#4338ca">−1.7</text>
+<text x="74" y="171" font-size="13.5" text-anchor="start" font-weight="400">ground</text>
+<text x="74" y="190" font-size="19" text-anchor="start" font-weight="700" fill="#a8380a">−3.2</text>
+<text x="79" y="136" text-anchor="middle"><tspan font-size="13.5">air</tspan><tspan dx="5" font-size="19" font-weight="700" fill="#075f56">+1.5</tspan></text>
+<text x="79" y="262" font-size="13.5" text-anchor="middle" font-weight="400">column</text>
+<text x="79" y="281" font-size="15.5" text-anchor="middle" font-weight="700">loses energy</text>
+<path fill="#4338ca" d="M180 47V76.95H174L187 88L200 76.95H194V47Z"/>
+<path fill="#a8380a" d="M182.5 202V158.925H176.5L187 150L197.5 158.925H191.5V202Z"/>
+<text x="216" y="60" font-size="13.5" text-anchor="start" font-weight="400">top</text>
+<text x="216" y="80" font-size="19" text-anchor="start" font-weight="700" fill="#4338ca">+1.4</text>
+<text x="216" y="171" font-size="13.5" text-anchor="start" font-weight="400">ground</text>
+<text x="216" y="190" font-size="19" text-anchor="start" font-weight="700" fill="#a8380a">−0.9</text>
+<text x="221" y="136" text-anchor="middle"><tspan font-size="13.5">air</tspan><tspan dx="5" font-size="19" font-weight="700" fill="#075f56">+2.3</tspan></text>
+<text x="221" y="262" font-size="13.5" text-anchor="middle" font-weight="400">column</text>
+<text x="221" y="281" font-size="15.5" text-anchor="middle" font-weight="700">gains energy</text>
+<text x="150" y="296.3" font-size="11.3" text-anchor="middle" font-weight="400">simple model, diffuse light</text>
+</g>
+</svg>

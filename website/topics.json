@@ -8857,6 +8857,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/aerosol-radiative-effects.md",
+      "title": "9.1 Aerosol radiative effects and cloud adjustments",
+      "topic": "atmosphere",
+      "also": [
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/coupled-populations/radiation/parcel_surfaces.py",
       "title": "How does the ground change the sunlight reflected by an aerosol layer?",
       "topic": "optics",

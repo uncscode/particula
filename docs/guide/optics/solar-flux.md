@@ -89,7 +89,7 @@ to zero. [Spectral transfer and the energy budget](../../theory/optics/spectral-
 
 ![Cumulative aerosol-induced change in upwelling flux, reaching +3.73 W/m² over ocean and −3.36 W/m² over dusty ground.](../../../website/results/shortwave-parcel-surfaces/figure-5-2.png)
 
-In the parcel example, each point includes the change in reflected flux from one more wavelength band. Over dusty ground the total is still positive at 500 nm and turns negative when the band ending at 550 nm is included. Integrated through 4 µm, adding the aerosol increases reflected flux by 3.73 W/m² over ocean and decreases it by 3.36 W/m² over dusty ground. [Inputs and energy budget](../../studies/examples/coupled-populations/radiation/parcel_surfaces.py)
+In the parcel example, each point includes the change in reflected flux from one more wavelength band. Over dusty ground the total is still positive at 500 nm and turns negative when the band ending at 550 nm is included. Integrated through 4 µm, adding the aerosol increases reflected flux by 3.73 W/m² over ocean and decreases it by 3.36 W/m² over dusty ground. A one-layer calculation shows [why the same haze can change sign over a brighter surface](../../theory/climate/aerosol-radiative-effects.md#theory-9.1.2). [Inputs and energy budget](../../studies/examples/coupled-populations/radiation/parcel_surfaces.py)
 
 ## Supply a measured atmosphere or surface
 
