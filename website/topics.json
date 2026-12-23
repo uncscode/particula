@@ -5929,6 +5929,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/thermodynamics/organic-partitioning.md",
+      "title": "4.3 Organic aerosol partitioning",
+      "topic": "partitioning",
+      "also": [
+        "losses-dilution"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

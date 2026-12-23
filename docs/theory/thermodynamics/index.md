@@ -52,6 +52,7 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   [gas and liquid balance](equilibria-theory.md). A vapor measurement
   alone gives no fraction until you know the total amount of that
   compound per volume of air. Exclude particle water from the organic total.
+  Dilute one mixture with clean air in [§4.3](organic-partitioning.md).
 - **Number of particles that can activate.** At a specified
   supersaturation, [κ-Köhler theory](kappa-kohler-activation.md) gives
   a critical dry diameter for each hygroscopicity. Count eligible dry

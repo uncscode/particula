@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1336" width="640" height="1336" role="img" aria-labelledby="title desc">
+<title id="title">When does the compound evaporate?</title>
+<desc id="desc">Concept map of when a compound evaporates from a particle. The center compares two levels on one vapor scale, in micrograms per cubic meter of current air. Just after mixing with an equal volume of clean air, the air holds 1.5, down from 3.0. The particle still needs 3.0 for balance, because its liquid is still 60 percent compound and so needs 60 percent of the effective saturation concentration C*, which is 5. The air holds less than needed, so the compound evaporates until both levels meet at 2.21. Clean air halves the vapor held and does not change C* at the same temperature. A higher C* raises the vapor needed, and warming raises C*. Thick arrows form a loop. A vapor shortfall removes some of the condensed compound and a surplus adds to it. The condensed compound is part of the absorbing liquid. Evaporation lowers the compound’s share of the liquid from 60 to 44 percent, so the vapor needed falls. The liquid shrinks too, and a smaller liquid keeps the need higher than a fixed amount of liquid would, so more evaporates. The condensed compound falls from 1.5 to 0.79 and absorbing liquid from 2.5 to 1.79. Seed mixes in and adds to the liquid. Dust stays solid and does not. In a side branch, seed or dust offers surface to a film that trades vapor with the air. Clean air shrinks the film too. Values are calculated, and symbols are illustrative.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 29px "Liberation Serif",Georgia,serif}
+.focus{font:bold 44px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path{stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7}
+.o{fill:#e08a5a;stroke:#1d3550;stroke-width:2.5}.g{stroke:#4d5f6e;stroke-width:2;stroke-dasharray:3 3}
+.s{fill:#3f6b78;stroke:#1d3550;stroke-width:2}.dust{fill:#8d8577;stroke:#1d3550;stroke-width:3}
+</style>
+<marker id="m1f5f995" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#1f5f99"/></marker><marker id="m6b3f865" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#6b3f86"/></marker><marker id="m1d35505" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker><marker id="m4d5f6e4" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#4d5f6e"/></marker><marker id="ma8481a10" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.8" markerHeight="2.8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:#a8481a"/></marker></defs>
+<rect width="640" height="1336" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">When does the compound evaporate?</text>
+<g id="clean" data-node="clean"><rect x="12" y="62" width="240" height="154" rx="14" class="node" stroke="#1f5f99" stroke-width="3"/>
+<text x="132" y="97" class="topic mid">Clean air</text>
+<rect x="38" y="112" width="52" height="52" fill="#dcebf6" stroke="#1f5f99" stroke-width="3"/><rect x="138" y="112" width="92" height="52" fill="#dcebf6" stroke="#1f5f99" stroke-width="3"/>
+<path d="M52 118l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M76 118l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M52 142l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M76 142l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M152 118l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M192 118l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M172 142l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M214 142l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M184 112V164" stroke="#1f5f99" stroke-width="2" stroke-dasharray="5 5"/>
+<path d="M100 138H126" stroke="#1f5f99" stroke-width="4" marker-end="url(#m1f5f995)"/>
+<text x="132" y="200" class="mid">equal volume in</text>
+</g>
+<g id="cstar" data-node="cstar"><rect x="388" y="62" width="240" height="154" rx="14" class="node" stroke="#6b3f86" stroke-width="3"/>
+<text x="508" y="97" class="topic mid">Volatility C*</text>
+<path d="M438 113l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M473 113l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M508 113l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M543 113l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M578 113l9 9l-9 9l-9 -9z" class="o"/>
+<rect x="424" y="140" width="168" height="24" fill="#f3d3bf" stroke="#1d3550" stroke-width="3"/>
+<text x="508" y="200" class="mid">warming raises it</text>
+</g>
+<path data-from="clean" data-to="cstar" d="M260 139H374" stroke="#4d5f6e" stroke-width="4" marker-end="url(#m4d5f6e4)"/>
+<path d="M306 155L326 123" stroke="#1d3550" stroke-width="6"/>
+<text x="320" y="108" class="verb mid">no change</text>
+<text x="320" y="188" class="verb mid">at same T</text>
+<path data-from="clean" data-to="held" d="M80 224V272" stroke="#1f5f99" stroke-width="5" marker-end="url(#m1f5f995)"/>
+<text x="98" y="260" class="verb">halves vapor held</text>
+<path data-from="cstar" data-to="need" d="M560 224V272" stroke="#6b3f86" stroke-width="5" marker-end="url(#m6b3f865)"/>
+<text x="542" y="260" class="verb end">raises need</text>
+<rect x="8" y="286" width="624" height="500" rx="16" class="node" stroke="#1d3550" stroke-width="6"/>
+<text x="320" y="332" class="focus mid">Air holds less than needed,</text>
+<text x="320" y="374" class="focus mid">so compound evaporates</text>
+<g id="held" data-node="held"><rect x="8" y="286" width="312" height="500" fill="none"/>
+<rect x="104" y="530" width="92" height="168" fill="none" stroke="#1f5f99" stroke-width="3" stroke-dasharray="7 7"/>
+<rect x="104" y="614" width="92" height="84" fill="#dcebf6" stroke="#1f5f99" stroke-width="4"/>
+<path d="M127 674l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M173 674l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M127 646l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M173 646l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M127 618l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M173 618l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M127 590l10 10l-10 10l-10 -10z" class="g"/>
+<path d="M173 590l10 10l-10 10l-10 -10z" class="g"/>
+<path d="M127 562l10 10l-10 10l-10 -10z" class="g"/>
+<path d="M173 562l10 10l-10 10l-10 -10z" class="g"/>
+<path d="M127 534l10 10l-10 10l-10 -10z" class="g"/>
+<path d="M173 534l10 10l-10 10l-10 -10z" class="g"/>
+<text x="94" y="534" class="end">before</text>
+<text x="94" y="562" class="end">3.0</text>
+<text x="94" y="624" class="bold end">1.5</text>
+<text x="150" y="734" class="topic mid">Vapor in air</text>
+</g>
+<g id="need" data-node="need"><rect x="320" y="286" width="312" height="500" fill="none"/>
+<rect x="424" y="418" width="92" height="280" fill="#fffdf7" stroke="#6b3f86" stroke-width="3"/>
+<rect x="424" y="530" width="92" height="168" fill="#f3d3bf"/>
+<path d="M447 674l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 674l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M447 646l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 646l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M447 618l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 618l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M447 590l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 590l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M447 562l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 562l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M447 534l10 10l-10 10l-10 -10z" class="o"/>
+<path d="M493 534l10 10l-10 10l-10 -10z" class="o"/>
+<g opacity=".4">
+<rect x="439" y="508" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="485" y="508" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="439" y="480" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="485" y="480" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="439" y="452" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="485" y="452" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="439" y="424" width="16" height="16" rx="2" class="s"/>
+</g>
+<g opacity=".4">
+<rect x="485" y="424" width="16" height="16" rx="2" class="s"/>
+</g>
+<path d="M388 530H532" stroke="#1d3550" stroke-width="6"/>
+<text x="540" y="539" class="bold">3.0</text>
+<text x="528" y="436" class="" style="fill:#6b3f86">C* = 5</text>
+<text x="528" y="464" class="">at 100%</text>
+<text x="470" y="734" class="topic mid">Vapor needed</text>
+</g>
+<text x="414" y="468" class="bold end">still 60% compound,</text>
+<text x="414" y="498" class="end">needs 60% of C*</text>
+<path d="M40 698H600" stroke="#1d3550" stroke-width="4"/>
+<path d="M206 574.312H414" stroke="#1d3550" stroke-width="4" stroke-dasharray="4 9"/>
+<path d="M222 614V585.312M398 534V563.312" stroke="#1d3550" stroke-width="6"/>
+<path d="M212 591.312l10 -14l10 14zM388 557.312l10 14l10 -14z" style="fill:#1d3550"/>
+<text x="310" y="562.312" class="mid">meet at</text>
+<text x="310" y="606.312" class="bold mid">2.21</text>
+<text x="320" y="768" class="mid">µg per m³ of current air, just after mixing</text>
+<path data-from="held" data-to="cond" d="M84 790V897" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<text x="108" y="822" class="verb">shortfall removes,</text>
+<text x="108" y="852" class="verb">surplus adds</text>
+<path data-from="liquid" data-to="need" d="M580 913V807" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<text x="556" y="822" class="verb end">share falls,</text>
+<text x="556" y="852" class="verb end">so need falls</text>
+<text x="332" y="894" class="bold mid" style="fill:#a8481a">Liquid shrinks, so more evaporates</text>
+<g id="cond" data-node="cond"><rect x="44" y="914" width="254" height="170" rx="14" class="node" stroke="#a8481a" stroke-width="5"/>
+<text x="171" y="949" class="topic mid">Condensed part</text>
+<path d="M125 969l17 17l-17 17l-17 -17z" class="o"/>
+<path d="M171 969l17 17l-17 17l-17 -17z" class="o"/>
+<path d="M217 969l17 17l-17 17l-17 -17z" class="o"/>
+<text x="171" y="1036" class="bold mid">1.5 falls to 0.79</text>
+<text x="171" y="1068" class="mid">of the compound</text>
+</g>
+<g id="liquid" data-node="liquid"><rect x="388" y="914" width="240" height="170" rx="14" class="node" stroke="#a8481a" stroke-width="5"/>
+<text x="508" y="949" class="topic mid">Absorbing liquid</text>
+<rect x="418" y="964" width="180" height="44" rx="20" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<path d="M442 974l12 12l-12 12l-12 -12z" class="o"/>
+<rect x="466" y="977" width="18" height="18" rx="2" class="s"/>
+<path d="M508 974l12 12l-12 12l-12 -12z" class="o"/>
+<rect x="532" y="977" width="18" height="18" rx="2" class="s"/>
+<path d="M574 974l12 12l-12 12l-12 -12z" class="o"/>
+<text x="508" y="1036" class="bold mid">2.5 falls to 1.79</text>
+<text x="508" y="1068" class="mid">share 60% to 44%</text>
+</g>
+<path data-from="cond" data-to="liquid" d="M303 986H368" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<text x="343" y="1030" class="verb mid">adds</text>
+<text x="343" y="1058" class="verb mid">to</text>
+<path data-from="seed" data-to="liquid" d="M580 1152V1098" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d35505)"/>
+<text x="562" y="1116" class="verb end">seed adds to it,</text>
+<text x="562" y="1145" class="verb end">dust does not</text>
+<path data-from="film" data-to="held" d="M26 1148V802" stroke="#4d5f6e" stroke-width="4" marker-end="url(#m4d5f6e4)" stroke-dasharray="9 9" marker-start="url(#m4d5f6e4)"/>
+<text x="46" y="1116" class="verb">trades vapor</text>
+<text x="46" y="1145" class="verb">with the air</text>
+<g id="film" data-node="film"><rect x="12" y="1160" width="240" height="150" rx="14" class="node" stroke="#4d5f6e" stroke-width="3"/>
+<text x="132" y="1195" class="topic mid">Surface film</text>
+<path transform="translate(70 1252) scale(1.15)" d="M-30 6L-20 -20L6 -27L28 -8L22 18L-8 26Z" class="dust"/>
+<path d="M31 1227l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M56 1209l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M88 1208l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M109 1233l9 9l-9 9l-9 -9z" class="o"/>
+<path d="M100 1263l9 9l-9 9l-9 -9z" class="o"/>
+<text x="178" y="1236" class="mid">clean air</text>
+<text x="178" y="1264" class="mid">shrinks</text>
+<text x="178" y="1292" class="mid">it too</text>
+</g>
+<g id="seed" data-node="seed"><rect x="388" y="1160" width="240" height="150" rx="14" class="node" stroke="#1d3550" stroke-width="3"/>
+<text x="508" y="1195" class="topic mid">Seed or dust</text>
+<circle cx="448" cy="1240" r="30" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<rect x="428" y="1222" width="16" height="16" rx="2" class="s"/>
+<rect x="452" y="1222" width="16" height="16" rx="2" class="s"/>
+<rect x="428" y="1244" width="16" height="16" rx="2" class="s"/>
+<rect x="452" y="1244" width="16" height="16" rx="2" class="s"/>
+<path transform="translate(568 1240) scale(1)" d="M-30 6L-20 -20L6 -27L28 -8L22 18L-8 26Z" class="dust"/>
+<text x="448" y="1298" class="mid">mixes in</text>
+<text x="568" y="1298" class="mid">solid</text>
+</g>
+<path data-from="seed" data-to="film" d="M380 1244H266" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d35505)"/>
+<text x="320" y="1226" class="verb mid">offers</text>
+<text x="320" y="1274" class="verb mid">surface</text>
+</svg>

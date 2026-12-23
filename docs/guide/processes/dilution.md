@@ -71,6 +71,9 @@ for resolved/discrete slots and represented dN/dr in m⁻¹ for radius PDFs. All
 the unified `GasData.concentration` (kg/m³) decay, regardless of partitioning.
 The native runnable applies the coefficient independently to every box.
 There is no cross-box transport.
+Dilution alone leaves the composition of each particle unchanged, so add a
+condensation process if semivolatile material should evaporate as the vapor
+thins ([§4.3](../../theory/thermodynamics/organic-partitioning.md)).
 
 ### Check a flush while particles grow
 

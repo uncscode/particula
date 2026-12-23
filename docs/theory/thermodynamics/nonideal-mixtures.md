@@ -462,7 +462,7 @@ Yes, a liquid can resist every small change and still have a lower free energy a
 > Use the curvature to ask whether a small change lowers the free energy. Use the common tangent to ask whether a split does. If the overall composition lies strictly between its two points of contact, two liquids have lower bulk free energy. Otherwise one liquid is enough. Use time and direct observation to learn whether the split has happened.
 
 <a id="theory-4.2.5-p7"></a>
-We fixed the amount of organic in the liquid. In the atmosphere many organic compounds also move between the liquid and the air. If a particle offers them one liquid, or two, how much of each compound will it hold? Section 4.3 takes up that question.
+We fixed the amount of organic in the liquid. In the atmosphere many organic compounds also move between the liquid and the air. If a particle offers them one liquid, or two, how much of each compound will it hold? [Section 4.3](organic-partitioning.md#theory-4.3) takes up that question.
 
 ## Sources
 
