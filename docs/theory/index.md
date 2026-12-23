@@ -74,7 +74,7 @@ How do particles form, grow, move and interact with light?
 
 - [I.2.1 Reaction kinetics and chemical families](chemistry/reaction-kinetics.md)
 - [I.2.2 Actinic flux and photolysis rates](chemistry/actinic-flux.md)
-- I.2.3 Tropospheric and stratospheric ozone chemistry
+- [I.2.3 Tropospheric and stratospheric ozone chemistry](chemistry/ozone-chemistry.md)
 - I.2.4 Oxidation pathways and aerosol precursors
 - I.2.5 Aqueous chemistry and mass-transfer limits
 

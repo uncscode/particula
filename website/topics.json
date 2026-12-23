@@ -5024,6 +5024,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/ozone-chemistry.md",
+      "title": "2.3 Tropospheric and stratospheric ozone chemistry",
+      "topic": "gas",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",
