@@ -180,6 +180,16 @@ The CPU runnable applies the same prescribed coefficient independently to
 each box. Inlet composition, sources, and transport between boxes require
 separate processes.
 
+If the incoming air carries a steady gas concentration `c_in`, add
+`c_in * (1 - exp(-alpha * time_step))` to that gas after the dilution step.
+Particles that arrive with the air also need their own sizes and composition.
+`sub_steps` reuses one coefficient, so more substeps do not follow a changing
+flow. For a changing flow, build a new strategy for each step with that step's
+mean coefficient, and use the same coefficient in both terms. For a mixed
+layer that deepens from `h0` to `h`, the mean coefficient is
+`log(h / h0) / time_step`.
+[Why the air above matters when a layer deepens](../../theory/dynamics/boundary-layer.md#theory-7.2.3-p21)
+
 `dilute_aerosol` and `get_dilution_step` are concrete-module-only helpers;
 they are not public `particula.dynamics` imports. Use the public strategy and
 runnable above for supported execution.

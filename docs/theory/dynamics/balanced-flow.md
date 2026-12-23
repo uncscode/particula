@@ -535,7 +535,7 @@ We asked why one column could send a tracer two ways. Each pressure surface has 
 > Ask for the wind at the height and hour of the aerosol, measured or from an analysis. If you have only heights and are well away from the equator, the slope of that pressure surface gives a first estimate. Over Miami it missed by half the wind at 250 hPa. A surface report describes the air near the ground, and it cannot tell you how far up it holds.
 
 <a id="theory-7.1.3-p10"></a>
-Once you have chosen a wind, [prescribed transport](prescribed-transport.md) moves a puff with it. Our winds changed direction with height. In [this example](../../studies/examples/gas-transport/turning_sounding.py) the wind changes direction with time instead. In both cases nothing mixed between levels. Real levels trade air with their neighbours, and a particle that is mixed from 850 to 500 hPa changes winds on the way. What stirs one level into another, and how deep does the stirring reach? Section 7.2 takes up that question.
+Once you have chosen a wind, [prescribed transport](prescribed-transport.md) moves a puff with it. Our winds changed direction with height. In [this example](../../studies/examples/gas-transport/turning_sounding.py) the wind changes direction with time instead. In both cases nothing mixed between levels. Real levels trade air with their neighbours, and a particle that is mixed from 850 to 500 hPa changes winds on the way. What stirs one level into another, and how deep does the stirring reach? [Section 7.2](boundary-layer.md) takes up that question.
 
 ## Sources
 
