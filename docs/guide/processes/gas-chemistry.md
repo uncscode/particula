@@ -300,12 +300,13 @@ versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-`--close-oxygen` for NO + O₃. Separately, 3,801 isolated selections offer
+`--close-oxygen` for NO + O₃. Separately, 3,833 isolated selections offer
 `--reservoir O2` for [peroxy branches](#track-oxygen-from-one-mcm-peroxy-branch),
 [other MCM products](#keep-no2-in-the-rate-for-mcm-11),
 [MCM oxygen uptake](#supply-oxygen-when-oh-returns-in-mcm-16373),
-[ozone reactions](#choose-a-radical-and-ozone-source)
-or [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
+[ozone reactions](#choose-a-radical-and-ozone-source),
+[methane oxidation](#supply-oxygen-for-waccm-methane-oxidation)
+or [other host model rows](#compare-methylperoxy-loss-in-two-host-models).
 A conversion still needs a compatible gas layout
 and a box scenario. Every entry retains its
 reported chemistry and source location. For example, you can inspect and lock
@@ -1259,6 +1260,70 @@ A restart preserves the original budget. At a fresh start after time zero,
 supply the gas and environment at that time. A constant O₂ prescription
 holds that starting value, while a time series must match the target
 at the start. In both cases, check that rapid oxygen addition still applies.
+
+### Compare methylperoxy loss in two host models
+
+Does a balanced oxygen budget make two source mechanisms agree? WACCM
+`CH3O2_CH3O2a` and E3SM `lch3o2` list the same net reaction,
+2 CH₃O₂ → 2 CH₂O + 2 HO₂. The self-reaction releases one O₂. Each CH₃O
+then takes up one O₂ to form CH₂O and HO₂, so each event consumes one O₂
+overall. The rates differ because WACCM lists only the radical branch,
+while E3SM assigns the **total** loss to it.
+
+Run each row alone from the same synthetic dose. After the
+[offline setup](#replay-catalog-100-offline), this example uses the same
+excess O₂ rules as [methane oxidation](#supply-oxygen-for-waccm-methane-oxidation).
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic doses",
+    temperature_K=298, pressure_Pa=95000, duration_s=2, units="mol/m^3",
+    accept_excess_oxygen=True,
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("CH3O2", 1e-6, 0.047033), ("CH2O", 0, 0.030026),
+            ("HO2", 0, 0.033006), ("O2", 8, 0.031998),
+        ]
+    ],
+)
+oxygen = {}
+for key, label in [("waccm", "CH3O2_CH3O2a"), ("e3sm", "lch3o2")]:
+    rid = release["snapshots"][key]["id"] + "/" + label
+    option = catalog.show(rid)["reservoir_option"]["declaration"]
+    print(key, option["applicability"])
+    catalog.export([rid], f"{key}.lock", target="lock", reservoir="O2")
+    box = bind_closed_box(lock_path=f"{key}.lock", inputs=inputs)
+    gas = GasChemistry(box.bound, prescribed=["O2"])
+    state = box.aerosol(volume_m3=1)
+    gas.initialize_budget(state)
+    sim = CPUSimulation(state, gas, time_step=box.duration_s)
+    sim.step(box.duration_s)
+    species = gas.report(sim.snapshot())["species"]
+    oxygen[key] = species["O2"]["chemistry"]["mol"]
+    print(key, oxygen[key], species["HO2"]["chemistry"]["mol"])
+```
+
+Expect O₂ changes of about −1.13 × 10⁻⁷ mol for WACCM and
+−2.29 × 10⁻⁷ mol for E3SM. Each run forms twice that amount of HO₂. Both
+budgets close, yet E3SM makes about twice as much HO₂. IUPAC assigns a
+0.37 share to this branch at 298 K. The oxygen term completes the source
+equation without correcting its branching.
+
+The same opt-in covers [32 rows](../../studies/validation/condensation/gas-chemistry.md#oxygen-in-host-model-reactions)
+from CAMx, PMCAMx, CMAQ, WACCM, E3SM and WRF-Chem. Read `applicability`
+before selecting one. E3SM `uci5` stays blocked because its rate also
+depends on water vapor.
 
 ### Supply oxygen when OH returns in MCM 16373
 

@@ -140,6 +140,22 @@ def _notice_snapshot(catalog, snapshot):
         )
 
 
+def _export(catalog, args):
+    """Report source limits that a native mechanism has no field for."""
+    policy = dict(
+        lock_path=args.lock,
+        close_oxygen=args.close_oxygen,
+        reservoir=args.reservoir,
+        correction=args.correction,
+    )
+    catalog.export(args.ids, args.output, target=args.target, **policy)
+    result = {"output": args.output, "target": args.target}
+    lock = catalog._selection(args.ids, **policy)
+    if limit := lock.get("reservoir", {}).get("applicability"):
+        result["applicability"] = limit
+    return result
+
+
 def _chem(args, parser):
     try:
         if args.command == "bind":
@@ -174,16 +190,7 @@ def _chem(args, parser):
                 correction=args.correction,
             )
         else:
-            catalog.export(
-                args.ids,
-                args.output,
-                target=args.target,
-                lock_path=args.lock,
-                close_oxygen=args.close_oxygen,
-                reservoir=args.reservoir,
-                correction=args.correction,
-            )
-            result = {"output": args.output, "target": args.target}
+            result = _export(catalog, args)
     except (ValueError, OSError, sqlite3.Error) as exc:
         _exit_error(parser, args, exc)
         return

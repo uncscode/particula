@@ -625,10 +625,10 @@ def _sweep(work, output, before):
     changes = _compare(before, current)
     # (positive listed oxygen difference, reviewed option available).
     if oxygen != {
-        (True, False): 132,
-        (True, True): 1453,
-        (False, False): 72,
-        (False, True): 2348,
+        (True, False): 121,
+        (True, True): 1464,
+        (False, False): 51,
+        (False, True): 2369,
     }:
         raise ValueError(f"unexpected oxygen inventory: {oxygen}")
     expected = {
