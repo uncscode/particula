@@ -401,7 +401,7 @@ The gas over the prairie is a warning. The release we chose in advance was narro
 > Before you compare two plumes, ask how high the smoke went, how long it was released and how long it took to pass. Read the peak for how high the level climbs and the exposure for how much you would breathe in. Both are averages. One real puff can climb much higher, or miss you.
 
 <a id="theory-7.3.4-p9"></a>
-We held one steady wind from the chimney to your door. Over a day the wind turns and freshens, and air at two heights goes two ways. Where has the air in front of you been, and what weather did it meet on the way? Section 7.4 takes up that question.
+We held one steady wind from the chimney to your door. Over a day the wind turns and freshens, and air at two heights goes two ways. Where has the air in front of you been, and what weather did it meet on the way? [Section 7.4](air-mass-histories.md) takes up that question.
 
 ## Sources
 
