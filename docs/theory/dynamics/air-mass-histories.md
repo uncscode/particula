@@ -383,7 +383,7 @@ In the second case the wind toward the ridge drops from 20 to 5 m s⁻¹. Is mor
 > When particles fall, the air may be new, or it may have lost them on the way. Check a long-lived gas that rain leaves alone, such as carbon monoxide. If it changed too, at least some of the air is probably new, and rain may still have helped. If it held, suspect a loss, but remember that other air can hold the same amount. Either way, you need to know what the old air and the new air held to begin with.
 
 <a id="theory-7.4.3-p24"></a>
-We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches particles that a field lets pass, and valleys make winds of their own by day and by night. How do they change the air that reaches you? Section 7.5 takes up that question.
+We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches particles that a field lets pass, and valleys make winds of their own by day and by night. How do they change the air that reaches you? [Section 7.5](surface-contrasts.md) takes up that question.
 
 ## Sources
 

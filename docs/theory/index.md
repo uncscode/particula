@@ -39,6 +39,9 @@ How far downwind can you still tell a short puff of smoke from a steady plume?
 Did the rain wash the smoke out, or is this different air?
 [Ask a second gas](dynamics/air-mass-histories.md).
 
+Can one monitor in a field speak for the forest beside it?
+[Follow sea air inland](dynamics/surface-contrasts.md).
+
 - Start with [emission from a finite dust bed](dynamics/surface-emission.md) for a wind-driven source. To follow the emitted material, use [prescribed transport](dynamics/prescribed-transport.md) for drift, turbulent dispersion and conservative replay.
 - For organized air motion, follow [tracer paths in a stratocumulus eddy](dynamics/stratocumulus-eddy.md) or [waves over a mountain ridge](dynamics/linear-mountain-waves.md). The [KiD-A cloud cases](dynamics/kid-cloud-forcing.md) and [storm-relative squall line](dynamics/kid-squall-line.md) supply prescribed winds for microphysics comparisons.
 - To connect the timing of uplift to particle activation, use [parcel displacement and pressure work](dynamics/parcel-wind-histories.md).
@@ -148,7 +151,7 @@ How do particles form, grow, move and interact with light?
 - [I.7.2 Boundary-layer turbulence and entrainment](dynamics/boundary-layer.md)
 - [I.7.3 Atmospheric diffusion and plume dispersion](dynamics/plume-dispersion.md)
 - [I.7.4 Air-mass histories and weather systems](dynamics/air-mass-histories.md)
-- I.7.5 Surface heterogeneity and local circulation
+- [I.7.5 Surface heterogeneity and local circulation](dynamics/surface-contrasts.md)
 
 </details>
 
