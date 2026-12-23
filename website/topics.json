@@ -5034,6 +5034,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/inlet-sampling.md",
+      "title": "10.1 From ambient population to instrument inlet",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",
