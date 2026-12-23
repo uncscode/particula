@@ -775,6 +775,10 @@
           {
             "label": "10.28 Raman and high-spectral-resolution lidar",
             "slug": "theory/measurements/raman-hsrl-lidar"
+          },
+          {
+            "label": "10.29 Doppler lidar and cloud radar",
+            "slug": "theory/measurements/doppler-lidar-cloud-radar"
           }
         ]
       },

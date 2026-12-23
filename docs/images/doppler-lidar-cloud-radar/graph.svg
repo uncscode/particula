@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 1214" width="440" height="1214" role="img" aria-labelledby="title desc">
+<title id="title">How one cloud looks to a lidar, a water measurement and a radar</title>
+<desc id="desc">A map read from top to bottom. A cloud with a little drizzle holds many small droplets, 100 per cubic centimetre near 16 micrometres, and few large drops, 1 per litre near 200 micrometres. The same drops are weighed three ways. Light, as a lidar sees it, goes as diameter squared: extinction 50.5 per kilometre, so the beam is gone within about 50 metres; drizzle share 0.13 percent. Liquid water goes as diameter cubed: 0.362 grams per cubic metre, drizzle share 1.3 percent. Radar reflectivity goes as diameter to the sixth power: minus 8.9 dBZ, a beam that crosses the whole layer, drizzle share 90 percent, so drizzle owns the echo. Lidar and radar can also measure motion: the Doppler frequency shift is minus twice the velocity divided by the wavelength, with velocity positive away from the instrument, and gives the speed of the drops along the beam. The lidar velocity, weighted by diameter squared, stays near the air motion, but only in the first metres of cloud. For the radar, averaged over the echo this is the radar mean velocity: air motion minus fall speed, each drop weighted by diameter to the sixth power. In air rising at 0.5 metres per second it reads plus 0.46 metres per second, upward, for cloud only and minus 0.34, downward, with drizzle: it follows the drizzle, not the air. The spectrum shows two peaks if turbulence is weak. A dashed arrow leads to what is left open: cloud radar alone cannot give droplet number, because twice the droplets in the same water lowers reflectivity by only 3 decibels, the size of the calibration uncertainty; a test needs a withheld cloud-probe spectrum and an independent air motion.</desc>
+<rect width="440" height="1214" fill="#fffcf5"/>
+<text x="12" y="22.0" font-size="18" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">One cloud, three weightings</text>
+<rect x="8" y="32" width="424" height="112" rx="12" fill="#e7f1f3" stroke="#18364f" stroke-width="5"/>
+<text x="220" y="60.0" font-size="22" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">A cloud with a little drizzle</text>
+<circle cx="30.0" cy="84.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="44.0" cy="100.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="26.0" cy="114.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="52.0" cy="122.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="40.0" cy="80.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="58.0" cy="90.0" r="2.6" fill="#0b6360" stroke="none" stroke-width="0"/>
+<circle cx="402.0" cy="102.0" r="17" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<text x="76" y="92.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">many small droplets:</text>
+<text x="76" y="110.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">100 per cm³ near 16 µm</text>
+<text x="378" y="130.0" font-size="14.5" fill="#18364f" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">few large drops: 1 per litre near 200 µm</text>
+<line x1="220" y1="148" x2="220.0" y2="182.0" stroke="#18364f" stroke-width="6"/>
+<polygon points="220,196 211.3,182.0 228.7,182.0" fill="#18364f"/>
+<text x="232" y="176.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">the same drops, weighed by</text>
+<rect x="8" y="198" width="136" height="300" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="76" y="225.0" font-size="19" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Light</text>
+<text x="76" y="245.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">lidar</text>
+<text x="76" y="274.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">diameter²</text>
+<polyline points="20.0,288.0 132.0,288.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="76" y="310.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">extinction</text>
+<text x="76" y="330.0" font-size="15.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">50.5 km⁻¹</text>
+<polyline points="20.0,382.0 132.0,382.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="76" y="404.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">drizzle share</text>
+<text x="76" y="432.0" font-size="22" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.13 %</text>
+<rect x="152" y="198" width="136" height="300" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="220" y="225.0" font-size="19" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Water</text>
+<text x="220" y="245.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">liquid water</text>
+<text x="220" y="274.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">diameter³</text>
+<polyline points="164.0,288.0 276.0,288.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="220" y="310.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">content</text>
+<text x="220" y="330.0" font-size="15.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.362 g m⁻³</text>
+<polyline points="164.0,382.0 276.0,382.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="220" y="404.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">drizzle share</text>
+<text x="220" y="432.0" font-size="22" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">1.3 %</text>
+<rect x="296" y="198" width="136" height="300" rx="9" fill="#fdeae3" stroke="#9c2a1c" stroke-width="2.8"/>
+<text x="364" y="225.0" font-size="19" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Radar</text>
+<text x="364" y="245.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">reflectivity</text>
+<text x="364" y="274.0" font-size="18" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">diameter⁶</text>
+<polyline points="308.0,288.0 420.0,288.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="364" y="310.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">reflectivity</text>
+<text x="364" y="330.0" font-size="15.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">−8.9 dBZ</text>
+<polyline points="308.0,382.0 420.0,382.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="364" y="404.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">drizzle share</text>
+<text x="364" y="432.0" font-size="22" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">90 %</text>
+<text x="76" y="351.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">beam gone within</text>
+<text x="76" y="367.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">about 50 m</text>
+<text x="364" y="351.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">crosses the</text>
+<text x="364" y="367.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">whole layer</text>
+<text x="220" y="458.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">drizzle barely</text>
+<text x="220" y="474.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">counts</text>
+<text x="364" y="458.0" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">drizzle owns</text>
+<text x="364" y="474.4" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">the echo</text>
+<line x1="76" y1="501" x2="76.0" y2="539.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="76,552 67.9,539.0 84.1,539.0" fill="#18364f"/>
+<line x1="364" y1="501" x2="364.0" y2="539.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="364,552 355.9,539.0 372.1,539.0" fill="#18364f"/>
+<text x="220" y="522.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">both can also</text>
+<text x="220" y="540.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">measure motion</text>
+<rect x="8" y="554" width="424" height="92" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<text x="220" y="581.0" font-size="19" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Doppler shift</text>
+<text x="220" y="605.0" font-size="15.5" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Δf = −2v/λ,  v positive away</text>
+<text x="220" y="628.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">gives the speed of the drops along the beam</text>
+<line x1="98" y1="649" x2="98.0" y2="667.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="98,680 89.9,667.0 106.1,667.0" fill="#18364f"/>
+<rect x="8" y="682" width="180" height="92" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="98" y="707.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Lidar velocity</text>
+<text x="98" y="731.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">near the air, in the</text>
+<text x="98" y="750.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">first metres of cloud</text>
+<line x1="320" y1="649" x2="320.0" y2="777.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="320,790 311.9,777.0 328.1,777.0" fill="#18364f"/>
+<text x="332" y="716.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">radar:</text>
+<text x="332" y="735.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">average over</text>
+<text x="332" y="754.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">the echo</text>
+<rect x="8" y="792" width="424" height="206" rx="9" fill="#e3f2ee" stroke="#9c2a1c" stroke-width="2.8"/>
+<text x="220" y="986.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">spectrum: two peaks if turbulence is weak</text>
+<text x="220" y="819.0" font-size="19" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Radar mean velocity</text>
+<text x="220" y="841.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">air motion minus fall speed,</text>
+<text x="220" y="860.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">each drop weighted by diameter⁶</text>
+<polyline points="20.0,872.0 420.0,872.0" fill="none" stroke="#b9c9d0" stroke-width="1.2"/>
+<text x="220" y="893.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">in air rising at 0.5 m s⁻¹ it reads</text>
+<text x="205" y="917.0" font-size="14.5" fill="#18364f" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">cloud only</text>
+<text x="215" y="917.0" font-size="15.5" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">+0.46 m s⁻¹ (up)</text>
+<text x="205" y="940.0" font-size="14.5" fill="#18364f" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">with drizzle</text>
+<text x="215" y="940.0" font-size="15.5" fill="#9c2a1c" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">−0.34 m s⁻¹ (down)</text>
+<text x="220" y="964.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">it follows the drizzle, not the air</text>
+<line x1="220" y1="1001" x2="220.0" y2="1036.0" stroke="#5d6973" stroke-width="3.5" stroke-dasharray="7 5"/>
+<polygon points="220,1048 212.6,1036.0 227.4,1036.0" fill="#5d6973"/>
+<text x="232" y="1031.0" font-size="15" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">what is left open</text>
+<rect x="8" y="1050" width="424" height="156" rx="9" fill="#fdeae3" stroke="#9c2a1c" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="220" y="1076.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Cloud radar alone cannot give</text>
+<text x="220" y="1097.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">droplet number</text>
+<text x="220" y="1121.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">twice the droplets in the same water:</text>
+<text x="220" y="1140.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">reflectivity falls only 3 dB,</text>
+<text x="220" y="1159.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">the size of the calibration uncertainty</text>
+<text x="220" y="1181.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">to test: a withheld cloud-probe spectrum</text>
+<text x="220" y="1198.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">and an independent air motion</text>
+</svg>
