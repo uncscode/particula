@@ -40,7 +40,8 @@ and see why scattered power can grow faster or slower than projected area.
 In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
 Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
 
-Follow [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md).
+When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
+Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md).
 
 If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
 
@@ -143,7 +144,7 @@ How do particles form, grow, move and interact with light?
 - [I.8.2 Sphere scattering, asymptotic limits and morphology](optics/sphere-limits.md)
 - [I.8.3 Population extinction, optical depth and visibility](optics/population-extinction.md)
 - [I.8.4 Phase functions and angular scattering](optics/phase-functions.md)
-- I.8.5 Radiative transfer, heating and remote sensing
+- [I.8.5 Radiative transfer, heating and remote sensing](optics/radiative-transfer.md)
 
 </details>
 

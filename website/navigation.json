@@ -673,6 +673,10 @@
             "slug": "theory/optics/phase-functions"
           },
           {
+            "label": "8.5 Radiative transfer, heating and remote sensing",
+            "slug": "theory/optics/radiative-transfer"
+          },
+          {
             "label": "Spectral transport in parcels and columns",
             "slug": "theory/optics/spectral-transport"
           },
