@@ -567,6 +567,10 @@
           {
             "label": "4.2 Nonideal mixtures and phase separation",
             "slug": "theory/thermodynamics/nonideal-mixtures"
+          },
+          {
+            "label": "4.3 Organic aerosol partitioning",
+            "slug": "theory/thermodynamics/organic-partitioning"
           }
         ]
       },

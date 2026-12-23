@@ -120,20 +120,22 @@ def _calculate_cstar(
 
         C^*_j = C^*_{j,\mathrm{dry}} \cdot \gamma_{j,\mathrm{phase}} \cdot
         q_{\mathrm{phase}} \cdot \frac{C_{\mathrm{liq}}}
-        {M_j \cdot \overline{M}_{\mathrm{phase}}}
+        {M_j \cdot n_{\mathrm{phase}}}
+
+    Here n_phase is the molar concentration of the phase. In a single liquid,
+    C_liq / n_phase is its number-mean molar mass.
 
     Args:
-        c_star_j_dry: Dry saturation concentrations [µg/m³].
+        c_star_j_dry: Pure-liquid saturation concentrations [µg/m³].
         gamma_organic_phase: Activity coefficients for the phase [-].
         q_phase: Phase fraction for the target phase [-].
         c_liquid_total: Total liquid concentration across phases [µg/m³].
         molar_mass: Species molar masses [g/mol].
-        mass_weighted_molar_mass: Mass-weighted mean molar mass for the phase
-            [g/mol].
+        mass_weighted_molar_mass: Molar concentration of the phase, the sum
+            of mass concentration over molar mass including water [µmol/m³].
 
     Returns:
-        Phase-specific C* array [µg/m³]; zeros if the mass-weighted molar mass
-        is zero to maintain numerical stability.
+        Phase-specific C* array [µg/m³]; zeros if the phase is empty.
     """
     if mass_weighted_molar_mass <= 0:
         return np.zeros_like(c_star_j_dry, dtype=float)
@@ -190,9 +192,10 @@ def liquid_vapor_obj_function(
 
     Args:
         e_j_partition_guess: Partition coefficient guess per species [-].
-        c_star_j_dry: Dry saturation concentrations [µg/m³].
-        concentration_organic_matter: Organic aerosol mass concentration
-            [µg/m³].
+        c_star_j_dry: Pure-liquid saturation concentrations [µg/m³]. The
+            function applies activity coefficients and molar masses.
+        concentration_organic_matter: Total organic mass concentration per
+            species, gas plus condensed [µg/m³].
         gamma_organic_ab: Activity coefficients (shape: (n, 2)) [-].
         mass_fraction_water_ab: Water mass fractions (shape: (n, 2)) [-].
         q_ab: Phase fractions for alpha/beta (shape: (n, 2)) [-].
@@ -205,7 +208,8 @@ def liquid_vapor_obj_function(
         ``(alpha_phase_output, beta_phase_output, system_output)`` where each
         phase output is ``(c_j_liquid, c_j_aq, c_liquid_total, c_aq_total)`` and
         ``system_output`` is ``(c_liquid_total, c_liquid_total_water,
-        e_j_partition_new, error_out)``.
+        e_j_partition_new, error_out)``. The phase ``c_liquid_total`` includes
+        water. The system ``c_liquid_total`` is condensed organic mass only.
 
     Raises:
         ValueError: If input shapes are incompatible.
@@ -351,10 +355,10 @@ def liquid_vapor_partitioning(
     """Thermodynamic equilibrium between liquid and vapor phases.
 
     Args:
-        c_star_j_dry: Dry saturation concentrations [µg/m³], shape (n,).
-        concentration_organic_matter: Organic aerosol mass concentration
-            [µg/m³], shape (n,).
-
+        c_star_j_dry: Pure-liquid saturation concentrations [µg/m³], shape
+            (n,). The solver applies activity coefficients and molar masses.
+        concentration_organic_matter: Total organic mass concentration per
+            species, gas plus condensed [µg/m³], shape (n,).
         molar_mass: Species molar masses [g/mol], shape (n,).
         gamma_organic_ab: Activity coefficients, shape (n, 2) [-].
         mass_fraction_water_ab: Water mass fractions, shape (n, 2) [-].

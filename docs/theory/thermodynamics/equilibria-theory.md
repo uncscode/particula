@@ -28,7 +28,7 @@ This relationship links gas-phase concentrations to particle-phase composition t
 
 ## Saturation Concentration (C*)
 
-The **saturation concentration** ($C^*$) is a convenient measure of volatility that directly relates to partitioning behavior. It represents the equilibrium vapor concentration when the condensed phase is present.
+The **saturation concentration** ($C^*$) is a convenient measure of volatility that directly relates to partitioning behavior. For a flat, pure liquid, it equals the equilibrium vapor concentration. Over a flat liquid mixture, a compound's equilibrium vapor concentration is lower than its effective $C^*$, as [§4.3.2](organic-partitioning.md#theory-4.3.2) shows.
 
 ### Dry vs. Wet C*
 
@@ -71,7 +71,7 @@ Key behaviors:
 - When $C^* \gg C_{liq}$: $\varepsilon \approx 0$ (mostly gas phase)
 - When $C^* = C_{liq}$: $\varepsilon = 0.5$ (equally distributed)
 
-This relationship shows that partitioning depends on both the compound's volatility and the total available condensed mass.
+This relationship shows that partitioning depends on both the compound's volatility and the mass of liquid that can absorb it. Mass that the compound cannot dissolve in, such as mineral dust, does not count.
 
 ## Phase Separation (LLPS)
 
