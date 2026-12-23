@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 1092" width="440" height="1092" role="img" aria-labelledby="title desc">
+<title id="title">How a channel that sees only air separates extinction from backscatter</title>
+<desc id="desc">A map read from top to bottom. The elastic return of Section 10.27 is one equation with two unknowns, extinction and backscatter. Adding a second channel that sees only air molecules, whose backscatter is known from air density, supplies the second equation. There are two ways to build it: Raman light shifted in colour by nitrogen, from 355 to 387 nanometres, which assumes an Ångström exponent, sketched as a laser line and a separate nitrogen line, or high spectral resolution, where a narrow filter removes the particle line and leaves the molecular wings. Two measurements follow. The slope of the molecular channel gives extinction, 0.100 per kilometre in the example; it needs air density, is hurt by overlap and by noise, and needs smoothing, so it is blurred in height. The ratio of the two channels gives backscatter, 0.00200 per kilometre per steradian; it needs air density, overlap cancels, and no slope is needed, so it is sharp in height. Dividing the two gives the lidar ratio, 50 steradians with no lidar ratio assumed, but only if both have the same height resolution. Separately, a dashed arrow runs straight from the molecular channel, past the slope box: the channel read at two heights where overlap is complete or corrected, with no slope, gives the optical depth between them, 0.140 between 0.6 and 2.0 kilometres. A dashed arrow from that box checks the column against the Sun photometer of Section 10.26: optical depth 0.200 equals 0.140 measured above 0.6 kilometres plus 0.060 assumed below.</desc>
+<rect width="440" height="1092" fill="#fffcf5"/>
+<text x="12" y="22.0" font-size="18" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">From one equation to two</text>
+<rect x="8" y="32" width="424" height="84" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<text x="220" y="56.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Elastic return (10.27)</text>
+<text x="220" y="78.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">one equation, two unknowns:</text>
+<text x="220" y="97.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">extinction and backscatter</text>
+<line x1="220" y1="118" x2="220.0" y2="152.0" stroke="#18364f" stroke-width="6"/>
+<polygon points="220,166 211.3,152.0 228.7,152.0" fill="#18364f"/>
+<text x="232" y="146.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">add a second channel</text>
+<rect x="8" y="168" width="424" height="276" rx="12" fill="#e7f1f3" stroke="#18364f" stroke-width="5"/>
+<text x="220" y="200.0" font-size="24" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">A channel that sees only air</text>
+<text x="220" y="223.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">its backscatter is known from air density</text>
+<rect x="20" y="236" width="194" height="196" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="117" y="259.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Raman</text>
+<text x="117" y="284.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">light shifted in</text>
+<text x="117" y="301.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">colour by nitrogen,</text>
+<text x="117" y="317.9" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">355 → 387 nm</text>
+<rect x="226" y="236" width="194" height="196" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="323" y="259.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">High spectral</text>
+<text x="323" y="278.9" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">resolution</text>
+<text x="323" y="302.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">narrow filter removes</text>
+<text x="323" y="319.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">the particle line</text>
+<text x="117" y="339.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">assumes an Ångström</text>
+<text x="117" y="356.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">exponent</text>
+<polyline points="42.0,408.0 192.0,408.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="90.0,408.0 92.5,378.0 95.5,378.0 98.0,408.0" fill="none" stroke="#5d6973" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="54.0,407.6 56.0,407.4 58.0,407.2 60.0,407.0 62.0,406.6 64.0,406.3 66.0,405.8 68.0,405.3 70.0,404.8 72.0,404.1 74.0,403.4 76.0,402.7 78.0,401.9 80.0,401.2 82.0,400.5 84.0,399.8 86.0,399.2 88.0,398.7 90.0,398.3 92.0,398.1 94.0,398.0 96.0,398.1 98.0,398.3 100.0,398.7 102.0,399.2 104.0,399.8 106.0,400.5 108.0,401.2 110.0,401.9 112.0,402.7 114.0,403.4 116.0,404.1 118.0,404.8 120.0,405.3 122.0,405.8 124.0,406.3 126.0,406.6 128.0,407.0 130.0,407.2 132.0,407.4 134.0,407.6" fill="none" stroke="#5d6973" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="146.0,408.0 147.0,407.9 148.0,407.9 149.0,407.7 150.0,407.5 151.0,407.0 152.0,406.4 153.0,405.4 154.0,404.1 155.0,402.5 156.0,400.7 157.0,398.9 158.0,397.4 159.0,396.4 160.0,396.0 161.0,396.4 162.0,397.4 163.0,398.9 164.0,400.7 165.0,402.5 166.0,404.1 167.0,405.4 168.0,406.4 169.0,407.0 170.0,407.5 171.0,407.7 172.0,407.9 173.0,407.9 174.0,408.0" fill="none" stroke="#0b6360" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="106" y1="386" x2="146.0" y2="386.0" stroke="#0b6360" stroke-width="2.2"/>
+<polygon points="154,386 146.0,391.0 146.0,381.0" fill="#0b6360"/>
+<polyline points="248.0,408.0 398.0,408.0" fill="none" stroke="#18364f" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="260.0,407.6 262.0,407.4 264.0,407.2 266.0,407.0 268.0,406.6 270.0,406.3 272.0,405.8 274.0,405.3 276.0,404.8 278.0,404.1 280.0,403.4 282.0,402.7 284.0,401.9 286.0,401.2 288.0,400.5 290.0,399.8 292.0,399.2 294.0,398.7 296.0,398.3 298.0,398.1 300.0,398.0 302.0,398.1 304.0,398.3 306.0,398.7 308.0,399.2 310.0,399.8 312.0,400.5 314.0,401.2 316.0,401.9 318.0,402.7 320.0,403.4 322.0,404.1 324.0,404.8 326.0,405.3 328.0,405.8 330.0,406.3 332.0,406.6 334.0,407.0 336.0,407.2 338.0,407.4 340.0,407.6" fill="none" stroke="#0b6360" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="293" y="372" width="14" height="36" fill="#fdeae3" stroke="#9c2a1c" stroke-width="1.4" opacity="0.75"/>
+<polyline points="296.0,408.0 298.5,378.0 301.5,378.0 304.0,408.0" fill="none" stroke="#5d6973" stroke-width="2" stroke-dasharray="3 3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="94" y="423.0" font-size="12" fill="#5d6973" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">laser line</text>
+<text x="164" y="423.0" font-size="12" fill="#0b6360" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">nitrogen line</text>
+<text x="300" y="365.0" font-size="14" fill="#9c2a1c" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">filter</text>
+<text x="300" y="424.0" font-size="14" fill="#0b6360" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">molecular wings</text>
+<line x1="122" y1="447" x2="122.0" y2="481.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="122,494 113.9,481.0 130.1,481.0" fill="#18364f"/>
+<line x1="323" y1="447" x2="323.0" y2="481.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="323,494 314.9,481.0 331.1,481.0" fill="#18364f"/>
+<text x="220" y="470.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">two measurements</text>
+<rect x="30" y="496" width="184" height="226" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="2.2"/>
+<rect x="226" y="496" width="206" height="226" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="2.2"/>
+<text x="122" y="521.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Slope</text>
+<text x="122" y="542.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">of the molecular channel</text>
+<text x="122" y="568.0" font-size="16" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">→ extinction</text>
+<text x="122" y="589.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.100 km⁻¹</text>
+<polyline points="42.0,600.0 202.0,600.0" fill="none" stroke="#b9c9d0" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="122" y="621.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">needs air density</text>
+<text x="122" y="644.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">hurt by overlap</text>
+<text x="122" y="661.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">and by noise</text>
+<text x="122" y="686.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">needs smoothing:</text>
+<text x="122" y="703.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">blurred in height</text>
+<text x="329" y="521.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Ratio</text>
+<text x="329" y="542.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">of the two channels</text>
+<text x="329" y="568.0" font-size="16" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">→ backscatter</text>
+<text x="329" y="589.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.00200 km⁻¹ sr⁻¹</text>
+<polyline points="238.0,600.0 420.0,600.0" fill="none" stroke="#b9c9d0" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="329" y="621.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">needs air density</text>
+<text x="329" y="644.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">overlap cancels</text>
+<text x="329" y="686.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">no slope needed:</text>
+<text x="329" y="703.0" font-size="14.5" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">sharp in height</text>
+<line x1="17" y1="447" x2="17.0" y2="764.0" stroke="#5d6973" stroke-width="3.5" stroke-dasharray="7 5"/>
+<polygon points="17,776 9.6,764.0 24.4,764.0" fill="#5d6973"/>
+<text x="30" y="740.0" font-size="14" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">same channel,</text>
+<text x="30" y="756.4" font-size="14" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">not the slope</text>
+<line x1="180" y1="724" x2="251.0" y2="769.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="262,776 246.7,775.8 255.3,762.2" fill="#18364f"/>
+<line x1="350" y1="724" x2="350.0" y2="763.0" stroke="#18364f" stroke-width="5"/>
+<polygon points="350,776 341.9,763.0 358.1,763.0" fill="#18364f"/>
+<text x="362" y="748.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">divide</text>
+<rect x="8" y="778" width="206" height="168" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<text x="111" y="933.0" font-size="12" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">overlap complete or corrected at both</text>
+<text x="111" y="803.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Two heights</text>
+<text x="111" y="825.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">molecular channel at</text>
+<text x="111" y="841.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">two heights, no slope</text>
+<text x="111" y="870.0" font-size="16" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">→ optical depth</text>
+<text x="111" y="892.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.140 between</text>
+<text x="111" y="911.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.6 and 2.0 km</text>
+<rect x="226" y="778" width="206" height="168" rx="9" fill="#e3f2ee" stroke="#0b6360" stroke-width="2.8"/>
+<text x="329" y="803.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Lidar ratio</text>
+<text x="329" y="824.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">extinction ÷ backscatter</text>
+<text x="329" y="848.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">50 sr, no lidar</text>
+<text x="329" y="866.0" font-size="15" fill="#0b6360" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">ratio assumed</text>
+<text x="329" y="892.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">only if both have the</text>
+<text x="329" y="909.0" font-size="14.5" fill="#9c2a1c" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">same height resolution</text>
+<line x1="111" y1="948" x2="111.0" y2="984.0" stroke="#5d6973" stroke-width="3.5" stroke-dasharray="7 5"/>
+<polygon points="111,996 103.6,984.0 118.4,984.0" fill="#5d6973"/>
+<text x="123" y="979.0" font-size="15" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">check the column</text>
+<rect x="8" y="998" width="424" height="84" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="1.6"/>
+<polyline points="58.0,1040.0 63.0,1040.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="54.5,1048.5 58.0,1052.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="46.0,1052.0 46.0,1057.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="37.5,1048.5 34.0,1052.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="34.0,1040.0 29.0,1040.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="37.5,1031.5 34.0,1028.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="46.0,1028.0 46.0,1023.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="54.5,1031.5 58.0,1028.0" fill="none" stroke="#f0a92b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="46.0" cy="1040.0" r="8.5" fill="#f0a92b" stroke="#18364f" stroke-width="1.2"/>
+<text x="80" y="1023.0" font-size="16" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Sun photometer (10.26)</text>
+<text x="80" y="1045.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">optical depth 0.200 = 0.140 measured</text>
+<text x="80" y="1065.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">above 0.6 km + 0.060 assumed below</text>
+</svg>

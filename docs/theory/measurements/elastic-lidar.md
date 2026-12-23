@@ -560,7 +560,7 @@ Can a bright return uniquely determine extinction? No. It tells you where the ha
 - **A ceilometer.** Report cloud base and, once a [thick cloud](#theory-10.27.2-p38) has calibrated it, attenuated backscatter. With an outside optical depth as well, report the average lidar ratio and extinction, stepping up from the ground. Do so only in thin haze, after correcting for water vapour and converting the optical depth to the ceilometer’s wavelength.
 
 <a id="theory-10.27.2-p37"></a>
-Whenever you report extinction, give the lidar ratio, the reference and the lowest usable height with it. How $S$ changes within the layer stays unknown. The way out is to measure a second return, from the molecules alone. Raman and high-spectral-resolution lidars do that, and they come next.
+Whenever you report extinction, give the lidar ratio, the reference and the lowest usable height with it. How $S$ changes within the layer stays unknown. The way out is to measure a second return, from the molecules alone. [Raman and high-spectral-resolution lidars](raman-hsrl-lidar.md) do that, and they come next.
 
 ## Sources
 

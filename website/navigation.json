@@ -754,6 +754,10 @@
           {
             "label": "10.27 Elastic lidar and ceilometers",
             "slug": "theory/measurements/elastic-lidar"
+          },
+          {
+            "label": "10.28 Raman and high-spectral-resolution lidar",
+            "slug": "theory/measurements/raman-hsrl-lidar"
           }
         ]
       }
