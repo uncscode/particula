@@ -139,7 +139,7 @@ Both masses are in µg. Neither exchange coefficient appears in [Equation 1.2.2.
 With 100 µg in the air and 50 µg on the sofa, uptake and return each run at 50 µg h⁻¹ and cancel. The air reads exactly as it would with no sofa.
 
 <a id="theory-1.2.2-p8"></a>
-This also answers the question from §1.1. To keep the mass steady, the source must match everything permanently lost. Here that is the 100 µg h⁻¹ in the exhaust. If a reaction also destroyed airborne tracer with a coefficient of 0.5 h⁻¹, it would remove another 50 µg h⁻¹ at 100 µg, and the source would have to supply 150 µg h⁻¹. The 50 µg on the fabric changes neither answer, and an air monitor cannot see it. Will it matter when we seal the patch under a lid?
+This also answers the question from §1.1. To keep the mass steady, the source must match everything permanently lost. Here that is the 100 µg h⁻¹ in the exhaust. If a [reaction](../chemistry/reaction-kinetics.md#theory-2.1.2) also destroyed airborne tracer with a coefficient of 0.5 h⁻¹, it would remove another 50 µg h⁻¹ at 100 µg, and the source would have to supply 150 µg h⁻¹. The 50 µg on the fabric changes neither answer, and an air monitor cannot see it. Will it matter when we seal the patch under a lid?
 
 <a id="theory-1.2.3"></a>
 ## 1.2.3 Residence time and e-folding time

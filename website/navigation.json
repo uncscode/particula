@@ -512,6 +512,15 @@
         ]
       },
       {
+        "label": "2 · Atmospheric chemistry and photochemistry",
+        "items": [
+          {
+            "label": "2.1 Reaction kinetics and chemical families",
+            "slug": "theory/chemistry/reaction-kinetics"
+          }
+        ]
+      },
+      {
         "label": "3 · Aerosol populations and single-particle mechanics",
         "items": [
           {
