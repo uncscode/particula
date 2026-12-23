@@ -625,8 +625,8 @@ def _sweep(work, output, before):
     changes = _compare(before, current)
     # (positive listed oxygen difference, reviewed option available).
     if oxygen != {
-        (True, False): 134,
-        (True, True): 1451,
+        (True, False): 132,
+        (True, True): 1453,
         (False, False): 72,
         (False, True): 2348,
     }:

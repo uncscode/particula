@@ -101,11 +101,11 @@ def test_inventory(release):
                 assert a * math.exp(c / temp) == pytest.approx(
                     _rate(row, temp), rel=1e-15, abs=0
                 )
-    assert not pins and len(alternatives) == 1386
+    assert not pins and len(alternatives) == 1388
     assert counts == {
         ("mcm", -1): 64,
-        ("mcm-full", -1): 1276,
-        ("mcm-full", -2): 110,
+        ("mcm-full", -1): 1277,
+        ("mcm-full", -2): 111,
     }
 
 
@@ -229,7 +229,7 @@ def test_oxygen_uptake_full_catalog(release, tmp_path):
     """Check every reviewed reaction even when run separately from smoke."""
     catalog, _ = release
     pins = reservoir._uptake_pins()
-    assert len(pins) == 1450
+    assert len(pins) == 1452
     run_sweep(_check_uptake, catalog, tmp_path, sorted(pins))
 
 
@@ -252,7 +252,7 @@ def test_unsupported_and_overlapping(release):
     """Decline incomplete budgets, other gases and combinations of decks."""
     catalog, snapshots = release
     complete = snapshots["mcm-full"]["id"]
-    for label in (1084, 2582, 9456, 11918, 12559, 14940, 16236):
+    for label in (1084, 2582, 7827, 11918, 12559, 14963, 16236):
         rid = complete + f"/{label}"
         assert "reservoir_option" not in catalog.show(rid)
         with pytest.raises(ValueError, match="no reviewed reservoir"):
@@ -541,3 +541,26 @@ def test_subnormal_uptake(release, tmp_path, label):
     gas.initialize_budget(direct)
     gas.execute(direct, box.duration_s)
     assert gas.report(direct) == report
+
+
+@pytest.mark.parametrize(
+    ("label", "equation", "expression", "count"),
+    [
+        (9456, "OH + TM123B = HO2 + TM123OXMUC", "3.27E-11*0.21", 2),
+        (14940, "HODMSO2 + NO = DMSO2 + HO2 + NO2", "KRO2NO", 1),
+    ],
+)
+def test_epoxy_and_sulfone_uptake(
+    release, tmp_path, label, equation, expression, count
+):
+    """Retain the source rate while budgeting each rapid O2 step."""
+    catalog, snapshots = release
+    rid = f"{snapshots['mcm-full']['id']}/{label}"
+    (row,) = catalog.selection(rid)["reactions"]
+    assert (row["equation"], row["expression"]) == (equation, expression)
+    with pytest.raises(ValueError, match="external material"):
+        catalog.export(rid, tmp_path / "default.json")
+    lock = catalog.selection(rid, reservoir="O2")
+    assert lock["reservoir"]["stoichiometry"] == -count
+    assert lock["reactions"] == [row]
+    _check_uptake(catalog, tmp_path / "selected.lock", rid)

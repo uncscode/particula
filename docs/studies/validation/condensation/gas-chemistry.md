@@ -116,7 +116,7 @@ Every entry was listed and locked. Species search misses the 34 PMCAMx
 rows without terms. Use snapshot listing for those IDs.
 
 The table reports the original conversion and singleton policies.
-The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 3,799
+The [separate oxygen checks](#oxygen-in-omitted-gas-products) add 3,801
 isolated CPU cases for entries denied under those policies.
 
 | Configuration key | Listed and locked | Default export | Only with O₂ | Isolated binding only | Bound | Integrated on CPU | Binding denied |
@@ -820,16 +820,16 @@ Neither sign identifies a molecule or establishes a rate law.
 | Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
 | --- | ---: | ---: | ---: |
 | Negative | 2,420 | 2,348 producing O₂ | 72 |
-| Positive | 1,585 | 1,451 consuming O₂ | 134 |
+| Positive | 1,585 | 1,453 consuming O₂ | 132 |
 
-All 206 remaining entries need a supported material budget. E3SM
+All 204 remaining entries need a supported material budget. E3SM
 `uci5` also needs a host water enhancement. The options include
 [WACCM CH4_OH](../../../guide/processes/gas-chemistry.md#supply-oxygen-for-waccm-methane-oxidation),
 the eight ozone alternatives below, 2,278 [peroxy branches](#mcm-peroxy-products),
 62 [other MCM oxygen products](#mcm-oxygen-production)
-and 1,450 [MCM uptake channels](#mcm-oxygen-uptake).
-Counting the separate CPU tests once per ID gives 6,112 demonstrated
-integrations out of 19,655 and 13,543 without integration. The original
+and 1,452 [MCM uptake channels](#mcm-oxygen-uptake).
+Counting the separate CPU tests once per ID gives 6,114 demonstrated
+integrations out of 19,655 and 13,541 without integration. The original
 2,304 default exports are unchanged.
 
 The [OH evaluation](https://iupac-aeris.ipsl.fr/datasheets/pdf/HOx13.pdf)
@@ -879,7 +879,7 @@ outside this set even if the listed atoms also disagree.
 
 | Configuration | Produces O₂ | Consumes O₂ | Blocked deficit | Blocked surplus |
 | --- | ---: | ---: | ---: | ---: |
-| Complete | 2,217 | 1,386 | 48 | 123 |
+| Complete | 2,217 | 1,388 | 48 | 121 |
 | α-pinene | 123 | 64 | 2 | 0 |
 
 All 189 α-pinene entries match complete entries by equation and rate
@@ -890,13 +890,13 @@ covers just one reaction.
 
 Across both configurations, the 2,340 producers comprise 2,278
 [peroxy branches](#mcm-peroxy-products) and 62 [other pathways](#mcm-oxygen-production).
-Of the 1,450 consumers, 1,340 take one O₂ and 110 take two.
+Of the 1,452 consumers, 1,341 take one O₂ and 111 take two.
 See the [guide comparison](../../../guide/processes/gas-chemistry.md#check-an-mcm-oxygen-budget)
 and the evidence needed for the [50 deficits](#why-50-entries-remain-blocked)
-and [123 surpluses](#why-123-candidates-stay-blocked) that remain blocked.
+and [121 surpluses](#why-121-candidates-stay-blocked) that remain blocked.
 
 From a development checkout, run the first command to count atoms from
-the listed equations, compare the two sources and check all 173 denials.
+the listed equations, compare the two sources and check all 171 denials.
 Run the longer second command to integrate each supported ID individually
 at 285 K, including the slow cases.
 
@@ -905,7 +905,8 @@ python -m pytest -Werror --no-cov scripts/tests/catalog_singletons_test.py -k mc
 python -m pytest -Werror --no-cov scripts/tests/catalog_peroxy_test.py scripts/tests/catalog_uptake_test.py
 ```
 
-On Linux with Python 3.12 at `3cd4ed9d4e4`, the [offline sweep](#which-single-reactions-advance-on-cpu)
+Before adding 9456 and 14940, the [offline sweep](#which-single-reactions-advance-on-cpu)
+on Linux with Python 3.12 at `3cd4ed9d4e4`
 reproduced the original conversion and singleton files byte for byte.
 The SHA-256 of `oxygen.jsonl`, including declarations and lock hashes,
 was `e48acf3dea5fe5b2a0291e65d43443be7a9603362f9c34fc93f330a44f92f1f2`.
@@ -1127,9 +1128,9 @@ networks and GPU execution untested.
 
 Which entries can consume O₂ without adding a concentration factor to
 the source rate? Of **1,573** MCM candidates with excess O atoms on
-the product side, **1,450** have an identified pathway under an explicit
+the product side, **1,452** have an identified pathway under an explicit
 excess-O₂ assumption. All 64 α-pinene entries also occur in the complete
-export. This leaves 1,386 supported equation and rate pairs out of 1,509.
+export. This leaves 1,388 supported equation and rate pairs out of 1,509.
 Select just one full ID as in the [returned OH example](../../../guide/processes/gas-chemistry.md#supply-oxygen-when-oh-returns-in-mcm-16373).
 
 For each line of `mcm_uptake.tsv`, use the configuration and label to
@@ -1157,8 +1158,9 @@ balance. The atom difference alone cannot identify a donor.
 | Excited carbonyl oxides and furanone ozonolysis | 78 | 1 | Separate the vinyl hydroperoxide route (Saunders 18–20), [CH₂OO to HCO](https://doi.org/10.1039/D3EA00094J) and [OH + CO + radical cleavage, pathway B′](https://intra.engr.ucr.edu/~carter/pubs/s99txt.pdf#page=144). Follow oxygen capture by the radical or oxidation to HO₂. |
 | Hydroxyarenes, peroxide bridge cleavage and anhydrides | 122 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-3-181-2003), §4.5.3, and [Bloss et al.](https://doi.org/10.5194/acp-5-641-2005), §§2.1–2.4. Check both fragments for each representative alkoxy split. Anhydride closure releases H or alkyl for O₂ capture. |
 | Epoxide opening, methyl formate, methylfuran and sulfur fragments | 14 | 1 | Apply alkoxy scission and trapping to epoxyalkyl radicals and to ETHOXO₂ after NO propagation. See [ester rearrangement to HCO](https://doi.org/10.1021/jp0041398), [3-methylfuran to dialdehyde](https://doi.org/10.1016/j.atmosenv.2013.05.033) and [Jacob et al., Table A1](https://doi.org/10.5194/acp-24-3329-2024), rows 33, 49, 55, 69 and 83 for CH₃ capture. Keep the York coefficients. |
+| HODMSO2 + NO | 1 | 1 | [Sulfone formation](#two-oxygen-budgets-for-hydroperoxyl-formation) after NO₂ release. |
 | Selected isoprene, vinylperoxy and hydroperoxyaldehyde branches | 10 | 1 | [Jenkin et al.](https://doi.org/10.5194/acp-15-11433-2015), Table S1 and Figs. 6 and 9. For 16375 and 16399, NO₃ abstracts the aldehydic H to give HNO₃ and the corresponding acyl radical. Follow each isomer separately through O₂ addition to its peracid and OH. |
-| Bicyclic peroxy and epoxy-oxy routes | 106 | 2 | In 91 bicyclic channels the first O₂ forms the bridge and the second forms the peroxy group. In 15 epoxy-oxy channels the opened radical reacts with a second O₂ to yield HO₂ (Jenkin §4.5.3). |
+| Bicyclic peroxy and epoxy-oxy routes | 107 | 2 | In 91 bicyclic channels the first O₂ forms the bridge and the second forms the peroxy group. In 16 epoxy-oxy channels the opened radical reacts with a second O₂ to yield HO₂ (Jenkin §4.5.3). |
 | CISOPAO and CISOPCO to hydroperoxy peroxy radicals | 2 | 2 | Follow **both** O₂ arrows in [Figs. S1 and S2](https://acp.copernicus.org/articles/15/11433/2015/acp-15-11433-2015-supplement.zip) for 16350 and 16353. A 1,6 H shift after the first capture leaves the –OOH group and a second site for capture. Table S1 abbreviates the sequence as (+O₂). |
 | ACROOA and MACROOA fragmentation | 2 | 2 | In 3902 and 4187 the B′ analogy leaves a vinyl or isopropenyl radical. Its O₂ reaction gives HCHO and formyl or acetyl (Saunders 7). Another O₂ gives CO and HO₂ or acetylperoxy (3 or 2). Count both CO molecules in 3902. |
 
@@ -1201,26 +1203,57 @@ single bicyclic radical. The check allows these documented groups and
 retains each original name, branch and rate. It does not identify an
 individual isomer yield in air.
 
-#### Why 123 candidates stay blocked
+#### Two oxygen budgets for hydroperoxyl formation
+
+For [9456](https://mcm.york.ac.uk/MCM/species/TM123B), number the ring
+of 1,2,3-trimethylbenzene with methyls at C1, C2 and C3. OH addition at
+C2 (ipso) and peroxy formation at C3 allow a C3–O–O–C1 bridge.
+Rearrangement gives the C3–C4 epoxide and an alkoxy radical at C1.
+Cleaving C1–C2 gives a ketone at C1 and an α-hydroxy radical at C2.
+A second O₂ takes the **hydroxyl** H, forming HO₂ and the second ketone.
+Neither carbon needs a C–H bond. The C5=C6 bond and all three methyl
+attachments match [TM123OXMUC](https://mcm.york.ac.uk/MCM/species/TM123OXMUC).
+This is a site assignment for the [representative epoxy-oxy pathway](https://acp.copernicus.org/articles/3/181/2003/acp-3-181-2003.pdf#page=6).
+[Bloss et al., Table 1](https://acp.copernicus.org/articles/5/641/2005/acp-5-641-2005.pdf#page=3)
+assign the remaining 0.21 of the OH rate to this pathway. That fraction
+does not measure the probability of attack at C2.
+[Bohn and Zetzsch, §3.3.1](https://doi.org/10.1039/C2CP42434G)
+discuss ortho and ipso adducts for this isomer without resolving a
+yield for this particular site.
+
+For [14940](https://mcm.york.ac.uk/MCM/species/HODMSO2), NO removes
+the terminal peroxy oxygen as NO₂. The remaining (CH₃)₂S(OH)O radical
+reacts with one O₂ to give dimethyl sulfone and HO₂.
+[Chen and Jang, Tables S2 and S1](https://acp.copernicus.org/articles/12/10257/2012/acp-12-10257-2012-supplement.pdf)
+connect reactions 79 and 6. Reaction 5 competes by forming methyl and
+methanesulfinic acid. With their coefficients at 298 K and an illustrative
+5 × 10¹⁸ O₂ molecules cm⁻³, these two losses alone give a sulfone fraction
+of 6 × 10⁶ / (6 × 10⁶ + 1.5 × 10⁷), about 0.29.
+The selected York channel assigns **one sulfone per event** and keeps
+`KRO2NO`. [Jacob et al., Table A1, reaction 24](https://doi.org/10.5194/acp-24-3329-2024)
+use the same net products with a different NO coefficient of
+5 × 10⁻¹² cm³ molecule⁻¹ s⁻¹. The oxygen term accounts for the York
+products without resolving this competition.
+
+#### Why 121 candidates stay blocked
 
 - 69 have one extra oxygen atom and three have three. An O₂-only budget
   cannot account for them. Check the complete coproducts and identities.
-- 48 lack a supported structural mapping, including 13 nitroarene
+- 47 lack a supported structural mapping, including 13 nitroarene
   additions and 13 nitrocatechol fragmentations. Other cases need
   resolution of oxygen and nitrate positions, the epoxide cleavage
   site or the carbon skeleton. For example, 11918 and 11919 list the
   ortho product ETOLO2 for meta and para parents.
 - For 12559 and 16275 the acid formation and CO loss sequences,
-  respectively, need independent support. For 14940 the listed sulfur
-  products alone do not establish how HO₂ forms after NO propagation.
+  respectively, need independent support.
 
 #### Reproduce the uptake checks
 
 Run `python -m pytest scripts/tests/catalog_uptake_test.py` including
-the slow test. Of the 817 first-order and 633 bimolecular entries,
+the slow test. Of the 817 first-order and 635 bimolecular entries,
 655 use `KDEC` (10⁶ s⁻¹), 187 use `KNO3AL`
-($1.44 \times 10^{-12}\exp(-1862/T)$) and one uses `KRO2NO`
-($2.7 \times 10^{-12}\exp(360/T)$). The other 607 use literal rates.
+($1.44 \times 10^{-12}\exp(-1862/T)$) and two use `KRO2NO`
+($2.7 \times 10^{-12}\exp(360/T)$). The other 608 use literal rates.
 Retain each source multiplier. Multiply cm³ molecule⁻¹ s⁻¹ by
 6.02214076 × 10¹⁷ once for m³ mol⁻¹ s⁻¹. Oxygen has order zero in
 every uptake channel.
@@ -1244,7 +1277,8 @@ binding and throughout evolving runs. Maintained targets must stay
 positive and have one owner. These checks cannot determine whether
 oxygen is sufficiently abundant for the source approximation.
 
-A second 8,700 runs at 310 K and 95 kPa used 150 and 80 nmol/m³ in
+For the original 1,450 uptake channels, a second 8,700 runs at
+310 K and 95 kPa used 150 and 80 nmol/m³ in
 source reactant order where present. O₂ started at 400 nmol/m³ with
 history targets of 500 and 200 nmol/m³ at 40% and 100% of the interval.
 The largest component error divided by extent was below 4.91 × 10⁻¹¹

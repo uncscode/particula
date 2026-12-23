@@ -295,7 +295,7 @@ versions are independent of the installed Particula version.
 
 Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-`--close-oxygen` for NO + O₃. Separately, 3,799 isolated selections offer
+`--close-oxygen` for NO + O₃. Separately, 3,801 isolated selections offer
 `--reservoir O2` for [peroxy branches](#track-oxygen-from-one-mcm-peroxy-branch),
 [other MCM products](#keep-no2-in-the-rate-for-mcm-11),
 [MCM oxygen uptake](#supply-oxygen-when-oh-returns-in-mcm-16373),
@@ -480,10 +480,18 @@ for label in ("11918", "16373"):
 Both show `{'O': 2.0}` and fail default conversion. **Stop at 11918.**
 The listed product places the substituents at different ring positions
 from the parent. Adding O₂ would balance the atoms while leaving the
-[structural discrepancy](../../studies/validation/condensation/gas-chemistry.md#why-123-candidates-stay-blocked)
+[structural discrepancy](../../studies/validation/condensation/gas-chemistry.md#why-121-candidates-stay-blocked)
 unresolved. For [16373](#supply-oxygen-when-oh-returns-in-mcm-16373),
 the declaration gives −1 O₂ per event and zero kinetic order in O₂.
 Follow that example only if you can justify excess oxygen throughout.
+
+For two more examples in the bundled complete snapshot, inspect `"9456"`
+and `"14940"`. Select one at a time with `reservoir="O2"` and bind with
+`accept_excess_oxygen=True`. For 9456, budget two O₂ per OH attack on
+TM123B through the 0.21 branch. For 14940, budget one O₂ per HODMSO2
+reaction with NO. This assumes that every such event produces dimethyl
+sulfone. Check the [competing sulfur pathway](../../studies/validation/condensation/gas-chemistry.md#two-oxygen-budgets-for-hydroperoxyl-formation)
+before using that assumption. Both rates have zero order in O₂.
 
 To check production, try `"14963"` and `"11"`. Both lack two product
 oxygen atoms. Only [11](#keep-no2-in-the-rate-for-mcm-11) has evidence
