@@ -671,6 +671,10 @@
           {
             "label": "7.2 Boundary-layer turbulence and entrainment",
             "slug": "theory/dynamics/boundary-layer"
+          },
+          {
+            "label": "7.3 Atmospheric diffusion and plume dispersion",
+            "slug": "theory/dynamics/plume-dispersion"
           }
         ]
       },

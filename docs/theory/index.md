@@ -33,6 +33,9 @@ Why might two layers of smoke move in different directions above the same statio
 Why can the same fire leave more smoke at dawn than in the afternoon?
 [Follow the depth of the stirred air](dynamics/boundary-layer.md).
 
+How far downwind can you still tell a short puff of smoke from a steady plume?
+[Follow both in the same wind](dynamics/plume-dispersion.md).
+
 - Start with [emission from a finite dust bed](dynamics/surface-emission.md) for a wind-driven source. To follow the emitted material, use [prescribed transport](dynamics/prescribed-transport.md) for drift, turbulent dispersion and conservative replay.
 - For organized air motion, follow [tracer paths in a stratocumulus eddy](dynamics/stratocumulus-eddy.md) or [waves over a mountain ridge](dynamics/linear-mountain-waves.md). The [KiD-A cloud cases](dynamics/kid-cloud-forcing.md) and [storm-relative squall line](dynamics/kid-squall-line.md) supply prescribed winds for microphysics comparisons.
 - To connect the timing of uplift to particle activation, use [parcel displacement and pressure work](dynamics/parcel-wind-histories.md).
@@ -137,7 +140,7 @@ How do particles form, grow, move and interact with light?
 
 - [I.7.1 Forces, balanced flow and general circulation](dynamics/balanced-flow.md)
 - [I.7.2 Boundary-layer turbulence and entrainment](dynamics/boundary-layer.md)
-- I.7.3 Atmospheric diffusion and plume dispersion
+- [I.7.3 Atmospheric diffusion and plume dispersion](dynamics/plume-dispersion.md)
 - I.7.4 Air-mass histories and weather systems
 - I.7.5 Surface heterogeneity and local circulation
 
