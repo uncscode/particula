@@ -265,7 +265,7 @@ search or <a href="#export-waccm-offline-in-python">Python export</a>. Catalog d
 versions are independent of the installed Particula version.</p>
 <p>Catalog 1.0.0 contains all 19,655 entries from the ten pinned configurations.
 Of these, 2,304 convert individually by default and seven more use
-<code dir="auto">--close-oxygen</code> for NO + O₃. Separately, 3,799 isolated selections offer
+<code dir="auto">--close-oxygen</code> for NO + O₃. Separately, 3,801 isolated selections offer
 <code dir="auto">--reservoir O2</code> for <a href="#track-oxygen-from-one-mcm-peroxy-branch">peroxy branches</a>,
 <a href="#keep-no2-in-the-rate-for-mcm-11">other MCM products</a>,
 <a href="#supply-oxygen-when-oh-returns-in-mcm-16373">MCM oxygen uptake</a>,
@@ -374,10 +374,17 @@ blockers and look for a separate <code dir="auto">reservoir_option</code>.</p>
 <p>Both show <code dir="auto">{'O': 2.0}</code> and fail default conversion. <strong>Stop at 11918.</strong>
 The listed product places the substituents at different ring positions
 from the parent. Adding O₂ would balance the atoms while leaving the
-<a href="/studies/validation/condensation/gas-chemistry/#why-123-candidates-stay-blocked">structural discrepancy</a>
+<a href="/studies/validation/condensation/gas-chemistry/#why-121-candidates-stay-blocked">structural discrepancy</a>
 unresolved. For <a href="#supply-oxygen-when-oh-returns-in-mcm-16373">16373</a>,
 the declaration gives −1 O₂ per event and zero kinetic order in O₂.
 Follow that example only if you can justify excess oxygen throughout.</p>
+<p>For two more examples in the bundled complete snapshot, inspect <code dir="auto">"9456"</code>
+and <code dir="auto">"14940"</code>. Select one at a time with <code dir="auto">reservoir="O2"</code> and bind with
+<code dir="auto">accept_excess_oxygen=True</code>. For 9456, budget two O₂ per OH attack on
+TM123B through the 0.21 branch. For 14940, budget one O₂ per HODMSO2
+reaction with NO. This assumes that every such event produces dimethyl
+sulfone. Check the <a href="/studies/validation/condensation/gas-chemistry/#two-oxygen-budgets-for-hydroperoxyl-formation">competing sulfur pathway</a>
+before using that assumption. Both rates have zero order in O₂.</p>
 <p>To check production, try <code dir="auto">"14963"</code> and <code dir="auto">"11"</code>. Both lack two product
 oxygen atoms. Only <a href="#keep-no2-in-the-rate-for-mcm-11">11</a> has evidence
 for one O₂ product. Keep each full ID in its own lock, even when the
