@@ -38,7 +38,7 @@ def get_chemical_search(identifier: str) -> str:
 
     Examples:
         ``` py title="Exact CAS lookup"
-        from particula.util.materials.chemical_search import get_chemical_search
+        from particula.util.chemical.chemical_search import get_chemical_search
         assert get_chemical_search("64-17-5") == "64-17-5"      # ethanol
         ```
         ``` py title="Fuzzy text match"
