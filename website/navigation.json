@@ -749,6 +749,15 @@
         ]
       },
       {
+        "label": "II.4 · Local optical properties",
+        "items": [
+          {
+            "label": "10.23 Integrating and humidified nephelometers",
+            "slug": "theory/measurements/nephelometers"
+          }
+        ]
+      },
+      {
         "label": "II.5 · Ground and satellite remote sensing",
         "items": [
           {
