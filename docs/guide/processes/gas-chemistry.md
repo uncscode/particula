@@ -221,6 +221,11 @@ default oxygen policy. Likewise, the version 1 `e3sm_ho2no2` declaration
 records a [specific catalog binding](#check-e3sm-peroxynitric-acid-formation).
 A standalone declaration cannot supply its source lock.
 
+In a custom network, you can represent a fixed
+[NO₂ photolysis frequency](../../theory/chemistry/ozone-chemistry.md#theory-2.3.2)
+with a first-order `constant` rate in `1/s`. Record the light conditions and
+the source of the frequency with your inputs.
+
 A gas ID matches the exact name after `gas:` unless the study supplies an
 override. Each ID binds to one distinct existing column. Rebind after
 reordering columns or changing a bound molar mass, and prepare a new GPU

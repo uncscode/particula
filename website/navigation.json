@@ -521,6 +521,10 @@
           {
             "label": "2.2 Actinic flux and photolysis rates",
             "slug": "theory/chemistry/actinic-flux"
+          },
+          {
+            "label": "2.3 Tropospheric and stratospheric ozone chemistry",
+            "slug": "theory/chemistry/ozone-chemistry"
           }
         ]
       },
