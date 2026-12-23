@@ -14,7 +14,7 @@ Command-line access to the same chemistry catalog used by Python studies.
 def _chem(args, parser)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L143-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L159-L197)
 
 ## particula.dynamics.chemistry.catalog.cli._exit_error
 
@@ -24,7 +24,19 @@ def _chem(args, parser)
 def _exit_error(parser, args, exc)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L193-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L200-L204)
+
+## particula.dynamics.chemistry.catalog.cli._export
+
+*function*
+
+```python
+def _export(catalog, args)
+```
+
+Report source limits that a native mechanism has no field for.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L143-L156)
 
 ## particula.dynamics.chemistry.catalog.cli._import_source
 
@@ -68,7 +80,7 @@ Keep the original manifest on stdout for downstream tools.
 def _print_result(result, as_json)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L200-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L207-L224)
 
 ## particula.dynamics.chemistry.catalog.cli.main
 
