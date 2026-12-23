@@ -703,6 +703,15 @@
             "slug": "theory/climate/aerosol-radiative-effects"
           }
         ]
+      },
+      {
+        "label": "II.2 · Mass, chemistry and mixing state",
+        "items": [
+          {
+            "label": "10.12 Filter gravimetry and reference particulate mass",
+            "slug": "theory/measurements/filter-gravimetry"
+          }
+        ]
       }
     ]
   },

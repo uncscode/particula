@@ -9432,6 +9432,17 @@
       "start_here": true
     },
     {
+      "source": "docs/theory/measurements/filter-gravimetry.md",
+      "title": "10.12 Filter gravimetry and reference particulate mass",
+      "topic": "observation-uncertainty",
+      "also": [
+        "composition",
+        "partitioning"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
