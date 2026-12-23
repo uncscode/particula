@@ -517,6 +517,10 @@
           {
             "label": "2.1 Reaction kinetics and chemical families",
             "slug": "theory/chemistry/reaction-kinetics"
+          },
+          {
+            "label": "2.2 Actinic flux and photolysis rates",
+            "slug": "theory/chemistry/actinic-flux"
           }
         ]
       },

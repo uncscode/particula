@@ -5014,6 +5014,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/actinic-flux.md",
+      "title": "2.2 Actinic flux and photolysis rates",
+      "topic": "gas",
+      "also": [
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",
