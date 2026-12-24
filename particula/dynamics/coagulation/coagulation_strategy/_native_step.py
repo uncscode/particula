@@ -16,14 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula._citation_guard import current_witness, density_uses
-from particula.dynamics.coagulation import charged_dimensional_kernel as laws
-from particula.dynamics.coagulation import charged_kernel_strategy as models
 from particula.dynamics.coagulation._optimized_cpu import (
-    MODEL_CHAHL_2019,
-    MODEL_DYACHKOV_2007,
-    MODEL_GATTI_2008,
-    MODEL_GOPALAKRISHNAN_2012,
-    MODEL_HARD_SPHERE,
     build_optimized_charged_pair_evaluator,
     validate_algorithm_mode,
 )
@@ -42,31 +35,6 @@ from ._native_validation import (
     validate_particle,
     validate_rate_kernel,
 )
-
-# Capture original module-level functions to detect test monkeypatching of
-# charged_dimensional_kernel before using the vectorized direct evaluator.
-_ORIG_CHARGED_LAWS: dict[Any, tuple[int, Any]] = {
-    models.HardSphereKernelStrategy: (
-        MODEL_HARD_SPHERE,
-        laws.get_hard_sphere_kernel_via_system_state,
-    ),
-    models.CoulombDyachkov2007KernelStrategy: (
-        MODEL_DYACHKOV_2007,
-        laws.get_coulomb_kernel_dyachkov2007_via_system_state,
-    ),
-    models.CoulombGatti2008KernelStrategy: (
-        MODEL_GATTI_2008,
-        laws.get_coulomb_kernel_gatti2008_via_system_state,
-    ),
-    models.CoulombGopalakrishnan2012KernelStrategy: (
-        MODEL_GOPALAKRISHNAN_2012,
-        laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state,
-    ),
-    models.CoulumbChahl2019KernelStrategy: (
-        MODEL_CHAHL_2019,
-        laws.get_coulomb_kernel_chahl2019_via_system_state,
-    ),
-}
 
 
 def validate_edges(edges: Any) -> NDArray[np.float64]:
@@ -310,28 +278,13 @@ def _direct_kernel(
     """Retain the existing charged-model direct callback and fallback policy."""
     if not strategy.use_direct_kernel:
         return None
+    from .charged_coagulation_strategy import _direct_charged_model
     from .coagulation_strategy_abc import _build_direct_kernel_index_func
 
-    mapping: dict[Any, Any] = {
-        models.HardSphereKernelStrategy: (
-            laws.get_hard_sphere_kernel_via_system_state
-        ),
-        models.CoulombDyachkov2007KernelStrategy: (
-            laws.get_coulomb_kernel_dyachkov2007_via_system_state
-        ),
-        models.CoulombGatti2008KernelStrategy: (
-            laws.get_coulomb_kernel_gatti2008_via_system_state
-        ),
-        models.CoulombGopalakrishnan2012KernelStrategy: (
-            laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state
-        ),
-        models.CoulumbChahl2019KernelStrategy: (
-            laws.get_coulomb_kernel_chahl2019_via_system_state
-        ),
-    }
-    kernel_type = type(getattr(strategy, "kernel_strategy", None))
-    builder = mapping.get(kernel_type)
-    if builder is None:
+    model = _direct_charged_model(
+        type(getattr(strategy, "kernel_strategy", None))
+    )
+    if model is None:
         logging.getLogger("particula").warning(
             "Direct kernel disabled for unsupported kernel strategy."
         )
@@ -339,11 +292,10 @@ def _direct_kernel(
     radii = particle.radii[0]
     masses = particle.total_mass[0]
     charges = particle.charge[0]
-    orig_entry = _ORIG_CHARGED_LAWS.get(kernel_type)
-    is_builtin_law = orig_entry is not None and builder is orig_entry[1]
+    model_id, builder = model
     reference_builder = (
         partial(builder, algorithm_mode="reference")
-        if is_builtin_law
+        if model_id is not None
         else builder
     )
     reference_func = _build_direct_kernel_index_func(
@@ -354,13 +306,9 @@ def _direct_kernel(
         temp,
         press,
     )
-    if (
-        algorithm_mode == "optimized"
-        and orig_entry is not None
-        and builder is orig_entry[1]
-    ):
+    if algorithm_mode == "optimized" and model_id is not None:
         fast_func = build_optimized_charged_pair_evaluator(
-            orig_entry[0],
+            model_id,
             radii,
             masses,
             charges,
