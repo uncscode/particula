@@ -126,6 +126,10 @@
             "slug": "guide/agent-plugins/antigravity"
           },
           {
+            "label": "Meta Muse Code",
+            "slug": "guide/agent-plugins/muse"
+          },
+          {
             "label": "OpenCode",
             "slug": "guide/agent-plugins/opencode"
           },

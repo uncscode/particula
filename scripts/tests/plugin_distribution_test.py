@@ -113,6 +113,7 @@ def test_github_packages_contain_metadata_and_provenance(tmp_path):
         "particula-helper-codex.zip",
         "particula-helper-claude.zip",
         "particula-helper-antigravity.zip",
+        "particula-helper-muse.zip",
         "particula-helper-opencode.zip",
         "SHA256SUMS",
         "GITHUB-RELEASE.md",
@@ -125,6 +126,14 @@ def test_github_packages_contain_metadata_and_provenance(tmp_path):
         assert extension["interface"]["developerName"] == "Particula Developers"
         provenance = json.loads(archive.read("BUILD.json"))
         assert provenance["plugin_version"] == portable["version"]
+        for name, digest in provenance["sha256"].items():
+            assert hashlib.sha256(archive.read(name)).hexdigest() == digest
+    with zipfile.ZipFile(output / "particula-helper-muse.zip") as archive:
+        # Only the portable resources and their provenance belong in Muse.
+        assert set(archive.namelist()) == set(provenance["sha256"]) | {
+            "BUILD.json"
+        }
+        assert json.loads(archive.read("BUILD.json")) == provenance
         for name, digest in provenance["sha256"].items():
             assert hashlib.sha256(archive.read(name)).hexdigest() == digest
     with zipfile.ZipFile(
@@ -146,6 +155,7 @@ def test_github_packages_contain_metadata_and_provenance(tmp_path):
             hashlib.sha256((output / name).read_bytes()).hexdigest() == digest
         )
     github_notes = (output / "GITHUB-RELEASE.md").read_text()
+    assert "particula-helper-muse.zip" in github_notes
     assert provenance["source_revision"] in github_notes
     assert manifest["version"] in github_notes
     assert "does not require OpenAI store verification" in github_notes
@@ -282,6 +292,7 @@ def test_workflow_publishes_or_preserves_release(
         "particula-helper-codex.zip",
         "particula-helper-claude.zip",
         "particula-helper-antigravity.zip",
+        "particula-helper-muse.zip",
         "particula-helper-opencode.zip",
         "SHA256SUMS",
         "GITHUB-RELEASE.md",
@@ -739,5 +750,8 @@ def test_relocated_archives_smoke(tmp_path):
     # OpenCode has two extracted roots. Start it alongside two single roots.
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(
-            pool.map(check_host, ("opencode", "codex", "claude", "antigravity"))
+            pool.map(
+                check_host,
+                ("opencode", "codex", "claude", "antigravity", "muse"),
+            )
         )

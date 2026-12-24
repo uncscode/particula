@@ -127,6 +127,38 @@ def claude_skills(cwd, env):
     }
 
 
+def muse_skills(cwd, env):
+    """Check the marketplace install using Muse Code's plugin-only inventory."""
+    run(
+        "muse",
+        "plugins",
+        "marketplace",
+        "add",
+        "particula",
+        ROOT,
+        cwd=cwd,
+        env=env,
+    )
+    run("muse", "plugins", "install", PLUGIN_ID, cwd=cwd, env=env)
+    inventory = run(
+        "muse",
+        "skills",
+        "list",
+        "--source",
+        "plugin",
+        "--enabled-only",
+        "--json",
+        cwd=cwd,
+        env=env,
+    )
+    prefix = "plugin:particula-helper:"
+    return {
+        item["id"].removeprefix(prefix)
+        for item in json.loads(inventory)["skills"]
+        if item["id"].startswith(prefix)
+    }
+
+
 def opencode_skills(cwd, env, expected):
     """Install the npm package and wait for its async skill registration."""
     dest = cwd.parent / "adapter"
@@ -205,7 +237,7 @@ def opencode_skills(cwd, env, expected):
 def main():
     """Compare the live inventory with the canonical skill names."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("host", choices=("codex", "claude", "opencode"))
+    parser.add_argument("host", choices=("codex", "claude", "muse", "opencode"))
     host = parser.parse_args().host
     expected = {
         path.parent.name for path in (PLUGIN / "skills").glob("*/SKILL.md")
@@ -227,6 +259,8 @@ def main():
             names = opencode_skills(project, env, expected)
         elif host == "codex":
             names = codex_skills(project, env)
+        elif host == "muse":
+            names = muse_skills(project, env)
         else:
             names = claude_skills(project, env)
         if missing := expected - names:

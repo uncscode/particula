@@ -17,8 +17,15 @@ codex plugin add particula-helper@particula
 claude plugin marketplace add uncscode/particula
 claude plugin install particula-helper@particula
 
+muse plugins marketplace add particula uncscode/particula
+muse plugins install particula-helper@particula
+
 opencode plugin add 'github:uncscode/particula#main::path:plugins/particula-helper/opencode'
 ```
+
+For Muse Code, you can also extract `particula-helper-muse.zip` and run
+`muse plugins install` with the extracted directory. Verify the installation
+with `muse skills list --source plugin --enabled-only`.
 
 For Google Antigravity, run `agy plugin install ./plugins/particula-helper`
 from a Particula checkout and use `agy plugin list --json` to inspect the skills.

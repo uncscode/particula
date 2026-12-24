@@ -21,6 +21,7 @@ your task and the assistant loads the relevant skills automatically.
 | OpenAI | [Codex CLI](codex.md#codex-cli) · [Codex desktop or ChatGPT](codex.md#chatgpt-and-desktop-packages) |
 | Claude | [Claude Code](claude.md#claude-code) · [Claude Desktop or Cowork](claude.md#desktop-and-cowork) |
 | OpenCode | [OpenCode 2](opencode.md#native-opencode-2-package) |
+| Meta | [Muse Code](muse.md) |
 | <a id="google-antigravity"></a>Google Antigravity | [Antigravity CLI](antigravity.md#antigravity-cli) |
 
 ## Ask your assistant to install it
