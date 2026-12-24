@@ -20,7 +20,7 @@ RNG draws are not rolled back if selection or proposal validation fails.
 _NATIVE_CALL_KERNEL = _call_strategy_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L648-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L596-L596)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._NATIVE_NET_RATE
 
@@ -30,17 +30,7 @@ _NATIVE_CALL_KERNEL = _call_strategy_kernel
 _NATIVE_NET_RATE = net_rate_native
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L649-L649)
-
-## particula.dynamics.coagulation.coagulation_strategy._native_step._ORIG_CHARGED_LAWS
-
-*attribute* · *module attribute*
-
-```python
-_ORIG_CHARGED_LAWS: dict[Any, tuple[int, Any]] = {models.HardSphereKernelStrategy: (MODEL_HARD_SPHERE, laws.get_hard_sphere_kernel_via_system_state), models.CoulombDyachkov2007KernelStrategy: (MODEL_DYACHKOV_2007, laws.get_coulomb_kernel_dyachkov2007_via_system_state), models.CoulombGatti2008KernelStrategy: (MODEL_GATTI_2008, laws.get_coulomb_kernel_gatti2008_via_system_state), models.CoulombGopalakrishnan2012KernelStrategy: (MODEL_GOPALAKRISHNAN_2012, laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state), models.CoulumbChahl2019KernelStrategy: (MODEL_CHAHL_2019, laws.get_coulomb_kernel_chahl2019_via_system_state)}
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L48-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L597-L597)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._ORIG_PR_STEP
 
@@ -50,7 +40,7 @@ _ORIG_CHARGED_LAWS: dict[Any, tuple[int, Any]] = {models.HardSphereKernelStrateg
 _ORIG_PR_STEP = particle_resolved_method.get_particle_resolved_coagulation_step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L431-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L379-L379)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._call_strategy_kernel
 
@@ -62,7 +52,7 @@ def _call_strategy_kernel(strategy: Any, particle: ParticleData, temperature: fl
 
 Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L206-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L174-L207)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._density_step
 
@@ -78,7 +68,7 @@ Size-dependent composition can produce persistent per-species inventory
 defects. This accepted PMF/PDF limitation is documented separately from
 the resolved merge's species/charge conservation contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L434-L499)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L382-L447)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._direct_kernel
 
@@ -90,7 +80,7 @@ def _direct_kernel(strategy: Any, particle: ParticleData, temp: float, press: fl
 
 Retain the existing charged-model direct callback and fallback policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L302-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L270-L321)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._merge
 
@@ -102,7 +92,7 @@ def _merge(particle: ParticleData, active: NDArray[np.int64], pairs: Any, extens
 
 Validate selector output, stage the merge, then publish in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L376-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L324-L376)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step._validate_storage
 
@@ -114,7 +104,7 @@ def _validate_storage(particle: ParticleData, resolved: bool) -> None
 
 Reject unwritable or overlapping destinations before draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L183-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L151-L171)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.binned_kernel_data
 
@@ -130,7 +120,7 @@ Counts and species inventories are preserved across occupied bins. Charge
 retains the existing median approximation for kernel evaluation only; this
 temporary charge is never used for the authoritative merge bookkeeping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L134-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L102-L148)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.kernel_edges
 
@@ -142,7 +132,7 @@ def kernel_edges(particle: ParticleData, edges: Any, total_bins: Any, bins_per_d
 
 Generate the existing logarithmic grid from active native slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L108-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L76-L99)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.net_rate_native
 
@@ -154,7 +144,7 @@ def net_rate_native(strategy: Any, particle: ParticleData, temperature: float, p
 
 Evaluate net coagulation rate (gain - loss) for ``algorithm_mode``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L242-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L210-L267)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.step_native
 
@@ -166,7 +156,7 @@ def step_native(strategy: Any, particle: ParticleData, temperature: float, press
 
 Apply an admitted native step without changing process/RNG ownership.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L502-L645)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L450-L593)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_bin_controls
 
@@ -178,7 +168,7 @@ def validate_bin_controls(edges: Any, total_bins: Any, bins_per_decade: Any) -> 
 
 Validate mutable bin controls even on a zero-work step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L88-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L56-L73)
 
 ## particula.dynamics.coagulation.coagulation_strategy._native_step.validate_edges
 
@@ -190,4 +180,4 @@ def validate_edges(edges: Any) -> NDArray[np.float64]
 
 Require real, positive, strictly increasing kernel radius edges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L72-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/_native_step.py#L40-L53)

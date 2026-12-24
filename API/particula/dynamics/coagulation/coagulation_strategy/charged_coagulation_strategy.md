@@ -6,15 +6,25 @@ Charged particle coagulation strategy.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L1-L1)
 
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._CHARGED_MODELS
+
+*attribute* · *module attribute*
+
+```python
+_CHARGED_MODELS: dict[type[ChargedKernelStrategyABC], tuple[int, _SystemKernel]] = {HardSphereKernelStrategy: (MODEL_HARD_SPHERE, laws.get_hard_sphere_kernel_via_system_state), CoulombDyachkov2007KernelStrategy: (MODEL_DYACHKOV_2007, laws.get_coulomb_kernel_dyachkov2007_via_system_state), CoulombGatti2008KernelStrategy: (MODEL_GATTI_2008, laws.get_coulomb_kernel_gatti2008_via_system_state), CoulombGopalakrishnan2012KernelStrategy: (MODEL_GOPALAKRISHNAN_2012, laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state), CoulumbChahl2019KernelStrategy: (MODEL_CHAHL_2019, laws.get_coulomb_kernel_chahl2019_via_system_state)}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L46-L69)
+
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._CHARGED_MODEL_IDS
 
 *attribute* · *module attribute*
 
 ```python
-_CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {HardSphereKernelStrategy: MODEL_HARD_SPHERE, CoulombDyachkov2007KernelStrategy: MODEL_DYACHKOV_2007, CoulombGatti2008KernelStrategy: MODEL_GATTI_2008, CoulombGopalakrishnan2012KernelStrategy: MODEL_GOPALAKRISHNAN_2012, CoulumbChahl2019KernelStrategy: MODEL_CHAHL_2019}
+_CHARGED_MODEL_IDS = {cls: model_id for (cls, (model_id, _)) in _CHARGED_MODELS.items()}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L42-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L70-L72)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_DIMENSIONLESS_KERNEL
 
@@ -24,7 +34,7 @@ _CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {HardSphereKerne
 _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L310-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L350-L350)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_KERNEL
 
@@ -34,7 +44,7 @@ _NATIVE_DIMENSIONLESS_KERNEL = ChargedCoagulationStrategy.dimensionless_kernel
 _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L309-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L349-L349)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_LAW
 
@@ -44,7 +54,7 @@ _NATIVE_KERNEL = ChargedCoagulationStrategy.kernel
 _NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L311-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L351-L351)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._NATIVE_MODEL_DIMENSIONLESS
 
@@ -54,7 +64,7 @@ _NATIVE_LAW = vars(_NATIVE_KERNEL)['_coagulation_material_kernel']
 _NATIVE_MODEL_DIMENSIONLESS = {cls: cls.dimensionless for cls in _CHARGED_MODEL_IDS}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L306-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L346-L348)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._REFERENCE_HOOKS
 
@@ -64,7 +74,17 @@ _NATIVE_MODEL_DIMENSIONLESS = {cls: cls.dimensionless for cls in _CHARGED_MODEL_
 _REFERENCE_HOOKS = tuple(((vars(module), name, vars(module)[name]) for (module, names) in ((gas, ('get_dynamic_viscosity', 'get_molecule_mean_free_path')), (particles, ('get_knudsen_number', 'get_cunningham_slip_correction', 'get_friction_factor', 'get_coulomb_enhancement_ratio', 'get_diffusive_knudsen_number')), (charged_dimensionless_kernel, ('get_coulomb_kernel_gopalakrishnan2012', 'get_dimensional_kernel'))) for name in names))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L315-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L355-L378)
+
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._SystemKernel
+
+*attribute* · *module attribute*
+
+```python
+_SystemKernel = Callable[..., NDArray[np.float64]]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L45-L45)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.logger
 
@@ -74,7 +94,7 @@ _REFERENCE_HOOKS = tuple(((vars(module), name, vars(module)[name]) for (module, 
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L42-L42)
 
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy
 
@@ -129,7 +149,7 @@ kernel_values = charged_coag.kernel(particle_data, 298.15, 101325)
 > - Seinfeld, J. H., & Pandis, S. N. "Atmospheric Chemistry and
 >   Physics: From Air Pollution to Climate Change." Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L90-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L130-L341)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.kernel_strategy
 
@@ -139,7 +159,7 @@ kernel_values = charged_coag.kernel(particle_data, 298.15, 101325)
 kernel_strategy = kernel_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L199-L199)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.distribution_type
 
@@ -233,7 +253,7 @@ Initialize the ChargedCoagulationStrategy.
 
 - `result` (`None`) — No return value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L134-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L174-L199)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.dimensionless_kernel
 
@@ -267,7 +287,7 @@ dim_kernel = charged_coag.dimensionless_kernel(kn, phi)
 # dim_kernel -> array of dimensionless kernel values
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L161-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L201-L232)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.kernel
 
@@ -308,7 +328,7 @@ References:
   collisions in aerosols and dusty plasmas (2012), Eqs. (5), (8),
   (17) and (18). https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L194-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L234-L341)
 
 ### particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy.ChargedCoagulationStrategy.coulomb_potential_ratio
 
@@ -583,6 +603,18 @@ updated_particle = strategy.step(particle, 298.15, 101325, 1.0)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/coagulation_strategy_abc.py#L601-L651)
 
+## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._direct_charged_model
+
+*function*
+
+```python
+def _direct_charged_model(kernel_type: type) -> tuple[int | None, _SystemKernel] | None
+```
+
+Resolve the current pair law, reserving optimized IDs for built-ins.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L75-L88)
+
 ## particula.dynamics.coagulation.coagulation_strategy.charged_coagulation_strategy._unmodified_charged_model_id
 
 *function*
@@ -596,4 +628,4 @@ Return built-in charged model ID only when no physics hook is overridden.
 Checks both class-level method identity (for subclasses) and instance
 attributes (for monkeypatches) on ``strategy`` and its ``kernel_strategy``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L51-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_strategy/charged_coagulation_strategy.py#L91-L127)
