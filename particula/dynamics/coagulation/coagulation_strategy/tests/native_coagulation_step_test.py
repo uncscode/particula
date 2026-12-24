@@ -316,20 +316,25 @@ def test_negative_density_proposal_rejects_without_clipping(kind, monkeypatch):
 
 @pytest.mark.parametrize("name", list(CHARGED))
 @pytest.mark.parametrize("volume", [0.25, 1.0, 4.0])
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_direct_callback_uses_original_active_material(
-    monkeypatch, name, volume
+    monkeypatch, name, volume, mode
 ):
-    """Direct callback uses original active material."""
+    """Check both attractive and neutral pairs across an inactive slot."""
     particle = _particle("particle_resolved", volume)
     particle.population[:] = 2
     particle.population[0, 1] = 0
+    # At these radii +1 and -4 elementary charges distinguish all five laws.
+    particle.charge[0, 2] = -4.0
     strategy = _strategy(name, "particle_resolved")
     strategy.use_direct_kernel = True
-    expected = strategy.kernel(particle, 298.15, 101325.0)[0, 3]
+    expected = strategy.kernel(
+        particle, 298.15, 101325.0, algorithm_mode="reference"
+    )[0, [2, 3]]
 
     def select(**kwargs):
-        result = kwargs["kernel_index_func"](np.array([0]), np.array([2]))
-        npt.assert_allclose(result, [expected], rtol=2e-14, atol=0)
+        result = kwargs["kernel_index_func"](np.array([0, 0]), np.array([1, 2]))
+        npt.assert_allclose(result, expected, rtol=2e-14, atol=0)
         return np.empty((0, 2), dtype=np.int64)
 
     monkeypatch.setattr(
@@ -337,7 +342,7 @@ def test_direct_callback_uses_original_active_material(
         "get_particle_resolved_coagulation_step",
         select,
     )
-    strategy.step(particle, 298.15, 101325.0, 1)
+    strategy.step(particle, 298.15, 101325.0, 1, algorithm_mode=mode)
 
 
 @pytest.mark.parametrize("name", MECHANISMS)

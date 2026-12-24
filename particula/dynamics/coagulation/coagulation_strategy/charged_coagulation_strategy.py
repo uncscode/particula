@@ -1,6 +1,7 @@
 """Charged particle coagulation strategy."""
 
 import logging
+from collections.abc import Callable
 from typing import Union
 
 import numpy as np
@@ -8,6 +9,7 @@ from numpy.typing import NDArray
 
 from particula import gas, particles
 from particula._citation_guard import current_witness, strategy_query
+from particula.dynamics.coagulation import charged_dimensional_kernel as laws
 from particula.dynamics.coagulation import charged_dimensionless_kernel
 from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_CHAHL_2019,
@@ -39,13 +41,51 @@ from .coagulation_strategy_abc import (
 
 logger = logging.getLogger("particula")
 
-_CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {
-    HardSphereKernelStrategy: MODEL_HARD_SPHERE,
-    CoulombDyachkov2007KernelStrategy: MODEL_DYACHKOV_2007,
-    CoulombGatti2008KernelStrategy: MODEL_GATTI_2008,
-    CoulombGopalakrishnan2012KernelStrategy: MODEL_GOPALAKRISHNAN_2012,
-    CoulumbChahl2019KernelStrategy: MODEL_CHAHL_2019,
+# Matrix and direct pair evaluation must select the same collision law.
+_SystemKernel = Callable[..., NDArray[np.float64]]
+_CHARGED_MODELS: dict[
+    type[ChargedKernelStrategyABC], tuple[int, _SystemKernel]
+] = {
+    HardSphereKernelStrategy: (
+        MODEL_HARD_SPHERE,
+        laws.get_hard_sphere_kernel_via_system_state,
+    ),
+    CoulombDyachkov2007KernelStrategy: (
+        MODEL_DYACHKOV_2007,
+        laws.get_coulomb_kernel_dyachkov2007_via_system_state,
+    ),
+    CoulombGatti2008KernelStrategy: (
+        MODEL_GATTI_2008,
+        laws.get_coulomb_kernel_gatti2008_via_system_state,
+    ),
+    CoulombGopalakrishnan2012KernelStrategy: (
+        MODEL_GOPALAKRISHNAN_2012,
+        laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state,
+    ),
+    CoulumbChahl2019KernelStrategy: (
+        MODEL_CHAHL_2019,
+        laws.get_coulomb_kernel_chahl2019_via_system_state,
+    ),
 }
+_CHARGED_MODEL_IDS = {
+    cls: model_id for cls, (model_id, _) in _CHARGED_MODELS.items()
+}
+
+
+def _direct_charged_model(
+    kernel_type: type,
+) -> tuple[int | None, _SystemKernel] | None:
+    """Resolve the current pair law, reserving optimized IDs for built-ins."""
+    model = _CHARGED_MODELS.get(kernel_type)
+    if model is None:
+        return None
+    model_id, original = model
+    # A replacement law may implement different physics and need not accept
+    # algorithm_mode. Only the original can use the optimized pair evaluator.
+    builder = getattr(laws, original.__name__)
+    if builder is None:
+        return None
+    return (model_id if builder is original else None, builder)
 
 
 def _unmodified_charged_model_id(
