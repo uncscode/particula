@@ -81,7 +81,11 @@ measurement. [Surface and sensor geometry](../../theory/optics/surface-and-senso
 
 To measure the aerosol effect, keep the surface fixed and change the particle
 population. Use `SpectralColumn.from_population` to map population boxes to
-layers explicitly. Add the resulting slab optical depths to the atmosphere
+layers explicitly. The default `hg_order` of 64 supports delta-M scaling at any
+NumPy stream count. If you override it, use at least `2 * streams` to keep
+that scaling active.
+
+Add the resulting slab optical depths to the atmosphere
 with `earth.column.plus(particles)`. Subtract the aerosol-free solution at
 the same site, time and surface. With the incident light held fixed, the changes
 in reflected power, surface absorption and atmospheric absorption should sum
