@@ -6,9 +6,11 @@
   "imports": [
     "from ._native_validation import native_kernel",
     "from .coagulation_strategy_abc import CoagulationStrategyABC, _get_charge, _get_mass, _get_radius",
+    "from collections.abc import Callable",
     "from numpy.typing import NDArray",
     "from particula import gas, particles",
     "from particula._citation_guard import current_witness, strategy_query",
+    "from particula.dynamics.coagulation import charged_dimensional_kernel as laws",
     "from particula.dynamics.coagulation import charged_dimensionless_kernel",
     "from particula.dynamics.coagulation._optimized_cpu import MODEL_CHAHL_2019, MODEL_DYACHKOV_2007, MODEL_GATTI_2008, MODEL_GOPALAKRISHNAN_2012, MODEL_HARD_SPHERE, charged_kernel_matrix_optimized, validate_algorithm_mode",
     "from particula.dynamics.coagulation.charged_kernel_strategy import ChargedKernelStrategyABC, CoulombDyachkov2007KernelStrategy, CoulombGatti2008KernelStrategy, CoulombGopalakrishnan2012KernelStrategy, CoulumbChahl2019KernelStrategy, HardSphereKernelStrategy",
@@ -24,6 +26,7 @@
         {"branch": "owner boundary", "status": "no-independent-claim", "reason": "CPUSimulation.cite() lists conditional choices without reading state. Opt-in capture waits for cycle acceptance. An explicit collector waits for a successful direct return. No credit from preflight, failure or zero-duration validation."}
       ],
       "calls": {
+        "_CHARGED_MODELS.items": {"status": "reviewed", "reason": "Derive matrix model IDs from the shared table without evaluating a collision law."},
         "logging.getLogger": {"status": "reviewed", "reason": "Configure diagnostics."},
         "tuple": {"status": "reviewed", "reason": "Retain the original reference transport and conversion functions at import."},
         "vars": {"status": "reviewed", "reason": "Check native dispatch identities."}
@@ -76,6 +79,15 @@
         "validate_algorithm_mode": {"status": "reviewed", "reason": "Validate the requested implementation mode."},
         "witness.charged_result": {"status": "reviewed", "reason": "Stage the optimized matrix independently of reference dispatch."},
         "witness.charged_strategy_result": {"status": "reviewed", "reason": "Withhold reference and fallback evidence if dynamic transport or conversion dispatch changed."}
+      }
+    },
+    "_direct_charged_model": {
+      "decisions": [
+        {"branch": "direct pair selection", "status": "no-independent-claim", "reason": "This lookup evaluates no pair rates. Only the original law receives an optimized model ID. Replacements use their own callback and unsupported strategies disable direct evaluation. Particle-resolved stepping remains outside the discrete citation scope."}
+      ],
+      "calls": {
+        "_CHARGED_MODELS.get": {"status": "reviewed", "reason": "Find the built-in model ID and original law by exact kernel strategy type."},
+        "getattr": {"status": "reviewed", "reason": "Read the current system-state law from charged_dimensional_kernel to detect replacements."}
       }
     },
     "_unmodified_charged_model_id": {
