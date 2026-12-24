@@ -17,6 +17,25 @@ steps at a common admission guard with a fresh ensemble.
 Read the [Brownian correction](super-droplet.md#brownian-correction) before
 using any part of the proposed follow-up.
 
+## GPU benchmark for super-droplet scoring
+
+The packed CUDA scorer processed **35,840,001 bootstrap draws in
+2 h 31 min 35 s** on one NVIDIA GeForce RTX 5060, averaging **3,940 draws/s**.
+Use this rate to budget the scoring step for similarly sized dense inputs.
+The run used synthetic data and excluded trajectory generation, so it
+cannot establish physical accuracy or the runtime of a full simulation.
+
+The [packed scorer](https://github.com/uncscode/particula/blob/c3f147c02b738dbca3823bf7458c0cd4bc4e4976/studies/sd-g5/scoring_modes.md)
+evaluated 896 contrasts using 220,575 reference rows and six groups of
+128 rows each. After the first ten batches, the median time per full
+128-draw batch was 32.38 ms and the 99th percentile was 32.71 ms.
+The median fell by 0.11% from the first tenth of those batches to the last.
+
+This single run on 23 December 2026 passed all 280,004 scoring checks.
+The GPU monitor found no other CUDA process in 1,803 samples. Brief
+overlap between samples remains possible. The scoring time excludes
+the idle checks, warmup and final audit.
+
 ## Studies
 
 <!-- STUDY_LIST_START -->
