@@ -23,6 +23,7 @@ jobs:
             package: '@openai/codex'
           - host: claude
             package: '@anthropic-ai/claude-code'
+          - host: muse
           - host: opencode
             package: '@opencode/cli'
     steps:
@@ -30,14 +31,26 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-node@v7
+        if: matrix.package
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Install latest CLI
+      - name: Install latest npm CLI
+        if: matrix.package
         env:
           CLI_PACKAGE: ${{ matrix.package }}
         run: |
           npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund "${CLI_PACKAGE}@latest"
           echo "$RUNNER_TEMP/cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install Muse Code without signing in
+        if: matrix.host == 'muse'
+        env:
+          MUSE_INSTALL_DIR: ${{ runner.temp }}/cli
+          MUSE_NO_MODIFY_PATH: '1'
+          MUSE_LOGIN: '0'
+        run: |
+          curl -fsSL https://dev.meta.ai/install.sh -o "$RUNNER_TEMP/install-muse.sh"
+          bash "$RUNNER_TEMP/install-muse.sh"
+          echo "$MUSE_INSTALL_DIR" >> "$GITHUB_PATH"
       - name: Install and discover the checkout's skills
         run: timeout 180s python3 scripts/check_plugin_discovery.py "${{ matrix.host }}"

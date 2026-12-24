@@ -4,6 +4,7 @@ import Codex from '../assets/agent-icons/codex.svg';
 import ClaudeCode from '../assets/agent-icons/claude-code.svg';
 import OpenCode from '../assets/agent-icons/opencode.svg';
 import Antigravity from '../assets/agent-icons/antigravity.svg';
+import Muse from '../assets/agent-icons/muse.svg';
 import NotFound from './NotFound.astro';
 import ParticleCloud from './ParticleCloud.astro';
 import ParticleDust from './ParticleDust.astro';
@@ -13,6 +14,7 @@ const agents = [
   { name: 'Claude Code', guide: 'claude/', Icon: ClaudeCode },
   { name: 'OpenCode', guide: 'opencode/', Icon: OpenCode },
   { name: 'Antigravity', guide: 'antigravity/', Icon: Antigravity },
+  { name: 'Muse Code', guide: 'muse/', Icon: Muse },
 ];
 const { id, data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero ?? {};

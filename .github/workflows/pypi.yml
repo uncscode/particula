@@ -460,7 +460,7 @@ jobs:
               f"## Particula Helper {os.environ['PLUGIN_VERSION']}\n\n"
               f"[Download tested plugin packages]({os.environ['ARTIFACT_URL']})\n\n"
               f"Source commit: `{os.environ['GITHUB_SHA']}`\n\n"
-              "Includes Codex, Claude and OpenCode ZIPs, SHA256SUMS, "
+              "Includes Codex, Claude, OpenCode, Antigravity and Muse Code ZIPs, SHA256SUMS, "
               "and GITHUB-RELEASE.md with installation instructions.\n\n"
               "Artifacts are retained for 30 days. A version increase on "
               "upstream main also publishes a GitHub release. "

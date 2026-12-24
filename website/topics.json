@@ -10993,6 +10993,10 @@
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },
     {
+      "source": "docs/guide/agent-plugins/muse.md",
+      "reason": "Muse Code installation guidance in the Guide navigation."
+    },
+    {
       "source": "docs/guide/agent-plugins/opencode.md",
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },

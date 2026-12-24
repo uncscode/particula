@@ -224,13 +224,15 @@ def write_github_release_notes(output, manifest, provenance):
         f"Package sources modified locally: {source['working_tree_dirty']}\n\n"
         "Packages: `particula-helper-codex.zip`, "
         "`particula-helper-claude.zip`, `particula-helper-opencode.zip`, "
-        "and `particula-helper-antigravity.zip`.\n\n"
+        "`particula-helper-antigravity.zip`, and "
+        "`particula-helper-muse.zip`.\n\n"
         "Download all ZIPs listed in `SHA256SUMS` and run "
         "`sha256sum -c SHA256SUMS` to verify them.\n\n"
         "## Install or refresh\n\n"
         "Use the [assistant installation guides]"
         "(https://particula.science/guide/agent-plugins/) "
-        "for Codex, Claude, OpenCode and Antigravity. Repository marketplace "
+        "for Codex, Claude, OpenCode, Antigravity and Muse Code. "
+        "Repository marketplace "
         "installs track their configured branch or tag. Refresh/reinstall "
         "the plugin "
         "and start a new session to load updates. Publishing an archive "
@@ -290,6 +292,11 @@ def build(output, manifest):
         )
 
     provenance = provenance_for(files)
+    # Muse Code reads the portable manifest and warns about host overlays.
+    write_zip(
+        output / "particula-helper-muse.zip",
+        {**files, "BUILD.json": provenance},
+    )
     for host, overlay in (
         ("codex", ".codex-plugin"),
         ("claude", ".claude-plugin"),
