@@ -376,8 +376,8 @@ def solve_shortwave(
         fourier_order (int | None): Highest azimuthal harmonic for a
             directional solve, 0–64. The default is 2 * streams - 1. Flux alone
             uses order zero.
-        delta_m (bool): Apply delta-M scaling to represent a forward lobe if a
-            phase moment beyond the retained orders is available.
+        delta_m (bool): Apply delta-M scaling using the phase moment of order
+            ``2 * streams`` if available.
 
     Returns:
         (ShortwaveFlux): Spectral irradiance densities [W m⁻² m⁻¹] at each

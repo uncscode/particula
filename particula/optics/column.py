@@ -181,7 +181,7 @@ class SpectralColumn:
         population,
         box_indices=None,
         *,
-        hg_order=32,
+        hg_order=64,
     ):
         """Convert homogeneous population optics to vertical layer optics.
 
@@ -201,7 +201,8 @@ class SpectralColumn:
                 in top-first order. If omitted, each row of population optics
                 supplies one layer.
             hg_order (int): Highest phase moment to retain, an integer from 1
-                to 255.
+                to 255. The default of 64 supplies the delta-M moment for
+                up to 32 streams per hemisphere in ``solve_shortwave``.
 
         Returns:
             (SpectralColumn): One layer per adjacent pair of interfaces and

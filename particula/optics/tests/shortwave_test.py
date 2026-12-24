@@ -1,6 +1,7 @@
 """Analytic limits, public boundary conventions and independent solar angles."""
 
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -104,6 +105,33 @@ def test_conservative_scattering_and_slab_subdivision(depth):
     )
     assert_allclose(full.direct_down[-1], 1e9 * np.exp(-depth / 0.5))
     assert np.all(full.diffuse_down[-1] > 0)
+
+
+@pytest.mark.parametrize("asymmetry", [0.85, 0.90])
+@pytest.mark.parametrize("streams", [16, 17, 32])
+def test_default_population_hg_backscatter(asymmetry, streams):
+    """Compare thin-layer reflection to the HG backward fraction."""
+    wavelength = np.array([550e-9])
+    optical_depth = 1e-4
+    population = SimpleNamespace(
+        extinction=np.array([[optical_depth / 1000.0]]),
+        single_scattering_albedo=np.ones((1, 1)),
+        asymmetry=np.array([[asymmetry]]),
+    )
+    column = SpectralColumn.from_population(
+        wavelength, [1000.0, 0.0], population
+    )
+    sun = SolarInput(wavelength, 1.0, 1.0, 0.0)
+    surface = lambertian_surface(wavelength, 0.0)
+    flux = solve_shortwave(column, sun, surface, streams=streams)
+
+    # Integrate the normalized HG phase function over cosines from -1 to 0.
+    backscatter = (
+        (1 - asymmetry**2)
+        / (2 * asymmetry)
+        * (1 / np.sqrt(1 + asymmetry**2) - 1 / (1 + asymmetry))
+    )
+    assert_allclose(flux.up[0, 0] / optical_depth, backscatter, rtol=1e-3)
 
 
 def test_lambertian_radiance_sensor_and_response_order():
