@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Set up EarthCARE access with the direct ESA MAAP token link and store the 90-day token in the OS keyring. EarthCARE commands require a Particula checkout with EarthCARE support. This release also includes guidance for running and recovering personal Compute and Slurm jobs."
+        "release_notes": "Install all 28 Particula Helper skills in Muse Code from the GitHub marketplace or the new particula-helper-muse.zip archive. Draft GitHub Issues and Discussions with optional CLI sign-in and review each post before sharing it. The updated Compute guide explains how to run several cases in one Colab session and verify results before shutdown."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.23",
+  "version": "0.3.24",
   "license": "MIT",
   "homepage": "https://particula.science/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"
