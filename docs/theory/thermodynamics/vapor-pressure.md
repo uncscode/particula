@@ -213,7 +213,7 @@ r_\text{bal}=\frac{r_\text{K}}{\ln(S/a)} .
 $$
 
 <a id="theory-4.1.3-p13"></a>
-Our inputs give 103.4 nm. At this activity, smaller drops start by losing water and larger ones by gaining it. [Figure 4.1.3.1](#theory-4.1.3-fig1) shows where the curve crosses the air.
+Our inputs give 103.4 nm. At this activity, smaller drops start by losing water and larger ones by gaining it. For a pure liquid, $a=1$, the same formula gives the [critical radius of a new cluster](../dynamics/nucleation-survival.md#theory-5.1.1). [Figure 4.1.3.1](#theory-4.1.3-fig1) shows where the curve crosses the air.
 
 <a id="theory-4.1.3-fig1"></a>
 ![Water equilibrium saturation ratio against wet radius from 30 to 1000 nanometers, on a logarithmic radius axis, at fixed water activity 0.980. A solid curve falls steeply and then flattens toward a dotted line at 0.980, the large-radius limit. A dashed horizontal line marks the surrounding air at 0.990. The curve crosses it at a diamond at 103.4 nanometers. To the left the curve lies above the air line, the gap is hatched, and drops initially lose water. The 50 nanometer drop is there, at 1.0008. To the right the curve lies below the air line, the gap is dotted, and drops initially gain water. The 200 nanometer drop is there, at 0.9852.](../../images/vapor-pressure/plot.svg)

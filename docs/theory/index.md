@@ -128,7 +128,7 @@ How do particles form, grow, move and interact with light?
 <details>
 <summary>I.5 · Aerosol population dynamics</summary>
 
-- I.5.1 Nucleation and survival of molecular clusters
+- [I.5.1 Nucleation and survival of molecular clusters](dynamics/nucleation-survival.md)
 - I.5.2 Coagulation kernels and collision statistics
 - I.5.3 General dynamic equation and size discretization
 - I.5.4 Primary particle emissions and surface reservoirs

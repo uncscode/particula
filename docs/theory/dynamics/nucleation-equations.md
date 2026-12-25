@@ -57,7 +57,7 @@ r* = (2 × σ × v₁) / (k_B × T × ln S)
 
 **Description:**
 
-The critical radius is where **dΔG/dr = 0**. It is the same Kelvin relation that governs the equilibrium vapor pressure over curved surfaces in condensation (see the [condensation equations](condensation-equations.md#kelvin-effect-correction-factor)). A cluster of radius **r*** is in unstable equilibrium with the vapor: any fluctuation pushes it toward growth or evaporation.
+The critical radius is where **dΔG/dr = 0**. It is the same Kelvin relation that governs the equilibrium vapor pressure over curved surfaces in condensation (see the [condensation equations](condensation-equations.md#kelvin-effect-correction-factor)). A cluster of radius **r*** is in unstable equilibrium with the vapor: any fluctuation pushes it toward growth or evaporation. [Section 5.1](nucleation-survival.md#theory-5.1.1) derives this size and works through an example.
 
 ### Nucleation Barrier
 
@@ -222,7 +222,7 @@ or GPU capability.
 
 ## Survival to Detectable and Model-Resolved Sizes
 
-Freshly nucleated clusters must grow through the smallest sizes, where coagulational scavenging by pre-existing particles is fastest, before they matter for the resolved aerosol population. The apparent formation rate at a larger diameter **d** is related to the "true" nucleation rate at diameter **d*** by a survival probability.
+Freshly nucleated clusters must grow through the smallest sizes, where coagulational scavenging by pre-existing particles is fastest, before they matter for the resolved aerosol population. The apparent formation rate at a larger diameter **d** is related to the "true" nucleation rate at diameter **d*** by a survival probability, which [Section 5.1](nucleation-survival.md#theory-5.1.3) derives and calculates from a coagulation sink.
 
 **Equation 10: Kerminen-Kulmala Survival Relation**
 

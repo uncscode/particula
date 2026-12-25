@@ -583,6 +583,15 @@
         ]
       },
       {
+        "label": "5 · Aerosol population dynamics",
+        "items": [
+          {
+            "label": "5.1 Nucleation and survival of molecular clusters",
+            "slug": "theory/dynamics/nucleation-survival"
+          }
+        ]
+      },
+      {
         "label": "Experimental design and inference",
         "slug": "theory/methods/experimental-design"
       },
