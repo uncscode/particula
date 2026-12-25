@@ -9817,6 +9817,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/incandescence.md",
+      "title": "10.18 Incandescence and refractory black carbon",
+      "topic": "observation-uncertainty",
+      "also": [
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
