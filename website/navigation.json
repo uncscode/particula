@@ -766,6 +766,10 @@
           {
             "label": "10.23 Integrating and humidified nephelometers",
             "slug": "theory/measurements/nephelometers"
+          },
+          {
+            "label": "10.24 Filter absorption and photoacoustic measurements",
+            "slug": "theory/measurements/filter-absorption"
           }
         ]
       },

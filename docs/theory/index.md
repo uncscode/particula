@@ -55,6 +55,7 @@ and see why scattered power can grow faster or slower than projected area.
 In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
 Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
 When a reading rises on a humid day, ask [whether the particles grew or multiplied](measurements/nephelometers.md).
+When a filter darkens, ask [how much of the missing light was absorbed](measurements/filter-absorption.md).
 
 When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
 Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md). Looking up from the ground instead, [which particles could be overhead](measurements/sun-photometers.md) when two columns dim the Sun equally?
@@ -229,7 +230,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <summary>II.4 · Local optical properties</summary>
 
 - [II.4.1 Integrating and humidified nephelometers](measurements/nephelometers.md)
-- II.4.2 Filter absorption and photoacoustic measurements
+- [II.4.2 Filter absorption and photoacoustic measurements](measurements/filter-absorption.md)
 - II.4.3 Cavity extinction and optical closure
 
 </details>
