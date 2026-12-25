@@ -828,6 +828,15 @@
             "slug": "theory/marine/wave-breaking"
           }
         ]
+      },
+      {
+        "label": "III.2 · Wind erosion, mineral dust and fallout",
+        "items": [
+          {
+            "label": "12.1 Wind stress and soil supply",
+            "slug": "theory/dynamics/wind-erosion"
+          }
+        ]
       }
     ]
   },

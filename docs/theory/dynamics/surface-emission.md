@@ -1,6 +1,6 @@
 # Wind-driven emission from a finite dust bed
 
-How much dust a gust carries depends on how long the wind exceeds the erosion threshold and how much erodible material remains. In the two-gust dune experiment, a second gust of equal strength lifts fewer fine grains because the first exhausts that class. The source transfers dry particulate mass in kilograms between a finite surface patch and the airborne population. [Two-gust example](../../studies/examples/particle-processes/gust_dust_emission.py)
+How much dust a gust carries depends on how far and for how long the wind exceeds the erosion threshold, and on how much erodible material remains. In the two-gust dune experiment, a second gust of equal strength lifts fewer fine grains because the first exhausts that class. The source transfers dry particulate mass in kilograms between a finite surface patch and the airborne population. [Two-gust example](../../studies/examples/particle-processes/gust_dust_emission.py)
 
 ## From wind at a reference height to vertical mass flux
 
@@ -17,6 +17,8 @@ F_i = E_i \max\!\left(\frac{u_*^2}{u_{*t,i}^2}-1,\,0\right).
 $$
 
 $F_i$ is airborne dry mass emitted per unit erodible surface area and time. A threshold can depend on the size of surface grains, their cohesion and gravity. The Shao–Lu analysis treats loosely arranged spherical grains on a dry, bare surface. Saltating parent grains and the aerosols they liberate can have different diameters. Here the input classes specify the *emitted* aerosol, with an independently prescribed threshold and flux coefficient. Applying the law to field conditions requires size-resolved flux and surface observations. [Shao and Lu (2000)](https://doi.org/10.1029/2000JD900304)
+
+Each class has one threshold, and the law keeps no memory of whether grains were already moving. It does not compute the sand that hops along the ground, and it has no soil moisture or crust. Represent those by the threshold and the bed mass you supply. [Section 12.1](wind-erosion.md) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
 
 ## Integrating a gust and depleting the bed
 
