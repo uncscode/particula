@@ -298,6 +298,7 @@ def test_template_inert():
         }
     }
     assert workflow["permissions"] == {}
+    assert "secrets" not in json.dumps(workflow).lower()
     jobs = workflow["jobs"]
     assert set(jobs) == {"validate", "publish", "reconcile"}
     assert jobs["reconcile"]["needs"] == ["validate", "publish"]
@@ -313,6 +314,12 @@ def test_template_inert():
         assert job["steps"] == [{"run": "exit 1"}]
         if name == "publish":
             assert job["needs"] == "validate"
+            # A partial rerun can reuse a previous validation success.
+            assert job["if"].split(" && ") == [
+                "false",
+                "github.run_attempt == 1",
+                "needs.validate.result == 'success'",
+            ]
             assert job["permissions"] == {}
             assert job["environment"] == "pypi-development"
         else:

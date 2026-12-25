@@ -880,11 +880,17 @@ Record the exact identity and `publisher_run_id` with state `started`
 before handing off the bytes. Preserve that journal entry and original
 packet beyond Actions retention.
 
-**After an attempt.** Hold the version until reconciliation, including
-after failure, timeout or an ambiguous response. If cancellation prevents
-the job from running, perform the same checks outside the workflow.
-Recheck the version endpoint and download
-the sole wheel independently. Supply the original started journal entry,
+**After recording `started`.** Hold the version until reconciliation,
+even if validation fails after writing the journal or the upload times
+out. Never rerun `publish` or use **Re-run failed jobs** for recovery.
+[Partial reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+can reuse earlier validation outputs. The publisher must check its own
+attempt number.
+
+If reconciliation is missing, skipped, cancelled or inconclusive, repeat
+the read-only checks independently outside the workflow. Recheck the
+version endpoint and download the sole wheel if present. Escalate an
+absent release to the project owner. Supply the original started journal entry,
 updated `as_of` and `index`, and a trusted `publisher` record. That record
 must bind the same `identity` and `publisher_run_id` to `attempt` 1,
 `repository` `uncscode/particula`, `workflow`
