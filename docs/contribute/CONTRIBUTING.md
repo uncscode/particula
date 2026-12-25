@@ -862,11 +862,13 @@ They neither authenticate snapshots nor contact GitHub or PyPI. Use
   `state` equal to `never_attempted` only when an authoritative, durable
   record excludes every previous attempt for that version and filename.
   A 404 alone is insufficient. Never reset uncertain history.
-- `capacity` uses integer bytes. Obtain effective `file_limit` and
-  `project_limit` for this project, separate nonnegative `active` and
-  `yanked` usage, `pending` bytes for all other uploads and an explicitly
-  approved positive `stable_reserve`. The measured wheel must fit the
-  file limit. The wheel plus all four budget items must fit the project.
+- `capacity` requires exactly six integer fields in bytes. Obtain the
+  project's positive `file_limit` and `project_limit`, separate nonnegative
+  `active` and `yanked` usage, nonnegative `pending` bytes for all other
+  uploads and an explicitly approved positive `stable_reserve`. Missing
+  or extra fields stop the check. Resolve stale or ambiguous records at
+  the source. The measured wheel must be nonempty and fit the file limit.
+  The wheel plus all four budget items must fit the project.
   Unknown or insufficient capacity stops development uploads. Check
   [PyPI storage limits](https://docs.pypi.org/project-management/storage-limits/)
   with the project owner. No limits or reserve have been selected here.
@@ -878,8 +880,10 @@ Record the exact identity and `publisher_run_id` with state `started`
 before handing off the bytes. Preserve that journal entry and original
 packet beyond Actions retention.
 
-**After an attempt.** Even after a timeout, interruption or ambiguous
-response, hold the version. Recheck the version endpoint and download
+**After an attempt.** Hold the version until reconciliation, including
+after failure, timeout or an ambiguous response. If cancellation prevents
+the job from running, perform the same checks outside the workflow.
+Recheck the version endpoint and download
 the sole wheel independently. Supply the original started journal entry,
 updated `as_of` and `index`, and a trusted `publisher` record. That record
 must bind the same `identity` and `publisher_run_id` to `attempt` 1,
@@ -890,14 +894,18 @@ independent [attestation verification](https://docs.pypi.org/attestations/consum
 and matching the protected deployment and publisher logs. The offline
 comparison assumes those checks already ran.
 
-Record the reconciled UTC upload time and evidence. If visibility lags,
+Record the reconciled UTC upload time and evidence separately, preserving
+the original `started` journal entry. If visibility lags,
 repeat read-only checks. Escalate absent, partial, conflicting or
 unverifiable outcomes to the project owner. Never infer success from
 the action exit status, retry blindly, replace files, rebuild the same
 version or delete anything. Any separately approved recovery needs the
 original verified bytes and a fresh capacity check.
 
-**Retention review.** Recheck current release data and provenance.
+**Retention review.** For `current.json`, reuse the original `started`
+journal entry and verified `publisher` record. Refresh `as_of` and `index`,
+recheck provenance and supply a fresh public wheel download for byte
+comparison. Keep the earlier reconciliation evidence separately.
 `review_only` lists a canonical pipeline development release at or after
 90 elapsed UTC days from the last file upload. This pipeline has exactly
 one file. Additional files exclude the entire release. Already yanked,

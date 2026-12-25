@@ -55,7 +55,11 @@ jobs:
 
   reconcile:
     needs: [validate, publish]
-    if: false && always()
+    if: >-
+      false && always() &&
+      github.repository == 'uncscode/particula' &&
+      needs.validate.result == 'success' &&
+      needs.publish.result != 'skipped'
     permissions:
       contents: read
       actions: read

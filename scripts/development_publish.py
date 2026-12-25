@@ -18,10 +18,18 @@ from scripts.release import REPOSITORY
 
 def _capacity(size: int, capacity: dict) -> None:
     """Account separately for yanked storage and outstanding reservations."""
+    usage = ("active", "yanked", "pending")
+    if set(capacity) != {
+        "file_limit",
+        "project_limit",
+        "stable_reserve",
+        *usage,
+    }:
+        raise ValueError("Missing or unexpected capacity fields")
     file_limit = positive(capacity["file_limit"])
     project_limit = positive(capacity["project_limit"])
-    required = size + positive(capacity["stable_reserve"])
-    for key in ("active", "yanked", "pending"):
+    required = positive(size) + positive(capacity["stable_reserve"])
+    for key in usage:
         value = capacity[key]
         if type(value) is not int or value < 0:
             raise ValueError(f"Unknown or invalid {key} bytes")
@@ -44,7 +52,7 @@ def _existing(candidate: Candidate, index: dict, now: datetime) -> datetime:
     require(
         file,
         filename=candidate.filename,
-        size=len(candidate.wheel),
+        size=positive(len(candidate.wheel)),
         packagetype="bdist_wheel",
         yanked=False,
     )
