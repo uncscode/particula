@@ -8973,6 +8973,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/turbulent-fluxes.md",
+      "title": "10.34 Turbulent fluxes and deposition measurements",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere",
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/aerosol-radiative-effects.md",
       "title": "9.1 Aerosol radiative effects and cloud adjustments",
       "topic": "atmosphere",

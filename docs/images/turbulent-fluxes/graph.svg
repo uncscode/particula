@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1996" viewBox="0 0 760 1996" role="img" aria-labelledby="title desc">
+<title id="title">Is this a surface flux?</title>
+<desc id="desc">Concept map in two regions. Section 10.34.1, flux at the sensor: fast wind w′ multiplies fast number c′ to give the covariance flux F, the mean of their product, positive upward, at 30 metres. Air moving down holds more particles than air moving up. The number signal first passes the sampling system, whose line delay t_lag of 2 seconds shifts it and whose response time τ, 1 second for the slow counter, smooths it. The flux kept is 0.82 for a fast counter when the delay is not removed, 0.91 for a slow counter shifted by t_lag, and 0.94 for a slow counter at the covariance peak, the shift that maximises the covariance. Random error makes one half-hour uncertain: with a fast counter, 2 percent from counts and 38 percent from few eddies, and the counting error is worse for one size bin. Dividing by the mean concentration gives a deposition velocity of 2 millimetres per second at 30 metres. Section 10.34.2, below the sensor: the flux is one part of the net source or sink below, if the turbulence is steady and the site uniform; the mean may drift slowly, and storage counts that drift. Storage, the trend in mean concentration times 30 metres, is added. With a rise of 10 percent per hour, −10 plus 4.2 gives −5.8. That net value is surface emission minus deposition, plus sources and sinks in the air below, so one net value holds several unknowns. The deposition velocity measures deposition only if the other terms are small. The net value differs from what other methods give: a dust gradient flux needs settling and deposition accounted for, and fog covariance gives only the net flux, where the gross flux was 1.7 times the net at one site.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}.head{font:bold 38px "Liberation Serif",Georgia,serif}.focus{font:bold 46px "Liberation Serif",Georgia,serif}.focus2{font:bold 41px "Liberation Serif",Georgia,serif}.topic{font:bold 33px "Liberation Serif",Georgia,serif}.topic2{font:bold 31px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.big{font-weight:bold;font-size:31px}.s{font-size:25px}.xs{font-size:24px}.v{fill:#116965;font-style:italic}.tt{fill:#116965}.rr{fill:#a8431a}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="r" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker></defs>
+<rect width="760" height="1996" fill="#fcfaf2"/>
+<text x="380" y="44" class="head m">Is this a surface flux?</text>
+<rect id="region-1" x="8" y="62" width="744" height="916" rx="22" fill="#dcebe6"/>
+<rect id="region-2" x="8" y="1002" width="744" height="986" rx="22" fill="#f6ebd9"/>
+<text x="28" y="99" class="topic">10.34.1  Flux at the sensor</text>
+<text x="732" y="1040" class="topic e">10.34.2  Below the sensor</text>
+<rect id="wind" x="28" y="116" width="330" height="140" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<rect id="number" x="402" y="116" width="330" height="140" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="193" y="149" class="b m">fast wind w′</text>
+<path d="M46 206H340" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 7"/>
+<path d="M46.0 192.8L47.8 186.7L49.7 181.6L51.5 177.7L53.4 175.1L55.2 173.8L57.1 173.6L58.9 174.4L60.8 176.1L62.6 178.2L64.5 180.6L66.3 183.0L68.2 185.1L70.0 186.8L71.9 188.0L73.7 188.6L75.6 188.8L77.4 188.6L79.3 188.1L81.1 187.7L83.0 187.4L84.8 187.5L86.7 188.0L88.5 189.2L90.4 191.1L92.2 193.7L94.1 196.8L95.9 200.3L97.8 204.2L99.6 208.1L101.5 211.8L103.3 215.2L105.2 218.0L107.0 220.1L108.9 221.4L110.7 221.8L112.6 221.3L114.4 220.0L116.3 218.1L118.1 215.5L120.0 212.7L121.8 209.5L123.7 206.4L125.5 203.3L127.4 200.5L129.2 198.0L131.1 195.9L132.9 194.1L134.8 192.7L136.6 191.7L138.5 190.9L140.3 190.5L142.2 190.2L144.0 190.2L145.8 190.3L147.7 190.6L149.5 191.0L151.4 191.6L153.2 192.4L155.1 193.3L156.9 194.4L158.8 195.7L160.6 197.1L162.5 198.5L164.3 200.0L166.2 201.3L168.0 202.4L169.9 203.2L171.7 203.7L173.6 203.8L175.4 203.4L177.3 202.6L179.1 201.4L181.0 199.9L182.8 198.3L184.7 196.6L186.5 195.0L188.4 193.7L190.2 192.7L192.1 192.3L193.9 192.4L195.8 193.2L197.6 194.5L199.5 196.4L201.3 198.6L203.2 201.1L205.0 203.8L206.9 206.3L208.7 208.7L210.6 210.6L212.4 212.1L214.3 213.0L216.1 213.4L218.0 213.2L219.8 212.6L221.7 211.7L223.5 210.5L225.4 209.2L227.2 208.1L229.1 207.1L230.9 206.5L232.8 206.3L234.6 206.4L236.5 207.0L238.3 207.9L240.2 209.0L242.0 210.3L243.8 211.6L245.7 212.8L247.5 213.9L249.4 214.8L251.2 215.5L253.1 216.0L254.9 216.4L256.8 216.7L258.6 217.0L260.5 217.5L262.3 218.3L264.2 219.4L266.0 220.8L267.9 222.7L269.7 224.8L271.6 227.1L273.4 229.5L275.3 231.7L277.1 233.6L279.0 235.0L280.8 235.6L282.7 235.5L284.5 234.5L286.4 232.5L288.2 229.8L290.1 226.3L291.9 222.4L293.8 218.3L295.6 214.2L297.5 210.6L299.3 207.7L301.2 205.7L303.0 204.8L304.9 205.2L306.7 206.7L308.6 209.5L310.4 213.2L312.3 217.5L314.1 222.3L316.0 226.9L317.8 231.2L319.7 234.7L321.5 237.0L323.4 238.0L325.2 237.5L327.1 235.4L328.9 231.7L330.8 226.8L332.6 220.7L334.5 213.9L336.3 206.7L338.2 199.5L340.0 192.8" fill="none" stroke="#116965" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="567" y="149" class="b m">fast number c′</text>
+<path d="M420 206H714" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 7"/>
+<path d="M420.0 220.9L421.8 223.8L423.7 226.0L425.5 227.3L427.4 227.9L429.2 227.7L431.1 226.9L432.9 225.7L434.8 224.3L436.6 222.9L438.5 221.7L440.3 220.7L442.2 220.2L444.0 220.1L445.9 220.5L447.7 221.2L449.6 222.1L451.4 223.1L453.3 224.0L455.1 224.7L457.0 224.9L458.8 224.5L460.7 223.5L462.5 221.9L464.4 219.7L466.2 217.0L468.1 214.0L469.9 210.7L471.8 207.6L473.6 204.6L475.5 202.0L477.3 200.1L479.2 198.8L481.0 198.2L482.9 198.4L484.7 199.2L486.6 200.6L488.4 202.5L490.3 204.7L492.1 207.0L494.0 209.3L495.8 211.4L497.7 213.2L499.5 214.7L501.4 215.8L503.2 216.5L505.1 216.9L506.9 217.0L508.8 217.0L510.6 216.8L512.5 216.7L514.3 216.5L516.2 216.5L518.0 216.5L519.8 216.5L521.7 216.5L523.5 216.4L525.4 216.2L527.2 215.8L529.1 215.1L530.9 214.1L532.8 212.9L534.6 211.4L536.5 209.9L538.3 208.3L540.2 206.9L542.0 205.7L543.9 205.0L545.7 204.7L547.6 205.0L549.4 206.0L551.3 207.5L553.1 209.6L555.0 212.1L556.8 214.8L558.7 217.6L560.5 220.1L562.4 222.2L564.2 223.7L566.1 224.5L567.9 224.4L569.8 223.3L571.6 221.4L573.5 218.7L575.3 215.4L577.2 211.6L579.0 207.7L580.9 203.9L582.7 200.4L584.6 197.5L586.4 195.3L588.3 193.9L590.1 193.5L592.0 193.9L593.8 195.2L595.7 197.0L597.5 199.4L599.4 201.9L601.2 204.5L603.1 206.8L604.9 208.8L606.8 210.1L608.6 210.9L610.5 210.9L612.3 210.3L614.2 209.0L616.0 207.3L617.8 205.2L619.7 202.9L621.5 200.5L623.4 198.1L625.2 196.0L627.1 194.0L628.9 192.3L630.8 190.8L632.6 189.4L634.5 188.2L636.3 186.9L638.2 185.7L640.0 184.3L641.9 182.8L643.7 181.2L645.6 179.5L647.4 177.8L649.3 176.2L651.1 174.9L653.0 174.0L654.8 173.6L656.7 173.8L658.5 174.7L660.4 176.3L662.2 178.6L664.1 181.5L665.9 184.8L667.8 188.3L669.6 191.9L671.5 195.3L673.3 198.2L675.2 200.6L677.0 202.3L678.9 203.1L680.7 203.1L682.6 202.4L684.4 200.9L686.3 199.1L688.1 196.9L690.0 194.8L691.8 193.0L693.7 191.6L695.5 191.0L697.4 191.2L699.2 192.3L701.1 194.3L702.9 197.1L704.8 200.7L706.6 204.7L708.5 209.0L710.3 213.3L712.2 217.3L714.0 220.9" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="flux" x="28" y="330" width="344" height="350" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
+<text x="200" y="376" class="focus m">Covariance</text>
+<text x="200" y="420" class="focus m">flux F</text>
+<text x="200" y="456" class="m">= mean of w′ × c′ (up +)</text>
+<path d="M46 548H354" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<path d="M83 474V593H69.08L112 622L154.92 593H141V474Z" fill="#a8431a" stroke="#fffefb" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><circle cx="100.9" cy="486.9" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="117.8" cy="497.0" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="102.4" cy="502.7" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="114.3" cy="512.1" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="97.6" cy="518.6" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="129.2" cy="529.8" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="99.9" cy="541.5" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="119.5" cy="543.5" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="107.8" cy="555.0" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="130.4" cy="561.7" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="108.4" cy="568.4" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="94.3" cy="577.5" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="111.5" cy="590.1" r="4" fill="#fffefb" stroke="none" stroke-width="0"/>
+<path d="M259 622V503H245.08L288 474L330.92 503H317V622Z" fill="#116965" stroke="#fffefb" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><circle cx="297.9" cy="517.4" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="278.9" cy="545.9" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="306.9" cy="552.2" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="290.5" cy="575.9" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="268.9" cy="593.7" r="4" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="299.9" cy="603.1" r="4" fill="#fffefb" stroke="none" stroke-width="0"/>
+<text x="193" y="512" class="s m">sensor</text>
+<text x="193" y="538" class="s m">30 m</text>
+<text x="119" y="655" class="rr b m">down: more</text>
+<text x="288" y="655" class="tt b m">up: fewer</text>
+<g data-from="wind" data-to="flux"><path d="M180 260V322" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="196" y="300" class="v">multiplies</text>
+<rect id="sampling" x="452" y="330" width="280" height="350" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="592" y="367" class="topic m">Sampling</text>
+<text x="592" y="396" class="s m">delay t<tspan dy="6" font-size="84%">lag</tspan><tspan dy="-6">​</tspan> = 2 s,</text>
+<text x="592" y="427" class="s m">slow response τ = 1 s</text>
+<text x="592" y="460" class="b m">flux kept</text>
+<text x="466" y="487" class="xs">fast, delay not removed</text>
+<rect x="466" y="501" width="186" height="24" fill="#fffefb" stroke="#193951" stroke-width="2"/><rect x="466" y="501" width="152.5" height="24" fill="#116965"/>
+<text x="722" y="523" class="b e">0.82</text>
+<text x="466" y="556" class="xs">slow, shifted by t<tspan dy="6" font-size="84%">lag</tspan><tspan dy="-6">​</tspan></text>
+<rect x="466" y="570" width="186" height="24" fill="#fffefb" stroke="#193951" stroke-width="2"/><rect x="466" y="570" width="169.3" height="24" fill="#116965"/>
+<text x="722" y="592" class="b e">0.91</text>
+<text x="466" y="625" class="xs">slow, at the peak</text>
+<rect x="466" y="639" width="186" height="24" fill="#fffefb" stroke="#193951" stroke-width="2"/><rect x="466" y="639" width="174.8" height="24" fill="#116965"/>
+<text x="722" y="661" class="b e">0.94</text>
+<g data-from="number" data-to="sampling"><path d="M611 260V322" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="596" y="300" class="v e">passes through</text>
+<g data-from="sampling" data-to="flux"><path d="M448 420H382" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="412" y="372" class="v s m">keeps</text>
+<text x="412" y="402" class="v s m">a part</text>
+<rect id="velocity" x="28" y="752" width="222" height="208" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="139" y="790" class="topic2 m">Deposition</text>
+<text x="139" y="823" class="topic2 m">velocity</text>
+<text x="176" y="872" class="big e">v<tspan dy="6" font-size="72%">d</tspan><tspan dy="-6">​</tspan> = −F/</text>
+<text x="177" y="872" class="big">c</text>
+<path d="M179 850H192" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="139" y="910" class="s m">2 mm/s here,</text>
+<text x="139" y="940" class="s m">at 30 m height</text>
+<g data-from="flux" data-to="velocity"><path d="M52 684V744" fill="none" stroke="#116965" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="66" y="722" class="v">divide by mean c</text>
+<rect id="error" x="420" y="752" width="312" height="208" rx="16" fill="#fdeee6" stroke="#a8431a" stroke-width="3"/>
+<text x="576" y="789" class="topic rr m">Random error</text>
+<text x="576" y="819" class="s m">half-hour, fast counter</text>
+<text x="436" y="856" class="s">counts ±2 %,</text>
+<text x="452" y="885" class="s">one size bin: worse</text>
+<path d="M682.1052631578947 848H685.8947368421053M682.1052631578947 839V857M685.8947368421053 839V857" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="436" y="932" class="s">few eddies ±38 %</text>
+<path d="M648 924H720M648 915V933M720 915V933" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-from="error" data-to="flux"><path d="M434 748V610H382" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#r)"/></g>
+<text x="450" y="722" class="v rr">makes uncertain</text>
+<rect id="condition" x="206" y="1058" width="526" height="52" rx="26" fill="#fdeee6" stroke="#a8431a" stroke-width="3" stroke-dasharray="10 8"/>
+<text x="469" y="1093" class="b rr m">if turbulence steady, site uniform</text>
+<g data-from="flux" data-to="condition"><path d="M300 684V1050" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="314" y="838" class="v">is one</text>
+<text x="314" y="868" class="v">part of</text>
+<rect id="net" x="206" y="1150" width="280" height="372" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
+<g data-from="condition" data-to="net"><path d="M300 1113V1142" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="346" y="1194" class="focus2 m">Net source</text>
+<text x="346" y="1232" class="focus2 m">or sink below</text>
+<text x="346" y="1272" class="b m">= F + storage</text>
+<text x="346" y="1306" class="s m">mean c up 10 %/h:</text>
+<text x="346" y="1336" class="s m">−10 + 4.2 = −5.8</text>
+<text x="346" y="1364" class="s m">cm⁻³ m s⁻¹</text>
+<path d="M232 1382H460" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 7"/>
+<text x="346" y="1412" class="b s m">= surface emission</text>
+<text x="346" y="1442" class="b s m">− deposition, plus</text>
+<text x="346" y="1472" class="b s m">sources and sinks</text>
+<text x="346" y="1502" class="b s m">in the air below</text>
+<rect id="storage" x="580" y="1150" width="152" height="236" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="656" y="1187" class="topic m">Storage</text>
+<rect x="598" y="1204" width="42" height="84" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="614.3" cy="1230.5" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="615.6" cy="1252.6" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="626.7" cy="1257.3" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="605.5" cy="1267.6" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<rect x="672" y="1204" width="42" height="84" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="683.4" cy="1218.3" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="691.8" cy="1217.7" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="688.4" cy="1228.0" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="701.1" cy="1229.4" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="680.6" cy="1241.4" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="696.6" cy="1244.3" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="687.2" cy="1253.8" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="698.0" cy="1254.8" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="680.4" cy="1270.0" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<circle cx="694.3" cy="1266.6" r="3.6" fill="#193951" stroke="none" stroke-width="0"/>
+<path d="M645 1246H668" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="656" y="1320" class="s m">trend in</text>
+<text x="656" y="1348" class="s m">mean c</text>
+<text x="656" y="1376" class="s m">× 30 m</text>
+<g data-from="storage" data-to="net"><path d="M576 1260H496" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="533" y="1242" class="v m">adds</text>
+<rect id="deposition" x="28" y="1598" width="222" height="104" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<rect id="emission" x="278" y="1598" width="150" height="104" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<rect id="air" x="500" y="1598" width="232" height="104" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="139" y="1636" class="b m">Deposition</text>
+<text x="353" y="1636" class="b m">Emission</text>
+<text x="616" y="1636" class="b m">In the air</text>
+<path d="M44 1686H234" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M294 1686H412" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M92 1648V1678" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M139 1648V1678" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M186 1648V1678" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<path d="M322 1680V1650" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<path d="M353 1680V1650" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<path d="M384 1680V1650" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<circle cx="530" cy="1668" r="8" fill="none" stroke="#116965" stroke-width="2.5" stroke-dasharray="4 3"/>
+<path d="M546 1668H570" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<circle cx="584.0" cy="1668.0" r="8" fill="#116965" stroke="none" stroke-width="0"/>
+<circle cx="636.0" cy="1658.0" r="8" fill="#a8431a" stroke="none" stroke-width="0"/>
+<circle cx="636.0" cy="1678.0" r="8" fill="#a8431a" stroke="none" stroke-width="0"/>
+<path d="M654 1668H678" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/>
+<circle cx="695.0" cy="1668.0" r="10.1" fill="#a8431a" stroke="none" stroke-width="0"/>
+<g data-from="deposition" data-to="net"><path d="M228 1594V1532" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="242" y="1566" class="v rr">removes</text>
+<g data-from="emission" data-to="net"><path d="M372 1594V1532" fill="none" stroke="#116965" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="385" y="1566" class="v">adds</text>
+<g data-from="air" data-to="net"><path d="M616 1594V1460H496" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/></g>
+<text x="630" y="1536" class="v">adds or</text>
+<text x="630" y="1566" class="v">removes</text>
+<g data-from="velocity" data-to="deposition"><path d="M52 964V1590" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#r)"/></g>
+<text x="66" y="1200" class="v rr">measures</text>
+<text x="66" y="1232" class="v rr">it only if</text>
+<text x="66" y="1264" class="v rr">the other</text>
+<text x="66" y="1296" class="v rr">terms</text>
+<text x="66" y="1328" class="v rr">are small</text>
+<text x="28" y="1744" class="b">one net value, several unknowns</text>
+<rect id="estimands" x="28" y="1782" width="704" height="196" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="380" y="1820" class="topic m">Other methods, other quantities</text>
+<text x="48" y="1864" class="b">dust gradient</text>
+<path d="M234 1855H282" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="296" y="1864" class="">settling and deposition</text>
+<text x="296" y="1894" class="">must be accounted for</text>
+<text x="48" y="1942" class="b">fog covariance</text>
+<path d="M250 1933H282" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="296" y="1942" class="">net; gross 1.7 × net at one site</text>
+<g data-from="net" data-to="estimands"><path d="M464 1526V1774" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#k)"/></g>
+<text x="480" y="1744" class="v">differs from</text>
+</svg>

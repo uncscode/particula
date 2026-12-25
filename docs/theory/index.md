@@ -64,6 +64,9 @@ If different physical mechanisms predict similar observations, use [power, signi
 Does a vertical gradient reflect height or changing air?
 [Compare the climb with the descent](measurements/mobile-profiles.md) to separate a sampling delay from a real change in time.
 
+Can a concentration record establish a surface flux?
+[Pair the vertical wind with the concentration](measurements/turbulent-fluxes.md) to find the flux at one height, then account for the air below it.
+
 Software architecture and acceleration material is under Contribute in the navigation.
 
 ## Chapter outline
@@ -248,7 +251,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <summary>II.6 · Field observations and independent tests</summary>
 
 - [II.6.1 Aircraft, tethered profiles and mobile sampling](measurements/mobile-profiles.md)
-- II.6.2 Turbulent fluxes and deposition measurements
+- [II.6.2 Turbulent fluxes and deposition measurements](measurements/turbulent-fluxes.md)
 - II.6.3 Sensor networks and field calibration
 - II.6.4 Surface, profile and column representativeness
 - II.6.5 Independent tests of field closure
