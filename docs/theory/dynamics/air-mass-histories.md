@@ -135,7 +135,7 @@ $$
 $$
 
 <a id="theory-7.4.2-p7"></a>
-At 20 m s⁻¹ it is 0.75, and much of the low air can go over. At 5 m s⁻¹ it is 3, and air from the lowest [1000 m](#theory-7.4.2-eq2) lacks the energy to reach the crest. It stalls or goes around.
+Here $h$ is the height of the ridge and no longer the depth of a stirred layer. At 20 m s⁻¹ the number is 0.75, and much of the low air can go over. At 5 m s⁻¹ it is 3, and air from the lowest [1000 m](#theory-7.4.2-eq2) lacks the energy to reach the crest. It stalls or goes around.
 
 <a id="theory-7.4.2-p12"></a>
 There is no sharp switch. In laboratory flows some low air is held back between about 0.5 and 2, and beyond 2 the low flow counts as blocked [[6]](#vassallo "Vassallo et al. (2021) · p. 190 · Partial blocking for ratios from 0.5 to 2 and blocked flow from 2 upward, quoted there from earlier laboratory studies."). At our station’s 10 m s⁻¹ the number is 1.5, in the unclear middle. So we give the air that crosses our ridge a stronger wind, 20 m s⁻¹. That is our choice for the crossing alone. The paths drawn at 10 m s⁻¹ in [§7.4.1](#theory-7.4.1-p4) leave this ridge out.
@@ -341,7 +341,7 @@ One front at Piney Run in Maryland, on 26 November, with its rain measured 78 km
 <summary>Show full derivation · Inputs for the front at Preble</summary>
 
 <a id="theory-7.4.3-p26"></a>
-The first window is 12 to 18 UTC on 29 December, the second the same hours on 30 December, and the front passed at 21 UTC on the 29th. Rain is from the airports at Dayton and Richmond, 43 and 14 km away [[11]](#iem "Iowa Environmental Mesonet · Archived airport weather reports for 2024 from ten airports, two for each station. Dayton, Ohio, and Richmond, Indiana, serve Preble."). At Dayton 5.1 mm fell during the first window and 3.0 mm between the two. The ± values are our estimates of one standard error, with drift of the instruments included.
+The first window is 12 to 18 UTC on 29 December, the second the same hours on 30 December, and the front passed at 21 UTC on the 29th. Rain is from the airports at Dayton and Richmond, 43 and 14 km away [[11]](#iem "Iowa Environmental Mesonet · Archived airport weather reports for 2024 from ten airports, two for each station. Dayton, Ohio, and Richmond, Indiana, serve Preble."). At Dayton 5.1 mm fell during the first window and 3.0 mm between the two. The ± values are our estimates of one standard error, with drift of the instruments included. The mixing ratios here are per kilogram of dry air. In our [constructed case](#theory-7.4.2-p9) a kilogram included its water. The two differ by about 1% at most.
 
 | Preble, Ohio | Before | After |
 | --- | ---: | ---: |
@@ -383,7 +383,7 @@ In the second case the wind toward the ridge drops from 20 to 5 m s⁻¹. Is mor
 > When particles fall, the air may be new, or it may have lost them on the way. Check a long-lived gas that rain leaves alone, such as carbon monoxide. If it changed too, at least some of the air is probably new, and rain may still have helped. If it held, suspect a loss, but remember that other air can hold the same amount. Either way, you need to know what the old air and the new air held to begin with.
 
 <a id="theory-7.4.3-p24"></a>
-We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches particles that a field lets pass, and valleys make winds of their own by day and by night. How do they change the air that reaches you? [Section 7.5](surface-contrasts.md) takes up that question.
+We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches more particles than a field does, and valleys make winds of their own by day and by night. How do they change the air that reaches you? [Section 7.5](surface-contrasts.md) takes up that question.
 
 ## Sources
 
