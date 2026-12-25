@@ -9698,6 +9698,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/aerosol-mass-spectrometry.md",
+      "title": "10.15 Aerosol mass spectrometry and chemical speciation monitors",
+      "topic": "observation-uncertainty",
+      "also": [
+        "composition",
+        "partitioning"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
