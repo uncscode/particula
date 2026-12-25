@@ -849,7 +849,7 @@ These are first suspects, not proofs. Organic matter scatters too, so do not tun
 > A photoacoustic cell ignores scattering but not gases or evaporating water. Remove NO₂, dry the sample below 30% relative humidity and check the calibration. Expect a gap even then. In dried, fine aerosol, corrected filters read 1% to 45% above a photoacoustic cell.
 
 <a id="theory-10.24.2-p34"></a>
-Each wrong number in this section has a cause you can test. All of them rest on ideal spheres and on constants measured with other particles, so your own aerosol needs its own check. One check remains open. Absorption and scattering must add up to extinction, and extinction can be measured by itself. The next section, on cavity extinction and optical closure, asks whether they do.
+Each wrong number in this section has a cause you can test. All of them rest on ideal spheres and on constants measured with other particles, so your own aerosol needs its own check. One check remains open. Absorption and scattering must add up to extinction, and extinction can be measured by itself. [Section 10.25](cavity-extinction.md), on cavity extinction and optical closure, asks whether they do.
 
 ## Sources
 
