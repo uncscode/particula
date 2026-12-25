@@ -7388,6 +7388,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/dust-emission.md",
+      "title": "12.2 Saltation and fine dust emission",
+      "topic": "atmosphere",
+      "also": [
+        "sources",
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

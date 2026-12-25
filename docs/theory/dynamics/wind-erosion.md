@@ -2,14 +2,14 @@
 theorySection: true
 theorySymbols:
   u: local-friction-velocity@theory-12.1.1-p4
-  κ: local-karman-constant@theory-12.1.1-p5
+  κ: local-karman-constant@theory-12.1.1-p3
   U: local-wind-speed@theory-12.1.1-p5
   z: local-height@theory-12.1.1-p5
-  τ: local-push@theory-12.1.1-p4
+  τ: local-push@theory-12.1.1-p1
   ρ: local-air-density@theory-12.1.1-p4
   Q: local-sand-flux@theory-12.1.1-p13
-  C: local-flux-constant@theory-12.1.1-p13
-  g: local-gravity@theory-12.1.1-p13
+  C: local-flux-constant@theory-12.1.1-p14
+  g: local-gravity@theory-12.1.1-p14
   K: local-flux-factor@theory-12.1.2-p6
   m: local-mean-wind@theory-12.1.2-p6
   s: local-wind-spread@theory-12.1.2-p6
@@ -38,10 +38,10 @@ Two hours pass over the same dry, sandy field. In both of them the wind averages
 <img src="../../images/wind-erosion/graph.svg" width="440" alt="A map around one question: does the sand move? The centre is a scale of push on the ground from 0 to 0.2 pascal, with one column for sand at rest and one for sand already moving. Above the start line, 0.150, both move. Below the stop line, 0.100, both are still. Between the lines sand stays as it was: at rest it stays still, moving it keeps moving. A steady wind of 8 metres a second pushes with 0.125, inside that band. Above the centre, the ground slows the wind and takes its push, which grows as wind squared: 0.096, 0.125 and 0.159 pascal at 7, 8 and 9 metres a second. The rough ground also stirs up gusts. A bell curve of wind with a mean of 8 has 18 percent of the time above the start speed of 8.75, so gusts reach over the start line. Below the centre, moving sand hits the bed and the impacts cut the push needed, from 0.150 to start to 0.100 to keep going. Water in the ground raises the start line from 0.150 to 0.332. At the bottom is the sand that passes each metre of width in an hour, starting from rest. A steady wind of 8 passes 0 kilograms. Gusty hours swap between 9 and 7 each minute, with the same mean of 8. In three of them deep sand passes 18.9 each hour. A crusted field with 30 kilograms of loose sand for each metre of width passes 18.9, then 11.1, then 0, because an empty store ends it." />
 
 <a id="theory-12.1-p2"></a>
-Start at the centre, with the band between the two lines. A push above the upper line starts the sand. A push below the lower line stops it. In the band between them the sand simply goes on with what it was doing.
+Start at the centre, with the band between the two lines. The scale is the wind’s push on each square metre of ground, in pascals. A push above the upper line starts the sand. A push below the lower line stops it. In the band between them the sand simply goes on with what it was doing.
 
 <a id="theory-12.1-p3"></a>
-The groups around the centre say what moves the push or the lines. §12.1.1 explains the push and where the two lines come from. §12.1.2 adds gusts, and then the ground, which can run out of loose grains or hold them with water. All numbers on the map belong to a case we made up, with a start and a stop close to those measured on three sandy coasts. The bars at the bottom are for our tidy gusty hour of 9 and 7. The bell curve is for ordinary air, which §12.1.2 adds.
+The groups around the centre say what moves the push or the lines. §12.1.1 explains the push and where the two lines come from. §12.1.2 adds gusts, and then the ground, which can run out of loose grains or hold them with water. Damp on the map means 1% more water by mass than the ground holds tightly. All numbers on the map belong to a case we made up, with a start and a stop close to those measured on three sandy coasts. The bars at the bottom are for our tidy gusty hour of 9 and 7. The bell curve is for ordinary air, which §12.1.2 adds.
 
 <a id="theory-12.1.1"></a>
 ## 12.1.1 Friction velocity and thresholds
@@ -106,7 +106,7 @@ That question has no answer until you say what the sand was doing before. If it 
 | Below the stop | stays at rest | stops |
 
 <a id="theory-12.1.1-p12"></a>
-A wind tunnel shows the part that arriving grains play. With sand fed in at the upwind end, grains kept moving down to about 0.7 of the push that starts them. Without the feed the same winds moved little or nothing [[4]](#carneiro "Carneiro, Rasmussen & Herrmann (2015) · p. 6, Figs. 5a and 6 · Sand flux with and without upwind feeding, for 180 µm sand. Without feeding, bursts ended when the wind fell to 0.94 of its starting value."). So the memory needs a long sandy surface upwind. That one gust is enough to set off such a surface is our assumption, and the tunnel did not test it. On a short patch the sand stops almost as soon as the wind falls below the start.
+A wind tunnel shows the part that arriving grains play. With sand fed in at the upwind end, grains kept moving down to about 0.7 of the push that starts them. Without the feed the same winds moved little or nothing [[4]](#carneiro "Carneiro, Rasmussen & Herrmann (2015) · p. 6, Figs. 5a and 6 · Sand flux with and without upwind feeding, for 180 µm sand. Without feeding, bursts ended when the wind fell to 0.94 of its starting value."). So the memory needs a long sandy surface upwind. On a short patch the sand stops almost as soon as the wind falls below the start. We assume that one gust can set off a long surface, which the tunnel did not test.
 
 ### How much sand moves
 
@@ -121,10 +121,10 @@ Q=C\,\frac{u_{*\text{stop}}}{g}\,(\tau-\tau_\text{stop}).
 $$
 
 <a id="theory-12.1.1-p14"></a>
-The constant $C=6.1$ has no units and is not a concentration, $g$ is gravity, and $u_{*\text{stop}}=0.29$ m s⁻¹ is the friction velocity at the stop. The rule was fitted to averages over half an hour. We use it from minute to minute, and we also take the push from the wind of a single minute, though [Equation 12.1.1.2](#theory-12.1.1-eq2) describes a longer average. Both are simplifications. The sand itself is quick enough, because it follows a change of wind within about a second [[2]](#kok "Kok et al. (2012) · §2.3, p. 23 of the preprint · The flux responds to changes in wind in about a second.").
+The constant $C=6.1$ has no units and is not a concentration, $g$ is gravity, and $u_{*\text{stop}}=0.289$ m s⁻¹ is the friction velocity at the stop. The rule was fitted to averages over half an hour. We use it from minute to minute, and we also take the push from the wind of a single minute, though [Equation 12.1.1.2](#theory-12.1.1-eq2) describes a longer average. Both are simplifications. The sand itself is quick enough, because it follows a change of wind within about a second [[2]](#kok "Kok et al. (2012) · §2.3, p. 23 of the preprint · The flux responds to changes in wind in about a second.").
 
 <a id="theory-12.1.1-p15"></a>
-Now do the two hours by hand. At 9 m s⁻¹ the friction velocity is $0.0404\times9=0.3636$ m s⁻¹ and the push is $1.2\times0.3636^2=0.1586$ Pa. With $g=9.81$ m s⁻² the flux is $6.1\times0.289/9.81\times(0.1586-0.1000)=0.0105$ kg m⁻¹ s⁻¹, or 10.5 g each second. The other winds go the same way.
+Now do the two hours by hand. At 9 m s⁻¹ the friction velocity is $0.0404\times9=0.3636$ m s⁻¹ and the push is $1.2\times0.3636^2=0.1586$ Pa. With $g=9.81$ m s⁻² and the stop at $\tau_\text{stop}=0.100$ Pa the flux is $6.1\times0.289/9.81\times(0.1586-0.1000)=0.0105$ kg m⁻¹ s⁻¹, or 10.5 g each second. The other winds go the same way.
 
 | Wind at 2 m, m s⁻¹ | Push, Pa | Sand from rest | Flux, g m⁻¹ s⁻¹ |
 | ---: | ---: | --- | ---: |
@@ -133,7 +133,7 @@ Now do the two hours by hand. At 9 m s⁻¹ the friction velocity is $0.0404\tim
 | 9 | 0.159 | moves | 10.5 |
 
 <a id="theory-12.1.1-p16"></a>
-The steady hour stays at 0.125 Pa, below the start, and moves nothing. In the gusty hour each minute at 9 starts the sand and each minute at 7 stops it. Thirty minutes at 10.5 g each second make 18.9 kg for every metre of width. On a field 100 m wide that is almost two tonnes, from an hour whose mean wind could not lift one grain.
+The steady hour stays at 0.125 Pa, below the start, and moves nothing. In the gusty hour each minute at 9 starts the sand and each minute at 7 stops it. The memory adds nothing here, because 7 is below the stop. Thirty minutes at 10.5 g each second make 18.9 kg for every metre of width. On a field 100 m wide that is almost two tonnes, from an hour whose mean wind could not lift one grain. This tidy contrast depends on our two thresholds. With those of the three coasts, [only one tells the same story](#theory-12.1.2-p8). Ordinary gusts, which come next, move sand on all three when the mean wind is just below the start.
 
 <details class="theory-proof">
 <summary>Show full derivation · From wind to push to flux</summary>
@@ -176,7 +176,7 @@ Our gusty hour was tidy, a minute at 9 and then a minute at 7. Real wind wanders
 **Figure 12.1.2.1.** Made-up air with ordinary gusts. Left, five minutes from an average hour. Shaded bands mark the times when sand moves. Right, sand moved in an hour over each metre of width, starting from rest. A steady wind moves nothing until its mean reaches the start, and then 32 kg at once. Gusts smooth that jump into a curve. The dots mark a mean of 8 m s⁻¹.
 
 <a id="theory-12.1.2-p2"></a>
-Follow the wind on the left. When it crosses the upper line, the sand starts. It then drops back below that line, and the sand goes on until the wind touches the lower one. The wind is above the start for only 18% of the time, yet the sand is moving for about half of it, and an average hour carries 14 kg over each metre. Steady air with the same mean still carries none, because we let the sand start at rest. Had it already been moving, steady air would carry 16 kg, a little more than gusty air, because lulls stop the sand. So near the threshold a gust matters because it *starts* the sand.
+Follow the wind on the left. When it crosses the upper line, the sand starts. It then drops back below that line, and the sand goes on until the wind touches the lower one. The wind is above the start for only 18% of the time, yet the sand is moving for about half of it, and an average hour carries 14 kg over each metre. Steady air with the same mean still carries none, because we let the sand start at rest. Had it already been moving, steady air would carry 16 kg, a little more than gusty air, because lulls stop the sand. So near the threshold a gust matters first because it *starts* the sand. If sand moved only while the wind was above the start, the hour would carry 7.5 kg. The rest of the 14 is sand that keeps going in weaker wind.
 
 <a id="theory-12.1.2-p3"></a>
 On the right the mean wind changes. Below about 6.5 m s⁻¹ gusts reach the start too rarely and briefly to move much sand. Near 8 they decide everything. At 9 the steady wind moves the sand by itself, and gusts add only 1%. So a gust matters more than the mean when the mean lies near the threshold. In a storm far above it, the mean tells you nearly all.
@@ -184,10 +184,10 @@ On the right the mean wind changes. Below about 6.5 m s⁻¹ gusts reach the sta
 ### An hourly mean hides the start
 
 <a id="theory-12.1.2-p4"></a>
-Many records keep only an hourly mean. Which threshold should you use with it? If you ask the mean to pass the start, a wind of 8 moves nothing, and the 14 kg are lost. If you ask it only to pass the stop, you get 16 kg, much closer. Part of that is luck. The mean hides the pauses, when the sand rests, and it hides the strong gusts, which carry the most. Here the two errors partly cancel. At a mean of 7.5 the same rule gives 6.5 kg where gusty air carries 4.8. Still, for sand flux averaged over half an hour the stop is the better choice [[3]](#mk18 "Martin & Kok (2018) · pp. 16–17 of the preprint · For sand flux over 30 minutes the impact threshold alone is sufficient, because most sand moves while transport is continuous. Both thresholds are needed for fast changes.").
+Many records keep only an hourly mean. Which threshold should you use with it? If you ask the mean to pass the start, a wind of 8 moves nothing, and the 14 kg are lost. If you ask it only to pass the stop, you get 16 kg, much closer. Part of that is luck. The mean hides the pauses, when the sand rests, and it hides the strong gusts, which carry the most. Here the two errors partly cancel. At a mean of 7.5 the same rule gives 6.5 kg where gusty air carries 4.9. Still, for sand flux averaged over half an hour the stop is the better choice [[3]](#mk18 "Martin & Kok (2018) · pp. 16–17 of the preprint · For sand flux over 30 minutes the impact threshold alone is sufficient, because most sand moves while transport is continuous. Both thresholds are needed for fast changes.").
 
 <a id="theory-12.1.2-p5"></a>
-It does not rescue every hour. At a mean of 7, below the stop, both rules say nothing moves, yet ordinary gusts still carry about 0.75 kg. You may put an average into a rule only if the rule is a straight line in the quantity you averaged, all the way through the hour. Our flux is a straight line in the push while sand moves, but a threshold puts a kink in it. An average taken across a kink [loses what happened above it](#theory-12.1.2-p7).
+It does not rescue every hour. At a mean of 7, below the stop, both rules say nothing moves, yet ordinary gusts still carry about 0.75 kg. You may put an average into a rule only if the rule is a straight line in the quantity you averaged, all the way through the hour. Our flux is a straight line in the push while sand moves, but a threshold puts a kink in it. An average taken across a kink [loses what happened above it](#theory-12.1.2-p7). The memory works the other way. Sand that a lull has stopped must wait for the next strong gust, and the mean does not see that wait. This is why the rule gave too much at 7.5.
 
 <details class="theory-proof">
 <summary>Show full derivation · Gusts above a threshold</summary>
@@ -206,7 +206,7 @@ $$
 If the wind is always above $b$, then $P=1$ and $p=0$, and the mean flux is just the law applied to the mean of $U^2$, which is to say to the mean push. The kink does the rest. Below it the flux is zero and not negative, so slow moments do not cancel fast ones. For a mean of 8 and a spread of 0.81 the formula gives 18.2 kg an hour, and our 400 hours with the stop alone give 18.3. If sand moved only while the wind is above the start, with the flux still counted from the stop, they would give 7.5. With both thresholds they give 14.2, between the two. No formula of the wind’s distribution alone can give that last number, because between the thresholds the flux depends on the order of events.
 
 <a id="theory-12.1.2-p8"></a>
-Our air has one value each second, drawn from a bell curve, that forgets its past over about 10 s. Memories of 3 to 100 s give 13.9 to 14.5 kg. The spread matters more. At 1.5 and 3 friction velocities the hour carries 11.4 and 15.7 kg. So how long a gust lasts hardly changes the total for an hour. With the thresholds of Jericoacoara, Rancho Guadalupe and Oceano, ordinary air at 8.5, 8 and 7 m s⁻¹ in turn carries 18, 11 and 5 kg, where a steady wind from rest carries none. Our tidy hour is more delicate. With the thresholds of Jericoacoara a wind of 9 starts nothing, and with those of Oceano a steady 8 already does. Only those of Rancho Guadalupe give the same story, 0 against 16.5 kg. In most half-hours [at Oceano](#theory-12.1.2-p9) the standard deviation was 8 to 13% of the mean wind. Ours is 10%.
+Our air has one value each second, drawn from a bell curve, that forgets its past speed over about 10 s. Taking 3 to 100 s instead gives 13.9 to 14.5 kg. The spread matters more. At 1.5 and 3 friction velocities the hour carries 11.4 and 15.7 kg. So how long a gust lasts hardly changes the total for an hour. With the thresholds of Jericoacoara, Rancho Guadalupe and Oceano, ordinary air at 8.5, 8 and 7 m s⁻¹ in turn carries 18, 11 and 5 kg, where a steady wind from rest carries none. Our tidy hour is more delicate. With the thresholds of Jericoacoara a wind of 9 starts nothing, and with those of Oceano a steady 8 already does. Only those of Rancho Guadalupe give the same story, 0 against 16.5 kg. In most half-hours [at Oceano](#theory-12.1.2-p9) the standard deviation was 8 to 13% of the mean wind. Ours is 10%.
 
 </details>
 
@@ -216,10 +216,10 @@ Our air has one value each second, drawn from a bell curve, that forgets its pas
 At Oceano, one of the three coasts, instruments on open dune sand recorded wind and moving sand many times a second in the spring of 2015 [[7]](#oceano "Martin et al. (2019) · Half-hour files of wind at 2 m and total sand flux, 15 May to 4 June 2015. Our own selection and averages."). This coast has its own stop and start, 6.7 and 8.0 m s⁻¹ at 2 m. In 45 of the half-hours the mean wind lay between them. Had it been steady and the sand at rest, nothing would have moved. Sand moved in 41 of them. This fits our picture, but it is not an independent test, because the thresholds were worked out from the same record.
 
 <a id="theory-12.1.2-p24"></a>
-So we asked something harder of the whole record. At the same mean wind, does the gustier half-hour move more sand? It does, but this record cannot show that the gusts are the reason. We wrote down how to pair the half-hours before we compared any sand. In 27 of 35 pairs the gustier one moved more, on average 10.7 against 7.8 g m⁻¹ s⁻¹. That gap is about nine times what the measured winds give in [Equation 12.1.1.3](#theory-12.1.1-eq3). Both half-hours of a pair have gusts, and one has only a third more spread.
+So we asked something harder of the whole record. At the same mean wind, does the gustier half-hour move more sand? It does, but this record cannot show that the gusts are the reason. We wrote down how to pair the half-hours before we compared any sand. In 27 of 35 pairs the gustier one moved more, on average 10.7 against 7.8 g m⁻¹ s⁻¹. How large should the gap be if gusts alone made it? Both half-hours of a pair have gusts, and one has only a third more spread. With the wind of every two seconds, [Equation 12.1.1.3](#theory-12.1.1-eq3) gives only about a ninth of what we found. The rest must come from something else, or from chance.
 
 <a id="theory-12.1.2-p29"></a>
-Something else differed too. The instruments also measured the push itself, from the way eddies carry fast air down and slow air up, so here it need not follow from the mean wind. In the gustier half-hours it was 12% stronger, and that alone would give [nearly the whole gap](#theory-12.1.2-p28). Most pairs also join different days, when the sand may have been damper or coarser, and 15 pairs from the same day showed no clear gap. Nor did the gap gather [below the start](#theory-12.1.2-p28), where gusts should matter most. So the dune shows that sand moves while the mean wind is below the start. It does not show how much of it the gusts account for, nor does it [prove a memory](#theory-12.1.2-p27).
+Something else differed too. The instruments also measured the push itself, from the way eddies carry fast air down and slow air up, so here it need not follow from the mean wind. In the gustier half-hours it was 12% stronger, and that alone would give [nearly the whole gap](#theory-12.1.2-p28). Of the 35 pairs, 30 also join different days, when the sand may have been damper or coarser. Matched again within single days, 15 pairs showed no clear gap. Nor did the gap gather [below the start](#theory-12.1.2-p28), where gusts should matter most. So the dune shows that sand moves while the mean wind is below the start. It does not show how much of it the gusts account for, nor does it [prove a memory](#theory-12.1.2-p27).
 
 <details class="theory-proof">
 <summary>Show full derivation · The half-hours at Oceano</summary>
@@ -235,7 +235,7 @@ Of 120 half-hours on 12 days we dropped 11 with a mean wind below 5.5 m s⁻¹. 
 | Sand flux, g m⁻¹ s⁻¹ | 10.7 | 7.8 |
 
 <a id="theory-12.1.2-p26"></a>
-Mean winds in a pair differ by at most 0.10 m s⁻¹ and gustiness by at least that. The gap in flux is the average over the 35 pairs,
+Mean winds in a pair differ by at most 0.10 m s⁻¹ and gustiness by at least that. We took the pair with the largest difference in gustiness first, set both half-hours aside and repeated this until none was left. The gap in flux is the average over the 35 pairs,
 
 <a id="theory-12.1.2-eq2" tabindex="-1"></a>
 [Equation 12.1.2.2](#theory-12.1.2-eq2) · Extra sand in the gustier half-hour
@@ -245,7 +245,7 @@ $$
 $$
 
 <a id="theory-12.1.2-p28"></a>
-Its 95% interval runs from 0.35 to 4.85 when whole days are drawn again at random. We had also planned to split the pairs at the start speed. The gap is 1.7 for the 19 pairs below it, with an interval from −0.17 to 4.01, and 4.4 for the 16 above, from −2.26 to 11.1. Neither is clearly different from zero. The 15 pairs from the same day give 0.92, from −2.62 to 3.00, which rules out neither zero nor the full gap. [Equation 12.1.1.3](#theory-12.1.1-eq3) with the thresholds of this coast gives 0.33 from the two-second winds and 2.7 from the mean push. We compared the pushes only after we had seen the gap. They do not settle what causes what. Rougher air can press harder on the ground, and moving sand slows the wind near the ground and can raise the push and the gustiness together.
+Its 95% interval runs from 0.35 to 4.85 when whole days are drawn again at random. We had also planned to split the pairs at the start speed. The gap is 1.7 for the 19 pairs below it, with an interval from −0.17 to 4.01, and 4.4 for the 16 above, from −2.26 to 11.1. Neither is clearly different from zero. Matching again within single days gives 15 pairs and a gap of 0.92, from −2.62 to 3.00, which rules out neither zero nor the full gap. [Equation 12.1.1.3](#theory-12.1.1-eq3) with the stop of this coast, 0.088 Pa, gives 0.33 from the two-second winds and 2.7 from the mean push. With its start and the memory as well, the winds give 0.37. We compared the pushes only after we had seen the gap. They do not settle what causes what. Rougher air can press harder on the ground, and moving sand slows the wind near the ground and can raise the push and the gustiness together.
 
 <a id="theory-12.1.2-p27"></a>
 Our second test left out one day at a time and predicted its sand from the other days. The mean wind alone did this as well as the full two-second record, with typical errors of 4.7 and 4.8 g m⁻¹ s⁻¹. By the rule we had written before, the answer is only partly yes. A third test asked whether sand that is already moving keeps going between the thresholds. It does. When the wind stayed in the band for six seconds, sand moved in the last two in 81% of cases if it had moved in the first two, and in 8% if not. But just below the band, where sand should stop, the figures were 62% and 1%. After allowing for the wind, the link was nearly as strong there. Gusts that the wind sensor missed would look the same, so this is no proof of a memory in the sand.
@@ -298,7 +298,7 @@ Here the grains are still there and the wind still blows. They just cannot be st
 <summary>Show full derivation · Water and the start</summary>
 
 <a id="theory-12.1.2-p17"></a>
-Let $w$ here be the water in the soil in percent of the dry mass, not the vertical wind of §7.2, and $w'$ the part that it holds tightly. For clean sand $w'$ is zero. For a soil with 10% clay it is 1.8%. Wind-tunnel data for sands and soils follow [[9]](#fecan "Fécan, Marticorena & Bergametti (1999) · p. 154, Eq. 14 and p. 155, Eq. 15 · 140 data points, mean error 6.8%. The tightly held water grows with the clay content.")
+Let $w$ here be the water in the soil in percent of the dry mass, not the vertical wind of §7.2, and $w'$ the part that it holds tightly. For clean sand $w'$ is zero. For a soil with 10% clay it is 1.8%. Wind-tunnel data for sands and soils follow [[9]](#fecan "Fécan, Marticorena & Bergametti (1999) · p. 154, Eq. 14 and p. 155, Eq. 15 · 140 data points, mean error 6.8%. The tightly held water grows with the clay content.") for $w$ above $w'$
 
 <a id="theory-12.1.2-eq4" tabindex="-1"></a>
 [Equation 12.1.2.4](#theory-12.1.2-eq4) · Start of damp soil
@@ -308,19 +308,19 @@ $$
 $$
 
 <a id="theory-12.1.2-p18"></a>
-For $w-w'=1$ the ratio is 1.49, and the stress rises by its square, 2.21, to 0.33 Pa. That is 13.0 m s⁻¹ at 2 m. The data are for the start. They do not tell how the stop changes, which does not matter here because nothing starts.
+With less water than $w'$ the start stays at its dry value. For $w-w'=1$ the ratio is 1.49, and the stress rises by its square, 2.21, to 0.33 Pa. That is 13.0 m s⁻¹ at 2 m. The data are for the start. They do not tell how the stop changes, which does not matter here because nothing starts.
 
 </details>
 
 ### Try it
 
 <a id="theory-12.1.2-p19"></a>
-This program runs both hours over both fields, three times in a row. It gives each minute one wind speed and keeps one fact in memory, whether the sand is moving. If your wind was read at another height, change `height`. The value of `rough` is for smooth, bare sand.
+This program runs both hours over both fields, three times in a row. It gives each minute one wind speed and keeps one fact in memory, whether the sand is moving. The start and stop stay fixed as pushes in pascals. If your wind was read at another height, change `height`. At 10 m the same pushes need 10.2 and 8.3 m s⁻¹, not 8.75 and 7.15. The value of `rough` is for smooth, bare sand.
 
 ```python
 import math
 
-gust, lull = 9, 7  # m/s at 2 m, a minute of each in turn
+gust, lull = 9, 7  # m/s at the height below, a minute of each in turn
 store = 30         # loose sand on the crusted field, kg per metre of width
 water = 0          # % by mass, beyond what the soil holds tightly (raises the start only)
 height, rough = 2, 0.0001  # height of the wind reading and roughness length, m
@@ -360,12 +360,12 @@ Now change the first lines, and guess each result before you run it. The sand al
 ### Back at the two fields
 
 <a id="theory-12.1.2-p21"></a>
-Why can a gust matter more than the mean wind? Because sand must be started, and near the threshold only a gust is strong enough to do it. Once grains hop, a weaker wind keeps them going. Then the ground decides how long that lasts. Before you turn a wind record into moving sand, ask four questions.
+Why can a gust matter more than the mean wind? Because sand must be started, and near the threshold only a gust is strong enough to do it. Once grains hop, a weaker wind keeps them going. Then the ground decides how long that lasts. The field next door had only 30 kg of loose grains for each metre of width. The gusts took 18.9 of them in the first hour and the rest in the second, so the third brought nothing. Before you turn a wind record into moving sand, ask four questions.
 
 | Ask | Why |
 | --- | --- |
-| Is the mean wind near the threshold? | In our made-up air gusts decide the outcome there, and hardly matter far above it. On the real dune we could not separate them from a stronger push |
-| Over what time was the wind averaged? | An hourly mean hides the start that a gust made. If it is all you have, compare it with the stop to estimate the amount. Between the stop and the start it cannot tell you whether sand moved, and a little can move even below the stop |
+| Is the mean wind near the start? | In our made-up air gusts decide the outcome there, and hardly matter far above it. The dune record does not settle how much they add |
+| Over what time was the wind averaged? | An hourly mean hides the start that a gust made. If it is all you have, compare it with the stop for a rough amount. In our air that was 15% too much at a mean of 8 and a third too much at 7.5. It cannot tell you whether sand moved |
 | How much loose sand is there, and will the crust hold? | A small store empties, a broken crust refills it |
 | Is the top layer damp? | Water raises the start, and the same gusts move nothing |
 
@@ -375,7 +375,7 @@ Why can a gust matter more than the mean wind? Because sand must be started, and
 Particula’s [wind-driven emission](surface-emission.md) follows a changing wind exactly through a threshold and stops when a patch is empty, so it can show the effect of gusts and of supply. It has one threshold for each size and no memory between start and stop. It calculates dust that rises and not the sand that hops along the ground, and you must raise the threshold yourself for crust or water.
 
 <a id="theory-12.1.2-p23"></a>
-Everything we counted here was sand, hopping low and falling back within a second. None of it would reach a town downwind. The haze that does reach the town is made of far finer grains, and wind alone rarely lifts those [[2]](#kok "Kok et al. (2012) · §2.1.1, p. 13 of the preprint · The start threshold is lowest for grains of about 75 to 100 µm. Dust of 1 to 10 µm is only rarely lifted directly by wind."). So how does hopping sand put fine dust into the air? Section 12.2 follows one landing grain.
+Everything we counted here was sand, hopping low and falling back within a second. None of it would reach a town downwind. The haze that does reach the town is made of far finer grains, and wind alone rarely lifts those [[2]](#kok "Kok et al. (2012) · §2.1.1, p. 13 of the preprint · The start threshold is lowest for grains of about 75 to 100 µm. Dust of 1 to 10 µm is only rarely lifted directly by wind."). So how does hopping sand put fine dust into the air? [Section 12.2](dust-emission.md) follows one landing grain.
 
 ## Sources
 
