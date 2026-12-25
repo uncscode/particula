@@ -794,6 +794,10 @@
           {
             "label": "10.16 Single-particle mass spectra and mixing state",
             "slug": "theory/measurements/single-particle-mass-spectra"
+          },
+          {
+            "label": "10.17 Particle mass classifiers and effective density",
+            "slug": "theory/measurements/particle-mass-classifiers"
           }
         ]
       },
