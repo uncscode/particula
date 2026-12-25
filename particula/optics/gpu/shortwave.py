@@ -354,7 +354,8 @@ def prepare_shortwave(
             [deg].
         fourier_order (int | None): Maximum azimuthal harmonic, default 2 *
             streams - 1.
-        delta_m (bool): Apply delta-M if a next phase moment is available.
+        delta_m (bool): Apply delta-M scaling using the phase moment of order
+            ``2 * streams`` if available.
         case_tile (int | None): Maximum concurrent column/wavelength lanes.
             The default targets 32 MiB of layer scratch and up to 4096 lanes.
         reference_cases (ArrayLike | None): Optional integer reference index
