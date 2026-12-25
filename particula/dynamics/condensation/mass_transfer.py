@@ -81,13 +81,14 @@ def get_first_order_mass_transport_k(
         ```
 
         ```py title="Array input"
+        import numpy as np
         import particula as par
         par.dynamics.get_first_order_mass_transport_k(
             particle_radius=np.array([1e-6, 2e-6]),
             vapor_transition=np.array([0.6, 0.6]),
             diffusion_coefficient=2e-9
         )
-        # Output: array([1.50796447e-14, 6.03185789e-14])
+        # Output: array([1.50796447e-14, 3.01592895e-14])
         ```
 
     References:

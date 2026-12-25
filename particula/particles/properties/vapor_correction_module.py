@@ -1,6 +1,6 @@
 """Module for the vapor transition correction function, which accounts for the
 intermediate regime between continuum and free molecular flow. This is the
-Suchs and Futugin transition function.
+Fuchs and Sutugin transition function.
 """
 
 from typing import Union
@@ -34,7 +34,11 @@ def get_vapor_transition_correction(
         - α is the mass accommodation coefficient (dimensionless).
 
     Args:
-        knudsen_number: Dimensionless Knudsen number.
+        knudsen_number: Knudsen number (dimensionless), the vapor's mean free
+            path divided by the particle radius. For the rate to approach the
+            kinetic collision limit at large Kn, use the path 3 × D / c, with
+            D the vapor diffusion coefficient [m²/s] and c its mean thermal
+            speed [m/s].
         mass_accommodation: Mass accommodation coefficient (dimensionless).
 
     Returns:
@@ -46,7 +50,7 @@ def get_vapor_transition_correction(
         par.particles.get_vapor_transition_correction(
             knudsen_number=0.1, mass_accommodation=1.0
         )
-        # Output: 0.73...
+        # Output: 0.9287402904424182
         ```
 
     References:

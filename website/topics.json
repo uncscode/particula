@@ -5939,6 +5939,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/thermodynamics/condensation-kinetics.md",
+      "title": "4.4 Condensation and evaporation kinetics",
+      "topic": "condensation",
+      "also": [
+        "condensation-reservoirs",
+        "condensation-energy"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

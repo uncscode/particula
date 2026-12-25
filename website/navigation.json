@@ -575,6 +575,10 @@
           {
             "label": "4.3 Organic aerosol partitioning",
             "slug": "theory/thermodynamics/organic-partitioning"
+          },
+          {
+            "label": "4.4 Condensation and evaporation kinetics",
+            "slug": "theory/thermodynamics/condensation-kinetics"
           }
         ]
       },
