@@ -2689,7 +2689,10 @@ the kinetic order. The species tendency sums products minus reactants times
 $q_r$ over the mechanism. The process converts the native gas concentrations
 in kg/m³ to molar units before integration and converts back on publication.
 
-Stoichiometric coefficients are positive integers. The optional reaction
+Stoichiometric coefficients are positive integers. If one loss has several
+outcomes, write a separate reaction for each and
+[split the rate coefficient](../../theory/chemistry/oxidation-precursors.md#theory-2.4.2-p9)
+among them. The optional reaction
 mapping `orders` overrides individual default reactant orders with
 nonnegative integers. An additional rate dependency can have a positive
 order and zero net stoichiometry. See the [worked example with a conserved collider](../../theory/chemistry/reaction-kinetics.md#theory-2.1.3-eq8). The rate units follow the sum of the orders.

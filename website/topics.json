@@ -5044,6 +5044,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/oxidation-precursors.md",
+      "title": "2.4 Oxidation pathways and aerosol precursors",
+      "topic": "gas",
+      "also": [
+        "partitioning",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",
