@@ -884,6 +884,10 @@
           {
             "label": "12.3 Transport and atmospheric processing of dust",
             "slug": "theory/dynamics/dust-transport"
+          },
+          {
+            "label": "12.4 Fallout, optical depth and surface soiling",
+            "slug": "theory/dynamics/dust-deposition"
           }
         ]
       }
