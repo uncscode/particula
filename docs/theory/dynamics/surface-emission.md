@@ -20,6 +20,19 @@ $F_i$ is airborne dry mass emitted per unit erodible surface area and time. A th
 
 Each class has one threshold, and the law keeps no memory of whether grains were already moving. It does not compute the sand that hops along the ground, and it has no soil moisture or crust. Represent those by the threshold and the bed mass you supply. [Section 12.1](wind-erosion.md) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
 
+<a id="theory-dust-from-sand"></a>
+### Dust from hopping sand
+
+[Section 12.2](dust-emission.md) counts dust as a share $\alpha$, in m⁻¹, of the sand that hops along the ground. For the sand of [section 12.1](wind-erosion.md#theory-12.1.1-eq3), the law above gives that release while sand moves, if you set
+
+$$
+u_{*t}=u_{*\text{stop}}=0.289\ \text{m s}^{-1},\qquad E=\alpha\,C\,\frac{u_{*\text{stop}}}{g}\,\tau_\text{stop}=\alpha\times0.018\ \text{kg m}^{-1}\,\text{s}^{-1}.
+$$
+
+Here $C=6.1$ is the flux constant of section 12.1, not the drag coefficient, and the air density is 1.2 kg m⁻³. With these rounded numbers the release agrees within 1%.
+
+With several sizes, give each class its share of the emitted mass as part of $E$. Set the bed mass to the dust that impacts can free, not to all the soil. The threshold here is the friction velocity that *keeps* sand moving. In a wind between the stop and the start the law therefore emits dust even if the sand lies at rest, which section 12.1 does not. It also does not track the loose sand, so a crusted field that runs out of sand must be stopped by hand.
+
 ## Integrating a gust and depleting the bed
 
 For patch $p$ with erodible slope area $A_p$ in m² and available bed mass $B_{pi}$ in kg, the accepted mass during an interval is

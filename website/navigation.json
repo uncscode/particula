@@ -860,6 +860,10 @@
           {
             "label": "12.1 Wind stress and soil supply",
             "slug": "theory/dynamics/wind-erosion"
+          },
+          {
+            "label": "12.2 Saltation and fine dust emission",
+            "slug": "theory/dynamics/dust-emission"
           }
         ]
       }
