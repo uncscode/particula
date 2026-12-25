@@ -5491,6 +5491,17 @@
       "start_here": true
     },
     {
+      "source": "docs/theory/dynamics/coagulation-statistics.md",
+      "title": "5.2 Coagulation kernels and collision statistics",
+      "topic": "collisions",
+      "also": [
+        "brownian",
+        "turbulent"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/validation/coagulation/brownian-kernel/index.md",
       "title": "Brownian kernel and same-bin sampling validation",
       "topic": "brownian",

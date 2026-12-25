@@ -38,6 +38,8 @@ See the [Brownian kernel and distinct-pair derivation](../../theory/dynamics/bro
 for the Fuchs matching distance and the same-bin pair count. The
 [validation study](../../studies/validation/coagulation/brownian-kernel/index.md)
 compares the alternative kernel conventions and replays the CPU sampler.
+[Section 5.2](../../theory/dynamics/coagulation-statistics.md) shows how a kernel sets
+the halving time and what the surviving particles contain.
 
 ## Algorithm modes and execution backends
 
