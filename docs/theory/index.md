@@ -206,7 +206,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <summary>II.2 · Mass, chemistry and mixing state</summary>
 
 - [II.2.1 Filter gravimetry and reference particulate mass](measurements/filter-gravimetry.md)
-- II.2.2 Continuous mass monitors
+- [II.2.2 Continuous mass monitors](measurements/continuous-mass-monitors.md)
 - II.2.3 Filter chemistry and online soluble ions
 - II.2.4 Aerosol mass spectrometry and chemical speciation monitors
 - II.2.5 Single-particle mass spectra and mixing state
