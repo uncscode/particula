@@ -5502,6 +5502,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/general-dynamic-equation.md",
+      "title": "5.3 General dynamic equation and size discretization",
+      "topic": "size",
+      "also": [
+        "collisions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/breakup-fragments.md",
       "title": "5.5 Breakup and fragment distributions",
       "topic": "collisions",
