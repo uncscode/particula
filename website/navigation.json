@@ -774,6 +774,10 @@
           {
             "label": "10.13 Continuous mass monitors",
             "slug": "theory/measurements/continuous-mass-monitors"
+          },
+          {
+            "label": "10.14 Filter chemistry and online soluble ions",
+            "slug": "theory/measurements/filter-chemistry"
           }
         ]
       },
