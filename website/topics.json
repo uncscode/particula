@@ -9827,6 +9827,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/mass-closure.md",
+      "title": "10.3 Chemical composition and mass closure",
+      "topic": "observation-uncertainty",
+      "also": [
+        "composition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
