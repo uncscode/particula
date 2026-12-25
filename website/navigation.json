@@ -806,6 +806,10 @@
           {
             "label": "10.18 Incandescence and refractory black carbon",
             "slug": "theory/measurements/incandescence"
+          },
+          {
+            "label": "10.3 Chemical composition and mass closure",
+            "slug": "theory/measurements/mass-closure"
           }
         ]
       },
