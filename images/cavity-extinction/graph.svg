@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1842" width="760" height="1842" role="img" aria-labelledby="title desc">
+<title id="title">Can a small difference be trusted?</title><desc id="desc">Map asking whether a small difference can be trusted. One parcel of air with bright and dark particles feeds two instruments. On the left an optical cavity traps light between two mirrors and a clock reads how long it lasts, as a decay time or as a phase lag. More particles mean a shorter time. That gives extinction, 168 inverse megametres. On the right a nephelometer catches light turned aside, which gives scattering, 151. It misses light turned only slightly and must be corrected. Both must see the same humidity, wavelength, temperature and pressure. A subtraction leaves absorption, 17, drawn to the same scale. Particles that absorb nothing pass through both instruments and tie them to one scale. A card named What survives the subtraction shows bars for the uncertainty of absorption relative to its value. At albedo 0.50 it is 14% with separate scales, 7% with one shared scale and 5% at best, when lost angles are corrected exactly. At albedo 0.90 it is 103%, 41% and 19%. If the difference is still too uncertain, measure absorption directly with sound or a corrected filter. An independent absorption tests whether the budget closes.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
+.head{font:bold 37px "Liberation Serif","Times New Roman",serif}.focus{font:bold 41px "Liberation Serif","Times New Roman",serif}.topic{font:bold 31px "Liberation Serif","Times New Roman",serif}
+.b{font-weight:bold}.r{fill:#a8431a}.g{fill:#116965}.verb{fill:#116965;font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}</style>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#116965" stroke-width="2.4"/></marker></defs>
+<rect width="760" height="1842" fill="#fcfaf2"/>
+<text x="380" y="46" class="head m">Can a small difference be trusted?</text>
+<rect x="16.0" y="66" width="728.0" height="150" fill="#f6ebd9" rx="16"/>
+<g id="air" data-node="true">
+<text x="380" y="104" class="topic m">The same air, twice</text>
+<circle cx="60" cy="130" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="118" cy="172" r="13" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="180" cy="140" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="252" cy="176" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="320" cy="142" r="13" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="394" cy="176" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="462" cy="140" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="532" cy="176" r="13" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="602" cy="142" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="662" cy="178" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="704" cy="130" r="13" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+</g>
+<path data-from="air" data-to="cavity" d="M192 220V293" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="208" y="262" class="verb">traps light</text>
+<path data-from="air" data-to="neph" d="M568 220V293" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="584" y="262" class="verb">turns light</text>
+<g id="cavity" data-node="true">
+<rect x="16.0" y="300" width="356.0" height="424" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="194" y="342" class="topic m">Cavity: time the light</text>
+<path d="M50 366Q34 406 50 446" fill="none" stroke="#193951" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M338 366Q354 406 338 446" fill="none" stroke="#193951" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M56 378L332 386L56 394" fill="none" stroke="#a8431a" stroke-width="6.0" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M56 394L332 402L56 410" fill="none" stroke="#a8431a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M56 410L332 418L56 426" fill="none" stroke="#a8431a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M56 426L332 434L56 442" fill="none" stroke="#a8431a" stroke-width="1.8000000000000007" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="120" cy="392" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="196" cy="416" r="11" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="268" cy="400" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="156" cy="434" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<text x="194" y="486" class="m">more particles,</text>
+<text x="194" y="518" class="m b">shorter time</text>
+<path d="M40 536H348" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="194" y="570" class="m">read the time as</text>
+<text x="194" y="602" class="m b">decay or phase lag</text>
+<text x="194" y="634" class="m g">same law</text>
+<path d="M40 650H348" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="194" y="692" class="m">extinction <tspan class="b">168 Mm<tspan dy="-9" font-size="20">−1</tspan></tspan></text>
+</g>
+<g id="neph" data-node="true">
+<rect x="388.0" y="300" width="356.0" height="424" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="566" y="342" class="topic m">Nephelometer: catch it</text>
+<rect x="412.0" y="398" width="308.0" height="16" fill="#efd1a5" />
+<circle cx="452" cy="392" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="520" cy="418" r="11" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="588" cy="394" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<circle cx="668" cy="414" r="11" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<path d="M456 376L474 356M464 356L474 356L472 366" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M592 376L610 356M600 356L610 356L608 366" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M672 432L690 452M680 452L690 452L688 442" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="566" y="486" class="m">light turned aside</text>
+<text x="566" y="518" class="m b">is scattering</text>
+<path d="M412 536H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="566" y="570" class="m r">misses light turned</text>
+<text x="566" y="602" class="m r">only slightly:</text>
+<text x="566" y="634" class="m b">correct that first</text>
+<path d="M412 650H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="566" y="692" class="m">scattering <tspan class="b">151 Mm<tspan dy="-9" font-size="20">−1</tspan></tspan></text>
+</g>
+<path data-from="cavity" data-to="difference" d="M194 728V809" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<path data-from="neph" data-to="difference" d="M566 728V809" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="380" y="762" class="verb m">match humidity, wavelength,</text>
+<text x="380" y="794" class="verb m">temperature, pressure</text>
+<g id="difference" data-node="true">
+<rect x="16.0" y="816" width="728.0" height="260" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="380" y="858" class="topic m">Subtract</text>
+<text x="40" y="907" class="">extinction</text>
+<rect x="204.0" y="880" width="430.0" height="36" fill="#efd1a5" stroke="#193951" stroke-width="2.5"/>
+<text x="648" y="907" class="b">168</text>
+<text x="40" y="959" class="">− scattering</text>
+<rect x="204.0" y="932" width="387.0" height="36" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<text x="648" y="959" class="b">151</text>
+<text x="40" y="1011" class="">= absorption</text>
+<rect x="591.0" y="984" width="43.0" height="36" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<text x="648" y="1011" class="b">17</text>
+<path d="M591.0 970V982M634.0 918V982" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<text x="380" y="1060" class="m">all in Mm<tspan dy="-9" font-size="20">−1</tspan><tspan dy='9'>, drawn to one scale</tspan></text>
+</g>
+<path data-from="difference" data-to="survives" d="M380 1080V1161" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="396" y="1114" class="verb">magnifies errors that the two</text>
+<text x="396" y="1146" class="verb">do not share</text>
+<g id="survives" data-node="true">
+<rect x="40.0" y="1168" width="680.0" height="450" fill="#fffefb" rx="16" stroke="#193951" stroke-width="5"/>
+<text x="380" y="1216" class="focus m">What survives the subtraction</text>
+<text x="380" y="1256" class="m">uncertainty, as a share of absorption</text>
+<text x="380" y="1288" class="m">(at best: lost angles corrected exactly)</text>
+<text x="64" y="1344" class="b">albedo 0.50</text>
+<text x="232" y="1342" class="">separate</text>
+<rect x="424.0" y="1318" width="27.2" height="28" fill="#a8431a" />
+<text x="461.197" y="1342" class="b r">14%</text>
+<text x="232" y="1379" class="">shared</text>
+<rect x="424.0" y="1355" width="12.9" height="28" fill="#116965" />
+<text x="446.901" y="1379" class="b g">7%</text>
+<text x="232" y="1416" class="">shared, at best</text>
+<rect x="424.0" y="1392" width="10.4" height="28" fill="#116965" />
+<text x="444.356" y="1416" class="b g">5%</text>
+<text x="64" y="1466" class="b">albedo 0.90</text>
+<text x="232" y="1464" class="">separate</text>
+<rect x="424.0" y="1440" width="198.0" height="28" fill="#a8431a" />
+<text x="632" y="1464" class="b r">103%</text>
+<text x="232" y="1501" class="">shared</text>
+<rect x="424.0" y="1477" width="78.0" height="28" fill="#116965" />
+<text x="512" y="1501" class="b g">41%</text>
+<text x="232" y="1538" class="">shared, at best</text>
+<rect x="424.0" y="1514" width="35.9" height="28" fill="#116965" />
+<text x="469.927" y="1538" class="b g">19%</text>
+<rect x="43.0" y="1563" width="674.0" height="52" fill="#dcebe6" rx="10"/>
+<text x="380" y="1598" class="b g m">set one scale: use non-absorbing particles</text>
+</g>
+<path data-from="survives" data-to="closure" d="M380 1623V1703" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
+<text x="396" y="1656" class="verb">is tested by</text>
+<text x="396" y="1688" class="verb">another kind of instrument</text>
+<g id="closure" data-node="true">
+<rect x="16.0" y="1710" width="728.0" height="116" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
+<text x="380" y="1752" class="topic m">Does the budget close?</text>
+<text x="380" y="1792" class="m">only an independent absorption can say</text>
+</g>
+</svg>
