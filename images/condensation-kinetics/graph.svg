@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1352" width="640" height="1352" role="img" aria-labelledby="title desc">
+<title id="title">What sets the pace of evaporation?</title>
+<desc id="desc">Concept map of what sets the pace of evaporation. The center compares two columns on one vapor scale, in micrograms per cubic meter of air, for a haze just after mixing with clean air. The air holds 1.5 and the surface of a drop needs 3.0. The gap between them drives the loss, and in a closed parcel the two levels meet at 2.21. Above, two hindrances stand side by side. Molecules take a winding walk along the air path, and the surface turns some back. Arrows from both lead to a barrier that stands across the gap. They slow the crossing and leave the two columns as they are. Below, loss equals the gap times the ease of crossing. Loss has three effects, and each one shrinks the gap. It fills the air, from 1.5 to 2.21. It dilutes the compound in the liquid, from 60 to 44 percent, so the surface needs less vapor. It cools the drop, which also lowers the vapor needed. Dashed arrows mark this effect because it is strong for water and negligible for the haze. More drops share one parcel of air, so they fill it sooner. The interior of a drop resupplies the skin. If mixing inside is slow, loss dilutes the skin first and the vapor needed falls early. Values are calculated, and symbols are illustrative.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 34px "Liberation Serif",Georgia,serif}
+.topic{font:bold 29px "Liberation Serif",Georgia,serif}
+.focus{font:bold 44px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path{stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7}
+.o{fill:#e08a5a;stroke:#1d3550;stroke-width:2.5}
+.s{fill:#3f6b78;stroke:#1d3550;stroke-width:2}
+</style>
+<marker id="m1f5f995" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1f5f99"/></marker><marker id="m6b3f865" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#6b3f86"/></marker><marker id="m1d35505" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker><marker id="ma8481a5" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#a8481a"/></marker><marker id="ma8481a10" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.8" markerHeight="2.8" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#a8481a"/></marker></defs>
+<rect width="640" height="1352" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">What sets the pace of evaporation?</text>
+<g id="air" data-node="air"><rect x="12" y="62" width="286" height="150" rx="14" class="node" stroke="#1d3550" stroke-width="3"/>
+<text x="155" y="97" class="topic mid">Air path</text>
+<circle cx="52" cy="134" r="20" class="pic" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<path d="M52 126l8 8l-8 8l-8 -8z" class="o"/>
+<path class="pic" d="M76 134L98 112L116 152L142 118L160 148L188 114L206 142L232 128" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<path d="M256 119l9 9l-9 9l-9 -9z" class="o"/>
+<circle cx="92" cy="150" r="4" class="pic" fill="#4d5f6e"/>
+<circle cx="128" cy="106" r="4" class="pic" fill="#4d5f6e"/>
+<circle cx="176" cy="158" r="4" class="pic" fill="#4d5f6e"/>
+<circle cx="212" cy="108" r="4" class="pic" fill="#4d5f6e"/>
+<circle cx="276" cy="156" r="4" class="pic" fill="#4d5f6e"/>
+<text x="155" y="196" class="mid">a winding walk</text>
+</g>
+<g id="surface" data-node="surface"><rect x="342" y="62" width="286" height="150" rx="14" class="node" stroke="#1d3550" stroke-width="3"/>
+<text x="485" y="97" class="topic mid">Surface</text>
+<path class="pic" d="M372 162Q485 122 598 162Z" style="fill:#f7e6d8" stroke="#1d3550" stroke-width="4"/>
+<path d="M414 107l9 9l-9 9l-9 -9z" class="o"/>
+<path class="pic" d="M426 122L456 136L486 116" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<path d="M548 103l9 9l-9 9l-9 -9z" class="o"/>
+<path class="pic" d="M548 126V152" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<text x="485" y="196" class="mid">turns some back</text>
+</g>
+<text x="320" y="150" class="focus mid">+</text>
+<g id="gap" data-node="gap"><rect x="8" y="240" width="624" height="498" rx="16" class="node" stroke="#1d3550" stroke-width="6"/>
+<rect id="band" x="144" y="340" width="352" height="117" fill="#f8d9c4"/>
+<rect id="col-held" class="col" x="72" y="457" width="72" height="117" fill="#dcebf6" stroke="#1f5f99" stroke-width="4"/>
+<rect id="col-need" class="col" x="496" y="340" width="72" height="234" fill="#f3d3bf" stroke="#6b3f86" stroke-width="4"/>
+<path d="M515 543.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 543.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M91 543.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M125 543.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M515 504.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 504.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M91 504.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M125 504.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M515 465.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 465.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M91 465.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M125 465.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M515 426.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 426.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M515 387.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 387.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M515 348.5l11 11l-11 11l-11 -11z" class="o"/>
+<path d="M549 348.5l11 11l-11 11l-11 -11z" class="o"/>
+<text x="62" y="467" class="bold end">1.5</text>
+<text x="578" y="356" class="bold">3.0</text>
+<path class="rule" d="M20 574H620" stroke="#1d3550" stroke-width="4"/>
+<path class="rule" id="meet" d="M152 401.72H302M340 401.72H490" stroke="#1d3550" stroke-width="4" stroke-dasharray="4 9"/>
+<path class="pic" d="M168 457V418.72" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d35505)"/>
+<path class="pic" d="M472 340V384.72" stroke="#1d3550" stroke-width="6" marker-end="url(#m1d35505)"/>
+<text x="238" y="386.72" class="focus mid" style="fill:#a8481a">gap</text>
+<text x="415" y="438.72" class="bold mid">meet at 2.21</text>
+<rect id="wall0" x="307" y="326" width="26" height="92.7205" class="pic" fill="#4d5f6e" stroke="#1d3550" stroke-width="3"/>
+<rect id="wall1" x="307" y="448.72" width="26" height="20.2795" class="pic" fill="#4d5f6e" stroke="#1d3550" stroke-width="3"/>
+<path d="M320 424.72l9 9l-9 9l-9 -9z" class="o"/>
+<path class="pic" d="M302 433.72H256" stroke="#a8481a" stroke-width="4" marker-end="url(#ma8481a5)"/>
+<g id="barrier" data-node="barrier" data-in="gap"><rect x="176" y="282" width="288" height="44" rx="8" class="node" style="fill:#dfe5e8" stroke="#1d3550" stroke-width="3"/>
+<text x="320" y="313" class="verb mid">both slow the crossing</text>
+</g>
+<text x="108" y="608" class="topic mid">Vapor the</text>
+<text x="108" y="638" class="topic mid">air holds</text>
+<text x="532" y="608" class="topic mid">Vapor the</text>
+<text x="532" y="638" class="topic mid">surface needs</text>
+<text x="320" y="672" class="mid">haze just after mixing, µg per m³ of air</text>
+<text x="320" y="720" class="focus mid">The gap drives the loss</text>
+</g>
+<path data-from="air" data-to="barrier" d="M240 220V268" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d35505)"/>
+<path data-from="surface" data-to="barrier" d="M400 220V268" stroke="#1d3550" stroke-width="5" marker-end="url(#m1d35505)"/>
+<path data-from="gap" data-to="loss" d="M213 743V1051" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<path data-from="fills" data-to="gap" d="M52 818V759" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<path data-from="cools" data-to="gap" d="M340 816V755" stroke="#a8481a" stroke-width="5" marker-end="url(#ma8481a5)" stroke-dasharray="12 8"/>
+<path data-from="dilutes" data-to="gap" d="M584 818V759" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<text x="230" y="774" class="verb">drives</text>
+<text x="230" y="804" class="verb">loss</text>
+<text x="456" y="774" class="bold mid" style="fill:#a8481a">each one</text>
+<text x="456" y="804" class="bold mid" style="fill:#a8481a">shrinks the gap</text>
+<g id="fills" data-node="fills"><rect x="12" y="822" width="182" height="202" rx="14" class="node" stroke="#1f5f99" stroke-width="5"/>
+<text x="103" y="857" class="topic mid">Fills</text>
+<text x="103" y="887" class="topic mid">the air</text>
+<rect x="30" y="904" width="54" height="54" class="pic" fill="#dcebf6" stroke="#1f5f99" stroke-width="3"/>
+<rect x="122" y="904" width="54" height="54" class="pic" fill="#dcebf6" stroke="#1f5f99" stroke-width="3"/>
+<path d="M46 912l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M68 934l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M137 911l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M161 911l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M149 935l8 8l-8 8l-8 -8z" class="o"/>
+<path class="pic" d="M90 931H112" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<text x="103" y="986" class="bold mid">1.5 to 2.21</text>
+<text x="103" y="1014" class="mid">µg per m³</text>
+</g>
+<g id="cools" data-node="cools"><rect x="232" y="822" width="184" height="202" rx="14" class="node" stroke="#4d5f6e" stroke-width="5"/>
+<text x="324" y="857" class="topic mid">Cools</text>
+<text x="324" y="887" class="topic mid">the drop</text>
+<circle cx="300" cy="931" r="29" class="pic" fill="#a9cfe6" stroke="#1d3550" stroke-width="3"/>
+<path class="pic" d="M300 912V936" stroke="#1d3550" stroke-width="9" stroke-linecap="round"/><circle class="pic" cx="300" cy="943" r="9" fill="#1d3550"/>
+<path class="pic" d="M348 910V940" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<circle cx="380" cy="931" r="6" class="pic" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<text x="324" y="986" class="mid">water: strong</text>
+<text x="324" y="1014" class="mid">haze: tiny</text>
+</g>
+<g id="dilutes" data-node="dilutes"><rect x="434" y="822" width="194" height="202" rx="14" class="node" stroke="#6b3f86" stroke-width="5"/>
+<text x="531" y="857" class="topic mid">Dilutes the</text>
+<text x="531" y="887" class="topic mid">compound</text>
+<circle cx="478" cy="931" r="29" class="pic" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<circle cx="588" cy="931" r="26" class="pic" fill="#f7e6d8" stroke="#1d3550" stroke-width="3"/>
+<path d="M478 906l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M468 937l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M494 918l8 8l-8 8l-8 -8z" class="o"/>
+<rect x="456" y="920" width="12" height="12" rx="2" class="s"/>
+<rect x="482" y="939" width="12" height="12" rx="2" class="s"/>
+<path d="M588 910l8 8l-8 8l-8 -8z" class="o"/>
+<path d="M588 938l6 6l-6 6l-6 -6z" class="o"/>
+<rect x="568" y="925" width="12" height="12" rx="2" class="s"/>
+<rect x="596" y="925" width="12" height="12" rx="2" class="s"/>
+<path class="pic" d="M513 931H545" stroke="#1d3550" stroke-width="4" marker-end="url(#m1d35505)"/>
+<text x="531" y="986" class="bold mid">60% to 44%</text>
+<text x="531" y="1014" class="mid">of the liquid</text>
+</g>
+<g id="loss" data-node="loss"><rect x="184" y="1070" width="256" height="108" rx="14" class="node" stroke="#a8481a" stroke-width="5"/>
+<text x="312" y="1105" class="topic mid">Loss</text>
+<text x="312" y="1136" class="bold mid">= gap × ease</text>
+<text x="312" y="1164" class="bold mid">of crossing</text>
+</g>
+<path data-from="loss" data-to="fills" d="M180 1108H132V1046" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<path data-from="loss" data-to="cools" d="M324 1064V1042" stroke="#a8481a" stroke-width="5" marker-end="url(#ma8481a5)" stroke-dasharray="12 8"/>
+<path data-from="loss" data-to="dilutes" d="M444 1108H508V1046" stroke="#a8481a" stroke-width="10" marker-end="url(#ma8481a10)"/>
+<path data-from="drops" data-to="fills" d="M40 1202V1041" stroke="#1f5f99" stroke-width="5" marker-end="url(#m1f5f995)"/>
+<text x="58" y="1146" class="verb">fill it</text>
+<text x="58" y="1174" class="verb">sooner</text>
+<path data-from="interior" data-to="dilutes" d="M600 1202V1041" stroke="#6b3f86" stroke-width="5" marker-end="url(#m6b3f865)"/>
+<text x="588" y="1146" class="verb end">slow mixing</text>
+<text x="588" y="1174" class="verb end">dilutes skin</text>
+<g id="drops" data-node="drops"><rect x="12" y="1210" width="300" height="128" rx="14" class="node" stroke="#1f5f99" stroke-width="3"/>
+<text x="162" y="1245" class="topic mid">More drops</text>
+<rect x="28" y="1258" width="104" height="64" class="pic" fill="#dcebf6" stroke="#1f5f99" stroke-width="3"/>
+<circle cx="46" cy="1274" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="80" cy="1272" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="114" cy="1276" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="62" cy="1292" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="97" cy="1294" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="46" cy="1310" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="80" cy="1311" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<circle cx="115" cy="1309" r="6" class="pic" fill="#e08a5a" stroke="#1d3550" stroke-width="2"/>
+<text x="222" y="1284" class="mid">share one</text>
+<text x="222" y="1314" class="mid">parcel of air</text>
+</g>
+<g id="interior" data-node="interior"><rect x="328" y="1210" width="300" height="128" rx="14" class="node" stroke="#6b3f86" stroke-width="3"/>
+<text x="478" y="1245" class="topic mid">Interior</text>
+<circle cx="380" cy="1284" r="40" class="pic" fill="#fffdf7" stroke="#1d3550" stroke-width="3"/>
+<circle cx="380" cy="1284" r="24" class="pic" fill="#e9b595" stroke="#1d3550" stroke-width="2"/>
+<path d="M380 1275l9 9l-9 9l-9 -9z" class="o"/>
+<path class="pic" d="M393 1284L409 1284" stroke="#1d3550" stroke-width="3" marker-end="url(#m1d35505)"/>
+<path class="pic" d="M367 1284L351 1284" stroke="#1d3550" stroke-width="3" marker-end="url(#m1d35505)"/>
+<path class="pic" d="M380 1297L380 1313" stroke="#1d3550" stroke-width="3" marker-end="url(#m1d35505)"/>
+<path class="pic" d="M380 1271L380 1255" stroke="#1d3550" stroke-width="3" marker-end="url(#m1d35505)"/>
+<text x="526" y="1284" class="mid">resupplies</text>
+<text x="526" y="1314" class="mid">the skin</text>
+</g>
+</svg>

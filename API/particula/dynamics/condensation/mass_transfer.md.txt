@@ -39,7 +39,7 @@ def _limited_mass_transfer(mass_rate: NDArray[np.float64], time_step: float, gas
 
 Credit only evaporation that survives both particle inventory limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L644-L666)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L645-L667)
 
 ## particula.dynamics.condensation.mass_transfer.get_first_order_mass_transport_k
 
@@ -83,13 +83,14 @@ par.dynamics.get_first_order_mass_transport_k(
 ```
 
 ```py title="Array input"
+import numpy as np
 import particula as par
 par.dynamics.get_first_order_mass_transport_k(
     particle_radius=np.array([1e-6, 2e-6]),
     vapor_transition=np.array([0.6, 0.6]),
     diffusion_coefficient=2e-9
 )
-# Output: array([1.50796447e-14, 6.03185789e-14])
+# Output: array([1.50796447e-14, 3.01592895e-14])
 ```
 
 > **References**
@@ -98,7 +99,7 @@ par.dynamics.get_first_order_mass_transport_k(
 > - Wikipedia contributors, "Mass diffusivity,"
 >   https://en.wikipedia.org/wiki/Mass_diffusivity
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L42-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L42-L107)
 
 ## particula.dynamics.condensation.mass_transfer.get_latent_heat_energy_released
 
@@ -160,7 +161,7 @@ par.dynamics.get_latent_heat_energy_released(
 >
 > Large magnitudes may overflow following NumPy's float64 behavior.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L334-L397)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L335-L398)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer
 
@@ -212,7 +213,7 @@ par.dynamics.get_mass_transfer(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L460-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L461-L531)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_multiple_species
 
@@ -259,7 +260,7 @@ par.dynamics.get_mass_transfer_of_multiple_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L588-L641)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L589-L642)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_of_single_species
 
@@ -305,7 +306,7 @@ par.dynamics.get_mass_transfer_of_single_species(
 # Output: array([...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L533-L584)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L534-L585)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_rate
 
@@ -370,7 +371,7 @@ par.dynamics.mass_transfer_rate(
 > - Seinfeld and Pandis, "Atmospheric Chemistry and Physics,"
 >     Equation 13.3
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L109-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L110-L181)
 
 ## particula.dynamics.condensation.mass_transfer.get_mass_transfer_rate_latent_heat
 
@@ -406,7 +407,7 @@ result matches get_mass_transfer_rate.
 - `ValueError` — If any validated inputs violate positive/nonnegative
 constraints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L259-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L260-L332)
 
 ## particula.dynamics.condensation.mass_transfer.get_radius_transfer_rate
 
@@ -459,7 +460,7 @@ par.dynamics.radius_transfer_rate(
 # Output: array([7.95774715e-14, 1.98943679e-14])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L400-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L401-L458)
 
 ## particula.dynamics.condensation.mass_transfer.get_thermal_resistance_factor
 
@@ -503,4 +504,4 @@ constraints.
 > - Topping, D., & Bane, M. (2022). Introduction to Aerosol
 >   Modelling. Equation 2.36.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L183-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/mass_transfer.py#L184-L257)

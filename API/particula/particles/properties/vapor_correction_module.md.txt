@@ -4,7 +4,7 @@
 
 Module for the vapor transition correction function, which accounts for the
 intermediate regime between continuum and free molecular flow. This is the
-Suchs and Futugin transition function.
+Fuchs and Sutugin transition function.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/vapor_correction_module.py#L1-L1)
 
@@ -30,7 +30,7 @@ Mathematically:
 
 **Parameters**
 
-- `knudsen_number` (`Union[float, NDArray[np.float64]]`) — Dimensionless Knudsen number.
+- `knudsen_number` (`Union[float, NDArray[np.float64]]`) — Knudsen number (dimensionless), the vapor's mean free path divided by the particle radius. For the rate to approach the kinetic collision limit at large Kn, use the path 3 × D / c, with D the vapor diffusion coefficient [m²/s] and c its mean thermal speed [m/s].
 - `mass_accommodation` (`Union[float, NDArray[np.float64]]`) — Mass accommodation coefficient (dimensionless).
 
 **Returns**
@@ -44,7 +44,7 @@ import particula as par
 par.particles.get_vapor_transition_correction(
     knudsen_number=0.1, mass_accommodation=1.0
 )
-# Output: 0.73...
+# Output: 0.9287402904424182
 ```
 
 > **References**
@@ -54,4 +54,4 @@ par.particles.get_vapor_transition_correction(
 > - Fuchs, N. A., & Sutugin, A. G. (1971). *High-Dispersed Aerosols*.
 >   In *Topics in Current Aerosol Research*, Elsevier, pp. 1–60.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/vapor_correction_module.py#L14-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/vapor_correction_module.py#L14-L66)
