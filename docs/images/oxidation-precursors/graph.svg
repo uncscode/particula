@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1130" width="760" height="1130" role="img" aria-labelledby="title desc">
+<title id="title">Where does the reacted gas end up?</title><desc id="desc">Five linked ideas. Two model parcels lose the same amount of gas. With little NO, 42 percent of the reacted carbon is in particles. With more NO, 18 percent. Deposition competes with OH, ozone and NO3 for the gas, and ozone and NO3 need a carbon double bond. Attack makes the peroxy radical RO2. Meeting HO2 gives a hydroperoxide. Meeting NO gives mostly a carbonyl and NO2, with some organic nitrate. That choice sets product volatility. NO2 can lead to ozone. Absorbing organic mass holds semivolatile products but hardly matters to sulfuric acid, which stays in the particle. OH makes both acids. Ammonia holds nitric acid in the particle, cold and humidity help it stay, and it can leave again.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:30px}
+.head{font:bold 35px "Liberation Serif",Georgia,serif}.focus{font:bold 44px "Liberation Serif",Georgia,serif}
+.topic{font:bold 32px "Liberation Serif",Georgia,serif}.num{font-weight:bold;font-size:52px}
+.b{font-weight:bold}.s{font-size:.8em}
+.verb{font-style:italic}.r{fill:#a8431a}.t{fill:#116965}.w{fill:#fff}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="ink" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker><marker id="red" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker></defs><rect width="760" height="1130" fill="#fcfaf2"/>
+<text x="380" y="42" class="head m">Where does the reacted gas end up?</text>
+<g id="takers" data-node="true">
+<rect x="16" y="62" width="304" height="236" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="168" y="100" class="topic m">Who takes the gas?</text>
+<path d="M34 152H94" stroke="#d9b98a" stroke-width="10"/><path d="M64 114V140" stroke="#193951" stroke-width="4" marker-end="url(#ink)"/>
+<text x="110" y="148" class="">deposition, or</text>
+<rect x="26" y="170" width="74" height="46" rx="23" fill="#193951"/>
+<text x="63.0" y="204" class="b m w">OH</text>
+<rect x="118" y="170" width="76" height="46" rx="23" fill="#193951"/>
+<text x="156.0" y="204" class="b m w">O<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan></text>
+<rect x="204" y="170" width="92" height="46" rx="23" fill="#193951"/>
+<text x="250.0" y="204" class="b m w">NO<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan></text>
+<path d="M122 224V234H292V224" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="207" y="272" class="m">need C=C</text>
+</g>
+<g id="ro2" data-node="true">
+<rect x="424" y="62" width="320" height="236" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="584" y="100" class="topic m">What RO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> meets</text>
+<rect x="436" y="122" width="82" height="46" rx="23" fill="#116965"/>
+<text x="477.0" y="156" class="b m w">HO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<text x="528" y="155" class="t">hydroperoxide</text>
+<rect x="436" y="188" width="82" height="46" rx="23" fill="#a8431a"/>
+<text x="477.0" y="222" class="b m w">NO</text>
+<text x="528" y="221" class="r">carbonyl + NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<text x="732" y="272" class="r e">some organic nitrate</text>
+</g>
+<path data-from="takers" data-to="ro2" d="M322 193H420" fill="none" stroke="#193951" stroke-width="4" marker-end="url(#ink)"/>
+<text x="371" y="146" class="verb m">attack</text>
+<text x="371" y="180" class="verb m">makes</text>
+<text x="371" y="230" class="verb m">RO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<path data-from="ro2" data-to="takers" d="M490 300V330H156V304" fill="none" stroke="#a8431a" stroke-width="4" marker-end="url(#red)"/>
+<text x="320" y="368" class="verb m r">NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan> can lead to O<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan></text>
+<path data-from="ro2" data-to="share" d="M556 300V388" fill="none" stroke="#193951" stroke-width="4" marker-end="url(#ink)"/>
+<text x="570" y="334" class="verb">sets product</text>
+<text x="570" y="368" class="verb">volatility</text>
+<g id="share" data-node="true">
+<rect x="70" y="392" width="674" height="370" rx="16" fill="#fffefb" stroke="#193951" stroke-width="5"/>
+<text x="407" y="440" class="focus m">Same gas lost,</text>
+<text x="407" y="484" class="focus m">different share in particles</text>
+<rect x="84" y="500" width="318" height="212" rx="12" fill="#f6ebd9"/>
+<text x="243" y="534" class="b m t">little NO</text>
+<circle cx="176" cy="654" r="54" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<circle cx="182.8" cy="654.0" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="167.3" cy="661.9" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="177.3" cy="638.9" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="186.9" cy="668.3" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="155.9" cy="650.5" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="195.0" cy="641.9" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="169.6" cy="677.6" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="163.9" cy="630.7" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="202.3" cy="663.6" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="148.6" cy="665.3" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="189.2" cy="625.8" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="185.7" cy="685.1" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="146.6" cy="637.0" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="210.4" cy="646.4" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="155.0" cy="683.9" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="171.1" cy="616.5" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="205.8" cy="679.1" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="135.9" cy="655.7" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="205.3" cy="624.9" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="174.0" cy="696.3" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="148.2" cy="620.6" r="6" fill="#116965" stroke="#116965" stroke-width="2.5"/>
+<circle cx="107.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="124.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="141.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="158.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="175.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="192.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="209.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="226.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="243.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="260.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="277.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="294.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="311.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="328.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="345.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="362.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="379.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="107.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="124.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="141.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="158.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="175.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="192.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="209.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="226.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="243.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="260.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="277.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<circle cx="294.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#116965" stroke-width="2.5"/>
+<text x="306" y="674" class="num m t">42%</text>
+<rect x="412" y="500" width="318" height="212" rx="12" fill="#f6ebd9"/>
+<text x="571" y="534" class="b m r">more NO</text>
+<circle cx="504" cy="654" r="54" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<circle cx="510.8" cy="654.0" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="495.3" cy="661.9" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="505.3" cy="638.9" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="514.9" cy="668.3" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="483.9" cy="650.5" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="523.0" cy="641.9" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="497.6" cy="677.6" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="491.9" cy="630.7" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="530.3" cy="663.6" r="6" fill="#a8431a" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="435.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="452.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="469.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="486.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="503.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="520.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="537.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="554.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="571.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="588.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="605.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="622.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="639.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="656.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="673.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="690.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="707.0" cy="550.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="435.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="452.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="469.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="486.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="503.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="520.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="537.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="554.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="571.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="588.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="605.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="622.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="639.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="656.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="673.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="690.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="707.0" cy="566.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="435.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="452.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="469.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="486.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="503.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="520.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<circle cx="537.0" cy="582.0" r="6" fill="#fcfaf2" stroke="#a8431a" stroke-width="2.5"/>
+<text x="634" y="674" class="num m r">18%</text>
+<text x="407" y="746" class="m">share of reacted carbon, in these model parcels</text>
+</g>
+<path data-from="takers" data-to="acids" d="M48 300V846" fill="none" stroke="#193951" stroke-width="4" marker-end="url(#ink)"/>
+<text x="64" y="802" class="verb">OH makes both</text>
+<text x="64" y="836" class="verb">from SO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan>, NO<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan></text>
+<path data-from="mass" data-to="share" d="M650 846V768" fill="none" stroke="#193951" stroke-width="4" marker-end="url(#ink)"/>
+<text x="634" y="802" class="verb e">holds semivolatile</text>
+<text x="634" y="836" class="verb e">products</text>
+<g id="acids" data-node="true">
+<rect x="16" y="850" width="306" height="262" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="169" y="890" class="topic m">Two acids</text>
+<circle cx="58" cy="938" r="26" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<circle cx="58.0" cy="938.0" r="8" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<text x="100" y="948" class="b">H<tspan dy="6" class="s">2</tspan><tspan dy="-6">&#8203;</tspan>SO<tspan dy="6" class="s">4</tspan><tspan dy="-6">&#8203;</tspan> stays</text>
+<path d="M30 980H308" stroke="#193951" stroke-width="2"/>
+<circle cx="58" cy="1040" r="26" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<path d="M58 1040V996" stroke="#193951" stroke-width="4" marker-end="url(#ink)" marker-start="url(#ink)"/>
+<text x="100" y="1018" class="b">HNO<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan> held by</text>
+<text x="100" y="1054" class="">NH<tspan dy="6" class="s">3</tspan><tspan dy="-6">&#8203;</tspan>, helped by</text>
+<text x="100" y="1090" class="">cold + humidity</text>
+</g>
+<g id="mass" data-node="true">
+<rect x="440" y="850" width="304" height="262" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="592" y="890" class="topic m">Absorbing</text>
+<text x="592" y="924" class="topic m">organic mass</text>
+<circle cx="512" cy="1010" r="20" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<circle cx="512.0" cy="1010.0" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="490.1" cy="1036.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="478.5" cy="1015.9" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="482.6" cy="993.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="500.4" cy="978.1" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="523.6" cy="978.1" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="541.4" cy="993.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="545.5" cy="1015.9" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="533.9" cy="1036.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="512.0" cy="1044.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<text x="512" y="1100" class="m">little</text>
+<circle cx="664" cy="1010" r="42" fill="#d9b98a" stroke="#193951" stroke-width="3"/>
+<circle cx="664.0" cy="986.0" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="686.8" cy="1002.6" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="678.1" cy="1029.4" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="649.9" cy="1029.4" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="641.2" cy="1002.6" r="7" fill="#193951" stroke="#193951" stroke-width="2.5"/>
+<circle cx="664.0" cy="1066.0" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="610.7" cy="1027.3" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="631.1" cy="964.7" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="696.9" cy="964.7" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<circle cx="717.3" cy="1027.3" r="7" fill="#fcfaf2" stroke="#193951" stroke-width="2.5"/>
+<text x="664" y="1100" class="m">more</text>
+</g>
+<path data-from="mass" data-to="acids" d="M438 938H328" fill="none" stroke="#193951" stroke-width="4" stroke-dasharray="11 6" marker-end="url(#ink)"/>
+<text x="381" y="922" class="verb m">hardly</text>
+<text x="381" y="974" class="verb m">matters</text>
+</svg>

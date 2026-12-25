@@ -529,6 +529,10 @@
           {
             "label": "2.3 Tropospheric and stratospheric ozone chemistry",
             "slug": "theory/chemistry/ozone-chemistry"
+          },
+          {
+            "label": "2.4 Oxidation pathways and aerosol precursors",
+            "slug": "theory/chemistry/oxidation-precursors"
           }
         ]
       },

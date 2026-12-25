@@ -401,7 +401,7 @@ Like sunlight and NO₂, cooling can favor either ozone retention or ozone loss.
 > Ask what made NO₂ and what used it up. In the two paths we followed, sunlight can return the ozone that NO consumed, while an oxygen atom in the upper stratosphere can complete a loss cycle. When HO₂ supplies the oxygen without first spending ozone, sunlight can add ozone. In our tropospheric parcels, with background ozone, HO₂ and the sink held fixed, that gain balances the sink at 15 ppt of NO. The light determines whether that takes 45 or 75 ppt of NOₓ. At 60 ppt, ozone therefore gains 36.0 ppt per hour in the brighter parcel and loses 21.6 in the dimmer one. Over the winter pole, cold particles release chlorine from storage. When sunlight returns, the chlorine cycle can remove two ozone molecules per turn without any free oxygen atoms.
 
 <a id="theory-2.3.3-p8"></a>
-The ozone we observe also depends on winds and on how fast gases react on particles. Return to the cycle that made new ozone. There OH attacked CO, leaving CO₂. What happens when OH attacks a larger organic molecule or sulfur dioxide instead? Section 2.4 follows the products to see which stay in the gas and which can become part of a particle.
+The ozone we observe also depends on winds and on how fast gases react on particles. Return to the cycle that made new ozone. There OH attacked CO, leaving CO₂. What happens when OH attacks a larger organic molecule or sulfur dioxide instead? [Section 2.4](oxidation-precursors.md#theory-2.4) follows the products to see which stay in the gas and which can become part of a particle.
 
 ## Sources
 
