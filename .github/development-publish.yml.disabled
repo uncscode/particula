@@ -40,7 +40,10 @@ jobs:
 
   publish:
     needs: validate
-    if: false && needs.validate.result == 'success'
+    if: >-
+      false &&
+      github.run_attempt == 1 &&
+      needs.validate.result == 'success'
     environment: pypi-development
     permissions: {}
     runs-on: ubuntu-latest
