@@ -15,6 +15,7 @@ theorySymbols:
   h: local-coat-thickness@theory-12.3.2-p13
   ρ: local-density@theory-12.3.2-p13
   D: local-effective-diameter@theory-12.3.2-p2
+  d: local-grain-diameter@theory-12.3.2-p13
 description: Follow a dust layer for five days with no new dust, and learn to tell grains that fell out from grains that gained a coat.
 ---
 
@@ -33,10 +34,10 @@ A layer of dust leaves the desert and drifts over the sea for five days. When it
 <img src="../../images/dust-transport/graph.svg" width="440" alt="A map around one question: what changed on the way? The centre panel, at the top, shows the same layer of dust twice, at the start and on day 5, after a trip in stirred air. Every grain wears a thin rim, its coat of sulfate. At the start there are big and small grains. On day 5 both grains of 20 micrometres are gone, one of three of 10 micrometres is left, and three of four of 5 micrometres. All nine small grains of 2 micrometres are still there. Those that stay have the same size and the same rim as before. The average size, weighed by area, goes from 5.9 to 3.9 micrometres, and the sulfate in each gram of dust from 14 to 21 milligrams. Grains changed: none. Three arrows lead down to three things that can happen. First, big grains can fall out, which changes the mix. A 10 micrometre grain falls 700 metres a day. After 5 days 31 percent of such grains are left in stirred air and none in still air. Of 2 micrometre grains 95 percent are left either way. Second, a coat can grow, which changes the grains. A coat of 20 nanometres adds 4 percent to the mass of a 2 micrometre grain and 0.8 percent to one of 10 micrometres. Third, clean air can mix in, which thins the haze. With twice the air for the dust, each cubic metre holds half as many grains, and every ratio stays the same. An arrow leads from each of the three to its clue at the bottom, under the words how to tell. Fewer 10 micrometre grains for each 2 micrometre grain than at the start: big ones fell out. More sulfate in grains of one size: sulfate was added. Fewer 2 micrometre grains in each cubic metre with the same ratios: clean air, or rain that took every size alike. One clue is crossed out: sulfate per gram of all dust cannot tell." />
 
 <a id="theory-12.3-p2"></a>
-Start at the top, with the same layer before and after its trip. The drawing shows which grains stay, and not the true mix of sizes. In this layer only the first of the three things below it has happened. On other trips the grains that stay can also gain a coat, or clean air can thin the haze. Each leaves a different mark, and the last box says how to tell them apart.
+Start at the top, with a made-up layer before and after its trip. It is one example. The three boxes below it are the general cases. The drawing shows which grains stay, and not the true mix of sizes. In this layer only the first of the three things below it has happened. On other trips the grains that stay can also gain a coat, or clean air can thin the haze. Each leaves a different mark, and the last box says how to tell them apart.
 
 <a id="theory-12.3-p3"></a>
-§12.3.1 asks how long a big grain can stay up, and what stirring does for it. §12.3.2 looks at what the loss of big grains does to the average, and then at real changes to the grains themselves. The numbers on the map belong to a layer we made up, 3 km deep. It gets no new dust and meets no rain. Its average size weighs each grain by the [area it shows](#theory-12.3.2-p2), so a wide grain counts for more than a narrow one. Its sulfate is a thin coat of the salt ammonium sulfate, equally thick on every grain and there from the start. All our milligrams count the whole salt. The sulfate ion alone is 73% of it.
+§12.3.1 asks how long a big grain can stay up, and what stirring does for it. §12.3.2 looks at what the loss of big grains does to the average, and then at real changes to the grains themselves. The numbers on the map belong to a layer we made up, 3 km deep. It gets no new dust and meets no rain. One µm is a thousandth of a millimetre. Its average size weighs each grain by the [area it shows](#theory-12.3.2-p2), so a wide grain counts for more than a narrow one. Its sulfate is a thin coat of the salt ammonium sulfate, equally thick on every grain and there from the start. Our milligrams count the whole salt, of which the sulfate ion is 73%. They are given for each gram of dust without its coat.
 
 <a id="theory-12.3.1"></a>
 ## 12.3.1 Coarse particle residence
@@ -65,7 +66,7 @@ $$
 Real air is seldom still for days. Sun and wind stir it, and eddies carry grains up as well as down. It is tempting to think that this keeps them aloft. But an eddy lifts as much air as it lowers. Relative to the air around it, each grain still falls at 0.8 cm s⁻¹.
 
 <a id="theory-12.3.1-p5"></a>
-What stirring changes is where the grains are. It keeps refilling the bottom of the layer from above. Only what is near the bottom can leave, and it leaves at the fall speed. With $c$ grains in each cubic metre, $v\,c$ of them drop out through each square metre every second. Above that square metre float $H\,c$ grains. So the share $v/H$ of them leaves every second, however many there are. A 10 µm grain has the same chance to leave each day, about one in five, however long it has been there. That gives [[1]](#flagan "Flagan & Seinfeld (1988) · §7.2.3, pp. 399–400, Eqs. 7.18 to 7.21 · With a well-mixed core the number falls exponentially with the fall speed and the time over the depth."),
+What stirring changes is where the grains are. It keeps refilling the bottom of the layer from above. Only what is near the bottom can leave, and only falling takes it through. The air itself does not cross. With $c$ grains in each cubic metre, $v\,c$ of them drop out through each square metre every second. Above that square metre float $H\,c$ grains. So the share $v/H$ of them leaves every second, however many there are. A 10 µm grain has the same chance to leave each day, about one in five, however long it has been there. That gives [[1]](#flagan "Flagan & Seinfeld (1988) · §7.2.3, pp. 399–400, Eqs. 7.18 to 7.21 · With a well-mixed core the number falls exponentially with the fall speed and the time over the depth."),
 
 <a id="theory-12.3.1-eq2"></a>
 [Equation 12.3.1.2](#theory-12.3.1-eq2) · Stirred air
@@ -94,7 +95,7 @@ Follow grains that start at the very top. In still air each needs 4.3 days to fa
 <a id="theory-12.3.1-fig1"></a>
 ![Two charts. The left one shows the share of grains left in a layer 3 kilometers deep, over 5 days. Grains of 5 micrometers stay for the most part: after 5 days 70 percent are left in still air and 74 in stirred air. For 10 micrometers the two lines start together and then part. After 5 days none are left in still air and 31 percent in stirred air. Grains of 20 micrometers are gone from still air after 1.1 days, and 1 percent are left after 5 days in stirred air. The right chart shows how the dust mass is spread over grain sizes from 0.5 to 100 micrometers, on a scale that grows tenfold from mark to mark. At the start it is a broad hump around 8 micrometers. On day 5, in stirred air, 46 percent of the mass is left. The fine side of the hump has hardly changed, the coarse side is mostly gone, and the peak is lower and near 5 micrometers. One falling line gives the sulfate per gram of dust for each grain size, the same on both days: 41 milligrams at 2 micrometers and 8 at 10. Two points on it mark the average over all dust: 14 milligrams per gram at the start, at 5.8 micrometers, and 21 on day 5, at 3.8 micrometers.](../../images/dust-transport/charts.svg)
 
-**Figure 12.3.1.1.** Left, the share of the grains still in the air, for three sizes. Right, dust mass by grain size at the start and after five days in stirred air, on one scale. The falling line is the sulfate in each gram of grains of one size, which is the same on both days. The two circles mark the averages over all dust, 14 and 21 mg per gram. Each sits at the grain size whose own sulfate equals that average, which is slightly finer than the average size $D$ in the text. [§12.3.2](#theory-12.3.2-p11) returns to them.
+**Figure 12.3.1.1.** Left, the share of the grains still in the air, for three sizes. Right, dust mass by grain size at the start and after five days in stirred air, on one scale. The falling line is the sulfate in each gram of grains of one size, which is the same on both days. The two circles mark the averages over all dust, 14 and 21 mg per gram. Each sits at the grain size whose own sulfate equals that average, which is slightly finer than the average size by area in the text, 5.9 and 3.9 µm. [§12.3.2](#theory-12.3.2-p11) returns to them.
 
 <a id="theory-12.3.1-p9"></a>
 Which sizes survive a journey? Compare the fall with the depth. The turning point is the grain that falls just one layer depth during the trip. For our 3 km that is 21 µm for a trip of one day and 9 µm for one of five days. Much finer grains hardly notice the fall. Much coarser ones are gone.
@@ -114,7 +115,7 @@ Can still air alone explain what is found in the real sky? That is the main ques
 One flight met a single outbreak that was at least 3.9 days old. Suppose that its layer was still, and that it reached up to 6 km, as high as any dust in the whole campaign. From there a 20 µm grain sinks past the lower measurement, at 1.2 km, after 1.7 days. From then on no such grain should be left there. Yet grains of about 20 µm, and even of 30 µm, were there. So still air fails.
 
 <a id="theory-12.3.1-p31"></a>
-For round grains it fails clearly. For the slowest fall we were ready to allow, that of a smaller and very flat grain, it fails only just. Such a grain takes 3.8 days, and the age of the dust was traced by eye on satellite images. We had [written down this test](#theory-12.3.1-p27) before we read any size from the figures.
+How firm is that? Three things limit it. The probes can make a grain look 20% too large. A flat grain falls more slowly than a ball. And the age of the dust was traced by eye on satellite images. For round grains of 20 µm still air fails clearly. For the slowest fall we were ready to allow, that of a very flat grain of only 16 µm, it fails only just, because such a grain takes 3.8 days. We had [written down this test](#theory-12.3.1-p27) before we read any size from the figures.
 
 <a id="theory-12.3.1-p13"></a>
 This is one outbreak. Two other flights point the same way less clearly, and two met dust too young to tell. Near Barbados, grains of 5 µm and more were found at the very top of a dust layer after about five days, where still air would have left none [[3]](#gasteiger "Gasteiger et al. (2017) · p. 306 and Fig. 9, p. 305 · Grains of 2.5 and 3.25 µm nominal radius in the top 100 m of the layer near Barbados after about 5 days. Sizing uncertainty about 50%.").
@@ -123,7 +124,7 @@ This is one outbreak. Two other flights point the same way less clearly, and two
 None of this proves that stirring alone kept them there. Fresh dust that the satellite missed, rising air, or a slower fall would leave a few big grains too. Real layers are often stirred by day and calmer at night, which lies between our two cases.
 
 <a id="theory-12.3.1-p32"></a>
-There is a deeper puzzle. How the average size falls with age, our five flights [cannot show](#theory-12.3.1-p29). Several campaigns put together can. In the first day and a half the dust gets finer fast. After that its average size hardly changes, up to ten days from the source [[4]](#ryder2019 "Ryder et al. (2019) · p. 15368, Fig. 10b, and p. 15371 · Effective diameter against dust age for several airborne campaigns. It drops within about 1.5 days and is then stable to about 10 days, contrary to what settling alone would give. The reasons are called unclear."). Our layer, still or stirred, goes on losing its big grains. So something else seems to keep them up in real dust, and the authors say that they do not know what. The campaigns also differ in source, season and probe, so this is a pattern and not a test. One winter campaign met finer dust, 2.4 µm on average. Take our layer as the case where settling acts alone.
+There is a deeper puzzle. How the average size falls with age, our five flights [cannot show](#theory-12.3.1-p29). Several campaigns put together show a pattern. In the first day and a half the dust gets finer fast. After that its average size hardly changes, up to ten days from the source [[4]](#ryder2019 "Ryder et al. (2019) · p. 15368, Fig. 10b, and p. 15371 · Effective diameter against dust age for several airborne campaigns. It drops within about 1.5 days and is then stable to about 10 days, contrary to what settling alone would give. The reasons are called unclear."). Our stirred layer goes on losing its big grains. Its average size by area is 4.7 µm after a day and a half, 3.9 after five days and 3.3 after ten. So something else seems to keep them up in real dust, and the authors say that they do not know what. The campaigns also differ in source, season and probe, so the pattern is not a test. One winter campaign met finer dust, 2.4 µm on average. Take our layer as the case where settling acts alone.
 
 ### A flat grain falls more slowly
 
@@ -204,7 +205,7 @@ The height of 1.8 km is the lowest usual one in the campaign, because the paper 
 For b920 the margin is thin in the slow case, 3.9 against 3.8 days. With 15 µm, the lower edge of the size class, a still layer would hardly fit instead of not at all. Afterwards we noticed that the same flight also held 30 µm grains. That makes the result firmer, but it was not part of the test. The age matters most. It comes from following the dust by eye on satellite images. Wind models gave other travel times, and the authors trusted the images more [[2]](#ryder "Ryder et al. (2018) · p. 17230 · Dust was tracked back by eye in satellite images. Back trajectories gave other paths and travel times."). Three of the flights met dust from two or three outbreaks. We read the sizes by flight from Fig. 5a of the paper. Our effective diameters are 2 to 10% below its printed ones.
 
 <a id="theory-12.3.1-p29"></a>
-For the average size we asked whether it falls with age as our stirred layer predicts. The five flights have [effective diameters](#theory-12.3.2-p2) of 3.8 to 4.2 µm, whatever their age, and each met different dust. A slope of 1 means yes and 0 means no change. The five flights give 0.3, with a 95% range from −1.7 to 2.5. Both answers fit, so the test decides nothing. Our made-up start is also coarser than what the flights met. The test asks only about the fall with age. The record of several campaigns [[4]](#ryder2019 "Ryder et al. (2019) · p. 15368 · Mean effective diameters of 6 to 10 µm right after uplift, and 3.9 to 5.0 µm in three summer campaigns after more than 1.5 days.") starts on the first day and gives 6 to 10 µm there, and 3.9 to 5.0 µm in three summer campaigns after more than a day and a half. We had seen it before we fixed a rule, so we report it and make no test of it.
+For the average size we asked whether it falls with age as a stirred layer predicts. The rule took a layer 4 km deep here, about what the campaign saw, and not the 3 km of our example. The five flights have [effective diameters](#theory-12.3.2-p2) of 3.8 to 4.2 µm, whatever their age, and each met different dust. We drew the logarithm of the measured diameter against the logarithm of the predicted one and took the slope. A slope of 1 means that the size falls as predicted, and 0 means no change. The five flights give 0.3. We repeated the fit 20 000 times with ages drawn from their ranges, a 5% error of size and the scatter of the fit. That gives a 95% range from −1.7 to 2.5. With 3 km the slope is 0.25, from −1.5 to 2.2. Both answers fit, so the test decides nothing. Our made-up start is also coarser than what the flights met. The test asks only about the fall with age. The record of several campaigns [[4]](#ryder2019 "Ryder et al. (2019) · p. 15368 · Mean effective diameters of 6 to 10 µm right after uplift, and 3.9 to 5.0 µm in three summer campaigns after more than 1.5 days.") starts on the first day and gives 6 to 10 µm there, and 3.9 to 5.0 µm in three summer campaigns after more than a day and a half. We had seen it before we fixed a rule, so we report it and make no test of it.
 
 </details>
 
@@ -220,7 +221,13 @@ Now put grains of all sizes into the layer. Half of the mass is in grains wider 
 A common average for haze is the *effective diameter* $D$. It weighs each grain by the area it shows to the light. It falls from 5.9 to 3.9 µm. No grain shrank. The big ones left, and the average is taken over those that stayed.
 
 <a id="theory-12.3.2-p3"></a>
-The light changes too. A gram of fine dust shows more area than a gram of coarse, so each gram still in the air blocks 55% more light than before. A big grain also swallows a larger part of the light it meets, because the light has a longer way through it. All our grains are of the same material, so only the size counts here. When the big grains leave, the dust that remains [swallows a smaller part and scatters a larger one](#theory-12.3.2-p18). For the middling dust we chose, it takes up 8 of every 100 units of the light it blocks at first, and 6 after five days. Darker or lighter dust gives other numbers and the same direction. The haze has become paler, and no mineral has changed. It has also become thinner. Less than half of the dust is left, and it blocks about 71% of the light that the whole layer blocked at the start.
+The light changes too, in three steps. First, a gram of fine dust shows more area than a gram of coarse, so each gram still in the air blocks 55% more light than before.
+
+<a id="theory-12.3.2-p37"></a>
+Second, the haze gets paler. A big grain swallows a larger part of the light it meets, because the light has a longer way through it. All our grains are of the same material, so only the size counts here. When the big grains leave, the dust that remains [swallows a smaller part and scatters a larger one](#theory-12.3.2-p18). For the middling dust we chose, it takes up 8 of every 100 units of the light it blocks at first, and 6 after five days. Darker or lighter dust gives other numbers and the same direction. The haze has become paler, and no mineral has changed.
+
+<a id="theory-12.3.2-p38"></a>
+Third, the haze gets thinner. Less than half of the dust is left, and it blocks about 71% of the light that the whole layer blocked at the start.
 
 <a id="theory-12.3.2-p4"></a>
 This has been watched in a closed chamber. As coarse dust settled and none was added, the scattered part rose, while the light-absorbing strength of the material stayed about the same [[6]](#dibiagio "Di Biagio et al. (2019) · p. 15515 · Single-scattering albedo rises with time in the chamber, mostly because the coarse share falls. The imaginary index stays about constant.").
@@ -243,7 +250,7 @@ Quartz sits more in the big grains. Hematite, which gives dust its colour, is sp
 A paler haze does not by itself mean that big grains were lost. It can also come from another soil. And lost grains need not make it paler. If the iron sat mostly in fine clay, the loss of coarse quartz would leave the rest richer in iron. In [a case we made up](#theory-12.3.2-p20) that cancels the effect. Flights show how much the soil counts. On the ones above, the sizes hardly varied, so the differences in how much light the dust absorbed came mainly from its minerals. Over the desert itself, earlier flights had found that size mattered more [[2]](#ryder "Ryder et al. (2018) · p. 17249 · Composition was the main cause of the spread of the single-scattering albedo in these flights. The authors call this the opposite of what the earlier Fennec flights over the Sahara had found.").
 
 <a id="theory-12.3.2-p34"></a>
-§12.2 ended by asking how someone far downwind can tell where the dust came from. The size of the grains is a poor witness, because settling changes it. The minerals are a better one, if the soils it may have come from differ in them, and if acids have not eaten them on the way. In dust like that from Morocco settling hardly moved them.
+§12.2 ended by asking how someone far downwind can tell where the dust came from. The size of the grains is a poor witness, because settling changes it. The minerals are a better one, if the soils it may have come from differ in them, and if acids have not eaten them on the way. With the minerals from Morocco, settling hardly moves them in our calculation.
 
 ### A coat changes the grain itself
 
@@ -278,16 +285,16 @@ S\approx\frac{6\,h}{D}\,\frac{\rho_\text{coat}}{\rho_\text{dust}}.
 $$
 
 <a id="theory-12.3.2-p14"></a>
-Here $\rho$ is density. The coat $h$ and the average size $D$ enter together. If $D$ shrinks from 5.9 to 3.9 µm, $S$ rises by a half, just as if the coat had grown from 20 to 30 nm. From $S$ alone you cannot tell which it was.
+Here $\rho$ is density, 1770 kg m⁻³ for the coat and 2650 for the dust. The effective diameter is the sum of $d^3$ over all grains divided by the sum of $d^2$. At the start $6\times0.020/5.9\times1770/2650$ gives 0.0136, or 14 mg per gram. The symbols $c$ and $h$ stood for other things in §12.2. The coat $h$ and the average size $D$ enter together. If $D$ shrinks from 5.9 to 3.9 µm, $S$ rises by a half, just as if the coat had grown from 20 to 30 nm. From $S$ alone you cannot tell which it was.
 
 <a id="theory-12.3.2-p15"></a>
-The way out is to look at grains of one size. For grains close to 2 µm the sulfate stays at 41 mg in each gram of dust, whatever the big ones do. Settling hardly moves that number. Flat grains stay a little longer than round ones of the same size, and with more surface they carry more coat. [Near 2 µm](#theory-12.3.2-p35) this adds only about 0.1%. At 10 µm it can add 3%, so a small rise there proves nothing. If the number rises clearly, sulfate was added to these grains, or other particles joined them. The size range must be narrow. If you take all grains from 1 to 10 µm together, the sulfate in each gram still goes up by 14% through settling alone.
+The way out is to look at grains of one size. For grains close to 2 µm the sulfate stays at 41 mg in each gram of dust, whatever the big ones do. Settling hardly moves that number. Flat grains stay a little longer than round ones of the same size, and with more surface they carry more coat. [Near 2 µm](#theory-12.3.2-p35) this adds only about 0.1%. At 10 µm it can add 3%, so a small rise there proves nothing. If the number rises clearly, sulfate was added to these grains, or other particles joined them. The size range must be narrow. Settling alone raises the sulfate in each gram by less than 1% for all grains from 1 to 3 µm together, by 3% from 1 to 5 µm, and by 14% from 1 to 10 µm.
 
 <a id="theory-12.3.2-p32"></a>
 If the number stays the same, be careful. It speaks only for that size. Sulfate may have gone onto big grains alone, or have come as separate fine particles between the grains. Look at several sizes, and look for loose sulfate, before you say that nothing was added.
 
 <a id="theory-12.3.2-p36"></a>
-Clean air is the simplest of the three. It takes no grain away and changes none. It gives them more room. With twice the air for the dust, each cubic metre holds half as many grains of every size, so the counts halve and every ratio stays. Rain that takes half of the grains of every size would give the same readings. The table holds for a trip without rain.
+Clean air is the simplest of the three. It takes no grain away and changes none. It gives them more room. With twice the air for the dust, each cubic metre holds half as many grains of every size, so the counts halve and every ratio stays. Rain, or anything else that takes half of the grains of every size, would give the same readings. The table holds for a trip without rain.
 
 | What you measure | Big grains lost | Coat grows from 20 to 40 nm | Clean air doubles the volume, same depth |
 | --- | --- | --- | --- |
@@ -299,7 +306,7 @@ Clean air is the simplest of the three. It takes no grain away and changes none.
 Losses are for five days in our stirred layer, without rain. The clean air mixes in from the side, so the depth stays the same.
 
 <a id="theory-12.3.2-p16"></a>
-Each bold entry marks the row that points to one cause. The last row points to none by itself. If two causes act together, read row by row. Five days of loss and a doubled coat give a third, doubled, and about three times. The table needs two things that a real plume may not give. You must know the dust at the start, because fresh dust from [a finer soil](#theory-12.3.2-p22) can look exactly like old dust that has lost its big grains. And the air that mixes in must be clean. Sea air brings salt and sulfate of its own. If it also deepens the layer, big grains have farther to fall and stay longer.
+Each bold entry marks the row that points to one cause. The last row points to none by itself. If two causes act together, read row by row. Five days of loss and a doubled coat leave a third of the 10 µm grains for each of 2 µm. The sulfate near 2 µm doubles, and the sulfate in all the dust about triples. The table needs two things that a real plume may not give. You must know the dust at the start, because fresh dust from [a finer soil](#theory-12.3.2-p22) can look exactly like old dust that has lost its big grains. And the air that mixes in must be clean. Sea air brings salt and sulfate of its own. If it also deepens the layer, big grains have farther to fall and stay longer.
 
 <details class="theory-proof">
 <summary>Show full derivation · Sizes, light and minerals</summary>
@@ -350,7 +357,7 @@ $$
 with 1770 kg m⁻³ for ammonium sulfate. Weighted by mass, the mean of $1/d$ is $1/D$, which gives Equation 12.3.2.1. With $h=20$ nm it gives 13.7 mg per gram at the start. The full sum, with the first form, gives 13.9.
 
 <a id="theory-12.3.2-p24"></a>
-The same thickness on every size is an assumption. It holds if the surface takes up gas slowly. If every molecule that hits were to stick, big grains would wait for gas to drift toward them. Take a gas whose molecules fly at 250 m s⁻¹ and spread at $10^{-5}$ m² s⁻¹. On its way to a grain of diameter $d$ it meets two resistances that add up, $d/(2\times10^{-5})$ for the drift through the air and $4/250$ for the landing, both in s m⁻¹ with $d$ in metres. That adds up to 0.52 s m⁻¹ for a grain of 10 µm and 0.12 s m⁻¹ for one of 2 µm. So the big grain gets only 0.22 of the coat of the small one, and the false rise is larger. In the other direction, if sulfate goes with the volume of the grain, there is no false rise at all.
+The same thickness on every size is an assumption. It holds if the surface takes up gas slowly. If every molecule that hits were to stick, big grains would wait for gas to drift toward them. Take a gas whose molecules fly at 250 m s⁻¹ and spread at $10^{-5}$ m² s⁻¹. On its way to a grain of diameter $d$ it meets two resistances that add up, $d/(2\times10^{-5})$ for the drift through the air and $4/250$ for the landing, both in s m⁻¹ with $d$ in metres. That adds up to 0.52 s m⁻¹ for a grain of 10 µm and 0.12 s m⁻¹ for one of 2 µm. So the big grain gets only 0.22 of the coat of the small one. Settling alone then raises the sulfate per gram even more. In the other direction, if sulfate goes with the volume of the grain, settling does not raise it at all.
 
 <a id="theory-12.3.2-p35"></a>
 Shape can sort grains of one size too. Let half of them be balls and half very flat, with $\chi=1.4$ and one and a half times the surface of the ball. After five stirred days the flat ones make up 50.4% at 2 µm and 58% at 10 µm. With the same coat thickness on all, the sulfate per gram then rises by 0.14% and 3.3%.
@@ -363,7 +370,7 @@ For light we used coated balls. The sulfate is almost clear and bends light almo
 ### Try it
 
 <a id="theory-12.3.2-p26"></a>
-The program follows all sizes through still and stirred air. All grains get their coat at the start, and nothing is added later. The column “10 per 2 um” counts the 10 µm grains for each 2 µm grain, as a share of the start. Watch the last three columns.
+The program follows all sizes through still and stirred air. All grains get their coat at the start, and nothing is added later. The column “10 per 2 um” counts the 10 µm grains for each 2 µm grain, as a share of the start. “Mean size” is $D$. In the code `m` is the dust mass in one size class and `s` its sulfate. Clean air is left out, because it would change none of these columns. Watch the last three.
 
 ```python
 import math
@@ -424,12 +431,23 @@ Make one change at a time, starting each time from the program above. Before you
 4. Change `growth = 0` to `growth = 4`, so that the coat grows from 20 to 40 nm while big grains fall out.
 
 <a id="theory-12.3.2-p28"></a>
-In the first, the grains have half as far to fall. After five days only 32% of the dust is left, and the sulfate in all the dust rises to 24.6 mg per gram. In the second they fall more slowly. The layer keeps 53%, and the sulfate rises only to 19.8. In both, the column for grains near 2 µm stays at 40.8. In the third, both sulfate columns double. In this program neither the depth nor the shape can move the last column. It gives flat grains no extra surface. A thicker coat does move it. The fourth has both causes at once, and each column answers for one. For each 2 µm grain only a third of the 10 µm grains are left, so big ones fell out. The sulfate near 2 µm goes from 40.8 to 83.2, so sulfate was added. The sulfate in all the dust triples, from 13.9 to 42.9, and alone would not tell you why. On day 5 the fourth and the third look the same. Only the start tells you that in the third the thick coat was there all along.
+After five stirred days you should find this.
+
+| Run | Dust left | 10 µm for each 2 µm | Sulfate, all dust | Sulfate near 2 µm |
+| --- | ---: | ---: | ---: | ---: |
+| As printed | 46% | 0.34 | 21.1 mg per gram | 40.8 mg per gram |
+| 1. Half the depth | 32% | 0.12 | 24.6 | 40.8 |
+| 2. Very flat grains | 53% | 0.46 | 19.8 | 40.8 |
+| 3. Thick coat from the start | 46% | 0.34 | 42.9 | 83.2 |
+| 4. Coat grows on the way | 46% | 0.34 | 42.9 | 83.2 |
+
+<a id="theory-12.3.2-p39"></a>
+Depth and shape change how many big grains are left, and with them the sulfate of all the dust. Neither can move the last column in this program, which gives flat grains no extra surface. A thicker coat does move it. In the third run both sulfate columns are double those of the first program on every day. The fourth looks the same on day 5. Only the start tells them apart. In the third run the thick coat was there all along. In the fourth the sulfate near 2 µm rose from 40.8 to 83.2 on the way, so sulfate was added.
 
 ### Back at the far shore
 
 <a id="theory-12.3.2-p29"></a>
-What happened to our dust on its way? Big grains fell out, and nothing else. That alone made the average grain smaller, the haze paler and the sulfate per gram higher. Before you say that dust has changed on its journey, ask four questions.
+What happened to our dust on its way? Big grains fell out, and nothing else. In our made-up layer that alone made the average grain smaller, the haze paler and the sulfate per gram higher. Before you say that dust has changed on its journey, ask five questions.
 
 | Ask | Why |
 | --- | --- |
@@ -437,14 +455,15 @@ What happened to our dust on its way? Big grains fell out, and nothing else. Tha
 | How far does the grain fall during the trip, compared with the depth of the layer? | That sets which sizes settling alone would take. Stirring leaves a tail, flat grains stay a little longer, and real dust often [keeps more big grains](#theory-12.3.1-p32) |
 | Does the sulfate rise in grains of one size? | For fine grains settling cannot do that, so something was added. If it does not rise, check other sizes and loose sulfate too |
 | What was the dust like at the start? | A finer soil can look like a long journey |
+| Are there fewer grains of every size in each cubic metre? | Clean air or rain can do that and leave every ratio as it was |
 
-> Compare fine grains of the same size from the same soil. What still differs has happened to the grains, or came in beside them. The rest happened to the crowd.
+> Ask what a gram of fine grains of one size carries, and compare it with the same soil at the start. If that has changed, something happened to the grains or came in beside them. If only the average has changed, it happened to the crowd.
 
 <a id="theory-12.3.2-p30"></a>
-Particula has the pieces for this. Its [settling speeds](../properties/drag-inertia-settling.md#theory-3.3.3) agree with ours within 2% up to 20 µm for balls. They take no shape factor. In slow, viscous flow, divide the speed by $\chi$ yourself. Its [optics](../../guide/optics/population-extinction.md) can coat a ball, for light of 550 nm up to a grain width of about 8.7 µm.
+Particula has the pieces for this. Its [settling speeds](../properties/drag-inertia-settling.md#theory-3.3.3) agree with ours within 2% up to 20 µm for balls. They take no shape factor. In slow, viscous flow, divide the speed by $\chi$ yourself. Its [optics](../../guide/optics/population-extinction.md) can coat a ball, for light of 550 nm up to a grain width of about 8.7 µm. There the code reaches its limit, a grain about 16 wavelengths wide.
 
 <a id="theory-12.3.2-p31"></a>
-Our dust is now fine, pale and far from home, and it is still falling. Sooner or later it lands on a sea, a forest or a solar panel. Can the dust on the panel tell us what was in the air above it? Section 12.4 lets it land.
+Our dust is now fine, pale and far from home, and it is still falling. Sooner or later it lands on a sea, a forest or a solar panel. Can the dust on the panel tell us what was in the air above it? [Section 12.4](dust-deposition.md#theory-12.4) lets it land.
 
 ## Sources
 
