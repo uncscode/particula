@@ -9089,6 +9089,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/field-closure.md",
+      "title": "10.5 Independent tests of field closure",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/aerosol-radiative-effects.md",
       "title": "9.1 Aerosol radiative effects and cloud adjustments",
       "topic": "atmosphere",

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 600 600" role="img" aria-labelledby="title desc">
+<title id="title">Two instruments behind one inlet agree and are both wrong</title>
+<desc id="desc">Air with many particles has an extinction of 84. It enters one inlet that stops some of the particles on its walls. Behind the inlet the line splits in two. The predicted and the measured extinction are both 67, so they agree, and both are 20% low.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;fill:#243e43;font-size:40px}.n{font-size:84px}.s{font-size:34px}.w{fill:#fffefb}.m{text-anchor:middle}.e2{text-anchor:middle}</style></defs>
+<rect width="600" height="600" fill="#dbe9ee"/>
+<text x="300" y="52" class="m">extinction outside</text>
+<text x="300" y="128" class="n m">84</text>
+<circle cx="464.8" cy="166.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="41.5" cy="106.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="196.1" cy="207.6" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="559.6" cy="113.7" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="86.1" cy="209.5" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="162.7" cy="114.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="335.9" cy="172.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="433.8" cy="106.1" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="558.8" cy="202.1" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="102.1" cy="140.7" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="489.3" cy="138.8" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="403.2" cy="204.6" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="149.1" cy="204.0" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="40.6" cy="163.9" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="257.9" cy="172.8" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="406.3" cy="150.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="192.2" cy="142.1" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="554.8" cy="165.0" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="528.2" cy="201.4" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="44.7" cy="202.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="140.6" cy="153.8" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="126.3" cy="109.5" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="401.3" cy="112.0" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="448.4" cy="136.0" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="55.7" cy="138.1" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="79.9" cy="173.1" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="198.2" cy="107.8" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="84.5" cy="107.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="516.9" cy="108.2" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="475.1" cy="107.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="297.8" cy="174.8" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="378.0" cy="176.6" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="114.6" cy="192.4" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="448.4" cy="207.5" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="172.2" cy="176.6" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="510.4" cy="165.9" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="216.4" cy="174.5" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="491.4" cy="200.4" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="532.1" cy="137.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="428.8" cy="176.3" r="9" fill="#b0702a" stroke="none" stroke-width="0"/>
+<path d="M206 236H394L334 296V338H502V392H458V382H142V392H98V338H266V296Z" fill="#fffefb" stroke="#243e43" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="246.0" cy="252.0" r="8" fill="#fffefb" stroke="#b0702a" stroke-width="4"/>
+<circle cx="262.0" cy="266.0" r="8" fill="#fffefb" stroke="#b0702a" stroke-width="4"/>
+<circle cx="354.0" cy="252.0" r="8" fill="#fffefb" stroke="#b0702a" stroke-width="4"/>
+<circle cx="338.0" cy="266.0" r="8" fill="#fffefb" stroke="#b0702a" stroke-width="4"/>
+<circle cx="283.0" cy="280.0" r="8" fill="#fffefb" stroke="#b0702a" stroke-width="4"/>
+<circle cx="300.0" cy="262.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="300.0" cy="304.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="286.0" cy="330.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="316.0" cy="352.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="220.0" cy="360.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="160.0" cy="360.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="380.0" cy="360.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="440.0" cy="360.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="120.0" cy="372.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<circle cx="480.0" cy="372.0" r="8" fill="#b0702a" stroke="none" stroke-width="0"/>
+<text x="520" y="292" class="s e2">one inlet</text>
+<rect x="0" y="392" width="600" height="208" fill="#243e43"/>
+<text x="120" y="446" class="w m">predicted</text>
+<text x="480" y="446" class="w m">measured</text>
+<text x="120" y="540" class="n w m">67</text>
+<text x="480" y="540" class="n w m">67</text>
+<text x="300" y="536" class="n w m">=</text>
+<text x="300" y="584" class="w m">both 20% low</text>
+<g id="particula-dots" fill="#115f5a" transform="translate(528 27) scale(0.91968)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
