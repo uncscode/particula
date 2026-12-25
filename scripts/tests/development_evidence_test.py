@@ -19,6 +19,7 @@ BUILD = {
     "utc_day": "2028-01-25",
 }
 START = "2028-01-25T09:00:00Z"
+SELECT = "2028-01-25T09:04:00Z"
 FINISH = "2028-01-25T09:15:00Z"
 SUCCESS = {"status": "completed", "conclusion": "success"}
 
@@ -147,7 +148,13 @@ def preview(tmp_path, monkeypatch):
     ci = {"lint.yml": 11, "pypi.yml": 12, "documentation.yml": 13}
     for path, number in ci.items():
         jobs = [
-            {**common, "name": name, "run_id": number, "completed_at": START}
+            {
+                **common,
+                "name": name,
+                "run_id": number,
+                "started_at": START,
+                "completed_at": START,
+            }
             for name in sorted(REQUIRED[path])
         ]
         _save(
@@ -194,6 +201,9 @@ def preview(tmp_path, monkeypatch):
             "Retain verified wheel",
         )
     ]
+    steps[0].update(started_at=START, completed_at=SELECT)
+    steps[1].update(started_at=SELECT, completed_at=SELECT)
+    steps[2].update(started_at=SELECT, completed_at="2028-01-25T09:04:05Z")
     steps[3]["conclusion"] = "skipped"
     _save(
         tmp_path,
@@ -206,6 +216,7 @@ def preview(tmp_path, monkeypatch):
                     "name": "preview",
                     "run_id": 42,
                     "steps": steps,
+                    "started_at": START,
                     "completed_at": FINISH,
                 }
             ],
@@ -257,6 +268,38 @@ def test_original(preview, tmp_path):
             evidence.verify_preview(tmp_path, run, source)
 
 
+@pytest.mark.parametrize("completed", ["2028-01-25T09:02:00Z", SELECT])
+def test_push_finishes_during_setup(preview, tmp_path, completed):
+    """Both CI records may finish after creation through selection start."""
+    push = json.loads((tmp_path / "push.json").read_bytes())
+    jobs = json.loads((tmp_path / "push-11-jobs.json").read_bytes())
+    push["workflow_runs"][0]["updated_at"] = completed
+    jobs["jobs"][0]["completed_at"] = completed
+    _save(tmp_path, "push", push)
+    _save(tmp_path, "push-11-jobs", jobs)
+    assert evidence.verify_preview(tmp_path, 42, SHA).build.version == VERSION
+
+
+@pytest.mark.parametrize("field", ["started_at", "completed_at"])
+def test_missing_selection_time(preview, tmp_path, field):
+    """Never fall back to run creation or upload when timing is lost."""
+    jobs = json.loads((tmp_path / "jobs.json").read_bytes())
+    del jobs["jobs"][0]["steps"][2][field]
+    _save(tmp_path, "jobs", jobs)
+    with pytest.raises(KeyError, match=field):
+        evidence.verify_preview(tmp_path, 42, SHA)
+
+
+def test_queue_crosses_midnight(preview, tmp_path):
+    """Selection on a later UTC day cannot supply a new build date."""
+    run = json.loads((tmp_path / "attempt.json").read_bytes())
+    run["created_at"] = "2028-01-24T23:59:59Z"
+    _save(tmp_path, "attempt", run)
+    _save(tmp_path, "runs", {"total_count": 1, "workflow_runs": [run]})
+    with pytest.raises(ValueError, match="UTC day"):
+        evidence.verify_preview(tmp_path, 42, SHA)
+
+
 @pytest.mark.parametrize(
     "name,path,value",
     [
@@ -273,6 +316,11 @@ def test_original(preview, tmp_path):
         ("jobs", "jobs.0.steps.8.conclusion", "failure"),
         ("jobs", "jobs.0.steps.9.status", "queued"),
         ("jobs", "jobs.0.steps", []),
+        ("jobs", "jobs.0.started_at", "2028-01-25T08:59:59Z"),
+        ("jobs", "jobs.0.steps.2.started_at", START),
+        ("jobs", "jobs.0.steps.2.completed_at", START),
+        ("jobs", "jobs.0.steps.2.completed_at", "2028-01-25T09:16:00Z"),
+        ("jobs", "jobs.0.steps.2.started_at", "2028-01-25T09:04:00"),
         ("jobs", "jobs.0.steps.1.name", "unexpected"),
         ("jobs", "jobs.0.run_id", 41),
         ("jobs", "jobs.0.head_sha", "a" * 40),
@@ -280,6 +328,11 @@ def test_original(preview, tmp_path):
         ("push", "workflow_runs.0.event", "pull_request"),
         ("push", "workflow_runs.1.run_attempt", 2),
         ("push", "workflow_runs.2.head_sha", "c" * 40),
+        ("push", "workflow_runs.0.updated_at", "2028-01-25T09:04:01Z"),
+        ("push", "workflow_runs.0.created_at", SELECT),
+        ("push-11-jobs", "jobs.0.started_at", SELECT),
+        ("push-11-jobs", "jobs.0.completed_at", "2028-01-25T09:04:01Z"),
+        ("push-11-jobs", "jobs.0.run_attempt", 2),
         ("push-11-jobs", "jobs.0.conclusion", "skipped"),
         ("push-12-jobs", "total_count", 3),
         ("push-13-jobs", "jobs.0.run_id", 12),

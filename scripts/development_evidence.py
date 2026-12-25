@@ -20,10 +20,11 @@ from scripts.development_release import DevelopmentBuild, plan
 
 FLOW = f".github/workflows/{nightly.WORKFLOW}"
 SUCCESS = {"status": "completed", "conclusion": "success"}
+SELECT = "Select a tested main commit"
 STEPS = (
     "Run actions/checkout@v7",
     "Run actions/setup-python@v7",
-    "Select a tested main commit",
+    SELECT,
     nightly.SKIP,
     "Run actions/setup-python@v7",
     "Run actions/setup-python@v7",
@@ -165,16 +166,17 @@ def _jobs(root: Path, run: dict, name: str) -> dict[str, dict]:
     return jobs
 
 
-def _ci(root: Path, commit: str, repo_id: int, start: datetime) -> dict:
+def _ci(root: Path, commit: str, repo_id: int, cutoff: datetime) -> dict:
     ci: dict[str, int] = {}
     for run in _rows(root, "push.json", "workflow_runs"):
         workflow = run["path"].split("/")[-1]
         _run(run, commit, repo_id, "push", f".github/workflows/{workflow}")
         run_id = positive(run["id"])
+        created, updated = utc(run["created_at"]), utc(run["updated_at"])
         if (
             workflow in ci
             or run_id in ci.values()
-            or utc(run["updated_at"]) > start
+            or not created <= updated <= cutoff
         ):
             raise ValueError("Ambiguous or late push run")
         ci[workflow] = run_id
@@ -182,14 +184,39 @@ def _ci(root: Path, commit: str, repo_id: int, start: datetime) -> dict:
             jobs = _jobs(root, run, f"push-{run_id}-jobs.json")
             for name in nightly.REQUIRED[workflow]:
                 require(jobs[name], **SUCCESS)
-                if utc(jobs[name]["completed_at"]) > start:
-                    raise ValueError("Late CI job")
+                if not (
+                    created
+                    <= utc(jobs[name]["started_at"])
+                    <= utc(jobs[name]["completed_at"])
+                    <= updated
+                ):
+                    raise ValueError("Inconsistent CI job timing")
     if nightly.REQUIRED.keys() - ci.keys():
         raise ValueError("Incomplete push CI")
     return ci
 
 
-def _preview(root: Path, run_id: int, commit: str) -> tuple[dict, dict, dict]:
+def _selection_start(run: dict, job: dict, steps: list[dict]) -> datetime:
+    """Require CI to finish before the producer queries GitHub."""
+    created = utc(run["created_at"])
+    previous = utc(job["started_at"])
+    if previous < created:
+        raise ValueError("Preview job predates run")
+    for step in steps:
+        start, end = utc(step["started_at"]), utc(step["completed_at"])
+        if not previous <= start <= end:
+            raise ValueError("Inconsistent preview step timing")
+        previous = end
+    selection = next(step for step in steps if step["name"] == SELECT)
+    cutoff = utc(selection["started_at"])
+    if cutoff.date() != created.date():
+        raise ValueError("Selection crossed the UTC day")
+    return cutoff
+
+
+def _preview(
+    root: Path, run_id: int, commit: str
+) -> tuple[dict, dict, dict, datetime]:
     workflow = read_json((root / "workflow.json").read_bytes())
     require(workflow, path=FLOW, state="active")
     (run,) = _rows(root, "runs.json", "workflow_runs")
@@ -219,7 +246,7 @@ def _preview(root: Path, run_id: int, commit: str) -> tuple[dict, dict, dict]:
             steps.append(step)
     if tuple(step["name"] for step in steps) != STEPS:
         raise ValueError("Incomplete or reordered preview")
-    return run, job, steps[-1]
+    return run, job, steps[-1], _selection_start(run, job, steps)
 
 
 def _git(*args: str) -> str:
@@ -368,10 +395,9 @@ def verify_preview(root: Path, run_id: int, commit: str) -> Candidate:
     Run from a reviewed main checkout with an independently pinned run and
     SHA. This offline audit cannot authenticate the origin of its inputs.
     """
-    run, job, upload = _preview(root, run_id, commit)
-    start = utc(run["created_at"])
-    build, epoch, project = _source(commit, start)
-    ci = _ci(root, commit, run["repository"]["id"], start)
+    run, job, upload, cutoff = _preview(root, run_id, commit)
+    build, epoch, project = _source(commit, utc(run["created_at"]))
+    ci = _ci(root, commit, run["repository"]["id"], cutoff)
     artifact = _artifact(root, run, job, upload)
     data = (root / "preview.zip").read_bytes()
     require(
