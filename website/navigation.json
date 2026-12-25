@@ -805,6 +805,10 @@
           {
             "label": "10.34 Turbulent fluxes and deposition measurements",
             "slug": "theory/measurements/turbulent-fluxes"
+          },
+          {
+            "label": "10.35 Sensor networks and field calibration",
+            "slug": "theory/measurements/sensor-calibration"
           }
         ]
       },

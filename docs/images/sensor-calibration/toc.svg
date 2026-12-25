@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One correction at two sites</title>
+<desc id="desc">Two sites side by side. At the drier site, marked fitted here, a small sensor stands beside a reference monitor and its corrected reading equals the reference. An arrow carries the same sensor and the same correction to a wetter site, marked used there. The label there reads wetter air, other particles. The particles are of another kind and swollen with water. The dry mass is the same, but the corrected reading is 1.9 times the reference. Water shells are drawn to scale: wet volume is 1.3 times dry volume at the first site and 2.5 times at the second.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-size:15px}.h{font-weight:bold;font-size:18.5px}.n{font-size:16px}.l{font-weight:bold;font-size:14px}.m{text-anchor:middle}.w{fill:#fffefb;font-weight:bold;font-size:17px}.op{font-weight:bold;font-size:26px}.x{fill:#963a14;font-weight:bold;font-size:26px}</style></defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<rect id="site-b" x="150" width="150" height="300" fill="#cfe0e2"/>
+<text x="16" y="32" class="h">fitted here</text>
+<text x="16" y="50" class="n">drier air</text>
+<text x="158" y="27" class="h">used there</text>
+<text x="158" y="44" class="n">wetter air,</text>
+<text x="158" y="60" class="n">other particles</text>
+<circle cx="22.0" cy="70.0" r="8.08" fill="#8cc3d6"/><circle cx="22.0" cy="70.0" r="7.4" fill="#b9812a"/>
+<circle cx="50.0" cy="84.0" r="8.08" fill="#8cc3d6"/><circle cx="50.0" cy="84.0" r="7.4" fill="#b9812a"/>
+<circle cx="77.0" cy="69.0" r="8.08" fill="#8cc3d6"/><circle cx="77.0" cy="69.0" r="7.4" fill="#b9812a"/>
+<circle cx="105.0" cy="80.0" r="8.08" fill="#8cc3d6"/><circle cx="105.0" cy="80.0" r="7.4" fill="#b9812a"/>
+<circle cx="131.0" cy="67.0" r="8.08" fill="#8cc3d6"/><circle cx="131.0" cy="67.0" r="7.4" fill="#b9812a"/>
+<circle cx="172.0" cy="77.0" r="10.04" fill="#8cc3d6"/><circle cx="172.0" cy="77.0" r="7.4" fill="#4b3a6b"/>
+<circle cx="200.0" cy="85.0" r="10.04" fill="#8cc3d6"/><circle cx="200.0" cy="85.0" r="7.4" fill="#4b3a6b"/>
+<circle cx="227.0" cy="77.0" r="10.04" fill="#8cc3d6"/><circle cx="227.0" cy="77.0" r="7.4" fill="#4b3a6b"/>
+<circle cx="252.0" cy="80.0" r="10.04" fill="#8cc3d6"/><circle cx="252.0" cy="80.0" r="7.4" fill="#4b3a6b"/>
+<circle cx="281.0" cy="68.0" r="10.04" fill="#8cc3d6"/><circle cx="281.0" cy="68.0" r="7.4" fill="#4b3a6b"/>
+<path id="carried" d="M22 103H252V95L280 119L252 143V135H22Z" fill="#243e43" stroke="#fffefb" stroke-width="2" stroke-linejoin="round"/>
+<g transform="translate(48 107.5) scale(0.88)"><rect x="-17" y="0" width="34" height="26" rx="5" fill="#fffefb" stroke="#243e43" stroke-width="2.6"/><circle cx="-6" cy="13" r="6.5" fill="none" stroke="#243e43" stroke-width="2.4"/><circle cx="-6" cy="13" r="1.8" fill="#243e43"/><path d="M5 8H12M5 13H12M5 18H12" stroke="#243e43" stroke-width="2.4" stroke-linecap="round"/></g>
+<text x="160" y="125" class="w m">same correction</text>
+<rect y="194" width="150" height="106" fill="#f1dfc0"/><rect x="150" y="194" width="150" height="106" fill="#b4cfd2"/>
+<path d="M0 194H300" fill="none" stroke="#243e43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(38 146) scale(0.8)"><path d="M0 24V8M-9 8H9L6 1H-6Z" fill="#243e43" stroke="#243e43" stroke-width="2.8" stroke-linejoin="round"/><rect x="-23" y="22" width="46" height="38" rx="3" fill="#fffefb" stroke="#243e43" stroke-width="2.6"/><rect x="-15" y="29" width="30" height="11" fill="#243e43"/><path d="M-15 47H15M-15 53H15" stroke="#243e43" stroke-width="2.2"/></g>
+<path d="M111 194V180" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(111 155) scale(1)"><rect x="-17" y="0" width="34" height="26" rx="5" fill="#fffefb" stroke="#243e43" stroke-width="2.6"/><circle cx="-6" cy="13" r="6.5" fill="none" stroke="#243e43" stroke-width="2.4"/><circle cx="-6" cy="13" r="1.8" fill="#243e43"/><path d="M5 8H12M5 13H12M5 18H12" stroke="#243e43" stroke-width="2.4" stroke-linecap="round"/></g>
+<rect x="18" y="243" width="40" height="36" fill="#243e43"/><rect x="91" y="243" width="40" height="36" fill="#116965"/>
+<path d="M18 243H131" fill="none" stroke="#243e43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="38" y="293" class="l m">reference</text>
+<text x="111" y="293" class="l m">corrected</text>
+<g transform="translate(188 146) scale(0.8)"><path d="M0 24V8M-9 8H9L6 1H-6Z" fill="#243e43" stroke="#243e43" stroke-width="2.8" stroke-linejoin="round"/><rect x="-23" y="22" width="46" height="38" rx="3" fill="#fffefb" stroke="#243e43" stroke-width="2.6"/><rect x="-15" y="29" width="30" height="11" fill="#243e43"/><path d="M-15 47H15M-15 53H15" stroke="#243e43" stroke-width="2.2"/></g>
+<path d="M261 194V180" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(261 155) scale(1)"><rect x="-17" y="0" width="34" height="26" rx="5" fill="#fffefb" stroke="#243e43" stroke-width="2.6"/><circle cx="-6" cy="13" r="6.5" fill="none" stroke="#243e43" stroke-width="2.4"/><circle cx="-6" cy="13" r="1.8" fill="#243e43"/><path d="M5 8H12M5 13H12M5 18H12" stroke="#243e43" stroke-width="2.4" stroke-linecap="round"/></g>
+<rect x="168" y="243" width="40" height="36" fill="#243e43"/><rect x="241" y="243" width="40" height="36" fill="#116965"/>
+<rect x="241" y="209.8" width="40" height="33.2" fill="#a8431a"/>
+<path d="M168 243H281" fill="none" stroke="#243e43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="188" y="293" class="l m">reference</text>
+<text x="261" y="293" class="l m">corrected</text>
+<text x="74.5" y="268" class="op m">=</text>
+<text x="188" y="232" class="x m">1.9×</text>
+<g id="particula-dots" fill="#115f5a" transform="translate(264 13.5) scale(0.45984)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>

@@ -8994,6 +8994,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/sensor-calibration.md",
+      "title": "10.35 Sensor networks and field calibration",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/aerosol-radiative-effects.md",
       "title": "9.1 Aerosol radiative effects and cloud adjustments",
       "topic": "atmosphere",
