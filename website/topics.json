@@ -4875,6 +4875,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/nucleation-survival.md",
+      "title": "5.1 Nucleation and survival of molecular clusters",
+      "topic": "nucleation",
+      "also": [
+        "surface"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/index.md",
       "title": "Theory",
       "topic": "aerosols",

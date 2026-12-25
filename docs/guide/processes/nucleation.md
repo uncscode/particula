@@ -154,7 +154,8 @@ This contract does not claim universal empirical validity, implicit survival or
 growth correction, full Vehkamäki physics, GPU execution, dynamic slots,
 automatic scheduling, hidden CPU/GPU transfer or fallback, or performance.
 The survival relation is an explicit caller factor, not an implicit
-Kerminen--Kulmala calculation.
+Kerminen--Kulmala calculation. [Section 5.1](../../theory/dynamics/nucleation-survival.md#theory-5.1.3)
+shows how to calculate one, written $P$ there.
 
 See [Fixed-Capacity Slot Exhaustion Primitives](../gpu/slot-exhaustion.md),
 the [equations](../../theory/dynamics/nucleation-equations.md), and the
