@@ -778,6 +778,10 @@
           {
             "label": "10.24 Filter absorption and photoacoustic measurements",
             "slug": "theory/measurements/filter-absorption"
+          },
+          {
+            "label": "10.25 Cavity extinction and optical closure",
+            "slug": "theory/measurements/cavity-extinction"
           }
         ]
       },

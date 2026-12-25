@@ -231,7 +231,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 
 - [II.4.1 Integrating and humidified nephelometers](measurements/nephelometers.md)
 - [II.4.2 Filter absorption and photoacoustic measurements](measurements/filter-absorption.md)
-- II.4.3 Cavity extinction and optical closure
+- [II.4.3 Cavity extinction and optical closure](measurements/cavity-extinction.md)
 
 </details>
 
