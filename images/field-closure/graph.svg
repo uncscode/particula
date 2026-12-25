@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1870" viewBox="0 0 760 1870" role="img" aria-labelledby="title desc">
+<title id="title">What can agreement prove?</title>
+<desc id="desc">Concept map, read from top to bottom. Air with an extinction of 84.2 per million meters passes one inlet that loses 20% for both instruments. In 10.5.1, number and size, composition and, for humid air, humidity give a prediction. For dry air at 550 nm it is 67.3 ± 13.6%. Number and size give most of the dry error. In 10.5.2, a cavity behind the same inlet reads 67.3 ± 5%. Divide the two, and the ratio is 1.00 ± 14.5%. The inlet&#x27;s loss has canceled and is not tested. Average them, and the result is 67.3 with an error of 12.3%. The inlet&#x27;s 10% is still in it, and the air had 84.2. In 10.5.3, a sizer that reads 10% too large shows as 2.2 errors. Tuning the index brings the ratio back to 1.00 and leaves no test. Observations kept aside then differ by less than 1 error for other colors, consistent, 1.4 errors for humid air, a hint, and 2.3 for the filter mass, find the cause. Humid air feels size and hardly the index. The filter mass feels size and ignores the index. One error is one standard deviation. All data are synthetic.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}.head{font:bold 42px "Liberation Serif",Georgia,serif}.topic{font:bold 33px "Liberation Serif",Georgia,serif}.name{font:bold 30px "Liberation Serif",Georgia,serif}.big{font-weight:bold;font-size:32px}.b{font-weight:bold}.s{font-size:25px}.v{fill:#116965;font-style:italic}.tt{fill:#116965}.rr{fill:#a8431a}.ii{fill:#193951}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="r" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker></defs>
+<rect width="760" height="1870" fill="#fcfaf2"/>
+<text x="380" y="45" class="head m">What can agreement prove?</text>
+<rect id="region-1" x="8" y="62" width="744" height="592" rx="22" fill="#dcebe6"/>
+<rect id="region-2" x="8" y="670" width="744" height="548" rx="22" fill="#f6ebd9"/>
+<rect id="region-3" x="8" y="1234" width="744" height="628" rx="22" fill="#dcebe6"/>
+<rect id="inlet" x="28" y="84" width="704" height="116" rx="16" fill="#fffefb" stroke="#193951" stroke-width="5"/>
+<text x="48" y="124" class="name">Air outside</text>
+<text x="48" y="172" class="big">84.2 Mm⁻¹</text>
+<path d="M250 142H300" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<path d="M318 104H342L352 130H470V154H352L342 180H318Z" fill="#c9d8dd" stroke="#193951" stroke-width="3" stroke-linejoin="round"/>
+<text x="490" y="124" class="name">one inlet</text>
+<text x="490" y="158" class="b rr">loses 20%</text>
+<text x="490" y="189" class="s">for both instruments</text>
+<text x="120" y="244" class="topic">10.5.1  Prediction</text>
+<rect id="sizes" x="28" y="312" width="200" height="112" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="128" y="352" class="name m">Number, size</text>
+<text x="128" y="385" class="s m">most of</text>
+<text x="128" y="413" class="s m">the dry error</text>
+<rect id="composition" x="246" y="312" width="200" height="112" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="346" y="352" class="name m">Composition</text>
+<text x="346" y="385" class="s m">index</text>
+<text x="346" y="413" class="s m">(and κ if humid)</text>
+<rect id="humidity" x="464" y="312" width="200" height="112" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="564" y="352" class="name m">Humidity</text>
+<text x="564" y="385" class="s m">only for</text>
+<text x="564" y="413" class="s m">humid air</text>
+<g data-from="inlet" data-to="sizes"><path d="M96 204V304" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="112" y="294" class="v">feeds the sizer</text>
+<rect id="prediction" x="28" y="510" width="636" height="110" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<text x="48" y="552" class="name">Prediction</text>
+<text x="48" y="596" class="big">67.3 ± 13.6%</text>
+<text x="300" y="552" class="s">dry air, 550 nm</text>
+<text x="300" y="594" class="s">add up all particles</text>
+<g data-from="sizes" data-to="prediction"><path d="M128 428V502" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<g data-from="composition" data-to="prediction"><path d="M346 428V502" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<g data-from="humidity" data-to="prediction"><path d="M564 428V502" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="144" y="472" class="v">sets</text>
+<text x="362" y="472" class="v">sets</text>
+<text x="580" y="472" class="v">sets</text>
+<text x="120" y="710" class="topic">10.5.2  Shared and separate errors</text>
+<rect id="cavity" x="464" y="776" width="268" height="104" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<text x="484" y="816" class="name">Cavity</text>
+<text x="484" y="860" class="big">67.3 ± 5%</text>
+<g data-from="inlet" data-to="cavity"><path d="M700 204V768" fill="none" stroke="#116965" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="684" y="756" class="v e">feeds the cavity</text>
+<rect id="difference" x="28" y="968" width="340" height="230" rx="16" fill="#e6f1ec" stroke="#116965" stroke-width="4"/>
+<rect id="average" x="392" y="968" width="340" height="230" rx="16" fill="#fdeee6" stroke="#a8431a" stroke-width="4"/>
+<path d="M96 624V910H600V884" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="780" class="v">the two agree,</text>
+<text x="112" y="811" class="v">both 20% low</text>
+<g data-from="prediction" data-to="difference"><path d="M198 910V960" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<g data-from="cavity" data-to="average"><path d="M500 910V960" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="214" y="946" class="v">divide</text>
+<text x="516" y="946" class="v rr">average</text>
+<text x="198" y="1010" class="name m tt">Comparison</text>
+<text x="198" y="1054" class="big m">1.00 ± 14.5%</text>
+<text x="198" y="1096" class="m">the inlet’s loss</text>
+<text x="198" y="1128" class="b m">has canceled</text>
+<text x="198" y="1174" class="b m rr">not tested</text>
+<text x="562" y="1010" class="name m rr">Average</text>
+<text x="562" y="1054" class="big m">67.3, error 12.3%</text>
+<text x="562" y="1096" class="m">the inlet’s 10%</text>
+<text x="562" y="1128" class="b m">is still in it</text>
+<text x="562" y="1174" class="b m rr">air had 84.2</text>
+<text x="120" y="1274" class="topic">10.5.3  Tuning and circles</text>
+<rect id="fault" x="28" y="1330" width="704" height="78" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="48" y="1380" class="name">Sizer reads 10% too large</text>
+<text x="712" y="1380" class="big e rr">2.2 errors</text>
+<g data-from="difference" data-to="fault"><path d="M96 1202V1322" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="112" y="1310" class="v">can show a separate fault</text>
+<rect id="tuned" x="28" y="1480" width="704" height="78" rx="16" fill="#fffefb" stroke="#193951" stroke-width="5"/>
+<text x="48" y="1530" class="name">Ratio 1.00 again</text>
+<text x="712" y="1530" class="b e rr">no test left</text>
+<g data-from="fault" data-to="tuned"><path d="M96 1412V1472" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="112" y="1452" class="v rr">tune the index until it fits</text>
+<rect id="colors" x="28" y="1666" width="224" height="136" rx="16" fill="#e6f1ec" stroke="#116965" stroke-width="4"/>
+<g data-from="tuned" data-to="colors"><path d="M96 1562V1658" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="140" y="1707" class="name m">Other colors</text>
+<text x="140" y="1748" class="b m">below 1 error</text>
+<text x="140" y="1783" class="m tt b">consistent</text>
+<rect id="humid" x="268" y="1666" width="224" height="136" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<g data-from="tuned" data-to="humid"><path d="M336 1562V1658" fill="none" stroke="#193951" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/></g>
+<text x="380" y="1707" class="name m">Humid air</text>
+<text x="380" y="1748" class="b m">1.4 errors</text>
+<text x="380" y="1783" class="m b">a hint</text>
+<rect id="mass" x="508" y="1666" width="224" height="136" rx="16" fill="#fdeee6" stroke="#a8431a" stroke-width="4"/>
+<g data-from="tuned" data-to="mass"><path d="M576 1562V1658" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="620" y="1707" class="name m">Filter mass</text>
+<text x="620" y="1748" class="b m">2.3 errors</text>
+<text x="620" y="1783" class="m rr b">find the cause</text>
+<text x="112" y="1602" class="v">keep aside,</text>
+<text x="112" y="1633" class="v">then test</text>
+<text x="352" y="1602" class="v ii">feels size,</text>
+<text x="352" y="1633" class="v ii">index little</text>
+<text x="592" y="1602" class="v rr">feels size,</text>
+<text x="592" y="1633" class="v rr">not index</text>
+<text x="380" y="1842" class="s m">one error = one standard deviation</text>
+</svg>
