@@ -8931,6 +8931,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/filter-absorption.md",
+      "title": "Filter absorption and photoacoustic measurements",
+      "topic": "optics",
+      "also": [
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/optics/spectral-transport.md",
       "title": "Spectral transport in parcels and columns",
       "topic": "optics",
