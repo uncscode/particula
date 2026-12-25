@@ -175,7 +175,9 @@ $$
 n(t)=\frac{n_0}{1+K n_0 t/2}.
 $$
 
-The first halving takes $2/(K n_0)$ seconds. The next takes twice as long
+The first halving takes $2/(K n_0)$ seconds. [Section 5.2](coagulation-statistics.md#theory-5.2.2) works out
+what the surviving particles then contain, writing $N$ for the concentration
+$n$ and $M$ for the box count. The next halving takes twice as long
 because each remaining particle has fewer potential partners. With
 $K=10^{-15}$ m³/s and $n_0=10^9$ m⁻³, the first halving takes 2 million
 seconds. The [constant-kernel study](../../studies/validation/material-properties/process-references.md#constant-kernel-coagulation)

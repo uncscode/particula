@@ -19,6 +19,8 @@ different part of the calculation.
 | Does turbulence concentrate pairs at contact? | [Radial distribution function](droplet-coagulation-kernel-ayala2008.md#radial-distribution-function) | [Pair abundance relative to a uniform population](../../../studies/validation/cloud-droplet-collisions/dns-radial-distribution-comparison.py) |
 | How often will a given pair of sizes meet? | [Geometric collision kernel](droplet-coagulation-kernel-ayala2008.md#geometric-collision-kernel) | [Kernel for collisions with a 30 µm droplet](../../../studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py) |
 
+For the pair counting that turns a kernel into a loss rate, and for the size at which turbulence overtakes Brownian motion, see [Section 5.2](../coagulation-statistics.md#theory-5.2.5).
+
 ## Validations
 
 Ayala and colleagues used direct numerical simulation (DNS) to count

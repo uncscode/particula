@@ -592,6 +592,10 @@
           {
             "label": "5.1 Nucleation and survival of molecular clusters",
             "slug": "theory/dynamics/nucleation-survival"
+          },
+          {
+            "label": "5.2 Coagulation kernels and collision statistics",
+            "slug": "theory/dynamics/coagulation-statistics"
           }
         ]
       },
