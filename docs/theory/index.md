@@ -77,6 +77,9 @@ Does a calibration travel between sites?
 Can two columns with equal optical depth hold different air at the ground?
 [Compare a ground sample, a lidar profile and a column](measurements/column-representativeness.md) to see what each one leaves open.
 
+When is agreement between two instruments evidence?
+[Predict extinction from particles and test it with a cavity](measurements/field-closure.md) to see which errors the comparison can reveal.
+
 Software architecture and acceleration material is under Contribute in the navigation.
 
 ## Chapter outline
@@ -264,7 +267,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.6.2 Turbulent fluxes and deposition measurements](measurements/turbulent-fluxes.md)
 - [II.6.3 Sensor networks and field calibration](measurements/sensor-calibration.md)
 - [II.6.4 Surface, profile and column representativeness](measurements/column-representativeness.md)
-- II.6.5 Independent tests of field closure
+- [II.6.5 Independent tests of field closure](measurements/field-closure.md)
 
 </details>
 

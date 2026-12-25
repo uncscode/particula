@@ -838,6 +838,10 @@
           {
             "label": "10.4 Surface, profile and column representativeness",
             "slug": "theory/measurements/column-representativeness"
+          },
+          {
+            "label": "10.5 Independent tests of field closure",
+            "slug": "theory/measurements/field-closure"
           }
         ]
       },
