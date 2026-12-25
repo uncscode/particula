@@ -48,6 +48,9 @@ Why can a gust matter more than the mean wind?
 How much dust does one landing grain of sand set free?
 [Follow a grain to the ground](dynamics/dust-emission.md).
 
+Can dust change on its way if not one grain does?
+[Travel with a dust layer](dynamics/dust-transport.md).
+
 - Start with [emission from a finite dust bed](dynamics/surface-emission.md) for a wind-driven source. To follow the emitted material, use [prescribed transport](dynamics/prescribed-transport.md) for drift, turbulent dispersion and conservative replay.
 - For organized air motion, follow [tracer paths in a stratocumulus eddy](dynamics/stratocumulus-eddy.md) or [waves over a mountain ridge](dynamics/linear-mountain-waves.md). The [KiD-A cloud cases](dynamics/kid-cloud-forcing.md) and [storm-relative squall line](dynamics/kid-squall-line.md) supply prescribed winds for microphysics comparisons.
 - To connect the timing of uplift to particle activation, use [parcel displacement and pressure work](dynamics/parcel-wind-histories.md).
@@ -293,7 +296,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 
 - [III.2.1 Wind stress and soil supply](dynamics/wind-erosion.md)
 - [III.2.2 Saltation and fine dust emission](dynamics/dust-emission.md)
-- III.2.3 Transport and atmospheric processing of dust
+- [III.2.3 Transport and atmospheric processing of dust](dynamics/dust-transport.md)
 - III.2.4 Fallout, optical depth and surface soiling
 
 </details>

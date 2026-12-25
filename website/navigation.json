@@ -880,6 +880,10 @@
           {
             "label": "12.2 Saltation and fine dust emission",
             "slug": "theory/dynamics/dust-emission"
+          },
+          {
+            "label": "12.3 Transport and atmospheric processing of dust",
+            "slug": "theory/dynamics/dust-transport"
           }
         ]
       }
