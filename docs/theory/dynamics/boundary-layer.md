@@ -182,7 +182,7 @@ $$
 With $\theta=300$ K, $F=0.124$ K m s⁻¹ and $h=1000$ m, $w_*=1.60$ m s⁻¹ and $h/w_*=626$ s. The factor of one in front is a definition.
 
 <a id="theory-7.2.2-p12"></a>
-Near the ground, in air that is neither heated nor cooled, shear makes turbulence at the rate $u_*^3/(\kappa z)$ at height $z$, where $u_*$ is the friction velocity and $\kappa=0.4$ is the von Kármán constant. This $\kappa$ is neither the exponent of §1.4 nor the curvature of §7.1. Buoyancy adds or removes it at the rate $gF/\theta$. Set the two sizes equal and call the height $L$. The minus sign makes $L$ negative when heat goes up.
+Near the ground, in air that is neither heated nor cooled, shear makes turbulence at the rate $u_*^3/(\kappa z)$ at height $z$, where $u_*$ is the friction velocity and $\kappa=0.4$ is the von Kármán constant. This $\kappa$ is neither the exponent of §1.4 nor the [curvature of §7.1](balanced-flow.md#theory-7.1.2-p14). Buoyancy adds or removes it at the rate $gF/\theta$. Set the two sizes equal and call the height $L$. The minus sign makes $L$ negative when heat goes up.
 
 <a id="theory-7.2.2-eq4" tabindex="-1"></a>
 [Equation 7.2.2.4](#theory-7.2.2-eq4) · Obukhov length
@@ -420,7 +420,7 @@ Particula does not calculate a mixing depth. You supply it. Growth from $h_0$ to
 We asked what sets the depth. By day it is the heat added since dawn, set against the stability of the air it has to climb through. At night the heat flows down, and the wind’s stirring is confined to a shallow layer whose depth the heat flux alone cannot tell us. And is deeper better? Growth pulls the smoke toward whatever the air above holds, while the fire keeps adding its own.
 
 <a id="theory-7.2.3-p32"></a>
-Flat ground, a clear sky and a light wind are not enough for the heat sum to work. The day at Lindenberg had all three, and the sum gave two thirds of the depth. The mast may not have stood for all the land around, or warm air may have blown in. One day cannot say which. That day tested the heat and the depth. We have no smoke measurements from it, so the smoke rule rests on the budget alone.
+A clear sky and a light wind are not enough for the heat sum to work. The day at Lindenberg had both, and the sum gave two thirds of the depth. The mast may not have stood for all the land around, or warm air may have blown in. One day cannot say which. That day tested the heat and the depth. We have no smoke measurements from it, so the smoke rule rests on the budget alone.
 
 > Before you blame or credit the fire, ask how deep the air was stirred, what lay above it and whether it is still the same air. Then compare the smoke in the whole column as well as the reading at the ground.
 

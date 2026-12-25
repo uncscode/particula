@@ -177,7 +177,7 @@ Try it at 1 km, where $\sigma$ is 75.3 m. The front factor is 112 µg m⁻³ and
 Close to the chimney the plume is dense but still overhead. At 100 m the ground sees almost nothing. The highest value at the ground is 187 µg m⁻³, 400 m from the chimney, and beyond that the smoke only thins.
 
 <a id="theory-7.3.3-p5"></a>
-In §7.2 we stirred smoke through the whole layer at once. Hold that layer’s depth $h$ at 500 m, put a lid there, and stir the smoke evenly from ground to lid without making it any wider across the wind. At 500 m downwind that would give 37 µg m⁻³, and the plume gives 175. At 100 m it would give 165 where there is almost none. With these eddies the lid hardly matters within 10 km. It raises the ground value there by 1%.
+In §7.2 we stirred smoke through the whole layer at once. Hold that layer’s depth $h$ at 500 m, put a lid there, and stir the smoke evenly from ground to lid without making it any wider across the wind. At 500 m downwind that would give 37 µg m⁻³, and the plume gives 175. At 100 m it would give 165 where there is almost none. The large eddies of [§7.2](boundary-layer.md#theory-7.2.2-eq3) move more slowly in a layer only 500 m deep. They would cross it in about 7 minutes, while this wind carries the smoke 2 km. [§7.3.4](#theory-7.3.4-p4) comes back to such a layer. With the gentler eddies we use here, the lid hardly matters within 10 km. It raises the ground value there by 1%.
 
 ### At the same rate a short burst peaks lower, but each gram gives the same exposure
 
@@ -396,6 +396,7 @@ An approximate formula for such layers differs from our picture at the start. It
 <a id="theory-7.3.4-p7"></a>
 Can you tell a puff from a plume by the time it reaches you? Not close in. While the ribbon is longer than about four widths, the average minute looks like a piece cut from the average day. Farther out, at the same rate, the minute peaks lower. With the same grams the shorter burst peaks higher, or as high. Either way, if the smoke rises to the same height, each gram gives the same average exposure at any one place.
 
+<a id="theory-7.3.4-p8"></a>
 The gas over the prairie is a warning. The release we chose in advance was narrower than predicted on every ring. In eleven others, let in afterwards by a looser rule, the middle prediction was within 5% out to 100 m and 26% too wide at 800 m. None of them tested a short burst or the exposure rule. The formulas are only as good as what you know of the eddies.
 
 > Before you compare two plumes, ask how high the smoke went, how long it was released and how long it took to pass. Read the peak for how high the level climbs and the exposure for how much you would breathe in. Both are averages. One real puff can climb much higher, or miss you.
