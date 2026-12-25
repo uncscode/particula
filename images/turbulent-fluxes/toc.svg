@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Particle flux at a tower and the budget below it</title>
+<desc id="desc">A tower rises above a forest. At 30 metres it carries a sonic anemometer for wind and an inlet for particles. Air moving down past the sensor holds more particles than air moving up, so the net flux is downward. A flat line above shows the mean concentration, which alone cannot tell up from down. The air from the ground to sensor height is shaded. A ledger reads: flux at the sensor, counted positive upward, plus storage below equals the net source or sink below. The difference in particle number is exaggerated.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-size:15px}.b{font-weight:bold}.h{font-weight:bold;font-size:16px}.t{fill:#0f5a56}.r{fill:#963a14}.n{font-size:14px}.m{text-anchor:middle}.w{fill:#fffefb;font-weight:bold;font-size:15px}.op{font-size:24px}</style></defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<rect id="control-volume" y="122" width="300" height="124" fill="#cad9d2"/>
+<path d="M14 246V219" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M14 186C31 186 35.08 229.2 24.2 232.8H3.8C-7.08 229.2 -3 186 14 186Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M48 246V213.6" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 174C67 174 71.56 225.84 59.4 230.16H36.6C24.44 225.84 29 174 48 174Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M86 246V217.2" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M86 182C104 182 108.32 228.08 96.8 231.92H75.2C63.68 228.08 68 182 86 182Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M118 246V221.7" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M118 192C133 192 136.6 230.88 127 234.12H109C99.4 230.88 103 192 118 192Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M184 246V220.8" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M184 190C200 190 203.84 230.32 193.6 233.68H174.4C164.16 230.32 168 190 184 190Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M216 246V215.4" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M216 178C235 178 239.56 226.96 227.4 231.04H204.6C192.44 226.96 197 178 216 178Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M254 246V218.1" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M254 184C272 184 276.32 228.64 264.8 232.36H243.2C231.68 228.64 236 184 254 184Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M288 246V213.6" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M288 174C306 174 310.32 225.84 298.8 230.16H277.2C265.68 225.84 270 174 288 174Z" fill="#6f9a8c" stroke="#cad9d2" stroke-width="2"/>
+<path d="M0 122H300" fill="none" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<path d="M140 246L147 122H153L160 246M141.5 218L157 190M158.5 218L143 190M143.5 183L155.5 158M156.5 183L144.5 158" fill="none" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 122H188" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 122V116M104 116H120M104 116V111M120 116V111M112 116V94M104 94H120M104 94V99M120 94V99" fill="none" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M188 122V102" fill="none" stroke="#243e43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M180 93H196L190.500 104H185.500Z" fill="#243e43"/>
+<path d="M33 82V155H21.96L56 178L90.04 155H79V82Z" fill="#a8431a" stroke="#fbf2e3" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><circle cx="49.8" cy="93.6" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="71.3" cy="95.1" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="53.7" cy="103.5" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="44.3" cy="108.3" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="70.7" cy="111.5" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="51.3" cy="115.7" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="60.3" cy="121.5" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="71.0" cy="125.6" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="61.0" cy="131.2" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="46.0" cy="136.3" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="53.6" cy="143.4" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="45.5" cy="148.1" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="54.2" cy="153.5" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/>
+<path d="M221 178V105H209.96L244 82L278.04 105H267V178Z" fill="#116965" stroke="#fbf2e3" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/><circle cx="259.8" cy="114.2" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="240.5" cy="122.3" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="228.5" cy="140.1" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="259.7" cy="143.3" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="242.3" cy="157.1" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/><circle cx="228.7" cy="170.8" r="2.6" fill="#fffefb" stroke="none" stroke-width="0"/>
+<text x="56" y="73" class="r h m">down: more</text>
+<text x="244" y="73" class="t h m">up: fewer</text>
+<text x="150" y="72" class="n m">wind and</text>
+<text x="150" y="87" class="n m">particles</text>
+<text x="180" y="140" class="b m">30 m</text>
+<text x="16" y="24" class="h">mean number alone</text>
+<text x="16" y="42" class="h">can’t tell up from down</text>
+<path d="M16 52H232" fill="none" stroke="#243e43" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect y="246" width="300" height="54" fill="#243e43"/>
+<text x="46" y="269" class="w m">flux</text>
+<text x="46" y="287" class="w m">at sensor</text>
+<text x="133" y="269" class="w m">storage</text>
+<text x="133" y="287" class="w m">below</text>
+<text x="240" y="269" class="w m">net source or</text>
+<text x="240" y="287" class="w m">sink below</text>
+<text x="92" y="280" class="w op m">+</text>
+<text x="177" y="280" class="w op m">=</text>
+<g id="particula-dots" fill="#115f5a" transform="translate(264 13.5) scale(0.45984)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
