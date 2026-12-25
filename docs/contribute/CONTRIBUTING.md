@@ -816,6 +816,22 @@ are excluded here. Preserve these inputs together in a trusted directory.
   download. Obtain them independently from GitHub. A self-consistent
   packet from an unknown source proves nothing about its origin.
 
+Push CI can finish while the preview waits or sets up. Require the
+push runs and required jobs to have finished by the start of **Select a
+tested main commit**. Completions during selection are ambiguous. Keep
+the run creation date for versioning and reject selection on another
+UTC day. The producer can accept successful push reruns but records
+only run IDs. This audit requires first attempts for both push runs and
+jobs because reruns can mix job attempts.
+
+Archive the reviewed auditor commit, its dependencies and the full
+producer commit with the packet. Keep their Git history and record the
+exact revision pair alongside the journal. For later retention checks use a
+trusted copy of that reviewed auditor with the matching preview workflow
+and source history. If the workflow has changed, recover that compatible
+checkout or obtain a reviewed migration before proceeding. Never run
+tooling from the downloaded artifact.
+
 Run these commands with the relevant saved evidence for each step.
 `inspect` prints the identity for comparison with the journal. The
 other modes read a JSON snapshot. The last two also compare a separately
