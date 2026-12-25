@@ -852,6 +852,144 @@ completeness and serializes attempts. For a commit absent from the records,
 the caller must check its ancestry against the latest success. The offline
 planner performs no lookups, builds or uploads.
 Keep the stable version literal and release triggers unchanged.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="audit-a-possible-pypi-development-release-offline">Audit a possible PyPI development release offline</h4><a class="sl-anchor-link" href="#audit-a-possible-pypi-development-release-offline"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Audit a possible PyPI development release offline”</span></a></div>
+<p><strong>Publication is disabled.</strong> The design in
+<code dir="auto">.github/development-publish.yml.disabled</code> sits outside the workflows
+directory. All jobs have false guards and failing placeholders. No job
+can mint an identity token or upload anything. No input or repository
+variable enables it. A successful preview, offline decision or review
+listing gives no permission to publish or yank a release.</p>
+<p>Use a reviewed main checkout with full local Git history, Python 3.12+
+and <code dir="auto">packaging</code>. Pin the run ID and source SHA independently from the
+scheduled upstream event. Manual previews remain useful for testing and
+are excluded here. Preserve these inputs together in a trusted directory.</p>
+<ul>
+<li>Save GitHub’s workflow response as <code dir="auto">workflow.json</code>, a one-run list
+for the pinned run as <code dir="auto">runs.json</code>, attempt 1 as <code dir="auto">attempt.json</code> and
+that attempt’s jobs with steps as <code dir="auto">jobs.json</code>.</li>
+<li>Save all upstream main push runs at that SHA in <code dir="auto">push.json</code> and each
+required workflow’s jobs in <code dir="auto">push-RUN_ID-jobs.json</code>. Keep GitHub’s
+list envelopes with complete counts. Include every page.</li>
+<li>Keep the run’s artifact list in <code dir="auto">artifacts.json</code> and the original
+download in <code dir="auto">preview.zip</code>. Keep the API records separate from the
+download. Obtain them independently from GitHub. A self-consistent
+packet from an unknown source proves nothing about its origin.</li>
+</ul>
+<p>Push CI can finish while the preview waits or sets up. Require the
+push runs and required jobs to have finished by the start of <strong>Select a
+tested main commit</strong>. Completions during selection are ambiguous. Keep
+the run creation date for versioning and reject selection on another
+UTC day. The producer can accept successful push reruns but records
+only run IDs. This audit requires first attempts for both push runs and
+jobs because reruns can mix job attempts.</p>
+<p>Archive the reviewed auditor commit, its dependencies and the full
+producer commit with the packet. Keep their Git history and record the
+exact revision pair alongside the journal. For later retention checks use a
+trusted copy of that reviewed auditor with the matching preview workflow
+and source history. If the workflow has changed, recover that compatible
+checkout or obtain a reviewed migration before proceeding. Never run
+tooling from the downloaded artifact.</p>
+<p>Run these commands with the relevant saved evidence for each step.
+<code dir="auto">inspect</code> prints the identity for comparison with the journal. The
+other modes read a JSON snapshot. The last two also compare a separately
+retrieved public file byte for byte with the preserved wheel.</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts.development_publish</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">inspect</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$packet</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$run_id</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$sha</span><span style="--0:#D9F5DD;--1:#111111">"</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts.development_publish</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">preflight</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$packet</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$run_id</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$sha</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--snapshot</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">before.json</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts.development_publish</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">reconcile</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$packet</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$run_id</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$sha</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--snapshot</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">after.json</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--download</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$public_wheel</span><span style="--0:#D9F5DD;--1:#111111">"</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts.development_publish</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">review</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$packet</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$run_id</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$sha</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--snapshot</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">current.json</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--download</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C5E478;--1:#3B61B0">$public_wheel</span><span style="--0:#D9F5DD;--1:#111111">"</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="python -m scripts.development_publish inspect &#x22;$packet&#x22; &#x22;$run_id&#x22; &#x22;$sha&#x22;python -m scripts.development_publish preflight &#x22;$packet&#x22; &#x22;$run_id&#x22; &#x22;$sha&#x22; --snapshot before.jsonpython -m scripts.development_publish reconcile &#x22;$packet&#x22; &#x22;$run_id&#x22; &#x22;$sha&#x22; --snapshot after.json --download &#x22;$public_wheel&#x22;python -m scripts.development_publish review &#x22;$packet&#x22; &#x22;$run_id&#x22; &#x22;$sha&#x22; --snapshot current.json --download &#x22;$public_wheel&#x22;"><div></div></button></div></figure></div>
+<p>Every error stops processing. The commands only read local evidence.
+They neither authenticate snapshots nor contact GitHub or PyPI. Use
+<code dir="auto">scripts/tests/development_publish_test.py</code> for synthetic input examples.</p>
+<p><strong>Before an attempt.</strong> Supply <code dir="auto">as_of</code> in UTC (for example,
+<code dir="auto">2028-01-25T10:00:00Z</code>) and these objects from fresh, trusted records.</p>
+<ul>
+<li><code dir="auto">index</code> has <code dir="auto">project</code> equal to <code dir="auto">particula</code>, the exact <code dir="auto">version</code>, HTTP
+<code dir="auto">status</code> and <code dir="auto">response</code> from the
+<a href="https://docs.pypi.org/api/json/#get-a-release">PyPI version endpoint</a>.
+Use JSON null for a confirmed 404. A timeout or incomplete response
+leaves the outcome unknown. A matching 200 returns <code dir="auto">already_present</code>
+and stops uploads. Reconcile before crediting this pipeline. A mismatch,
+extra file or yanked release blocks the version.</li>
+<li><code dir="auto">journal</code> has <code dir="auto">identity</code> matching the complete inspection result and
+<code dir="auto">state</code> equal to <code dir="auto">never_attempted</code> only when an authoritative, durable
+record excludes every previous attempt for that version and filename.
+A 404 alone is insufficient. Never reset uncertain history.</li>
+<li><code dir="auto">capacity</code> requires exactly six integer fields in bytes. Obtain the
+project’s positive <code dir="auto">file_limit</code> and <code dir="auto">project_limit</code>, separate nonnegative
+<code dir="auto">active</code> and <code dir="auto">yanked</code> usage, nonnegative <code dir="auto">pending</code> bytes for all other
+uploads and an explicitly approved positive <code dir="auto">stable_reserve</code>. Missing
+or extra fields stop the check. Resolve stale or ambiguous records at
+the source. The measured wheel must be nonempty and fit the file limit.
+The wheel plus all four budget items must fit the project.
+Unknown or insufficient capacity stops development uploads. Check
+<a href="https://docs.pypi.org/project-management/storage-limits/">PyPI storage limits</a>
+with the project owner. No limits or reserve have been selected here.</li>
+</ul>
+<p>Only a first attempt within the recorded artifact lifetime can produce
+<code dir="auto">dry_run_only</code>. A future integration needs a serialized reservation covering
+concurrent project uploads and a fresh check after any approval delay.
+Record the exact identity and <code dir="auto">publisher_run_id</code> with state <code dir="auto">started</code>
+before handing off the bytes. Preserve that journal entry and original
+packet beyond Actions retention.</p>
+<p><strong>After recording <code dir="auto">started</code>.</strong> Hold the version until reconciliation,
+even if validation fails after writing the journal or the upload times
+out. Never rerun <code dir="auto">publish</code> or use <strong>Re-run failed jobs</strong> for recovery.
+<a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs">Partial reruns</a>
+can reuse earlier validation outputs. The publisher must check its own
+attempt number.</p>
+<p>If reconciliation is missing, skipped, cancelled or inconclusive, repeat
+the read-only checks independently outside the workflow. Recheck the
+version endpoint and download the sole wheel if present. Escalate an
+absent release to the project owner. Supply the original started journal entry,
+updated <code dir="auto">as_of</code> and <code dir="auto">index</code>, and a trusted <code dir="auto">publisher</code> record. That record
+must bind the same <code dir="auto">identity</code> and <code dir="auto">publisher_run_id</code> to <code dir="auto">attempt</code> 1,
+<code dir="auto">repository</code> <code dir="auto">uncscode/particula</code>, <code dir="auto">workflow</code>
+<code dir="auto">.github/workflows/development-publish.yml</code>, <code dir="auto">ref</code> <code dir="auto">refs/heads/main</code> and
+<code dir="auto">environment</code> <code dir="auto">pypi-development</code>. Set <code dir="auto">verified</code> to true only after
+independent <a href="https://docs.pypi.org/attestations/consuming-attestations/">attestation verification</a>
+and matching the protected deployment and publisher logs. The offline
+comparison assumes those checks already ran.</p>
+<p>Record the reconciled UTC upload time and evidence separately, preserving
+the original <code dir="auto">started</code> journal entry. If visibility lags,
+repeat read-only checks. Escalate absent, partial, conflicting or
+unverifiable outcomes to the project owner. Never infer success from
+the action exit status, retry blindly, replace files, rebuild the same
+version or delete anything. Any separately approved recovery needs the
+original verified bytes and a fresh capacity check.</p>
+<p><strong>Retention review.</strong> For <code dir="auto">current.json</code>, reuse the original <code dir="auto">started</code>
+journal entry and verified <code dir="auto">publisher</code> record. Refresh <code dir="auto">as_of</code> and <code dir="auto">index</code>,
+recheck provenance and supply a fresh public wheel download for byte
+comparison. Keep the earlier reconciliation evidence separately.
+<code dir="auto">review_only</code> lists a canonical pipeline development release at or after
+90 elapsed UTC days from the last file upload. This pipeline has exactly
+one file. Additional files exclude the entire release. Already yanked,
+unrelated and unverifiable releases are excluded. Reconfirm eligibility,
+reason and separate authorization before any administrative action.
+<a href="https://docs.pypi.org/project-management/yanking/">PyPI yanking</a>
+can preserve exact pins and frees zero storage.</p>
+<p><strong>Decisions before activation.</strong> Review effective quotas, reserve,
+journal ownership, recovery procedure and deployment reviewers.
+A separate reviewed change and explicit authorization would be needed
+for the first publication, recurring uploads and any live retention action.</p>
+<ol>
+<li>Protect a dedicated <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments">GitHub environment</a>
+named <code dir="auto">pypi-development</code> with only the <code dir="auto">main</code> branch, no tags, required
+independent review, no self-review and no administrator bypass.
+The <a href="https://docs.pypi.org/trusted-publishers/adding-a-publisher/">PyPI trust registration</a>
+for existing project <code dir="auto">particula</code> must match owner <code dir="auto">uncscode</code>, repository
+<code dir="auto">particula</code>, filename <code dir="auto">development-publish.yml</code> and that environment.
+This trust can publish to the project across versions. Enforce the
+development version policy independently.</li>
+<li>Use the completed preview event only. Follow GitHub’s
+<a href="https://docs.github.com/en/actions/reference/security/secure-use">secure use guidance</a>.
+Pin actions by reviewed full commit SHA. Validate with trusted main
+tooling and read-only permissions on a separate runner. Pass only
+the verified wheel as a new immutable same-run artifact with its ID,
+basename, size and SHA-256 transmitted independently.</li>
+<li>Only the protected publisher would receive
+<a href="https://docs.pypi.org/trusted-publishers/using-a-publisher/">job-level <code dir="auto">id-token: write</code></a>.
+Check the single regular file against those outputs in a fresh directory.
+No checkout, build, install, artifact execution, source archive,
+stable credentials, tag or Conda action belongs there. Reconcile on
+a separate read-only runner and cover cancellation outside the workflow.</li>
+</ol>
 <div class="sl-heading-wrapper level-h4"><h4 id="build-and-test-one-development-wheel">Build and test one development wheel</h4><a class="sl-anchor-link" href="#build-and-test-one-development-wheel"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Build and test one development wheel”</span></a></div>
 <p>Use a trusted checkout with Git, Python 3.12–3.14, pip, <code dir="auto">build</code> and
 <code dir="auto">flit_core>=3.12,&#x3C;4</code>. The manifest records the imported <code dir="auto">build</code> version.
