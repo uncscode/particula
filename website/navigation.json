@@ -793,6 +793,10 @@
           {
             "label": "10.33 Aircraft, tethered profiles and mobile sampling",
             "slug": "theory/measurements/mobile-profiles"
+          },
+          {
+            "label": "10.34 Turbulent fluxes and deposition measurements",
+            "slug": "theory/measurements/turbulent-fluxes"
           }
         ]
       },
