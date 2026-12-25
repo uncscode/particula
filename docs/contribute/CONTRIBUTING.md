@@ -791,6 +791,131 @@ the caller must check its ancestry against the latest success. The offline
 planner performs no lookups, builds or uploads.
 Keep the stable version literal and release triggers unchanged.
 
+#### Audit a possible PyPI development release offline
+
+**Publication is disabled.** The design in
+`.github/development-publish.yml.disabled` sits outside the workflows
+directory. All jobs have false guards and failing placeholders. No job
+can mint an identity token or upload anything. No input or repository
+variable enables it. A successful preview, offline decision or review
+listing gives no permission to publish or yank a release.
+
+Use a reviewed main checkout with full local Git history, Python 3.12+
+and `packaging`. Pin the run ID and source SHA independently from the
+scheduled upstream event. Manual previews remain useful for testing and
+are excluded here. Preserve these inputs together in a trusted directory.
+
+- Save GitHub's workflow response as `workflow.json`, a one-run list
+  for the pinned run as `runs.json`, attempt 1 as `attempt.json` and
+  that attempt's jobs with steps as `jobs.json`.
+- Save all upstream main push runs at that SHA in `push.json` and each
+  required workflow's jobs in `push-RUN_ID-jobs.json`. Keep GitHub's
+  list envelopes with complete counts. Include every page.
+- Keep the run's artifact list in `artifacts.json` and the original
+  download in `preview.zip`. Keep the API records separate from the
+  download. Obtain them independently from GitHub. A self-consistent
+  packet from an unknown source proves nothing about its origin.
+
+Run these commands with the relevant saved evidence for each step.
+`inspect` prints the identity for comparison with the journal. The
+other modes read a JSON snapshot. The last two also compare a separately
+retrieved public file byte for byte with the preserved wheel.
+
+```bash
+python -m scripts.development_publish inspect "$packet" "$run_id" "$sha"
+python -m scripts.development_publish preflight "$packet" "$run_id" "$sha" --snapshot before.json
+python -m scripts.development_publish reconcile "$packet" "$run_id" "$sha" --snapshot after.json --download "$public_wheel"
+python -m scripts.development_publish review "$packet" "$run_id" "$sha" --snapshot current.json --download "$public_wheel"
+```
+
+Every error stops processing. The commands only read local evidence.
+They neither authenticate snapshots nor contact GitHub or PyPI. Use
+`scripts/tests/development_publish_test.py` for synthetic input examples.
+
+**Before an attempt.** Supply `as_of` in UTC (for example,
+`2028-01-25T10:00:00Z`) and these objects from fresh, trusted records.
+
+- `index` has `project` equal to `particula`, the exact `version`, HTTP
+  `status` and `response` from the
+  [PyPI version endpoint](https://docs.pypi.org/api/json/#get-a-release).
+  Use JSON null for a confirmed 404. A timeout or incomplete response
+  leaves the outcome unknown. A matching 200 returns `already_present`
+  and stops uploads. Reconcile before crediting this pipeline. A mismatch,
+  extra file or yanked release blocks the version.
+- `journal` has `identity` matching the complete inspection result and
+  `state` equal to `never_attempted` only when an authoritative, durable
+  record excludes every previous attempt for that version and filename.
+  A 404 alone is insufficient. Never reset uncertain history.
+- `capacity` uses integer bytes. Obtain effective `file_limit` and
+  `project_limit` for this project, separate nonnegative `active` and
+  `yanked` usage, `pending` bytes for all other uploads and an explicitly
+  approved positive `stable_reserve`. The measured wheel must fit the
+  file limit. The wheel plus all four budget items must fit the project.
+  Unknown or insufficient capacity stops development uploads. Check
+  [PyPI storage limits](https://docs.pypi.org/project-management/storage-limits/)
+  with the project owner. No limits or reserve have been selected here.
+
+Only a first attempt within the recorded artifact lifetime can produce
+`dry_run_only`. A future integration needs a serialized reservation covering
+concurrent project uploads and a fresh check after any approval delay.
+Record the exact identity and `publisher_run_id` with state `started`
+before handing off the bytes. Preserve that journal entry and original
+packet beyond Actions retention.
+
+**After an attempt.** Even after a timeout, interruption or ambiguous
+response, hold the version. Recheck the version endpoint and download
+the sole wheel independently. Supply the original started journal entry,
+updated `as_of` and `index`, and a trusted `publisher` record. That record
+must bind the same `identity` and `publisher_run_id` to `attempt` 1,
+`repository` `uncscode/particula`, `workflow`
+`.github/workflows/development-publish.yml`, `ref` `refs/heads/main` and
+`environment` `pypi-development`. Set `verified` to true only after
+independent [attestation verification](https://docs.pypi.org/attestations/consuming-attestations/)
+and matching the protected deployment and publisher logs. The offline
+comparison assumes those checks already ran.
+
+Record the reconciled UTC upload time and evidence. If visibility lags,
+repeat read-only checks. Escalate absent, partial, conflicting or
+unverifiable outcomes to the project owner. Never infer success from
+the action exit status, retry blindly, replace files, rebuild the same
+version or delete anything. Any separately approved recovery needs the
+original verified bytes and a fresh capacity check.
+
+**Retention review.** Recheck current release data and provenance.
+`review_only` lists a canonical pipeline development release at or after
+90 elapsed UTC days from the last file upload. This pipeline has exactly
+one file. Additional files exclude the entire release. Already yanked,
+unrelated and unverifiable releases are excluded. Reconfirm eligibility,
+reason and separate authorization before any administrative action.
+[PyPI yanking](https://docs.pypi.org/project-management/yanking/)
+can preserve exact pins and frees zero storage.
+
+**Decisions before activation.** Review effective quotas, reserve,
+journal ownership, recovery procedure and deployment reviewers.
+A separate reviewed change and explicit authorization would be needed
+for the first publication, recurring uploads and any live retention action.
+
+1. Protect a dedicated [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+   named `pypi-development` with only the `main` branch, no tags, required
+   independent review, no self-review and no administrator bypass.
+   The [PyPI trust registration](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+   for existing project `particula` must match owner `uncscode`, repository
+   `particula`, filename `development-publish.yml` and that environment.
+   This trust can publish to the project across versions. Enforce the
+   development version policy independently.
+2. Use the completed preview event only. Follow GitHub's
+   [secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+   Pin actions by reviewed full commit SHA. Validate with trusted main
+   tooling and read-only permissions on a separate runner. Pass only
+   the verified wheel as a new immutable same-run artifact with its ID,
+   basename, size and SHA-256 transmitted independently.
+3. Only the protected publisher would receive
+   [job-level `id-token: write`](https://docs.pypi.org/trusted-publishers/using-a-publisher/).
+   Check the single regular file against those outputs in a fresh directory.
+   No checkout, build, install, artifact execution, source archive,
+   stable credentials, tag or Conda action belongs there. Reconcile on
+   a separate read-only runner and cover cancellation outside the workflow.
+
 #### Build and test one development wheel
 
 Use a trusted checkout with Git, Python 3.12–3.14, pip, `build` and

@@ -1,0 +1,66 @@
+# Design only. Keep outside workflows/. Moving it alone still cannot publish.
+# A reviewed implementation, protected environment and separate PyPI trust
+# registration are all required. Never add a dispatch or variable override.
+name: Development wheel publication (disabled)
+
+on:
+  workflow_run:
+    workflows: [Development wheel dry run]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+concurrency:
+  group: development-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: >-
+      false &&
+      github.repository == 'uncscode/particula' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == 'uncscode/particula' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      # Future trusted main tooling only. Pin the event run ID and head SHA.
+      # Collect independent snapshots, run verify_preview and preflight.
+      # Reserve capacity and journal the attempt outside the publisher.
+      # Hand off only Candidate.wheel in a fresh immutable artifact.
+      # Pass its ID, basename, size and SHA-256 separately as job outputs.
+      - run: exit 1
+
+  publish:
+    needs: validate
+    if: false && needs.validate.result == 'success'
+    environment: pypi-development
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      # Future sole permission here: id-token: write. Pin actions to full SHAs.
+      # actions/download-artifact by needs.validate.outputs.artifact_id
+      # from this run into fresh dist/. Verify the single regular file against
+      # all three independent outputs, with no checkout or wheel execution.
+      # pypa/gh-action-pypi-publish with packages-dir: dist/, attestations: true,
+      # skip-existing: false, default PyPI URL and no user/password.
+      - run: exit 1
+
+  reconcile:
+    needs: [validate, publish]
+    if: false && always()
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      # Future independent read-only reconciliation even on upload failure.
+      # Out-of-band recovery must cover cancellation and missing job results.
+      - run: exit 1
