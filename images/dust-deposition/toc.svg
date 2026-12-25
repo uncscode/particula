@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">The same haze over two solar panels, one buried in dust and one nearly clean</title>
+<desc id="toc-desc">One hazy sky in two halves, with the same pale Sun and the same tone of haze in both. Below each half stands the same tilted solar panel on a post. In the left half a few big and small grains fall, and a thick layer of big grains buries the panel, so that only its lower edge shows. In the right half there are many grains, all of them small. The panel there is almost clean, with a few fine specks on its dark cells.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g class="half" transform="translate(10.0 0)">
+<rect class="haze" x="0" y="10.0" width="137.0" height="252.0" fill="#DCC6A2"/>
+<circle class="halo" cx="34.00" cy="42.00" r="20.000" fill="#EAD9B9"/>
+<circle class="sun" cx="34.00" cy="42.00" r="14.000" fill="#FBF0D6"/>
+<rect class="ground" x="0" y="262.0" width="137.0" height="28.0" fill="#C4A273"/>
+<path class="post" fill="#135963" d="M55.00 230.00L63.00 230.00L63.00 272.00L55.00 272.00Z"/>
+<path class="post" fill="#135963" d="M42.00 270.00L76.00 270.00L76.00 275.00L42.00 275.00Z"/>
+<path class="face" fill="#2B7480" d="M12.00 232.00L106.00 232.00L126.00 180.00L32.00 180.00Z"/>
+<path class="cells" d="M35.50 232.00L55.50 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M59.00 232.00L79.00 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M82.50 232.00L102.50 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M18.67 214.67L112.67 214.67" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M25.33 197.33L119.33 197.33" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="edge" fill="#135963" d="M12.00 232.00L106.00 232.00L106.00 237.00L12.00 237.00Z"/>
+<circle class="small" cx="68.00" cy="26.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="108.00" cy="50.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="17.00" cy="94.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="80.00" cy="125.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="120.00" cy="149.00" r="3.300" fill="#A44D21"/>
+<circle class="big" cx="74.00" cy="70.00" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="big" cx="112.00" cy="112.00" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="big" cx="42.00" cy="121.00" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="40.40" cy="178.44" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="51.28" cy="176.76" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="60.97" cy="175.97" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="70.27" cy="174.37" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="81.35" cy="173.61" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="91.53" cy="173.57" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="103.55" cy="174.78" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="113.34" cy="176.78" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="123.66" cy="178.92" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="31.06" cy="184.96" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="43.64" cy="183.74" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="52.79" cy="182.37" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="62.99" cy="181.60" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="73.07" cy="181.10" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="84.59" cy="182.80" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="94.04" cy="183.54" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="105.93" cy="183.46" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="116.53" cy="186.02" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="35.07" cy="191.94" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="44.87" cy="191.93" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="55.17" cy="190.79" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="65.95" cy="188.37" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="76.08" cy="188.26" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="85.39" cy="189.38" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="96.32" cy="191.38" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="105.90" cy="191.02" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="118.16" cy="194.28" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="25.18" cy="201.57" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="37.29" cy="199.60" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="47.45" cy="198.76" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="58.65" cy="196.69" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="67.13" cy="197.54" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="78.02" cy="195.78" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="87.99" cy="197.29" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="100.61" cy="199.17" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="109.83" cy="200.81" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="28.51" cy="208.72" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="39.50" cy="206.00" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="49.90" cy="205.43" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="60.50" cy="203.56" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="69.51" cy="203.93" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="79.75" cy="203.44" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="90.79" cy="204.95" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="101.10" cy="206.41" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="111.12" cy="209.34" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="21.26" cy="215.77" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="30.80" cy="213.79" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="41.37" cy="213.01" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="50.77" cy="211.22" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="61.82" cy="212.40" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="72.57" cy="212.27" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="82.22" cy="212.38" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="94.27" cy="212.37" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+<circle class="heap" cx="104.26" cy="214.06" r="7.083" fill="#D3894E" stroke="#A44D21" stroke-width="2"/>
+</g>
+<g class="half" transform="translate(153.0 0)">
+<rect class="haze" x="0" y="10.0" width="137.0" height="252.0" fill="#DCC6A2"/>
+<circle class="halo" cx="34.00" cy="42.00" r="20.000" fill="#EAD9B9"/>
+<circle class="sun" cx="34.00" cy="42.00" r="14.000" fill="#FBF0D6"/>
+<rect class="ground" x="0" y="262.0" width="137.0" height="28.0" fill="#C4A273"/>
+<path class="post" fill="#135963" d="M55.00 230.00L63.00 230.00L63.00 272.00L55.00 272.00Z"/>
+<path class="post" fill="#135963" d="M42.00 270.00L76.00 270.00L76.00 275.00L42.00 275.00Z"/>
+<path class="face" fill="#2B7480" d="M12.00 232.00L106.00 232.00L126.00 180.00L32.00 180.00Z"/>
+<path class="cells" d="M35.50 232.00L55.50 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M59.00 232.00L79.00 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M82.50 232.00L102.50 180.00" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M18.67 214.67L112.67 214.67" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="cells" d="M25.33 197.33L119.33 197.33" fill="none" stroke="#CBD8D1" stroke-width="1.6"/>
+<path class="edge" fill="#135963" d="M12.00 232.00L106.00 232.00L106.00 237.00L12.00 237.00Z"/>
+<circle class="small" cx="64.00" cy="24.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="88.00" cy="35.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="118.00" cy="24.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="70.00" cy="53.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="104.00" cy="55.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="126.00" cy="70.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="14.00" cy="83.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="40.00" cy="81.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="60.00" cy="83.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="84.00" cy="75.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="106.00" cy="90.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="26.00" cy="105.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="50.00" cy="110.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="74.00" cy="105.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="92.00" cy="116.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="122.00" cy="112.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="14.00" cy="132.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="38.00" cy="136.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="62.00" cy="134.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="82.00" cy="143.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="108.00" cy="138.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="24.00" cy="158.00" r="3.300" fill="#A44D21"/>
+<circle class="small" cx="52.00" cy="160.00" r="3.300" fill="#A44D21"/>
+<circle class="speck" cx="28.88" cy="217.44" r="2.600" fill="#F2BC7E"/>
+<circle class="speck" cx="54.60" cy="194.56" r="2.600" fill="#F2BC7E"/>
+<circle class="speck" cx="57.36" cy="221.60" r="2.600" fill="#F2BC7E"/>
+<circle class="speck" cx="77.18" cy="201.84" r="2.600" fill="#F2BC7E"/>
+<circle class="speck" cx="97.42" cy="188.32" r="2.600" fill="#F2BC7E"/>
+<circle class="speck" cx="101.92" cy="213.28" r="2.600" fill="#F2BC7E"/>
+</g>
+<g id="particula" fill="#135963" transform="translate(264 269.5) scale(.4)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
