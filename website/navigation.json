@@ -596,6 +596,10 @@
           {
             "label": "5.2 Coagulation kernels and collision statistics",
             "slug": "theory/dynamics/coagulation-statistics"
+          },
+          {
+            "label": "5.5 Breakup and fragment distributions",
+            "slug": "theory/dynamics/breakup-fragments"
           }
         ]
       },

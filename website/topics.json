@@ -5502,6 +5502,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/breakup-fragments.md",
+      "title": "5.5 Breakup and fragment distributions",
+      "topic": "collisions",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/validation/coagulation/brownian-kernel/index.md",
       "title": "Brownian kernel and same-bin sampling validation",
       "topic": "brownian",
