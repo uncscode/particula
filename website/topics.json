@@ -9795,6 +9795,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/particle-mass-classifiers.md",
+      "title": "10.17 Particle mass classifiers and effective density",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size",
+        "charged"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
