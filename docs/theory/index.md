@@ -221,7 +221,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.2.2 Continuous mass monitors](measurements/continuous-mass-monitors.md)
 - [II.2.3 Filter chemistry and online soluble ions](measurements/filter-chemistry.md)
 - [II.2.4 Aerosol mass spectrometry and chemical speciation monitors](measurements/aerosol-mass-spectrometry.md)
-- II.2.5 Single-particle mass spectra and mixing state
+- [II.2.5 Single-particle mass spectra and mixing state](measurements/single-particle-mass-spectra.md)
 - II.2.6 Particle mass classifiers and effective density
 - II.2.7 Incandescence and refractory black carbon
 - II.2.8 Chemical composition and mass closure

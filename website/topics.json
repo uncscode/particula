@@ -9742,6 +9742,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/single-particle-mass-spectra.md",
+      "title": "10.16 Single-particle mass spectra and mixing state",
+      "topic": "observation-uncertainty",
+      "also": [
+        "composition",
+        "representations"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/experimental-design/coagulation.py",
       "title": "Which particle losses distinguish two collision kernels?",
       "topic": "statistical-power",
