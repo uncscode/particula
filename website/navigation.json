@@ -834,6 +834,10 @@
           {
             "label": "10.35 Sensor networks and field calibration",
             "slug": "theory/measurements/sensor-calibration"
+          },
+          {
+            "label": "10.4 Surface, profile and column representativeness",
+            "slug": "theory/measurements/column-representativeness"
           }
         ]
       },

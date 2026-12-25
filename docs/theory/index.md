@@ -74,6 +74,9 @@ Can a concentration record establish a surface flux?
 Does a calibration travel between sites?
 [Test a frozen correction where it was not fitted](measurements/sensor-calibration.md) to see which part of the error came along.
 
+Can two columns with equal optical depth hold different air at the ground?
+[Compare a ground sample, a lidar profile and a column](measurements/column-representativeness.md) to see what each one leaves open.
+
 Software architecture and acceleration material is under Contribute in the navigation.
 
 ## Chapter outline
@@ -260,7 +263,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.6.1 Aircraft, tethered profiles and mobile sampling](measurements/mobile-profiles.md)
 - [II.6.2 Turbulent fluxes and deposition measurements](measurements/turbulent-fluxes.md)
 - [II.6.3 Sensor networks and field calibration](measurements/sensor-calibration.md)
-- II.6.4 Surface, profile and column representativeness
+- [II.6.4 Surface, profile and column representativeness](measurements/column-representativeness.md)
 - II.6.5 Independent tests of field closure
 
 </details>

@@ -9046,6 +9046,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/column-representativeness.md",
+      "title": "10.4 Surface, profile and column representativeness",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/aerosol-radiative-effects.md",
       "title": "9.1 Aerosol radiative effects and cloud adjustments",
       "topic": "atmosphere",

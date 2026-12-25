@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1930" viewBox="0 0 760 1930" role="img" aria-labelledby="title desc">
+<title id="title">Does a column tell the ground value?</title>
+<desc id="desc">Concept map, read from top to bottom. One extinction field is sampled at a point, summed by a column and binned by a lidar. The sum forgets the order: columns A and B both give 0.20, with 21 or 2.4 µg m⁻³ at the ground. Dry mass is ground extinction divided by extinction per dry mass and humidity growth. The lidar gives the order down to 0.5 km. In column C, column minus profile leaves 0.050 ± 0.018, a mean of 0.10 per km against a true ground value of 0.18. A fair comparison needs the same place, time window and humidity. The outcome is the difference in units of its error. Below 1, as in A, it is consistent. Between 1 and 2, as in C sampled 10 km away, it is a hint. Above 2, as in C, there is a cause to find. All data are synthetic.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}.head{font:bold 40px "Liberation Serif",Georgia,serif}.topic{font:bold 33px "Liberation Serif",Georgia,serif}.name{font:bold 30px "Liberation Serif",Georgia,serif}.op{font-weight:bold;font-size:36px}.b{font-weight:bold}.s{font-size:25px}.d{font-weight:bold;font-size:26px}.xs{font-size:24px}.v{fill:#116965;font-style:italic}.tt{fill:#116965}.rr{fill:#a8431a}.ii{fill:#193951}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="r" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#a8431a"/></marker><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker></defs>
+<rect width="760" height="1930" fill="#fcfaf2"/>
+<text x="380" y="45" class="head m">Does a column tell the ground value?</text>
+<rect id="region-1" x="8" y="62" width="744" height="878" rx="22" fill="#dcebe6"/>
+<rect id="region-2" x="8" y="956" width="744" height="526" rx="22" fill="#f6ebd9"/>
+<rect id="region-3" x="8" y="1498" width="744" height="424" rx="22" fill="#dcebe6"/>
+<text x="28" y="100" class="topic">10.4.1  Point and path averages</text>
+<rect x="28" y="118" width="704" height="200" fill="#fffefb"/>
+<rect x="28" y="293" width="704" height="25" fill="#b0702a" fill-opacity="0.792"/>
+<rect x="28" y="218" width="704" height="75" fill="#b0702a" fill-opacity="0.088"/>
+<rect x="28" y="118" width="704" height="100" fill="#b0702a" fill-opacity="0.616"/>
+<rect x="28" y="318" width="704" height="14" fill="#243e43"/>
+<rect id="field" x="28" y="118" width="704" height="214" rx="4" fill="none" stroke="#193951" stroke-width="3"/>
+<circle cx="140.0" cy="305.0" r="9" fill="#a8431a" stroke="#fffefb" stroke-width="3"/>
+<rect x="354" y="123" width="52" height="195" rx="6" fill="#116965" fill-opacity=".16" stroke="#116965" stroke-width="5"/>
+<rect x="594" y="245" width="52" height="21" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<rect x="594" y="220" width="52" height="21" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<rect x="594" y="195" width="52" height="21" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<rect x="594" y="170" width="52" height="21" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<rect x="594" y="145" width="52" height="21" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<rect x="594" y="123" width="52" height="20" rx="3" fill="#4b3a6b" fill-opacity=".25" stroke="#4b3a6b" stroke-width="3.5"/>
+<path d="M620 314V272.0" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/>
+<text x="52" y="158" class="b">one field: column C</text>
+<rect id="sample" x="28" y="398" width="224" height="90" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="140" y="437" class="name m">Surface sample</text>
+<text x="140" y="471" class="s m">one point</text>
+<g data-from="field" data-to="sample"><path d="M54 336V390" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="70" y="374" class="v">is sampled by</text>
+<rect id="column" x="268" y="398" width="224" height="90" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="380" y="437" class="name m">Column</text>
+<text x="380" y="471" class="s m">all heights</text>
+<g data-from="field" data-to="column"><path d="M294 336V390" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="310" y="374" class="v">is summed by</text>
+<rect id="lidar" x="508" y="398" width="224" height="90" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="620" y="437" class="name m">Lidar profile</text>
+<text x="620" y="471" class="s m">bins aloft</text>
+<g data-from="field" data-to="lidar"><path d="M534 336V390" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="550" y="374" class="v">is binned by</text>
+<rect id="order" x="262" y="550" width="378" height="158" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<g data-from="column" data-to="order"><path d="M380 492V542" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="396" y="527" class="v">forgets the order</text>
+<rect x="282" y="572" width="62" height="116" fill="#fffefb"/>
+<rect x="282" y="630" width="62" height="58" fill="#b0702a" fill-opacity="0.792"/>
+<rect x="282" y="572" width="62" height="58" fill="#b0702a" fill-opacity="0.088"/>
+<rect x="282" y="572" width="62" height="116" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="313" y="611" class="b m">A</text>
+<rect x="398" y="572" width="62" height="116" fill="#fffefb"/>
+<rect x="398" y="630" width="62" height="58" fill="#b0702a" fill-opacity="0.088"/>
+<rect x="398" y="572" width="62" height="58" fill="#b0702a" fill-opacity="0.792"/>
+<rect x="398" y="572" width="62" height="116" fill="none" stroke="#193951" stroke-width="3"/>
+<text x="429" y="669" class="b m">B</text>
+<text x="371" y="640" class="op m">=</text>
+<text x="550" y="612" class="topic m">Sum</text>
+<text x="550" y="648" class="b m">0.20</text>
+<text x="550" y="680" class="s m">for both</text>
+<rect id="mass" x="28" y="770" width="612" height="156" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<g data-from="sample" data-to="mass"><path d="M96 492V762" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="112" y="612" class="v">gives</text>
+<text x="112" y="643" class="v">one value</text>
+<g data-from="order" data-to="mass"><path d="M440 712V762" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="456" y="747" class="v rr">leaves open</text>
+<text x="48" y="812" class="topic">Dry mass at the ground</text>
+<text x="620" y="812" class="b rr e">21 or 2.4</text>
+<text x="620" y="846" class="xs e">µg m⁻³</text>
+<text x="270" y="860" class="b m">extinction at the ground</text>
+<path d="M48 873H620" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="334" y="906" class="d m">extinction per dry mass × humidity growth</text>
+<text x="120" y="994" class="topic">10.4.2  Resolution and blind zones</text>
+<rect id="blind" x="28" y="1050" width="704" height="420" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<g data-from="mass" data-to="blind"><path d="M96 930V1042" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="112" y="1030" class="v">needs the lowest air</text>
+<g data-from="lidar" data-to="blind"><path d="M690 492V1042" fill="none" stroke="#116965" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="674" y="1030" class="v e">stops at 0.5 km</text>
+<rect x="118" y="1342.0" width="318" height="80.0" fill="#f3d9cb"/>
+<text x="106" y="1112" class="s e">2 km</text>
+<text x="106" y="1351" class="s e">0.5</text>
+<text x="106" y="1426" class="s e">0</text>
+<path d="M118 1090V1422H436" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M118 1342.0H436" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 8"/>
+<path d="M298 1422L298 1382L138 1382L138 1262L258 1262L258 1102" fill="none" stroke="#193951" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M218 1419V1345" fill="none" stroke="#a8431a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 9"/>
+<text x="277" y="1454" class="xs m">extinction, km⁻¹</text>
+<text x="230" y="1371" class="b rr">mean 0.10</text>
+<text x="310" y="1411" class="b">true 0.18</text>
+<text x="366" y="1096" class="topic">Column C − profile</text>
+<text x="366" y="1142" class="">column</text>
+<text x="536" y="1142" class="">0.20</text>
+<text x="366" y="1178" class="">− profile</text>
+<text x="536" y="1178" class="">0.15</text>
+<path d="M366 1193H712" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="366" y="1230" class="b">hidden part</text>
+<text x="536" y="1230" class="b">0.050 ± 0.018</text>
+<text x="712" y="1366" class="b rr e">only a mean,</text>
+<text x="712" y="1398" class="b rr e">no ground value</text>
+<rect id="fair" x="28" y="1592" width="704" height="92" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
+<g data-from="blind" data-to="fair"><path d="M96 1474V1582" fill="none" stroke="#116965" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="732" y="1537" class="topic e">10.4.3  Collocation in space and time</text>
+<text x="114" y="1574" class="v">mean minus ground sample, matched in</text>
+<rect x="69" y="1614" width="150" height="48" rx="24.0" fill="#f8e8c8" stroke="#8a5c12" stroke-width="3"/>
+<path d="M97 1653.0C89 1642.0 86 1638.0 86 1633.0A11 11 0 0 1 108 1633.0C108 1638.0 105 1642.0 97 1653.0Z" fill="#8a5c12"/><circle cx="97.0" cy="1633.0" r="4" fill="#f8e8c8" stroke="none" stroke-width="0"/>
+<text x="119" y="1648" class="b">place</text>
+<rect x="241" y="1614" width="234" height="48" rx="24.0" fill="#e2e3ee" stroke="#4b3a6b" stroke-width="3"/>
+<circle cx="269.0" cy="1638.0" r="12" fill="none" stroke="#4b3a6b" stroke-width="3.5"/><path d="M269 1632.0V1638.0H274" fill="none" stroke="#4b3a6b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="291" y="1648" class="b">time window</text>
+<rect x="497" y="1614" width="194" height="48" rx="24.0" fill="#d9ecf2" stroke="#2b7288" stroke-width="3"/>
+<path d="M525 1623.0C530 1632.0 535 1637.0 535 1643.0A10 10 0 0 1 515 1643.0C515 1637.0 520 1632.0 525 1623.0Z" fill="#2b7288"/>
+<text x="547" y="1648" class="b">humidity</text>
+<rect id="agree" x="28" y="1778" width="224" height="128" rx="16" fill="#e6f1ec" stroke="#116965" stroke-width="4"/>
+<g data-from="fair" data-to="agree"><path d="M50 1690V1770" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/></g>
+<text x="66" y="1726" class="v">difference</text>
+<text x="66" y="1757" class="v">below 1 error</text>
+<text x="140" y="1820" class="name m tt">Consistent</text>
+<text x="140" y="1856" class="s m">A: 0.0 errors</text>
+<text x="140" y="1886" class="s m">no proof</text>
+<rect id="open" x="268" y="1778" width="224" height="128" rx="16" fill="#fffefb" stroke="#193951" stroke-width="4"/>
+<g data-from="fair" data-to="open"><path d="M290 1690V1770" fill="none" stroke="#193951" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/></g>
+<text x="306" y="1726" class="v ii">from 1 to</text>
+<text x="306" y="1757" class="v ii">2 errors</text>
+<text x="380" y="1820" class="name m ii">A hint</text>
+<text x="380" y="1856" class="s m">C, 10 km away:</text>
+<text x="380" y="1886" class="s m">1.6, repeat</text>
+<rect id="differ" x="508" y="1778" width="224" height="128" rx="16" fill="#fdeee6" stroke="#a8431a" stroke-width="4"/>
+<g data-from="fair" data-to="differ"><path d="M530 1690V1770" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#r)"/></g>
+<text x="546" y="1726" class="v rr">above</text>
+<text x="546" y="1757" class="v rr">2 errors</text>
+<text x="620" y="1820" class="name m rr">Find the cause</text>
+<text x="620" y="1856" class="s m">C: 2.2 errors</text>
+<text x="620" y="1886" class="s m">here, thin haze</text>
+</svg>
