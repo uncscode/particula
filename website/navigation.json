@@ -598,6 +598,10 @@
             "slug": "theory/dynamics/coagulation-statistics"
           },
           {
+            "label": "5.3 General dynamic equation and size discretization",
+            "slug": "theory/dynamics/general-dynamic-equation"
+          },
+          {
             "label": "5.5 Breakup and fragment distributions",
             "slug": "theory/dynamics/breakup-fragments"
           }
