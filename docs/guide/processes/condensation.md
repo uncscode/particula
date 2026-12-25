@@ -83,7 +83,11 @@ vapor-pressure strategy qualified for the intended phase and temperature range.
 
 Inventory limiting prevents transfers larger than the available material; it
 does not establish timestep accuracy. Refine the timestep and compare radius,
-each particle species and each mapped gas species separately. The independent
+each particle species and each mapped gas species separately. A step longer
+than about twice the time the vapor and particles take to approach balance can make
+the result jump back and forth, even though total mass is conserved.
+[§4.4.3](../../theory/thermodynamics/condensation-kinetics.md#theory-4.4.3)
+follows a haze to balance. The independent
 `condensation_reference_test.py` checks a zero-surface-vapor-pressure transport
 limit in a closed box and a fixed reservoir; it does not qualify stiff water
 equilibrium or latent-temperature feedback.

@@ -50,7 +50,7 @@ That is why the closed box takes longer to reach the target size.
 
 ## Condensation with Latent Heat
 
-When condensation results in significant heat release or absorption, the latent heat of vaporization must be considered. This scenario is critical in cloud droplet formation, where the heat effects can influence the condensation rate and local temperature.
+When condensation results in significant heat release or absorption, the latent heat of vaporization must be considered. This scenario is critical in cloud droplet formation, where the heat effects can influence the condensation rate and local temperature. [§4.4.2](../thermodynamics/condensation-kinetics.md#theory-4.4.2) compares a water drop, where the heat matters, with an organic haze drop, where it does not.
 
 Derivation from Topping, D., & Bane, M. (2022) equation 2.36.
 
@@ -167,6 +167,12 @@ Kn = λᵢ / radius_particle
 
 - **λᵢ**: Mean free path of gas molecules for species **i**.
 - **radius_particle**: Particle radius.
+
+For a very small particle, Equation 3 gives the rate at which molecules strike and
+stick only if λᵢ = 3Dᵢ/c̄ᵢ, where c̄ᵢ is the mean molecular speed of the vapor
+([§4.4.1](../thermodynamics/condensation-kinetics.md#theory-4.4.1)). The condensation
+strategies instead calculate λᵢ from the viscosity of air and the vapor’s molar
+mass, so their λᵢ does not change with the Dᵢ you supply.
 
 **Description:**
 

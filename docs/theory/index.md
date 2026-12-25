@@ -121,7 +121,7 @@ How do particles form, grow, move and interact with light?
 - [I.4.1 Vapor pressure, activity and curvature](thermodynamics/vapor-pressure.md)
 - [I.4.2 Nonideal mixtures and phase separation](thermodynamics/nonideal-mixtures.md)
 - [I.4.3 Organic aerosol partitioning](thermodynamics/organic-partitioning.md)
-- I.4.4 Condensation and evaporation kinetics
+- [I.4.4 Condensation and evaporation kinetics](thermodynamics/condensation-kinetics.md)
 
 </details>
 
