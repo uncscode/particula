@@ -753,6 +753,10 @@
           {
             "label": "10.12 Filter gravimetry and reference particulate mass",
             "slug": "theory/measurements/filter-gravimetry"
+          },
+          {
+            "label": "10.13 Continuous mass monitors",
+            "slug": "theory/measurements/continuous-mass-monitors"
           }
         ]
       },
