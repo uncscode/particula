@@ -356,7 +356,7 @@ diffuse downward irradiance.
 - `view_zenith_deg` (`float | None`) (default: `None`) — Optional angle [degrees] from the upward normal to the observer in [0, 90). A zero-weight ordinate resolves this view.
 - `relative_azimuth_deg` (`float`) (default: `0.0`) — Azimuth [degrees] between surface-to-Sun and surface-to-observer directions. At 180 the observer lies across the surface normal from the Sun, in the specular plane.
 - `fourier_order` (`int | None`) (default: `None`) — Highest azimuthal harmonic for a directional solve, 0–64. The default is 2 * streams - 1. Flux alone uses order zero.
-- `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling to represent a forward lobe if a phase moment beyond the retained orders is available.
+- `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling using the phase moment of order ``2 * streams`` if available.
 
 **Returns**
 

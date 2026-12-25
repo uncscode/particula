@@ -683,7 +683,7 @@ Prepare independent column/wavelength solves with reusable scratch.
 - `view_zenith_deg` (`float | None`) (default: `None`) — Optional outgoing zenith angle [0, 90) in degrees.
 - `relative_azimuth_deg` (`float`) (default: `0.0`) — Surface Sun–observer azimuth difference [deg].
 - `fourier_order` (`int | None`) (default: `None`) — Maximum azimuthal harmonic, default 2 * streams - 1.
-- `delta_m` (`bool`) (default: `True`) — Apply delta-M if a next phase moment is available.
+- `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling using the phase moment of order ``2 * streams`` if available.
 - `case_tile` (`int | None`) (default: `None`) — Maximum concurrent column/wavelength lanes. The default targets 32 MiB of layer scratch and up to 4096 lanes.
 - `reference_cases` (`ArrayLike | None`) (default: `None`) — Optional integer reference index for each case. Paired cases need matching heights and integration coordinates.
 - `sensor_response` (`ArrayLike | None`) (default: `None`) — Optional nonnegative energy response on the grid. Requires a view and wavelength integration widths.
@@ -696,7 +696,7 @@ Prepare independent column/wavelength solves with reusable scratch.
 
 - `ValueError` — If shapes, geometry, stream, or quadrature are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/shortwave.py#L319-L502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/shortwave.py#L319-L503)
 
 **Modules**
 

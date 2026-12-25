@@ -953,7 +953,7 @@ Vertical extinction, scattering and phase function of homogeneous layers.
 - `ValueError` — Input arrays are nonfinite, the axes disagree, or a
 coordinate or optical property violates its physical domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L114-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L114-L324)
 
 ### particula.optics.SpectralColumn.interface_height_m
 
@@ -1042,7 +1042,7 @@ Freeze and validate the layer and wavelength axes.
 *method* · *classmethod*
 
 ```python
-def from_population(wavelength_m, interface_height_m, population, box_indices=None, *, hg_order=32)
+def from_population(wavelength_m, interface_height_m, population, box_indices=None, *, hg_order=64)
 ```
 
 Convert homogeneous population optics to vertical layer optics.
@@ -1057,7 +1057,7 @@ g is the population asymmetry parameter.
 - `interface_height_m` (`ArrayLike`) — Strictly descending interface heights [m].
 - `population` (`PopulationOptics`) — Bulk optics with extinction [m⁻¹], single scattering albedo and asymmetry (both dimensionless), each with axes (box, wavelength).
 - `box_indices` (`ArrayLike | None`) (default: `None`) — Integer box index for each layer, in top-first order. If omitted, each row of population optics supplies one layer.
-- `hg_order` (`int`) (default: `32`) — Highest phase moment to retain, an integer from 1 to 255.
+- `hg_order` (`int`) (default: `64`) — Highest phase moment to retain, an integer from 1 to 255. The default of 64 supplies the delta-M moment for up to 32 streams per hemisphere in ``solve_shortwave``.
 
 **Returns**
 
@@ -1068,7 +1068,7 @@ g is the population asymmetry parameter.
 - `ValueError` — The grids, extinction, optical properties, box mapping
 or requested phase order are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L176-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L176-L252)
 
 ### particula.optics.SpectralColumn.plus
 
@@ -1092,7 +1092,7 @@ Combine independent optical constituents in the same layers.
 
 - `ValueError` — The two columns have different coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L276-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L277-L324)
 
 ### particula.optics.SpectralColumn.scaled
 
@@ -1116,7 +1116,7 @@ Multiply all layer optical depths by a common factor.
 
 - `ValueError` — The multiplier is nonscalar, nonfinite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L253-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/column.py#L254-L275)
 
 ## particula.optics.apply_mueller_matrix
 
@@ -1895,7 +1895,7 @@ diffuse downward irradiance.
 - `view_zenith_deg` (`float | None`) (default: `None`) — Optional angle [degrees] from the upward normal to the observer in [0, 90). A zero-weight ordinate resolves this view.
 - `relative_azimuth_deg` (`float`) (default: `0.0`) — Azimuth [degrees] between surface-to-Sun and surface-to-observer directions. At 180 the observer lies across the surface normal from the Sun, in the specular plane.
 - `fourier_order` (`int | None`) (default: `None`) — Highest azimuthal harmonic for a directional solve, 0–64. The default is 2 * streams - 1. Flux alone uses order zero.
-- `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling to represent a forward lobe if a phase moment beyond the retained orders is available.
+- `delta_m` (`bool`) (default: `True`) — Apply delta-M scaling using the phase moment of order ``2 * streams`` if available.
 
 **Returns**
 
