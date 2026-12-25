@@ -7377,6 +7377,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/wind-erosion.md",
+      "title": "12.1 Wind stress and soil supply",
+      "topic": "atmosphere",
+      "also": [
+        "sources",
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",
