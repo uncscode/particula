@@ -99,6 +99,28 @@ def test_exact_capacity_and_duplicate():
         publish.reconcile(PREVIEW, _after(), WHEEL[:-1] + b"!")
 
 
+@pytest.mark.parametrize("extra", [{"stale": True}, {"extra_pending": 1}])
+def test_ambiguous_capacity(extra):
+    """Unexpected fields invalidate even an otherwise exact fit."""
+    snapshot = _before()
+    snapshot["capacity"].update(extra)
+    with pytest.raises(ValueError, match="capacity fields"):
+        publish.preflight(PREVIEW, snapshot)
+
+
+@pytest.mark.parametrize("present", [False, True])
+def test_empty_wheel(present):
+    """Fail even when the journal or index matches the empty bytes."""
+    empty = replace(PREVIEW, wheel=b"")
+    snapshot = _after() if present else _before()
+    snapshot["journal"]["identity"] = empty.identity
+    if present:
+        file = snapshot["index"]["response"]["urls"][0]
+        file.update(size=0, digests={"sha256": empty.sha256})
+    with pytest.raises(ValueError, match="positive"):
+        publish.preflight(empty, snapshot)
+
+
 @pytest.mark.parametrize("field", list(_before()["capacity"]))
 @pytest.mark.parametrize(
     "invalid", [None, -1, True, 1.5, "0", "missing", "one_byte_over"]
@@ -278,6 +300,14 @@ def test_template_inert():
     assert workflow["permissions"] == {}
     jobs = workflow["jobs"]
     assert set(jobs) == {"validate", "publish", "reconcile"}
+    assert jobs["reconcile"]["needs"] == ["validate", "publish"]
+    assert jobs["reconcile"]["if"].split(" && ") == [
+        "false",
+        "always()",
+        "github.repository == 'uncscode/particula'",
+        "needs.validate.result == 'success'",
+        "needs.publish.result != 'skipped'",
+    ]
     for name, job in jobs.items():
         assert job["if"].startswith("false &&")
         assert job["steps"] == [{"run": "exit 1"}]
