@@ -7410,6 +7410,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/dust-transport.md",
+      "title": "12.3 Transport and atmospheric processing of dust",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",
