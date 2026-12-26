@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Electric field reversal on the Kansas balloon ascent</title>
+  <desc id="desc">A dashed trail follows a balloon rising into a storm. The vertical electric field pointed down lower on the ascent and up higher, near entry into strong radar echo. Arrows show direction only.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <!-- The sunlit rim and nested cloud shadows are decorative. -->
+  <path fill="#CAD9D2" d="M0 124Q8 95 36 96Q39 62 73 64Q89 23 134 32C152 1 204 4 219 32Q243 25 252 40L300 37V207L0 199Z"/>
+  <path fill="#77AAA7" d="M0 145Q1 112 34 110Q41 82 68 85Q76 46 116 52Q131 31 154 37C171 12 213 19 221 42Q240 37 250 48L300 42V211L0 208Z"/>
+  <path fill="#135963" d="M0 171Q5 141 31 140Q26 112 56 103Q58 77 86 73Q100 49 132 63Q149 40 171 48Q193 26 221 50Q238 46 247 55L300 48V213Q259 216 232 232Q167 219 112 227L0 215Z"/>
+  <path fill="#243E43" d="M0 193Q7 166 39 164Q41 135 70 132Q84 107 116 115Q121 76 151 78Q168 50 197 61Q217 51 237 64L300 55C281 77 267 78 268 94Q286 94 300 109V209Q276 209 259 218Q239 238 206 229Q175 244 149 227Q124 235 102 222Q77 231 53 215Q21 218 0 208Z"/>
+  <!-- Rain curtain behind the distant horizon -->
+  <path fill="#617679" d="M300 188V252H119L163 216Q194 232 219 211Q259 220 300 188Z"/>
+  <path fill="#243E43" d="M300 180V203Q259 212 235 225Q215 221 198 232Q174 236 145 218L164 179Z"/>
+  <path stroke="#CAD9D2" stroke-width="2" stroke-linecap="round" d="M161 226l-13 17m24-12-9 12m21-8-8 10m31-10-6 8m22-16-13 17m30-16-9 12m23-18-14 19m28-26-16 21m33-25-22 29m30-19-11 15"/>
+  <!-- One sounding balloon and suspended sensor -->
+  <path fill="none" stroke="#FBF2E3" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5 8" d="M2 236C49 222 91 229 88 179"/>
+  <path fill="none" stroke="#243E43" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5 8" d="M2 236C25 229 46 227 62 220"/>
+  <path stroke="#FBF2E3" stroke-width="2.8" fill="none" d="M88 137v15l-8 10h16l-8-10"/>
+  <rect x="78" y="161" width="20" height="14" rx="2" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="2"/>
+  <path stroke="#243E43" stroke-width="3" d="M82 168h7"/>
+  <path fill="#A44D21" stroke="#FBF2E3" stroke-width="3.5" d="M84 136C81 125 50 116 50 86A38 38 0 0 1 126 86C126 116 95 125 92 136Z"/>
+  <path fill="#E28A49" d="M83 128C75 120 52 108 52 86A36 36 0 0 1 111 58C126 96 85 101 83 128Z"/>
+  <path fill="#EFD1A5" d="M55 92Q49 57 88 52Q65 62 55 92Z"/>
+  <path fill="none" stroke="#FBF2E3" stroke-width="4" stroke-linecap="round" d="M61 78q4-12 15-16"/>
+  <!-- Direction symbols only. No speed, distance or intensity scale. -->
+  <g fill="#FBF2E3">
+    <path d="M211 68l23 27h-17v23h-12V95h-17Z"/>
+    <path d="M211 209l23-27h-17v-23h-12v23h-17Z"/>
+    <text x="211" y="146" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="23" font-weight="700">Electric field</text>
+  </g>
+  <!-- Prairie -->
+  <path fill="#EFD1A5" d="M0 246Q68 237 140 246T300 236V300H0Z"/>
+  <path fill="#A44D21" d="M0 251Q91 235 203 260Q77 247 0 273ZM300 238V255Q224 250 136 254Z"/>
+  <path fill="#FBF2E3" d="M0 263Q165 246 300 260V300H0Z"/>
+  <text x="150" y="284" text-anchor="middle" fill="#243E43" font-family="Liberation Sans, Arial, sans-serif" font-size="23" font-weight="700">Kansas ascent</text>
+  <g transform="translate(17 17) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

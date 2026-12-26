@@ -409,7 +409,7 @@ Even a precise estimate for the target would leave a question about where the ra
 Back at Nanjing, how much of the fading band did rain remove? We would need upwind counts by size and CO at the right times, comparable dry passages, the extent of rain along the path and measurements of what reached the ground. For seeding, the question is how much extra water reached the target. [Israel 4’s weather-adjusted estimate](#theory-14.2.2-p5) was a **1.8% increase**, but its 95% interval ran from **−11% to +16%**. Even with random assignment, we cannot tell whether the target gained rain.
 
 <a id="theory-14.2.2-p12"></a>
-In §14.3 we follow another property that a storm can carry from place to place. When a sensor finds a layer of electric charge, where did the charges separate and how did they get there?
+In [§14.3](storm-electricity.md) we follow another property that a storm can carry from place to place. When a sensor finds a layer of electric charge, where did the charges separate and how did they get there?
 
 ## Sources
 

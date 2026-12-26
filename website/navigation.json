@@ -999,6 +999,10 @@
           {
             "label": "14.2 Precipitation and event attribution",
             "slug": "theory/dynamics/precipitation-attribution"
+          },
+          {
+            "label": "14.3 Storm electricity and mixed-phase structure",
+            "slug": "theory/dynamics/storm-electricity"
           }
         ]
       }
