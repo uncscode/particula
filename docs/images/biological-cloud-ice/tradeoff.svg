@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6in" height="6.4in" viewBox="0 0 432 460.8" role="img" aria-labelledby="title desc">
+<title id="title">Enrichment relative to particles outside cloud</title>
+<desc id="desc">Biological/amine 9.6 ± 4.3 and minerals 150 ± 100. Whiskers show reported uncertainties. A dashed line at 1 marks equal shares. The lower scale repeats the biological/amine estimate.</desc>
+<rect width="432" height="460.8" fill="#fcfaf2"/>
+<g font-family="DejaVu Sans" text-anchor="middle" fill="#193951">
+<text x="216" y="24" font-size="16" fill="#193951" font-weight="bold">Which label is more enriched?</text>
+<text x="216" y="49" font-size="14" fill="#193951" font-weight="normal">Recorded shares · ice residuals ÷ outside air</text>
+<path d="M75 70h30" stroke="#193951" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="229" y="75" font-size="14" fill="#193951" font-weight="normal">1 means equal number shares</text>
+<path d="M37.44 91V243" stroke="#193951" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M36 243H396" stroke="#193951" stroke-width="1.2"/>
+<path d="M36.0 243v5" stroke="#193951"/>
+<text x="36.0" y="263" font-size="16" fill="#193951" font-weight="normal">0</text>
+<path d="M108.0 243v5" stroke="#193951"/>
+<text x="108.0" y="263" font-size="16" fill="#193951" font-weight="normal">50</text>
+<path d="M180.0 243v5" stroke="#193951"/>
+<text x="180.0" y="263" font-size="16" fill="#193951" font-weight="normal">100</text>
+<path d="M252.0 243v5" stroke="#193951"/>
+<text x="252.0" y="263" font-size="16" fill="#193951" font-weight="normal">150</text>
+<path d="M324.0 243v5" stroke="#193951"/>
+<text x="324.0" y="263" font-size="16" fill="#193951" font-weight="normal">200</text>
+<path d="M396.0 243v5" stroke="#193951"/>
+<text x="396.0" y="263" font-size="16" fill="#193951" font-weight="normal">250</text>
+<text x="216" y="112" font-size="18" fill="#a8431a" font-weight="bold">Minerals   150 ± 100</text>
+<path d="M108.0 140H396.0M108.0 132v16M396.0 132v16" stroke="#a8431a" stroke-width="2"/>
+<path d="M252.0 133l7 7-7 7-7-7Z" fill="#a8431a"/>
+<text x="216" y="191" font-size="18" fill="#116965" font-weight="bold">Biological/amine   9.6 ± 4.3</text>
+<path d="M43.632 218H56.01599999999999M43.632 210v16M56.01599999999999 210v16" stroke="#116965" stroke-width="2"/>
+<circle cx="49.824" cy="218" r="4" fill="#116965"/>
+<text x="216" y="286" font-size="14" fill="#193951" font-weight="normal">Enrichment factor</text>
+<rect x="12" y="304" width="408" height="144" rx="12" fill="#e4f1ed"/>
+<text x="216" y="329" font-size="15" fill="#116965" font-weight="bold">Biological/amine magnified</text>
+<path d="M58.5 342V390" stroke="#193951" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M36 390H396" stroke="#193951" stroke-width="1.2"/>
+<path d="M36.0 390v5" stroke="#193951"/>
+<text x="36.0" y="410" font-size="16" fill="#193951" font-weight="normal">0</text>
+<path d="M126.0 390v5" stroke="#193951"/>
+<text x="126.0" y="410" font-size="16" fill="#193951" font-weight="normal">4</text>
+<path d="M216.0 390v5" stroke="#193951"/>
+<text x="216.0" y="410" font-size="16" fill="#193951" font-weight="normal">8</text>
+<path d="M306.0 390v5" stroke="#193951"/>
+<text x="306.0" y="410" font-size="16" fill="#193951" font-weight="normal">12</text>
+<path d="M396.0 390v5" stroke="#193951"/>
+<text x="396.0" y="410" font-size="16" fill="#193951" font-weight="normal">16</text>
+<path d="M155.25 366H348.74999999999994M155.25 358v16M348.74999999999994 358v16" stroke="#116965" stroke-width="2"/>
+<circle cx="252.0" cy="366" r="4" fill="#116965"/>
+<text x="216" y="434" font-size="14" fill="#193951" font-weight="normal">Enrichment factor</text>
+</g></svg>
