@@ -1115,6 +1115,10 @@
           {
             "label": "17.2 Agricultural spray spectra and drift observations",
             "slug": "theory/agriculture/spray-spectra"
+          },
+          {
+            "label": "17.3 Tillage, harvest and delayed release",
+            "slug": "theory/agriculture/delayed-release"
           }
         ]
       }
