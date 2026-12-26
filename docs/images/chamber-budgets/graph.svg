@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 884" width="760" height="884" role="img" aria-labelledby="title desc">
+<title id="title">Which particle size is lost faster?</title>
+<desc id="desc">Total particle counts give rates of 0.60 and 0.30 per hour. An inert tracer fixes the air loss shared by both rates but cannot say which size has the faster wall loss. Equal starts give identical predicted totals at all times, 425 per cm³ at two hours. With 800 small and 200 large it gives 351 or 499.</desc>
+<defs>
+<marker id="a55636e" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#55636e"/></marker>
+<marker id="aA21A5B" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#A21A5B"/></marker>
+<pattern id="air" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#dcebf5"/><rect width="3" height="12" fill="#a3c6de"/></pattern>
+<pattern id="lg" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f8e1ca"/><rect width="10" height="3" fill="#eeb580"/></pattern></defs>
+<rect x="0.0" y="0.0" width="760.0" height="884.0" rx="0" fill="#fdfaf3" stroke="none" stroke-width="0"/>
+<text x="380.0" y="38.0" font-size="34" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="'Liberation Serif', 'Times New Roman', serif">Which particle size is lost faster?</text>
+<rect x="16.0" y="54.0" width="414.0" height="250.0" rx="14" fill="#eef4f8" stroke="#2c6a94" stroke-width="3"/>
+<text x="223.0" y="88.0" font-size="29" text-anchor="middle" font-weight="700" fill="#2c6a94" font-family="'Liberation Serif', 'Times New Roman', serif">Inert tracer measures dilution</text>
+<g id="tracer" data-node="Tracer">
+<text x="104.0" y="134.0" font-size="28" text-anchor="end" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">tracer</text>
+<rect x="112.0" y="106.0" width="80.0" height="38.0" rx="0" fill="url(#air)" stroke="#2c6a94" stroke-width="2.5"/>
+<text x="152.0" y="135.0" font-size="28" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">0.20</text>
+<text x="206.0" y="134.0" font-size="28" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">not which size</text>
+</g><g id="rates" data-node="Particle rates">
+<text x="104.0" y="194.0" font-size="28" text-anchor="end" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">fast</text>
+<rect x="112.0" y="166.0" width="80.0" height="38.0" rx="0" fill="url(#air)" stroke="#2c6a94" stroke-width="2.5"/>
+<text x="152.0" y="195.0" font-size="28" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">0.20</text>
+<rect x="192.0" y="166.0" width="160.0" height="38.0" rx="0" fill="#55636e" stroke="#55636e" stroke-width="2.5"/>
+<text x="104.0" y="240.0" font-size="28" text-anchor="end" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">slow</text>
+<rect x="112.0" y="212.0" width="80.0" height="38.0" rx="0" fill="url(#air)" stroke="#2c6a94" stroke-width="2.5"/>
+<text x="152.0" y="241.0" font-size="28" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">0.20</text>
+<rect x="192.0" y="212.0" width="40.0" height="38.0" rx="0" fill="#55636e" stroke="#55636e" stroke-width="2.5"/>
+<text x="272.0" y="195.0" font-size="28" text-anchor="middle" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">wall 0.40</text>
+<text x="242.0" y="241.0" font-size="28" text-anchor="start" font-weight="700" fill="#55636e" font-family="Arial, 'Liberation Sans', sans-serif">wall 0.10</text>
+<text x="223.0" y="286.0" font-size="27" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">Counts fit 0.60 and 0.30 per h</text>
+</g>
+<path id="e1" data-from="tracer" data-to="rates" d="M192.0 100V256" fill="none" stroke="#2c6a94" stroke-width="4"/>
+<g id="assign" data-node="Two assignments">
+<rect x="492.0" y="54.0" width="252.0" height="250.0" rx="14" fill="#fffefb" stroke="#55636e" stroke-width="3"/>
+<text x="618.0" y="88.0" font-size="31" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="'Liberation Serif', 'Times New Roman', serif">Two ways to fit</text>
+<text x="590.0" y="124.0" font-size="28" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">fast</text>
+<text x="690.0" y="124.0" font-size="28" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">slow</text>
+<text x="524.0" y="167.0" font-size="34" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">A</text>
+<text x="524.0" y="219.0" font-size="34" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">B</text>
+<circle cx="590" cy="156" r="9" fill="#135963"/>
+<circle cx="690" cy="156" r="19" fill="url(#lg)" stroke="#a44d21" stroke-width="3"/>
+<circle cx="590" cy="208" r="19" fill="url(#lg)" stroke="#a44d21" stroke-width="3"/>
+<circle cx="690" cy="208" r="9" fill="#135963"/>
+<path d="M504 240H732" stroke="#55636e" stroke-width="2"/>
+<circle cx="518" cy="274" r="9" fill="#135963"/>
+<text x="533.0" y="284.0" font-size="28" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">small</text>
+<circle cx="637" cy="272" r="19" fill="url(#lg)" stroke="#a44d21" stroke-width="3"/>
+<text x="662.0" y="284.0" font-size="28" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">large</text>
+</g>
+<path id="e2" data-from="tracer" data-to="assign" d="M404 125H490" fill="none" stroke="#55636e" stroke-width="5"/>
+<path d="M451 112L475 138M475 112L451 138" stroke="#A21A5B" stroke-width="6" stroke-linecap="round"/>
+<path id="e3" data-from="rates" data-to="assign" d="M432 208H470" fill="none" stroke="#55636e" stroke-width="5" marker-end="url(#a55636e)"/>
+<text x="461.0" y="185.0" font-size="27" text-anchor="middle" font-weight="400" fill="#55636e" font-family="Arial, 'Liberation Sans', sans-serif">wall</text>
+<text x="461.0" y="250.0" font-size="27" text-anchor="middle" font-weight="400" fill="#55636e" font-family="Arial, 'Liberation Sans', sans-serif">pair</text>
+<path id="e4" data-from="assign" data-to="equal" d="M512 306V348H60V362" fill="none" stroke="#55636e" stroke-width="5" marker-end="url(#a55636e)"/>
+<text x="290.0" y="338.0" font-size="28" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">equal start hides the swap</text>
+<path id="e5" data-from="assign" data-to="changed" d="M548 306V362" fill="none" stroke="#A21A5B" stroke-width="7" marker-end="url(#aA21A5B)"/>
+<text x="563.0" y="350.0" font-size="27" text-anchor="start" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">tells A from B</text>
+<g id="equal" data-node="Equal start">
+<rect x="16.0" y="384.0" width="334.0" height="456.0" rx="14" fill="#fffefb" stroke="#55636e" stroke-width="3"/>
+<text x="183.0" y="420.0" font-size="31" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="'Liberation Serif', 'Times New Roman', serif">Equal start</text>
+<rect x="33.0" y="434.0" width="150.0" height="38.0" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="183.0" y="434.0" width="150.0" height="38.0" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="108.0" y="463.0" font-size="27" text-anchor="middle" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">500 small</text>
+<text x="258.0" y="463.0" font-size="27" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">500 large</text>
+<text x="183.0" y="504.0" font-size="28" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">predicted after 2 h</text>
+<rect x="47.0" y="697.8" width="104.0" height="54.2" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="47.0" y="599.0" width="104.0" height="98.8" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="99.0" y="587.0" font-size="42" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">425</text>
+<text x="99.0" y="784.0" font-size="32" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">A</text>
+<rect x="215.0" y="653.2" width="104.0" height="98.8" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="215.0" y="599.0" width="104.0" height="54.2" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="267.0" y="587.0" font-size="42" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">425</text>
+<text x="267.0" y="784.0" font-size="32" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">B</text>
+<text x="183.0" y="678.0" font-size="56" text-anchor="middle" font-weight="700" fill="#55636e" font-family="Arial, 'Liberation Sans', sans-serif">=</text>
+<text x="183.0" y="824.0" font-size="28" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">swap, same total</text>
+</g>
+<g id="changed" data-node="Changed start">
+<rect x="394.0" y="384.0" width="350.0" height="456.0" rx="14" fill="#fae8f0" stroke="#A21A5B" stroke-width="6"/>
+<text x="569.0" y="420.0" font-size="36" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="'Liberation Serif', 'Times New Roman', serif">Changed start</text>
+<rect x="419.0" y="434.0" width="240.0" height="38.0" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="659.0" y="434.0" width="60.0" height="38.0" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="539.0" y="463.0" font-size="27" text-anchor="middle" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">800</text>
+<text x="689.0" y="463.0" font-size="27" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">200</text>
+<text x="569.0" y="504.0" font-size="28" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">predicted after 2 h</text>
+<rect x="433.0" y="665.3" width="104.0" height="86.7" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="433.0" y="625.7" width="104.0" height="39.5" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="485.0" y="613.7" font-size="52" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">351</text>
+<text x="485.0" y="784.0" font-size="32" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">A</text>
+<rect x="601.0" y="593.9" width="104.0" height="158.1" rx="0" fill="#135963" stroke="#1b3a4f" stroke-width="2"/>
+<rect x="601.0" y="572.3" width="104.0" height="21.7" rx="0" fill="url(#lg)" stroke="#1b3a4f" stroke-width="2"/>
+<text x="653.0" y="560.3" font-size="52" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">499</text>
+<text x="653.0" y="784.0" font-size="32" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">B</text>
+<text x="569.0" y="678.0" font-size="56" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">≠</text>
+<text x="569.0" y="824.0" font-size="30" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">swap changes total</text>
+</g>
+<text x="380.0" y="870.0" font-size="27" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">The counter sees only totals, per cm³.</text>
+</svg>
