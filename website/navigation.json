@@ -1035,6 +1035,10 @@
           {
             "label": "13.2 Plume rise, entrainment and injection",
             "slug": "theory/dynamics/plume-rise"
+          },
+          {
+            "label": "13.3 Smoke aging and secondary material",
+            "slug": "theory/dynamics/smoke-aging"
           }
         ]
       },

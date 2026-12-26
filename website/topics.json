@@ -7610,6 +7610,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/smoke-aging.md",
+      "title": "13.3 Smoke aging and secondary material",
+      "topic": "atmosphere",
+      "also": [
+        "partitioning",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/fog-visibility.md",
       "title": "14.1 Fog onset, visibility and clearing",
       "topic": "atmosphere",

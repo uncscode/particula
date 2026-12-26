@@ -322,7 +322,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 
 - [III.3.1 Fuel, combustion phase and particle yields](dynamics/fire-emissions.md)
 - [III.3.2 Plume rise, entrainment and injection](dynamics/plume-rise.md)
-- III.3.3 Smoke aging and secondary material
+- [III.3.3 Smoke aging and secondary material](dynamics/smoke-aging.md)
 - III.3.4 Smoke, visibility and boundary-layer feedback
 - III.3.5 Fires at the wildland–urban interface
 
