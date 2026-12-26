@@ -62,7 +62,7 @@ The loss also shrinks its own gap, in three ways. It fills the air, which raises
 Molecules that have just left the drop collide with air molecules and drift away by diffusion. Until they do, they crowd the surface, and some of them return.
 
 <a id="theory-4.4.1-p2"></a>
-Let $m$ be the mass of the drop, $D$ its diameter and $t$ the time. Let $C_\text{g}$ be the vapor in the air far from the drop (g for gas) and $C_\text{eq}$ the vapor that its surface needs for balance, both as mass per volume of air. Let $\kappa_\text{g}$ be the vapor’s diffusivity in air, in m² s⁻¹, with the same meaning as $\kappa$ in [§3.5](../properties/brownian-motion.md#theory-3.5.3-p2). **Many books write $D$ for diffusivity. Here $D$ is always the drop’s diameter.** The drop’s mass changes at the rate [[1]](#sp "Seinfeld & Pandis (2016) · p. 494, Eqs. 12.9–12.12, and p. 502, Eq. 12.43 · Steady diffusion to a sphere and its correction for small particles. We write it with diameter and mass concentration.")
+Let $m$ be the mass of the drop, $D$ its diameter and $t$ the time. Let $C_\text{g}$ be the vapor in the air far from the drop (g for gas) and $C_\text{eq}$ the vapor that its surface needs for balance, both as mass per volume of air. Let $\kappa_\text{g}$ be the vapor’s diffusivity in air, in m² s⁻¹, with the same meaning as $\kappa$ in [§3.5](../properties/brownian-motion.md#theory-3.5.1-p3). **Many books write $D$ for diffusivity. Here $D$ is always the drop’s diameter.** The drop’s mass changes at the rate [[1]](#sp "Seinfeld & Pandis (2016) · p. 494, Eqs. 12.9–12.12, and p. 502, Eq. 12.43 · Steady diffusion to a sphere and its correction for small particles. We write it with diameter and mass concentration.")
 
 <a id="theory-4.4.1-eq1"></a>
 [Equation 4.4.1.1](#theory-4.4.1-eq1)
@@ -91,7 +91,7 @@ $$
 Try both drops with $\beta=1$, the starting gap and a density of about 1,000 kg/m³. For water at 283.15 K and 1 atm, $\kappa_\text{g}$ is $2.26\times10^{-5}$ m² s⁻¹ [[2]](#lohmann "Lohmann & Mahrt (2026) · p. 248, Eq. 8.28 · Fit for the diffusivity of water vapor in air."). For the haze compound at 298.15 K we assume $5\times10^{-6}$, typical of a vapor of 200 g/mol [[3]](#tb "Topping & Bane, eds. (2022) · p. 45, Eq. 2.22 · An estimate of diffusivity from molar mass, which gives 5.6 × 10⁻⁶ m²/s at 200 g/mol."). The water drop would be gone in 2.4 s. The haze drop would need 667 s to lose all its liquid, including its seed, the part that in truth never evaporates. Its $D^2$ is 10,000 times smaller, but its gap is 630,000 times smaller and its vapor diffuses 4.5 times more slowly.
 
 <a id="theory-4.4.1-p6"></a>
-So the gap is the largest part of the answer, and it belongs to the liquid and its air, not to the size of the drop. With the corrections of the next two parts, a water drop of only 200 nm would be gone from the same humid air in about 2 ms (milliseconds). A 20 µm drop of the haze compound alone would last 78 days if its gap stayed at 1.50 µg/m³.
+So the gap is the largest part of the answer. Before any cooling, and with [curvature](vapor-pressure.md#theory-4.1.3) neglected, it belongs to the liquid and its air, not to the size of the drop. With the corrections of the next two parts, but still without curvature, a water drop of only 200 nm would be gone from the same humid air in about 2 ms (milliseconds). A 20 µm drop of the haze compound alone would last 78 days if its gap stayed at 1.50 µg/m³.
 
 <a id="theory-4.4.1-p7"></a>
 Two things are still missing. The water drop [cools](#theory-4.4.2) as it evaporates, which stretches 2.4 s to the 5.5 s of the opening, still with $\beta=1$. The haze drop hardly cools. Yet it starts at only 54% of the rate that diffusion alone would give. What slows it?
@@ -226,7 +226,7 @@ The haze compound needs only micrograms of vapor where water needs grams. For $C
 ### Do growing drops show this heat?
 
 <a id="theory-4.4.2-p6"></a>
-Yes. In an expansion chamber, water condensed on 9 nm silver particles at 268 K, in vapor that started 37.5% above saturation [[6]](#shiraiwa "Shiraiwa et al. (2012) · p. 2780 and Fig. 2 · Conditions and measured radius, replotted from Winkler et al. (2006). The fall in supersaturation is modeled."). We calculated the growth with heat and the other effects [listed with the source](#shiraiwa), and fitted no rate. With $\alpha=1$ our radii differ by 3 to 4% (root mean square) from the measured ones, which we read from the graph up to 0.08 s. After 0.1 s the calculated radius is 1.7 µm. Without the released heat it would be 2.1 to 2.2 µm, which is too large.
+The evidence favors it. In an expansion chamber, water condensed on 9 nm silver particles at 268 K, in vapor that started 37.5% above saturation [[6]](#shiraiwa "Shiraiwa et al. (2012) · p. 2780 and Fig. 2 · Conditions and measured radius, replotted from Winkler et al. (2006). The fall in supersaturation is modeled."). We calculated the growth with heat and the other effects [listed with the source](#shiraiwa), and fitted no rate. With $\alpha=1$ our radii differ by 3 to 4% (root mean square) from the measured ones, which we read from the graph up to 0.08 s. After 0.1 s the calculated radius is 1.7 µm. With the same $\alpha$ but without the released heat it would be 2.1 to 2.2 µm, which is too large. A smaller $\alpha$ would also slow the growth, so this curve alone does not prove that heat is the cause.
 
 <a id="theory-4.4.2-p7"></a>
 The same data say less about $\alpha$. A value of 0.1 fails, since the radius would be only 1.1 µm. But an analysis of such experiments concludes that $\alpha$ for water exceeds 0.5, not that it is exactly 1 [[7]](#miles "Miles et al. (2012) · §IV.a and conclusions · With experimental uncertainty, expansion-chamber growth supports an accommodation coefficient above 0.5.").
@@ -282,7 +282,7 @@ At 283.15 K we use $L=2.476\times10^6$ J kg⁻¹, $k_\text{a}=0.0245$ W m⁻¹ K
 Return to the haze, now with all its drops. Let $N$ be the number of drops per volume of air. Section 4.3 gave no size, so we make every drop 200 nm in diameter just after mixing. The 2.50 µg/m³ of liquid is then 597 drops in each cubic centimeter. No vapor enters or leaves this parcel of air, and we assume that it is stirred at once. Does sharing the air make each drop lose mass faster or slower?
 
 <a id="theory-4.4.3-p2"></a>
-As in §4.3, let $C_\text{p}$ be the condensed compound, $B$ the seed that never evaporates, here 1.00 µg/m³, and $M=B+C_\text{p}$ the liquid. The $C_\text{eq}$ of [Equation 4.4.1.1](#theory-4.4.1-eq1) is now $C^*C_\text{p}/M$, where $C^*$ is 5 µg/m³, the value we took for $C^\circ$ above. Whatever leaves the drops stays in the air, so $C_\text{g}=C-C_\text{p}$, where the total $C$ stays at 3.00 µg/m³. Then [[3]](#tb "Topping & Bane, eds. (2022) · pp. 48–49, Eqs. 2.44–2.45, and p. 51, Eq. 2.49 · Gas and particles exchanging one vapor, with the surface value set by the composition.")
+As in §4.3, let $C_\text{p}$ be the condensed compound, $B$ the seed that never evaporates, here 1.00 µg/m³, and $M=B+C_\text{p}$ the liquid. The $C_\text{eq}$ of [Equation 4.4.1.1](#theory-4.4.1-eq1) is now $C^*C_\text{p}/M$, where $C^*$ is 5 µg/m³, the value we took for $C^\circ$ above. It stays constant only because this liquid is ideal and its molar masses are equal. Otherwise recalculate it as the drops shrink, and do not use the closing time below. Whatever leaves the drops stays in the air, so $C_\text{g}=C-C_\text{p}$, where the total $C$ stays at 3.00 µg/m³. Then [[3]](#tb "Topping & Bane, eds. (2022) · pp. 48–49, Eqs. 2.44–2.45, and p. 51, Eq. 2.49 · Gas and particles exchanging one vapor, with the surface value set by the composition.")
 
 <a id="theory-4.4.3-eq1"></a>
 [Equation 4.4.3.1](#theory-4.4.3-eq1)
@@ -390,13 +390,17 @@ alpha 0.01: compound 0.79 µg/m³, 95% of the loss in 729 min
 ```
 
 <a id="theory-4.4.3-p9"></a>
-The liquid is this compound plus 1.00 µg/m³ of seed. For held air, replace `total - condensed` by `1.5e-9`. To see when the compound reaches 0.80 µg/m³, add `print(times[np.argmax(condensed <= 0.8e-9)])` just above `end = condensed[-1]`, with the same indentation. The first result is 340 s. To time 63% of the loss, replace `0.05` by `np.exp(-1)`.
+The liquid is this compound plus 1.00 µg/m³ of seed. Three changes answer other questions.
+
+- **When does the compound reach 0.80 µg/m³?** Add `print(times[np.argmax(condensed <= 0.8e-9)])` just above `end = condensed[-1]`, with the same indentation. The first result is 1,008 s, for the closed parcel.
+- **What if the air is held at 1.50 µg/m³?** Keep that line and replace `total - condensed` by `1.5e-9`. The first result is now 340 s.
+- **When is 63% of the loss done?** Start again from the original script and replace `0.05` by `np.exp(-1)`. The printed label still says 95%, so change it too.
 
 <a id="theory-4.4.3-p10"></a>
 The script sets the mean free path itself. The strategies behind Particula’s [condensation equations](../dynamics/condensation-equations.md) currently calculate it from the viscosity of air and the molar mass of the vapor, which gives 25 nm here. At the start that makes this haze evaporate 1.5 times too fast at $\alpha=1$ and about 3 times at 0.1 ([issue 2208](https://github.com/uncscode/particula/issues/2208)). Their end state is right. For the pace of drops this small, set the path as the script does.
 
 <a id="theory-4.4.3-p11"></a>
-We left out curvature, which would raise the vapor a 200 nm drop needs by about 5%, for an assumed surface tension of 0.03 N/m. The haze would then end with 1.75 µg/m³ of liquid instead of 1.79. Real air is also not stirred at once. Mixing sets the time only if it is slow compared with the drops, which finish 63% of their loss in about 4 minutes at $\alpha=1$ and 4 hours at 0.01.
+We left out curvature, which would raise the vapor needed by a drop 200 nm in diameter by about 5%, for an assumed surface tension of 0.03 N/m. (The sizes in §4.1 are radii.) The haze would then end with 1.75 µg/m³ of liquid instead of 1.79. Real air is also not stirred at once. Mixing sets the time only if it is slow compared with the drops, which finish 63% of their loss in about 4 minutes at $\alpha=1$ and 4 hours at 0.01.
 
 <a id="theory-4.4.3-p12"></a>
 The need $C^*C_\text{p}/M$ hides one more assumption, that the skin of the drop has the same composition as the middle. Does it?
@@ -515,15 +519,15 @@ The mixing time grows more, exactly 4 times, since it follows $D^2$. The script 
 ### Back to the two drops
 
 <a id="theory-4.4.4-p17"></a>
-Why does the large drop finish first? It has a million times more liquid to lose. But its gap starts 630,000 times larger, the drop is 100 times wider and its vapor diffuses 4.5 times faster. Cooling cuts the water drop’s gap by more than half. But the haze drop loses mass at only 54% of its diffusion rate. With both effects included, the water drop initially loses over 200 million times as much mass per second as the haze drop. The air is held at 90% and never fills, so the drop vanishes in 5.5 s.
+Why does the large drop finish first? It has a million times more liquid to lose. But its gap starts 630,000 times larger, the drop is 100 times wider and its vapor diffuses 4.5 times faster. Cooling cuts the water drop’s gap by more than half, while the haze drop loses mass at only 54% of its diffusion rate. With both effects included, the water drop initially loses over 200 million times as much mass per second as the haze drop. It has only a million times more liquid. So for its mass, it starts out losing liquid over 200 times faster. The air is held at 90% and never fills, so the drop vanishes in 5.5 s.
 
 <a id="theory-4.4.4-p18"></a>
 The haze drop hardly cools. But its gap is tiny, its surface adds more resistance than the air, and the gap closes from both sides as the parcel fills and the compound is diluted. It is 95% of the way after 11 minutes, if $\alpha=1$ and its interior mixes well.
 
-> Subtract the vapor the air holds from the vapor the surface needs. Multiply by $K$ to get the mass that one drop loses per second. Then ask what shrinks the gap. It can be heat, a parcel that fills, a liquid that is diluted or a skin that runs short. In a closed parcel with fixed masses, no curvature and some exchange, accommodation, mixing and the number of drops change only when balance comes. The air and the liquid decide where it lies.
+> Subtract the vapor the air holds from the vapor the surface needs. Multiply by $K$ to get the mass that one drop loses per second. If the result is negative, the drop grows. Then ask what shrinks the gap. For a loss it can be heat, a parcel that fills, a liquid that is diluted or a skin that runs short. In a closed parcel, accommodation, the number of drops and mixing inside them affect only how soon balance comes. The air and the liquid decide where it lies. This assumes fixed masses, no curvature and some exchange.
 
 <a id="theory-4.4.4-p19"></a>
-Every calculation here began with a drop. Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? Section 5.1 takes up that question.
+Every calculation here began with a drop. Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? [Section 5.1](../dynamics/nucleation-survival.md#theory-5.1) takes up that question.
 
 ## Sources
 

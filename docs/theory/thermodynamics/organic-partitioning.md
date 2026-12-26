@@ -429,7 +429,7 @@ But here the 2.45 is spread through more grams of liquid, so $C^*$ has to be lar
 | Settled | 6.45 | 4.45 | 2.45 | 6.45 |
 
 <a id="theory-4.3.3-p16"></a>
-After mixing, with 1 of seed and a total of 3, the same loop settles at $C^*=7.50$ with 0.50 condensed. The script uses one $C^*$ for both air volumes, so enter each volume’s own seed, total and $C^*$ and read the first result. This loop has a single answer. If activity coefficients change strongly with composition, as in a liquid that can split, there [can be several](#theory-4.3.3-p6). Then repeat it from another starting value.
+After mixing, with 1 of seed and a total of 3, the same loop settles at $C^*=7.50$ with 0.50 condensed. The script uses one $C^*$ for both air volumes, so enter each volume’s own seed, total and $C^*$ and read the first result. This loop has a single answer. If activity coefficients change strongly with composition, as in a liquid that can split, there [can be several](#theory-4.3.3-p6). Then repeat it from another starting value. Even if every start gives the same answer, the liquid may still split, so also [check that it would not gain by splitting](nonideal-mixtures.md#theory-4.2.3-p15).
 
 <a id="theory-4.3.3-p17"></a>
 If you use a published $C^*$, check its definition. Some authors use $\gamma_iC_i^\circ$, which belongs in [Equation 4.3.3.1](#theory-4.3.3-eq1) only when $\overline W$ and $W_i$ are close [[7]](#barley "Barley et al. (2009) · pp. 2920–2921, Eqs. 3–4 and following text · The two molar-mass conventions, and why C* is not in general the reciprocal of the partitioning coefficient."). A value fitted as $MC_\text{g}/C_\text{p}$ in the same liquid already contains $\gamma_i$ and $\overline W$, so do not correct it twice.
