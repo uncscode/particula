@@ -7505,6 +7505,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/precipitation-attribution.md",
+      "title": "14.2 Precipitation and event attribution",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

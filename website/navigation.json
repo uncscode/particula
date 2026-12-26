@@ -975,6 +975,10 @@
           {
             "label": "14.1 Fog onset, visibility and clearing",
             "slug": "theory/dynamics/fog-visibility"
+          },
+          {
+            "label": "14.2 Precipitation and event attribution",
+            "slug": "theory/dynamics/precipitation-attribution"
           }
         ]
       }

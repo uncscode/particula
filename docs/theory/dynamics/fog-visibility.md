@@ -623,7 +623,7 @@ The first line gives a little more water than the figure because we rounded the 
 On the Finnish hill, two readings of 100% humidity went with optical ranges of **119 and 370 m**. Both estimates from the drops picked the clearer morning. The water and effective diameter gave 240 and 1,035 m, both too long. Summing the size intervals gave 45 and 207 m, both too short. We chose this pair for its large contrast. Getting these two mornings in order tells us little about closer calls. Both samples were in cloud. Neither shows the fog clearing.
 
 <a id="theory-14.1.2-p29"></a>
-To follow a clearing, measure sizes and range together until clear air returns. Look above the station as well as along the ground, and follow the wind. Did the drops evaporate, fall out or go by? The same question follows a shower in §14.2. Did rain remove the particles, or did different air arrive?
+To follow a clearing, measure sizes and range together until clear air returns. Look above the station as well as along the ground, and follow the wind. Did the drops evaporate, fall out or go by? The same question follows a shower in [§14.2](precipitation-attribution.md). Did rain remove the particles, or did different air arrive?
 
 ## Sources
 
