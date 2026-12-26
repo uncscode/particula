@@ -789,6 +789,10 @@
           {
             "label": "9.3 Chemical transport models and numerical methods",
             "slug": "theory/climate/transport-models"
+          },
+          {
+            "label": "9.6 Chamber budgets and independent model tests",
+            "slug": "theory/climate/chamber-budgets"
           }
         ]
       },

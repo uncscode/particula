@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Two chambers, one total, opposite walls</title>
+<desc id="desc">Clean air flows through two chambers holding small and large particles. In the upper chamber mostly small particles stick to the walls. In the lower chamber mostly large ones do. The same number of particles stays airborne in both. Diamond tracer marks touch no wall and leave only with the air, equally in both chambers.</desc>
+<!-- Synthetic. 1 particle mark = 25 per cm3, 2 h after 500 + 500 per cm3. Dilution 0.20 /h, wall 0.40 and 0.10 /h, then swapped.
+Faster class: air 6, wall 9, flushed 5. Slower class: air 11, wall 3, flushed 6. Tracer: air 6, flushed 3. Sizes schematic. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<text id="t-a" x="53" y="19" font-size="15" font-weight="700">More small ones stick</text>
+<text id="t-in" x="8" y="49" font-size="14" >clean</text>
+<text id="t-in2" x="8" y="64" font-size="14" >air in</text>
+<g transform="translate(0 30)">
+<path fill="#cad9d2" fill-opacity=".45" d="M58 0H214V84H58Z"/>
+<path fill="none" stroke="#617679" stroke-width="5" d="M55.5 32.0V-2.5H216.5V28.0M216.5 56.0V86.5H55.5V52.0"/>
+<path fill="#243e43" d="M12 39.5H48V34.0L62 42.0L48 50.0V44.5H12Z"/>
+<circle cx="116.9" cy="49.4" r="2.9" fill="#135963"/>
+<circle cx="134.0" cy="45.3" r="2.9" fill="#135963"/>
+<circle cx="156.1" cy="34.9" r="2.9" fill="#135963"/>
+<circle cx="186.2" cy="20.3" r="2.9" fill="#135963"/>
+<circle cx="99.0" cy="62.8" r="2.9" fill="#135963"/>
+<circle cx="176.5" cy="56.2" r="2.9" fill="#135963"/>
+<circle cx="78.8" cy="46.3" r="5.6" fill="#a44d21"/>
+<circle cx="98.1" cy="45.0" r="5.6" fill="#a44d21"/>
+<circle cx="79.2" cy="64.7" r="5.6" fill="#a44d21"/>
+<circle cx="194.1" cy="56.9" r="5.6" fill="#a44d21"/>
+<circle cx="96.0" cy="25.5" r="5.6" fill="#a44d21"/>
+<circle cx="137.6" cy="64.8" r="5.6" fill="#a44d21"/>
+<circle cx="160.3" cy="61.9" r="5.6" fill="#a44d21"/>
+<circle cx="144.9" cy="19.5" r="5.6" fill="#a44d21"/>
+<circle cx="164.4" cy="19.7" r="5.6" fill="#a44d21"/>
+<circle cx="123.3" cy="20.8" r="5.6" fill="#a44d21"/>
+<circle cx="176.9" cy="38.6" r="5.6" fill="#a44d21"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M75.5 27.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M149.8 45.6l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M118.3 61.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M81.7 13.3l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M196.4 37.0l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M111.7 30.8l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<circle cx="72.0" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="97.6" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="123.2" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="148.8" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="174.4" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="200.0" cy="2.9" r="2.9" fill="#135963"/>
+<circle cx="72.0" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="97.6" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="123.2" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="148.8" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="174.4" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="200.0" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="263.1" cy="21.8" r="2.9" fill="#135963"/>
+<circle cx="231.6" cy="53.9" r="2.9" fill="#135963"/>
+<circle cx="285.1" cy="34.3" r="2.9" fill="#135963"/>
+<circle cx="255.1" cy="35.4" r="2.9" fill="#135963"/>
+<circle cx="234.0" cy="37.6" r="2.9" fill="#135963"/>
+<circle cx="240.9" cy="23.2" r="5.6" fill="#a44d21"/>
+<circle cx="278.8" cy="19.8" r="5.6" fill="#a44d21"/>
+<circle cx="265.0" cy="48.0" r="5.6" fill="#a44d21"/>
+<circle cx="254.8" cy="63.0" r="5.6" fill="#a44d21"/>
+<circle cx="246.7" cy="49.0" r="5.6" fill="#a44d21"/>
+<circle cx="278.7" cy="54.8" r="5.6" fill="#a44d21"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M270.0 62.5l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M270.4 31.7l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M241.2 62.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+</g>
+<path d="M53 130h14v3h-14Z M53 136h14v3h-14Z"/>
+<text id="t-eq" x="71" y="140" font-size="14" >Same number airborne</text>
+<text id="t-out" x="230" y="42" font-size="14" >air out</text>
+<g transform="translate(0 156)">
+<path fill="#cad9d2" fill-opacity=".45" d="M58 0H214V84H58Z"/>
+<path fill="none" stroke="#617679" stroke-width="5" d="M55.5 32.0V-2.5H216.5V28.0M216.5 56.0V86.5H55.5V52.0"/>
+<path fill="#243e43" d="M12 39.5H48V34.0L62 42.0L48 50.0V44.5H12Z"/>
+<circle cx="116.9" cy="49.4" r="2.9" fill="#135963"/>
+<circle cx="134.0" cy="45.3" r="2.9" fill="#135963"/>
+<circle cx="156.1" cy="34.9" r="2.9" fill="#135963"/>
+<circle cx="186.2" cy="20.3" r="2.9" fill="#135963"/>
+<circle cx="99.0" cy="62.8" r="2.9" fill="#135963"/>
+<circle cx="176.5" cy="56.2" r="2.9" fill="#135963"/>
+<circle cx="78.8" cy="46.3" r="2.9" fill="#135963"/>
+<circle cx="98.1" cy="45.0" r="2.9" fill="#135963"/>
+<circle cx="79.2" cy="64.7" r="2.9" fill="#135963"/>
+<circle cx="194.1" cy="56.9" r="2.9" fill="#135963"/>
+<circle cx="96.0" cy="25.5" r="2.9" fill="#135963"/>
+<circle cx="137.6" cy="64.8" r="5.6" fill="#a44d21"/>
+<circle cx="160.3" cy="61.9" r="5.6" fill="#a44d21"/>
+<circle cx="144.9" cy="19.5" r="5.6" fill="#a44d21"/>
+<circle cx="164.4" cy="19.7" r="5.6" fill="#a44d21"/>
+<circle cx="123.3" cy="20.8" r="5.6" fill="#a44d21"/>
+<circle cx="176.9" cy="38.6" r="5.6" fill="#a44d21"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M75.5 27.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M149.8 45.6l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M118.3 61.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M81.7 13.3l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M196.4 37.0l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M111.7 30.8l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<circle cx="72.0" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="97.6" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="123.2" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="148.8" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="174.4" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="200.0" cy="5.6" r="5.6" fill="#a44d21"/>
+<circle cx="72.0" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="97.6" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="123.2" cy="78.4" r="5.6" fill="#a44d21"/>
+<circle cx="148.8" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="174.4" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="200.0" cy="81.1" r="2.9" fill="#135963"/>
+<circle cx="263.1" cy="21.8" r="2.9" fill="#135963"/>
+<circle cx="231.6" cy="53.9" r="2.9" fill="#135963"/>
+<circle cx="285.1" cy="34.3" r="2.9" fill="#135963"/>
+<circle cx="255.1" cy="35.4" r="2.9" fill="#135963"/>
+<circle cx="234.0" cy="37.6" r="2.9" fill="#135963"/>
+<circle cx="240.9" cy="23.2" r="2.9" fill="#135963"/>
+<circle cx="278.8" cy="19.8" r="5.6" fill="#a44d21"/>
+<circle cx="265.0" cy="48.0" r="5.6" fill="#a44d21"/>
+<circle cx="254.8" cy="63.0" r="5.6" fill="#a44d21"/>
+<circle cx="246.7" cy="49.0" r="5.6" fill="#a44d21"/>
+<circle cx="278.7" cy="54.8" r="5.6" fill="#a44d21"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M270.0 62.5l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M270.4 31.7l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.5" d="M241.2 62.1l3.6 3.6l-3.6 3.6l-3.6 -3.6Z"/>
+</g>
+<text id="t-b" x="53" y="261" font-size="15" font-weight="700">More large ones stick</text>
+<path fill="#fbf2e3" stroke="#243e43" stroke-width="1.8" d="M58 277l5 5l-5 5l-5 -5Z"/>
+<text id="t-tr" x="68" y="287" font-size="14" >tracer: flow only</text>
+<g transform="translate(265.5 270.9) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</g>
+</svg>
