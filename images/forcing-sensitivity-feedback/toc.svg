@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One sudden push, two warmings and a wiggle</title>
+<desc id="desc">A sudden forcing of 3.9 watts per square meter is the imposed push. Two horizontal bars on one scale show the warming it causes in an example model. The Planck response, the basic feedback, alone gives 1.18 kelvin. With the other feedbacks added, the bar reaches 3.25 kelvin at equilibrium, but only 2.34 kelvin of it, 72 percent, is filled 70 years after the push in a model with two heat reservoirs and illustrative values. Below, variability is the temperature wandering above and below a dashed zero line on the same kelvin scale. It averages to zero.</desc>
+<!-- Bars and wiggle: 62 units per kelvin. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<path fill="#a8380a" d="M20 10H42V36H52L31 58L10 36H20Z"/>
+<text x="62" y="27" font-size="15" text-anchor="start" font-weight="700">Forcing: sudden push</text>
+<text x="62" y="51" font-size="19" text-anchor="start" font-weight="700" fill="#a8380a">+3.9 W m⁻²</text>
+<text x="194" y="51" font-size="13.5" text-anchor="start" font-weight="400">imposed</text>
+<g transform="translate(265.5 9) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+<text x="12" y="76" font-size="15" text-anchor="start" font-weight="700">Warming in an example model</text>
+<path fill="#617679" d="M12 83H85.10V103H12Z"/>
+<text x="92.1" y="100" font-size="19" text-anchor="start" font-weight="700">1.18 K</text>
+<text x="288" y="99" font-size="13.5" text-anchor="end" font-weight="400">Planck response</text>
+<text x="12" y="125" font-size="13.5" text-anchor="start" font-weight="400">and with the <tspan font-weight="700">other feedbacks</tspan></text>
+<text x="12" y="141" font-size="13.5" text-anchor="start" font-weight="400">too: water vapor, clouds, ice</text>
+<path fill="#ffffff" d="M12 148H213.50V178H12Z"/>
+<path fill="#4338ca" d="M12 148H156.78V178H12Z"/>
+<path fill="none" stroke="#243e43" stroke-width="1.8" d="M12 148H213.50V178H12Z"/>
+<text x="21" y="170" font-size="19" text-anchor="start" font-weight="700" fill="#ffffff">2.34 K</text>
+<text x="219.5" y="170" font-size="19" text-anchor="start" font-weight="700">3.25 K</text>
+<text x="12" y="195" font-size="13.5" text-anchor="start" font-weight="400">72%, 70 years after the push</text>
+<text x="288" y="195" font-size="13.5" text-anchor="end" font-weight="400">at the end</text>
+<text x="12" y="220" font-size="13.5" text-anchor="start" font-weight="400"><tspan font-weight="700" font-size="15.5">Variability:</tspan> temperature wanders</text>
+<path stroke="#243e43" stroke-width="1.2" stroke-dasharray="5 4" d="M12 251H288"/>
+<path fill="none" stroke="#193951" stroke-width="2" stroke-linejoin="round" d="M12.0 255.0L14.8 252.1L17.6 251.8L20.4 256.4L23.2 257.6L25.9 255.8L28.7 254.1L31.5 253.8L34.3 259.5L37.1 258.1L39.9 260.4L42.7 256.1L45.5 256.3L48.2 248.5L51.0 245.0L53.8 244.3L56.6 248.4L59.4 249.1L62.2 244.3L65.0 247.1L67.8 249.6L70.5 251.1L73.3 250.0L76.1 246.4L78.9 241.2L81.7 233.0L84.5 239.1L87.3 240.3L90.1 241.1L92.8 236.7L95.6 240.2L98.4 243.7L101.2 242.7L104.0 240.2L106.8 242.9L109.6 247.0L112.4 250.2L115.2 247.7L117.9 249.2L120.7 254.6L123.5 252.3L126.3 247.6L129.1 248.5L131.9 252.2L134.7 249.2L137.5 253.7L140.2 261.4L143.0 255.8L145.8 253.4L148.6 250.5L151.4 251.6L154.2 254.4L157.0 255.3L159.8 248.1L162.5 249.4L165.3 248.3L168.1 252.7L170.9 252.9L173.7 250.4L176.5 251.9L179.3 250.7L182.1 249.9L184.8 247.1L187.6 249.0L190.4 250.3L193.2 253.2L196.0 255.6L198.8 257.1L201.6 256.9L204.4 255.5L207.2 257.3L209.9 259.5L212.7 262.4L215.5 258.4L218.3 254.9L221.1 258.7L223.9 254.6L226.7 253.4L229.5 255.6L232.2 254.5L235.0 256.2L237.8 253.9L240.6 253.1L243.4 249.5L246.2 246.1L249.0 245.5L251.8 249.1L254.5 247.9L257.3 253.7L260.1 256.0L262.9 255.2L265.7 252.7L268.5 249.6L271.3 248.2L274.1 251.7L276.8 251.0L279.6 249.0L282.4 258.0L285.2 251.5L288.0 249.1"/>
+<text x="12" y="288" font-size="13.5" text-anchor="start" font-weight="400">averages to zero</text>
+</g>
+</svg>

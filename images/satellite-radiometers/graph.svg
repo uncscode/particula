@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 936" width="440" height="936" role="img" aria-labelledby="title desc">
+<title id="title">How ground, haze and missing areas shape a satellite aerosol map</title>
+<desc id="desc">Two sources, haze and ground, stand at the top. Both feed the red reading, 0.070. In this invented scene only the ground feeds the shortwave-infrared reading, 0.100. That reading is multiplied by an assumed ground ratio, ground red divided by ground infrared, to estimate the ground's red reflectance, which decides the retrieved haze: ground ratio 0.5 gives scene A with optical depth 0.176, ground ratio 0.7 gives scene C with clear air. With one assumed haze model, both fit the two readings exactly, so the two bands cannot choose. On the left, haze dims the Sun for a Sun photometer, which looks up and has no ground in its reading. It tests the retrieval in matched pairs, and also needs a cloud-free Sun. On the right, ground that is too bright is left out, as are areas under cloud. The areas kept and the retrieved haze together set a map mean. A separate example of 100 areas, with their own haze values and not calculated from 0.176, shows this: 40 areas kept with mean 0.100 on day 1, and 55 kept with mean 0.155 on day 2, against a true mean of 0.190 on both days. The mean rises because cloud clears over 15 hazier areas. The haze is unchanged. Matched satellite and photometer pairs alone cannot say what the excluded areas hold.</desc>
+<rect width="440" height="936" fill="#fffcf5"/>
+<text x="12" y="24.0" font-size="20" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Haze or brighter ground?</text>
+<rect x="8" y="38" width="204" height="84" rx="9" fill="#fdeae3" stroke="#a5340a" stroke-width="2"/>
+<text x="24" y="66.0" font-size="20" fill="#a5340a" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Haze</text>
+<text x="24" y="88.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">optical depth τ</text>
+<text x="24" y="107.0" font-size="14" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">adds light over dark ground</text>
+<circle cx="128" cy="52" r="3.4" fill="#a5340a"/>
+<circle cx="143" cy="60" r="3.4" fill="#a5340a"/>
+<circle cx="158" cy="50" r="3.4" fill="#a5340a"/>
+<circle cx="172" cy="62" r="3.4" fill="#a5340a"/>
+<circle cx="187" cy="52" r="3.4" fill="#a5340a"/>
+<circle cx="198" cy="64" r="3.4" fill="#a5340a"/>
+<circle cx="150" cy="73" r="3.4" fill="#a5340a"/>
+<circle cx="180" cy="76" r="3.4" fill="#a5340a"/>
+<circle cx="135" cy="77" r="3.4" fill="#a5340a"/>
+<circle cx="165" cy="82" r="3.4" fill="#a5340a"/>
+<circle cx="196" cy="82" r="3.4" fill="#a5340a"/>
+<rect x="228" y="38" width="204" height="84" rx="9" fill="#e7f1f3" stroke="#0b6360" stroke-width="2"/>
+<text x="244" y="66.0" font-size="20" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Ground</text>
+<text x="244" y="88.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">its own reflectance</text>
+<text x="244" y="107.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">in each band</text>
+<rect x="374" y="52" width="46" height="16" rx="0" fill="#33504a" stroke="#18364f" stroke-width="1"/>
+<rect x="374" y="68" width="46" height="16" rx="0" fill="#a9c7a0" stroke="#18364f" stroke-width="1"/>
+<line x1="58" y1="125" x2="58.0" y2="162.0" stroke="#a5340a" stroke-width="4"/>
+<polygon points="58,174 50.6,162.0 65.4,162.0" fill="#a5340a"/>
+<line x1="166" y1="125" x2="166.0" y2="162.0" stroke="#a5340a" stroke-width="4"/>
+<polygon points="166,174 158.6,162.0 173.4,162.0" fill="#a5340a"/>
+<line x1="244" y1="125" x2="208.0" y2="165.1" stroke="#0b6360" stroke-width="4"/>
+<polygon points="200,174 202.5,160.1 213.6,170.0" fill="#0b6360"/>
+<line x1="286" y1="125" x2="286.0" y2="162.0" stroke="#0b6360" stroke-width="4"/>
+<polygon points="286,174 278.6,162.0 293.4,162.0" fill="#0b6360"/>
+<line x1="388" y1="125" x2="388.0" y2="162.0" stroke="#0b6360" stroke-width="4"/>
+<polygon points="388,174 380.6,162.0 395.4,162.0" fill="#0b6360"/>
+<text x="68" y="144.0" font-size="14" fill="#a5340a" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">dims</text>
+<text x="68" y="160.4" font-size="14" fill="#a5340a" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">the Sun</text>
+<text x="380" y="145.0" font-size="14" fill="#0b6360" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">too bright:</text>
+<text x="380" y="161.4" font-size="14" fill="#0b6360" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">left out</text>
+<rect x="8" y="176" width="104" height="176" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="60" y="201.0" font-size="16" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Sun</text>
+<text x="60" y="219.7" font-size="16" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">photometer</text>
+<text x="60" y="246.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">looks up, so</text>
+<text x="60" y="262.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">no ground in</text>
+<text x="60" y="278.8" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">the reading</text>
+<text x="60" y="310.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">also needs a</text>
+<text x="60" y="326.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">cloud-free Sun</text>
+<rect x="118" y="176" width="106" height="92" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="171" y="201.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Red</text>
+<text x="171" y="226.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.070</text>
+<text x="171" y="252.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">haze + ground</text>
+<rect x="230" y="176" width="106" height="92" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="283" y="198.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Shortwave IR</text>
+<text x="283" y="226.0" font-size="18" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.100</text>
+<text x="283" y="252.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">ground only*</text>
+<rect x="346" y="176" width="86" height="216" rx="9" fill="#fffdf8" stroke="#18364f" stroke-width="1.6"/>
+<text x="389" y="201.0" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Areas</text>
+<text x="389" y="220.9" font-size="17" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">kept</text>
+<rect x="361" y="238" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="361" y="252" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="361" y="266" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="361" y="280" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="375" y="238" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="375" y="252" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="375" y="266" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="375" y="280" width="14" height="14" rx="0" fill="#f6d5c3" stroke="#18364f" stroke-width="0.8"/>
+<rect x="389" y="238" width="14" height="14" rx="0" fill="#ffffff" stroke="#18364f" stroke-width="0.8"/>
+<path d="M390 251L402 239" stroke="#18364f" stroke-width="1.3"/>
+<rect x="389" y="252" width="14" height="14" rx="0" fill="#ffffff" stroke="#18364f" stroke-width="0.8"/>
+<path d="M390 265L402 253" stroke="#18364f" stroke-width="1.3"/>
+<rect x="389" y="266" width="14" height="14" rx="0" fill="#ffffff" stroke="#18364f" stroke-width="0.8"/>
+<path d="M390 279L402 267" stroke="#18364f" stroke-width="1.3"/>
+<rect x="389" y="280" width="14" height="14" rx="0" fill="#ffffff" stroke="#18364f" stroke-width="0.8"/>
+<path d="M390 293L402 281" stroke="#18364f" stroke-width="1.3"/>
+<rect x="403" y="238" width="14" height="14" rx="0" fill="#b9c2c8" stroke="#18364f" stroke-width="0.8"/>
+<path d="M407 242l6 6m0 -6l-6 6" stroke="#18364f" stroke-width="1.4"/>
+<rect x="403" y="252" width="14" height="14" rx="0" fill="#b9c2c8" stroke="#18364f" stroke-width="0.8"/>
+<path d="M407 256l6 6m0 -6l-6 6" stroke="#18364f" stroke-width="1.4"/>
+<rect x="403" y="266" width="14" height="14" rx="0" fill="#b9c2c8" stroke="#18364f" stroke-width="0.8"/>
+<path d="M407 270l6 6m0 -6l-6 6" stroke="#18364f" stroke-width="1.4"/>
+<rect x="403" y="280" width="14" height="14" rx="0" fill="#b9c2c8" stroke="#18364f" stroke-width="0.8"/>
+<path d="M407 284l6 6m0 -6l-6 6" stroke="#18364f" stroke-width="1.4"/>
+<text x="389" y="318.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">not under</text>
+<text x="389" y="334.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">cloud</text>
+<text x="389" y="362.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">not bright</text>
+<text x="389" y="378.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">soil</text>
+<line x1="283" y1="271" x2="283.0" y2="286.0" stroke="#18364f" stroke-width="4"/>
+<polygon points="283,298 275.6,286.0 290.4,286.0" fill="#18364f"/>
+<text x="273" y="287.0" font-size="14" fill="#18364f" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">multiplied</text>
+<rect x="184" y="300" width="152" height="92" rx="9" fill="#fff3d6" stroke="#18364f" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="260" y="324.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">IR × assumed ratio</text>
+<text x="260" y="345.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">estimates ground red</text>
+<text x="260" y="365.0" font-size="14" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">ratio = ground red</text>
+<text x="260" y="381.4" font-size="14" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">÷ ground IR</text>
+<line x1="58" y1="355" x2="58.0" y2="428.0" stroke="#5d6973" stroke-width="4" stroke-dasharray="7 5"/>
+<polygon points="58,440 50.6,428.0 65.4,428.0" fill="#5d6973"/>
+<text x="68" y="382.0" font-size="14" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.176 or 0?</text>
+<text x="68" y="398.4" font-size="14" fill="#5d6973" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Match the pair.</text>
+<line x1="172" y1="271" x2="172.0" y2="428.0" stroke="#18364f" stroke-width="4"/>
+<polygon points="172,440 164.6,428.0 179.4,428.0" fill="#18364f"/>
+<text x="164" y="294.0" font-size="14" fill="#18364f" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">fitted</text>
+<line x1="263" y1="395" x2="263.0" y2="428.0" stroke="#18364f" stroke-width="4"/>
+<polygon points="263,440 255.6,428.0 270.4,428.0" fill="#18364f"/>
+<text x="273" y="420.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">sets ground red</text>
+<rect x="8" y="442" width="328" height="178" rx="12" fill="#fdeae3" stroke="#a5340a" stroke-width="4.5"/>
+<text x="172" y="475.0" font-size="26" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Retrieved haze</text>
+<text x="154" y="510.0" font-size="17" fill="#18364f" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">ground ratio 0.5</text>
+<line x1="162" y1="504" x2="184.0" y2="504.0" stroke="#18364f" stroke-width="3"/>
+<polygon points="194,504 184.0,510.2 184.0,497.8" fill="#18364f"/>
+<text x="202" y="510.0" font-size="20" fill="#a5340a" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">A · 0.176</text>
+<text x="154" y="540.0" font-size="17" fill="#18364f" text-anchor="end" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">ground ratio 0.7</text>
+<line x1="162" y1="534" x2="184.0" y2="534.0" stroke="#18364f" stroke-width="3"/>
+<polygon points="194,534 184.0,540.2 184.0,527.8" fill="#18364f"/>
+<text x="202" y="540.0" font-size="20" fill="#0b6360" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">C · 0 (clear)</text>
+<text x="172" y="567.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">With one assumed haze model,</text>
+<text x="172" y="584.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">both fit the two readings exactly.</text>
+<text x="172" y="605.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">The two bands cannot choose.</text>
+<line x1="172" y1="624" x2="172.0" y2="644.0" stroke="#18364f" stroke-width="4"/>
+<polygon points="172,656 164.6,644.0 179.4,644.0" fill="#18364f"/>
+<text x="182" y="642.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">fills each area</text>
+<line x1="389" y1="395" x2="389.0" y2="644.0" stroke="#18364f" stroke-width="4"/>
+<polygon points="389,656 381.6,644.0 396.4,644.0" fill="#18364f"/>
+<text x="380" y="642.0" font-size="14.5" fill="#18364f" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">limit it</text>
+<rect x="8" y="658" width="424" height="232" rx="9" fill="#e7f1f3" stroke="#18364f" stroke-width="2.4"/>
+<text x="220" y="686.0" font-size="21" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Georgia, 'DejaVu Serif', serif">Map mean</text>
+<rect x="18" y="698" width="404" height="146" rx="6" fill="#ffffff" stroke="#5d6973" stroke-width="1.4"/>
+<text x="30" y="719.0" font-size="15" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Separate example: 100 areas</text>
+<text x="30" y="737.0" font-size="14" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">with their own haze values, not the 0.176 above</text>
+<text x="30" y="764.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">day 1</text>
+<rect x="72" y="750" width="130.0" height="18" rx="0" fill="#47617a" stroke="none" stroke-width="0"/>
+<text x="79" y="764.0" font-size="14" fill="#ffffff" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">40 kept</text>
+<text x="196.0" y="764.0" font-size="14.5" fill="#ffffff" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.100</text>
+<text x="30" y="790.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">day 2</text>
+<rect x="72" y="776" width="200.8" height="18" rx="0" fill="#47617a" stroke="none" stroke-width="0"/>
+<text x="79" y="790.0" font-size="14" fill="#ffffff" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">55 kept</text>
+<text x="266.85" y="790.0" font-size="14.5" fill="#ffffff" text-anchor="end" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">0.155</text>
+<line x1="72" y1="745" x2="72" y2="799" stroke="#18364f" stroke-width="1.6"/>
+<line x1="319.0" y1="745" x2="319.0" y2="799" stroke="#18364f" stroke-width="2.4" stroke-dasharray="5 3"/>
+<text x="327.0" y="768.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">true 0.190,</text>
+<text x="327.0" y="786.0" font-size="14.5" fill="#18364f" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">both days</text>
+<text x="220" y="816.0" font-size="15" fill="#18364f" text-anchor="middle" font-weight="bold" font-family="Arial, 'Liberation Sans', sans-serif">Day 2: cloud clears over 15 hazier areas,</text>
+<text x="220" y="833.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">so the mean rises. The haze is unchanged.</text>
+<text x="220" y="862.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">Matched satellite–photometer pairs alone</text>
+<text x="220" y="879.0" font-size="14.5" fill="#18364f" text-anchor="middle" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">cannot say what the excluded areas hold.</text>
+<text x="12" y="911.0" font-size="14" fill="#5d6973" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">* in this invented scene; real haze can also</text>
+<text x="12" y="928.0" font-size="14" fill="#5d6973" text-anchor="start" font-weight="normal" font-family="Arial, 'Liberation Sans', sans-serif">reflect shortwave infrared</text>
+</svg>

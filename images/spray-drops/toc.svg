@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc" font-family="'DejaVu Sans', Verdana, Arial, Helvetica, sans-serif" fill="#243E43">
+<title id="toc-title">Which drops can bubbles make?</title>
+<desc id="toc-desc">Two separate panels show the same bubble size, 0.5 mm in radius, in two settings. Left, a bubble bursting alone throws up about 5 jet drops. An arrow from the top drop only, the first, shows it drying from 66 µm in radius to a salt particle of 17 µm. The film drop count for a bubble alone is still open. Right, a model for bubbles bursting in a crowd gives about 1 jet drop and about 40 fine film drops per bubble, with a mean radius of 0.23 µm. The film drops vary in size around that mean. The counts in the two panels belong to different settings and are not added. Drawn sizes are not to scale.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g font-size="17" font-weight="700"><text x="12" y="22">Which drops can</text><text x="12" y="43">bubbles make?</text></g>
+<g transform="translate(266 8) scale(.45)" fill="#135963"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+<rect x="12" y="204" width="148" height="46" fill="#135963"/><rect x="172" y="204" width="116" height="46" fill="#135963"/>
+<path d="M166 56V250" stroke="#243E43" stroke-width="1.6" stroke-dasharray="5 4"/>
+<g id="alone">
+<circle cx="36" cy="218" r="20" fill="#FBF2E3"/><path d="M21.7 204Q22 197 27 196M50.3 204Q50 197 45 196" fill="none" stroke="#135963" stroke-width="2.4" stroke-linecap="round"/><path d="M27 241Q33 226 33.6 194Q36 187 38.4 194Q39 226 45 241Z" fill="#135963"/>
+<g id="jet-alone" fill="#135963"><circle cx="36" cy="106" r="8"/><circle cx="36" cy="125" r="6"/><circle cx="36" cy="142" r="6"/><circle cx="36" cy="159" r="6"/><circle cx="36" cy="176" r="6"/></g>
+<text x="12" y="68" font-size="15" font-weight="700">Alone</text>
+<text x="12" y="86" font-size="13" font-weight="700" fill="#135963">≈5 jet drops</text>
+<text x="64" y="112" font-size="13">first <tspan font-size="18" font-weight="700">66 µm</tspan></text>
+<path d="M45 106H50Q55 106 55 111V126" fill="none" stroke="#243E43" stroke-width="2.6"/><path d="M49.5 125H60.5L55 135Z"/>
+<text x="66" y="131" font-size="13">dries to salt</text>
+<g fill="#FFFFFF" stroke="#243E43" stroke-width="1.6" stroke-linejoin="round"><path d="M48 143H58V153H48Z"/><path d="M48 143L52 139H62L58 143ZM58 143L62 139V149L58 153Z" fill="#A3C4C2"/></g>
+<text x="70" y="153" font-size="18" font-weight="700">17 µm</text>
+<g fill="#FFFFFF" font-size="13"><text x="66" y="224">film count</text><text x="66" y="241">still open</text></g>
+</g>
+<g id="crowd">
+<circle cx="230" cy="218" r="20" fill="#FBF2E3"/><path d="M215.7 204Q216 197 221 196M244.3 204Q244 197 239 196" fill="none" stroke="#135963" stroke-width="2.4" stroke-linecap="round"/><path d="M221 241Q227 226 227.6 194Q230 187 232.4 194Q233 226 239 241Z" fill="#135963"/>
+<g fill="#A3C4C2" stroke="#FFFFFF" stroke-width="1.6"><circle cx="192" cy="218" r="19"/><circle cx="268" cy="218" r="19"/></g>
+<g id="film-crowd" fill="#A44D21"><circle cx="271.8" cy="184.3" r="1.3"/><circle cx="194.9" cy="165.7" r="1.6"/><circle cx="278.1" cy="183.5" r="1.8"/><circle cx="201.6" cy="179.1" r="2.1"/><circle cx="274.1" cy="163.9" r="2.6"/><circle cx="184.8" cy="181.7" r="1.3"/><circle cx="209.9" cy="180.6" r="1.6"/><circle cx="184.6" cy="166.6" r="1.8"/><circle cx="246.9" cy="174.7" r="2.1"/><circle cx="178.5" cy="186.8" r="2.6"/><circle cx="247.1" cy="191.0" r="1.3"/><circle cx="195.6" cy="171.7" r="1.6"/><circle cx="250.4" cy="181.4" r="1.8"/><circle cx="275.4" cy="171.0" r="2.1"/><circle cx="267.9" cy="161.2" r="2.6"/><circle cx="256.0" cy="173.1" r="1.3"/><circle cx="216.2" cy="159.8" r="1.6"/><circle cx="259.3" cy="167.6" r="1.8"/><circle cx="266.3" cy="190.2" r="2.1"/><circle cx="191.5" cy="187.0" r="2.6"/><circle cx="265.7" cy="168.0" r="1.3"/><circle cx="186.6" cy="173.5" r="1.6"/><circle cx="245.2" cy="167.6" r="1.8"/><circle cx="184.9" cy="160.1" r="2.1"/><circle cx="254.9" cy="190.5" r="2.6"/><circle cx="186.5" cy="191.0" r="1.3"/><circle cx="251.5" cy="168.7" r="1.6"/><circle cx="201.0" cy="164.7" r="1.8"/><circle cx="280.3" cy="191.3" r="2.1"/><circle cx="258.2" cy="183.4" r="2.6"/><circle cx="274.7" cy="177.1" r="1.3"/><circle cx="214.8" cy="166.3" r="1.6"/><circle cx="194.3" cy="159.6" r="1.8"/><circle cx="254.0" cy="162.4" r="2.1"/><circle cx="210.2" cy="160.4" r="2.6"/><circle cx="212.3" cy="192.0" r="1.3"/><circle cx="274.0" cy="190.3" r="1.6"/><circle cx="208.4" cy="171.9" r="1.8"/><circle cx="248.2" cy="160.4" r="2.1"/><circle cx="281.0" cy="164.3" r="2.6"/></g>
+<g id="jet-crowd" fill="#135963"><circle cx="230" cy="168" r="7"/></g>
+<text x="174" y="68" font-size="15" font-weight="700">Crowd model</text>
+<text x="174" y="86" font-size="13" font-weight="700" fill="#135963">≈1 jet drop</text>
+<text x="174" y="107" font-size="13" font-weight="700" fill="#A44D21">≈40 film drops</text>
+<text x="174" y="125" font-size="13">mean radius</text>
+<text x="174" y="146" font-size="18" font-weight="700">0.23 µm</text>
+</g>
+<g text-anchor="middle"><text x="150" y="270" font-size="13" font-weight="700">Same bubble radius, 0.5 mm</text>
+<text x="150" y="288" font-size="12.5">Drop sizes are radii, not drawn to scale</text></g>
+</svg>
