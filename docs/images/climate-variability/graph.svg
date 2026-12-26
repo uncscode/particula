@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 0 820 1074" role="img" aria-labelledby="title"><title id="title">What one warming record does and does not settle about chance, cause and the future</title><defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#8a1c55"/></marker></defs>
+<rect x="-30.0" y="0.0" width="820.0" height="1074.0" fill="#fdfaf3" stroke="none" stroke-width="0" />
+<text x="380.0" y="42.0" font-size="38" text-anchor="middle" font-weight="700" fill="#26333b" font-family="'Liberation Serif', 'Times New Roman', serif">What does one warming record settle?</text>
+<rect x="15.0" y="64.0" width="345.0" height="232.0" fill="#fffefb" stroke="#5c6870" stroke-width="3" rx="12" id="controls"/>
+<text x="187.0" y="98.0" font-size="28" text-anchor="middle" font-weight="700" fill="#26333b" font-family="'Liberation Serif', 'Times New Roman', serif">No-trend limits (K)</text>
+<text x="88.0" y="143.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">1 yr</text>
+<rect x="98.0" y="118.0" width="235.2" height="32.0" fill="#ccd3d6" stroke="none" stroke-width="0" />
+<rect x="117.4" y="115.0" width="6.0" height="38.0" fill="#26333b" stroke="none" stroke-width="0" />
+<text x="88.0" y="186.0" font-size="27" text-anchor="end" font-weight="700" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">5 yr</text>
+<rect x="98.0" y="161.0" width="132.9" height="32.0" fill="#ccd3d6" stroke="none" stroke-width="0" />
+<rect x="233.5" y="158.0" width="6.0" height="38.0" fill="#8a1c55" stroke="none" stroke-width="0" />
+<text x="88.0" y="229.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">10 yr</text>
+<rect x="98.0" y="204.0" width="96.6" height="32.0" fill="#ccd3d6" stroke="none" stroke-width="0" />
+<rect x="162.5" y="201.0" width="6.0" height="38.0" fill="#26333b" stroke="none" stroke-width="0" />
+<text x="88.0" y="272.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">20 yr</text>
+<rect x="98.0" y="247.0" width="68.8" height="32.0" fill="#ccd3d6" stroke="none" stroke-width="0" />
+<rect x="139.1" y="244.0" width="6.0" height="38.0" fill="#26333b" stroke="none" stroke-width="0" />
+<text x="252.9" y="186.0" font-size="27" text-anchor="start" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">just out</text>
+<rect x="400.0" y="64.0" width="345.0" height="232.0" fill="#fffefb" stroke="#5c6870" stroke-width="3" rx="12" id="causes"/>
+<text x="572.0" y="98.0" font-size="28" text-anchor="middle" font-weight="700" fill="#26333b" font-family="'Liberation Serif', 'Times New Roman', serif">Change without A</text>
+<text x="420.0" y="138.0" font-size="27" text-anchor="start" font-weight="700" fill="#006D70" font-family="Arial, 'Liberation Sans', sans-serif">if A drove the trend</text>
+<rect x="420.0" y="146.0" width="204.0" height="34.0" fill="none" stroke="#006D70" stroke-width="3" stroke-dasharray="7 5"/>
+<rect x="420.0" y="146.0" width="53.5" height="34.0" fill="#006D70" stroke="none" stroke-width="0" />
+<text x="638.0" y="174.0" font-size="27" text-anchor="start" font-weight="700" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">0.25 K</text>
+<text x="420.0" y="226.0" font-size="27" text-anchor="start" font-weight="700" fill="#B34B14" font-family="Arial, 'Liberation Sans', sans-serif">if B drove the trend</text>
+<rect x="420.0" y="234.0" width="204.0" height="34.0" fill="none" stroke="#B34B14" stroke-width="3" stroke-dasharray="7 5"/>
+<rect x="420.0" y="234.0" width="204.0" height="34.0" fill="#B34B14" stroke="none" stroke-width="0" />
+<text x="638.0" y="262.0" font-size="27" text-anchor="start" font-weight="700" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">0.95 K</text>
+<rect x="66.0" y="362.0" width="628.0" height="256.0" fill="#fbeef4" stroke="#8a1c55" stroke-width="7" rx="12" id="record"/>
+<text x="380.0" y="410.0" font-size="42" text-anchor="middle" font-weight="700" fill="#8a1c55" font-family="'Liberation Serif', 'Times New Roman', serif">Same 40 years, one trace</text>
+<path d="M92.0 504.0L508.0 504.0" fill="none" stroke="#5c6870" stroke-width="2" stroke-linejoin="round" stroke-dasharray="3 6"/>
+<path d="M97.2 499.7L107.6 519.6L118.0 556.7L128.4 528.6L138.8 491.0L149.2 501.1L159.6 458.9L170.0 453.0L180.4 489.6L190.8 461.4L201.2 497.9L211.6 572.9L222.0 584.2L232.4 520.6L242.8 492.4L253.2 437.8L263.6 488.2L274.0 502.1L284.4 489.8L294.8 534.6L305.2 525.8L315.6 559.2L326.0 497.9L336.4 478.6L346.8 475.1L357.2 507.3L367.6 478.0L378.0 516.2L388.4 482.3L398.8 512.7L409.2 496.9L419.6 486.3L430.0 484.3L440.4 469.6L450.8 434.1L461.2 433.8L471.6 447.1L482.0 453.6L492.4 476.7L502.8 490.2" fill="none" stroke="#26333b" stroke-width="5" stroke-linejoin="round" />
+<path d="M92.0 519.1L144.0 519.1" fill="none" stroke="#8a1c55" stroke-width="10" stroke-linejoin="round" />
+<path d="M456.0 460.3L508.0 460.3" fill="none" stroke="#8a1c55" stroke-width="10" stroke-linejoin="round" />
+<path d="M144.0 519.1L522.0 519.1" fill="none" stroke="#8a1c55" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<path d="M522.0 519.1L522.0 460.3" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" />
+<text x="534.0" y="499.7" font-size="35" text-anchor="start" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">+0.95 K</text>
+<text x="92.0" y="604.0" font-size="27" text-anchor="start" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">first 5 yr</text>
+<text x="508.0" y="604.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">last 5 yr</text>
+<rect x="15.0" y="684.0" width="345.0" height="226.0" fill="#fffefb" stroke="#26333b" stroke-width="3" rx="12" id="state"/>
+<text x="187.0" y="718.0" font-size="28" text-anchor="middle" font-weight="700" fill="#26333b" font-family="'Liberation Serif', 'Times New Roman', serif">Example start +0.6 K</text>
+<path d="M40.0 864L40.0 750.0L52.2 767.1L64.4 781.6L76.6 794.0L88.8 804.5L101.0 813.4L113.2 821.0L125.4 827.5L137.6 832.9L149.8 837.6L162.0 841.6L174.2 844.9L186.4 847.8L198.6 850.2L210.8 852.3L223.0 854.0L235.2 855.5L247.4 856.8L259.6 857.9L271.8 858.8L284.0 859.6L296.2 860.2L308.4 860.8L320.6 861.3L332.8 861.7L332.79999999999995 864Z" fill="#ccd3d6"/>
+<path d="M40.0 750.0L52.2 767.1L64.4 781.6L76.6 794.0L88.8 804.5L101.0 813.4L113.2 821.0L125.4 827.5L137.6 832.9L149.8 837.6L162.0 841.6L174.2 844.9L186.4 847.8L198.6 850.2L210.8 852.3L223.0 854.0L235.2 855.5L247.4 856.8L259.6 857.9L271.8 858.8L284.0 859.6L296.2 860.2L308.4 860.8L320.6 861.3L332.8 861.7" fill="none" stroke="#26333b" stroke-width="5" stroke-linejoin="round" />
+<path d="M40.0 864.0L332.8 864.0" fill="none" stroke="#5c6870" stroke-width="3" stroke-linejoin="round" />
+<circle cx="52.2" cy="767.1" r="8" fill="#26333b"/>
+<circle cx="186.4" cy="847.8" r="8" fill="#26333b"/>
+<text x="76.2" y="772.0" font-size="27" text-anchor="start" font-weight="700" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">0.51 K at 1 month</text>
+<text x="162.4" y="826.0" font-size="27" text-anchor="start" font-weight="700" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">0.09 K at 1 yr</text>
+<text x="40.0" y="896.0" font-size="27" text-anchor="start" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">now</text>
+<text x="332.8" y="896.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">24 months</text>
+<rect x="400.0" y="684.0" width="345.0" height="226.0" fill="#fffefb" stroke="#26333b" stroke-width="3" rx="12" id="scenario"/>
+<text x="572.0" y="718.0" font-size="28" text-anchor="middle" font-weight="700" fill="#26333b" font-family="'Liberation Serif', 'Times New Roman', serif">Forced warming</text>
+<text x="420.0" y="754.0" font-size="27" text-anchor="start" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">if A stops rising now</text>
+<path d="M424.0 856.0L584.0 780.0" fill="none" stroke="#B34B14" stroke-width="7" stroke-linejoin="round" />
+<path d="M424.0 856.0L584.0 856.0" fill="none" stroke="#006D70" stroke-width="7" stroke-linejoin="round" />
+<text x="598.0" y="794.0" font-size="29" text-anchor="start" font-weight="700" fill="#B34B14" font-family="Arial, 'Liberation Sans', sans-serif">B: +0.4 K</text>
+<text x="598.0" y="866.0" font-size="29" text-anchor="start" font-weight="700" fill="#006D70" font-family="Arial, 'Liberation Sans', sans-serif">A: +0 K</text>
+<text x="424.0" y="896.0" font-size="27" text-anchor="start" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">now</text>
+<text x="584.0" y="896.0" font-size="27" text-anchor="end" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">20 yr</text>
+<path d="M100.0 357.0L100.0 302.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" data-from="record" data-to="controls" marker-end="url(#h)"/>
+<text x="118.0" y="338.0" font-size="27" text-anchor="start" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">5 yr: 0.95 vs 0.91 K</text>
+<path d="M440.0 357.0L440.0 302.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" data-from="record" data-to="causes" marker-end="url(#h)"/>
+<text x="458.0" y="338.0" font-size="27" text-anchor="start" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">fits both causes</text>
+<path d="M100.0 623.0L100.0 679.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" data-from="record" data-to="state" marker-end="url(#h)"/>
+<text x="118.0" y="660.0" font-size="27" text-anchor="start" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">a forecast needs a starting state</text>
+<path d="M24.0 302.0L24.0 679.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" data-from="controls" data-to="state" marker-end="url(#h)" marker-start="url(#h)"/>
+<text x="54.0" y="490.5" font-size="27" text-anchor="middle" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif" transform="rotate(-90 54.0 490.5)">one memory sets both</text>
+<path d="M736.0 302.0L736.0 679.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" data-from="causes" data-to="scenario" marker-end="url(#h)"/>
+<text x="722.0" y="490.5" font-size="27" text-anchor="middle" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif" transform="rotate(-90 722.0 490.5)">cause picks the branch</text>
+<path d="M24.0 913.0L24.0 960.0L736.0 960.0L736.0 915.0" fill="none" stroke="#8a1c55" stroke-width="5" stroke-linejoin="round" />
+<text x="380.0" y="946.0" font-size="27" text-anchor="middle" font-weight="700" fill="#8a1c55" font-family="Arial, 'Liberation Sans', sans-serif">At 2 yr, start +0.01 K, continuing trend +0.04 K</text>
+<text x="380.0" y="994.0" font-size="27" text-anchor="middle" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">Rows show years averaged. Ticks show contrasts.</text>
+<text x="380.0" y="1024.0" font-size="27" text-anchor="middle" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">Gray bars run from zero to joint 95% limits.</text>
+<text x="380.0" y="1055.0" font-size="27" text-anchor="middle" font-weight="400" fill="#26333b" font-family="Arial, 'Liberation Sans', sans-serif">Synthetic December +0.075 K. Example +0.6 K.</text>
+</svg>

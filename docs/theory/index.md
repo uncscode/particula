@@ -211,7 +211,7 @@ How do particles form, grow, move and interact with light?
 - [I.9.2 Climate forcing, sensitivity and feedback](climate/forcing-sensitivity-feedback.md)
 - [I.9.3 Chemical transport models and numerical methods](climate/transport-models.md)
 - [I.9.4 Receptor models and concentration statistics](climate/receptor-models.md)
-- I.9.5 Climate variability, attribution and prediction
+- [I.9.5 Climate variability, attribution and prediction](climate/climate-variability.md)
 - [I.9.6 Chamber budgets and independent model tests](climate/chamber-budgets.md)
 - [I.9.7 Inverse problems, resolution and uncertainty](climate/inverse-problems.md)
 
