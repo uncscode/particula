@@ -19,7 +19,7 @@ For a seed of known dry size, the critical ratio is the highest $S_{\rm eq}$ ove
 
 ![Three Köhler curves plot equilibrium supersaturation against wet droplet diameter. The 80 nm dry seed peaks above the 0.20% setting, the 104.54 nm dry seed touches it at 702 nm wet, and the 130 nm dry seed peaks below it.](../../images/thermodynamics/kappa-kohler-barrier.png)
 
-With $\kappa=0.3$ and $A=2.1$ nm held fixed, the 80 nm dry seed needs about 0.30% supersaturation to pass its peak. The 130 nm seed needs only 0.14%, so the available 0.20% exceeds its entire barrier. The middle curve just touches the dashed line. Its 104.54 nm **dry** diameter is the population cutoff, while its 702 nm **wet** diameter locates the peak along the growth curve.
+With $\kappa=0.3$ and $A=2.1$ nm held fixed, the 80 nm dry seed needs about 0.30% supersaturation to pass its peak. The 130 nm seed needs only 0.14%, so the available 0.20% exceeds its entire barrier. The middle curve just touches the dashed line. Its 104.54 nm **dry** diameter is the population cutoff, while its 702 nm **wet** diameter locates the peak along the growth curve. [Section 6.1](../clouds/kohler-activation.md#theory-6.1.2) derives the peak in radius form and explains why a seed whose peak lies above the air stays haze.
 
 ## Invert the peak for dry diameter
 

@@ -616,6 +616,15 @@
         ]
       },
       {
+        "label": "6 · Cloud microphysics and deposition",
+        "items": [
+          {
+            "label": "6.1 Köhler theory and cloud activation",
+            "slug": "theory/clouds/kohler-activation"
+          }
+        ]
+      },
+      {
         "label": "Experimental design and inference",
         "slug": "theory/methods/experimental-design"
       },

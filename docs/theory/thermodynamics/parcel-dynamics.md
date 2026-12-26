@@ -32,7 +32,8 @@ ratio. In the parcel notation here, that ratio is $1+S$. For example, the
 peaks at 0.529% supersaturation. Divide by 100 to get the parcel excess
 $S=0.00529$, then add one to get 1.00529 for the growth law below.
 At cloud base the excess is zero. A droplet can still grow there if its
-surface equilibrium ratio is below one.
+surface equilibrium ratio is below one. [Section 6.1](../clouds/kohler-activation.md#theory-6.1.3)
+explains why the supersaturation peaks and which particles can activate there.
 
 For a class with dry radius $a$ and wet radius $r$ (m), the continuum growth law advances squared radius. With constant hygroscopicity $\kappa$, water surface tension $\sigma$, and liquid density $\rho_w$, it takes the form
 
