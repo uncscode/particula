@@ -848,6 +848,10 @@
           {
             "label": "10.29 Doppler lidar and cloud radar",
             "slug": "theory/measurements/doppler-lidar-cloud-radar"
+          },
+          {
+            "label": "10.30 Satellite radiometers and aerosol maps",
+            "slug": "theory/measurements/satellite-radiometers"
           }
         ]
       },
