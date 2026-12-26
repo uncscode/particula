@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1560" role="img" aria-labelledby="title desc">
+<title id="title">One optical pulse, two particle sizes</title><desc id="desc">One pulse can come from two sphere sizes. Particle diameter, material and collecting optics jointly set the pulse. Solid blue marks refractive index 1.59, orange hatching marks 1.53, and gray marks a particle of unstated index. Calibration with model spheres of index 1.59 sets the scale that turns the pulse into a size label. The curve shows only 150 to 600 nm, where this pulse has one match. A two-ended dashed link compares the index and shape of the particle with those of the calibration spheres. Diameter affects drag. Mobility tests the label using drag and charge instead of light.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}.focus{font:bold 51px "Liberation Serif",Georgia,serif}
+.value{font:bold 42px "Liberation Sans",Arial,sans-serif}.group{font-weight:bold;letter-spacing:1px}
+.verb{font-style:italic;font-weight:bold;fill:#0b5752}.bold{font-weight:bold}.warn{font-weight:bold}
+.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0b5752;stroke-width:5;marker-end:url(#to)}.main{stroke-width:10;marker-end:url(#big)}
+.match{fill:none;stroke:#1d3550;marker-start:url(#pair);marker-end:url(#pair);stroke-width:5;stroke-dasharray:12 8}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.standard{fill:#1b55ab;stroke:#1d3550;stroke-width:3}.other{fill:url(#hatch);stroke:#1d3550;stroke-width:3}
+.any{fill:#cfcabd;stroke:#1d3550;stroke-width:3}
+.water{fill:#a9d5e2;stroke:#1d3550;stroke-width:3}.beam{fill:#8a5cc2;opacity:.45}.ray{fill:none;stroke:#6b3fa6;stroke-width:4}
+.pulse{fill:#c9b3e6;stroke:#1d3550;stroke-width:4;stroke-linejoin:round}.level{stroke:#6b3fa6;stroke-width:4;stroke-dasharray:9 7;fill:none}
+</style>
+<pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#fffdf7"/><path d="M6 0V12" stroke="#c25100" stroke-width="6"/></pattern>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker>
+<marker id="pair" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="33" markerHeight="33" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker></defs>
+<rect width="680" height="1560" fill="#fcfaf2"/>
+<path d="M22 4H658Q676 4 676 22V322H4V22Q4 4 22 4Z" fill="#f3e2cd"/>
+<path d="M4 330H676V1538Q676 1556 658 1556H290V1094H356V772H4Z" fill="#dce8ee"/>
+<path d="M4 780H348V1086H282V1556H22Q4 1556 4 1538Z" fill="#e3ead2"/>
+<text x="24" y="38" class="group">THE PARTICLE</text>
+<text x="335" y="362" class="group mid">THE INSTRUMENT</text>
+<text x="664" y="38" class="end">dry or humid air</text>
+<g id="size" data-node="true"><rect x="16" y="52" width="250" height="248" rx="14" class="node" />
+<text x="141.0" y="90" class="topic mid">Diameter</text>
+<circle cx="141" cy="164" r="46" class="any"/><path d="M95 222V240M187 222V240M95 231H187M105 224L95 231L105 238M177 224L187 231L177 238" class="ink"/>
+<text x="141" y="280" class="mid">what we want</text>
+</g>
+<g id="material" data-node="true"><rect x="376" y="52" width="288" height="248" rx="14" class="node" />
+<text x="520.0" y="90" class="topic mid">Index and shape</text>
+<circle cx="424" cy="164" r="32" class="any"/><path d="M380 147H396.9L455.7 160.2L472 168" class="ray"/>
+<circle cx="490" cy="164" r="12" class="any"/><path d="M507 164H518M513 158L519 164L513 170" class="ink"/><circle cx="549" cy="164" r="25" class="water"/>
+<path d="M596 176L590 150L611 143L618 124L640 138L652 160L637 172L634 197L612 188Z" class="any"/>
+<text x="424" y="232" class="mid">index</text>
+<text x="522" y="232" class="mid">water</text>
+<text x="618" y="232" class="mid">shape</text>
+<text x="520" y="280" class="mid">differs by material</text>
+</g>
+<path data-from="material" data-to="size" d="M374 170H272" class="link"/>
+<text x="321" y="152" class="mid verb">water</text>
+<text x="321" y="200" class="mid verb">can</text><text x="321" y="230" class="mid verb">swell</text>
+<path data-from="size" data-to="mobility" d="M42 302V1172" class="link"/>
+<path data-from="size" data-to="pulse" d="M190 302V422" class="link"/>
+<path data-from="material" data-to="pulse" d="M480 302V422" class="link"/>
+<path data-from="material" data-to="calibration" d="M638 306V1170" class="match"/>
+<text x="335" y="402" class="mid verb">jointly set</text>
+<text x="56" y="368" class="verb">affects</text>
+<text x="56" y="398" class="verb">drag</text>
+<text x="626" y="364" class="end warn">compare</text>
+<text x="626" y="396" class="end warn">material</text>
+<g id="pulse" data-node="true"><rect x="76" y="426" width="528" height="270" rx="14" class="node" style="stroke-width:8"/>
+<text x="340" y="482" class="focus mid">One pulse, two sizes</text>
+<path d="M96 557H196V571H96ZM484 557H584V571H484Z" class="beam"/>
+<circle cx="146" cy="564" r="30.2" class="standard"/><circle cx="534" cy="564" r="33.1" class="other"/>
+<path d="M198.0 612.0L201.0 611.9L204.0 611.9L207.0 611.7L210.0 611.5L213.0 611.0L216.0 610.2L219.0 608.9L222.0 606.9L225.0 603.9L228.0 599.5L231.0 593.6L234.0 586.0L237.0 576.7L240.0 566.0L243.0 554.4L246.0 542.7L249.0 532.1L252.0 523.5L255.0 517.9L258.0 516.0L261.0 517.9L264.0 523.5L267.0 532.1L270.0 542.7L273.0 554.4L276.0 566.0L279.0 576.7L282.0 586.0L285.0 593.6L288.0 599.5L291.0 603.9L294.0 606.9L297.0 608.9L300.0 610.2L303.0 611.0L306.0 611.5L309.0 611.7L312.0 611.9L315.0 611.9L318.0 612.0Z" class="pulse"/><path d="M362.0 612.0L365.0 611.9L368.0 611.9L371.0 611.7L374.0 611.5L377.0 611.0L380.0 610.2L383.0 608.9L386.0 606.9L389.0 603.9L392.0 599.5L395.0 593.6L398.0 586.0L401.0 576.7L404.0 566.0L407.0 554.4L410.0 542.7L413.0 532.1L416.0 523.5L419.0 517.9L422.0 516.0L425.0 517.9L428.0 523.5L431.0 532.1L434.0 542.7L437.0 554.4L440.0 566.0L443.0 576.7L446.0 586.0L449.0 593.6L452.0 599.5L455.0 603.9L458.0 606.9L461.0 608.9L464.0 610.2L467.0 611.0L470.0 611.5L473.0 611.7L476.0 611.9L479.0 611.9L482.0 612.0Z" class="pulse"/><path d="M196 516H484" class="level"/>
+<text x="340" y="576" class="value mid">=</text>
+<text x="200" y="650" class="bold mid">431 nm, index 1.59</text>
+<text x="480" y="650" class="bold mid">473 nm, index 1.53</text>
+<text x="340" y="682" class="mid">calculated dry spheres, same optics</text>
+</g>
+<path data-from="pulse" data-to="label" d="M215 700V812" class="link main"/>
+<path data-from="optics" data-to="pulse" d="M480 816V704" class="link"/>
+<text x="240" y="752" class="verb">read as</text>
+<text x="496" y="752" class="verb">set the</text>
+<text x="496" y="784" class="">height</text>
+<g id="label" data-node="true"><rect x="76" y="820" width="264" height="250" rx="14" class="node" />
+<text x="208.0" y="858" class="topic mid">Size label</text>
+<path d="M96 910L122 874H322V946H122Z" fill="#fff" class="tag" stroke="#1d3550" stroke-width="4" stroke-linejoin="round"/><circle cx="121" cy="910" r="7" class="ink"/>
+<text x="228" y="925" class="value mid">431 nm</text>
+<text x="208" y="984" class="mid">on the 1.59 scale</text>
+<text x="208" y="1020" class="warn mid">but the index 1.53</text>
+<text x="208" y="1052" class="warn mid">sphere is 473 nm</text>
+</g>
+<g id="optics" data-node="true"><rect x="368" y="820" width="244" height="250" rx="14" class="node" />
+<text x="490.0" y="858" class="topic mid">Light and lens</text>
+<path d="M490 976L413.2 916Q490 868 566.8 916Z" fill="#8a5cc2" opacity=".28"/><path d="M490 976L413.2 916M490 976L566.8 916" class="ray"/><path d="M405 912Q490 860 575 912Q490 934 405 912Z" class="water"/>
+<rect x="380" y="970" width="220" height="12" class="beam"/><circle cx="490" cy="976" r="11" class="any"/>
+<text x="490" y="1020" class="mid">405 nm beam</text>
+<text x="490" y="1052" class="mid">52° half-angle</text>
+</g>
+<path data-from="mobility" data-to="label" d="M130 1172V1074" class="link"/>
+<path data-from="calibration" data-to="label" d="M320 1172V1074" class="link"/>
+<path data-from="optics" data-to="calibration" d="M480 1072V1172" class="link"/>
+<text x="146" y="1120" class="verb">tests</text>
+<text x="146" y="1152" class="">the label</text>
+<text x="336" y="1120" class="verb">sets</text>
+<text x="336" y="1152" class="">the scale</text>
+<text x="496" y="1120" class="verb">shapes</text>
+<text x="496" y="1152" class="">the curve</text>
+<g id="mobility" data-node="true"><rect x="16" y="1176" width="256" height="368" rx="14" class="node" />
+<g transform="translate(0 34)"><path d="M36 1240H252M36 1322H176M206 1322H252" class="ink" style="stroke-width:7"/><path d="M50 1258C110 1258 170 1275 189 1334" class="ray" style="stroke-dasharray:8 6"/><circle cx="116" cy="1268" r="16" class="any"/>
+<text x="230" y="1272" class="bold mid">+</text>
+<text x="230" y="1306" class="bold mid">−</text>
+<text x="144" y="1366" class="mid">drag and charge,</text>
+<text x="144" y="1398" class="bold mid">not light</text>
+<text x="144" y="1430" class="mid">shape and water</text>
+<text x="144" y="1460" class="mid">still matter</text>
+</g>
+<text x="144.0" y="1214" class="topic mid">Mobility check</text>
+</g>
+<g id="calibration" data-node="true"><rect x="300" y="1176" width="364" height="368" rx="14" class="node" />
+<g transform="translate(0 40)"><path d="M344 1230V1392H640" class="ink"/>
+<path d="M350.0 1389.2L380.0 1381.1L410.0 1362.4L440.0 1351.9L500.0 1323.2L518.6 1312.0L560.0 1288.8L620.0 1236.9" class="ink" style="stroke-width:5"/>
+<path d="M346 1312.0H518.6V1392" class="level"/>
+<circle cx="380.0" cy="1381.1" r="4.8" class="standard"/>
+<circle cx="440.0" cy="1351.9" r="7.2" class="standard"/>
+<circle cx="500.0" cy="1323.2" r="9.6" class="standard"/>
+<circle cx="560.0" cy="1288.8" r="12.0" class="standard"/>
+<circle cx="620.0" cy="1236.9" r="14.4" class="standard"/>
+<text x="356" y="1250" class="">pulse</text>
+<text x="518" y="1424" class="bold mid">431 nm</text>
+<text x="354" y="1424" class="mid">150</text>
+<text x="620" y="1424" class="mid">600</text>
+<path d="M350 1392V1400M620 1392V1400" class="ink"/>
+<text x="482" y="1490" class="mid">spheres of index 1.59</text>
+<text x="482" y="1458" class="bold mid">one match in this range</text>
+</g>
+<text x="482.0" y="1214" class="topic mid">Calibration</text>
+<text x="482" y="1250" class="bold mid">same index and shape?</text>
+</g>
+<text x="60" y="809" class="group">CLAIMS</text>
+</svg>

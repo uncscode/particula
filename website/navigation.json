@@ -830,6 +830,10 @@
           {
             "label": "10.9 Impactors, cyclones and electrical collection stages",
             "slug": "theory/measurements/impactors-cyclones-and-electrical-collection-stages"
+          },
+          {
+            "label": "10.10 Optical counters and spectrometers",
+            "slug": "theory/measurements/optical-counters-and-spectrometers"
           }
         ]
       },
