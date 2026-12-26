@@ -2314,32 +2314,61 @@ def test_saved_completion(
 
 
 @pytest.mark.remote_integration
-@pytest.mark.parametrize("damage", ["missing", "changed", "inaccessible"])
-def test_uncertain_completion(client, script, provider, monkeypatch, damage):
+@pytest.mark.parametrize(
+    ("damage", "code", "phase"),
+    [
+        pytest.param("missing", "provider", "running", id="missing"),
+        pytest.param("changed", "integrity", "journaled", id="changed"),
+        pytest.param(
+            "inaccessible", "local_io", "export_blocked", id="inaccessible"
+        ),
+    ],
+)
+def test_uncertain_completion(
+    interrupted_session, script, provider, monkeypatch, damage, code, phase
+):
     """Never infer a terminal worker from invalid or unavailable local proof."""
-    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    root, original = interrupted_session(script, provider, monkeypatch)
+    attempt, status = _interrupted_status(root, lost_reply=True)
+    assert status == original
+    ids = _ids(status)
+    (provider.parent / "events").write_text("")
     terminal = attempt / "completion.json"
+    assert json.loads(terminal.read_bytes())["attempt"] == ids["attempt"]
     if damage == "missing":
         terminal.unlink()
     elif damage == "changed":
         _edit(terminal, attempt="other")
     else:
-        read = _colab._colab_transfer.read
-
-        def deny(path):
-            if path == terminal:
-                raise PermissionError("unprintable")
-            return read(path)
-
-        monkeypatch.setattr(_colab._colab_transfer, "read", deny)
+        monkeypatch.setattr(
+            _colab._colab_transfer, "read", _deny_completion(attempt)
+        )
+    saved = None if damage == "missing" else terminal.read_bytes()
     monkeypatch.setenv("SCENARIO", "download")
-    restarted = ComputeClient(client.root)
+    restarted = ComputeClient(root)
     assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
-    assert not _call(restarted, "reconcile", **ids)["ok"]
+    reply = _call(restarted, "reconcile", **ids)
+    assert not reply["ok"] and reply["error"]["code"] == code
     assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
     ref = _call(restarted, "status", **ids)["result"]
+    assert _ids(ref) == ids and ref["state"] == "unknown"
+    assert ref["phase"] == phase
+    assert "exit_status" not in ref and "completion_sha256" not in ref
     assert ref["cleanup"] == "pending" and ref["possible_charges"]
     assert ref["retention"] == "unverified" and not _events(provider, "stop")
+    assert not (attempt / "receipt.json").exists()
+    if saved is None:
+        assert not terminal.exists()
+    else:
+        assert terminal.read_bytes() == saved
+    # Only absent proof allows another transfer attempt.
+    assert len(_events(provider, "download")) == (
+        1 if damage == "missing" else 0
+    )
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)
 
 
 def _existing_diagnostics(attempt, provider):
