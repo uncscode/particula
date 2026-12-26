@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Two size patterns, the same two predicted signals</title>
+<desc id="desc">Two particle samples, each with ten marks in three sizes. The upper sample is mostly medium particles. The lower sample is mostly small and large particles. An arrow leads from each sample to the signals predicted for the same two instrument channels. Both channels are filled to the same level for both samples.</desc>
+<!-- Synthetic. 1 mark = 10 per cm3. Upper (20, 60, 20), lower (40, 20, 40) per cm3 at 50, 100, 200 nm.
+Channel weights (0.8, 0.5, 0.2) and (0.2, 0.5, 0.8). Noiseless response 50 per cm3 in each channel; gauge full scale 100. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<text x="13" y="25" font-size="15" font-weight="700">Mostly medium</text>
+<text x="258" y="25" font-size="14" text-anchor="middle">channels</text>
+<g transform="translate(0 36)">
+<path fill="#cad9d2" fill-opacity=".45" stroke="#617679" stroke-width="3" d="M14 0H184V88H14Z"/>
+<circle cx="30.5" cy="44" r="3" fill="#135963"/>
+<circle cx="41.5" cy="44" r="3" fill="#135963"/>
+<circle cx="74.5" cy="27" r="6" fill="#a44d21"/>
+<circle cx="91.5" cy="27" r="6" fill="#a44d21"/>
+<circle cx="74.5" cy="44" r="6" fill="#a44d21"/>
+<circle cx="91.5" cy="44" r="6" fill="#a44d21"/>
+<circle cx="74.5" cy="61" r="6" fill="#a44d21"/>
+<circle cx="91.5" cy="61" r="6" fill="#a44d21"/>
+<circle cx="128.5" cy="44" r="12" fill="#135963"/>
+<circle cx="157.5" cy="44" r="12" fill="#135963"/>
+<path d="M192 41.5H206V36.0L219 44.0L206 52.0V46.5H192Z"/>
+<path fill="#243e43" d="M232 34h20v30h-20Z"/>
+<path fill="none" stroke="#617679" stroke-width="2.5" d="M232 4V64h20V4"/>
+<text x="242" y="82" font-size="14" text-anchor="middle">1</text>
+<path fill="#243e43" d="M264 34h20v30h-20Z"/>
+<path fill="none" stroke="#617679" stroke-width="2.5" d="M264 4V64h20V4"/>
+<text x="274" y="82" font-size="14" text-anchor="middle">2</text>
+</g>
+<path d="M13 140h14v3h-14Z M13 146h14v3h-14Z"/>
+<text x="34" y="150" font-size="14">Same two predicted signals</text>
+<g transform="translate(0 166)">
+<path fill="#cad9d2" fill-opacity=".45" stroke="#617679" stroke-width="3" d="M14 0H184V88H14Z"/>
+<circle cx="30.5" cy="38.5" r="3" fill="#135963"/>
+<circle cx="41.5" cy="38.5" r="3" fill="#135963"/>
+<circle cx="30.5" cy="49.5" r="3" fill="#135963"/>
+<circle cx="41.5" cy="49.5" r="3" fill="#135963"/>
+<circle cx="74.5" cy="44" r="6" fill="#a44d21"/>
+<circle cx="91.5" cy="44" r="6" fill="#a44d21"/>
+<circle cx="128.5" cy="29.5" r="12" fill="#135963"/>
+<circle cx="157.5" cy="29.5" r="12" fill="#135963"/>
+<circle cx="128.5" cy="58.5" r="12" fill="#135963"/>
+<circle cx="157.5" cy="58.5" r="12" fill="#135963"/>
+<path d="M192 41.5H206V36.0L219 44.0L206 52.0V46.5H192Z"/>
+<path fill="#243e43" d="M232 34h20v30h-20Z"/>
+<path fill="none" stroke="#617679" stroke-width="2.5" d="M232 4V64h20V4"/>
+<text x="242" y="82" font-size="14" text-anchor="middle">1</text>
+<path fill="#243e43" d="M264 34h20v30h-20Z"/>
+<path fill="none" stroke="#617679" stroke-width="2.5" d="M264 4V64h20V4"/>
+<text x="274" y="82" font-size="14" text-anchor="middle">2</text>
+</g>
+<text x="13" y="278" font-size="15" font-weight="700">Mostly small and large</text>
+<g transform="translate(264 267) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</g>
+</svg>

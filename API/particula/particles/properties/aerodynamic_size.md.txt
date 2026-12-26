@@ -41,14 +41,20 @@ The aerodynamic length (d_a) is determined by:
 
 - `physical_length` (`Union[float, NDArray[np.float64]]`) — Physical length scale of the particle (m).
 - `physical_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor for the particle's physical size (dimensionless).
-- `aerodynamic_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor for the particle's aerodynamic size (dimensionless).
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the particle in kg/m³.
-- `reference_density` (`float`) (default: `1000`) — Reference density in kg/m³, typically water (1000 by default).
-- `aerodynamic_shape_factor` (`float`) (default: `1.0`) — Shape factor (dimensionless, 1.0 for spheres).
+- `aerodynamic_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Positive slip correction factor for the particle's aerodynamic size (dimensionless).
+- `density` (`Union[float, NDArray[np.float64]]`) — Positive particle density in kg/m³.
+- `reference_density` (`float`) (default: `1000`) — Positive reference density in kg/m³ (default 1000).
+- `aerodynamic_shape_factor` (`float`) (default: `1.0`) — Positive dynamic shape factor (dimensionless, 1.0 for spheres).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Aerodynamic length scale (m).
+- (`Union[float, NDArray[np.float64]]`) — Aerodynamic length scale (m) with the broadcast shape of the inputs.
+
+**Raises**
+
+- `ValueError` — If any input is nonfinite, either density, the aerodynamic
+slip correction or the shape factor is nonpositive, or the
+physical length or physical slip correction is negative.
 
 **Examples**
 
@@ -73,7 +79,7 @@ par.particles.get_aerodynamic_length(
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 >   (pp. 51–53, Section 3.6).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L100)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_shape_factor
 
@@ -114,4 +120,4 @@ dictionary.
 > - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L97-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L103-L139)

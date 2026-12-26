@@ -20,6 +20,18 @@ _db_lock = Lock()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L18-L18)
 
+## particula.util.chemical.chemical_search._closest_name
+
+*function*
+
+```python
+def _closest_name(identifier, candidates)
+```
+
+Use a known match to tighten the bound without excluding ties.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L95-L125)
+
 ## particula.util.chemical.chemical_search.get_chemical_search
 
 *function*
@@ -63,4 +75,4 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L92)

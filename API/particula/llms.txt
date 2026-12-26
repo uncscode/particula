@@ -32784,7 +32784,7 @@ Re-exported from: `particula.dynamics.chemistry.catalog.store`
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L741)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._read_only
 
@@ -32838,7 +32838,7 @@ def _inspect(identifiers, lock_path, close_oxygen, reservoir=None, correction=No
 
 Inspect and retain the same selection for offline binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L620-L647)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L632-L659)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog._selection
 
@@ -32848,7 +32848,7 @@ Inspect and retain the same selection for offline binding.
 def _selection(identifiers, lock_path, close_oxygen, reservoir=None, correction=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L535-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L547-L590)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.corrections
 
@@ -32866,7 +32866,7 @@ when no product filter is supplied.
 The result pairs each source ID with its correction_option. An empty
 issue permits isolated selection by the option's id.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L473)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L451-L485)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.export
 
@@ -32893,7 +32893,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L649-L729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L661-L741)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.fetch
 
@@ -32965,7 +32965,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L580-L618)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L592-L630)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.search
 
@@ -32977,7 +32977,7 @@ def search(species=None, source=None, role=None, snapshot=None)
 
 Search exact source species and roles across imported snapshots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L353-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L353-L417)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.selection
 
@@ -32995,7 +32995,7 @@ Set reservoir to the exact gas name offered by show() for an
 isolated channel. The study still supplies the gas inventory.
 Use correction for one exact proposed product or species edit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L475-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L487-L545)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.show
 
@@ -33007,7 +33007,7 @@ def show(identifier)
 
 Inspect source parameters, provenance and export diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L407-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L419-L449)
 
 ### particula.dynamics.chemistry.catalog.ChemistryCatalog.source_bytes
 
@@ -38385,7 +38385,7 @@ class ChemistryCatalog
 
 Import local files once and query the resulting persistent records.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L158-L741)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._read_only
 
@@ -38439,7 +38439,7 @@ def _inspect(identifiers, lock_path, close_oxygen, reservoir=None, correction=No
 
 Inspect and retain the same selection for offline binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L620-L647)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L632-L659)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog._selection
 
@@ -38449,7 +38449,7 @@ Inspect and retain the same selection for offline binding.
 def _selection(identifiers, lock_path, close_oxygen, reservoir=None, correction=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L535-L578)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L547-L590)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.corrections
 
@@ -38467,7 +38467,7 @@ when no product filter is supplied.
 The result pairs each source ID with its correction_option. An empty
 issue permits isolated selection by the option's id.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L439-L473)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L451-L485)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.export
 
@@ -38494,7 +38494,7 @@ Write a study selection lock or an executable native mechanism.
 - `ValueError` — If the selection, lock, or target is invalid, or a
 selected channel cannot be represented by the native solver.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L649-L729)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L661-L741)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.fetch
 
@@ -38566,7 +38566,7 @@ Describe box inputs and unresolved science before native export.
 - `FileNotFoundError` — If the requested lock or read-only catalog
 does not exist.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L580-L618)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L592-L630)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.search
 
@@ -38578,7 +38578,7 @@ def search(species=None, source=None, role=None, snapshot=None)
 
 Search exact source species and roles across imported snapshots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L353-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L353-L417)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.selection
 
@@ -38596,7 +38596,7 @@ Set reservoir to the exact gas name offered by show() for an
 isolated channel. The study still supplies the gas inventory.
 Use correction for one exact proposed product or species edit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L475-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L487-L545)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.show
 
@@ -38608,7 +38608,7 @@ def show(identifier)
 
 Inspect source parameters, provenance and export diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L407-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/store.py#L419-L449)
 
 ### particula.dynamics.chemistry.catalog.store.ChemistryCatalog.source_bytes
 
@@ -228431,14 +228431,20 @@ The aerodynamic length (d_a) is determined by:
 
 - `physical_length` (`Union[float, NDArray[np.float64]]`) — Physical length scale of the particle (m).
 - `physical_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor for the particle's physical size (dimensionless).
-- `aerodynamic_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Slip correction factor for the particle's aerodynamic size (dimensionless).
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the particle in kg/m³.
-- `reference_density` (`float`) (default: `1000`) — Reference density in kg/m³, typically water (1000 by default).
-- `aerodynamic_shape_factor` (`float`) (default: `1.0`) — Shape factor (dimensionless, 1.0 for spheres).
+- `aerodynamic_slip_correction_factor` (`Union[float, NDArray[np.float64]]`) — Positive slip correction factor for the particle's aerodynamic size (dimensionless).
+- `density` (`Union[float, NDArray[np.float64]]`) — Positive particle density in kg/m³.
+- `reference_density` (`float`) (default: `1000`) — Positive reference density in kg/m³ (default 1000).
+- `aerodynamic_shape_factor` (`float`) (default: `1.0`) — Positive dynamic shape factor (dimensionless, 1.0 for spheres).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Aerodynamic length scale (m).
+- (`Union[float, NDArray[np.float64]]`) — Aerodynamic length scale (m) with the broadcast shape of the inputs.
+
+**Raises**
+
+- `ValueError` — If any input is nonfinite, either density, the aerodynamic
+slip correction or the shape factor is nonpositive, or the
+physical length or physical slip correction is negative.
 
 **Examples**
 
@@ -228463,7 +228469,7 @@ par.particles.get_aerodynamic_length(
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 >   (pp. 51–53, Section 3.6).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L25-L100)
 
 ## particula.particles.properties.aerodynamic_size.get_aerodynamic_shape_factor
 
@@ -228504,7 +228510,7 @@ dictionary.
 > - Hinds, W.C. (1998). Aerosol Technology: Properties, behavior, and
 >   measurement of airborne particles (2nd ed.). Wiley-Interscience.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L97-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/aerodynamic_size.py#L103-L139)
 
 ---
 
@@ -245861,7 +245867,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L92)
 
 ## particula.util.get_chemical_stp_properties
 
@@ -246633,7 +246639,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L92)
 
 ## particula.util.chemical.get_chemical_stp_properties
 
@@ -246843,6 +246849,18 @@ _db_lock = Lock()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L18-L18)
 
+## particula.util.chemical.chemical_search._closest_name
+
+*function*
+
+```python
+def _closest_name(identifier, candidates)
+```
+
+Use a known match to tighten the bound without excluding ties.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L95-L125)
+
 ## particula.util.chemical.chemical_search.get_chemical_search
 
 *function*
@@ -246886,7 +246904,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L92)
 
 ---
 
@@ -248010,7 +248028,7 @@ def _reduce_mask(mask, reduction)
 
 A single comparison already determines the reduction of a singleton.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L26-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L26-L41)
 
 ## particula.util.validate_inputs._validation_value
 
@@ -248022,7 +248040,7 @@ def _validation_value(value)
 
 Check singleton doubles without allocating array comparison masks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L127-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L132-L141)
 
 ## particula.util.validate_inputs.validate_finite
 
@@ -248043,7 +248061,7 @@ Validate that a numeric array or scalar has no infinities or NaNs.
 
 - `ValueError` — If any element is inf or NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L109-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L114-L129)
 
 ## particula.util.validate_inputs.validate_inputs
 
@@ -248079,7 +248097,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L139-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L144-L234)
 
 ## particula.util.validate_inputs.validate_negative
 
@@ -248100,7 +248118,7 @@ Validate that a numeric array or scalar is strictly negative.
 
 - `ValueError` — If any element is >= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L53-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L58-L69)
 
 ## particula.util.validate_inputs.validate_nonnegative
 
@@ -248121,7 +248139,7 @@ Validate that a numeric array or scalar is nonnegative (>= 0).
 
 - `ValueError` — If any element is < 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L81-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L86-L97)
 
 ## particula.util.validate_inputs.validate_nonpositive
 
@@ -248142,7 +248160,7 @@ Validate that a numeric array or scalar is nonpositive (<= 0).
 
 - `ValueError` — If any element is > 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L67-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L72-L83)
 
 ## particula.util.validate_inputs.validate_nonzero
 
@@ -248163,7 +248181,7 @@ Validate that a numeric array or scalar is nonzero.
 
 - `ValueError` — If any element is 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L95-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L100-L111)
 
 ## particula.util.validate_inputs.validate_positive
 
@@ -248184,4 +248202,4 @@ Validate that a numeric array or scalar is strictly positive.
 
 - `ValueError` — If any element is <= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L39-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L44-L55)

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="642" viewBox="0 0 440 642" role="img" aria-labelledby="title description">
+<title id="title">Two histories, the same charge layers</title>
+<desc id="description">In this example crystals above graupel carry positive charge and graupel carry negative charge. Both classes once overlapped. Before entry, their individual class totals distinguish neutral inflow from opposite charges that cancel in bulk.</desc>
+<defs>
+  <g id="crystal" stroke="#126374" stroke-width="2.6" stroke-linejoin="round">
+    <path fill="#fff" d="M0-25 7-13 22-13 15 0 22 13 7 13 0 25-7 13-22 13-15 0-22-13-7-13Z"/>
+  </g>
+  <path id="graupel" fill="#fff" stroke="#93431f" stroke-width="2.6" d="M-19-6Q-21-16-11-16Q-6-24 3-19Q14-22 16-12Q24-8 20 2Q23 12 13 15Q9 23 0 19Q-10 23-14 15Q-24 13-20 4Q-25-2-19-6Z"/>
+  <g id="ice"><use xlink:href="#crystal"/><path d="M-8 0H8M0-8V8" stroke="#126374" stroke-width="4"/></g>
+  <g id="pellet"><use xlink:href="#graupel"/><path d="M-8 0H8" stroke="#93431f" stroke-width="4"/></g>
+  <g id="pair"><use xlink:href="#ice" x="-33"/><use xlink:href="#pellet" x="33"/></g>
+  <path id="arrow" d="M-6 6 0 0 6 6" fill="none" stroke="#344f60" stroke-width="3" stroke-linecap="round"/>
+</defs>
+<rect width="440" height="642" fill="#fff"/>
+<g font-family="Liberation Sans, Arial, sans-serif" text-anchor="middle" fill="#142f42" font-size="18">
+  <g id="layers">
+    <text x="220" y="32" font-size="24" font-weight="bold">Two histories, same later layers</text>
+    <path fill="#d8f1f3" d="M32 60Q62 44 138 51T281 50T428 57V105Q378 96 296 103T143 102T32 108Z"/>
+    <path fill="#fce4d5" d="M32 151Q77 140 153 148T299 146T428 154V200Q356 192 292 200T141 197T32 201Z"/>
+    <use xlink:href="#ice" x="58" y="77"/><use xlink:href="#ice" x="122" y="77"/>
+    <use xlink:href="#pellet" x="58" y="173"/><use xlink:href="#pellet" x="122" y="173"/>
+    <g font-size="21" font-weight="bold">
+      <text x="282" y="84" fill="#115967">Positive ice crystals</text>
+      <text x="282" y="180" fill="#833816">Negative graupel</text>
+    </g>
+    <path d="M89 113v24m-6-7 6 7 6-7" fill="none" stroke="#344f60" stroke-width="3"/>
+    <text x="282" y="132">Downward electric field</text>
+  </g>
+  <g id="sorting">
+    <path d="M144 299Q12 284 12 205V126H26M33 50H26V201H33" stroke="#344f60" stroke-width="3" fill="none"/>
+    <use xlink:href="#arrow" transform="translate(25 126) rotate(90)"/>
+    <text x="220" y="229" font-size="20" font-weight="bold">What separates the particles?</text>
+    <text x="220" y="253">Graupel falls faster than</text>
+    <text x="220" y="275">ice crystals in the same air.</text>
+  </g>
+  <g id="overlap">
+    <rect x="146" y="281" width="148" height="58" rx="29" fill="#e9eff2"/>
+    <use xlink:href="#pair" x="220" y="310"/>
+    <text x="220" y="363" font-size="20" font-weight="bold">Same mixture just after entry</text>
+  </g>
+  <g id="histories">
+    <path d="M29 424Q10 322 136 312M411 424Q430 322 304 312" fill="none" stroke="#344f60" stroke-width="3"/>
+    <use xlink:href="#arrow" transform="translate(136 312) rotate(84)"/>
+    <use xlink:href="#arrow" transform="translate(304 312) rotate(-84)"/>
+    <text x="124" y="395">Exchange charge</text><text x="124" y="417">locally</text>
+    <text x="316" y="395">Keep charges</text><text x="316" y="417">from upstream</text>
+    <path fill="#f3f2eb" d="M8 458Q8 428 38 428H402Q432 428 432 458V624H8Z"/>
+    <text x="110" y="457" font-size="21" font-weight="bold">Neutral inflow</text>
+    <text x="330" y="457" font-size="21" font-weight="bold">Charged inflow</text>
+    <use xlink:href="#crystal" x="77" y="495"/><use xlink:href="#graupel" x="143" y="495"/>
+    <g font-size="23" font-weight="bold"><text x="77" y="503">0</text><text x="143" y="503">0</text></g>
+    <use xlink:href="#pair" x="330" y="495"/>
+    <path d="M180 495H260M180 489V501M260 489V501" stroke="#746948" stroke-width="2"/>
+    <text x="220" y="485" font-weight="bold">or</text>
+    <path d="M77 525V537H143V525M297 525V537H363V525" stroke="#746948" stroke-width="2" fill="none"/>
+    <text x="110" y="560">Net charge = 0</text><text x="330" y="560">Net charge = 0</text>
+    <path d="M220 442V462M220 514V563" stroke="#aaa58c" stroke-width="1.5"/>
+  </g>
+  <g id="sample">
+    <rect x="8" y="574" width="424" height="62" rx="10" fill="#142f42"/>
+    <text x="220" y="599" fill="white" font-size="20" font-weight="bold">Before entry, measure</text>
+    <text x="220" y="623" fill="white" font-size="20" font-weight="bold">signed charge by particle type.</text>
+  </g>
+</g>
+</svg>
