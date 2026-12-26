@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1060" width="640" height="1884" role="img" aria-labelledby="title desc">
+<title id="title">When does rain clean the air?</title>
+<desc id="desc">Concept map with one central claim: only landing drops clean the air. The example is a raindrop 0.5 millimeters wide that falls 1 kilometer. At 90 percent relative humidity it lands with about 40 percent of its water and all of its salt, drawn as specks. At 70 percent it vanishes on the way. No water and no salt reach the ground, and one larger particle stays in the air. Four groups surround the center. Will it land? A bigger start helps. Drier air and a longer fall hurt. What gets in? In cloud, drops form on specks. Below the cloud, rain catches few fine particles. Cloud drops also host chemistry that turns gas into particle mass, and a line marked adds mass runs from there to the count. What stays when the water goes? Salts such as sulfate stay. Acids such as acetic leave. That sets what a dried drop leaves and limits what chemistry adds. What do we count? A level balance holds 15,625 tiny specks, shown as a field of dots with a marked, enlarged view, against one particle 25 times as wide. A raindrop holding those specks dries to about one particle of the same mass. A drop that lands removes the mass, while a drop that vanishes returns the mass in few particles. The closing lines read: water leaves all the way down, salt waits until the drop is gone. The dots on the balance are drawn to scale with the one particle. Other drop and speck sizes are schematic.</desc>
+<defs>
+<style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 20px "Liberation Serif",Georgia,serif}
+.topic{font:bold 18px "Liberation Serif",Georgia,serif}
+.focus{font:bold 32px "Liberation Serif",Georgia,serif}
+.note{font-size:13px}.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}
+.link{fill:none;stroke:#1d3550;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.thin{fill:none;stroke:#1d3550;stroke-width:1.5;stroke-linecap:round}
+.drop{fill:#9ccbd6;stroke:#135963;stroke-width:2.2}
+.old{fill:none;stroke:#1d3550;stroke-width:1.3;stroke-dasharray:3 2.4}
+.speck{fill:#5c2a0c}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<!-- pitch 1, dot diameter 0.62; the 125 x 125 square holds exactly 15,625 dots -->
+<pattern id="dots" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx=".5" cy=".5" r=".31" fill="#5c2a0c"/></pattern>
+<g id="five"><circle class="speck" r="2.2" cx="-6" cy="-4"/><circle class="speck" r="2.2" cx="4" cy="-6"/><circle class="speck" r="2.2" cx="0" cy="1"/><circle class="speck" r="2.2" cx="-4" cy="7"/><circle class="speck" r="2.2" cx="7" cy="4"/></g>
+</defs>
+<rect width="360" height="1060" fill="#e8f0f3"/>
+<text x="180" y="27" class="head mid">When does rain clean the air?</text>
+
+<!-- group: will it land -->
+<g id="land-group"><rect x="3" y="42" width="166" height="250" rx="10" fill="#dfe4e6"/>
+<text x="14" y="66" class="topic">Will it land?</text>
+<g id="size"><rect x="10" y="78" width="152" height="92" rx="9" class="node"/>
+<path d="M20 134H150" stroke="#5b5346" stroke-width="4"/><circle cx="42" cy="105" r="20" class="drop"/><path d="M67 107L79 111.3" class="thin" marker-end="url(#tip)"/><circle cx="112" cy="115" r="16" class="drop"/><circle cx="112" cy="112" r="20" class="old"/>
+<text x="86" y="158" class="mid">a bigger start <tspan class="bold">helps</tspan></text></g>
+<g id="dryness"><rect x="10" y="180" width="152" height="104" rx="9" class="node"/>
+<circle cx="32" cy="208" r="12" class="drop"/><path d="M48 208H57" class="thin" marker-end="url(#tip)"/><circle cx="70" cy="208" r="8" class="drop"/><path d="M82 208H91" class="thin" marker-end="url(#tip)"/><circle cx="101" cy="208" r="4.5" class="drop"/><path d="M110 208H119" class="thin" marker-end="url(#tip)"/><circle cx="131" cy="208" r="8" class="old"/><circle cx="131" cy="208" r="3" class="speck"/>
+<text x="86" y="248" class="mid">drier air and a</text><text x="86" y="267" class="mid">longer fall <tspan class="bold">hurt</tspan></text></g></g>
+
+<!-- group: what gets in -->
+<g id="in-group"><rect x="177" y="42" width="180" height="250" rx="10" fill="#cfe1ec"/>
+<text x="188" y="66" class="topic">What gets in?</text>
+<g id="uptake"><rect x="184" y="78" width="150" height="120" rx="9" class="node"/>
+<circle cx="207" cy="102" r="11" class="drop"/><circle cx="207" cy="102" r="3" class="speck"/><text x="227" y="99">in cloud, drops</text><text x="227" y="116">form on specks</text>
+<path d="M194 126H324" class="thin" style="stroke-width:.8"/>
+<circle cx="209" cy="160" r="9" class="drop"/><path d="M203 184C190 170 192 152 199 140" class="thin" stroke-dasharray="3 3"/><circle cx="201" cy="138" r="3" class="speck"/><text x="227" y="148">below it, rain</text><text x="227" y="165">catches few</text><text x="227" y="182">fine particles</text>
+</g>
+<g id="chemistry"><rect x="184" y="226" width="150" height="58" rx="9" class="node"/><text x="194" y="250"><tspan class="bold">chemistry</tspan> turns gas</text><text x="194" y="269">into particle mass</text></g>
+<path data-from="uptake" data-to="chemistry" class="link" d="M334 104H346V241H339" marker-end="url(#tip)"/><text x="337" y="217" class="verb end">host</text></g>
+
+<!-- links into the center -->
+<path data-from="land-group" data-to="center" class="link" d="M40 292V339" marker-end="url(#tip)"/><text x="50" y="321" class="verb">decide if it lands</text>
+<path data-from="in-group" data-to="center" class="link" d="M196 292V339" marker-end="url(#tip)"/><text x="206" y="321" class="verb">loads the drop</text>
+<path data-from="chemistry" data-to="count" class="link" d="M334 268H343V712" marker-end="url(#tip)"/>
+
+<text transform="translate(357 500) rotate(-90)" class="verb mid">adds mass</text>
+
+<!-- focal scene -->
+<g id="center"><rect x="8" y="345" width="326" height="300" rx="10" class="node" style="stroke-width:3.4"/>
+<text x="171" y="380" class="focus mid">Only landing drops</text><text x="171" y="414" class="focus mid">clean the air</text>
+<text x="171" y="437" class="mid">drop 0.5 mm wide, 1 km fall</text>
+<rect x="16" y="447" width="151" height="110" fill="#d6e8ec"/><rect x="175" y="447" width="151" height="110" fill="#f6e6d2"/>
+<rect x="16" y="557" width="310" height="7" fill="#5b5346"/>
+<text x="91" y="465" class="bold mid">RH 90%: lands</text><text x="250" y="465" class="bold mid">RH 70%: vanishes</text>
+<circle cx="91" cy="541" r="20" class="old"/><circle cx="91" cy="541" r="15" class="drop"/><use href="#five" x="91" y="541"/>
+<circle cx="207" cy="505" r="20" class="old"/><circle cx="207" cy="505" r="3.8" class="speck"/><text x="237" y="492">one larger</text><text x="237" y="509">particle</text><text x="237" y="526">stays up</text>
+<text x="171" y="582" class="mid note">what reaches the ground</text>
+<g class="node"><rect x="16" y="589" width="151" height="20"/><rect x="175" y="589" width="151" height="20"/><rect x="175" y="614" width="151" height="20"/></g>
+<rect x="16" y="589" width="61" height="20" fill="#9ccbd6" stroke="#1d3550" stroke-width="1.7"/><rect x="16" y="614" width="151" height="20" fill="#5c2a0c" stroke="#1d3550" stroke-width="1.7"/>
+<text x="46.5" y="604" class="bold mid">40%</text><text x="123" y="604" class="mid">of the water</text><text x="91" y="629" class="mid bold" style="fill:#fffdf7">all the salt</text>
+<text x="250" y="604" class="mid">no water</text><text x="250" y="629" class="mid">no salt</text>
+</g>
+
+<!-- links out of the center and up from what stays -->
+<path data-from="stays" data-to="center" class="link" d="M18 716V652" marker-end="url(#tip)"/><text x="28" y="667" class="verb">sets what a</text><text x="28" y="685" class="verb">dried drop</text><text x="28" y="703" class="verb">leaves</text>
+<path data-from="center" data-to="count" class="link" d="M146 645V710" marker-end="url(#tip)"/><text x="155" y="667" class="verb">landing</text><text x="155" y="685" class="verb">removes</text><text x="155" y="703" class="verb">the mass</text>
+<path data-from="center" data-to="count" class="link" d="M236 645V710" marker-end="url(#tip)"/><text x="245" y="667" class="verb">vanishing</text><text x="245" y="685" class="verb">returns it in</text><text x="245" y="703" class="verb">few particles</text>
+
+<g transform="translate(0 20)">
+<!-- group: what stays -->
+<g id="stays"><rect x="3" y="696" width="123" height="206" rx="10" fill="#f6e6d2"/>
+<text x="14" y="720" class="topic">What stays?</text>
+<rect x="9" y="732" width="111" height="78" rx="9" class="node"/>
+<circle cx="38" cy="752" r="11" class="drop"/><path d="M55 752H64" class="thin" marker-end="url(#tip)"/><circle cx="82" cy="752" r="11" class="old"/><path d="M76 746H88V758H76Z" class="speck"/>
+<text x="64" y="782" class="mid">salts such as</text><text x="64" y="799" class="mid">sulfate <tspan class="bold">stay</tspan></text>
+<rect x="9" y="818" width="111" height="78" rx="9" class="node"/>
+<circle cx="38" cy="841" r="11" class="drop"/><path d="M55 841H64" class="thin" marker-end="url(#tip)"/><circle cx="82" cy="841" r="11" class="old"/><path d="M76 841C72 836 80 833 76 828M83 841C79 836 87 833 83 828M90 841C86 836 94 833 90 828" class="thin"/>
+<text x="64" y="869" class="mid">acids such as</text><text x="64" y="886" class="mid">acetic <tspan class="bold">leave</tspan></text>
+</g>
+<text x="8" y="921" class="verb">limits what</text><text x="8" y="939" class="verb">chemistry adds</text>
+<path data-from="stays" data-to="count" class="link" d="M106 902V915H132" marker-end="url(#tip)"/>
+
+<!-- group: what we count -->
+<g id="count"><rect x="138" y="696" width="219" height="246" rx="10" fill="#dcd8ee"/>
+<text x="149" y="720" class="topic">What do we count?</text>
+<text x="208" y="743" class="mid"><tspan class="bold">15,625</tspan> specks</text>
+<rect x="145" y="750" width="126" height="126" fill="#fffdf7"/><g transform="translate(145.5 750.5)"><rect width="125" height="125" fill="url(#dots)"/></g>
+<!-- magnifier: the small ring and the same dots 7 times enlarged -->
+<path d="M157.6 847.4L178.6 782.6M164.9 853.6L220.8 832.4" class="thin"/><circle cx="162" cy="849" r="4.9" fill="none" stroke="#1d3550" stroke-width="1.7"/>
+<clipPath id="lens"><circle cx="212" cy="799" r="33"/></clipPath><circle cx="212" cy="799" r="34.3" class="node"/>
+<g clip-path="url(#lens)"><g transform="translate(212 799) scale(7)"><rect x="-5" y="-5" width="10" height="10" fill="url(#dots)"/></g></g>
+<rect x="183" y="845" width="70" height="20" rx="5" fill="#fffdf7"/><text x="218" y="860" class="mid">enlarged</text>
+<text x="314" y="762" class="mid">inside one</text><text x="314" y="779" class="mid">raindrop</text>
+<path d="M286 791V811" class="link" marker-end="url(#tip)"/><text x="296" y="807" class="verb">dries to</text>
+<text x="317" y="836" class="mid">about <tspan class="bold">1</tspan></text><text x="317" y="853" class="mid">particle</text>
+<circle cx="317" cy="867.5" r="7.75" class="speck"/>
+<path d="M143 878H351" stroke="#1d3550" stroke-width="4" stroke-linecap="round"/><path d="M262.5 880L250.5 902H274.5Z" fill="#1d3550"/>
+<text x="262.5" y="922" class="mid bold" style="font-size:17px">same mass</text></g>
+
+<g id="close"><rect y="952" width="360" height="88" fill="#f6efe0"/>
+<text x="180" y="983" class="head mid">Water leaves all the way down.</text><text x="180" y="1012" class="head mid">Salt waits until the drop is gone.</text></g>
+</g>
+</svg>

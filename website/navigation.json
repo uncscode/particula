@@ -629,6 +629,10 @@
           {
             "label": "6.3 Mixed-phase clouds and ice microphysics",
             "slug": "theory/clouds/mixed-phase-clouds"
+          },
+          {
+            "label": "6.4 Cloud processing, scavenging and wet deposition",
+            "slug": "theory/clouds/cloud-processing-wet-deposition"
           }
         ]
       },

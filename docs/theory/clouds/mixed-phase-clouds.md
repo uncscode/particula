@@ -868,7 +868,7 @@ Which grows, the ice or the drops? In our calculation ice grows in both clouds, 
 > Whether drops grow beside ice depends on whether rising air supplies vapor faster than the crystals take it. That demand depends on the crystals' number and size, and a count of ice-nucleating particles gives neither.
 
 <a id="theory-6.3.4-p17"></a>
-Our crystals never left the air they grew in. Real ones fall, and they carry water and particles with them. When does that clean the air, and when does it only move material lower? Section 6.4, on cloud processing, scavenging and wet deposition, takes up that question.
+Our crystals never left the air they grew in. Real ones fall, and they carry water and particles with them. When does that clean the air, and when does it only move material lower? [Section 6.4](cloud-processing-wet-deposition.md#theory-6.4), on cloud processing, scavenging and wet deposition, takes up that question.
 
 ## Sources
 
