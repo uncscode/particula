@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="606" viewBox="0 0 440 606" role="img" aria-labelledby="title desc">
+  <title id="title">Did rain remove particles? Did seeding add rain?</title>
+  <desc id="desc">Compare particle counts by size in rain with arrivals predicted from earlier upwind counts in the same size bands and dry transport. Compare rainfall over the same target across eligible periods randomly assigned to seeding or no seeding. Then adjust the observed rainfall ratio by dividing by the ratio of mean rainfall forecasts without seeding. Wind affects travel time and can move rain beyond the target in either group.</desc>
+  <defs>
+    <style>
+      text { font-family:"Liberation Sans",Arial,sans-serif; font-size:17px; text-anchor:middle; fill:#193347 }
+      .question { font-size:23px; font-weight:bold }
+      .name { font-size:19px; font-weight:bold }
+      .air { fill:#00665f }
+      .water { fill:#284d95 }
+      .link { fill:#824119; font-weight:bold }
+      path, circle, rect { stroke-linecap:round; stroke-linejoin:round }
+    </style>
+    <path id="drop" d="M0 -10 Q-6 -1 -6 2 A6 6 0 0 0 6 2 Q6 -1 0 -10Z" fill="#426ecc"/>
+    <g id="specks" fill="#00665f">
+      <circle cx="-17" cy="4" r="3"/><circle cx="-7" cy="-6" r="4"/>
+      <circle cx="4" cy="6" r="3.5"/><circle cx="14" cy="-4" r="2.6"/>
+    </g>
+    <g id="gauge" fill="none" stroke="#284d95" stroke-width="2.4">
+      <path d="M-12 0H12L7 9V32H-7V9Z" fill="#fff"/>
+      <path d="M-7 14h5m-5 6h3m-3 6h5"/>
+    </g>
+    <g id="basin">
+      <path d="M-67 7Q-53 -20 -21 -15T29 -19Q67 -18 66 2T31 21Q1 17 -25 23T-67 7Z" fill="#dde9ff" stroke="#5274ac" stroke-width="1.8"/>
+      <use xlink:href="#gauge" x="-39" y="-22"/><use xlink:href="#gauge" y="-14"/><use xlink:href="#gauge" x="38" y="-25"/>
+    </g>
+    <g id="compare">
+      <path d="M-92 0H-59M59 0H92" fill="none" stroke="#637785" stroke-width="1.7"/>
+      <text y="6">compare with</text>
+    </g>
+  </defs>
+  <rect width="440" height="606" fill="#fffdf8"/>
+  <g id="rain-role">
+    <path d="M110 86V36Q110 24 122 24H175M265 24H318Q330 24 330 36V86" stroke="#426497" stroke-width="2" fill="none"/>
+    <text class="question water" x="220" y="32">Rain</text>
+    <rect x="12" width="416" y="39" height="27" fill="#fffdf8"/>
+    <text class="water" x="110" y="58">Possible cause</text>
+    <text class="water" x="330" y="58">Measured outcome</text>
+  </g>
+  <g transform="translate(0 82)">
+  <rect x="5" y="6" width="211" height="373" rx="22" fill="#e6f5ef"/>
+  <rect x="224" y="6" width="211" height="373" rx="22" fill="#edf2ff"/>
+  <g id="particles">
+    <text class="question air" x="110" y="37">Did rain</text>
+    <text class="question air" x="110" y="64">remove particles?</text>
+    <g transform="translate(0 19)"><use xlink:href="#specks" x="66" y="106"/><use xlink:href="#specks" x="109" y="117"/><use xlink:href="#specks" x="157" y="103"/>
+    <use xlink:href="#drop" x="63" y="84"/><use xlink:href="#drop" x="91" y="96"/><use xlink:href="#drop" x="121" y="83"/><use xlink:href="#drop" x="138" y="117"/><use xlink:href="#drop" x="164" y="84"/></g>
+    <text class="name" x="110" y="190">Particle counts</text>
+    <text x="110" y="211">in rain, by size</text>
+  </g>
+  <g id="rain">
+    <text class="question water" x="330" y="37">Did seeding</text>
+    <text class="question water" x="330" y="64">add rain?</text>
+    <text x="330" y="88">Randomly assign</text>
+    <text x="330" y="108">eligible periods</text>
+    <use xlink:href="#basin" transform="translate(330 143) scale(.8)"/>
+    <text class="name" x="330" y="190">Target rainfall</text>
+    <text x="330" y="211">in the seeding group</text>
+  </g>
+  <use xlink:href="#compare" x="110" y="237"/>
+  <use xlink:href="#compare" x="330" y="237"/>
+  <g id="dry-arrival">
+    <text class="name air" x="110" y="269">Expected counts</text>
+    <text x="110" y="289">without rain</text>
+    <use xlink:href="#specks" x="51" y="355"/>
+    <path d="M78 355H144m-9 -7 9 7-9 7" stroke="#00665f" stroke-width="2.8" fill="none"/>
+    <circle cx="169" cy="355" r="19" stroke="#00665f" stroke-width="2" stroke-dasharray="4 4" fill="#fff"/>
+    <text class="question air" x="169" y="363">?</text>
+    <text x="110" y="309">Earlier upwind counts</text>
+    <text x="110" y="329">and dry transport</text>
+  </g>
+  <g id="controls">
+    <text class="name water" x="330" y="264">Target rainfall</text>
+    <text x="330" y="284">in the no-seeding group</text>
+    <use xlink:href="#basin" transform="translate(330 312) scale(.8)"/>
+  </g>
+  <g id="adjustment">
+    <rect x="230" y="336" width="190" height="43" rx="10" fill="#d7e5ff"/>
+    <text x="325" y="353">Then use forecasts</text>
+    <text x="325" y="373">to adjust the rain ratio</text>
+  </g>
+  <g id="wind">
+    <path d="M174 491Q-9 493 104 361m-11 3 11-3-1 11M266 491Q429 491 429 395V143H393m9 -7-9 7 9 7M429 312H393m9 -7-9 7 9 7" stroke="#a55522" stroke-width="2.8" fill="none"/>
+    <text class="link" x="135" y="411">changes air</text>
+    <text class="link" x="135" y="433">travel time</text>
+    <text class="link" x="330" y="407">can shift rain</text>
+    <text class="link" x="330" y="428">off target</text>
+    <text class="link" x="330" y="449">in either group</text>
+    <path d="M192 461h36a7 7 0 1 0-7-7M183 469h65a6 6 0 1 0-6-6M201 477h32a5 5 0 1 1-5 5" fill="none" stroke="#a55522" stroke-width="3"/>
+    <text class="question link" x="220" y="510">Wind</text>
+  </g>
+  </g>
+</svg>

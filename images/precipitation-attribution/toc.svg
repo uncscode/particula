@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="rain-title rain-desc">
+  <title id="rain-title">Did the particle count fall upwind too?</title>
+  <desc id="rain-desc">The same decline at a rainy station fits two possibilities. Above, the count stayed high upwind and particles may have been lost along the way. Below, the incoming air already held fewer particles. Dots show relative abundance only.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fbf2e3"/><stop offset="1" stop-color="#e1e9df"/>
+    </linearGradient>
+    <g id="sparse" fill="#873d1d">
+      <circle cx="29" cy="62" r="4.3"/><circle cx="57" cy="47" r="4.3"/>
+      <circle cx="85" cy="69" r="4.3"/><circle cx="111" cy="52" r="4.3"/>
+    </g>
+    <g id="valley">
+      <rect width="300" height="148" fill="url(#sky)"/>
+      <path fill="#abc6be" d="M0 78Q25 74 69 88T159 89T249 83L300 71V137H0Z"/>
+      <path fill="#679793" d="M0 93Q38 82 94 103T201 100Q259 79 300 91V138H0Z"/>
+      <path fill="#bdd2cd" d="M164 36Q167 23 183 23Q192 3 214 12Q235 -4 256 14Q264 29 280 30L300 30V40H164Z"/>
+      <path fill="#416e73" d="M153 39Q156 26 176 29Q190 12 209 24Q229 7 252 25Q272 29 284 35L300 34V41H153Z"/>
+      <g stroke="#26747b" stroke-width="2.6" stroke-linecap="round">
+        <path d="M159 49l5 12m4 10 5 12M185 47l5 12m5 13 5 12M221 49l5 11m5 12 4 10M242 48l5 12m5 12 5 12M267 48l5 12m6 13 4 10M289 50l5 12"/>
+      </g>
+      <g stroke="#135963" stroke-width="3.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M122 64H152M143 56L152 64 143 72"/>
+      </g>
+      <g fill="#873d1d">
+        <circle cx="177" cy="63" r="4.3"/><circle cx="205" cy="53" r="4.3"/>
+        <circle cx="237" cy="63" r="4.3"/><circle cx="257" cy="52" r="4.3"/>
+      </g>
+      <!-- The inlet and roof sit above the same hillside in both views. -->
+      <path fill="#135963" d="M0 103Q50 96 111 111T213 106L300 99V148H0Z"/>
+      <path fill="#243e43" d="M0 113Q89 125 164 114T300 107V148H0Z"/>
+      <path fill="#a44d21" d="M207 94H266V113H207Z"/>
+      <path fill="#763e30" d="M247 96L258 85 269 96V113H247Z"/>
+      <path fill="#243e43" d="M199 98L211 85H259L273 98H267L258 89 249 98Z"/>
+      <path stroke="#243e43" stroke-width="3.2" d="M232 87V71M225 72H239"/>
+      <path fill="#fbf2e3" d="M212 102h7v6h-7zM224 102h7v6h-7zM236 102h7v6h-7zM255 102h6v11h-6z"/>
+      <path fill="#efd1a5" d="M255 113L237 119 256 117 261 113Z"/>
+      <text x="157" y="138" text-anchor="middle" font-size="18" fill="#fff8e9">Fewer particles here</text>
+    </g>
+  </defs>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="18" fill="#243e43">
+    <g id="steady-input">
+      <use xlink:href="#valley"/>
+      <text x="13" y="27">Steady upwind?</text>
+      <use xlink:href="#sparse"/>
+      <g fill="#873d1d">
+        <circle cx="20" cy="43" r="4.3"/><circle cx="39" cy="46" r="4.3"/>
+        <circle cx="48" cy="67" r="4.3"/><circle cx="65" cy="74" r="4.3"/>
+        <circle cx="73" cy="56" r="4.3"/><circle cx="87" cy="41" r="4.3"/>
+        <circle cx="96" cy="55" r="4.3"/><circle cx="107" cy="75" r="4.3"/>
+      </g>
+    </g>
+    <g id="lower-input" transform="translate(0 152)">
+      <use xlink:href="#valley"/>
+      <text x="13" y="27">Fewer upwind?</text>
+      <use xlink:href="#sparse"/>
+    </g>
+  </g>
+  <g transform="translate(266 7) scale(.46)" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>
