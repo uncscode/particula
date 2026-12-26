@@ -793,6 +793,10 @@
           {
             "label": "9.6 Chamber budgets and independent model tests",
             "slug": "theory/climate/chamber-budgets"
+          },
+          {
+            "label": "9.7 Inverse problems, resolution and uncertainty",
+            "slug": "theory/climate/inverse-problems"
           }
         ]
       },
