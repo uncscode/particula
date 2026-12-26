@@ -9344,6 +9344,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/climate-variability.md",
+      "title": "9.5 Climate variability, attribution and prediction",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/climate/chamber-budgets.md",
       "title": "9.6 Chamber budgets and independent model tests",
       "topic": "atmosphere",

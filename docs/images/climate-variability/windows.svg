@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="448" viewBox="0 0 360 448" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif">
+<title id="title">One of four contrasts exceeds the no-trend bounds</title>
+<desc id="desc">Panel A shows 40 synthetic annual anomalies. The last five average 0.949 K above the first five. Panel B compares contrasts over 1, 5, 10 and 20 years with simultaneous 95% no-trend bounds. Only the five-year contrast is outside, 0.949 against 0.911 K.</desc>
+<rect width="360" height="448" fill="#FFFFFF"/>
+<text x="6.00" y="16.00" font-size="13.5" text-anchor="start" font-weight="700" fill="#1F2328">A. Compare the first and last five years</text>
+<text x="6.00" y="34.00" font-size="12" text-anchor="start" font-weight="400" fill="#4B535C">Annual temperature anomaly (K), synthetic</text>
+<rect x="34.000" y="48" width="33.000" height="140" fill="#E3EDF4"/>
+<rect x="265.000" y="48" width="33.000" height="140" fill="#F8E6DB"/>
+<line x1="34.000" y1="168.000" x2="298.000" y2="168.000" stroke="#C3C8CE" stroke-width="0.8" />
+<text x="29.00" y="172.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">−1</text>
+<line x1="34.000" y1="143.000" x2="298.000" y2="143.000" stroke="#C3C8CE" stroke-width="0.8" />
+<text x="29.00" y="147.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">−0.5</text>
+<line x1="34.000" y1="118.000" x2="298.000" y2="118.000" stroke="#C3C8CE" stroke-width="0.8" />
+<text x="29.00" y="122.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">0</text>
+<line x1="34.000" y1="93.000" x2="298.000" y2="93.000" stroke="#C3C8CE" stroke-width="0.8" />
+<text x="29.00" y="97.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">0.5</text>
+<line x1="34.000" y1="68.000" x2="298.000" y2="68.000" stroke="#C3C8CE" stroke-width="0.8" />
+<text x="29.00" y="72.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">1</text>
+<polyline points="37.300,114.494 43.900,130.615 50.500,160.496 57.100,137.844 63.700,107.511 70.300,115.641 76.900,81.590 83.500,76.870 90.100,106.371 96.700,83.619 103.300,113.116 109.900,173.553 116.500,182.646 123.100,131.411 129.700,108.683 136.300,64.582 142.900,105.270 149.500,116.493 156.100,106.542 162.700,142.654 169.300,135.613 175.900,162.477 182.500,113.074 189.100,97.511 195.700,94.701 202.300,120.635 208.900,97.039 215.500,127.842 222.100,100.484 228.700,125.054 235.300,112.266 241.900,103.727 248.500,102.105 255.100,90.221 261.700,61.665 268.300,61.426 274.900,72.139 281.500,77.329 288.100,96.014 294.700,106.838" fill="none" stroke="#8A939C" stroke-width="1"/>
+<circle class="year" cx="37.300" cy="114.494" r="2.3" fill="#2C6A94"/>
+<circle class="year" cx="43.900" cy="130.615" r="2.3" fill="#2C6A94"/>
+<circle class="year" cx="50.500" cy="160.496" r="2.3" fill="#2C6A94"/>
+<circle class="year" cx="57.100" cy="137.844" r="2.3" fill="#2C6A94"/>
+<circle class="year" cx="63.700" cy="107.511" r="2.3" fill="#2C6A94"/>
+<circle class="year" cx="70.300" cy="115.641" r="2.3" fill="#59636D"/>
+<circle class="year" cx="76.900" cy="81.590" r="2.3" fill="#59636D"/>
+<circle class="year" cx="83.500" cy="76.870" r="2.3" fill="#59636D"/>
+<circle class="year" cx="90.100" cy="106.371" r="2.3" fill="#59636D"/>
+<circle class="year" cx="96.700" cy="83.619" r="2.3" fill="#59636D"/>
+<circle class="year" cx="103.300" cy="113.116" r="2.3" fill="#59636D"/>
+<circle class="year" cx="109.900" cy="173.553" r="2.3" fill="#59636D"/>
+<circle class="year" cx="116.500" cy="182.646" r="2.3" fill="#59636D"/>
+<circle class="year" cx="123.100" cy="131.411" r="2.3" fill="#59636D"/>
+<circle class="year" cx="129.700" cy="108.683" r="2.3" fill="#59636D"/>
+<circle class="year" cx="136.300" cy="64.582" r="2.3" fill="#59636D"/>
+<circle class="year" cx="142.900" cy="105.270" r="2.3" fill="#59636D"/>
+<circle class="year" cx="149.500" cy="116.493" r="2.3" fill="#59636D"/>
+<circle class="year" cx="156.100" cy="106.542" r="2.3" fill="#59636D"/>
+<circle class="year" cx="162.700" cy="142.654" r="2.3" fill="#59636D"/>
+<circle class="year" cx="169.300" cy="135.613" r="2.3" fill="#59636D"/>
+<circle class="year" cx="175.900" cy="162.477" r="2.3" fill="#59636D"/>
+<circle class="year" cx="182.500" cy="113.074" r="2.3" fill="#59636D"/>
+<circle class="year" cx="189.100" cy="97.511" r="2.3" fill="#59636D"/>
+<circle class="year" cx="195.700" cy="94.701" r="2.3" fill="#59636D"/>
+<circle class="year" cx="202.300" cy="120.635" r="2.3" fill="#59636D"/>
+<circle class="year" cx="208.900" cy="97.039" r="2.3" fill="#59636D"/>
+<circle class="year" cx="215.500" cy="127.842" r="2.3" fill="#59636D"/>
+<circle class="year" cx="222.100" cy="100.484" r="2.3" fill="#59636D"/>
+<circle class="year" cx="228.700" cy="125.054" r="2.3" fill="#59636D"/>
+<circle class="year" cx="235.300" cy="112.266" r="2.3" fill="#59636D"/>
+<circle class="year" cx="241.900" cy="103.727" r="2.3" fill="#59636D"/>
+<circle class="year" cx="248.500" cy="102.105" r="2.3" fill="#59636D"/>
+<circle class="year" cx="255.100" cy="90.221" r="2.3" fill="#59636D"/>
+<circle class="year" cx="261.700" cy="61.665" r="2.3" fill="#59636D"/>
+<circle class="year" cx="268.300" cy="61.426" r="2.3" fill="#8A1C55"/>
+<circle class="year" cx="274.900" cy="72.139" r="2.3" fill="#8A1C55"/>
+<circle class="year" cx="281.500" cy="77.329" r="2.3" fill="#8A1C55"/>
+<circle class="year" cx="288.100" cy="96.014" r="2.3" fill="#8A1C55"/>
+<circle class="year" cx="294.700" cy="106.838" r="2.3" fill="#8A1C55"/>
+<line x1="67.000" y1="130.192" x2="311.000" y2="130.192" stroke="#2C6A94" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="298.000" y1="82.749" x2="311.000" y2="82.749" stroke="#8A1C55" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="34.000" y1="130.192" x2="67.000" y2="130.192" stroke="#2C6A94" stroke-width="3" class="mean"/>
+<line x1="265.000" y1="82.749" x2="298.000" y2="82.749" stroke="#8A1C55" stroke-width="3" class="mean"/>
+<line x1="307.000" y1="130.192" x2="307.000" y2="82.749" stroke="#1F2328" stroke-width="1.5" class="gap"/>
+<text x="312.00" y="104.47" font-size="13" text-anchor="start" font-weight="700" fill="#1F2328">0.949</text>
+<text x="312.00" y="119.47" font-size="12" text-anchor="start" font-weight="400" fill="#1F2328">K</text>
+<text x="37.00" y="61.00" font-size="12" text-anchor="start" font-weight="700" fill="#2C6A94">mean −0.244</text>
+<text x="295.00" y="182.00" font-size="12" text-anchor="end" font-weight="700" fill="#8A1C55">mean +0.705</text>
+<line x1="37.300" y1="188.000" x2="37.300" y2="192.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="37.30" y="205.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">1</text>
+<line x1="96.700" y1="188.000" x2="96.700" y2="192.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="96.70" y="205.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">10</text>
+<line x1="162.700" y1="188.000" x2="162.700" y2="192.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="162.70" y="205.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">20</text>
+<line x1="228.700" y1="188.000" x2="228.700" y2="192.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="228.70" y="205.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">30</text>
+<line x1="294.700" y1="188.000" x2="294.700" y2="192.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="294.70" y="205.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">40</text>
+<line x1="34.000" y1="188.000" x2="298.000" y2="188.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="312.00" y="205.00" font-size="12" text-anchor="start" font-weight="400" fill="#1F2328">Year</text>
+<text x="6.00" y="232.00" font-size="13.5" text-anchor="start" font-weight="700" fill="#1F2328">B. Only the five-year contrast is outside</text>
+<rect x="6" y="241" width="20" height="10" fill="#C9D3DC"/>
+<text x="31.00" y="250.00" font-size="12" text-anchor="start" font-weight="400" fill="#4B535C">95% no-trend range for all four</text>
+<line x1="228.000" y1="239.000" x2="228.000" y2="253.000" stroke="#1F2328" stroke-width="2" />
+<text x="234.00" y="250.00" font-size="12" text-anchor="start" font-weight="400" fill="#4B535C">last minus first</text>
+<line x1="180.000" y1="262.000" x2="180.000" y2="407.000" stroke="#C3C8CE" stroke-width="1" />
+<rect x="0" y="262" width="360" height="16" fill="#FFFFFF"/>
+<text x="12.00" y="275.00" font-size="12" text-anchor="start" font-weight="400" fill="#1F2328">1 year</text>
+<text x="348.00" y="275.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">0.153 K, inside ±1.611 K</text>
+<rect class="bound" data-k="1" x="20.806" y="281" width="318.388" height="11" fill="#C9D3DC"/>
+<line x1="195.132" y1="279.000" x2="195.132" y2="294.000" stroke="#1F2328" stroke-width="2" class="observed" data-k="1"/>
+<rect x="0" y="298" width="360" height="16" fill="#FFFFFF"/>
+<text x="12.00" y="311.00" font-size="12" text-anchor="start" font-weight="700" fill="#8A1C55">5 years</text>
+<text x="348.00" y="311.00" font-size="12" text-anchor="end" font-weight="700" fill="#8A1C55">0.949 K, outside ±0.911 K</text>
+<rect class="bound" data-k="5" x="90.020" y="317" width="179.961" height="11" fill="#C9D3DC"/>
+<line x1="273.769" y1="315.000" x2="273.769" y2="330.000" stroke="#8A1C55" stroke-width="2" class="observed" data-k="5"/>
+<rect x="0" y="334" width="360" height="16" fill="#FFFFFF"/>
+<text x="12.00" y="347.00" font-size="12" text-anchor="start" font-weight="400" fill="#1F2328">10 years</text>
+<text x="348.00" y="347.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">0.463 K, inside ±0.662 K</text>
+<rect class="bound" data-k="10" x="114.591" y="353" width="130.818" height="11" fill="#C9D3DC"/>
+<line x1="225.720" y1="351.000" x2="225.720" y2="366.000" stroke="#1F2328" stroke-width="2" class="observed" data-k="10"/>
+<rect x="0" y="370" width="360" height="16" fill="#FFFFFF"/>
+<text x="12.00" y="383.00" font-size="12" text-anchor="start" font-weight="400" fill="#1F2328">20 years</text>
+<text x="348.00" y="383.00" font-size="12" text-anchor="end" font-weight="400" fill="#1F2328">0.302 K, inside ±0.471 K</text>
+<rect class="bound" data-k="20" x="133.439" y="389" width="93.123" height="11" fill="#C9D3DC"/>
+<line x1="209.829" y1="387.000" x2="209.829" y2="402.000" stroke="#1F2328" stroke-width="2" class="observed" data-k="20"/>
+<line x1="12.000" y1="407.000" x2="348.000" y2="407.000" stroke="#1F2328" stroke-width="1.0" />
+<line x1="31.765" y1="407.000" x2="31.765" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="31.76" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">−1.5</text>
+<line x1="81.176" y1="407.000" x2="81.176" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="81.18" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">−1</text>
+<line x1="130.588" y1="407.000" x2="130.588" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="130.59" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">−0.5</text>
+<line x1="180.000" y1="407.000" x2="180.000" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="180.00" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">0</text>
+<line x1="229.412" y1="407.000" x2="229.412" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="229.41" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">0.5</text>
+<line x1="278.824" y1="407.000" x2="278.824" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="278.82" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">1</text>
+<line x1="328.235" y1="407.000" x2="328.235" y2="411.000" stroke="#1F2328" stroke-width="1.0" />
+<text x="328.24" y="423.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">1.5</text>
+<text x="180.00" y="438.00" font-size="12" text-anchor="middle" font-weight="400" fill="#1F2328">Last minus first (K)</text>
+</svg>

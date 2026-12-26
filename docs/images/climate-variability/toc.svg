@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One warming trace, two possible causes</title>
+<desc id="desc">A schematic chart recorder has drawn one uneven but rising temperature trace. Below it, two candidate causes, a rounded teal block labeled Cause A and a square rust block labeled Cause B, each point into the same recorder by a dashed arrow, with the word or between them. The trace alone does not show which cause produced the warming.</desc>
+<!-- Schematic trace, not data. No scale implied. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<text x="150" y="34" font-size="20" font-weight="700" text-anchor="middle">One warming trace</text>
+<rect x="16" y="50" width="268" height="116" rx="5"/>
+<path fill="#fbf2e3" d="M24 58H276V158H24Z"/>
+<path d="M52 58V158M80 58V158M108 58V158M136 58V158M164 58V158M192 58V158M220 58V158M248 58V158M24 83H276M24 108H276M24 133H276" stroke="#cad9d2" stroke-width="1.5" fill="none"/>
+<path d="M36.0 143.7L44.3 137.8L52.7 146.0L61.0 135.4L69.3 141.3L77.7 130.7L86.0 136.6L94.3 139.0L102.7 126.0L111.0 131.9L119.3 120.2L127.7 127.2L136.0 114.3L144.3 108.4L152.7 116.6L161.0 103.7L169.3 109.6L177.7 95.5L186.0 100.2L194.3 87.3L202.7 94.3L211.0 80.2L219.3 86.1L227.7 72.0L236.0 75.5" stroke="#243e43" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M238.0 75.5l15 -7h23.0v14h-23.0Z" fill="#617679"/>
+<path fill="#fbf2e3" d="M30 60H121V81H30Z"/>
+<text x="34" y="78" font-size="16">warmer</text>
+<path d="M107 78V71H101L109 61L117 71H111V78Z"/>
+<path d="M77 205V184" stroke="#135963" stroke-width="5" stroke-dasharray="6 4" fill="none"/>
+<path d="M67 186L77 171L87 186Z" fill="#135963"/>
+<rect x="24" y="205" width="106" height="48" rx="24" fill="#135963"/>
+<text x="77" y="236" font-size="19" font-weight="700" text-anchor="middle" fill="#fbf2e3">Cause A</text>
+<text x="150" y="236" font-size="19" font-weight="700" text-anchor="middle">or</text>
+<path d="M223 205V184" stroke="#a44d21" stroke-width="5" stroke-dasharray="6 4" fill="none"/>
+<path d="M213 186L223 171L233 186Z" fill="#a44d21"/>
+<rect x="170" y="205" width="106" height="48" fill="#a44d21"/>
+<text x="223" y="236" font-size="19" font-weight="700" text-anchor="middle" fill="#fbf2e3">Cause B</text>
+<text x="24" y="282" font-size="18">Which one drove it?</text>
+<g transform="translate(253.5 266) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</g>
+</svg>
