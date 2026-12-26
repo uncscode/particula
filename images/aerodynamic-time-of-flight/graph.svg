@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1632" viewBox="0 0 760 1632" role="img" aria-labelledby="title desc">
+<title id="title">What does a flight time tell us?</title>
+<desc id="desc">Knowledge graph. In a slow-flow example, compact particle A and porous particle B have the same drag coefficient, but A has eight times the mass. Response time is mass divided by drag coefficient, 53.2 µs for A and 6.65 µs for B. It shapes a different quantity, the interval between two planes 20 µm apart. Both enter 0.4 m/s air at 0.1 m/s. Dots along a distance axis mark every 10 µs. The interval is 66.3 µs for A, 50.4 µs for B and 50 µs for the air. A calibration curve matches each interval to a sphere of density 1000 kg/m³, 4.08 µm for A and 1.39 µm for B. Using this size with the 2 µm drag-match size gives mass. A light solid sphere with B's mass and drag coefficient has the same interval and size, so the interval cannot show shape. A simple timer sees four crossings when B enters 20 µs after A. Time runs to the right and distance runs down between the planes. If A's first crossing is paired with B's second, the interval is 58.0 µs and the false size is 3.01 µm, which fits neither particle. A real APS, model 3321, is a separate case. It times two light crests 0.8 to 4.1 µs apart, needs its own curve and drops signals with three or more crests. Four crests would be rejected. Two particles could each contribute one visible crest.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}.head{font:bold 42px "Liberation Serif",Georgia,serif}.focus{font:bold 50px "Liberation Serif",Georgia,serif}.topic{font:bold 32px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.s{font-size:25px}.n{font-size:25px}.m{text-anchor:middle}.e{text-anchor:end}.link,.link2{font-style:italic;font-size:25px;fill:#116965}.link2{font-size:25px}.linkr{font-style:italic;font-weight:bold;font-size:25px;fill:#a8431a}</style></defs>
+<rect width="760" height="1632" fill="#fcfaf2"/>
+<g>
+<text x="380.0" y="42.0" class="head m">What does a flight time tell us?</text>
+</g><g id="particle" data-node="true"><rect x="16" y="62" width="424" height="278" rx="16" fill="#f6ebd9" stroke="#193951" stroke-width="3" />
+<text x="228.0" y="98.0" class="topic m">Same drag coefficient</text>
+<circle cx="116.0" cy="160.0" r="40.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="324.0" cy="160.0" r="40.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="299.2" cy="148.0" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="312.0" cy="139.2" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="326.4" cy="146.4" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="339.2" cy="137.6" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="348.8" cy="151.2" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="332.0" cy="160.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="317.6" cy="164.0" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="305.6" cy="173.6" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="320.0" cy="178.4" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="332.8" cy="184.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="345.6" cy="172.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<text x="50.0" y="168.0" class="b">A</text>
+<text x="254.0" y="168.0" class="b">B</text>
+<text x="116.0" y="228.0" class="m s">compact</text>
+<text x="324.0" y="228.0" class="m s">porous</text>
+<rect x="48" y="242" width="136.0" height="22" fill="#116965" stroke="#193951" stroke-width="2"/>
+<rect x="256" y="242" width="17.0" height="22" fill="#e4a544" stroke="#193951" stroke-width="2"/>
+<text x="194.0" y="262.0" class="b">8</text>
+<text x="284.0" y="262.0" class="b">1</text>
+<text x="306.0" y="262.0" class="s">mass</text>
+<path d="M36 278H420" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="228.0" y="302.0" class="m s">dashed circle: 2 µm sphere</text>
+<text x="228.0" y="328.0" class="m s">with that same coefficient</text>
+</g><g data-from="particle" data-to="flight">
+<path d="M120 344V408" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M113 400L120 410L127 400" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="140.0" y="384.0" class="link">8× mass, 8× response time</text>
+</g><g id="flight" data-node="true"><rect x="16" y="414" width="514" height="440" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6" />
+<text x="273.0" y="464.0" class="focus m">Response time</text>
+<text x="273.0" y="512.0" class="focus m">shapes the interval</text>
+<text x="273.0" y="545.0" class="m s">response = mass ÷ drag coefficient</text>
+<text x="273.0" y="574.0" class="m b s">A 53.2 µs, B 6.65 µs</text>
+<path d="M143.0 616V766" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M363.0 616V766" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="143.0" y="608.0" class="m s">plane 1</text>
+<text x="363.0" y="608.0" class="m s">plane 2</text>
+<text x="518.0" y="608.0" class="e b s">interval</text>
+<text x="28.0" y="651.0" class="b">A</text>
+<path d="M88 642H385.0" fill="none" stroke="#193951" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="88.0" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="101.9" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="121.0" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="144.3" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="171.2" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="201.0" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="233.3" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="267.6" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="303.5" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="340.8" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="379.3" cy="642.0" r="7.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="518.0" y="651.0" class="e b">66.3 µs</text>
+<text x="28.0" y="701.0" class="b">B</text>
+<path d="M88 692H385.0" fill="none" stroke="#193951" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="88.0" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="114.9" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="155.1" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="198.3" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="242.1" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="286.1" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="330.1" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="374.1" cy="692.0" r="7.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<text x="518.0" y="701.0" class="e b">50.4 µs</text>
+<text x="28.0" y="751.0" class="s">air</text>
+<path d="M88 742H385.0" fill="none" stroke="#193951" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="88.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="132.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="176.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="220.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="264.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="308.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<circle cx="352.0" cy="742.0" r="7.0" fill="#fff" stroke="#193951" stroke-width="2" />
+<text x="518.0" y="751.0" class="e b">50 µs</text>
+<text x="88.0" y="798.0" class="b s">distance</text>
+<path d="M200 790L248 790M240 783L248 790L240 797" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="518.0" y="798.0" class="e s">dots 10 µs apart</text>
+<text x="273.0" y="836.0" class="m s">both enter 0.4 m/s air at 0.1 m/s</text>
+</g><g data-from="particle" data-to="hidden">
+<path d="M444 200H562" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="503.0" y="160.0" class="m link2">B's mass</text>
+<text x="503.0" y="186.0" class="m link2">and drag</text>
+<text x="503.0" y="226.0" class="m link2">fit both</text>
+</g><g id="hidden" data-node="true"><rect x="566" y="62" width="178" height="792" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3" />
+<text x="655.0" y="98.0" class="topic m">Hidden</text>
+<text x="655.0" y="132.0" class="topic m">shape</text>
+<circle cx="655.0" cy="206.0" r="40.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="630.2" cy="194.0" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="643.0" cy="185.2" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="657.4" cy="192.4" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="670.2" cy="183.6" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="679.8" cy="197.2" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="663.0" cy="206.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="648.6" cy="210.0" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="636.6" cy="219.6" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="651.0" cy="224.4" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="663.8" cy="230.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<circle cx="676.6" cy="218.8" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="1.8" />
+<text x="655.0" y="276.0" class="m s">porous B</text>
+<text x="655.0" y="326.0" class="m b">or</text>
+<circle cx="655.0" cy="390.0" r="40.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<circle cx="655.0" cy="390.0" r="40.0" fill="#f5dfb4" stroke="#193951" stroke-width="2" />
+<text x="655.0" y="460.0" class="m s">light solid</text>
+<text x="655.0" y="488.0" class="m s">sphere</text>
+<path d="M584 516H726" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="655.0" y="556.0" class="m s">both take</text>
+<text x="655.0" y="590.0" class="m b">50.4 µs</text>
+<path d="M584 618H726" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="655.0" y="658.0" class="m b s">Time cannot</text>
+<text x="655.0" y="688.0" class="m b s">say which.</text>
+<text x="655.0" y="742.0" class="m s">Check shape</text>
+<text x="655.0" y="772.0" class="m n">separately,</text>
+<text x="655.0" y="802.0" class="m s">with images</text>
+</g><g data-from="flight" data-to="size">
+<path d="M120 858V922" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M113 914L120 924L127 914" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="140.0" y="898.0" class="link">match this interval to a sphere</text>
+</g><g data-from="hidden" data-to="size">
+<path d="M700 858V922" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M693 914L700 924L707 914" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="684.0" y="898.0" class="link e">same size</text>
+</g><g id="size" data-node="true"><rect x="16" y="928" width="728" height="324" rx="16" fill="#e9f1ee" stroke="#193951" stroke-width="3" />
+<text x="380.0" y="966.0" class="topic m">Size of a matching sphere</text>
+<text x="380.0" y="996.0" class="m s">reference density 1000 kg/m³</text>
+<path d="M104 1038V1178H394" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M132.0 1178.0L134.8 1178.0L137.6 1178.0L140.4 1178.0L143.2 1178.0L146.0 1178.0L148.8 1178.0L151.6 1178.0L154.4 1177.9L157.2 1177.9L160.0 1177.8L162.8 1177.7L165.6 1177.5L168.4 1177.4L171.2 1177.1L174.0 1176.9L176.8 1176.6L179.6 1176.2L182.4 1175.8L185.2 1175.3L188.0 1174.8L190.8 1174.2L193.6 1173.5L196.4 1172.8L199.2 1172.1L202.0 1171.2L204.8 1170.3L207.6 1169.4L210.4 1168.3L213.2 1167.3L216.0 1166.1L218.8 1164.9L221.6 1163.7L224.4 1162.3L227.2 1161.0L230.0 1159.6L232.8 1158.1L235.6 1156.6L238.4 1155.0L241.2 1153.4L244.0 1151.8L246.8 1150.1L249.6 1148.4L252.4 1146.6L255.2 1144.8L258.0 1143.0L260.8 1141.1L263.6 1139.2L266.4 1137.3L269.2 1135.3L272.0 1133.4L274.8 1131.4L277.6 1129.4L280.4 1127.3L283.2 1125.2L286.0 1123.2L288.8 1121.1L291.6 1118.9L294.4 1116.8L297.2 1114.6L300.0 1112.5L302.8 1110.3L305.6 1108.1L308.4 1105.9L311.2 1103.7L314.0 1101.5L316.8 1099.2L319.6 1097.0L322.4 1094.7L325.2 1092.5L328.0 1090.2L330.8 1087.9L333.6 1085.6L336.4 1083.3L339.2 1081.0L342.0 1078.8L344.8 1076.4L347.6 1074.1L350.4 1071.8L353.2 1069.5L356.0 1067.2L358.8 1064.9L361.6 1062.6L364.4 1060.2L367.2 1057.9L370.0 1055.6L372.8 1053.3L375.6 1050.9L378.4 1048.6L381.2 1046.3" fill="none" stroke="#193951" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M104 1086.5H332.5V1178" fill="none" stroke="#116965" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<circle cx="332.5" cy="1086.5" r="8.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="332.5" y="1206.0" class="m b s">4.08</text>
+<circle cx="181.9" cy="1175.9" r="8.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<text x="181.9" y="1206.0" class="m b s">1.39</text>
+<text x="96.0" y="1094.5" class="e b s">66.3</text>
+<text x="96.0" y="1182.0" class="e s">50</text>
+<text x="112.0" y="1056.0" class="s">interval, µs</text>
+<text x="249.0" y="1236.0" class="m s">sphere size, µm</text>
+<circle cx="520.0" cy="1086.0" r="44.9" fill="#116965" stroke="#193951" stroke-width="2" />
+<circle cx="520" cy="1086" r="22" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/>
+<text x="520.0" y="1164.0" class="m b s">A: 4.08 µm</text>
+<circle cx="664.0" cy="1086.0" r="15.3" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<circle cx="664.0" cy="1086.0" r="22.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="664.0" y="1164.0" class="m b s">B: 1.39 µm</text>
+<text x="592.0" y="1030.0" class="m s">dashed: 2 µm drag match</text>
+<text x="592.0" y="1206.0" class="m s">pair each with 2 µm</text>
+<text x="592.0" y="1236.0" class="m b">to get mass</text>
+</g><g data-from="pairing" data-to="size">
+<path d="M80 1322V1258" fill="none" stroke="#a8431a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M73 1266L80 1256L87 1266" fill="none" stroke="#a8431a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="100.0" y="1298.0" class="linkr">if mispaired, false size</text>
+</g><g data-from="aps" data-to="size">
+<path d="M700 1322V1258" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M693 1266L700 1256L707 1266" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="684.0" y="1298.0" class="link e">needs its own curve</text>
+</g><g id="pairing" data-node="true"><rect x="16" y="1326" width="392" height="290" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3" />
+<text x="212.0" y="1362.0" class="topic m">A simple timer</text>
+<text x="212.0" y="1391.0" class="m s">suppose B enters 20 µs later</text>
+<text x="28.0" y="1446.0" class="s">plane 1</text>
+<path d="M122 1438H394" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="28.0" y="1516.0" class="s">plane 2</text>
+<path d="M122 1508H394" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="28.0" y="1482.0" class="s">20 µm</text>
+<path d="M108 1458L108 1488M101 1480L108 1488L115 1480" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="346.0" y="1424.0" class="e b s">time</text>
+<path d="M354 1416L394 1416M386 1409L394 1416L386 1423" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M158.3 1438L344.0 1508" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="158.3" cy="1438.0" r="10.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="158.3" y="1424.0" class="m b s">A</text>
+<circle cx="182.7" cy="1438.0" r="10.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<text x="182.7" y="1424.0" class="m b s">B</text>
+<circle cx="344.0" cy="1508.0" r="10.0" fill="#e4a544" stroke="#193951" stroke-width="2" />
+<text x="344.0" y="1540.0" class="m b s">B</text>
+<circle cx="370.6" cy="1508.0" r="10.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="370.6" y="1540.0" class="m b s">A</text>
+<text x="212.0" y="1572.0" class="m b s">A then B: 58.0 µs</text>
+<text x="212.0" y="1602.0" class="m s">reads 3.01 µm, fits neither</text>
+</g><g id="aps" data-node="true"><rect x="520" y="1326" width="224" height="290" rx="16" fill="#fff" stroke="#193951" stroke-width="3" stroke-dasharray="10 7"/>
+<text x="632.0" y="1364.0" class="topic m">A real APS</text>
+<text x="632.0" y="1394.0" class="m s">model 3321</text>
+<path d="M544 1446C566 1446 566 1410 580 1410S596 1440 612 1440S630 1410 646 1410S668 1446 720 1446" fill="none" stroke="#193951" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="632.0" y="1478.0" class="m b s">0.8 to 4.1 µs</text>
+<text x="632.0" y="1506.0" class="m n">between crests</text>
+<text x="632.0" y="1541.0" class="m n">Drops 3+ crests.</text>
+<text x="632.0" y="1570.0" class="m n">Two particles,</text>
+<text x="632.0" y="1599.0" class="m n">one crest each?</text>
+</g>
+</svg>

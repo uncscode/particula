@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Same mobility, two flight times</title>
+<desc id="desc">Two particles with the same mobility are carried by faster air past two timing planes. The compact particle has eight times the mass of the porous one. The picture shows each particle the same time after it crossed plane 1. The light porous particle has reached plane 2 while the heavy compact particle is still on its way. Bars on a common zero show 66 microseconds between planes for the heavy particle and 50 microseconds for the light one. Calculated for an idealized slow-flow example, not a commercial instrument. Particle sizes are enlarged relative to the plane spacing.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;font-size:17px;fill:#193951}.h{font-size:21px}.m{text-anchor:middle}.e{text-anchor:end}.w{fill:#fffefb}</style>
+<marker id="a" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#193951"/></marker></defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<g id="ring-key"><circle cx="24" cy="21" r="11" fill="none" stroke="#193951" stroke-width="1.7" stroke-dasharray="4 3"/><text x="43" y="28" class="h">Same mobility</text></g>
+<g id="air-channel"><rect x="0" y="62" width="300" height="124" fill="#cad9d2"/><path d="M0 62H300M0 186H300" stroke="#193951" stroke-width="3"/></g>
+<g id="timing-planes"><path d="M113 58V190M251 58V190" stroke="#193951" stroke-width="3"/>
+<text x="113" y="52" class="m">Plane 1</text><text x="251" y="52" class="m">Plane 2</text></g>
+<g id="heavy-lane"><circle cx="113" cy="91" r="18" fill="#fbf2e3" stroke="#193951" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M134 91H192.32" stroke="#116965" stroke-width="5"/>
+<circle id="compact-particle" cx="213.32" cy="91" r="18" fill="#116965" stroke="#193951" stroke-width="1.5"/>
+<text x="12" y="88">Heavy</text><text x="12" y="107">8× mass</text></g>
+<g id="light-lane"><circle cx="113" cy="157" r="18" fill="#fbf2e3" stroke="#193951" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M134 157H230" stroke="#193951" stroke-width="6.5"/><path d="M135 157H229" stroke="#e4a544" stroke-width="4"/>
+<circle cx="251" cy="157" r="18" fill="#fbf2e3" stroke="#193951" stroke-width="1.5" stroke-dasharray="4 3"/><g id="porous-particle" fill="#e4a544" stroke="#193951" stroke-width="1.3"><circle cx="251.00" cy="157.00" r="3.95"/><circle cx="258.51" cy="158.46" r="3.95"/><circle cx="245.98" cy="162.77" r="3.95"/><circle cx="248.51" cy="149.77" r="3.95"/><circle cx="261.00" cy="165.69" r="3.95"/><circle cx="248.47" cy="170.01" r="3.95"/><circle cx="238.47" cy="161.31" r="3.95"/><circle cx="241.00" cy="148.31" r="3.95"/><circle cx="253.53" cy="143.99" r="3.95"/><circle cx="263.53" cy="152.69" r="3.95"/></g><text x="12" y="163">Light</text></g>
+<g id="air-label"><text x="117" y="130">Faster air</text><path d="M205 124H232" stroke="#193951" stroke-width="2.6" marker-end="url(#a)"/></g>
+<g id="times"><text x="12" y="211">Time between planes</text>
+<rect x="12" y="219" width="225.54" height="30" fill="#116965" stroke="#193951" stroke-width="1.5"/>
+<rect x="12" y="255" width="171.29" height="30" fill="#e4a544" stroke="#193951" stroke-width="1.5"/>
+<text x="21" y="241.500" class="h w">Heavy</text><text x="228.54" y="241.500" class="h w e">66 µs</text><text x="21" y="277.500" class="h">Light</text><text x="174.29" y="277.500" class="h e">50 µs</text></g>
+<g id="particula-dots" fill="#115f5a" transform="translate(265 268) scale(.46)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
