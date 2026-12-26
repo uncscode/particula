@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1220" viewBox="0 0 760 1220" role="img" aria-labelledby="title desc">
+<title id="title">What can a pollen peak tell us about flowering?</title>
+<desc id="desc">Flowering influences airborne pollen. Coverage limits which days are known, and classification determines what counts. Compare daily means for the peak. Use running totals for a 5% season start or the halfway date. A different peak alone cannot establish a change in flowering.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle}.serif{font-family:"Liberation Serif",Georgia,serif}</style>
+<rect width="760" height="1220" fill="#fcfaf2"/>
+<text x="380" y="54" font-size="45" fill="#193951" font-weight="700" class="serif">Did flowering change?</text>
+<text x="380" y="100" font-size="30" fill="#193951" font-weight="400" class="sans">The peak day alone cannot tell us.</text>
+<text x="136" y="190" font-size="36" fill="#116965" font-weight="700" class="serif">Flowering</text>
+<path d="M232 180L438 180" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425.7 186.7L438 180L425.7 173.3" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="335" y="161" font-size="27" fill="#116965" font-weight="400" class="sans">influences</text>
+<text x="587" y="190" font-size="36" fill="#116965" font-weight="700" class="serif">Airborne pollen</text>
+<path d="M589 213L589 286" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M582.3 273.7L589 286L595.7 273.7" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="486" y="257" font-size="27" fill="#116965" font-weight="400" class="sans">is grouped by</text>
+<rect x="59" y="302" width="300" height="146" fill="#f8e9d8" rx="17"/>
+<rect x="401" y="302" width="300" height="146" fill="#f8e9d8" rx="17"/>
+<text x="209" y="344" font-size="35" fill="#a8431a" font-weight="700" class="serif">Coverage</text>
+<text x="209" y="387" font-size="29" fill="#193951" font-weight="400" class="sans">Which days</text>
+<text x="209" y="422" font-size="29" fill="#193951" font-weight="400" class="sans">have values?</text>
+<text x="551" y="344" font-size="35" fill="#a8431a" font-weight="700" class="serif">Classification</text>
+<text x="551" y="387" font-size="29" fill="#193951" font-weight="400" class="sans">Which grains</text>
+<text x="551" y="422" font-size="29" fill="#193951" font-weight="400" class="sans">count?</text>
+<path d="M209 458L260 535" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M247.6 528.5L260 535L258.8 521.1" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="164" y="507" font-size="26" fill="#116965" font-weight="400" class="sans">limits</text>
+<path d="M551 458L500 535" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M501.2 521.1L500 535L512.4 528.5" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="616" y="507" font-size="26" fill="#116965" font-weight="400" class="sans">defines</text>
+<rect x="88" y="546" width="584" height="168" fill="#dcefe8" rx="24"/>
+<text x="380" y="594" font-size="44" fill="#193951" font-weight="700" class="serif">Reported daily means</text>
+<text x="380" y="642" font-size="30" fill="#116965" class="sans">Check the method and window</text>
+<text x="380" y="683" font-size="30" fill="#116965" class="sans">before comparing dates.</text>
+<path d="M239 724L197 810" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M196.4 796.0L197 810L208.4 801.9" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M521 724L563 810" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M551.6 801.9L563 810L563.6 796.0" fill="none" stroke="#116965" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="130" y="773" font-size="26" fill="#116965" font-weight="400" class="sans">compare</text>
+<text x="632" y="773" font-size="26" fill="#116965" font-weight="400" class="sans">sum</text>
+<text x="191" y="859" font-size="37" fill="#503f72" font-weight="700" class="serif">Peak day</text>
+<text x="569" y="859" font-size="37" fill="#503f72" font-weight="700" class="serif">Running total</text>
+<g font-size="29" fill="#193951">
+<text x="191" y="910">First day with the</text>
+<text x="191" y="948">highest daily mean</text>
+<text x="569" y="910">Find the first day</text>
+<text x="569" y="948">that reaches at least</text>
+<text x="569" y="986">the chosen share.</text>
+</g>
+<path d="M570 1003V1030H195V1056 M570 1030V1056 M187 1044L195 1056L203 1044 M562 1044L570 1056L578 1044" fill="none" stroke="#116965" stroke-width="4"/>
+<g font-size="35" fill="#503f72" font-weight="700" class="serif">
+<text x="195" y="1102">Season start</text>
+<text x="570" y="1102">Halfway date</text>
+</g>
+<g font-size="28" fill="#193951">
+<text x="195" y="1147">5% of the annual total</text>
+<text x="195" y="1183">in the Augsburg study</text>
+<text x="570" y="1147">50% of the total</text>
+<text x="570" y="1183">for the chosen window</text>
+</g>
+</svg>
