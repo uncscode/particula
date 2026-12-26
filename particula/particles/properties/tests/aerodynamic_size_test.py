@@ -52,6 +52,47 @@ def test_particle_aerodynamic_length_array_input():
     assert np.allclose(actual_length, expected_length)
 
 
+def test_aerodynamic_length_rejects_cancelling_negatives() -> None:
+    """A positive product cannot make two negative inputs physical."""
+    with pytest.raises(ValueError):
+        get_aerodynamic_length(2e-6, 1.0, 1.0, 1000.0, -1000.0, -1.0)
+
+
+@pytest.mark.parametrize(
+    "argument",
+    [
+        "aerodynamic_slip_correction_factor",
+        "reference_density",
+        "aerodynamic_shape_factor",
+    ],
+)
+@pytest.mark.parametrize("value", [0.0, -1.0, np.inf, np.nan])
+def test_aerodynamic_length_rejects_invalid_denominator(
+    argument: str, value: float
+) -> None:
+    """Identify the invalid factor before division or square root."""
+    inputs = {"aerodynamic_slip_correction_factor": 1.0, "density": 1000.0}
+    inputs[argument] = value
+    with pytest.raises(ValueError, match=argument):
+        get_aerodynamic_length(2e-6, 1.0, **inputs)
+
+
+def test_aerodynamic_length_rejects_zero_in_slip_array() -> None:
+    """One zero invalidates the entire array."""
+    with pytest.raises(ValueError, match="aerodynamic_slip_correction_factor"):
+        get_aerodynamic_length(2e-6, 1.0, np.array([1.0, 0.0]), 1000.0)
+
+
+def test_aerodynamic_length_broadcasts_slip_and_density() -> None:
+    """Quadrupling density doubles size in each slip row."""
+    result = get_aerodynamic_length(
+        2.2e-6, 1.0, np.array([[1.0], [1.21]]), np.array([1000.0, 4000.0])
+    )
+    np.testing.assert_allclose(
+        result, [[2.2e-6, 4.4e-6], [2e-6, 4e-6]], rtol=1e-15, atol=0
+    )
+
+
 @pytest.mark.parametrize(
     "shape_key, expected_factor",
     [

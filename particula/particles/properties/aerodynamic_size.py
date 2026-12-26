@@ -26,8 +26,10 @@ AERODYNAMIC_SHAPE_FACTOR_DICT = {
     {
         "physical_length": "nonnegative",
         "physical_slip_correction_factor": "nonnegative",
-        "aerodynamic_slip_correction_factor": "nonnegative",
+        "aerodynamic_slip_correction_factor": "positive",
         "density": "positive",
+        "reference_density": "positive",
+        "aerodynamic_shape_factor": "positive",
     }
 )
 def get_aerodynamic_length(
@@ -56,16 +58,20 @@ def get_aerodynamic_length(
         physical_length: Physical length scale of the particle (m).
         physical_slip_correction_factor: Slip correction factor for the
             particle's physical size (dimensionless).
-        aerodynamic_slip_correction_factor: Slip correction factor for the
-            particle's aerodynamic size (dimensionless).
-        density: Density of the particle in kg/m³.
-        reference_density: Reference density in kg/m³, typically water
-            (1000 by default).
-        aerodynamic_shape_factor: Shape factor
+        aerodynamic_slip_correction_factor: Positive slip correction factor
+            for the particle's aerodynamic size (dimensionless).
+        density: Positive particle density in kg/m³.
+        reference_density: Positive reference density in kg/m³ (default 1000).
+        aerodynamic_shape_factor: Positive dynamic shape factor
             (dimensionless, 1.0 for spheres).
 
     Returns:
-        Aerodynamic length scale (m).
+        Aerodynamic length scale (m) with the broadcast shape of the inputs.
+
+    Raises:
+        ValueError: If any input is nonfinite, either density, the aerodynamic
+            slip correction or the shape factor is nonpositive, or the
+            physical length or physical slip correction is negative.
 
     Examples:
         ``` py title="Example"
