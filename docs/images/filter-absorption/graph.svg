@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1944" width="760" height="1944" role="img" aria-labelledby="title desc">
-<title id="title">When does dimming mislead?</title><desc id="desc">Map asking when dimming is a poor measure of absorption. Four things in the air sit at the top: scattering, particle absorption of 16.8 inverse megametres at 530 nm, water or a volatile coating, and a gas that absorbs. Absorption feeds two branches. On the left it dims a beam through a filter. Scattering dims the beam too. For the same absorption, the raw attenuation of soot alone, in inverse megametres and using the spot area the instrument assumes, falls from 36.9 on a clean spot to 30.2 when 0.7 of the light gets through. The loading function undoes that and gives the instrument reading. Absorption supplies 87% of the instrument reading at albedo 0.90 and 50% at 0.984; scattering supplies the rest. Corrections undo the darkening once, which the bars already include, then subtract 0.02 ± 0.02 times the scattering, then divide by 1.22 ± 0.20. On the right, laser pulses heat the particles and a microphone hears the sound. Scattered light is silent. 10 ppb of nitrogen dioxide adds, as a share of the particle signal, at most 77% at 405 nm and about 22% at 532 nm, while evaporation takes heat away. A known gas sets the scale, and subtracting the same air, filtered, removes the gas signal. A note under the sound says it reads low if damp, so dry the air below 30% relative humidity. A central card holds a table of what biases each raw signal. More scattering raises raw attenuation and leaves the sound reading the same. A darker spot lowers raw attenuation only. Nitrogen dioxide raises sound and barely moves the filter. Evaporating water or a volatile coating lowers sound, and its effect on the filter is outside this calculation. Below the table, a tinted strip says that a large gap between corrected values hints at the cause. Dividing absorption at 880 nm by an assumed cross section gives equivalent black carbon: 1.3 micrograms per cubic metre against 2.6 actually present.</desc>
+<title id="title">When does dimming mislead?</title><desc id="desc">Map asking when dimming is a poor measure of absorption. Four things in the air sit at the top: scattering, particle absorption of 16.8 inverse megametres at 530 nm, water or a volatile coating, and a gas that absorbs. Absorption feeds two branches. On the left it dims a beam through a filter. Scattering dims the beam too. For the same absorption, the raw attenuation of soot alone, in inverse megametres and using the spot area the instrument assumes, falls from 36.9 on a clean spot to 30.2 when 0.7 of the light gets through. The loading function undoes that and gives the instrument reading. Absorption supplies 87% of the instrument reading at albedo 0.90 and 50% at 0.984; scattering supplies the rest. Corrections undo the darkening once, which the bars already include, then subtract 0.02 ± 0.02 times the scattering, then divide by 1.22 ± 0.20. On the right, laser pulses heat the particles and a microphone hears the sound. Scattered light is silent. 10 ppb of nitrogen dioxide above background adds, as a share of the particle signal, at most 77% at 405 nm and about 22% at 532 nm, while evaporation takes heat away. Divide each signal by its own laser power. Subtract the filtered-air signal per watt from the sample signal per watt, then divide by the calibration constant B measured with a known gas. A note under the sound says it reads low if damp, so dry the air below 30% relative humidity. A central card holds a table of what biases each raw signal. More scattering raises raw attenuation and leaves the sound reading the same. A darker spot lowers raw attenuation only. Nitrogen dioxide raises sound and barely moves the filter. Evaporating water or a volatile coating lowers sound, and its effect on the filter is outside this calculation. Below the table, a tinted strip asks which change makes the gap grow. Dividing absorption at 880 nm by an assumed cross section gives equivalent black carbon: 1.3 micrograms per cubic metre against 2.6 actually present.</desc>
 <defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}
 .head{font:bold 37px "Liberation Serif","Times New Roman",serif}
 .focus{font:bold 43px "Liberation Serif","Times New Roman",serif}
@@ -91,7 +91,7 @@
 <text x="214" y="596" class="m">instrument’s assumed</text>
 <text x="214" y="626" class="m">spot area</text>
 <path d="M72 642H356" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-<text x="72" y="676" class="b">instrument reading:</text>
+<text x="72" y="676" class="b">loading corrected:</text>
 <text x="72" y="706" class="b g">share from absorption</text>
 <text x="72" y="742" class="">albedo 0.90</text>
 <rect x="72.0" y="751" width="174.3" height="27" fill="#116965" />
@@ -127,8 +127,8 @@
 <text x="546" y="596" class="m r">low if damp;</text>
 <text x="546" y="626" class="m r">dry below 30% RH</text>
 <path d="M404 642H688" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-<text x="404" y="676" class="b">10 ppb NO<tspan dy="6" font-size="20">2</tspan><tspan dy="-6" dx="8">adds,</tspan></text>
-<text x="404" y="706" class="b r">relative to particles</text>
+<text x="404" y="676" class="b">10 ppb excess NO<tspan dy="6" font-size="20">2</tspan></text>
+<text x="404" y="706" class="b r">gain over particles</text>
 <text x="404" y="742" class="">at 405 nm</text>
 <rect x="404.0" y="751" width="76.3" height="27" fill="#116965" />
 <rect x="480.3" y="751" width="58.7" height="27" fill="#e9b79f" />
@@ -163,14 +163,14 @@
 <g id="calibration" data-node="true">
 <rect x="388.0" y="1028" width="356.0" height="196" fill="#fffefb" rx="16" stroke="#193951" stroke-width="3"/>
 <text x="566" y="1066" class="topic m">Sound calibration</text>
-<text x="404" y="1112" class="">− the same air, filtered</text>
-<text x="404" y="1154" class="">÷ laser power</text>
-<text x="404" y="1196" class="">÷ signal per known gas</text>
+<text x="404" y="1112" class="">each signal ÷ its power</text>
+<text x="404" y="1154" class="">− filtered signal per watt</text>
+<text x="404" y="1196" class="">÷ calibration constant B</text>
 </g>
 <path data-from="corrections" data-to="compare" d="M194 1228V1275" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
-<text x="210" y="1262" class="verb">estimates</text>
+<text x="210" y="1262" class="verb">check biases</text>
 <path data-from="calibration" data-to="compare" d="M566 1228V1275" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
-<text x="550" y="1262" class="verb e">estimates</text>
+<text x="550" y="1262" class="verb e">check biases</text>
 <g id="compare" data-node="true">
 <rect x="40.0" y="1282" width="680.0" height="414" fill="#fffefb" rx="16" stroke="#193951" stroke-width="5"/>
 <text x="380" y="1332" class="focus m">One absorption, two biases</text>
@@ -204,7 +204,7 @@
 <text x="64" y="1624" class="">or volatile coating</text>
 <text x="334" y="1624" class="">calculation</text>
 <rect x="43.0" y="1641" width="674.0" height="52" fill="#dcebe6" rx="10"/>
-<text x="380" y="1676" class="b g m">Corrected: a large gap hints at the cause</text>
+<text x="380" y="1676" class="b g m">Which change makes the gap grow?</text>
 </g>
 <path data-from="compare" data-to="mass" d="M380 1701V1774" fill="none" stroke="#116965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
 <text x="396" y="1731" class="verb">absorption at 880 nm</text>
