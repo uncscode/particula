@@ -990,6 +990,15 @@
         ]
       },
       {
+        "label": "III.3 · Wildland fires and smoke evolution",
+        "items": [
+          {
+            "label": "13.1 Fuel, combustion phase and particle yields",
+            "slug": "theory/dynamics/fire-emissions"
+          }
+        ]
+      },
+      {
         "label": "III.4 · Weather events and the cryosphere",
         "items": [
           {

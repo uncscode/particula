@@ -7504,6 +7504,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/fire-emissions.md",
+      "title": "13.1 Fuel, combustion phase and particle yields",
+      "topic": "atmosphere",
+      "also": [
+        "sources",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/fog-visibility.md",
       "title": "14.1 Fog onset, visibility and clearing",
       "topic": "atmosphere",
