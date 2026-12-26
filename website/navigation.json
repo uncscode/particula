@@ -533,6 +533,10 @@
           {
             "label": "2.4 Oxidation pathways and aerosol precursors",
             "slug": "theory/chemistry/oxidation-precursors"
+          },
+          {
+            "label": "2.5 Aqueous chemistry and mass-transfer limits",
+            "slug": "theory/chemistry/aqueous-chemistry"
           }
         ]
       },

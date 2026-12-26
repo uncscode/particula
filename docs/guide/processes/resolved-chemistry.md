@@ -152,6 +152,10 @@ The product of the molar rate density and $V_p$ is the reaction extent in
 mol/s per physical particle. Use the same constant or Arrhenius fields and
 per-order rate units as in the [gas mechanism guide](gas-chemistry.md).
 Homogeneous gas reactions use mol/m³ of air.
+A bulk reaction treats each particle as well mixed and does not refill a
+dissolved gas from the air. In a cloud drop,
+[that refill](../../theory/chemistry/aqueous-chemistry.md#theory-2.5.3-p23) supplies most of the
+SO₂ that reacts.
 
 For reactive uptake the molar extent per particle is
 $\gamma\,\bar c\,4\pi r^2 c_g/4$, with
@@ -164,7 +168,11 @@ multiplied by represented counts and divided by box volume.
 
 Prescribe temperature and a net probability appropriate to the application.
 This law assumes well-mixed gas, negligible gas diffusion resistance and
-irreversible accommodation and reaction. Explicit adsorption sites, thermal
+irreversible accommodation and reaction. Check whether gas diffusion
+limits uptake when drops are large and the reaction probability is high.
+If it does, supply a net probability that includes this resistance.
+[Section 2.5.4](../../theory/chemistry/aqueous-chemistry.md#theory-2.5.4-p28) distinguishes it
+from the probability of entry. Explicit adsorption sites, thermal
 feedback, charge-changing reactions and particle retirement require additional
 models. Condensation can run in the same sequence. Map the condensable vapor
 and the reactive gas to their intended physical pathways. In the qualification
