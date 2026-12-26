@@ -2,6 +2,11 @@
 
 [The G5d7 admission check](admission.md) refuses the held-out freeze.
 Both simultaneous scenarios exceed one hour on wet reference work alone.
+The [four-hour check](four_hour.md) also refuses it after sizing the
+candidate refinements.
+[Large-sample intervals](large_sample.md) met the endpoint tolerance
+at the planned sizes for 585 of 896 terms on archived development paths.
+The remaining 311 terms lack coverage evidence. Adoption is on hold.
 
 [CUDA growth checks](cuda_growth.md) cover standalone condensation. The
 [CUDA clock](cuda_clock.md) stops at the first event or observation.
