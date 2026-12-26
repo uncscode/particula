@@ -791,6 +791,10 @@
             "slug": "theory/climate/transport-models"
           },
           {
+            "label": "9.4 Receptor models and concentration statistics",
+            "slug": "theory/climate/receptor-models"
+          },
+          {
             "label": "9.6 Chamber budgets and independent model tests",
             "slug": "theory/climate/chamber-budgets"
           },
