@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One smoky wind, three ways to keep count</title>
+<desc id="desc">The same band of smoke is drawn three times, blowing to the right under rain that is heavier in the middle than at the sides. A fixed box stays put while air passes in one side and out the other, and it holds one shade, its average. A moving parcel fades as rain falls from a dashed starting circle to a solid circle and turns paler as rain removes smoke. A grid divides the whole band into cells that pass air through shared faces, each with its own shade.</desc>
+<!-- Shading: exact solution at 2 h of c_t + 10 c_x = -(0.2 + 0.1 sin(2 pi x/100)) c, c(x,0) = 2 + cos(2 pi x/100). Window -30 to 70 km, 3 units per km. Box and cells use true averages. Rain stroke spacing follows the removal rate. Synthetic. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<defs><linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0">
+<stop offset="0.00" stop-color="#d6d5cd"/>
+<stop offset="0.05" stop-color="#d0d1c9"/>
+<stop offset="0.10" stop-color="#c6c8c1"/>
+<stop offset="0.15" stop-color="#b8bdb6"/>
+<stop offset="0.20" stop-color="#a8afaa"/>
+<stop offset="0.25" stop-color="#99a29e"/>
+<stop offset="0.30" stop-color="#8d9794"/>
+<stop offset="0.35" stop-color="#84908e"/>
+<stop offset="0.40" stop-color="#818d8b"/>
+<stop offset="0.45" stop-color="#828e8c"/>
+<stop offset="0.50" stop-color="#879390"/>
+<stop offset="0.55" stop-color="#8f9996"/>
+<stop offset="0.60" stop-color="#98a19d"/>
+<stop offset="0.65" stop-color="#a2aaa5"/>
+<stop offset="0.70" stop-color="#adb3ad"/>
+<stop offset="0.75" stop-color="#b8bcb6"/>
+<stop offset="0.80" stop-color="#c2c5be"/>
+<stop offset="0.85" stop-color="#cbccc5"/>
+<stop offset="0.90" stop-color="#d2d2ca"/>
+<stop offset="0.95" stop-color="#d6d6cd"/>
+<stop offset="1.00" stop-color="#d6d5cd"/>
+</linearGradient>
+<path id="smoke" fill="url(#s)" d="M0 3A16.1 13.0 0 0 1 26 3A13.0 10.5 0 0 1 47 4A17.4 14.0 0 0 1 75 5A14.3 11.5 0 0 1 98 3A18.0 14.5 0 0 1 127 4A14.3 11.5 0 0 1 150 5A17.4 14.0 0 0 1 178 3A15.5 12.5 0 0 1 203 4A16.1 13.0 0 0 1 229 5A14.3 11.5 0 0 1 252 3A16.7 13.5 0 0 1 279 4A13.0 10.5 0 0 1 300 5V33A13.0 10.5 0 0 1 279 33A16.7 13.5 0 0 1 252 32A14.3 11.5 0 0 1 229 31A16.1 13.0 0 0 1 203 33A15.5 12.5 0 0 1 178 32A17.4 14.0 0 0 1 150 31A14.3 11.5 0 0 1 127 33A18.0 14.5 0 0 1 98 32A14.3 11.5 0 0 1 75 31A17.4 14.0 0 0 1 47 33A13.0 10.5 0 0 1 26 32A16.1 13.0 0 0 1 0 31Z"/>
+<path id="rain" fill="none" stroke="#135963" stroke-width="1.7" stroke-linecap="round" d="M6.9 0l1.600 4.500M23.4 6.5l1.600 4.500M39.0 2.5l1.600 4.500M52.5 0l1.600 4.500M64.5 6.5l1.600 4.500M74.7 2.5l1.600 4.500M84.0 0l1.600 4.500M92.4 6.5l1.600 4.500M100.2 2.5l1.600 4.500M107.4 0l1.600 4.500M114.3 6.5l1.600 4.500M120.6 2.5l1.600 4.500M126.9 0l1.600 4.500M132.9 6.5l1.600 4.500M138.9 2.5l1.600 4.500M144.6 0l1.600 4.500M150.3 6.5l1.600 4.500M156.0 2.5l1.600 4.500M161.4 0l1.600 4.500M167.1 6.5l1.600 4.500M172.5 2.5l1.600 4.500M178.2 0l1.600 4.500M183.9 6.5l1.600 4.500M189.6 2.5l1.600 4.500M195.6 0l1.600 4.500M201.6 6.5l1.600 4.500M207.9 2.5l1.600 4.500M214.5 0l1.600 4.500M221.4 6.5l1.600 4.500M228.6 2.5l1.600 4.500M236.4 0l1.600 4.500M244.8 6.5l1.600 4.500M254.4 2.5l1.600 4.500M264.9 0l1.600 4.500M276.9 6.5l1.600 4.500M291.0 2.5l1.600 4.500"/>
+<path id="ar" d="M0 -1.4H9V-5L17 0L9 5V1.4H0Z"/></defs>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<path fill="#617679" transform="translate(0 3)" d="M112 37a11 11 0 0 1 3-21.500a16 16 0 0 1 27-6a21 17 0 0 1 36 2a13 13 0 0 1 24 6a10 10 0 0 1-2 19.500Z"/>
+<text id="t-wind" x="12" y="27" font-size="14" font-weight="700">wind</text><path d="M54 20.500H84V15.500L95 22L84 28.500V23.500H54Z"/>
+<text id="t-rain" x="216" y="22" font-size="14">uneven</text><text id="t-rain2" x="216" y="37" font-size="14">rain</text>
+<use xlink:href="#rain" href="#rain" y="46"/><use xlink:href="#smoke" href="#smoke" y="60"/>
+<use xlink:href="#rain" href="#rain" y="124"/><use xlink:href="#smoke" href="#smoke" y="138"/>
+<use xlink:href="#rain" href="#rain" y="202"/><use xlink:href="#smoke" href="#smoke" y="216"/>
+<path fill="none" stroke="#fbf2e3" stroke-width="7" d="M105 59H195V97H105Z"/>
+<path fill="#8b9693" stroke="#a44d21" stroke-width="4" d="M105 59H195V97H105Z"/>
+<use xlink:href="#ar" href="#ar" transform="translate(96.0 78) scale(1.15)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(186.0 78) scale(1.15)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<text id="t-0" x="12" y="113" font-size="15" font-weight="700">Fixed box<tspan font-size="14" font-weight="400" dx="7">air passes through</tspan></text>
+<circle cx="90" cy="156" r="15" fill="#2e464b" stroke="#fbf2e3" stroke-width="5"/><circle cx="90" cy="156" r="15" fill="none" stroke="#a44d21" stroke-width="3" stroke-dasharray="5 3.800"/>
+<circle cx="150" cy="156" r="15" fill="#879390" stroke="#fbf2e3" stroke-width="7"/><circle cx="150" cy="156" r="15" fill="none" stroke="#a44d21" stroke-width="4"/>
+<use xlink:href="#ar" href="#ar" transform="translate(110.0 156) scale(1.15)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<text id="t-1" x="12" y="191" font-size="15" font-weight="700">Moving parcel<tspan font-size="14" font-weight="400" dx="7">fades as rain falls</tspan></text>
+<path fill="#d0d0c8" d="M0 215h30.300v38h-30.300Z"/>
+<path fill="#b8bcb6" d="M30 215h30.300v38h-30.300Z"/>
+<path fill="#9aa29e" d="M60 215h30.300v38h-30.300Z"/>
+<path fill="#85918f" d="M90 215h30.300v38h-30.300Z"/>
+<path fill="#838f8d" d="M120 215h30.300v38h-30.300Z"/>
+<path fill="#8f9996" d="M150 215h30.300v38h-30.300Z"/>
+<path fill="#a2aaa5" d="M180 215h30.300v38h-30.300Z"/>
+<path fill="#b7bcb6" d="M210 215h30.300v38h-30.300Z"/>
+<path fill="#caccc4" d="M240 215h30.300v38h-30.300Z"/>
+<path fill="#d5d5cd" d="M270 215h30.300v38h-30.300Z"/>
+<path fill="none" stroke="#a44d21" stroke-width="3" d="M0 215H300M0 253H300M30 215v38M60 215v38M90 215v38M120 215v38M150 215v38M180 215v38M210 215v38M240 215v38M270 215v38"/>
+<use xlink:href="#ar" href="#ar" transform="translate(24.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(54.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(84.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(114.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(144.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(174.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(204.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(234.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<use xlink:href="#ar" href="#ar" transform="translate(264.0 234) scale(0.75)" stroke="#fbf2e3" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round"/>
+<text id="t-2" x="12" y="269" font-size="15" font-weight="700">Grid<tspan font-size="14" font-weight="400" dx="7">cells share faces</tspan></text>
+<g transform="translate(265.500 267) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</g>
+</svg>
