@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="884" viewBox="0 0 440 884" role="img" aria-labelledby="title description">
+<title id="title">Which phase adds more?</title>
+<desc id="description">White pine needles. Two block diagrams share the same widths, the 74 percent of emitted carbon from flaming and the 26 percent from smoldering. Block heights show yields per kilogram of dry fuel on separate scales, with the fuel kilograms inferred from emitted carbon. Carbon shares are the matching weights. Areas are the contributions. For particle mass the tall narrow smoldering block holds 62 percent. For light absorption at 1047 nanometers the wide flaming block holds 98 percent. The carbon share equals the dry fuel share only if both phases release equal carbon per kilogram of dry fuel. If not, the fuel shares and the yields both change and must be used as a pair. Their products keep the 62 and 98 percent. The table gives no separate fuel shares. Absorption is not soot mass, and another fuel has its own yields and shares.</desc>
+<defs>
+  <path id="arrow" d="M-6 6 0 0 6 6" fill="none" stroke="#344f60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="flame" d="M-9 11C-15 2-10-4-5-9-4-5-3-4-1-4-3-12 2-17 6-20 5-13 13-7 13 2 13 7 11 10 9 11Q0 15-9 11Z"/>
+  <path id="smoke" d="M-6 11C-14 3 0-1-6-9M4 11C-4 3 10-1 4-9" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+</defs>
+<rect width="440" height="884" fill="#fff"/>
+<g font-family="Liberation Sans, Arial, sans-serif" text-anchor="middle" fill="#142f42" font-size="17">
+  <text x="220" y="32" font-size="26" font-weight="bold">Which phase adds more?</text>
+  <text x="220" y="58">White pine needles. Block area is the amount added.</text>
+  <g transform="translate(0 50)">
+  <g id="yield" data-node="yield">
+    <rect x="30" y="22" width="394" height="56" rx="19" fill="#e9eff2"/>
+    <text x="227" y="46" font-size="20" font-weight="bold">Yield per kg of dry fuel</text>
+    <text x="227" y="68">fuel kg inferred from emitted carbon</text>
+  </g>
+  <g id="heights" data-from="yield" data-to="mass absorption" fill="none" stroke="#344f60" stroke-width="3">
+    <path d="M115 80V112M339 80V112"/>
+    <use xlink:href="#arrow" transform="translate(115 113) rotate(180)"/>
+    <use xlink:href="#arrow" transform="translate(339 113) rotate(180)"/>
+  </g>
+  <text x="227" y="96">sets the heights</text>
+  <text id="scales" x="227" y="115" font-weight="bold">on separate scales</text>
+  <g id="mass" data-node="mass">
+    <text x="115" y="140" font-size="21" font-weight="bold">Particle mass</text>
+    <text x="115" y="161">g per kg</text>
+    <rect data-phase="flaming" x="30" y="318" width="125.800" height="32" fill="#E9A15B"/>
+    <rect data-phase="smoldering" x="155.800" y="200.240" width="44.200" height="149.760" fill="#135963"/>
+    <text x="178" y="194">23.4</text>
+    <text x="93" y="311">5.0</text>
+    <text x="92" y="251" font-size="38" font-weight="bold" fill="#135963">62%</text>
+    <path d="M133 238H152" stroke="#135963" stroke-width="3"/>
+    <text x="93" y="341" font-size="20" font-weight="bold">38%</text>
+    <text x="115" y="373">Sum 9.8, reported 9.8</text>
+  </g>
+  <g id="absorption" data-node="absorption">
+    <text x="339" y="140" font-size="21" font-weight="bold">Light absorption</text>
+    <text x="339" y="161">1047 nm, m² per kg</text>
+    <rect data-phase="flaming" x="254" y="267.130" width="125.800" height="82.870" fill="#E9A15B"/>
+    <rect data-phase="smoldering" x="379.800" y="345.030" width="44.200" height="4.970" fill="#135963"/>
+    <text x="317" y="260">5.0</text>
+    <text x="402" y="338">0.3</text>
+    <text x="317" y="322" font-size="38" font-weight="bold">98%</text>
+    <text x="402" y="314" font-size="20" font-weight="bold" fill="#135963">2%</text>
+    <text x="339" y="373">Sum 3.8, reported 3.8</text>
+  </g>
+  <g id="contrast" data-from="mass" data-to="absorption">
+    <path d="M208 246H246" stroke="#344f60" stroke-width="3"/>
+    <use xlink:href="#arrow" transform="translate(207 246) rotate(-90)"/>
+    <use xlink:href="#arrow" transform="translate(247 246) rotate(90)"/>
+    <text x="227" y="216">order</text><text x="227" y="234">flips</text>
+  </g>
+  <g id="widths" data-from="carbon" data-to="mass absorption" fill="none" stroke="#344f60" stroke-width="3">
+    <path d="M115 410V386M339 410V386"/>
+    <use xlink:href="#arrow" transform="translate(115 385)"/>
+    <use xlink:href="#arrow" transform="translate(339 385)"/>
+  </g>
+  <text x="227" y="404">sets the widths</text>
+  <g id="carbon" data-node="carbon">
+    <rect data-phase="flaming" x="30" y="415" width="291.560" height="52" fill="#E9A15B"/>
+    <rect data-phase="smoldering" x="321.560" y="415" width="102.440" height="52" fill="#135963"/>
+    <use xlink:href="#flame" x="86" y="446" fill="#8a3a14"/>
+    <text x="188" y="448" font-size="20" font-weight="bold">Flaming 74%</text>
+    <g fill="#fff" font-weight="bold"><text x="373" y="436">Smoldering</text><text x="384" y="459" font-size="20">26%</text></g>
+    <use xlink:href="#smoke" x="352" y="451" stroke="#fff"/>
+    <text x="227" y="491" font-size="20" font-weight="bold">Share of emitted carbon</text>
+    <text x="227" y="513">the matching weight for the yields above</text>
+  </g>
+  <g id="condition" data-from="carbon" data-to="content">
+    <path d="M115 523V557" stroke="#344f60" stroke-width="3" stroke-dasharray="6 5"/>
+    <use xlink:href="#arrow" transform="translate(115 559) rotate(180)"/>
+    <text x="131" y="546" text-anchor="start">equals the fuel share only if</text>
+  </g>
+  <g id="content" data-node="content">
+    <rect x="30" y="564" width="394" height="58" rx="12" fill="#e9eff2"/>
+    <text x="227" y="588" font-size="20" font-weight="bold">Both release equal carbon</text>
+    <text x="227" y="611">per kg of dry fuel consumed</text>
+  </g>
+  <g id="changes" data-from="content" data-to="fuel rescaled">
+    <path d="M115 624V658M339 624V658" stroke="#344f60" stroke-width="3" stroke-dasharray="6 5"/>
+    <use xlink:href="#arrow" transform="translate(115 660) rotate(180)"/>
+    <use xlink:href="#arrow" transform="translate(339 660) rotate(180)"/>
+    <text x="227" y="647">if not, change both</text>
+  </g>
+  <g fill="#f3f2eb" stroke="#344f60" stroke-width="2.500" stroke-dasharray="6 5">
+    <rect id="fuel-box" x="30" y="665" width="166" height="58" rx="12"/>
+    <rect id="rescaled-box" x="258" y="665" width="166" height="58" rx="12"/>
+  </g>
+  <g id="fuel" data-node="fuel">
+    <text x="113" y="689" font-size="20" font-weight="bold">Fuel shares</text>
+    <text x="113" y="712">not in the table</text>
+  </g>
+  <g id="rescaled" data-node="rescaled">
+    <text x="341" y="689" font-size="20" font-weight="bold">New yields</text>
+    <text x="341" y="712">rescaled to match</text>
+  </g>
+  <g id="pair" data-from="fuel" data-to="rescaled">
+    <path d="M198 705H256" stroke="#344f60" stroke-width="3"/>
+    <text x="227" y="692">pair</text>
+  </g>
+  <text x="227" y="749">Their products keep the 62% and 98%.</text>
+  <g id="limits" transform="translate(0 144)">
+    <path fill="#142f42" d="M8 636Q8 624 20 624H420Q432 624 432 636V670Q432 682 420 682H20Q8 682 8 670Z"/>
+    <g fill="#fff" font-weight="bold"><text x="220" y="648">Absorption is not soot mass.</text>
+    <text x="220" y="671">Another fuel has its own yields and shares.</text></g>
+  </g>
+  </g>
+</g>
+</svg>
