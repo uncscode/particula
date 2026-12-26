@@ -305,6 +305,13 @@ computed from stored fields rather than stored separately.
 `GasData` does not own per-box thermodynamic state. Temperature, pressure, and
 saturation ratio belong to `EnvironmentData`.
 
+To convert species partial pressures (Pa) to mass concentrations (kg/m³),
+use `particula.gas.get_concentration_from_pressure`. For a pressure array
+of shape `(n_boxes, n_species)`, pass molar masses in kg/mol by species and
+`temperature[:, None]` in K by box. Zero pressure gives zero concentration.
+The function raises `ValueError` for the whole call if any value is nonfinite,
+any pressure is negative, or any molar mass or temperature is nonpositive.
+
 ### `EnvironmentData` and `WarpEnvironmentData`
 
 `EnvironmentData` is the shipped CPU-side owner of per-box thermodynamic state.

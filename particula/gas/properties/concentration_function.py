@@ -5,9 +5,17 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.util.constants import GAS_CONSTANT  # pyright: ignore
+from particula.util.constants import GAS_CONSTANT
+from particula.util.validate_inputs import validate_inputs
 
 
+@validate_inputs(
+    {
+        "partial_pressure": "nonnegative",
+        "molar_mass": "positive",
+        "temperature": "positive",
+    }
+)
 def get_concentration_from_pressure(
     partial_pressure: Union[float, NDArray[np.float64]],
     molar_mass: Union[float, NDArray[np.float64]],
@@ -26,18 +34,23 @@ def get_concentration_from_pressure(
         - T is the temperature in Kelvin.
 
     Args:
-        partial_pressure: Partial pressure of the gas in Pascals (Pa).
-        molar_mass: Molar mass of the gas in kg/mol.
-        temperature: Temperature in Kelvin.
+        partial_pressure: Nonnegative species partial pressure in Pa.
+        molar_mass: Positive molar mass of the gas in kg/mol.
+        temperature: Positive absolute temperature in K.
 
     Examples:
         ```py title="Floating-point Example Usage"
         import particula as par
         par.gas.get_concentration_from_pressure(101325, 0.02897, 298.15)
-        # Output: 1.184587604735883
+        # Output: ≈ 1.184121 kg/m³
         ```
 
     Returns:
-        Concentration of the gas in kg/m³.
+        Mass concentration in kg/m³ with the broadcast shape of the inputs.
+        Zero partial pressure gives zero concentration.
+
+    Raises:
+        ValueError: If any input is nonfinite, any partial pressure is
+            negative, or any molar mass or temperature is zero or negative.
     """
     return (partial_pressure * molar_mass) / (float(GAS_CONSTANT) * temperature)
