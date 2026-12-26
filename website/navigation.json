@@ -945,6 +945,10 @@
           {
             "label": "11.3 Production and effective sea-spray flux",
             "slug": "theory/marine/spray-flux"
+          },
+          {
+            "label": "11.4 Marine precursors and cloud-active particles",
+            "slug": "theory/marine/marine-precursors"
           }
         ]
       },
