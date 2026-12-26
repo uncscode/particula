@@ -692,9 +692,11 @@ noise x2: year 22, forced 0.256 > 0.250 K per decade, passed by 52% of windows
 With stronger noise the search can run out of years. Set `flux_noise = 5.0` in the first block of this check and run both blocks again. The first line then gives year 67, and the second reads `noise x2: no crossing through year 70`. That does not mean that there is no forced trend, or that it would never stand out. It means that no record from the 70-year ramp is long enough to pass this test.
 
 <a id="theory-9.2.3-p57"></a>
-Does a strong push hide the noise in a fit? The model is linear, so add the noise-free step of [Equation 9.2.1.5](#theory-9.2.1-eq5) to new shallow noise. Run these lines after the two blocks above.
+Does a strong push hide the noise in a fit? The model is linear, so add the noise-free step of [Equation 9.2.1.5](#theory-9.2.1-eq5) to the shallow model’s temperature and flux fluctuations. The next block restores the original noise strength and restarts the random sequence, so the fit is the same whether or not you tried the stronger noise.
 
 ```python
+flux_noise = 0.5  # W/m², standard deviation of yearly means
+random = np.random.default_rng(92)
 warming, imbalance = (kind[100:] for kind in simulate(1.2, 0.0, 1, 0))
 left = np.exp(-1.2 * (np.arange(150) + 0.5) / upper)[:, None]  # N/F, mid-year
 warming, imbalance = warming + 3.9 / 1.2 * (1 - left), imbalance + 3.9 * left
