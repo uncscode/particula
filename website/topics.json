@@ -9301,6 +9301,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/inverse-problems.md",
+      "title": "9.7 Inverse problems, resolution and uncertainty",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/sun-photometers.md",
       "title": "Sun photometers and sky radiance",
       "topic": "optics",

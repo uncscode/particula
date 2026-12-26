@@ -210,7 +210,7 @@ How do particles form, grow, move and interact with light?
 - I.9.4 Receptor models and concentration statistics
 - I.9.5 Climate variability, attribution and prediction
 - [I.9.6 Chamber budgets and independent model tests](climate/chamber-budgets.md)
-- I.9.7 Inverse problems, resolution and uncertainty
+- [I.9.7 Inverse problems, resolution and uncertainty](climate/inverse-problems.md)
 
 </details>
 
