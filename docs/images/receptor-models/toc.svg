@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Same total, two possible source splits</title>
+<desc id="desc">A level balance holds two equal stacks, each totaling 40 micrograms per cubic metre. The left stack is 30 from source A and 10 from source B. The right stack is 20 from each. The total alone cannot show which split is right.</desc>
+<!-- Synthetic. Height 3.6 units per ug m-3. (A, B) = ((30, 10), (20, 20)) ug m-3. -->
+<path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+<g font-family="DejaVu Sans, Verdana, sans-serif" fill="#243e43">
+<text x="150" y="35" font-size="18" font-weight="700" text-anchor="middle">Same total: 40 µg m⁻³</text>
+<path fill="#006d70" d="M24 100h92v108h-92Z"/>
+<text x="70" y="161.3" font-size="20" font-weight="700" text-anchor="middle" fill="#fbf2e3">A 30</text>
+<path fill="#b34b14" d="M24 64h92v36h-92Z"/>
+<path d="M24 72L32 64M24 83L43 64M24 94L54 64M29 100L65 64M40 100L76 64M51 100L87 64M62 100L98 64M73 100L109 64M84 100L116 68M95 100L116 79M106 100L116 90" stroke="#fbf2e3" stroke-width="2.6" fill="none"/>
+<path fill="#b34b14" d="M37 64h66v36h-66Z"/>
+<text x="70" y="89.3" font-size="20" font-weight="700" text-anchor="middle" fill="#fbf2e3">B 10</text>
+<path d="M24 100h92" stroke="#fbf2e3" stroke-width="3"/>
+<path fill="#006d70" d="M184 136h92v72h-92Z"/>
+<text x="230" y="179.3" font-size="20" font-weight="700" text-anchor="middle" fill="#fbf2e3">A 20</text>
+<path fill="#b34b14" d="M184 64h92v72h-92Z"/>
+<path d="M184 72L192 64M184 83L203 64M184 94L214 64M184 105L225 64M184 116L236 64M184 127L247 64M186 136L258 64M197 136L269 64M208 136L276 68M219 136L276 79M230 136L276 90M241 136L276 101M252 136L276 112M263 136L276 123M274 136L276 134" stroke="#fbf2e3" stroke-width="2.6" fill="none"/>
+<path fill="#b34b14" d="M197 82h66v36h-66Z"/>
+<text x="230" y="107.3" font-size="20" font-weight="700" text-anchor="middle" fill="#fbf2e3">B 20</text>
+<path d="M184 136h92" stroke="#fbf2e3" stroke-width="3"/>
+<text x="150" y="143" font-size="20" font-weight="700" text-anchor="middle">or</text>
+<path d="M14 208H286V216H14Z"/>
+<path fill="#617679" d="M150 216L171 246H129Z"/>
+<text x="24" y="278" font-size="17">Which source split?</text>
+<g transform="translate(253.5 263)scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</g>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 376" width="360" height="376" role="img" aria-labelledby="t" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" fill="#1F2328">
+<title id="t">Hourly totals and daily means against a limit of 25</title>
+<rect width="360" height="376" fill="#FFFFFF"/>
+<text x="6.00" y="16.00" font-size="13" text-anchor="start" font-weight="700">Hourly totals: 84 of 192 above 25 (43.75%)</text>
+<text x="6.00" y="32.00" font-size="11.5" text-anchor="start" font-weight="400">µg m⁻³, high hours in 3 unbroken stretches</text>
+<rect class="bar" data-value="10.0" x="34.00" y="132.00" width="69.12" height="22.00" fill="#D3D6DA"/>
+<rect class="bar" data-value="40.0" x="103.12" y="66.00" width="9.88" height="88.00" fill="#30343A"/>
+<line x1="103.12" y1="99.00" x2="113.00" y2="99.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="10.0" x="113.00" y="132.00" width="9.88" height="22.00" fill="#D3D6DA"/>
+<rect class="bar" data-value="40.0" x="122.88" y="66.00" width="79.00" height="88.00" fill="#30343A"/>
+<line x1="122.88" y1="99.00" x2="201.88" y2="99.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="10.0" x="201.88" y="132.00" width="79.00" height="22.00" fill="#D3D6DA"/>
+<rect class="bar" data-value="40.0" x="280.88" y="66.00" width="49.38" height="88.00" fill="#30343A"/>
+<line x1="280.88" y1="99.00" x2="330.25" y2="99.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="10.0" x="330.25" y="132.00" width="19.75" height="22.00" fill="#D3D6DA"/>
+<line x1="73.50" y1="66.00" x2="73.50" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="113.00" y1="66.00" x2="113.00" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="152.50" y1="66.00" x2="152.50" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="192.00" y1="66.00" x2="192.00" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="231.50" y1="66.00" x2="231.50" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="271.00" y1="66.00" x2="271.00" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<line x1="310.50" y1="66.00" x2="310.50" y2="154.00" stroke="#A9AEB5" stroke-width="0.8" />
+<text x="29.00" y="158.00" font-size="11.5" text-anchor="end" font-weight="400">0</text>
+<text x="29.00" y="136.00" font-size="11.5" text-anchor="end" font-weight="400">10</text>
+<text x="29.00" y="103.00" font-size="11.5" text-anchor="end" font-weight="700">25</text>
+<text x="29.00" y="70.00" font-size="11.5" text-anchor="end" font-weight="400">40</text>
+<line x1="34.00" y1="154.00" x2="350.00" y2="154.00" stroke="#1F2328" stroke-width="1.0" />
+<line x1="34.00" y1="99.00" x2="350.00" y2="99.00" stroke="#1F2328" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="53.75" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">1</text>
+<text x="93.25" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">2</text>
+<text x="132.75" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">3</text>
+<text x="172.25" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">4</text>
+<text x="211.75" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">5</text>
+<text x="251.25" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">6</text>
+<text x="290.75" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">7</text>
+<text x="330.25" y="170.00" font-size="11.5" text-anchor="middle" font-weight="400">8</text>
+<text x="37.00" y="93.00" font-size="11.5" text-anchor="start" font-weight="400">limit</text>
+<line x1="103.12" y1="60.00" x2="113.00" y2="60.00" stroke="#1F2328" stroke-width="1.6" />
+<text x="108.06" y="55.00" font-size="11.5" text-anchor="middle" font-weight="700">6 h</text>
+<line x1="122.88" y1="60.00" x2="201.88" y2="60.00" stroke="#1F2328" stroke-width="1.6" />
+<text x="162.38" y="55.00" font-size="11.5" text-anchor="middle" font-weight="700">48 h</text>
+<line x1="280.88" y1="60.00" x2="330.25" y2="60.00" stroke="#1F2328" stroke-width="1.6" />
+<text x="305.56" y="55.00" font-size="11.5" text-anchor="middle" font-weight="700">30 h</text>
+<text x="6.00" y="200.00" font-size="13" text-anchor="start" font-weight="700">Daily means: 3 of 8 above 25 (37.5%)</text>
+<text x="6.00" y="216.00" font-size="11.5" text-anchor="start" font-weight="400">µg m⁻³, one 24 h average for each day</text>
+<rect class="bar" data-value="10.0" x="35.50" y="310.00" width="36.50" height="22.00" fill="#D3D6DA"/>
+<rect class="bar" data-value="17.5" x="75.00" y="293.50" width="36.50" height="38.50" fill="#D3D6DA"/>
+<rect class="bar" data-value="32.5" x="114.50" y="260.50" width="36.50" height="71.50" fill="#30343A"/>
+<line x1="114.50" y1="277.00" x2="151.00" y2="277.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="40.0" x="154.00" y="244.00" width="36.50" height="88.00" fill="#30343A"/>
+<line x1="154.00" y1="277.00" x2="190.50" y2="277.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="17.5" x="193.50" y="293.50" width="36.50" height="38.50" fill="#D3D6DA"/>
+<rect class="bar" data-value="10.0" x="233.00" y="310.00" width="36.50" height="22.00" fill="#D3D6DA"/>
+<rect class="bar" data-value="32.5" x="272.50" y="260.50" width="36.50" height="71.50" fill="#30343A"/>
+<line x1="272.50" y1="277.00" x2="309.00" y2="277.00" stroke="#FFFFFF" stroke-width="3.2" />
+<rect class="bar" data-value="25.0" x="312.00" y="277.00" width="36.50" height="55.00" fill="#D3D6DA"/>
+<text x="29.00" y="336.00" font-size="11.5" text-anchor="end" font-weight="400">0</text>
+<text x="29.00" y="281.00" font-size="11.5" text-anchor="end" font-weight="700">25</text>
+<text x="29.00" y="248.00" font-size="11.5" text-anchor="end" font-weight="400">40</text>
+<line x1="34.00" y1="332.00" x2="350.00" y2="332.00" stroke="#1F2328" stroke-width="1.0" />
+<line x1="34.00" y1="277.00" x2="350.00" y2="277.00" stroke="#1F2328" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="53.75" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">1</text>
+<text x="93.25" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">2</text>
+<text x="132.75" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">3</text>
+<text x="172.25" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">4</text>
+<text x="211.75" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">5</text>
+<text x="251.25" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">6</text>
+<text x="290.75" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">7</text>
+<text x="330.25" y="348.00" font-size="11.5" text-anchor="middle" font-weight="400">8</text>
+<text x="53.75" y="306.00" font-size="11.5" text-anchor="middle" font-weight="700">10</text>
+<text x="93.25" y="289.50" font-size="11.5" text-anchor="middle" font-weight="700">17.5</text>
+<text x="132.75" y="256.50" font-size="11.5" text-anchor="middle" font-weight="700">32.5</text>
+<text x="172.25" y="240.00" font-size="11.5" text-anchor="middle" font-weight="700">40</text>
+<text x="211.75" y="289.50" font-size="11.5" text-anchor="middle" font-weight="700">17.5</text>
+<text x="251.25" y="306.00" font-size="11.5" text-anchor="middle" font-weight="700">10</text>
+<text x="290.75" y="256.50" font-size="11.5" text-anchor="middle" font-weight="700">32.5</text>
+<text x="330.25" y="273.00" font-size="11.5" text-anchor="middle" font-weight="700">25</text>
+<text x="330.25" y="246.00" font-size="11" text-anchor="middle" font-weight="400">equals</text>
+<text x="330.25" y="259.00" font-size="11" text-anchor="middle" font-weight="400">limit</text>
+<text x="192.00" y="366.00" font-size="11.5" text-anchor="middle" font-weight="400">Day of synthetic record</text>
+</svg>
