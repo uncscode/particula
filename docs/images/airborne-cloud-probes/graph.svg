@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1624" width="680" height="1624" role="img" aria-labelledby="title desc">
+<title id="title">Small drops set the count; one counted drop supplies 40% of the liquid water</title>
+<desc id="desc">Concept map of a synthetic cloud pass assuming spherical liquid drops. Assuming liquid water, scattering pulses count 10,000 drops of 10 micrometres and 1,000 of 20. Shadow images count ten of 100 micrometres and one of 500. Coincidence can make two drops look like one; shattering can make one particle look like many. Each count is divided by the air sampled at its size, 100 or 1000 cubic centimetres, to give drops per cubic centimetre at diameter D. Weighted by one or by diameter squared, small drops supply 99.99 percent of number and 97.6 percent of projected area, from 11,000 counts. Weighted by diameter cubed, one counted 500 micrometre drop supplies 40 percent of 0.165 grams of liquid water per cubic metre, so that share is very uncertain. Only liquid enters this total. A blocked path shows ice left out. Without the large image the total is 0.099 whether no large drop was counted or the image was ice. If phase is unclear, give both liquid totals. A bulk sensor can test the water total for the same air, phase and detectable sizes, but cannot test the count.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.focus{font:bold 50px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic;font-weight:bold}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#1d3550;stroke-width:4;marker-end:url(#to)}
+.main{fill:none;stroke:#1d3550;stroke-width:10;marker-end:url(#big)}
+.plain{fill:none;stroke:#1d3550;stroke-width:4}
+.no{fill:none;stroke:#1d3550;stroke-width:4;stroke-dasharray:9 7;marker-end:url(#to)}
+.ink{fill:none;stroke:#1d3550;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.edge{stroke:#1d3550;stroke-width:2}
+.ice{fill:#e3eef3;stroke:#1d3550;stroke-width:3;stroke-linejoin:round}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="34" markerHeight="34" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+</defs>
+<rect width="680" height="1624" fill="#fcfaf2"/>
+<g id="pulses" data-node="true"><rect x="16" y="12" width="284" height="316" rx="14" class="node"/>
+<text x="158" y="48" class="topic mid">Scattering pulses</text>
+<path d="M36 122H43L48 100L53 122H64L69 98L74 122H85L90 101L95 122H106L111 76L116 122H127L132 99L137 122H148L153 100L158 122H169L174 97L179 122H190L195 101L200 122H211L216 75L221 122H232L237 100L242 122H253L258 98L263 122H280" class="ink"/>
+<circle cx="52" cy="156" r="6" fill="#14807a" class="edge"/>
+<text x="72" y="165">10,000 at 10 µm</text>
+<circle cx="52" cy="192" r="10" fill="#4a86c5" class="edge"/>
+<text x="72" y="201">1,000 at 20 µm</text>
+<path d="M34 220H282" class="ink" style="stroke-width:1.5"/>
+<rect x="34" y="236" width="60" height="30" fill="#f3d9a4"/>
+<circle cx="50" cy="251" r="10" fill="#4a86c5" class="edge"/>
+<circle cx="78" cy="251" r="10" fill="#4a86c5" class="edge"/>
+<text x="108" y="259" class="bold" style="fill:#a3401f">coincidence</text>
+<text x="158" y="304" class="mid">2 can look like 1</text>
+</g>
+<g id="images" data-node="true"><rect x="380" y="12" width="284" height="316" rx="14" class="node"/>
+<text x="522" y="48" class="topic mid">Shadow images</text>
+<path d="M434.0 90.0h4v4h-4ZM434.0 94.0h4v4h-4ZM434.0 98.0h4v4h-4ZM438.0 90.0h4v4h-4ZM438.0 94.0h4v4h-4ZM438.0 98.0h4v4h-4ZM442.0 90.0h4v4h-4ZM442.0 94.0h4v4h-4ZM442.0 98.0h4v4h-4Z" fill="#e0ac2b" stroke="#1d3550" stroke-width="0.3"/>
+<path d="M530.0 86.0h4v4h-4ZM530.0 90.0h4v4h-4ZM530.0 94.0h4v4h-4ZM530.0 98.0h4v4h-4ZM530.0 102.0h4v4h-4ZM534.0 78.0h4v4h-4ZM534.0 82.0h4v4h-4ZM534.0 86.0h4v4h-4ZM534.0 90.0h4v4h-4ZM534.0 94.0h4v4h-4ZM534.0 98.0h4v4h-4ZM534.0 102.0h4v4h-4ZM534.0 106.0h4v4h-4ZM534.0 110.0h4v4h-4ZM538.0 74.0h4v4h-4ZM538.0 78.0h4v4h-4ZM538.0 82.0h4v4h-4ZM538.0 86.0h4v4h-4ZM538.0 90.0h4v4h-4ZM538.0 94.0h4v4h-4ZM538.0 98.0h4v4h-4ZM538.0 102.0h4v4h-4ZM538.0 106.0h4v4h-4ZM538.0 110.0h4v4h-4ZM538.0 114.0h4v4h-4ZM542.0 70.0h4v4h-4ZM542.0 74.0h4v4h-4ZM542.0 78.0h4v4h-4ZM542.0 82.0h4v4h-4ZM542.0 86.0h4v4h-4ZM542.0 90.0h4v4h-4ZM542.0 94.0h4v4h-4ZM542.0 98.0h4v4h-4ZM542.0 102.0h4v4h-4ZM542.0 106.0h4v4h-4ZM542.0 110.0h4v4h-4ZM542.0 114.0h4v4h-4ZM542.0 118.0h4v4h-4ZM546.0 70.0h4v4h-4ZM546.0 74.0h4v4h-4ZM546.0 78.0h4v4h-4ZM546.0 82.0h4v4h-4ZM546.0 86.0h4v4h-4ZM546.0 90.0h4v4h-4ZM546.0 94.0h4v4h-4ZM546.0 98.0h4v4h-4ZM546.0 102.0h4v4h-4ZM546.0 106.0h4v4h-4ZM546.0 110.0h4v4h-4ZM546.0 114.0h4v4h-4ZM546.0 118.0h4v4h-4ZM550.0 66.0h4v4h-4ZM550.0 70.0h4v4h-4ZM550.0 74.0h4v4h-4ZM550.0 78.0h4v4h-4ZM550.0 82.0h4v4h-4ZM550.0 86.0h4v4h-4ZM550.0 90.0h4v4h-4ZM550.0 94.0h4v4h-4ZM550.0 98.0h4v4h-4ZM550.0 102.0h4v4h-4ZM550.0 106.0h4v4h-4ZM550.0 110.0h4v4h-4ZM550.0 114.0h4v4h-4ZM550.0 118.0h4v4h-4ZM550.0 122.0h4v4h-4ZM554.0 66.0h4v4h-4ZM554.0 70.0h4v4h-4ZM554.0 74.0h4v4h-4ZM554.0 78.0h4v4h-4ZM554.0 82.0h4v4h-4ZM554.0 86.0h4v4h-4ZM554.0 90.0h4v4h-4ZM554.0 94.0h4v4h-4ZM554.0 98.0h4v4h-4ZM554.0 102.0h4v4h-4ZM554.0 106.0h4v4h-4ZM554.0 110.0h4v4h-4ZM554.0 114.0h4v4h-4ZM554.0 118.0h4v4h-4ZM554.0 122.0h4v4h-4ZM558.0 66.0h4v4h-4ZM558.0 70.0h4v4h-4ZM558.0 74.0h4v4h-4ZM558.0 78.0h4v4h-4ZM558.0 82.0h4v4h-4ZM558.0 86.0h4v4h-4ZM558.0 90.0h4v4h-4ZM558.0 94.0h4v4h-4ZM558.0 98.0h4v4h-4ZM558.0 102.0h4v4h-4ZM558.0 106.0h4v4h-4ZM558.0 110.0h4v4h-4ZM558.0 114.0h4v4h-4ZM558.0 118.0h4v4h-4ZM558.0 122.0h4v4h-4ZM562.0 66.0h4v4h-4ZM562.0 70.0h4v4h-4ZM562.0 74.0h4v4h-4ZM562.0 78.0h4v4h-4ZM562.0 82.0h4v4h-4ZM562.0 86.0h4v4h-4ZM562.0 90.0h4v4h-4ZM562.0 94.0h4v4h-4ZM562.0 98.0h4v4h-4ZM562.0 102.0h4v4h-4ZM562.0 106.0h4v4h-4ZM562.0 110.0h4v4h-4ZM562.0 114.0h4v4h-4ZM562.0 118.0h4v4h-4ZM562.0 122.0h4v4h-4ZM566.0 66.0h4v4h-4ZM566.0 70.0h4v4h-4ZM566.0 74.0h4v4h-4ZM566.0 78.0h4v4h-4ZM566.0 82.0h4v4h-4ZM566.0 86.0h4v4h-4ZM566.0 90.0h4v4h-4ZM566.0 94.0h4v4h-4ZM566.0 98.0h4v4h-4ZM566.0 102.0h4v4h-4ZM566.0 106.0h4v4h-4ZM566.0 110.0h4v4h-4ZM566.0 114.0h4v4h-4ZM566.0 118.0h4v4h-4ZM566.0 122.0h4v4h-4ZM570.0 70.0h4v4h-4ZM570.0 74.0h4v4h-4ZM570.0 78.0h4v4h-4ZM570.0 82.0h4v4h-4ZM570.0 86.0h4v4h-4ZM570.0 90.0h4v4h-4ZM570.0 94.0h4v4h-4ZM570.0 98.0h4v4h-4ZM570.0 102.0h4v4h-4ZM570.0 106.0h4v4h-4ZM570.0 110.0h4v4h-4ZM570.0 114.0h4v4h-4ZM570.0 118.0h4v4h-4ZM574.0 70.0h4v4h-4ZM574.0 74.0h4v4h-4ZM574.0 78.0h4v4h-4ZM574.0 82.0h4v4h-4ZM574.0 86.0h4v4h-4ZM574.0 90.0h4v4h-4ZM574.0 94.0h4v4h-4ZM574.0 98.0h4v4h-4ZM574.0 102.0h4v4h-4ZM574.0 106.0h4v4h-4ZM574.0 110.0h4v4h-4ZM574.0 114.0h4v4h-4ZM574.0 118.0h4v4h-4ZM578.0 74.0h4v4h-4ZM578.0 78.0h4v4h-4ZM578.0 82.0h4v4h-4ZM578.0 86.0h4v4h-4ZM578.0 90.0h4v4h-4ZM578.0 94.0h4v4h-4ZM578.0 98.0h4v4h-4ZM578.0 102.0h4v4h-4ZM578.0 106.0h4v4h-4ZM578.0 110.0h4v4h-4ZM578.0 114.0h4v4h-4ZM582.0 78.0h4v4h-4ZM582.0 82.0h4v4h-4ZM582.0 86.0h4v4h-4ZM582.0 90.0h4v4h-4ZM582.0 94.0h4v4h-4ZM582.0 98.0h4v4h-4ZM582.0 102.0h4v4h-4ZM582.0 106.0h4v4h-4ZM582.0 110.0h4v4h-4ZM586.0 86.0h4v4h-4ZM586.0 90.0h4v4h-4ZM586.0 94.0h4v4h-4ZM586.0 98.0h4v4h-4ZM586.0 102.0h4v4h-4Z" fill="#b4532f" stroke="#1d3550" stroke-width="0.3"/>
+<circle cx="416" cy="156" r="8" fill="#e0ac2b" class="edge"/>
+<text x="436" y="165">10 at 100 µm</text>
+<circle cx="416" cy="192" r="11" fill="#b4532f" class="edge"/>
+<text x="436" y="201">1 at 500 µm</text>
+<path d="M398 220H646" class="ink" style="stroke-width:1.5"/>
+<path d="M420.1 245.5L414.0 249.0L407.9 245.5L407.9 238.5L414.0 235.0L420.1 238.5Z" class="ice"/>
+<path d="M434.3 258.5L430.0 261.0L425.7 258.5L425.7 253.5L430.0 251.0L434.3 253.5Z" class="ice"/>
+<path d="M440.3 240.5L436.0 243.0L431.7 240.5L431.7 235.5L436.0 233.0L440.3 235.5Z" class="ice"/>
+<path d="M421.3 264.5L417.0 267.0L412.7 264.5L412.7 259.5L417.0 257.0L421.3 259.5Z" class="ice"/>
+<text x="456" y="259" class="bold" style="fill:#a3401f">shattering</text>
+<text x="522" y="304" class="mid">1 can look like many</text>
+</g>
+<g id="air" data-node="true"><rect x="16" y="430" width="434" height="332" rx="14" class="node"/>
+<text x="233" y="466" class="topic mid">Air sampled at each size</text>
+<rect x="70" y="500" width="230" height="4" fill="#cbdde4" stroke="#1d3550" stroke-width="1.5"/>
+<text x="314" y="511.0" class="bold">100 cm³</text>
+<circle cx="32" cy="502.0" r="6" fill="#14807a" class="edge"/>
+<circle cx="53" cy="502.0" r="9" fill="#4a86c5" class="edge"/>
+<rect x="70" y="532" width="230" height="40" fill="#cbdde4" stroke="#1d3550" stroke-width="1.5"/>
+<text x="314" y="561.0" class="bold">1000 cm³</text>
+<circle cx="32" cy="552.0" r="7" fill="#e0ac2b" class="edge"/>
+<circle cx="53" cy="552.0" r="10" fill="#b4532f" class="edge"/>
+<text x="233" y="604" class="mid">same 100 m flown</text>
+<path d="M34 622H432" class="ink" style="stroke-width:1.5"/>
+<text x="233" y="656" class="bold mid">drops per cm³ at diameter D</text>
+<text x="30" y="698" class="bold">D, µm</text>
+<text x="146" y="698" class="mid">10</text>
+<text x="218" y="698" class="mid">20</text>
+<text x="302" y="698" class="mid">100</text>
+<text x="397" y="698" class="mid">500</text>
+<text x="30" y="740" class="bold">cm⁻³</text>
+<text x="146" y="740" class="mid">100</text>
+<text x="218" y="740" class="mid">10</text>
+<text x="302" y="740" class="mid">0.01</text>
+<text x="397" y="740" class="mid">0.001</text>
+</g>
+<g id="phase" data-node="true"><rect x="480" y="430" width="184" height="332" rx="14" class="node"/>
+<text x="572" y="466" class="bold mid">Ice or liquid?</text>
+<circle cx="530" cy="516" r="25" fill="#b4532f" class="edge"/>
+<path d="M638.2 530.0L614.0 544.0L589.8 530.0L589.8 502.0L614.0 488.0L638.2 502.0Z" class="ice"/>
+<text x="530" y="574" class="bold mid">in</text>
+<text x="614" y="574" class="bold mid" style="fill:#a3401f">out</text>
+<text x="572" y="620" class="mid">Shape helps.</text>
+<text x="572" y="672" class="mid">If unclear,</text>
+<text x="572" y="702" class="mid">give both</text>
+<text x="572" y="732" class="mid">liquid totals</text>
+</g>
+<g id="number" data-node="true"><rect x="16" y="882" width="304" height="404" rx="14" class="node" style="stroke-width:7"/>
+<text x="168" y="918" class="topic mid">Number and area</text>
+<text x="168" y="974" class="focus mid">small drops</text>
+<text x="168" y="1016" class="bold mid">from 11,000 counts,</text>
+<text x="168" y="1046" class="mid">so little chance error</text>
+<text x="34" y="1100">number</text>
+<text x="302" y="1100" class="bold end">99.99%</text>
+<rect x="34.00" y="1110" width="243.61" height="28" fill="#14807a"/>
+<rect x="277.61" y="1110" width="24.36" height="28" fill="#4a86c5"/>
+<rect x="301.97" y="1110" width="0.02" height="28" fill="#e0ac2b"/>
+<rect x="302.00" y="1110" width="0.00" height="28" fill="#b4532f"/>
+<rect x="34" y="1110" width="268" height="28" class="ink"/>
+<text x="34" y="1180">projected area</text>
+<text x="302" y="1180" class="bold end">97.6%</text>
+<rect x="34.00" y="1190" width="186.76" height="28" fill="#14807a"/>
+<rect x="220.76" y="1190" width="74.70" height="28" fill="#4a86c5"/>
+<rect x="295.46" y="1190" width="1.87" height="28" fill="#e0ac2b"/>
+<rect x="297.33" y="1190" width="4.67" height="28" fill="#b4532f"/>
+<rect x="34" y="1190" width="268" height="28" class="ink"/>
+<text x="168" y="1264" class="mid">10 and 20 µm together</text>
+</g>
+<g id="water" data-node="true"><rect x="360" y="882" width="304" height="404" rx="14" class="node" style="stroke-width:7"/>
+<text x="512" y="918" class="topic mid">Liquid water</text>
+<text x="512" y="974" class="focus mid">40%</text>
+<text x="512" y="1016" class="bold mid">from one count,</text>
+<text x="512" y="1046" class="mid">so very uncertain</text>
+<rect x="378.00" y="1068" width="85.08" height="28" fill="#14807a"/>
+<rect x="463.08" y="1068" width="68.06" height="28" fill="#4a86c5"/>
+<rect x="531.14" y="1068" width="8.51" height="28" fill="#e0ac2b"/>
+<rect x="539.65" y="1068" width="106.35" height="28" fill="#b4532f"/>
+<rect x="378" y="1068" width="268" height="28" class="ink"/>
+<path d="M539.65 1068v28" class="ink"/>
+<path d="M545.7 1094l12 -24M561.7 1094l12 -24M577.7 1094l12 -24M593.7 1094l12 -24M609.7 1094l12 -24M625.7 1094l12 -24" stroke="#fffdf7" stroke-width="2.5"/>
+<text x="458.8" y="1124" class="mid">60.3%</text>
+<text x="592.8" y="1124" class="bold mid">39.7%</text>
+<text x="512" y="1170" class="bold mid">0.165 g/m³ in all</text>
+<text x="512" y="1204" class="mid">0.099 g/m³ if ice</text>
+<text x="512" y="1234" class="mid">or if no large</text>
+<text x="512" y="1264" class="mid">drop is counted</text>
+</g>
+<g id="bulk" data-node="true"><rect x="16" y="1404" width="648" height="204" rx="14" class="node"/>
+<text x="340" y="1442" class="topic mid">Bulk water sensor</text>
+<text x="340" y="1482" class="mid">measures water without sizing any drop</text>
+<text x="340" y="1528" class="bold mid">Fair test: same air, same phase,</text>
+<text x="340" y="1558" class="bold mid">sizes both instruments can catch</text>
+<text x="340" y="1592" class="mid">synthetic liquid spheres, no bulk reading</text>
+</g>
+<path data-from="pulses" data-to="images" d="M302 170H378" class="plain"/>
+<text x="340" y="158" class="verb mid">split</text>
+<text x="340" y="200" class="verb mid">sizes</text>
+<path data-from="pulses" data-to="air" d="M100 330V424" class="link"/>
+<text x="116" y="370" class="verb">divide by</text>
+<text x="116" y="402">100 cm³</text>
+<path data-from="images" data-to="air" d="M400 330V424" class="link"/>
+<text x="416" y="370" class="verb">divide by</text>
+<text x="416" y="402">1000 cm³</text>
+<path data-from="images" data-to="phase" d="M642 330V424" class="link"/>
+<text x="628" y="370" class="verb end">show</text>
+<text x="628" y="402" class="end">shape</text>
+<path data-from="air" data-to="number" d="M100 764V846" class="main"/>
+<text x="124" y="806" class="verb">weight by</text>
+<text x="124" y="838">1 or D²</text>
+<path data-from="air" data-to="water" d="M396 764V846" class="main"/>
+<text x="420" y="806" class="verb">by D³</text>
+<text x="420" y="838">if liquid</text>
+<path data-from="phase" data-to="water" d="M640 764V852" class="plain"/>
+<path d="M616 854H664" stroke="#a3401f" stroke-width="8" stroke-linecap="round"/>
+<path d="M654.7 814.5L640.0 823.0L625.3 814.5L625.3 797.5L640.0 789.0L654.7 797.5Z" class="ice"/>
+<text x="612" y="806" class="verb end">ice</text>
+<text x="612" y="838" class="end">left out</text>
+<path data-from="bulk" data-to="number" d="M100 1402V1296" class="no"/>
+<path d="M86 1336L114 1364M114 1336L86 1364" stroke="#a3401f" stroke-width="6" stroke-linecap="round"/>
+<text x="130" y="1340" class="verb">can’t test</text>
+<text x="130" y="1372">the count</text>
+<path data-from="bulk" data-to="water" d="M450 1402V1296" class="link"/>
+<text x="466" y="1340" class="verb">tests</text>
+<text x="466" y="1372">the total</text>
+</svg>

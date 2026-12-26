@@ -425,7 +425,7 @@ What can a reported frozen fraction establish? By itself, what share of the test
 > A frozen fraction describes the drops that were tested. Before comparing it, report what each drop held, the blank, the temperature and time, the freezing mode and the air volume. Where no drops or all drops froze, report a limit, or a conflict if no concentration fits.
 
 <a id="theory-10.21.2-p28"></a>
-How many ice crystals are in the cloud? An aircraft probe can count them in flight, but only if we know how much air passed through its beam, which images are ice and which are water, and whether crystals shattered on the probe itself. The next section, on airborne cloud probes, takes up those questions.
+How many ice crystals are in the cloud? An aircraft probe can count them in flight, but only if we know how much air passed through its beam, which images are ice and which are water, and whether crystals shattered on the probe itself. The next section, on [airborne cloud probes](airborne-cloud-probes.md), takes up those questions.
 
 ## Sources
 

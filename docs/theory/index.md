@@ -74,6 +74,7 @@ Can two particles of the same salt [differ in size at the same humidity](measure
 Compare their humidity histories, then see what a heated size measurement leaves out.
 Can growth below saturation [predict how many particles will form cloud droplets](measurements/ccn-counters.md)?
 When only a few drops freeze, [what can you infer from the frozen fraction](measurements/ice-nucleating-particles.md)?
+How can [one large drop](measurements/airborne-cloud-probes.md) change the water estimate but barely change the number of drops?
 
 When a reading rises on a humid day, ask [whether the particles grew or multiplied](measurements/nephelometers.md).
 When a filter darkens, ask [how much of the missing light was absorbed](measurements/filter-absorption.md).
@@ -252,7 +253,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.3.1 Hygroscopic growth and volatility measurements](measurements/hygroscopic-growth.md)
 - [II.3.2 Cloud condensation nuclei counters](measurements/ccn-counters.md)
 - [II.3.3 Ice-nucleating particle measurements](measurements/ice-nucleating-particles.md)
-- II.3.4 Airborne cloud probes and hydrometeor imaging
+- [II.3.4 Airborne cloud probes and hydrometeor imaging](measurements/airborne-cloud-probes.md)
 
 </details>
 
