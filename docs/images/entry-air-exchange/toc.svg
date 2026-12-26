@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Indoor particle concentrations as air exchange doubles</title>
+<desc id="desc">Both model rooms start at equilibrium at 10 particles per cubic centimetre in one dry size interval. A has more outdoor particles and no indoor generation. Its reading rises toward 12. B has fewer outdoor particles and a continuing indoor source. Its reading falls toward 7.2. Dots indicate entry and generation schematically.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g transform="translate(264 12) scale(.46)" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</g>
+<g font-family="Liberation Sans,Arial,sans-serif" fill="#243E43" font-weight="bold" text-anchor="middle">
+<text x="135" y="28" font-size="22">Air exchange doubles</text>
+<text x="150" y="50" font-size="16">Indoors, particles per cm³</text>
+<g transform="translate(0 61)">
+<path fill="#FFFDF7" d="M65 2H284V99H65Z"/>
+<g stroke="#243E43" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path stroke-width="5" d="M65 15V2H284V99H65V64"/>
+<path stroke-width="3" d="M58 15H71M58 64H71"/>
+<path stroke-width="2.5" d="M165 91V98M235 91V98"/>
+<rect x="163" y="63" width="74" height="24" rx="7" fill="#CAD9D2" stroke-width="2.5"/>
+<path stroke-width="2.5" d="M200 64V81M163 80H237"/>
+<path fill="#CAD9D2" stroke-width="2.5" d="M155 77a5 5 0 0 1 10 0v6h70v-6a5 5 0 0 1 10 0v15h-90Z"/>
+<path stroke="#135963" stroke-width="4" d="M22 40H88M79 32L88 40 79 48"/>
+</g>
+<text x="33" y="94" font-size="24">A</text>
+<text x="140" y="45" font-size="39">10</text>
+<text x="239" y="45" font-size="39" fill="#135963">12</text>
+<path transform="translate(186 32) scale(1 1)" fill="#135963" d="M-17 9L3 -11H-5V-18H16V3H9V-5L-11 15Z"/>
+<circle cx="14" cy="19" r="3.3" fill="#135963"/>
+<circle cx="29" cy="28" r="3.3" fill="#135963"/>
+<circle cx="45" cy="17" r="3.3" fill="#135963"/>
+<circle cx="54" cy="30" r="3.3" fill="#135963"/>
+<circle cx="18" cy="52" r="3.3" fill="#135963"/>
+<circle cx="36" cy="61" r="3.3" fill="#135963"/>
+<circle cx="49" cy="51" r="3.3" fill="#135963"/>
+<circle cx="69" cy="26" r="3.3" fill="#135963"/>
+<circle cx="71" cy="54" r="3.3" fill="#135963"/>
+<circle cx="96" cy="29" r="3.3" fill="#135963"/>
+<circle cx="99" cy="48" r="3.3" fill="#135963"/>
+</g>
+<g transform="translate(0 175)">
+<path fill="#FFFDF7" d="M65 2H284V99H65Z"/>
+<g stroke="#243E43" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path stroke-width="5" d="M65 15V2H284V99H65V64"/>
+<path stroke-width="3" d="M58 15H71M58 64H71"/>
+<path stroke-width="2.5" d="M165 91V98M235 91V98"/>
+<rect x="163" y="63" width="74" height="24" rx="7" fill="#CAD9D2" stroke-width="2.5"/>
+<path stroke-width="2.5" d="M200 64V81M163 80H237"/>
+<path fill="#CAD9D2" stroke-width="2.5" d="M155 77a5 5 0 0 1 10 0v6h70v-6a5 5 0 0 1 10 0v15h-90Z"/>
+<path stroke="#135963" stroke-width="4" d="M22 40H88M79 32L88 40 79 48"/>
+</g>
+<text x="33" y="94" font-size="24">B</text>
+<text x="140" y="45" font-size="39">10</text>
+<text x="239" y="45" font-size="39" fill="#A44D21">7.2</text>
+<path transform="translate(186 32) scale(1 -1)" fill="#A44D21" d="M-17 9L3 -11H-5V-18H16V3H9V-5L-11 15Z"/>
+<circle cx="26" cy="29" r="3.3" fill="#135963"/>
+<circle cx="50" cy="50" r="3.3" fill="#135963"/>
+<circle cx="72" cy="27" r="3.3" fill="#135963"/>
+<path fill="#EFD1A5" stroke="#243E43" stroke-width="2.5" d="M105 80H139V96H105Z"/>
+<path fill="#A44D21" d="M116 71H128V79H116Z M110 85H129V90H110Z"/>
+<circle cx="122" cy="64" r="3.3" fill="#A44D21"/>
+<circle cx="112" cy="59" r="3.3" fill="#A44D21"/>
+<circle cx="132" cy="56" r="3.3" fill="#A44D21"/>
+<circle cx="143" cy="61" r="3.3" fill="#A44D21"/>
+<circle cx="101" cy="53" r="3.3" fill="#A44D21"/>
+</g>
+<text x="150" y="293" font-size="16">Old and new steady states</text></g></svg>

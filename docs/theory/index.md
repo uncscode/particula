@@ -387,7 +387,7 @@ How do farming, industry, buildings and transportation change the air people bre
 <details>
 <summary>IV.3 · Indoor air, buildings and inhaled particles</summary>
 
-- IV.3.1 Entry and air exchange
+- [IV.3.1 Entry and air exchange](indoor/entry-air-exchange.md)
 - IV.3.2 Indoor chemistry and surface reservoirs
 - IV.3.3 Recirculation and connected rooms
 - IV.3.4 Inhalable fractions and physical deposition

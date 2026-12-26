@@ -7577,6 +7577,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/indoor/entry-air-exchange.md",
+      "title": "19.1 Entry and air exchange",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
