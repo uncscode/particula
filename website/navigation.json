@@ -1039,6 +1039,10 @@
           {
             "label": "13.3 Smoke aging and secondary material",
             "slug": "theory/dynamics/smoke-aging"
+          },
+          {
+            "label": "13.5 Fires at the wildland–urban interface",
+            "slug": "theory/dynamics/interface-fires"
           }
         ]
       },
