@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Wildfire smoke passes above the air a ground monitor samples</title>
+  <desc id="desc">Smoke from a forest fire rises through a dashed line marking the mixing depth and spreads into a dark, particle-filled layer overhead. Below the line, a loop of arrows shows air mixing down to the ground with only two smoke particles in it. The gauge on a ground monitor there is almost empty.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <!-- Air that mixes with the ground: its top edge is the mixing depth -->
+  <rect id="mixed-air" y="152" width="300" height="106" fill="#CAD9D2"/>
+  <path id="mixing-depth" d="M0 152H300" stroke="#135963" stroke-width="4" stroke-dasharray="12 7" fill="none"/>
+  <!-- One smoke body: leaning plume and the layer it feeds -->
+  <g id="smoke">
+    <path fill="#617679" d="M42 226C35 212 38 203 45 197C34 187 35 174 45 168C33 157 35 142 47 136C36 124 41 109 53 104C48 88 58 74 73 74C75 56 95 46 110 54C119 38 143 35 155 47C168 34 190 34 201 46C214 34 237 34 248 46C262 36 284 37 300 45V109C286 116 272 115 262 109C249 118 229 118 218 110C205 119 185 119 174 111C161 119 144 118 134 111C124 118 113 119 106 118C108 129 102 139 94 142C97 154 91 164 82 168C85 180 79 189 71 193C73 205 68 217 62 226Z"/>
+    <g fill="none" stroke="#8FA5A3" stroke-width="5" stroke-linecap="round">
+      <path d="M53 189C44 182 45 175 52 171M55 158C45 151 46 144 55 139M62 127C50 121 52 112 61 108M65 95C62 87 68 81 77 82M88 72C91 63 102 60 110 65M128 57C135 48 147 50 152 57M174 55C182 46 194 48 199 56M221 55C228 47 240 48 245 56M268 55C276 49 288 49 296 54"/>
+    </g>
+  </g>
+  <g id="smoke-particles" fill="#EFD1A5" stroke="#243E43" stroke-width="1.200">
+    <circle cx="83" cy="92" r="3.500"/>
+    <circle cx="97" cy="108" r="3.500"/>
+    <circle cx="116" cy="101" r="3.500"/>
+    <circle cx="133" cy="107" r="3.500"/>
+    <circle cx="146" cy="99" r="3.500"/>
+    <circle cx="166" cy="108" r="3.500"/>
+    <circle cx="181" cy="100" r="3.500"/>
+    <circle cx="203" cy="106" r="3.500"/>
+    <circle cx="222" cy="99" r="3.500"/>
+    <circle cx="236" cy="109" r="3.500"/>
+    <circle cx="255" cy="100" r="3.500"/>
+    <circle cx="271" cy="107" r="3.500"/>
+    <circle cx="287" cy="98" r="3.500"/>
+    <circle cx="73" cy="112" r="3.500"/>
+    <circle cx="90" cy="123" r="3.500"/>
+    <circle cx="76" cy="131" r="3.500"/>
+    <circle cx="62" cy="141" r="3.500"/>
+    <circle cx="80" cy="152" r="3.500"/>
+    <circle cx="59" cy="166" r="3.500"/>
+    <circle cx="71" cy="178" r="3.500"/>
+    <!-- The few particles below the layer -->
+    <circle cx="137" cy="196" r="3.500"/>
+    <circle cx="169" cy="216" r="3.500"/>
+  </g>
+  <!-- Air circulates between the ground and the mixing depth -->
+  <g id="mixing" fill="none" stroke="#135963" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M105 216C98 178 118 162 151 162C181 162 199 173 200 195"/>
+    <path d="M191 187L200.500 197L208 186"/>
+    <path d="M200 212C197 238 180 248 152 248C129 248 114 243 108 231"/>
+    <path d="M104 240L106.500 228L118 232"/>
+  </g>
+  <rect id="ground" y="257" width="300" height="43" fill="#243E43"/>
+  <g id="forest" fill="#243E43">
+    <path d="M14 212L25 231H20L30 247H18V258H10V247H-2L8 231H3Z"/>
+    <path d="M84 219L94 236H89L98 250H88V258H80V250H70L79 236H74Z"/>
+  </g>
+  <g id="fire">
+    <path fill="#A44D21" d="M31 258C21 243 27 230 36 221C37 228 40 231 43 231C40 216 47 205 57 197C56 210 65 216 68 227C71 224 72 221 72 218C82 231 84 247 75 258Z"/>
+    <path fill="#E9A15B" d="M40 258C33 247 38 239 44 233C45 239 48 240 51 239C50 228 54 221 59 215C60 226 66 231 68 240C71 239 73 237 73 234C77 244 76 252 71 258Z"/>
+  </g>
+  <g id="monitor" stroke="#243E43" fill="#243E43">
+    <path d="M250 212V177" stroke-width="5"/>
+    <path stroke="none" d="M239 169H261V173L256 180H244L239 173Z"/>
+    <path d="M230 246V258M270 246V258" stroke-width="5"/>
+    <rect x="223" y="201" width="54" height="48" rx="3" stroke="none"/>
+    <rect x="230" y="209" width="40" height="15" rx="2" fill="#FBF2E3" stroke="none"/>
+    <rect id="gauge" x="232" y="211" width="5" height="11" fill="#A44D21" stroke="none"/>
+    <path d="M232 232H268M232 239H268" stroke="#8FA5A3" stroke-width="2.500"/>
+  </g>
+  <g font-family="Liberation Sans, Arial, sans-serif" font-weight="700" fill="#243E43" text-anchor="middle">
+    <text x="190" y="87" font-size="26" fill="#FBF2E3">Smoke aloft</text>
+    <text x="288" y="142" font-size="21" text-anchor="end">Mixing depth</text>
+    <text x="288" y="286" font-size="21" text-anchor="end" fill="#FBF2E3">Ground monitor</text>
+  </g>
+  <g id="brand" transform="translate(16 15) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

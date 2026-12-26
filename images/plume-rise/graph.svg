@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="1062" viewBox="0 0 440 1062" role="img" aria-labelledby="title description">
+<title id="title">Big fire, little smoke below?</title>
+<desc id="description">Two linked scenes. At the fire, cooler air mixes into a hot plume, which becomes less warm and keeps its smoke. Leftover buoyancy works against stable air there and shapes how much smoke leaves the plume at each height. Winds reshape that smoke on its way downwind. There, ground heat deepens a surface mixed layer and local stability can limit its growth. The ground signal depends on what mixes in. The added air, averaged over the whole growth, is compared with the mixed layer at the start. Two pairs of columns hold equal smoke, with 10% initially below 300 m, and both layers grow from 300 to 900 m. With the elevated slab at 900 to 1500 m, the added air is cleaner and ground smoke has a net fall. With a lower slab at 600 to 1200 m, the added air is smokier on average and ground smoke has a net rise. Little smoke at the ground does not prove a small fire, and one ground reading cannot give plume height.</desc>
+<defs>
+  <path id="arrow" d="M-6 6 0 0 6 6" fill="none" stroke="#344f60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <linearGradient id="cooling" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9752b"/><stop offset=".3" stop-color="#b98a72"/><stop offset=".65" stop-color="#8f868c"/><stop offset="1" stop-color="#8f868c"/></linearGradient>
+  <pattern id="stable-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#c5dbe6"/><path d="M0 0V8" stroke="#4f7f98" stroke-width="3"/></pattern>
+</defs>
+<rect width="440" height="1062" fill="#fff"/>
+<g font-family="Liberation Sans, Arial, sans-serif" text-anchor="middle" fill="#142f42" font-size="17">
+  <text x="220" y="32" font-size="25" font-weight="bold">Big fire, little smoke below?</text>
+  <g id="source-scene">
+    <rect x="8" y="46" width="424" height="306" rx="14" fill="#e9f1f5"/>
+    <text x="22" y="72" text-anchor="start" font-size="20" font-weight="bold">Source: at the fire</text>
+    <path d="M8 330H432V338Q432 352 418 352H22Q8 352 8 338Z" fill="#8a7a5c"/>
+    <g id="stable" data-node="stable">
+      <rect x="8" y="142" width="286" height="20" fill="url(#stable-hatch)"/>
+      <text x="22" y="114" text-anchor="start" font-size="19" font-weight="bold">Stable air</text>
+      <text x="22" y="134" text-anchor="start">resists rise</text>
+    </g>
+    <path id="plume" d="M160 326C158 280 146 240 138 212 118 208 92 204 90 184 86 162 108 156 130 154 134 132 152 122 174 122 198 122 212 134 218 152 246 152 276 158 278 176 280 198 250 206 214 212 206 240 192 280 190 326Z" fill="url(#cooling)" fill-opacity=".93"/>
+    <path d="M160 332C150 318 158 306 166 298 167 306 169 307 172 308 170 294 177 286 184 280 183 292 194 300 194 314 194 322 192 328 188 332Z" fill="#a3330f"/>
+    <g id="buoyancy" data-node="buoyancy">
+      <path d="M176 268V190" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M163 202 176 187 189 202" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="265" y="244" font-size="19" font-weight="bold">Buoyancy</text><text x="265" y="264">left over</text>
+    </g>
+    <g id="against" data-from="stable" data-to="buoyancy">
+      <path d="M176 134V166" stroke="#142f42" stroke-width="5" stroke-linecap="round"/><path d="M167 158 176 168 185 158" fill="none" stroke="#142f42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="entrainment" text-anchor="start">
+      <path d="M114 245H142M118 312H150M234 312H204" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(144 245) rotate(90)"/><use xlink:href="#arrow" transform="translate(152 312) rotate(90)"/><use xlink:href="#arrow" transform="translate(202 312) rotate(-90)"/>
+      <text x="36" y="232" font-weight="bold">Cooler air</text><text x="36" y="251" font-weight="bold">mixes in:</text>
+      <text x="36" y="275">less warm,</text><text x="36" y="294">same smoke</text>
+    </g>
+    <g id="release" data-from="stable buoyancy" data-to="profile"><path d="M282 184H314" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(316 184) rotate(90)"/><text x="289" y="207" font-size="16">shapes</text></g>
+    <g id="profile" data-node="profile">
+      <text x="426" y="90" text-anchor="end" font-size="19" font-weight="bold">Smoke by height</text><text x="426" y="110" text-anchor="end">as it leaves the plume</text>
+      <g fill="#4b3f4a"><rect x="324" y="122" width="12" height="21"/><rect x="324" y="145" width="34" height="21"/><rect x="324" y="168" width="66" height="21"/><rect x="324" y="191" width="96" height="21"/><rect x="324" y="214" width="58" height="21"/><rect x="324" y="237" width="24" height="21"/><rect x="324" y="260" width="9" height="21"/><rect x="324" y="283" width="7" height="21"/><rect x="324" y="306" width="20" height="21"/></g><path d="M322 118V330" stroke="#142f42" stroke-width="2.5"/>
+    </g>
+  </g>
+  <rect x="8" y="396" width="424" height="598" rx="14" fill="#f4f2ea"/>
+  <g id="transport" data-from="profile" data-to="overhead"><path d="M376 354V480" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(376 482) rotate(180)"/><text x="364" y="380" text-anchor="end">winds reshape it</text></g>
+  <text x="22" y="422" text-anchor="start" font-size="20" font-weight="bold">Receptor: downwind</text>
+  <g id="local" data-node="local"><text x="22" y="447" text-anchor="start">Local stability can limit growth</text><rect x="14" y="455" width="200" height="11" fill="url(#stable-hatch)"/></g>
+  <g id="limits" data-from="local" data-to="mixed"><path d="M114 468V482" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(114 483) rotate(180)"/></g>
+  <g id="mixed" data-node="mixed"><rect x="14" y="488" width="200" height="56" rx="12" fill="#f6dfa6"/><text x="114" y="511" font-size="19" font-weight="bold">Surface mixed layer</text><text x="114" y="533">ground heat deepens it</text></g>
+  <g id="overhead" data-node="overhead"><rect x="226" y="488" width="200" height="56" rx="12" fill="#4b3f4a"/><g fill="#fff"><text x="326" y="511" font-size="19" font-weight="bold">Smoke overhead</text><text x="326" y="533">a new height profile</text></g></g>
+  <g id="meet" data-from="mixed overhead" data-to="mixing"><path d="M114 546V564M326 546V564" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(114 566) rotate(180)"/><use xlink:href="#arrow" transform="translate(326 566) rotate(180)"/><text x="220" y="563">both matter</text></g>
+  <g id="mixing" data-node="mixing"><text x="220" y="600" font-size="36" font-weight="bold">What mixes in?</text><text x="220" y="625">Compared with the mixed layer at the start,</text><text x="220" y="645">the added air is, on average,</text></g>
+  <g id="fork" data-from="mixing" data-to="falls rises"><text x="111" y="672" text-anchor="middle" font-size="19" font-weight="bold">cleaner</text><text x="329" y="672" text-anchor="middle" font-size="19" font-weight="bold">smokier</text></g>
+  <g id="falls" data-node="falls">
+    <text x="111" y="701" font-weight="bold">Slab: 900–1500 m</text><text x="111" y="721" font-size="16">10% below 300 m</text>
+    <g id="far-shallow" data-mixed="300">
+      <rect x="16" y="734" width="90" height="180" fill="#fff" stroke="#a9b8c0"/>
+      <rect data-layer="mixed" x="16" y="878" width="90" height="36" fill="#f6dfa6"/>
+      <path d="M16 878H106" stroke="#142f42" stroke-width="3"/>
+      <g fill="#4b3f4a">
+        <circle cx="34.0" cy="887" r="3.3"/>
+        <circle cx="56.5" cy="904.3" r="3.3"/>
+        <circle cx="77.2" cy="886.3" r="3.3"/>
+        <circle cx="95.2" cy="903.2" r="3.3"/>
+        <circle cx="23.5" cy="740" r="3.3"/>
+        <circle cx="38.5" cy="740" r="3.3"/>
+        <circle cx="53.5" cy="740" r="3.3"/>
+        <circle cx="68.5" cy="740" r="3.3"/>
+        <circle cx="83.5" cy="740" r="3.3"/>
+        <circle cx="98.5" cy="740" r="3.3"/>
+        <circle cx="23.5" cy="752" r="3.3"/>
+        <circle cx="38.5" cy="752" r="3.3"/>
+        <circle cx="53.5" cy="752" r="3.3"/>
+        <circle cx="68.5" cy="752" r="3.3"/>
+        <circle cx="83.5" cy="752" r="3.3"/>
+        <circle cx="98.5" cy="752" r="3.3"/>
+        <circle cx="23.5" cy="764" r="3.3"/>
+        <circle cx="38.5" cy="764" r="3.3"/>
+        <circle cx="53.5" cy="764" r="3.3"/>
+        <circle cx="68.5" cy="764" r="3.3"/>
+        <circle cx="83.5" cy="764" r="3.3"/>
+        <circle cx="98.5" cy="764" r="3.3"/>
+        <circle cx="23.5" cy="776" r="3.3"/>
+        <circle cx="38.5" cy="776" r="3.3"/>
+        <circle cx="53.5" cy="776" r="3.3"/>
+        <circle cx="68.5" cy="776" r="3.3"/>
+        <circle cx="83.5" cy="776" r="3.3"/>
+        <circle cx="98.5" cy="776" r="3.3"/>
+        <circle cx="23.5" cy="788" r="3.3"/>
+        <circle cx="38.5" cy="788" r="3.3"/>
+        <circle cx="53.5" cy="788" r="3.3"/>
+        <circle cx="68.5" cy="788" r="3.3"/>
+        <circle cx="83.5" cy="788" r="3.3"/>
+        <circle cx="98.5" cy="788" r="3.3"/>
+        <circle cx="23.5" cy="800" r="3.3"/>
+        <circle cx="38.5" cy="800" r="3.3"/>
+        <circle cx="53.5" cy="800" r="3.3"/>
+        <circle cx="68.5" cy="800" r="3.3"/>
+        <circle cx="83.5" cy="800" r="3.3"/>
+        <circle cx="98.5" cy="800" r="3.3"/>
+      </g>
+    </g>
+    <g id="far-deep" data-mixed="900">
+      <rect x="116" y="734" width="90" height="180" fill="#fff" stroke="#a9b8c0"/>
+      <rect data-layer="mixed" x="116" y="806" width="90" height="108" fill="#f6dfa6"/>
+      <path d="M116 806H206" stroke="#142f42" stroke-width="3"/>
+      <g fill="#4b3f4a">
+        <circle cx="143.0" cy="900.5" r="3.3"/>
+        <circle cx="179.0" cy="873.5" r="3.3"/>
+        <circle cx="143.0" cy="846.5" r="3.3"/>
+        <circle cx="179.0" cy="819.5" r="3.3"/>
+        <circle cx="123.5" cy="740" r="3.3"/>
+        <circle cx="138.5" cy="740" r="3.3"/>
+        <circle cx="153.5" cy="740" r="3.3"/>
+        <circle cx="168.5" cy="740" r="3.3"/>
+        <circle cx="183.5" cy="740" r="3.3"/>
+        <circle cx="198.5" cy="740" r="3.3"/>
+        <circle cx="123.5" cy="752" r="3.3"/>
+        <circle cx="138.5" cy="752" r="3.3"/>
+        <circle cx="153.5" cy="752" r="3.3"/>
+        <circle cx="168.5" cy="752" r="3.3"/>
+        <circle cx="183.5" cy="752" r="3.3"/>
+        <circle cx="198.5" cy="752" r="3.3"/>
+        <circle cx="123.5" cy="764" r="3.3"/>
+        <circle cx="138.5" cy="764" r="3.3"/>
+        <circle cx="153.5" cy="764" r="3.3"/>
+        <circle cx="168.5" cy="764" r="3.3"/>
+        <circle cx="183.5" cy="764" r="3.3"/>
+        <circle cx="198.5" cy="764" r="3.3"/>
+        <circle cx="123.5" cy="776" r="3.3"/>
+        <circle cx="138.5" cy="776" r="3.3"/>
+        <circle cx="153.5" cy="776" r="3.3"/>
+        <circle cx="168.5" cy="776" r="3.3"/>
+        <circle cx="183.5" cy="776" r="3.3"/>
+        <circle cx="198.5" cy="776" r="3.3"/>
+        <circle cx="123.5" cy="788" r="3.3"/>
+        <circle cx="138.5" cy="788" r="3.3"/>
+        <circle cx="153.5" cy="788" r="3.3"/>
+        <circle cx="168.5" cy="788" r="3.3"/>
+        <circle cx="183.5" cy="788" r="3.3"/>
+        <circle cx="198.5" cy="788" r="3.3"/>
+        <circle cx="123.5" cy="800" r="3.3"/>
+        <circle cx="138.5" cy="800" r="3.3"/>
+        <circle cx="153.5" cy="800" r="3.3"/>
+        <circle cx="168.5" cy="800" r="3.3"/>
+        <circle cx="183.5" cy="800" r="3.3"/>
+        <circle cx="198.5" cy="800" r="3.3"/>
+      </g>
+    </g>
+    <text x="111" y="966" font-size="19" font-weight="bold">Net fall at ground</text>
+  </g>
+  <g id="rises" data-node="rises">
+    <text x="329" y="701" font-weight="bold">Lower slab: 600–1200 m</text><text x="329" y="721" font-size="16">also 10% below 300 m</text>
+    <g id="near-shallow" data-mixed="300">
+      <rect x="234" y="734" width="90" height="180" fill="#fff" stroke="#a9b8c0"/>
+      <rect data-layer="mixed" x="234" y="878" width="90" height="36" fill="#f6dfa6"/>
+      <path d="M234 878H324" stroke="#142f42" stroke-width="3"/>
+      <g fill="#4b3f4a">
+        <circle cx="252.0" cy="887" r="3.3"/>
+        <circle cx="274.5" cy="904.3" r="3.3"/>
+        <circle cx="295.2" cy="886.3" r="3.3"/>
+        <circle cx="313.2" cy="903.2" r="3.3"/>
+        <circle cx="241.5" cy="776" r="3.3"/>
+        <circle cx="256.5" cy="776" r="3.3"/>
+        <circle cx="271.5" cy="776" r="3.3"/>
+        <circle cx="286.5" cy="776" r="3.3"/>
+        <circle cx="301.5" cy="776" r="3.3"/>
+        <circle cx="316.5" cy="776" r="3.3"/>
+        <circle cx="241.5" cy="788" r="3.3"/>
+        <circle cx="256.5" cy="788" r="3.3"/>
+        <circle cx="271.5" cy="788" r="3.3"/>
+        <circle cx="286.5" cy="788" r="3.3"/>
+        <circle cx="301.5" cy="788" r="3.3"/>
+        <circle cx="316.5" cy="788" r="3.3"/>
+        <circle cx="241.5" cy="800" r="3.3"/>
+        <circle cx="256.5" cy="800" r="3.3"/>
+        <circle cx="271.5" cy="800" r="3.3"/>
+        <circle cx="286.5" cy="800" r="3.3"/>
+        <circle cx="301.5" cy="800" r="3.3"/>
+        <circle cx="316.5" cy="800" r="3.3"/>
+        <circle cx="241.5" cy="812" r="3.3"/>
+        <circle cx="256.5" cy="812" r="3.3"/>
+        <circle cx="271.5" cy="812" r="3.3"/>
+        <circle cx="286.5" cy="812" r="3.3"/>
+        <circle cx="301.5" cy="812" r="3.3"/>
+        <circle cx="316.5" cy="812" r="3.3"/>
+        <circle cx="241.5" cy="824" r="3.3"/>
+        <circle cx="256.5" cy="824" r="3.3"/>
+        <circle cx="271.5" cy="824" r="3.3"/>
+        <circle cx="286.5" cy="824" r="3.3"/>
+        <circle cx="301.5" cy="824" r="3.3"/>
+        <circle cx="316.5" cy="824" r="3.3"/>
+        <circle cx="241.5" cy="836" r="3.3"/>
+        <circle cx="256.5" cy="836" r="3.3"/>
+        <circle cx="271.5" cy="836" r="3.3"/>
+        <circle cx="286.5" cy="836" r="3.3"/>
+        <circle cx="301.5" cy="836" r="3.3"/>
+        <circle cx="316.5" cy="836" r="3.3"/>
+      </g>
+    </g>
+    <g id="near-deep" data-mixed="900">
+      <rect x="334" y="734" width="90" height="180" fill="#fff" stroke="#a9b8c0"/>
+      <rect data-layer="mixed" x="334" y="806" width="90" height="108" fill="#f6dfa6"/>
+      <path d="M334 806H424" stroke="#142f42" stroke-width="3"/>
+      <g fill="#4b3f4a">
+        <circle cx="345.2" cy="903.2" r="3.3"/>
+        <circle cx="367.8" cy="903.2" r="3.3"/>
+        <circle cx="390.2" cy="903.2" r="3.3"/>
+        <circle cx="412.8" cy="903.2" r="3.3"/>
+        <circle cx="343.0" cy="881.6" r="3.3"/>
+        <circle cx="361.0" cy="881.6" r="3.3"/>
+        <circle cx="379.0" cy="881.6" r="3.3"/>
+        <circle cx="397.0" cy="881.6" r="3.3"/>
+        <circle cx="415.0" cy="881.6" r="3.3"/>
+        <circle cx="345.2" cy="860" r="3.3"/>
+        <circle cx="367.8" cy="860" r="3.3"/>
+        <circle cx="390.2" cy="860" r="3.3"/>
+        <circle cx="412.8" cy="860" r="3.3"/>
+        <circle cx="343.0" cy="838.4" r="3.3"/>
+        <circle cx="361.0" cy="838.4" r="3.3"/>
+        <circle cx="379.0" cy="838.4" r="3.3"/>
+        <circle cx="397.0" cy="838.4" r="3.3"/>
+        <circle cx="415.0" cy="838.4" r="3.3"/>
+        <circle cx="345.2" cy="816.8" r="3.3"/>
+        <circle cx="367.8" cy="816.8" r="3.3"/>
+        <circle cx="390.2" cy="816.8" r="3.3"/>
+        <circle cx="412.8" cy="816.8" r="3.3"/>
+        <circle cx="341.5" cy="776" r="3.3"/>
+        <circle cx="356.5" cy="776" r="3.3"/>
+        <circle cx="371.5" cy="776" r="3.3"/>
+        <circle cx="386.5" cy="776" r="3.3"/>
+        <circle cx="401.5" cy="776" r="3.3"/>
+        <circle cx="416.5" cy="776" r="3.3"/>
+        <circle cx="341.5" cy="788" r="3.3"/>
+        <circle cx="356.5" cy="788" r="3.3"/>
+        <circle cx="371.5" cy="788" r="3.3"/>
+        <circle cx="386.5" cy="788" r="3.3"/>
+        <circle cx="401.5" cy="788" r="3.3"/>
+        <circle cx="416.5" cy="788" r="3.3"/>
+        <circle cx="341.5" cy="800" r="3.3"/>
+        <circle cx="356.5" cy="800" r="3.3"/>
+        <circle cx="371.5" cy="800" r="3.3"/>
+        <circle cx="386.5" cy="800" r="3.3"/>
+        <circle cx="401.5" cy="800" r="3.3"/>
+        <circle cx="416.5" cy="800" r="3.3"/>
+      </g>
+    </g>
+    <text x="329" y="966" font-size="19" font-weight="bold">Net rise at ground</text>
+  </g>
+  <path d="M12 916H210M230 916H428" stroke="#8a7a5c" stroke-width="5"/>
+  <text x="61" y="939">300 m</text><text x="161" y="939">900 m</text><text x="279" y="939">300 m</text><text x="379" y="939">900 m</text>
+  <path d="M96 934H126M314 934H344" stroke="#344f60" stroke-width="3"/><use xlink:href="#arrow" transform="translate(128 934) rotate(90)"/><use xlink:href="#arrow" transform="translate(346 934) rotate(90)"/>
+  <text x="220" y="987" font-size="16">Each column holds the same amount of smoke.</text>
+  <g id="opposite" data-from="falls" data-to="rises"><text x="220" y="965" font-size="16">vs.</text></g>
+  <g id="caution"><rect x="8" y="1002" width="424" height="54" rx="12" fill="#142f42"/><g fill="#fff" font-weight="bold"><text x="220" y="1024">Little smoke here does not prove a small fire.</text><text x="220" y="1046" font-size="16">One ground reading cannot give plume height.</text></g></g>
+</g>
+</svg>
