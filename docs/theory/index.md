@@ -176,7 +176,7 @@ How do particles form, grow, move and interact with light?
 - [I.6.1 Köhler theory and cloud activation](clouds/kohler-activation.md)
 - [I.6.2 Droplet spectra, entrainment and warm rain](clouds/droplet-spectra-warm-rain.md)
 - [I.6.3 Mixed-phase clouds and ice microphysics](clouds/mixed-phase-clouds.md)
-- I.6.4 Cloud processing, scavenging and wet deposition
+- [I.6.4 Cloud processing, scavenging and wet deposition](clouds/cloud-processing-wet-deposition.md)
 - I.6.5 Dry deposition and surface resistance
 - I.6.6 Cloud modification and electrification
 - I.6.7 Particle capture and filtration

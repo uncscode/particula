@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">The same raindrop lands with its particles in humid air and leaves them behind in dry air</title>
+<desc id="toc-desc">One cloud stretches across the top. The same raindrop, holding five dark specks, leaves each half of it. On the left the air below the cloud is humid. The drop shrinks a little as it falls and reaches the ground with all five specks inside. On the right the air is dry. The drop shrinks faster and vanishes above the ground. One larger particle, the five specks joined, stays in the air. The example is a drop of 0.5 millimeters diameter falling 1 kilometer at 90 or 70 percent relative humidity. Speck sizes and heights are schematic.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;font-size:20px;font-weight:bold;fill:#243E43;text-anchor:middle}
+.drop{fill:#9ccbd6;stroke:#135963;stroke-width:2.4}.speck{fill:#2b1a12}
+.fall{stroke:#243E43;stroke-width:1.8;stroke-linecap:round;opacity:.55}
+</style>
+<g id="cloud"><circle cx="38" cy="75" r="26"/><circle cx="78" cy="55" r="33"/><circle cx="132" cy="48" r="37"/><circle cx="186" cy="54" r="33"/><circle cx="230" cy="64" r="27"/><circle cx="264" cy="77" r="24"/><rect x="38" y="60" width="226" height="41"/></g>
+<!-- five specks of radius 3.3; drop spread set by position, never by speck size -->
+<circle id="s" class="speck" r="3.3"/>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<rect y="88" width="150" height="180" fill="#dbeaec"/><rect x="150" y="88" width="150" height="180" fill="#f6e3cb"/>
+<rect y="266" width="300" height="34" fill="#5b5346"/><path d="M0 266H300" stroke="#243E43" stroke-width="3"/>
+<use href="#cloud" xlink:href="#cloud" fill="#243E43" stroke="#243E43" stroke-width="5"/><use href="#cloud" xlink:href="#cloud" fill="#FFFDF8"/>
+
+<!-- humid: radii 20, 17.6, 15 (15/20 cubed = 0.42, close to the calculated 0.40 of the water) -->
+<g id="humid">
+<path class="fall" d="M44 152V166M34 154V162M54 154V162M44 212V226M34 214V222M54 214V222"/>
+<circle class="drop" cx="44" cy="127" r="20"/><g transform="translate(44 127)"><use href="#s" xlink:href="#s" x="-9" y="-7"/><use href="#s" xlink:href="#s" x="7" y="-10"/><use href="#s" xlink:href="#s" x="0" y="1"/><use href="#s" xlink:href="#s" x="-7" y="10"/><use href="#s" xlink:href="#s" x="10" y="7"/></g>
+<circle class="drop" cx="44" cy="189" r="17.6"/><g transform="translate(44 189)"><use href="#s" xlink:href="#s" x="-8" y="-6"/><use href="#s" xlink:href="#s" x="6" y="-9"/><use href="#s" xlink:href="#s" x="0" y="1"/><use href="#s" xlink:href="#s" x="-6" y="9"/><use href="#s" xlink:href="#s" x="9" y="6"/></g>
+<circle class="drop" cx="44" cy="249" r="15"/><g transform="translate(44 249)"><use href="#s" xlink:href="#s" x="-7" y="-5"/><use href="#s" xlink:href="#s" x="5" y="-7.5"/><use href="#s" xlink:href="#s" x="0" y="1"/><use href="#s" xlink:href="#s" x="-5" y="8"/><use href="#s" xlink:href="#s" x="8" y="5"/></g>
+</g>
+<text x="106" y="180">humid</text><text x="106" y="201">below</text>
+
+<!-- dry: radii 20, 14, 9.5, gone; residue radius 3.3 x 5^(1/3) = 5.6 -->
+<g id="dry">
+<path class="fall" d="M194 150V155M194 187V190"/>
+<circle class="drop" cx="194" cy="127" r="20"/><g transform="translate(194 127)"><use href="#s" xlink:href="#s" x="-9" y="-7"/><use href="#s" xlink:href="#s" x="7" y="-10"/><use href="#s" xlink:href="#s" x="0" y="1"/><use href="#s" xlink:href="#s" x="-7" y="10"/><use href="#s" xlink:href="#s" x="10" y="7"/></g>
+<circle class="drop" cx="194" cy="171" r="13.5"/><g transform="translate(194 171)"><use href="#s" xlink:href="#s" x="-7" y="-4"/><use href="#s" xlink:href="#s" x="3.5" y="-7.5"/><use href="#s" xlink:href="#s" x="0" y="0.5"/><use href="#s" xlink:href="#s" x="-4" y="7.5"/><use href="#s" xlink:href="#s" x="7.5" y="3.5"/></g>
+<circle cx="194" cy="207" r="13.5" fill="none" stroke="#243E43" stroke-width="1.6" stroke-dasharray="3.5 3"/><circle class="speck" cx="194" cy="207" r="5.6"/>
+</g>
+<text x="256" y="180">dry</text><text x="256" y="201">below</text>
+<svg id="particula" x="265.5" y="12" width="22.5" height="17.1" viewBox="0 0 48.93 37.11" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></svg>
+</svg>

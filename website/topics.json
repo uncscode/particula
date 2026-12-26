@@ -6116,6 +6116,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/cloud-processing-wet-deposition.md",
+      "title": "6.4 Cloud processing, scavenging and wet deposition",
+      "topic": "atmosphere",
+      "also": [
+        "collisions",
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
