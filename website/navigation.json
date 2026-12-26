@@ -842,6 +842,10 @@
           {
             "label": "10.10 Optical counters and spectrometers",
             "slug": "theory/measurements/optical-counters-and-spectrometers"
+          },
+          {
+            "label": "10.11 Microscopy, morphology and particle images",
+            "slug": "theory/measurements/microscopy-morphology-and-particle-images"
           }
         ]
       },
