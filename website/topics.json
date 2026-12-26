@@ -7567,6 +7567,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/plume-rise.md",
+      "title": "13.2 Plume rise, entrainment and injection",
+      "topic": "atmosphere",
+      "also": [
+        "parcels",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/fog-visibility.md",
       "title": "14.1 Fog onset, visibility and clearing",
       "topic": "atmosphere",
