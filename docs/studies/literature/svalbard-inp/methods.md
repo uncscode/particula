@@ -16,7 +16,9 @@ We joined adjacent values of the full count for the direct fit and of the remain
 
 We assumed laboratory cooling at 1 K/min. We set the number of susceptible droplets per standard litre of air, $M$, to twice the filter II count at −25 °C. For a cumulative count $N$, the cumulative freezing hazard is $H=-\ln(1-N/M)$. Each 0.01 K of cooling takes 0.6 s on that ramp. Dividing the increase in $H$ by 0.6 s gives a rate that reproduces the fitted spectrum on the ramp. The filter alone cannot establish that rate at constant temperature.
 
-Each simulated droplet freezes when its accumulated hazard reaches a random threshold drawn from an exponential distribution of mean one. Droplets first wetted at entry start with zero exposure. For prior wetting, we include the exposure accumulated during cooling to the entry temperature. Droplets that freeze during this cooling count toward primary ice. Each surviving drop then accumulates exposure at the local rate while it remains liquid in the layer.
+A curve can lie below another yet rise faster over part of the cooling ramp. For example, look up −16.00 and −16.75 °C in [`curves.csv`](data.md). With linear interpolation, the mixed count rises from 0.04499 to 0.06596 L⁻¹. The direct count rises from 0.04602 to 0.06618 L⁻¹. Over the same 45 seconds of cooling, the mixed fit adds about 0.02097 L⁻¹ and the direct fit adds 0.02016 L⁻¹. The mixed fit gains ground while remaining below the direct fit at both ends.
+
+The calculation uses the change in hazard over each 0.01 K step. Each simulated droplet freezes when its accumulated hazard reaches a random threshold drawn from an exponential distribution of mean one. Droplets first wetted at entry start with zero exposure. For prior wetting, we include the exposure accumulated during cooling to the entry temperature. Droplets that freeze during this cooling count toward primary ice. Each surviving drop then accumulates exposure at the local rate while it remains liquid in the layer. The path through the layer determines how much time the droplet spends in intervals like the one above.
 
 ## Two soundings overlap the sampling window
 

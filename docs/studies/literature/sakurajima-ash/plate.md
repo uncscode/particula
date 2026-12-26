@@ -4,7 +4,11 @@ The authors published a scaled overview of the event A aircraft tape and its seg
 
 ## Four large deposits change the collision prediction
 
-Event A’s later aircraft tape opened from 14:49 to 14:55 JST. Each count in the 82.79 mm² measurement area therefore contributes a number flux of 33.55 m⁻² s⁻¹. S5 represents deposits with dark and midgrey pixels. Because their class key is absent from the atlas, we examined connected dark objects and connected dark-plus-grey objects separately. Adding the midgrey deposits introduces the only footprints above 250 µm. The mask thresholds below are image intensity on the archived 8-bit grayscale. Footprint catalog (`plate-footprints.csv`) · [S5 image atlas](https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-026-45460-x/MediaObjects/41598_2026_45460_MOESM5_ESM.pdf)
+The four footprints above 250 µm appear only when we include midgrey pixels. The S5 atlas lacks a key for the two shades, so we measured the same field three times with different intensity thresholds. Choose one row for a flux estimate. Adding rows would count many deposits repeatedly.
+
+For example, the middle row gives 8 + 56 + 102 + 4 = 170 deposits at least 40 µm across. The tape was open for 360 s (14:49–14:55 JST) over 82.79 mm². Dividing 170 by the area in square metres and by 360 gives about 5,704 deposits per m² per second. To infer how many particles occupied a cubic metre of air, we need a fall speed for each size. Faster particles can deliver the same flux from a smaller airborne population.
+
+Each threshold refers to pixel intensity on the archived 8-bit grayscale. Footprint catalog (`plate-footprints.csv`) · [S5 image atlas](https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-026-45460-x/MediaObjects/41598_2026_45460_MOESM5_ESM.pdf)
 
 | Included pixels | 40–63 µm | 63–125 µm | 125–250 µm | 250–500 µm | Largest | Coarse equivalent concentration, 2700 kg m⁻³ |
 |---|---:|---:|---:|---:|---:|---:|

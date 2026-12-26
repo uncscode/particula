@@ -2,6 +2,18 @@
 
 The [study](index.md) asks how the curve between seven freezing measurements changes the predicted number of ice crystals. The [short CPU example](contrast.py) checks that the fits agree at those seven temperatures and compares the saved ice counts for both July soundings. Run the commands below from the root of a checkout of this revision.
 
+## Check the sign reversal on a CPU
+
+The comparison reads saved ice counts and needs only Python and Polars. If you use the complete example download, extract it first and run `python example.py` beside `figure-data.zip`. In a checkout, run the following command instead.
+
+```bash
+python docs/studies/literature/svalbard-inp/contrast.py
+```
+
+Look for agreement at seven temperatures, then compare the two 16 July lines. To trace them to the [figure tables](../../../../website/public/study-data/svalbard-inp/figure-data.zip), open `mixed.csv`. Select `day = 16`, `q = 0.14`, `w = 0.8` and `history = true` for prior wetting. This leaves one row per interpolation rule.
+
+Subtract `freeze` from `freeze_mix` within each row. Multiply the difference and `freeze_se` by 1,000 to express both per 1,000 standard litres. Expect −3.54 ± 0.07 for `log` and +1.39 ± 0.07 for `linear`. On 15 July both differences are negative. The `coarse.csv` and `refined.csv` files compare a different pair of fits and cannot check this reversal.
+
 ## Redraw all four figures offline
 
 Install Particula with the `data` extra. The [renderer](../../../../studies/svalbard-inp/replot.py) reads the [figure tables (ZIP)](../../../../website/public/study-data/svalbard-inp/figure-data.zip) directly. It writes the gallery SVG and three lossless WebP figures to `docs/images/svalbard-inp/`. The command needs no network, fitting or GPU. We used Pillow 11.3.0 with libwebp 1.5.0. Other encoders can produce identical pixels with different file sizes.

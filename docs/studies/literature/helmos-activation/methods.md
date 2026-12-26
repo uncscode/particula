@@ -50,7 +50,9 @@ The [CCN-100 Operator Manual, DOC-0086 Rev I-2 (2012), Appendix A, pp. 102–103
 
 [Foskinis et al., §2.3.6](https://acp.copernicus.org/articles/24/9827/2024/#section2) describe optical counting and six-minute steps. The archive explicitly identifies the Figure 2 aerosol totals as ambient. For Figure 4d, it gives *E* in cm⁻³ without a reference temperature or pressure. The fits alone cannot tell us whether the team rescaled the readings before fitting.
 
-Multiplying the whole counter curve by a common factor *k* leaves its midpoint unchanged. It changes the shortfall at 05:29 to *k* × [*E* − 2*F*(*p*)] − *D*. The shortfall vanishes at *k* ≈ 0.539.
+Changing the reference volume rescales all the counter concentrations together. The fitted midpoint stays fixed because both the response and its upper limit scale by the same factor. The shortfall changes because we keep the probe estimate *D* fixed in nuclei per cm³ of outdoor air, assuming one nucleus per drop.
+
+At 05:29 the unscaled counter curve requires 151.05 extra nuclei/cm³. After multiplying the curve by *k*, the requirement is *k* × 151.05. To make the probe’s 81.36 drops/cm³ just sufficient at one nucleus per drop, *k* would have to be 81.36 / 151.05 ≈ 0.539. The hypothetical standard-air conversion below gives a larger multiplier, so the counter would still require about 112.5 nuclei/cm³.
 
 **Even a hypothetical conversion from standard air leaves a shortfall at 05:29.** We used the nearest hourly summit record, 760 hPa and 275.028 K at 05:00 UTC, for this test.
 
