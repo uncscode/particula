@@ -100,9 +100,11 @@ the checks you ran. Push review fixes to the same branch to update the PR.
 
 #### Reading the CI checks
 
-On pull requests to `main` and in the merge queue, five checks summarize
-existing jobs. Open the detailed jobs to see which Python version, suite or
-build failed. Documentation-only changes run the same checks.
+The [Main CI ruleset](https://github.com/uncscode/particula/rules/2301095)
+requires five GitHub Actions checks on pull requests to `main` and in the
+merge queue. Documentation-only changes run the same checks. If a PR passes
+but its queue entry fails, open the detailed jobs on the **merge group**
+to see what failed when GitHub combined the change with the latest `main`.
 
 | Check | Jobs that must succeed | Original required checks covered |
 | --- | --- | --- |
@@ -128,26 +130,19 @@ branch and choose **macOS**, **Windows** or **both**. Each selected runner
 builds and tests a wheel on Python 3.12. These manual checks do not publish
 packages or block merges.
 
-**Maintainer rollout.** Keep the six original requirements in place while
-the five summaries run alongside them. Compare the results on a docs-only
-PR, a code PR and a merge group. Confirm a failed matrix leg and a failed
-release plan block their summaries. Review the expanded coverage before
-changing the [Main CI ruleset](https://github.com/uncscode/particula/rules/2301095).
+If a required check is missing on an older PR, update the branch from
+`main`. Re-running an old workflow uses its original commit.
 
-Update older PR branches from `main` once it contains the new workflows.
-Use **Update branch** where available or push an updated branch. Re-running
-an old workflow uses its original commit. Verify all five summaries on each
-current PR head before switching requirements.
+**Changing required checks.** Run replacements alongside the current
+checks on a docs PR, a code PR and a merge group. Confirm that failures
+and skipped prerequisites block the corresponding summaries. Verify that
+each open PR reports the replacements before requiring them from **GitHub
+Actions**. Preserve the review rules and bypass policy.
 
-When the switch is approved, select **GitHub Actions** as the required
-source for each new check, just as for the original six. Preserve the
-separate review rules and existing bypass policy.
-
-**Rollback.** First restore the six original checks listed above in the
-**Main — CI** ruleset, with GitHub Actions as their source. Verify that
-they report on open PRs and the merge queue before removing the summary
-requirements or jobs. Keep the original jobs available throughout the
-transition.
+**Rollback.** Restore and verify the original checks in the table before
+removing a replacement. Keep `ci-docs` and `ci-plugins` required unless
+equivalent checks cover those jobs. The original six checks alone leave
+documentation and plugin failures unguarded.
 
 ### 4. Coding Standards & Review Expectations
 
