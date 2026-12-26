@@ -204,19 +204,20 @@ def test_tiled_matrix_preserves_charged_similarity() -> None:
     λ/r and Ψ fixed. D falls fourfold and thermal speed sixteenfold.
     Thus D/(Rv) and R²v stay fixed, preserving each K (m³/s).
 
-    For the last neutral self-pair, choose m so v = √(2kT/m) = D/r.
+    For two identical neutrals, choose m so v = √(2kT/m) = D/r.
+    Their self and cross coefficients must agree even across tiles.
     Then Kn = 2D/(2rv) = 1 and K = 4rD H(1) by Eqs. (3), (5).
     D includes Davies slip from Mailler et al. (2023), Eq. (22),
     https://doi.org/10.5194/gmd-16-1119-2023.
     """
     small, diffusion = _slip_anchor()
-    radius = np.array([90e-9, 70e-9, 70e-9, 70e-9, small])
+    radius = np.array([90e-9, 70e-9, 70e-9, 70e-9, 180e-9, small, small])
     mass = 4 * np.pi / 3 * 1000 * radius**3
-    mass[-1] = (
+    mass[-2:] = (
         2 * BOLTZMANN_CONSTANT * REF_TEMPERATURE_STP * (small / diffusion) ** 2
     )
-    charge = np.array([1.0, -1.0, 0.0, 1.0, 0.0])
-    order = [4, 2, 3, 0, 1]
+    charge = np.array([1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0])
+    order = [5, 2, 3, 0, 1, 4, 6]
     base = cpu.charged_kernel_matrix_optimized(
         cpu.MODEL_HARD_SPHERE,
         radius,
@@ -237,7 +238,7 @@ def test_tiled_matrix_preserves_charged_similarity() -> None:
     assert base is not None and scaled is not None
     assert np.all(np.isfinite(base) & (base > 0))
     assert_allclose(
-        base[-1, -1], 4 * small * diffusion * _ONE, rtol=_RTOL, atol=0
+        base[-2:, -2:], 4 * small * diffusion * _ONE, rtol=_RTOL, atol=0
     )
     assert base[0, 1] > base[0, 2] > base[0, 3]
     assert_allclose(scaled, base[np.ix_(order, order)], rtol=_RTOL, atol=0)
