@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1452" role="img" aria-labelledby="title desc">
+<title id="title">Same dry particles, different edges on two size scales</title>
+<desc id="desc">One dry population is read by its charge response and by its light pulse. On one dry-size axis, the mobility bin labeled 200 to 250 nanometers holds three dots. The optical bin with the same label reaches from 229 to 323 nanometers and holds five. An orange particle of 268 nanometers, marked with a dark central dot, lies in that optical bin but in the next mobility bin, 250 to 300 nanometers. The two intervals labeled 200 to 250 have the same reported log width, so the five dots give the taller bar. Dividing a concentration by the log width of its reported bin gives the plotted height. An optical bin withheld from the prediction inputs tests the combined prediction, which uses both the edges and the mobility concentrations.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.topic{font:bold 29px "Liberation Serif",Georgia,serif}.focus{font:bold 44px "Liberation Serif",Georgia,serif}
+.group{font-weight:bold;letter-spacing:1px}.verb{font-style:italic;font-weight:bold;fill:#0b5752}.bold{font-weight:bold}
+.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0b5752;stroke-width:5;marker-end:url(#to)}.main{stroke-width:9;marker-end:url(#big)}
+.check{stroke-dasharray:13 8}
+.bead{fill:#a9cfdf;stroke:#1d3550;stroke-width:3}.mark{fill:#d9763f;stroke:#1d3550;stroke-width:3}
+.dot{fill:#1d3550}
+.bar{fill:#54697c;stroke:#fffdf7;stroke-width:2}.held{fill:#fffdf7;stroke:#1d3550;stroke-width:4;stroke-dasharray:9 6}
+.bin{fill:none;stroke:#1d3550;stroke-width:3}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.edge{stroke-width:6}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="32" markerHeight="32" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker></defs>
+<rect width="680" height="1452" fill="#fcfaf2"/>
+<rect x="4" y="4" width="672" height="642" rx="18" fill="#f3e2cd"/>
+<rect x="4" y="654" width="672" height="794" rx="18" fill="#dce8ee"/>
+<text x="24" y="38" class="group">TWO RESPONSES</text>
+<text x="340" y="686" class="group mid">COMPARING BINS</text>
+
+<g id="population" data-node="true"><rect x="16" y="52" width="648" height="176" rx="14" class="node"/>
+<circle cx="70.0" cy="98" r="11.4" class="bead"/><circle cx="122.0" cy="176" r="12.2" class="bead"/><circle cx="176.0" cy="104" r="13.2" class="bead"/><circle cx="66.0" cy="186" r="14.0" class="bead"/><circle cx="228.0" cy="166" r="14.7" class="mark"/><circle cx="228.0" cy="166" r="5.3" class="dot"/><circle cx="178.0" cy="192" r="15.7" class="bead"/><circle cx="286.0" cy="112" r="17.1" class="bead"/>
+<text x="342" y="102" class="topic">Same dry spheres</text>
+<text x="342" y="148">follow the marked one</text>
+<text x="342" y="188">268 nm across</text></g>
+
+<path data-from="population" data-to="charge" d="M110 230V301" class="link"/>
+<path data-from="population" data-to="pulse" d="M570 230V301" class="link"/>
+<text x="126" y="276" class="verb">some charged</text>
+<text x="554" y="276" class="verb end">scatter light</text>
+
+<g id="charge" data-node="true"><rect x="16" y="308" width="316" height="270" rx="14" class="node"/>
+<text x="174" y="348" class="topic mid">Charge and drag</text>
+<path d="M50 384H298M50 486H298" class="ink" style="stroke-width:7"/>
+<circle cx="112" cy="424" r="22" class="mark"/><circle cx="112" cy="424" r="7.9" class="dot"/><path d="M66 412H86M76 402V422" class="ink" style="stroke-width:4"/>
+<path d="M140 430Q190 436 232 464M216 465L232 464L226 449" class="ink" style="stroke-width:5"/>
+<text x="174" y="524" class="mid">field pulls, air resists</text>
+<text x="174" y="560" class="mid bold">size needs charge</text></g>
+
+<g id="pulse" data-node="true"><rect x="348" y="308" width="316" height="270" rx="14" class="node"/>
+<text x="506" y="348" class="topic mid">Refractive index</text>
+<path d="M394 482C416 482 414 398.0 428 398.0S440 482 462 482" class="ink" style="stroke-width:5"/><path d="M550 482C572 482 570 432.2 584 432.2S596 482 618 482" class="ink" style="stroke-width:5"/>
+<path d="M380 482H632" class="ink"/>
+<circle cx="380" cy="424" r="14.7" class="bead"/><circle cx="534" cy="424" r="14.7" class="mark"/><circle cx="534" cy="424" r="5.3" class="dot"/>
+<text x="428" y="520" class="mid">ref. 1.59</text><text x="584" y="520" class="mid">sample 1.45</text>
+<text x="506" y="560" class="mid bold">same size, lower pulse</text></g>
+
+<path data-from="charge" data-to="edges" d="M150 580V695" class="link"/>
+<path data-from="pulse" data-to="edges" d="M530 580V693" class="link main"/>
+<text x="166" y="624" class="verb">sets edges</text>
+<text x="510" y="624" class="verb end">shifts edges</text>
+
+<g id="edges" data-node="true"><rect x="56" y="704" width="568" height="312" rx="14" class="node" style="stroke-width:8"/>
+<text x="340" y="758" class="focus mid">Dry size (nm, log scale)</text>
+<text x="231.4" y="806" class="mid">mobility 200–250</text>
+<path d="M325.8 820H482.4V836" class="ink"/>
+<path d="M134.1 836V820H325.8V836" class="ink edge"/>
+<text x="410" y="806" class="mid">250–300</text>
+<circle cx="167.8" cy="862" r="11.4" class="bead"/><circle cx="223.7" cy="862" r="12.2" class="bead"/><circle cx="290.7" cy="862" r="13.2" class="bead"/><circle cx="342.8" cy="862" r="14.0" class="bead"/><circle cx="385.5" cy="862" r="14.7" class="mark"/><circle cx="385.5" cy="862" r="5.3" class="dot"/><circle cx="438.4" cy="862" r="15.7" class="bead"/><circle cx="510.6" cy="862" r="17.1" class="bead"/>
+<path d="M251.8 888V904H546.7V888" class="ink edge"/>
+<text x="399.2" y="940" class="mid">optical 200–250</text>
+<text x="239.8" y="912" class="end bold">229</text><text x="556.7" y="912" class="bold">323</text>
+<text x="340" y="992" class="mid bold">Same label in nm, 3 dots or 5</text></g>
+
+<path data-from="charge" data-to="width" d="M30 580V1107" class="link"/>
+<path data-from="edges" data-to="width" d="M196 1020V1107" class="link"/>
+<path data-from="edges" data-to="withheld" d="M390 1020V1107" class="link"/>
+<path data-from="withheld" data-to="edges" d="M556 1112V1025" class="link check"/>
+<text x="46" y="1052" class="verb">particles</text><text x="46" y="1084" class="verb">per cm³</text>
+<text x="212" y="1070" class="verb">sets bins</text>
+<text x="406" y="1070" class="verb">predicts</text>
+<text x="572" y="1052" class="verb">tests</text><text x="572" y="1084" class="verb">model</text>
+
+<g id="width" data-node="true"><rect x="16" y="1114" width="316" height="322" rx="14" class="node"/>
+<text x="174" y="1154" class="topic mid">Reported height</text>
+<rect x="64" y="1224" width="80" height="72" class="bin"/>
+<circle cx="104" cy="1284" r="9" class="bead"/><circle cx="104" cy="1260" r="9" class="bead"/><circle cx="104" cy="1236" r="9" class="bead"/><text x="104" y="1326" class="mid">mobility</text>
+<rect x="204" y="1176" width="80" height="120" class="bin"/>
+<circle cx="244" cy="1284" r="9" class="bead"/><circle cx="244" cy="1260" r="9" class="bead"/><circle cx="244" cy="1236" r="9" class="mark"/><circle cx="244" cy="1236" r="3.2" class="dot"/><circle cx="244" cy="1212" r="9" class="bead"/><circle cx="244" cy="1188" r="9" class="bead"/><text x="244" y="1326" class="mid">optical</text>
+<path d="M36 1296H312" class="ink"/>
+<text x="174" y="1368" class="mid bold">Same reported width</text>
+<text x="174" y="1410" class="mid">log₁₀(250/200)</text></g>
+<g id="withheld" data-node="true"><rect x="348" y="1114" width="316" height="322" rx="14" class="node"/>
+<text x="506" y="1154" class="topic mid">Hold one bin back</text>
+<rect x="384.0" y="1242.1" width="59.7" height="53.9" class="bar"/><rect x="490.0" y="1260.9" width="37.8" height="35.1" class="bar"/><rect x="527.9" y="1278.8" width="59.7" height="17.2" class="bar"/><rect x="587.6" y="1294.6" width="46.3" height="1.4" class="bar"/><rect x="443.7" y="1172.0" width="46.3" height="124.0" class="held"/><path d="M372 1296H640M384 1296v10M443.7 1296v10M490.0 1296v10M527.9 1296v10M587.6 1296v10M633.9 1296v10" class="ink"/><text x="466.9" y="1252" class="mid bold">?</text>
+<text x="506" y="1340" class="mid">fix the index first</text>
+<text x="506" y="1372" class="mid">predict this bin</text>
+<text x="506" y="1416" class="mid bold">then check the count</text></g>
+</svg>
