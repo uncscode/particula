@@ -454,7 +454,7 @@ The same cube breaks the constant-kernel picture. The kernel doubles when both p
 Cloud droplets need more than this equation. Gravity pulls a large droplet through the slower ones below it. Once two 10 µm droplets merge, they fall through their neighbors and touch them about 15 times as often as this turbulence would bring. For 10 µm and 20 µm water droplets in still air, the area they sweep times their difference in [settling speed](../properties/drag-inertia-settling.md#theory-3.3.3-p1) is 6.4 × 10⁻¹² m³ s⁻¹, 57 times the turbulent value from Equation 5.2.5.1. The [Ayala kernel](cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#geometric-collision-kernel) combines settling with turbulence, including the lag of heavy droplets behind the eddies and their gathering in some regions.
 
 <a id="theory-5.2.5-p6"></a>
-All of these are contact kernels, also called geometric kernels. They count how often two spheres would touch if neither disturbed the air around the other. To get growth, multiply by a collision efficiency for that disturbance and then by the fraction of encounters that end in a merger. A droplet that settles past another does not come back. In Brownian motion a bounced pair can.
+All of these are contact kernels, also called geometric kernels. They count how often two spheres would touch if neither disturbed the air around the other. To get growth, multiply by a [collision efficiency](../clouds/droplet-spectra-warm-rain.md#theory-6.2.3-p2) for that disturbance and then by the fraction of encounters that end in a merger. A droplet that settles past another does not come back. In Brownian motion a bounced pair can.
 
 <a id="theory-5.2.6"></a>
 ## 5.2.6 First contact, repeated encounters and sticking

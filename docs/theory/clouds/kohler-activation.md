@@ -1017,6 +1017,8 @@ In air held at 0.30%, the 50 nm particle becomes a droplet and the 20 nm particl
 
 > A particle activates when the supersaturation of the air exceeds the peak of its curve for long enough to carry it past its critical radius and keep it growing. Dry size and composition set that peak, while updraft or mixing supplies the supersaturation and all the drops together use it up.
 
+[Section 6.2](droplet-spectra-warm-rain.md#theory-6.2) follows the activated drops and asks which cloud makes drizzle first.
+
 ## Sources
 
 <a id="pk"></a>

@@ -6074,6 +6074,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/droplet-spectra-warm-rain.md",
+      "title": "6.2 Droplet spectra, entrainment and warm rain",
+      "topic": "collisions",
+      "also": [
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
