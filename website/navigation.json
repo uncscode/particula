@@ -814,6 +814,15 @@
         ]
       },
       {
+        "label": "II.3 · Water uptake, activation and clouds",
+        "items": [
+          {
+            "label": "10.19 Hygroscopic growth and volatility measurements",
+            "slug": "theory/measurements/hygroscopic-growth"
+          }
+        ]
+      },
+      {
         "label": "II.4 · Local optical properties",
         "items": [
           {

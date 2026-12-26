@@ -140,7 +140,8 @@ be7d0f07a785c599a4f51825f9216f8e49e13e8d66acb318f5b134923fc82147  enaaaffimsF1.b
 - **HTDMA.** Select `aoshtdmakappa.c1` for the processed retrieval. Pair
   `kappa_calculated` and `growth_factor_calculated` with the same scan's
   `dry_diameter_setting` (m) and `dma_rh_avg` (fraction). ARM reports growth
-  factor at the peak of the number distribution.
+  factor at the peak of the number distribution. See how [RH error and
+  curvature change the retrieved κ](../../theory/measurements/hygroscopic-growth.md#theory-10.19.1-eq5).
   [ARM HTDMA handbook](https://www.arm.gov/publications/tech_reports/handbooks/htdma_handbook.pdf)
 - **Cimel.** Each column optical depth is dimensionless. For the nominal
   500 nm band, use `aod_500` with its exact per-scan `wavelength_500`
