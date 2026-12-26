@@ -7545,6 +7545,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/agriculture/spray-spectra.md",
+      "title": "17.2 Agricultural spray spectra and drift observations",
+      "topic": "size",
+      "also": [
+        "atmosphere",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
