@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1462" role="img" aria-labelledby="title desc">
+<title id="title">What lands, what a view hides and what an edge rule joins</title>
+<desc id="desc">Three touching 100 nanometer beads hold a fixed volume. Seen from above, one bead hides another and the outline covers two bead disks. Seen from the side it covers three. The equal-area diameters are 141 and 173 nanometers. The film picks which particles are sized: in NaCl filter example about 1 in 6 at 50 nanometers and 2 in 6 at 100 nanometers stay. A strict edge rule keeps two neighbors apart and a loose one joins them. Crowding on the film makes joins more likely. Mobility, measured from drag in the air, checks the image without using the film or the edge rule, but it is a different diameter.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.topic{font:bold 32px "Liberation Serif",Georgia,serif}.focus{font:bold 49px "Liberation Serif",Georgia,serif}
+.value{font:bold 40px "Liberation Sans",Arial,sans-serif}.group{font-weight:bold;letter-spacing:1px}
+.verb{font-style:italic;font-weight:bold;fill:#0b5752}.bold{font-weight:bold}
+.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0b5752;stroke-width:5;marker-end:url(#to)}.main{stroke-width:9;marker-end:url(#big)}
+.check{stroke-dasharray:13 8}
+.bead{fill:#a9cfdf;stroke:#1d3550;stroke-width:3}.hid{fill:#d9763f;stroke:#1d3550;stroke-width:3}
+.lost{fill:none;stroke:#1d3550;stroke-width:2}.kept{fill:#1d3550;stroke:#1d3550;stroke-width:2}
+.shape{fill:#54697c;stroke:none}.eq{fill:none;stroke:#1d3550;stroke-width:4}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="32" markerHeight="32" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b5752"/></marker></defs>
+<rect width="680" height="1462" fill="#fcfaf2"/>
+<path d="M22 4H658Q676 4 676 22V364H68V1050H340V1458H22Q4 1458 4 1440V22Q4 4 22 4Z" fill="#f3e2cd"/>
+<path d="M76 372H676V1440Q676 1458 658 1458H348V1042H76Z" fill="#dce8ee"/>
+<text x="24" y="38" class="group">IN THE AIR</text>
+<text x="373" y="402" class="group mid">ON THE FILM</text>
+
+<g id="particle" data-node="true"><rect x="16" y="52" width="648" height="210" rx="14" class="node"/>
+<circle cx="146" cy="126" r="36" class="bead"/><circle cx="146" cy="198" r="36" class="hid"/><circle cx="218" cy="198" r="36" class="bead"/>
+<text x="300" y="112" class="topic">Three touching beads</text>
+<text x="300" y="156">100 nm each</text>
+<text x="300" y="196">fixed material volume</text>
+<text x="300" y="236">two beads align</text></g>
+
+<path data-from="particle" data-to="mobility" d="M36 264V1104" class="link"/>
+<path data-from="particle" data-to="view" d="M222 264V408" class="link"/>
+<path data-from="particle" data-to="lands" d="M524 264V408" class="link"/>
+<text x="50" y="324" class="verb">sets drag</text>
+<text x="238" y="324" class="verb">viewed</text>
+<text x="538" y="324" class="verb">may stick</text>
+
+<g id="view" data-node="true"><rect x="84" y="412" width="276" height="276" rx="14" class="node"/>
+<text x="222" y="452" class="topic mid">A view hides</text>
+<circle cx="120" cy="546" r="24" class="bead"/><circle cx="168" cy="546" r="24" class="bead"/>
+<circle cx="276" cy="522" r="24" class="bead"/><circle cx="276" cy="570" r="24" class="hid"/><circle cx="324" cy="570" r="24" class="bead"/>
+<text x="144" y="632" class="mid">above</text><text x="300" y="632" class="mid">side</text>
+<text x="222" y="670" class="mid bold">1 hidden from above</text></g>
+
+<g id="lands" data-node="true"><rect x="384" y="412" width="280" height="276" rx="14" class="node"/>
+<text x="524" y="452" class="topic mid">Grid selection</text>
+<g transform="translate(408 500)"><circle cx="0" r="5.5" class="kept"/><circle cx="26" r="5.5" class="lost"/><circle cx="52" r="5.5" class="lost"/><circle cx="78" r="5.5" class="lost"/><circle cx="104" r="5.5" class="lost"/><circle cx="130" r="5.5" class="lost"/></g>
+<g transform="translate(408 556)"><circle cx="0" r="11" class="kept"/><circle cx="26" r="11" class="kept"/><circle cx="52" r="11" class="lost"/><circle cx="78" r="11" class="lost"/><circle cx="104" r="11" class="lost"/><circle cx="130" r="11" class="lost"/></g>
+<text x="652" y="509" class="end">50 nm</text><text x="652" y="565" class="end">100 nm</text>
+<text x="524" y="632" class="mid">filled ones stay</text>
+<text x="524" y="670" class="mid">NaCl filter example</text></g>
+
+<path data-from="view" data-to="size" d="M222 690V775" class="link main"/>
+<path data-from="lands" data-to="size" d="M500 690V777" class="link"/>
+<path data-from="lands" data-to="edge" d="M646 690V1104" class="link"/>
+<text x="244" y="738" class="verb">sets area</text>
+<text x="484" y="721" class="verb end">selects</text><text x="484" y="753" class="verb end">particles</text>
+
+<g id="size" data-node="true"><rect x="84" y="786" width="536" height="240" rx="14" class="node" style="stroke-width:8"/>
+<text x="352" y="842" class="focus mid">Same beads, 2 sizes</text>
+<circle cx="138" cy="914" r="24" class="shape"/><circle cx="186" cy="914" r="24" class="shape"/><circle cx="162" cy="914" r="33.94" class="eq"/>
+<text x="224" y="928" class="value">141</text>
+<circle cx="406" cy="890" r="24" class="shape"/><circle cx="406" cy="938" r="24" class="shape"/><circle cx="454" cy="938" r="24" class="shape"/><circle cx="422" cy="922" r="41.57" class="eq"/>
+<text x="496" y="928" class="value">173</text>
+<text x="352" y="1008" class="mid">nm, circle of equal area</text></g>
+
+<path data-from="mobility" data-to="size" d="M150 1108V1034" class="link check"/>
+<path data-from="edge" data-to="size" d="M420 1108V1034" class="link"/>
+<text x="168" y="1086" class="verb">tests size</text>
+<text x="436" y="1086" class="verb">draws outline</text>
+<text x="630" y="738" class="verb end">crowds</text>
+
+<g id="mobility" data-node="true"><rect x="16" y="1110" width="316" height="336" rx="14" class="node"/>
+<text x="174" y="1150" class="topic mid">Mobility size</text>
+<circle cx="180" cy="1196" r="22" class="bead"/><circle cx="180" cy="1240" r="22" class="hid"/><circle cx="224" cy="1240" r="22" class="bead"/>
+<path d="M254 1218H306M294 1208L306 1218L294 1228" class="ink" style="stroke-width:5"/>
+<path d="M148 1194H60M148 1218H36M148 1242H60" class="ink"/>
+<text x="174" y="1312" class="mid">uses charge and drag</text>
+<text x="174" y="1354" class="mid bold">no film, no edge rule</text>
+<text x="174" y="1396" class="mid">compare with image,</text>
+<text x="174" y="1428" class="mid">do not rescale it</text></g>
+
+<g id="edge" data-node="true"><rect x="356" y="1110" width="308" height="336" rx="14" class="node"/>
+<text x="510" y="1150" class="topic mid">An edge rule joins</text>
+<circle cx="399" cy="1222" r="22" class="shape"/><circle cx="453" cy="1222" r="22" class="shape"/>
+<circle cx="567" cy="1222" r="29" class="shape"/><circle cx="621" cy="1222" r="29" class="shape"/><rect x="584" y="1207" width="20" height="30" class="shape"/>
+<text x="426" y="1290" class="mid">strict</text><text x="594" y="1290" class="mid">loose</text>
+<text x="426" y="1330" class="mid bold">2 objects</text><text x="594" y="1330" class="mid bold">1 object</text>
+<text x="510" y="1396" class="mid">same two neighbors,</text>
+<text x="510" y="1428" class="mid">two thresholds</text></g>
+</svg>

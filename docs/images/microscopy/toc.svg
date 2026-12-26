@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Three beads, two in outline</title>
+<desc id="desc">Three equal touching spheres form an upright L: a rust sphere with a teal sphere above it and another to its right. Straight vertical bands carry their outlines down to a pale image plane, where only two flat, dark, touching disks appear. The rust and upper teal spheres share one disk, so one sphere is hidden.</desc>
+<!-- Orthographic scene. Sphere diameter 88 units, camera elevation 35 deg, AB turned 24 deg toward the viewer.
+     Vertical projection onto a horizontal plane: disks have the sphere radius, drawn as 44 x 25.2 ellipses. -->
+<defs>
+<radialGradient id="teal" gradientUnits="userSpaceOnUse" cx="-6" cy="-8" r="56" fx="-17" fy="-21"><stop offset="0" stop-color="#8fc9c4"/><stop offset="0.22" stop-color="#479892"/><stop offset="0.55" stop-color="#1b6a6d"/><stop offset="0.85" stop-color="#0e444d"/><stop offset="1" stop-color="#0b353e"/></radialGradient>
+<radialGradient id="rust" gradientUnits="userSpaceOnUse" cx="-6" cy="-8" r="56" fx="-17" fy="-21"><stop offset="0" stop-color="#f6bd8d"/><stop offset="0.22" stop-color="#dc8049"/><stop offset="0.55" stop-color="#ae5023"/><stop offset="0.85" stop-color="#772f12"/><stop offset="1" stop-color="#5f240d"/></radialGradient>
+<radialGradient id="rim" gradientUnits="userSpaceOnUse" cx="-8" cy="-14" r="60"><stop offset=".82" stop-color="#f3cf9c" stop-opacity="0"/><stop offset="1" stop-color="#f3cf9c" stop-opacity=".42"/></radialGradient>
+<radialGradient id="spec"><stop offset="0" stop-color="#fffdf6" stop-opacity=".95"/><stop offset=".45" stop-color="#fffdf6" stop-opacity=".5"/><stop offset="1" stop-color="#fffdf6" stop-opacity="0"/></radialGradient>
+<radialGradient id="aoC" gradientUnits="userSpaceOnUse" cx="3.0" cy="-67.1" r="62"><stop offset=".62" stop-color="#0b2024" stop-opacity="0.62"/><stop offset="1" stop-color="#0b2024" stop-opacity="0"/></radialGradient>
+<radialGradient id="aoB" gradientUnits="userSpaceOnUse" cx="80.4" cy="20.5" r="56"><stop offset=".62" stop-color="#0b2024" stop-opacity="0.5"/><stop offset="1" stop-color="#0b2024" stop-opacity="0"/></radialGradient>
+<radialGradient id="aoA" gradientUnits="userSpaceOnUse" cx="-80.4" cy="-20.5" r="52"><stop offset=".62" stop-color="#0b2024" stop-opacity="0.4"/><stop offset="1" stop-color="#0b2024" stop-opacity="0"/></radialGradient>
+<linearGradient id="beamA" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="218"><stop offset=".2" stop-color="#e5b671" stop-opacity=".75"/><stop offset="1" stop-color="#e9bd7c" stop-opacity=".34"/></linearGradient>
+<linearGradient id="beamB" gradientUnits="userSpaceOnUse" x1="0" y1="151" x2="0" y2="239"><stop offset=".2" stop-color="#e5b671" stop-opacity=".75"/><stop offset="1" stop-color="#e9bd7c" stop-opacity=".34"/></linearGradient>
+<linearGradient id="sheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#f1ede0"/></linearGradient>
+</defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<path d="M20.1 232.5L229.1 285.9L283.5 215.8v7L229.1 292.9L20.1 239.5Z" fill="#9fb5ae"/>
+<path d="M20.1 232.5L229.1 285.9L283.5 215.8L74.5 162.4Z" fill="url(#sheet)" stroke="#617679" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M64.0 57.9V218.5A44.0 25.2 0 0 0 152.0 218.5V57.9Z" fill="url(#beamA)"/><path d="M64.0 57.9V218.5M152.0 57.9V218.5" stroke="#a9793c" stroke-width="1.4" stroke-opacity=".6" fill="none"/>
+<path d="M144.4 150.5V239.0A44.0 25.2 0 0 0 232.4 239.0V150.5Z" fill="url(#beamB)"/><path d="M144.4 150.5V239.0M232.4 150.5V239.0" stroke="#a9793c" stroke-width="1.4" stroke-opacity=".6" fill="none"/>
+<g fill="#243e43"><ellipse cx="108.0" cy="218.5" rx="44.0" ry="25.2"/><ellipse cx="188.4" cy="239.0" rx="44.0" ry="25.2"/></g>
+<g transform="translate(108.0 130.0)"><circle r="44.0" fill="url(#rust)"/><circle r="44.0" fill="url(#aoC)"/><circle r="44.0" fill="url(#aoB)"/><circle r="44.0" fill="url(#rim)"/><ellipse cx="-15" cy="-20" rx="13" ry="8.5" transform="rotate(-38 -15 -20)" fill="url(#spec)" opacity="0.6"/><circle r="43.4" fill="none" stroke="#1b3035" stroke-width="1.2" stroke-opacity=".55"/></g>
+<g transform="translate(188.4 150.5)"><circle r="44.0" fill="url(#teal)"/><circle r="44.0" fill="url(#aoA)"/><circle r="44.0" fill="url(#rim)"/><ellipse cx="-15" cy="-20" rx="13" ry="8.5" transform="rotate(-38 -15 -20)" fill="url(#spec)" opacity="1"/><circle r="43.4" fill="none" stroke="#1b3035" stroke-width="1.2" stroke-opacity=".55"/></g>
+<g transform="translate(108.0 57.9)"><circle r="44.0" fill="url(#teal)"/><circle r="44.0" fill="url(#rim)"/><ellipse cx="-15" cy="-20" rx="13" ry="8.5" transform="rotate(-38 -15 -20)" fill="url(#spec)" opacity="1"/><circle r="43.4" fill="none" stroke="#1b3035" stroke-width="1.2" stroke-opacity=".55"/></g>
+<g transform="translate(270 12) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
