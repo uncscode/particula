@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 838" width="650" height="838" role="img" aria-labelledby="title desc">
+<title id="title">Same dimming, same effects?</title>
+<desc id="desc">Concept map of why two layers that weaken a green beam equally can differ in ozone loss and cooling. About 27 spheres of 100 nanometre radius remove as much light from the direct beam as one sphere of 200 nanometre radius, but have 6.7 times the surface. Slashed dashed arrows show that green loss alone cannot tell either ozone loss or the change in the planet’s energy. On the ozone side, particle surface, cold and a chlorine reservoir together can activate chlorine. Active chlorine can then drive ozone loss as sunlight returns. On the energy side, light may be scattered up, scattered down or absorbed. This helps set how much sunlight escapes. Infrared and adjustments of the atmosphere also count. Particle size, number and makeup link the two sides. They influence gas uptake and steer the light.</desc>
+<defs><style>
+text{font:25px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.focus{font:bold 45px "Liberation Serif","Times New Roman",Georgia,serif}
+.topic{font:bold 32px "Liberation Serif","Times New Roman",Georgia,serif}
+.bold{font-weight:bold}.verb{font-weight:bold;font-style:italic}.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.p{fill:#1d3550}
+.skin{fill:#fffdf7;stroke:#1d3550;stroke-width:6}
+.link{fill:none;stroke:#1d3550;stroke-width:4;marker-end:url(#to)}
+.cannot{fill:none;stroke:#1d3550;stroke-width:4;stroke-dasharray:9 7;marker-end:url(#to)}
+.ray{fill:none;stroke:#3f8f62;stroke-width:5;marker-end:url(#ray)}
+.slash{stroke:#1d3550;stroke-width:7}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+<marker id="ray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#3f8f62"/></marker>
+</defs>
+<rect width="650" height="838" fill="#fcfaf2"/>
+<text x="325" y="46" class="focus mid">Same dimming, same effects?</text>
+<text x="325" y="82" class="mid">Does either layer destroy more ozone or cool more?</text>
+<g id="beam" data-node="true"><rect x="10" y="98" width="630" height="246" rx="14" fill="#e9f3e8" stroke="#1d3550" stroke-width="5"/>
+<text x="150" y="130" class="mid">≈27 at 100 nm radius</text>
+<path d="M75 144H225V176H75Z" fill="#5fae7e"/>
+<path d="M75 236H225V252L150 268L75 252Z" fill="#b5dbbf"/>
+<rect x="45" y="176" width="210" height="60" fill="#fffdf7" stroke="#1d3550" stroke-width="2"/>
+<text x="150" y="291" class="mid bold">6.7× surface</text>
+<text x="500" y="130" class="mid">1 at 200 nm radius</text>
+<path d="M425 144H575V176H425Z" fill="#5fae7e"/>
+<path d="M425 236H575V252L500 268L425 252Z" fill="#b5dbbf"/>
+<rect x="395" y="176" width="210" height="60" fill="#fffdf7" stroke="#1d3550" stroke-width="2"/>
+<text x="500" y="291" class="mid bold">1× surface</text>
+<circle cx="86" cy="189" r="5" class="p"/>
+<circle cx="102" cy="189" r="5" class="p"/>
+<circle cx="118" cy="189" r="5" class="p"/>
+<circle cx="134" cy="189" r="5" class="p"/>
+<circle cx="150" cy="189" r="5" class="p"/>
+<circle cx="166" cy="189" r="5" class="p"/>
+<circle cx="182" cy="189" r="5" class="p"/>
+<circle cx="198" cy="189" r="5" class="p"/>
+<circle cx="214" cy="189" r="5" class="p"/>
+<circle cx="86" cy="206" r="5" class="p"/>
+<circle cx="102" cy="206" r="5" class="p"/>
+<circle cx="118" cy="206" r="5" class="p"/>
+<circle cx="134" cy="206" r="5" class="p"/>
+<circle cx="150" cy="206" r="5" class="p"/>
+<circle cx="166" cy="206" r="5" class="p"/>
+<circle cx="182" cy="206" r="5" class="p"/>
+<circle cx="198" cy="206" r="5" class="p"/>
+<circle cx="214" cy="206" r="5" class="p"/>
+<circle cx="86" cy="223" r="5" class="p"/>
+<circle cx="102" cy="223" r="5" class="p"/>
+<circle cx="118" cy="223" r="5" class="p"/>
+<circle cx="134" cy="223" r="5" class="p"/>
+<circle cx="150" cy="223" r="5" class="p"/>
+<circle cx="166" cy="223" r="5" class="p"/>
+<circle cx="182" cy="223" r="5" class="p"/>
+<circle cx="198" cy="223" r="5" class="p"/>
+<circle cx="214" cy="223" r="5" class="p"/>
+<circle cx="500" cy="206" r="10" class="p"/>
+<text x="325" y="331" class="topic mid">Equal green loss, unequal surface</text>
+</g>
+<g id="ozone" data-node="true"><rect x="10" y="424" width="305" height="106" rx="14" class="node"/>
+<text x="162" y="458" class="topic mid">Ozone loss</text>
+<text x="162" y="488" class="mid">active chlorine</text>
+<text x="162" y="517" class="mid">+ returning sun</text>
+</g>
+<g id="energy" data-node="true"><rect x="335" y="424" width="305" height="106" rx="14" class="node"/>
+<text x="487" y="458" class="topic mid">Planet’s energy</text>
+<text x="487" y="488" class="mid">escaping sunlight</text>
+<text x="487" y="517" class="mid">+ infrared, adjustments</text>
+</g>
+<g id="chlorine" data-node="true"><rect x="10" y="594" width="305" height="118" rx="14" class="node"/>
+<text x="162" y="624" class="mid bold">Chlorine activation</text>
+<circle cx="62" cy="656" r="13" class="skin"/>
+<text x="112" y="665" class="mid">+</text>
+<path d="M154 642a7 7 0 0 1 14 0v14a11 11 0 1 1-14 0Z" fill="#fffdf7" stroke="#1d3550" stroke-width="3"/>
+<circle cx="161" cy="664" r="6" class="p"/>
+<text x="205" y="665" class="mid">+</text>
+<rect x="231" y="641" width="46" height="31" rx="6" fill="none" stroke="#1d3550" stroke-width="3"/>
+<text x="254" y="665" class="mid">Cl</text>
+<text x="62" y="700" class="mid">surface</text>
+<text x="161" y="700" class="mid">cold</text>
+<text x="254" y="700" class="mid">reservoir</text>
+</g>
+<g id="light" data-node="true"><rect x="335" y="594" width="305" height="118" rx="14" class="node"/>
+<text x="487" y="624" class="mid bold">Where sunlight goes</text>
+<circle cx="385" cy="664" r="9" class="p"/>
+<path d="M385 652V634" class="ray"/>
+<circle cx="465" cy="644" r="9" class="p"/>
+<path d="M465 656V674" class="ray"/>
+<path d="M533 656H562" class="ray"/>
+<circle cx="576" cy="656" r="9" class="p"/>
+<text x="385" y="700" class="mid">up</text>
+<text x="465" y="700" class="mid">down</text>
+<text x="570" y="700" class="mid">absorbed</text>
+</g>
+<g id="particles" data-node="true"><rect x="10" y="772" width="630" height="56" rx="14" class="node"/>
+<text x="325" y="808" class="mid bold">Particle size, number, makeup</text>
+</g>
+<g data-from="beam" data-to="ozone"><path d="M325 344V360H110V420" class="cannot"/><path d="M98 396L122 374" class="slash"/>
+</g>
+<g data-from="beam" data-to="energy"><path d="M325 344V360H540V420" class="cannot"/><path d="M528 396L552 374" class="slash"/>
+<text x="325" y="398" class="verb mid">green loss alone can’t tell</text>
+</g>
+<g data-from="chlorine" data-to="ozone"><path d="M60 594V534" class="link"/>
+<text x="76" y="572" class="verb">can drive</text>
+</g>
+<g data-from="light" data-to="energy"><path d="M590 594V534" class="link"/>
+<text x="574" y="572" class="verb end">helps set</text>
+</g>
+<g data-from="particles" data-to="chlorine"><path d="M60 772V716" class="link"/>
+<text x="76" y="751" class="verb">shape uptake</text>
+</g>
+<g data-from="particles" data-to="light"><path d="M590 772V716" class="link"/>
+<text x="574" y="751" class="verb end">help steer light</text>
+</g>
+</svg>
