@@ -569,6 +569,8 @@ turb_dns = factory.get_strategy(
 
 `SedimentationCoagulationStrategy` models gravitational-settling-driven collisions (Seinfeld & Pandis, 2016) and works across supported distribution types. No extra parameters beyond `distribution_type` are required.
 
+For a worked check of the geometric kernel, see [how much air a falling drop sweeps through](../../theory/dynamics/precipitation-attribution.md#theory-14.2.1-p29). The example supplies the collection efficiency separately.
+
 ### Combined coagulation strategies
 
 `CombineCoagulationStrategy` sums kernels from multiple strategies (distribution type must match). Example: Brownian + turbulent shear:
