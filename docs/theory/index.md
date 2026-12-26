@@ -342,7 +342,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 <summary>III.5 · Volcanic ash and stratospheric aerosol</summary>
 
 - [III.5.1 Eruption columns and ash fallout](dynamics/ash-fallout.md)
-- III.5.2 From volcanic sulfur to sulfate
+- [III.5.2 From volcanic sulfur to sulfate](chemistry/volcanic-sulfate.md)
 - III.5.3 Persistent layers and stratospheric smoke
 - III.5.4 Polar chemistry and radiative perturbations
 

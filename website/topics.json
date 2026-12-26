@@ -7600,6 +7600,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/volcanic-sulfate.md",
+      "title": "15.2 From volcanic sulfur to sulfate",
+      "topic": "atmosphere",
+      "also": [
+        "gas",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/ash-fallout.md",
       "title": "15.1 Eruption columns and ash fallout",
       "topic": "atmosphere",
