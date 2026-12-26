@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1642" width="640" height="1642" role="img" aria-labelledby="title desc">
+<title id="title">What can the same rise in cloud-active particles mean?</title>
+<desc id="desc">Concept map with seven linked ideas. At fixed supersaturation, a rise from 20 to 30 active particles per cubic centimeter in one dry-size bin has two readings. Before, 100 particles times 20 percent gives 20. More particles, 150 times 20 percent, gives 30. A larger share, 100 times 30 percent, also gives 30. Each dot in the drawing stands for 10 particles per cubic centimeter. Number in the bin and fraction active multiply to set the count, so both must be measured. Direct sea spray, made of salt and organics, adds particles and can alter make-up, which changes the active fraction at the same dry size. Oxidation of dimethyl sulfide from the sea can yield acid vapors. The pale halo represents water around a particle. The cores have the same dry size but different compositions. The vapors can drive growth by condensation and can form new particles. Growth can raise the active fraction within a bin even at fixed composition. It can also change composition or shift particles into larger bins without adding particles. New particles must survive loss to larger particles and grow before they count in the bin.</desc>
+<defs><style>
+text{font:24px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 33px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 42px "Liberation Serif",Georgia,serif}
+.sum{font:bold 27px "Liberation Sans",Arial,sans-serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}.focal{stroke-width:7}
+.link{stroke:#1d3550;stroke-width:5;marker-end:url(#tip)}
+.trail{stroke:#1d3550;stroke-width:3;marker-end:url(#tip2)}
+.axis{stroke:#1d3550;stroke-width:3}.rule{stroke:#1d3550;stroke-width:2;stroke-dasharray:5 6}
+.on,.sea{fill:#17667c}.on{stroke:#17667c;stroke-width:3}
+.off{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.bin{fill:#cfe0e4}.salt{fill:#1d3550}.org{fill:#b4d69c;stroke:#366338;stroke-width:3}
+.wet{fill:#cfe0e4;stroke:#17667c;stroke-width:3}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+</defs>
+<rect width="640" height="1642" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">What can the same rise in</text>
+<text x="320" y="80" class="head mid">cloud-active particles mean?</text>
+<g id="rise" data-node="rise"><rect x="24" y="102" width="592" height="440" rx="14" class="node focal"/>
+<text x="320" y="152" class="focus mid">Same rise: 20 → 30</text>
+<text x="320" y="186" class="mid">active per cm³ in one dry-size bin</text>
+<text x="320" y="214" class="mid">at fixed supersaturation</text>
+<text x="150" y="262" class="bold mid">Before</text>
+<circle cx="90" cy="288" r="10" class="on"/><circle cx="120" cy="288" r="10" class="on"/><circle cx="150" cy="288" r="10" class="off"/><circle cx="180" cy="288" r="10" class="off"/><circle cx="210" cy="288" r="10" class="off"/><circle cx="90" cy="318" r="10" class="off"/><circle cx="120" cy="318" r="10" class="off"/><circle cx="150" cy="318" r="10" class="off"/><circle cx="180" cy="318" r="10" class="off"/><circle cx="210" cy="318" r="10" class="off"/><text x="430" y="268" class="sum mid">100 × 20% = 20</text>
+<text x="430" y="300" class="mid">1 dot = 10 per cm³</text>
+<text x="430" y="328" class="mid">filled = active</text>
+<path d="M48 350H592M320 366V524" class="rule"/><text x="172" y="388" class="bold mid">More particles</text>
+<circle cx="112" cy="414" r="10" class="on"/><circle cx="142" cy="414" r="10" class="on"/><circle cx="172" cy="414" r="10" class="on"/><circle cx="202" cy="414" r="10" class="off"/><circle cx="232" cy="414" r="10" class="off"/><circle cx="112" cy="444" r="10" class="off"/><circle cx="142" cy="444" r="10" class="off"/><circle cx="172" cy="444" r="10" class="off"/><circle cx="202" cy="444" r="10" class="off"/><circle cx="232" cy="444" r="10" class="off"/><circle cx="112" cy="474" r="10" class="off"/><circle cx="142" cy="474" r="10" class="off"/><circle cx="172" cy="474" r="10" class="off"/><circle cx="202" cy="474" r="10" class="off"/><circle cx="232" cy="474" r="10" class="off"/><text x="172" y="522" class="sum mid">150 × 20% = 30</text>
+<text x="468" y="388" class="bold mid">Larger share</text>
+<circle cx="408" cy="429" r="10" class="on"/><circle cx="438" cy="429" r="10" class="on"/><circle cx="468" cy="429" r="10" class="on"/><circle cx="498" cy="429" r="10" class="off"/><circle cx="528" cy="429" r="10" class="off"/><circle cx="408" cy="459" r="10" class="off"/><circle cx="438" cy="459" r="10" class="off"/><circle cx="468" cy="459" r="10" class="off"/><circle cx="498" cy="459" r="10" class="off"/><circle cx="528" cy="459" r="10" class="off"/><text x="468" y="522" class="sum mid">100 × 30% = 30</text>
+</g>
+<path data-from="number" data-to="rise" d="M172 612V558" class="link"/>
+<path data-from="fraction" data-to="rise" d="M468 612V558" class="link"/>
+<text x="320" y="581" class="verb mid">multiply,</text>
+<text x="320" y="608" class="verb mid">so measure both</text>
+<g id="number" data-node="number"><rect x="24" y="624" width="284" height="206" rx="14" class="node "/>
+<text x="166.0" y="662" class="topic mid">Number in bin</text>
+<rect x="136" y="694" width="60" height="62" class="bin"/><path d="M60 756H278M76 756V726H136V694H196V716H256V756M136 756V694M196 756V694" class="axis"/><text x="166" y="784" class="mid">increasing dry size</text>
+<text x="166" y="814" class="mid">count per bin</text>
+</g>
+<g id="fraction" data-node="fraction"><rect x="332" y="624" width="284" height="206" rx="14" class="node "/>
+<text x="474.0" y="662" class="topic mid">Fraction active</text>
+<circle cx="402" cy="718" r="17" class="org"/><rect x="394" y="710" width="12" height="12" class="salt"/><circle cx="516" cy="718" r="38" class="wet"/><circle cx="516" cy="718" r="17" class="org"/><path d="M505 707H527V729H505Z" class="salt" style="fill:#1d3550"/><text x="474" y="784" class="mid">same dry size</text>
+<text x="474" y="814" class="mid">outer ring = water</text>
+</g>
+<path data-from="spray" data-to="number" d="M230 922V846" class="link"/>
+<text x="212" y="874" class="verb end">adds</text>
+<text x="212" y="901" class="verb end">particles</text>
+<path data-from="spray" data-to="fraction" d="M410 922V846" class="link"/>
+<text x="428" y="874" class="verb">can alter</text>
+<text x="428" y="901" class="verb">make-up</text>
+<g id="spray" data-node="spray"><rect x="110" y="934" width="420" height="166" rx="14" class="node "/>
+<text x="320.0" y="972" class="topic mid">Direct sea spray</text>
+<path d="M140 1036q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0q10 -12 20 0t20 0V1056H140Z" class="sea"/><path d="M200 1022C206 992 232 986 246 992" class="trail"/><path d="M440 1022C434 992 408 986 394 992" class="trail"/><circle cx="272" cy="1000" r="13" class="org"/><rect x="266" y="994" width="12" height="12" class="salt"/><circle cx="320" cy="1000" r="13" class="org"/><rect x="314" y="994" width="12" height="12" class="salt"/><circle cx="368" cy="1000" r="13" class="org"/><rect x="362" y="994" width="12" height="12" class="salt"/><text x="320" y="1086" class="mid">particles of salt and organics</text>
+</g>
+<path data-from="growth" data-to="number" d="M60 1186V846" class="link"/>
+<text x="80" y="1138" class="verb">shifts particles</text>
+<text x="80" y="1165" class="verb">between bins</text>
+<path data-from="growth" data-to="fraction" d="M580 1186V846" class="link"/>
+<text x="560" y="1138" class="verb end">growth within a bin</text>
+<text x="560" y="1165" class="verb end">or new make-up</text>
+<g id="growth" data-node="growth"><rect x="24" y="1198" width="592" height="176" rx="14" class="node "/>
+<text x="320.0" y="1236" class="topic mid">Growth by condensation</text>
+<rect x="96" y="1250" width="128" height="52" class="bin"/><rect x="416" y="1250" width="128" height="52" class="bin"/><path d="M76 1302H564" class="axis"/><path d="M250 1276H384" class="trail"/><circle cx="128" cy="1284" r="7" class="off"/><circle cx="446" cy="1280" r="13" class="off"/><circle cx="160" cy="1284" r="7" class="off"/><circle cx="480" cy="1280" r="13" class="off"/><circle cx="192" cy="1284" r="7" class="off"/><circle cx="514" cy="1280" r="13" class="off"/><text x="320" y="1332" class="mid">Same count, larger dry size.</text>
+<text x="320" y="1360" class="mid">At equal make-up, larger is easier to activate.</text>
+</g>
+<path data-from="new" data-to="growth" d="M130 1448V1390" class="link"/>
+<text x="150" y="1416" class="verb">survivors</text>
+<text x="150" y="1443" class="verb">grow by</text>
+<path data-from="dms" data-to="growth" d="M510 1448V1390" class="link"/>
+<text x="490" y="1429" class="verb end">can drive</text>
+<g id="new" data-node="new"><rect x="24" y="1460" width="250" height="172" rx="14" class="node "/>
+<text x="149.0" y="1498" class="topic mid">New particles</text>
+<circle cx="196" cy="1528" r="20" class="off"/><circle cx="62" cy="1520" r="5" class="salt"/><circle cx="84" cy="1540" r="5" class="salt"/><circle cx="106" cy="1518" r="5" class="salt"/><circle cx="190" cy="1521" r="5" class="salt"/><circle cx="203" cy="1534" r="5" class="salt"/><path d="M120 1528H160" class="trail"/><text x="149" y="1592" class="mid">some are lost to</text>
+<text x="149" y="1620" class="mid">larger particles</text>
+</g>
+<path data-from="dms" data-to="new" d="M356 1562H290" class="link"/>
+<text x="322" y="1518" class="verb mid">can</text>
+<text x="322" y="1545" class="verb mid">form</text>
+<g id="dms" data-node="dms"><rect x="368" y="1460" width="248" height="172" rx="14" class="node "/>
+<text x="492.0" y="1498" class="topic mid">Dimethyl sulfide</text>
+<path d="M410 1540V1514" class="trail"/><path d="M390 1550q10 -12 20 0t20 0V1570H390Z" class="sea"/><path d="M440 1522L464 1532L488 1522" class="axis"/><circle cx="440" cy="1522" r="7" class="off"/><circle cx="488" cy="1522" r="7" class="off"/><circle cx="464" cy="1532" r="11" style="fill:#e0a273;stroke:#a8481a;stroke-width:3"/><path d="M506 1528H536" class="trail"/><circle cx="560" cy="1528" r="6" style="fill:#A44D21"/><circle cx="578" cy="1518" r="6" style="fill:#A44D21"/><circle cx="582" cy="1536" r="6" style="fill:#A44D21"/><text x="492" y="1592" class="mid">oxidation can</text>
+<text x="492" y="1620" class="mid">yield acid vapors</text>
+</g>
+</svg>

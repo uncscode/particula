@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc" font-family="'DejaVu Sans', Verdana, Arial, Helvetica, sans-serif" fill="#243E43">
+<title id="toc-title">Marine precursors and cloud-active particles</title>
+<desc id="toc-desc">Two marine routes can supply material to a cloud nucleus. At the lower left, a bubble bursts at the sea surface and throws up spray, leaving a solid dark particle. In the center, dimethyl sulfide dissolved in the water leaves the sea as a gas, drawn as open circles. Oxidation in air turns some of it into condensable vapor, drawn as filled dots. Many dots collect on the spray particle and on a separate particle that was already in the air, so both grow. Dashed arrows lead from both particles to one cloud droplet whose nucleus is marked with a question mark: either particle might have seeded it, and neither has to. Schematic, not to scale.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<text x="12" y="31" font-size="18" font-weight="700">Which particle seeded it?</text>
+<g transform="translate(266 8) scale(.45)" fill="#135963"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+<g id="droplet"><circle cx="150" cy="83" r="27" fill="#CAD9D2" stroke="#243E43" stroke-width="2.2"/><circle cx="150" cy="83" r="12.500" fill="#FFFFFF" stroke="#243E43" stroke-width="2"/><text x="150" y="89.500" font-size="18" font-weight="700" text-anchor="middle">?</text>
+<text x="288" y="74" font-size="13" text-anchor="end">possible</text><text x="288" y="90" font-size="13" text-anchor="end">cloud droplet</text></g>
+<g id="possible" fill="none" stroke="#243E43" stroke-width="2.2" stroke-dasharray="6 4"><path d="M73 129Q91 109 111 100"/><path d="M227 129Q209 109 189 100"/></g>
+<path d="M121 95L108 95L113 106ZM179 95L192 95L187 106Z"/>
+<g id="spray-particle"><circle cx="56" cy="149" r="17" fill="#135963"/></g>
+<g id="existing-particle"><circle cx="244" cy="149" r="17" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2"/></g>
+<g id="condensed" fill="#A44D21" stroke="#FBF2E3" stroke-width="1"><circle cx="75.7" cy="156.2" r="4"/><circle cx="64.9" cy="168.0" r="4"/><circle cx="48.8" cy="168.7" r="4"/><circle cx="37.0" cy="157.9" r="4"/><circle cx="36.3" cy="141.8" r="4"/><circle cx="47.1" cy="130.0" r="4"/><circle cx="63.2" cy="129.3" r="4"/><circle cx="75.0" cy="140.1" r="4"/><circle cx="263.7" cy="156.2" r="4"/><circle cx="252.9" cy="168.0" r="4"/><circle cx="236.8" cy="168.7" r="4"/><circle cx="225.0" cy="157.9" r="4"/><circle cx="224.3" cy="141.8" r="4"/><circle cx="235.1" cy="130.0" r="4"/><circle cx="251.2" cy="129.3" r="4"/><circle cx="263.0" cy="140.1" r="4"/></g>
+<g id="vapor" fill="#A44D21"><circle cx="137" cy="146" r="4.500"/><circle cx="151" cy="139" r="4.500"/><circle cx="164" cy="147" r="4.500"/><circle cx="150" cy="154" r="4.500"/></g>
+<g fill="none" stroke="#A44D21" stroke-width="2.6"><path d="M126 148H99M175 148H201"/></g><path d="M87 148L98 142V154ZM213 148L202 142V154Z" fill="#A44D21"/>
+<text x="150" y="129" font-size="13" text-anchor="middle">acid vapor</text>
+<path d="M150 191V171" stroke="#A44D21" stroke-width="2.600"/><path d="M150 161L144 172H156Z" fill="#A44D21"/><text x="141" y="184" font-size="13" text-anchor="end">oxidizes</text>
+<g id="gas" fill="#FBF2E3" stroke="#A44D21" stroke-width="2"><circle cx="138" cy="201" r="4.500"/><circle cx="151" cy="206" r="4.500"/><circle cx="163" cy="200" r="4.500"/><circle cx="143" cy="217" r="4.500"/><circle cx="157" cy="220" r="4.500"/></g>
+<text x="174" y="209" font-size="13" font-weight="700" fill="#A44D21">dimethyl</text><text x="174" y="225" font-size="13" font-weight="700" fill="#A44D21">sulfide gas</text>
+<text x="244" y="188" font-size="13" text-anchor="middle">already in air</text>
+<g id="sea"><path d="M0 243C14 237 24 241 34 241C38 262 74 262 78 241C96 240 112 233 134 235C168 237 184 246 214 242C244 237 266 234 300 241V300H0Z" fill="#135963"/>
+<path d="M34 241C38 262 74 262 78 241" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/><path d="M34 241Q35 232 41 227M78 241Q77 232 71 227" fill="none" stroke="#135963" stroke-width="3" stroke-linecap="round"/>
+<path d="M96 268Q110 259 124 265M226 264Q246 254 266 262" fill="none" stroke="#A3C4C2" stroke-width="2.4" stroke-linecap="round"/><g stroke="#FBF2E3" stroke-width="2" fill="none"><circle cx="146" cy="251" r="4.5"/><circle cx="162" cy="259" r="4.5"/></g></g>
+<g id="spray" fill="#135963"><circle cx="56" cy="229" r="5"/><circle cx="46" cy="214" r="4"/><circle cx="66" cy="211" r="4.500"/><circle cx="55" cy="199" r="4"/><path d="M54.700 193V184H49L56 174L63 184H57.300V193Z"/></g>
+<text x="80" y="209" font-size="13" font-weight="700" fill="#135963">sea</text><text x="80" y="225" font-size="13" font-weight="700" fill="#135963">spray</text>
+<text x="150" y="289" font-size="12.500" fill="#FFFFFF" text-anchor="middle">Dashed: may happen. Not to scale.</text>
+</svg>
