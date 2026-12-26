@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Two sphere sizes, one pulse height</title>
+<desc id="desc">In separate passages, a 431 nm sphere of refractive index 1.59 and a 473 nm sphere of index 1.53 cross the same light beam. Solid blue marks index 1.59 and orange hatching marks index 1.53. Both spheres are uniform. The pulses below reach the same height.</desc>
+<!-- Sphere radii: 0.095 units per nm of diameter (430.93 and 472.60 nm). Pulses are the same path, reused. -->
+<defs>
+<pattern id="n153" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fffefb"/><path d="M5 0V10" stroke="#c25100" stroke-width="5"/></pattern>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;text-anchor:middle;font-size:16px}.b{font-weight:bold;font-size:20px}.i{fill:none;stroke:#243e43;stroke-linecap:round;stroke-linejoin:round}</style>
+<g id="passage">
+<rect x="-51" y="56" width="102" height="110" fill="#f5dda6"/>
+<path class="i" d="M-67 110.5H-56M55 110.5H64M59 104.5L65 110.5L59 116.5" stroke-width="3"/>
+</g>
+<g id="pulse">
+<path d="M-58 246H-32C-14 246 -13 196 0 196S14 246 32 246H58" fill="none" stroke="#243e43" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<text class="b" x="77" y="27">431 nm</text>
+<text x="77" y="47">index 1.59</text>
+<text class="b" x="223" y="27">473 nm</text>
+<text x="223" y="47">index 1.53</text>
+<use href="#passage" x="77"/>
+<use href="#passage" x="223"/>
+<circle cx="77" cy="110.5" r="40.94" fill="#1b55ab" stroke="#243e43" stroke-width="1.5"/>
+<circle cx="223" cy="110.5" r="44.90" fill="url(#n153)" stroke="#243e43" stroke-width="1.5"/>
+<path d="M10 178H144V258H10ZM156 178H290V258H156Z" fill="#fffefb" stroke="#243e43" stroke-width="2"/>
+<path d="M12 196H288" stroke="#243e43" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+<use href="#pulse" x="77"/>
+<use href="#pulse" x="223"/>
+<text x="150" y="76">light</text>
+<text class="b" x="150" y="284">Equal model peaks</text>
+<g fill="#115f5a" transform="translate(267 271) scale(.46)"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
