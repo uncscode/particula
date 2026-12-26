@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 762" width="650" height="762" role="img" aria-labelledby="title desc">
+<title id="title">Same sulfur, different light</title>
+<desc id="desc">Concept map of why optical depth alone cannot tell how much sulfur dioxide reacted. Eight drops of 100 nanometer radius and one drop of 200 nanometer radius hold the same sulfur at the same acid fraction and density. The eight have twice the total drop area. In green light, the larger drop still removes more direct light. The orange ring marks the edge of each drop. A dark disc on each drop shows its light-removing area to scale. The disc is smaller than each small drop and larger than the big one. Their summed area divided by the column footprint gives optical depth. Reacted sulfur dioxide supplies the drops with sulfur. Water can change oxidation, and it can separately change drop size and makeup.</desc>
+<defs><style>
+text{font:25px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.focus{font:bold 47px "Liberation Serif",Georgia,serif}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.bold{font-weight:bold}.verb{font-weight:bold;font-style:italic}.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#1d3550;stroke-width:4;marker-end:url(#to)}
+.cannot{fill:none;stroke:#1d3550;stroke-width:4;stroke-dasharray:9 7}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+</defs>
+<rect width="650" height="762" fill="#fcfaf2"/>
+<text x="325" y="48" class="focus mid">Same sulfur, different light</text>
+<text x="325" y="84" class="mid">Same acid fraction and density, green light</text>
+<g id="grouping" data-node="true"><rect x="10" y="100" width="630" height="372" rx="14" fill="#fdeedd" stroke="#1d3550" stroke-width="5"/>
+<circle cx="62" cy="132" r="12" fill="none" stroke="#e08a2c" stroke-width="5"/><text x="85" y="141">drop edge</text>
+<circle cx="238" cy="132" r="14" fill="#1d3550"/><text x="262" y="141">area that removes light</text>
+<circle cx="64" cy="214" r="32" fill="#f8d08a"/><circle cx="64" cy="214" r="16.76" fill="#1d3550"/><circle cx="64" cy="214" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="136" cy="214" r="32" fill="#f8d08a"/><circle cx="136" cy="214" r="16.76" fill="#1d3550"/><circle cx="136" cy="214" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="208" cy="214" r="32" fill="#f8d08a"/><circle cx="208" cy="214" r="16.76" fill="#1d3550"/><circle cx="208" cy="214" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="280" cy="214" r="32" fill="#f8d08a"/><circle cx="280" cy="214" r="16.76" fill="#1d3550"/><circle cx="280" cy="214" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="64" cy="286" r="32" fill="#f8d08a"/><circle cx="64" cy="286" r="16.76" fill="#1d3550"/><circle cx="64" cy="286" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="136" cy="286" r="32" fill="#f8d08a"/><circle cx="136" cy="286" r="16.76" fill="#1d3550"/><circle cx="136" cy="286" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="208" cy="286" r="32" fill="#f8d08a"/><circle cx="208" cy="286" r="16.76" fill="#1d3550"/><circle cx="208" cy="286" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/><circle cx="280" cy="286" r="32" fill="#f8d08a"/><circle cx="280" cy="286" r="16.76" fill="#1d3550"/><circle cx="280" cy="286" r="32" fill="none" stroke="#e08a2c" stroke-width="5"/>
+<path d="M340 236H384M340 254H384" stroke="#1d3550" stroke-width="8"/><text x="362" y="292" class="mid bold">sulfur</text>
+<circle cx="498" cy="250" r="64" fill="#f8d08a"/><circle cx="498" cy="250" r="86.70" fill="#1d3550"/><circle cx="498" cy="250" r="64" fill="none" stroke="#e08a2c" stroke-width="5"/>
+<text x="172" y="376" class="mid">eight, 100 nm radius</text><text x="498" y="376" class="mid">one, 200 nm radius</text>
+<text x="172" y="409" class="mid bold">twice the drop area</text><text x="498" y="409" class="mid bold">half the drop area</text>
+<text x="172" y="451" class="topic mid">removes less light</text><text x="498" y="451" class="topic mid">removes more light</text></g>
+<g id="reacted" data-node="true"><rect x="10" y="582" width="184" height="86" rx="14" class="node"/><text x="102" y="617" class="mid bold">How much</text><text x="102" y="650" class="mid bold">SO<tspan dy="6" style="font-size:19px">2</tspan><tspan dy="-6" dx="8">reacted</tspan></text></g>
+<g id="water" data-node="true"><rect x="352" y="582" width="96" height="86" rx="14" class="node"/><text x="400" y="634" class="mid bold">Water</text></g>
+<g id="depth" data-node="true"><rect x="500" y="582" width="140" height="86" rx="14" class="node"/><text x="570" y="617" class="mid bold">Optical</text><text x="570" y="650" class="mid bold">depth</text></g>
+<g data-from="reacted" data-to="grouping"><path d="M34 582V476" class="link"/><text x="50" y="522" class="verb">supplies</text><text x="50" y="551" class="verb">sulfur</text></g>
+<g data-from="water" data-to="grouping"><path d="M400 582V476" class="link"/><text x="386" y="522" class="verb end">can change drop</text><text x="386" y="551" class="verb end">size and makeup</text></g>
+<g data-from="water" data-to="reacted"><path d="M352 625H198" class="link"/><text x="273" y="613" class="verb mid">can change</text><text x="273" y="654" class="verb mid">oxidation</text></g>
+<g data-from="grouping" data-to="depth"><path d="M600 472V578" class="link"/><text x="586" y="536" class="verb end">adds up to</text></g>
+<g data-from="depth" data-to="reacted"><path d="M570 668V706H102V680" class="cannot"/><path d="M102 684V672" class="link"/><path d="M314 722L336 690" stroke="#1d3550" stroke-width="7"/><text x="325" y="748" class="mid verb" style="font-size:29px">alone can’t tell</text></g>
+</svg>

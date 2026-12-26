@@ -1045,6 +1045,10 @@
           {
             "label": "15.1 Eruption columns and ash fallout",
             "slug": "theory/dynamics/ash-fallout"
+          },
+          {
+            "label": "15.2 From volcanic sulfur to sulfate",
+            "slug": "theory/chemistry/volcanic-sulfate"
           }
         ]
       },
