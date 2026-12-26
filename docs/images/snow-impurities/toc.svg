@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Light-absorbing impurities in snow and ice</title>
+  <desc id="desc">In this constructed example, coarse clean snow and fine snow with dark impurities each reflect 80% of the incoming sunlight across both bands combined.</desc>
+  <defs>
+    <clipPath id="right"><rect x="150" y="125" width="150" height="114"/></clipPath>
+    <g id="grain">
+      <path fill="#c1e2e5" d="M-22 0Q-23-19-6-22Q12-26 20-10Q28 5 14 17Q3 26-13 19Q-23 15-22 0"/>
+      <path fill="#fff" d="M-22 0Q-23-19-6-22Q12-26 20-10Q13-15 7-5L-2 8Q-17 18-22 0"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#grain" transform="translate(0) scale(.51)"/>
+      <use xlink:href="#grain" transform="translate(25 2) rotate(60) scale(.54)"/>
+      <use xlink:href="#grain" transform="translate(51 -1) rotate(-25) scale(.53)"/>
+      <use xlink:href="#grain" transform="translate(77 1) scale(.53)"/>
+      <use xlink:href="#grain" transform="translate(102 0) rotate(40) scale(.51)"/>
+      <use xlink:href="#grain" transform="translate(127 2) scale(.56)"/>
+      <use xlink:href="#grain" transform="translate(153) scale(.53)"/>
+    </g>
+    <path id="fleck" fill="#14272b" d="M-7-1L-3-7 4-6 7-1 4 6-4 5Z"/>
+    <path id="return" fill="#a44d21" stroke="#fbf2e3" stroke-width="4" stroke-linejoin="round" d="M-12 139V87H-29L0 51 29 87H12V139Z"/>
+    <clipPath id="drift"><path d="M0 137Q37 126 75 133T150 135Q190 126 225 133T300 131V239H0Z"/></clipPath>
+  </defs>
+  <path fill="#fbf2e3" d="M0 0H300V300H0Z"/>
+  <g font-family="DejaVu Sans,sans-serif" font-weight="bold" text-anchor="middle" fill="#243e43">
+    <text x="150" y="17" font-size="17">Constructed example</text>
+    <text x="150" y="37" font-size="21">Both reflect 80%</text>
+    <g id="sun" transform="translate(150 85)">
+      <path stroke="#ce7834" stroke-width="4" stroke-linecap="round" d="M0-32V-43M-16-28L-22-38M16-28L22-38M-28-16L-37-22M28-16L37-22M-32 0H-43M32 0H43"/>
+      <circle r="25" fill="#e69843"/>
+    </g>
+    <path fill="#88b8bd" d="M0 98L24 81 84 128 135 91 161 108 182 94 220 124 277 78 300 99V160H0Z"/>
+    <path fill="#fff" d="M0 98L24 81 52 103 26 93 24 101 16 94ZM102 115L135 91 161 108 136 101 140 111 125 104ZM247 102L277 78 300 99 279 90 269 101 270 93Z"/>
+    <path fill="#135963" d="M0 110L54 128 86 112 130 126 179 108 232 129 300 109V239H0Z"/>
+    <use xlink:href="#return" x="75"/>
+    <use xlink:href="#return" x="225"/>
+    <g clip-path="url(#drift)">
+      <path fill="#fff" d="M0 125H300V155H0Z"/>
+      <path fill="#54949c" d="M0 144H300V239H0Z"/>
+      <g id="coarse">
+        <use xlink:href="#grain" transform="translate(10 153) rotate(10)"/>
+        <use xlink:href="#grain" transform="translate(57 156) rotate(-20)"/>
+        <use xlink:href="#grain" transform="translate(105 157) rotate(40) scale(1.06)"/>
+        <use xlink:href="#grain" transform="translate(149 150)"/>
+        <use xlink:href="#grain" transform="translate(32 195) rotate(20) scale(1.05)"/>
+        <use xlink:href="#grain" transform="translate(80 198) rotate(-30)"/>
+        <use xlink:href="#grain" transform="translate(128 194) rotate(20)"/>
+        <use xlink:href="#grain" transform="translate(-12 201)"/>
+        <use xlink:href="#grain" transform="translate(8 238)"/>
+        <use xlink:href="#grain" transform="translate(56 238)"/>
+        <use xlink:href="#grain" transform="translate(104 238)"/>
+        <use xlink:href="#grain" transform="translate(150 237)"/>
+      </g>
+      <g clip-path="url(#right)">
+      <path fill="#54949c" d="M150 140H300V239H150Z"/>
+      <use xlink:href="#row" x="161" y="143"/>
+      <use xlink:href="#row" x="151" y="166"/>
+      <use xlink:href="#row" x="162" y="189"/>
+      <use xlink:href="#row" x="150" y="212"/>
+      <use xlink:href="#row" x="161" y="235"/>
+      </g>
+      <path stroke="#243e43" stroke-width="4" d="M150 134V239"/>
+      <g id="impurities">
+        <use xlink:href="#fleck" x="181" y="150"/>
+        <use xlink:href="#fleck" x="234" y="146"/>
+        <use xlink:href="#fleck" x="276" y="159"/>
+        <use xlink:href="#fleck" x="208" y="176"/>
+        <use xlink:href="#fleck" x="170" y="195"/>
+        <use xlink:href="#fleck" x="252" y="190"/>
+        <use xlink:href="#fleck" x="220" y="218"/>
+        <use xlink:href="#fleck" x="283" y="223"/>
+      </g>
+    </g>
+    <text font-size="18" x="75" y="262">Coarse, clean</text>
+    <text font-size="18" x="75" y="282">snow</text>
+    <text font-size="18" x="225" y="262">Fine snow</text>
+    <text font-size="18" x="225" y="282">with impurities</text>
+  </g>
+  <g id="particula" transform="translate(14 14) scale(.46)" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="649" viewBox="0 0 440 649" role="img" aria-labelledby="title desc">
+<title id="title">Why snow albedo alone cannot reveal how much fell</title>
+<desc id="desc">Larger grains and black carbon can both lower snow albedo. Grain size changes how strongly carbon darkens snow. In a synthetic example, coarser clean and finer impure snow each reflect 80% of incident sunlight. Their spectral albedos differ. Broadband albedo alone cannot give the mass of retained carbon. Measure grains independently and test any spectral model estimate against withheld layer assays. Even an exact final carbon inventory cannot determine storm deposition without the pre-storm inventory and other carbon gains and losses.</desc>
+<rect width="440" height="649" rx="16" fill="#f8fafc"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="17" text-anchor="middle" fill="#132f45">
+  <g stroke="#246080" stroke-width="2.4" fill="#d7edf6">
+    <circle cx="47" cy="43" r="15"/><circle cx="79" cy="34" r="19"/><circle cx="111" cy="47" r="14"/>
+    <circle cx="329" cy="32" r="11"/><circle cx="353" cy="27" r="11"/><circle cx="377" cy="33" r="11"/>
+    <circle cx="341" cy="52" r="11"/><circle cx="365" cy="52" r="11"/>
+  </g>
+  <g fill="#161e27"><circle cx="341" cy="35" r="4"/><circle cx="354" cy="45" r="4"/><circle cx="367" cy="30" r="4"/></g>
+  <g font-size="19" font-weight="bold">
+    <text x="79" y="90">Grain size</text>
+    <text x="353" y="87">Black carbon</text><text x="353" y="110">in snow</text>
+  </g>
+  <path d="M138 45H301" fill="none" stroke="#246080" stroke-width="2.5"/>
+  <path d="M311 45l-13 -7v14Z" fill="#246080"/>
+  <text x="219" y="33">changes</text><text x="219" y="67">the effect of</text>
+  <g stroke="#246080" stroke-width="3" fill="none">
+    <path d="M34 106Q34 160 72 180"/><path d="M406 119Q406 160 368 180"/>
+  </g>
+  <path d="M82 186l-16 -1 7 -13Z M358 186l16 -1 -7 -13Z" fill="#246080"/>
+  <text x="137" y="131">Larger grains</text><text x="137" y="153">can lower</text>
+  <text x="308" y="153">can lower</text>
+  <rect x="14" y="191" width="412" height="102" rx="23" fill="#113b55"/>
+  <g fill="white">
+    <text x="220" y="222" font-size="26" font-weight="bold">Broadband albedo</text>
+    <text x="220" y="251" font-size="18" font-weight="bold">Coarser clean and finer impure snow</text>
+    <text x="220" y="278">both reflect 80% in a synthetic example.</text>
+  </g>
+  <g transform="translate(0 -21)">
+  <path d="M30 319V391 M410 319V391" stroke="#8a461b" stroke-width="3"/>
+  <path d="M30 401l-7 -14h14Z M399 391h22" fill="#8a461b" stroke="#8a461b" stroke-width="3"/>
+  <g fill="#753e19">
+    <text x="120" y="345">can hide</text><text x="120" y="367">differences in</text>
+    <text x="311" y="345">alone cannot give</text><text x="311" y="367">the mass of</text>
+  </g>
+  <g font-size="19" font-weight="bold">
+    <text x="100" y="425">Spectral albedo</text>
+    <text x="335" y="425">Retained carbon</text>
+  </g>
+  <text x="100" y="450">Measure bands</text><text x="100" y="471">and grain size.</text>
+  <text x="335" y="450">Weigh and assay</text><text x="335" y="471">each snow layer.</text>
+  <path d="M100 481V497H335V481" fill="none" stroke="#246080" stroke-width="2.5"/>
+  <text x="220" y="522">Can a model recover retained carbon?</text>
+  <text x="220" y="544">Test its estimate against withheld assays.</text>
+  </g>
+  <g fill="#753e19">
+    <path d="M28 540H412" stroke="#bd906e" stroke-width="1.5"/>
+    <text x="220" y="564" font-weight="bold">Even an exact final inventory cannot</text>
+    <text x="220" y="585" font-weight="bold">tell us how much the storm deposited.</text>
+    <text x="220" y="608">We also need the pre-storm inventory</text>
+    <text x="220" y="629">and other carbon gains and losses.</text>
+  </g>
+</g>
+</svg>

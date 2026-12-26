@@ -283,7 +283,7 @@ What if [salt mixes down from above](#theory-14.4.1-p12)? At the same exchange s
 Repeat the comparison with detected snow, predicted but undetected snow and low winds. Measure grain motion, salinity and humidity over snow, and look for upward salt flux above the region where grains lose ice. A measurement below that region could miss the release. Even above it, downward transport of older particles can outweigh upward transport of new ones. A downward net flux alone cannot rule out a source.
 
 <a id="theory-14.4.2-p20"></a>
-Even if the concentration falls toward the coast, snow could have supplied salt along the way. After accounting for transport and losses, does the budget still require a local input? An upward salt flux and enough sublimating salty grains would strengthen the case for release over snow. That salt could still have arrived on the snow as spray. In §14.5 we turn to what stays behind. When a snowpack darkens, how can we distinguish the arrival of light-absorbing particles from changes in the snow grains themselves?
+Even if the concentration falls toward the coast, snow could have supplied salt along the way. After accounting for transport and losses, does the budget still require a local input? An upward salt flux and enough sublimating salty grains would strengthen the case for release over snow. That salt could still have arrived on the snow as spray. In [§14.5](snow-impurities.md) we turn to what stays behind. When a snowpack darkens, how can we distinguish the arrival of light-absorbing particles from changes in the snow grains themselves?
 
 ## Sources
 
