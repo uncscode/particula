@@ -7523,6 +7523,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/agriculture/canopy-exchange.md",
+      "title": "17.1 The canopy as a receiving surface",
+      "topic": "atmosphere",
+      "also": [
+        "losses-deposition",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",

@@ -365,7 +365,7 @@ How do farming, industry, buildings and transportation change the air people bre
 <details>
 <summary>IV.1 · Agricultural aerosols, crops and canopy exchange</summary>
 
-- IV.1.1 The canopy as a receiving surface
+- [IV.1.1 The canopy as a receiving surface](agriculture/canopy-exchange.md)
 - IV.1.2 Agricultural spray spectra and drift observations
 - IV.1.3 Tillage, harvest and delayed release
 - IV.1.4 Agricultural ammonia and secondary particles
