@@ -1,0 +1,220 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1992" width="640" height="1992" role="img" aria-labelledby="title desc">
+<title id="title">Which part of the spectrum can a bubble population explain?</title>
+<desc id="desc">Concept map in ten numbered steps. Start: bursting bubbles have a bursting rate for each size; the example has radius 0.5 millimeters. Two routes, film and jet, each keep two settings apart. Alone, the cavity throws up about 5 jet drops, the first 66 micrometers, and the film drop count is not settled. In the crowd model, a bubble gives about 1 jet drop and about 40 fine film drops with a mean radius of 0.23 micrometers. The film route adds fine and rim drops, and the jet route adds larger drops. Both routes feed the central statement: drop spectrum equals bursting rate times drops per bubble times the share at each drop size, added up over bubble sizes, with film and jet counts both taken for a bubble alone or both from the crowd model, never mixed. Separately, wind above about 10 meters per second tears spume from crests, about 20 micrometers to several millimeters, with no bubble. All land on one axis of radius at formation. The bands are typical ranges, not hard limits. Film drops have two bands, fine film mostly below 1 micrometer, a typical size rather than a cutoff, and rim film from millimeter bubbles, whose mean radii run from 1 to 50 micrometers. Single film drops can be larger. Jet drops and spume overlap from about 20 to a few hundred micrometers, where size alone cannot name the source. In ocean water, a drop shrinks to about half its formation radius at 80 percent humidity and dries to about a quarter, so 66 becomes 17 micrometers. Salinity sets both sizes, about a half and a quarter of the formation radius at 35 grams per kilogram and about 0.3 and 0.15 at 7. The 80 percent values assume that a drop there has about twice its dry radius. Salinity also changes how bubbles merge.</desc>
+<defs>
+<style>
+text{font:24px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 33px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 36px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.light{fill:#fff}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{stroke:#1d3550;stroke-width:5;marker-end:url(#tip)}
+.pen{stroke:#1d3550;stroke-width:3}
+.split{stroke:#1d3550;stroke-width:2;stroke-dasharray:5 6}
+.wave{stroke:#17667c;stroke-width:4}
+.bubble{fill:#fff;stroke:#17667c;stroke-width:2.5}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+</defs>
+<rect width="640" height="1992" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">Which part of the spectrum can</text>
+<text x="320" y="80" class="head mid">a bubble population explain?</text>
+<g id="bubbles" data-node="bubbles"><rect x="40" y="124" width="384" height="156" rx="14" class="node"/>
+<circle cx="64" cy="149" r="16" fill="#1d3550"/><text x="64" y="157" class="light bold mid" style="font-size:23px">1</text>
+<rect x="56" y="96" width="96" height="31" rx="15.5" fill="#a8481a"/><text x="104" y="120" class="light bold mid">START</text>
+<text x="250" y="160" class="topic mid">Bursting bubbles</text>
+<path d="M60 178H404" class="wave"/>
+<circle cx="86" cy="185" r="4" class="bubble"/>
+<circle cx="122" cy="187" r="6" class="bubble"/>
+<circle cx="166" cy="190" r="9" class="bubble"/>
+<circle cx="222" cy="193" r="12" class="bubble"/>
+<circle cx="290" cy="196" r="15" class="bubble"/>
+<circle cx="366" cy="199" r="18" class="bubble"/>
+<text x="232" y="242" class="mid">a bursting rate for each size</text>
+<text x="232" y="270" class="bold mid">example: 0.5 mm radius</text>
+</g>
+<g id="wind" data-node="wind"><rect x="452" y="124" width="172" height="156" rx="14" class="node"/>
+<circle cx="476" cy="149" r="16" fill="#1d3550"/><text x="476" y="157" class="light bold mid" style="font-size:23px">5</text>
+<text x="552" y="160" class="topic mid">Wind</text>
+<path d="M592 178H476M592 194H468M592 210H484" class="pen" style="stroke-width:4"/>
+<text x="538" y="242" class="mid">above about</text>
+<text x="538" y="270" class="bold mid">10 m/s</text>
+</g>
+<path data-from="bubbles" data-to="film" d="M62 288V346" class="link"/>
+<text x="82" y="312" class="verb">cap film</text>
+<text x="82" y="338" class="verb">sprays</text>
+<path data-from="bubbles" data-to="jet" d="M262 288V346" class="link"/>
+<text x="282" y="312" class="verb">cavity</text>
+<text x="282" y="338" class="verb">throws up</text>
+<path data-from="wind" data-to="spume" d="M476 288V346" class="link"/>
+<text x="496" y="326" class="verb">tears off</text>
+<g id="film" data-node="film"><rect x="40" y="358" width="184" height="262" rx="14" class="node"/>
+<circle cx="64" cy="383" r="16" fill="#1d3550"/><text x="64" y="391" class="light bold mid" style="font-size:23px">2</text>
+<text x="142" y="393" class="topic mid">Film</text>
+<text x="132" y="430" class="mid">alone:</text>
+<text x="132" y="458" class="bold mid">drop count</text>
+<text x="132" y="485" class="bold mid">not settled</text>
+<path d="M54 502H210" class="split"/>
+<text x="132" y="530" class="mid" style="font-size:22px">crowd model:</text>
+<text x="132" y="558" class="bold mid">≈40 drops</text>
+<text x="132" y="586" class="mid" style="font-size:22px">mean <tspan class="bold">0.23 µm</tspan></text>
+<circle cx="57" cy="600" r="3" fill="#a8481a"/>
+<circle cx="67" cy="608" r="3" fill="#a8481a"/>
+<circle cx="77" cy="600" r="3" fill="#a8481a"/>
+<circle cx="87" cy="608" r="3" fill="#a8481a"/>
+<circle cx="97" cy="600" r="3" fill="#a8481a"/>
+<circle cx="107" cy="608" r="3" fill="#a8481a"/>
+<circle cx="117" cy="600" r="3" fill="#a8481a"/>
+<circle cx="127" cy="608" r="3" fill="#a8481a"/>
+<circle cx="137" cy="600" r="3" fill="#a8481a"/>
+<circle cx="147" cy="608" r="3" fill="#a8481a"/>
+<circle cx="157" cy="600" r="3" fill="#a8481a"/>
+<circle cx="167" cy="608" r="3" fill="#a8481a"/>
+<circle cx="177" cy="600" r="3" fill="#a8481a"/>
+<circle cx="187" cy="608" r="3" fill="#a8481a"/>
+<circle cx="197" cy="600" r="3" fill="#a8481a"/>
+<circle cx="207" cy="608" r="3" fill="#a8481a"/>
+</g>
+<g id="jet" data-node="jet"><rect x="240" y="358" width="184" height="262" rx="14" class="node"/>
+<circle cx="264" cy="383" r="16" fill="#1d3550"/><text x="264" y="391" class="light bold mid" style="font-size:23px">3</text>
+<text x="342" y="393" class="topic mid">Jet</text>
+<text x="332" y="430" class="mid">alone:</text>
+<text x="332" y="458" class="bold mid" style="font-size:22px">≈5, 1st 66 µm</text>
+<circle cx="272" cy="480" r="11" fill="#17667c"/>
+<circle cx="302" cy="480" r="8" fill="#17667c"/>
+<circle cx="332" cy="480" r="8" fill="#17667c"/>
+<circle cx="362" cy="480" r="8" fill="#17667c"/>
+<circle cx="392" cy="480" r="8" fill="#17667c"/>
+<path d="M254 502H410" class="split"/>
+<text x="332" y="530" class="mid" style="font-size:22px">crowd model:</text>
+<text x="332" y="558" class="bold mid">≈1 drop</text>
+<circle cx="332" cy="586" r="8" fill="#17667c"/>
+</g>
+<g id="spume" data-node="spume"><rect x="452" y="358" width="172" height="238" rx="14" class="node"/>
+<circle cx="476" cy="383" r="16" fill="#1d3550"/><text x="476" y="391" class="light bold mid" style="font-size:23px">6</text>
+<text x="556" y="393" class="topic mid" style="font-size:27px">Spume</text>
+<path d="M468 474C500 474 512 432 544 428C566 426 576 440 574 452C566 442 552 444 554 456C556 470 580 474 608 474V488H468Z" style="fill:#17667c"/>
+<circle cx="584" cy="424" r="7" fill="#17667c"/>
+<circle cx="600" cy="442" r="5" fill="#17667c"/>
+<circle cx="596" cy="412" r="4" fill="#17667c"/>
+<circle cx="576" cy="408" r="4" fill="#17667c"/>
+<circle cx="608" cy="424" r="4" fill="#17667c"/>
+<text x="538" y="510" class="mid">torn crests,</text>
+<text x="538" y="536" class="mid">no bubble</text>
+<text x="538" y="562" class="bold mid">≈20 µm to</text>
+<text x="538" y="588" class="bold mid">a few mm</text>
+</g>
+<path data-from="film" data-to="spectrum" d="M62 628V686" class="link"/>
+<text x="82" y="652" class="verb">adds fine &amp;</text>
+<text x="82" y="678" class="verb">rim drops</text>
+<path data-from="jet" data-to="spectrum" d="M262 628V686" class="link"/>
+<text x="282" y="652" class="verb">adds larger</text>
+<text x="282" y="678" class="verb">drops</text>
+<g id="spectrum" data-node="spectrum"><rect x="36" y="700" width="420" height="262" rx="16" class="node" style="stroke-width:6"/>
+<circle cx="60" cy="725" r="16" fill="#1d3550"/><text x="60" y="733" class="light bold mid" style="font-size:23px">4</text>
+<text x="260" y="742" class="focus mid" style="font-size:32px">Drop spectrum =</text>
+<text x="246" y="782" class="focus mid">bursting rate</text>
+<text x="246" y="820" class="focus mid" style="font-size:32px">× drops per bubble</text>
+<text x="246" y="858" class="focus mid" style="font-size:32px">× share by drop size</text>
+<text x="246" y="887" class="mid">added up over bubble sizes</text>
+<text x="246" y="917" class="mid">counts from 2 and 3:</text>
+<text x="246" y="945" class="bold mid">alone or crowd, not both</text>
+</g>
+<path data-from="spume" data-to="formation" d="M476 604V1026" class="link"/>
+<text x="496" y="744" class="verb">bypasses</text>
+<text x="496" y="772" class="verb">bubbles,</text>
+<text x="496" y="800" class="verb">lands on</text>
+<text x="496" y="828" class="verb">the same</text>
+<text x="496" y="856" class="verb">size axis</text>
+<g transform="translate(0 32)">
+<path data-from="spectrum" data-to="formation" d="M62 940V994" class="link"/>
+<text x="82" y="962" class="verb">fills the axis up to</text>
+<text x="82" y="988" class="verb">a few hundred µm</text>
+<g id="formation" data-node="formation"><rect x="40" y="1006" width="584" height="362" rx="14" class="node"/>
+<circle cx="64" cy="1031" r="16" fill="#1d3550"/><text x="64" y="1039" class="light bold mid" style="font-size:23px">7</text>
+<text x="346" y="1042" class="topic mid">Drops at formation, radius <tspan font-style="italic">r</tspan><tspan dy="5" style="font-size:22px">0</tspan></text>
+<text x="161.2" y="1071" class="bold mid">fine film</text>
+<text x="236.0" y="1071" class="bold">rim film: mean 1–50 µm</text>
+<linearGradient id="fine-fill" gradientUnits="userSpaceOnUse" x1="99.8" y1="0" x2="222.7" y2="0"><stop offset="0.000" stop-color="#a8481a" stop-opacity="0"/><stop offset="0.107" stop-color="#a8481a" stop-opacity="1"/><stop offset="0.893" stop-color="#a8481a" stop-opacity="1"/><stop offset="1.000" stop-color="#a8481a" stop-opacity="0"/></linearGradient>
+<rect x="99.8" y="1084" width="122.9" height="30" fill="url(#fine-fill)"/>
+<linearGradient id="rim-fill" gradientUnits="userSpaceOnUse" x1="222.8" y1="0" x2="429.5" y2="0"><stop offset="0.000" stop-color="#f6dfd0" stop-opacity="0"/><stop offset="0.064" stop-color="#f6dfd0" stop-opacity="1"/><stop offset="0.787" stop-color="#f6dfd0" stop-opacity="1"/><stop offset="1.000" stop-color="#f6dfd0" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim-edge" gradientUnits="userSpaceOnUse" x1="222.8" y1="0" x2="429.5" y2="0"><stop offset="0.000" stop-color="#a8481a" stop-opacity="0"/><stop offset="0.064" stop-color="#a8481a" stop-opacity="1"/><stop offset="0.787" stop-color="#a8481a" stop-opacity="1"/><stop offset="1.000" stop-color="#a8481a" stop-opacity="0"/></linearGradient>
+<rect x="222.8" y="1084" width="206.7" height="30" fill="url(#rim-fill)"/>
+<rect x="222.8" y="1084.0" width="206.7" height="3" fill="url(#rim-edge)"/>
+<rect x="222.8" y="1111.0" width="206.7" height="3" fill="url(#rim-edge)"/>
+<text x="310.8" y="1107" class="bold mid" style="font-size:22px">mm bubbles</text>
+<linearGradient id="jet-fill" gradientUnits="userSpaceOnUse" x1="187.8" y1="0" x2="467.2" y2="0"><stop offset="0.000" stop-color="#17667c" stop-opacity="0"/><stop offset="0.047" stop-color="#17667c" stop-opacity="1"/><stop offset="0.953" stop-color="#17667c" stop-opacity="1"/><stop offset="1.000" stop-color="#17667c" stop-opacity="0"/></linearGradient>
+<rect x="187.8" y="1126" width="279.4" height="30" fill="url(#jet-fill)"/>
+<text x="275.7" y="1149" class="light bold mid">jet</text>
+<linearGradient id="spume-fill" gradientUnits="userSpaceOnUse" x1="337.3" y1="0" x2="574.7" y2="0"><stop offset="0.000" stop-color="#1d3550" stop-opacity="0"/><stop offset="0.056" stop-color="#1d3550" stop-opacity="1"/><stop offset="0.944" stop-color="#1d3550" stop-opacity="1"/><stop offset="1.000" stop-color="#1d3550" stop-opacity="0"/></linearGradient>
+<rect x="337.3" y="1160" width="237.4" height="30" fill="url(#spume-fill)"/>
+<text x="507.7" y="1183" class="light bold mid">spume</text>
+<rect x="350.5" y="1121" width="103.5" height="75" rx="4" fill="none" stroke="#1d3550" stroke-width="4" stroke-dasharray="9 7"/>
+<path d="M60 1206H604" class="pen"/>
+<path d="M60.0 1200V1212" class="pen"/>
+<text x="94" y="1236" class="mid">0.01 µm</text>
+<path d="M236.0 1200V1212" class="pen"/>
+<text x="236" y="1236" class="mid">1 µm</text>
+<path d="M412.0 1200V1212" class="pen"/>
+<text x="412" y="1236" class="mid">100 µm</text>
+<path d="M588.0 1200V1212" class="pen"/>
+<text x="574" y="1236" class="mid">10 mm</text>
+<text x="332" y="1268" class="bold mid" style="font-size:22px">jet–spume overlap: ≈20 to a few hundred µm</text>
+<text x="332" y="1296" class="mid">size alone can’t name the source</text>
+<text x="332" y="1328" class="mid">Bands are typical ranges, not limits:</text>
+<text x="332" y="1356" class="mid">single film drops can be larger</text>
+</g>
+<g transform="translate(0 68)">
+<path data-from="formation" data-to="humid" d="M62 1308V1366" class="link"/>
+<text x="82" y="1332" class="verb">shrinks in air at</text>
+<text x="82" y="1358" class="verb">80% humidity to</text>
+<g id="humid" data-node="humid"><rect x="40" y="1378" width="230" height="152" rx="14" class="node"/>
+<circle cx="64" cy="1403" r="16" fill="#1d3550"/><text x="64" y="1411" class="light bold mid" style="font-size:23px">8</text>
+<text x="168" y="1414" class="topic mid">At 80%</text>
+<circle cx="92" cy="1466" r="32" fill="none" stroke="#1d3550" stroke-width="2.5" stroke-dasharray="6 6"/>
+<circle cx="92" cy="1466" r="16" fill="#17667c"/>
+<text x="188" y="1454" class="mid">ocean:</text>
+<text x="188" y="1484" class="bold mid" style="font-size:30px">≈ <tspan font-style="italic">r</tspan><tspan dy="5" style="font-size:22px">0</tspan><tspan dy='-5'>/2</tspan></text>
+<text x="155" y="1520" class="mid">still a wet drop</text>
+</g>
+<path data-from="humid" data-to="dry" d="M278 1466H380" class="link"/>
+<text x="330" y="1450" class="verb mid">dries to</text>
+<g id="dry" data-node="dry"><rect x="394" y="1378" width="230" height="152" rx="14" class="node"/>
+<circle cx="418" cy="1403" r="16" fill="#1d3550"/><text x="418" y="1411" class="light bold mid" style="font-size:23px">9</text>
+<text x="526" y="1414" class="topic mid" style="font-size:28px">Dry salt</text>
+<circle cx="446" cy="1466" r="32" fill="none" stroke="#1d3550" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="438.9" y="1458.9" width="14.2" height="14.2" fill="#a8481a"/>
+<text x="542" y="1454" class="mid">ocean:</text>
+<text x="542" y="1484" class="bold mid" style="font-size:30px">≈ <tspan font-style="italic">r</tspan><tspan dy="5" style="font-size:22px">0</tspan><tspan dy='-5'>/4</tspan></text>
+<text x="509" y="1520" class="mid">66 µm → 17 µm</text>
+</g>
+<path data-from="salinity" data-to="dry" d="M600 1598V1542" class="link"/>
+<text x="580" y="1578" class="verb end">sets the size of</text>
+<path data-from="salinity" data-to="humid" d="M332 1640H240V1542" class="link"/>
+<text x="222" y="1578" class="verb end">sets the</text>
+<text x="222" y="1606" class="verb end">size of</text>
+<g id="salinity" data-node="salinity"><rect x="340" y="1610" width="284" height="196" rx="14" class="node"/>
+<circle cx="364" cy="1635" r="16" fill="#1d3550"/><text x="364" y="1643" class="light bold mid" style="font-size:23px">10</text>
+<text x="494" y="1646" class="topic mid">Salinity</text>
+<text x="356" y="1684" class=""><tspan font-style="italic">r</tspan> ÷ <tspan font-style="italic">r</tspan><tspan dy="5" style="font-size:22px">0</tspan></text>
+<text x="498" y="1684" class="mid">80%</text>
+<text x="588" y="1684" class="mid">dry</text>
+<path d="M356 1696H610" class="pen"/>
+<text x="356" y="1726" class="">35 g/kg</text>
+<text x="498" y="1726" class="bold mid" style="font-size:22px">≈1/2</text>
+<text x="578" y="1726" class="bold mid" style="font-size:22px">≈1/4</text>
+<text x="356" y="1758" class="">7 g/kg</text>
+<text x="498" y="1758" class="bold mid" style="font-size:22px">≈0.3</text>
+<text x="578" y="1758" class="bold mid" style="font-size:22px">≈0.15</text>
+<text x="482" y="1792" class="mid">using 80% ≈ 2 × dry</text>
+</g>
+<path data-from="salinity" data-to="bubbles" d="M332 1726H11V100H30" class="link"/>
+<text x="34" y="1756" class="verb">also changes how</text>
+<text x="34" y="1784" class="verb">bubbles merge</text>
+<text x="320" y="1846" class="mid">Read 1 to 10. All sizes are radii.</text>
+<text x="320" y="1874" class="mid">Dashed ring = drop at formation</text>
+</g></g>
+</svg>
