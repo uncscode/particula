@@ -606,6 +606,10 @@
             "slug": "theory/dynamics/general-dynamic-equation"
           },
           {
+            "label": "5.4 Primary particle emissions and surface reservoirs",
+            "slug": "theory/dynamics/surface-reservoirs"
+          },
+          {
             "label": "5.5 Breakup and fragment distributions",
             "slug": "theory/dynamics/breakup-fragments"
           }

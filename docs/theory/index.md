@@ -152,7 +152,7 @@ How do particles form, grow, move and interact with light?
 - [I.5.1 Nucleation and survival of molecular clusters](dynamics/nucleation-survival.md)
 - [I.5.2 Coagulation kernels and collision statistics](dynamics/coagulation-statistics.md)
 - [I.5.3 General dynamic equation and size discretization](dynamics/general-dynamic-equation.md)
-- I.5.4 Primary particle emissions and surface reservoirs
+- [I.5.4 Primary particle emissions and surface reservoirs](dynamics/surface-reservoirs.md)
 - [I.5.5 Breakup and fragment distributions](dynamics/breakup-fragments.md)
 
 </details>

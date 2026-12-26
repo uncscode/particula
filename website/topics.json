@@ -5523,6 +5523,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/surface-reservoirs.md",
+      "title": "5.4 Primary particle emissions and surface reservoirs",
+      "topic": "emissions",
+      "also": [
+        "losses-deposition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/breakup-fragments.md",
       "title": "5.5 Breakup and fragment distributions",
       "topic": "collisions",
