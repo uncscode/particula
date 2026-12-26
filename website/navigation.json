@@ -902,6 +902,10 @@
           {
             "label": "10.31 Multiangle imaging and polarimetry",
             "slug": "theory/measurements/multiangle-polarimetry"
+          },
+          {
+            "label": "10.32 Spaceborne lidar and layer classification",
+            "slug": "theory/measurements/spaceborne-lidar"
           }
         ]
       },
