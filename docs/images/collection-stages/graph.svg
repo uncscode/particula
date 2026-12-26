@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1438" viewBox="0 0 760 1438" role="img" aria-labelledby="title desc">
+<title id="title">What can recovered mass prove?</title>
+<desc id="desc">Knowledge graph of a synthetic 100 µg inlet, median 2 µm and geometric standard deviation 2, sampled with cuts at 4 then 1 µm. The central idea is that mass on a stage must arrive and then stay. Stage 2 keeps 3.82 µg from each outer size group for opposite reasons. Over 4 µm, only 3.82 µg arrives and nearly all stays. Under 1 µm, 15.86 µg arrives but most moves on to the filter. Between 1 and 4 µm, 60.92 µg arrives and 53.64 µg stays. Adding every size gives 19.40 µg on stage 1, 61.27 on stage 2 and 19.32 on the filter. These totals hide 22.26 µg outside its nominal size interval. Charge weights the same particles differently. At equal density, one 2 µm sphere and eight 1 µm spheres have equal mass, but relative charges of 2 and 8 if charge grows as diameter. Positive and negative charge can cancel. A closed balance can hide rebound. The 2 µm inlet with 20% rebound of would-be stage 1 deposits and a rebound-free inlet with median 1.8908 µm and geometric standard deviation 1.8543 both give, to 0.01 µg, 15.52, 65.14 and 19.34 µg, or 100 µg returned. A bounce can also shift current between stages. Housing loss instead returns 96.12 µg, leaving 3.88 µg for the housing wash. To test rebound, measure the inlet sizes separately and coat the plate.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:25px}.head{font:bold 42px "Liberation Serif",Georgia,serif}.focus{font:bold 56px "Liberation Serif",Georgia,serif}.topic{font:bold 34px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.m{text-anchor:middle}.e{text-anchor:end}.link{font-style:italic;fill:#116965}.why{font-weight:bold;font-size:29px;fill:#a8431a}</style><pattern id="stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(90)"><rect width="8" height="8" fill="#39537b"/><rect width="2.5" height="8" fill="#fff"/></pattern></defs>
+<rect width="760" height="1438" fill="#fcfaf2"/>
+<g>
+<text x="380.0" y="42.0" class="head m">What can recovered mass prove?</text>
+</g><g id="stage2" data-node="true"><rect x="16" y="62" width="728" height="366" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
+<text x="380.0" y="119.0" class="focus m">Arrive, then stay</text>
+<text x="380.0" y="150.0" class="m">stage 2 can keep only what reaches it</text>
+<text x="640.0" y="190.0" class="e b">arrive</text>
+<text x="730.0" y="190.0" class="e b">stay</text>
+<text x="204.0" y="190.0" class="e b">size</text>
+<text x="236.0" y="190.0" class="">µg from a 100 µg inlet</text>
+<circle cx="44.0" cy="223.0" r="18.0" fill="#ddab3d" stroke="#193951" stroke-width="2"/>
+<text x="204.0" y="232.0" class="e">over 4 µm</text>
+<rect x="214.0" y="204.0" width="79.3" height="38.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<rect x="214.0" y="204.0" width="19.1" height="38.0" fill="#f7e7b9" stroke="#193951" stroke-width="2" />
+<rect x="214.0" y="204.0" width="19.1" height="38.0" fill="#ddab3d" stroke="#193951" stroke-width="2" />
+<text x="640.0" y="232.0" class="e">3.82</text>
+<text x="730.0" y="232.0" class="e b">3.82</text>
+<text x="312.0" y="232.0" class="why">few arrive</text>
+<circle cx="44.0" cy="279.0" r="11.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<text x="204.0" y="288.0" class="e">1 to 4 µm</text>
+<rect x="214.0" y="260.0" width="341.3" height="38.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<rect x="214.0" y="260.0" width="304.6" height="38.0" fill="#b9d8d2" stroke="#193951" stroke-width="2" />
+<rect x="214.0" y="260.0" width="268.2" height="38.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="640.0" y="288.0" class="e">60.92</text>
+<text x="730.0" y="288.0" class="e b">53.64</text>
+<circle cx="44.0" cy="335.0" r="5.0" fill="url(#stripe)" stroke="#193951" stroke-width="2"/>
+<text x="204.0" y="344.0" class="e">under 1 µm</text>
+<rect x="214.0" y="316.0" width="79.3" height="38.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<rect x="214.0" y="316.0" width="79.3" height="38.0" fill="#d3d4ee" stroke="#193951" stroke-width="2" />
+<rect x="214.0" y="316.0" width="19.1" height="38.0" fill="url(#stripe)" stroke="#193951" stroke-width="2" />
+<text x="640.0" y="344.0" class="e">15.86</text>
+<text x="730.0" y="344.0" class="e b">3.82</text>
+<text x="312.0" y="344.0" class="why">few stay</text>
+<rect x="27.0" y="384.0" width="16.0" height="24.0" fill="#ddab3d" stroke="#193951" stroke-width="2" />
+<rect x="43.0" y="384.0" width="16.0" height="24.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<rect x="59.0" y="384.0" width="16.0" height="24.0" fill="url(#stripe)" stroke="#193951" stroke-width="2" />
+<text x="84.0" y="405.0" class="">stays</text>
+<rect x="164.0" y="384.0" width="16.0" height="24.0" fill="#f7e7b9" stroke="#193951" stroke-width="2" />
+<rect x="180.0" y="384.0" width="16.0" height="24.0" fill="#b9d8d2" stroke="#193951" stroke-width="2" />
+<rect x="196.0" y="384.0" width="16.0" height="24.0" fill="#d3d4ee" stroke="#193951" stroke-width="2" />
+<text x="222.0" y="405.0" class="">moves on to filter</text>
+<rect x="488.0" y="384.0" width="26.0" height="24.0" fill="none" stroke="#193951" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="524.0" y="405.0" class="">kept by stage 1</text>
+</g><g data-from="stage2" data-to="deposits">
+<path d="M110 434V496M103 486L110 496L117 486" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="128.0" y="474.0" class="link">add every size</text>
+</g><g id="deposits" data-node="true"><rect x="16" y="502" width="356" height="366" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="194.0" y="540.0" class="topic m">Total hides origin</text>
+<rect x="36.0" y="770.9" width="76.0" height="33.1" fill="#ddab3d" stroke="#193951" stroke-width="2" />
+<rect x="36.0" y="741.6" width="76.0" height="20.2" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="74.0" y="732.6" class="m b">19.40</text>
+<text x="74.0" y="830.0" class="m">stage 1</text>
+<rect x="156.0" y="656.5" width="76.0" height="147.5" fill="#116965" stroke="#193951" stroke-width="2" />
+<rect x="156.0" y="637.0" width="76.0" height="10.5" fill="#ddab3d" stroke="#193951" stroke-width="2" />
+<rect x="156.0" y="626.5" width="76.0" height="10.5" fill="url(#stripe)" stroke="#193951" stroke-width="2" />
+<text x="194.0" y="617.5" class="m b">61.27</text>
+<text x="194.0" y="830.0" class="m">stage 2</text>
+<rect x="276.0" y="770.9" width="76.0" height="33.1" fill="url(#stripe)" stroke="#193951" stroke-width="2" />
+<rect x="276.0" y="741.9" width="76.0" height="20.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="314.0" y="732.9" class="m b">19.32</text>
+<text x="314.0" y="830.0" class="m">filter</text>
+<text x="194.0" y="572.0" class="m">lifted: outside nominal size</text>
+<text x="194.0" y="857.0" class="m b">22.26 of 100 µg lifted</text>
+</g><g data-from="stage2" data-to="charge">
+<path d="M650 434V496M643 486L650 496L657 486" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="632.0" y="474.0" class="link e">measure charge instead</text>
+</g><g id="charge" data-node="true"><rect x="388" y="502" width="356" height="366" rx="16" fill="#f6ebd9" stroke="#193951" stroke-width="3"/>
+<text x="566.0" y="540.0" class="topic m">Charge is not mass</text>
+<circle cx="466.0" cy="612.0" r="44.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M448 612H460M454 606V618" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M472 612H484M478 606V618" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="572.0" cy="588.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M566 588H578M572 582V594" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="618.0" cy="588.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M612 588H624M618 582V594" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="664.0" cy="588.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M658 588H670M664 582V594" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="710.0" cy="588.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M704 588H716M710 582V594" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="572.0" cy="636.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M566 636H578M572 630V642" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="618.0" cy="636.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M612 636H624M618 630V642" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="664.0" cy="636.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M658 636H670M664 630V642" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="710.0" cy="636.0" r="22.0" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M704 636H716M710 630V642" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="466.0" y="696.0" class="m">one 2 µm</text>
+<text x="640.0" y="696.0" class="m">eight 1 µm</text>
+<text x="566.0" y="734.0" class="m b">equal mass at equal density</text>
+<text x="466.0" y="770.0" class="m b">2 units</text>
+<text x="640.0" y="770.0" class="m b">8 units</text>
+<text x="566.0" y="808.0" class="m">if charge grows as diameter</text>
+<text x="566.0" y="846.0" class="m">+ and − can cancel</text>
+</g><g data-from="deposits" data-to="balance">
+<path d="M110 874V936M103 926L110 936L117 926" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="128.0" y="914.0" class="link">sums can match</text>
+</g><g data-from="balance" data-to="charge">
+<path d="M650 936V875M643 885L650 875L657 885" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="632.0" y="914.0" class="link e">bounce can shift current</text>
+</g><g id="balance" data-node="true"><rect x="16" y="942" width="728" height="480" rx="16" fill="#e9f1ee" stroke="#193951" stroke-width="3"/>
+<text x="380.0" y="984.0" class="topic m">A closed balance can hide rebound</text>
+<path d="M40.0 1079.8L42.0 1079.7L44.0 1079.6L46.1 1079.5L48.1 1079.4L50.1 1079.2L52.1 1079.0L54.2 1078.8L56.2 1078.5L58.2 1078.2L60.2 1077.8L62.2 1077.3L64.3 1076.8L66.3 1076.2L68.3 1075.5L70.3 1074.6L72.4 1073.7L74.4 1072.6L76.4 1071.4L78.4 1070.1L80.4 1068.6L82.5 1067.0L84.5 1065.2L86.5 1063.3L88.5 1061.2L90.6 1059.0L92.6 1056.7L94.6 1054.2L96.6 1051.6L98.7 1049.0L100.7 1046.3L102.7 1043.5L104.7 1040.8L106.7 1038.1L108.8 1035.4L110.8 1032.9L112.8 1030.5L114.8 1028.2L116.9 1026.1L118.9 1024.3L120.9 1022.7L122.9 1021.4L124.9 1020.5L127.0 1019.8L129.0 1019.4L131.0 1019.4L133.0 1019.8L135.1 1020.5L137.1 1021.4L139.1 1022.7L141.1 1024.3L143.1 1026.1L145.2 1028.2L147.2 1030.5L149.2 1032.9L151.2 1035.4L153.3 1038.1L155.3 1040.8L157.3 1043.5L159.3 1046.3L161.3 1049.0L163.4 1051.6L165.4 1054.2L167.4 1056.7L169.4 1059.0L171.5 1061.2L173.5 1063.3L175.5 1065.2L177.5 1067.0L179.6 1068.6L181.6 1070.1L183.6 1071.4L185.6 1072.6L187.6 1073.7L189.7 1074.6L191.7 1075.5L193.7 1076.2L195.7 1076.8L197.8 1077.3L199.8 1077.8L201.8 1078.2L203.8 1078.5L205.8 1078.8L207.9 1079.0L209.9 1079.2L211.9 1079.4L213.9 1079.5L216.0 1079.6L218.0 1079.7L220.0 1079.8" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M40 1080H220" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="130.0" y="1072.0" class="m">inlet</text>
+<path d="M540.0 1079.9L542.0 1079.9L544.0 1079.8L546.1 1079.8L548.1 1079.7L550.1 1079.6L552.1 1079.5L554.2 1079.4L556.2 1079.2L558.2 1078.9L560.2 1078.7L562.2 1078.3L564.3 1077.9L566.3 1077.4L568.3 1076.7L570.3 1076.0L572.4 1075.1L574.4 1074.1L576.4 1073.0L578.4 1071.6L580.4 1070.1L582.5 1068.3L584.5 1066.4L586.5 1064.3L588.5 1061.9L590.6 1059.3L592.6 1056.5L594.6 1053.6L596.6 1050.5L598.7 1047.2L600.7 1043.8L602.7 1040.4L604.7 1037.0L606.7 1033.5L608.8 1030.2L610.8 1027.0L612.8 1023.9L614.8 1021.1L616.9 1018.6L618.9 1016.5L620.9 1014.7L622.9 1013.4L624.9 1012.5L627.0 1012.0L629.0 1012.1L631.0 1012.6L633.0 1013.6L635.1 1015.0L637.1 1016.8L639.1 1019.0L641.1 1021.6L643.1 1024.4L645.2 1027.5L647.2 1030.7L649.2 1034.1L651.2 1037.5L653.3 1041.0L655.3 1044.4L657.3 1047.8L659.3 1051.0L661.3 1054.1L663.4 1057.0L665.4 1059.8L667.4 1062.3L669.4 1064.6L671.5 1066.7L673.5 1068.7L675.5 1070.4L677.5 1071.9L679.6 1073.2L681.6 1074.3L683.6 1075.3L685.6 1076.1L687.6 1076.9L689.7 1077.5L691.7 1078.0L693.7 1078.4L695.7 1078.7L697.8 1079.0L699.8 1079.2L701.8 1079.4L703.8 1079.5L705.8 1079.6L707.9 1079.7L709.9 1079.8L711.9 1079.8L713.9 1079.9L716.0 1079.9L718.0 1079.9L720.0 1080.0" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M540 1080H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="630.0" y="1072.0" class="m">inlet</text>
+<text x="130.0" y="1108.0" class="m">2 µm, GSD 2</text>
+<text x="620.0" y="1108.0" class="m">≈1.89 µm, GSD 1.85</text>
+<path d="M60 1172H140" fill="none" stroke="#193951" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M120 1214H200" fill="none" stroke="#193951" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M560 1172H640" fill="none" stroke="#193951" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M620 1214H700" fill="none" stroke="#193951" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M80 1126L96 1158Q124 1118 150 1198" fill="none" stroke="#c4623a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<circle cx="80.0" cy="1128.0" r="9.0" fill="#c4623a" stroke="#193951" stroke-width="2"/>
+<circle cx="151.0" cy="1201.0" r="9.0" fill="#c4623a" stroke="#193951" stroke-width="2"/>
+<path d="M590 1126V1150" fill="none" stroke="#c4623a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<circle cx="590.0" cy="1160.0" r="9.0" fill="#c4623a" stroke="#193951" stroke-width="2"/>
+<text x="130.0" y="1248.0" class="m b">3.88 µg bounces</text>
+<text x="630.0" y="1248.0" class="m b">no rebound</text>
+<text x="380.0" y="1030.0" class="m b">same three totals</text>
+<rect x="270.0" y="1074.0" width="51.2" height="18.0" fill="#193951" stroke="#193951" stroke-width="2" />
+<text x="270.0" y="1067.0" class="">stage 1</text>
+<text x="490.0" y="1067.0" class="e b">15.52</text>
+<rect x="270.0" y="1134.0" width="215.0" height="18.0" fill="#193951" stroke="#193951" stroke-width="2" />
+<text x="270.0" y="1127.0" class="">stage 2</text>
+<text x="490.0" y="1127.0" class="e b">65.14</text>
+<rect x="270.0" y="1194.0" width="63.8" height="18.0" fill="#193951" stroke="#193951" stroke-width="2" />
+<text x="270.0" y="1187.0" class="">filter</text>
+<text x="490.0" y="1187.0" class="e b">19.34</text>
+<text x="380.0" y="1248.0" class="m b">100 µg returned</text>
+<path d="M40 1264H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="380.0" y="1296.0" class="m">If 3.88 µg sticks to the housing, collectors return 96.12 µg.</text>
+<rect x="68.0" y="1312.0" width="599.8" height="22.0" fill="#193951" stroke="#193951" stroke-width="2" />
+<rect x="667.8" y="1312.0" width="24.2" height="22.0" fill="#fffefb" stroke="#193951" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="380.0" y="1366.0" class="m">The wash can recover the missing 3.88 µg.</text>
+<text x="380.0" y="1402.0" class="m b">Test rebound by sizing the inlet and coating the plate.</text>
+</g>
+</svg>

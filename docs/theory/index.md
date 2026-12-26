@@ -227,7 +227,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.1.2 Condensation particle counters and ultrafine counts](measurements/condensation-counters.md)
 - [II.1.3 Electrical mobility and scanning size distributions](measurements/mobility-scans.md)
 - [II.1.4 Aerodynamic time of flight](measurements/aerodynamic-time-of-flight.md)
-- II.1.5 Impactors, cyclones and electrical collection stages
+- [II.1.5 Impactors, cyclones and electrical collection stages](measurements/impactors-cyclones-and-electrical-collection-stages.md)
 - II.1.6 Optical counters and spectrometers
 - II.1.7 Microscopy, morphology and particle images
 - II.1.8 Electrical and optical sizing
