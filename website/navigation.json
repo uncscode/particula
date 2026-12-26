@@ -1011,6 +1011,10 @@
           {
             "label": "14.3 Storm electricity and mixed-phase structure",
             "slug": "theory/dynamics/storm-electricity"
+          },
+          {
+            "label": "14.4 Arctic haze, blowing snow and sea salt",
+            "slug": "theory/dynamics/arctic-haze"
           }
         ]
       },

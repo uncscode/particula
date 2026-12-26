@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Where did the salt last enter the air?</title>
+  <desc id="desc">Wind can carry salt from spray at an open lead or from blowing snow over sea ice to the same inlet. The sample alone cannot distinguish the two routes.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g transform="translate(260 16) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <g id="wind" fill="none" stroke="#617679" stroke-width="3.5">
+      <path d="M20 34H134l-11 -8m11 8-11 8M42 46h54M62 22h43"/>
+    </g>
+    <g id="lead">
+      <path fill="#135963" d="M0 211Q28 210 43 188Q60 162 84 180Q63 181 73 195Q83 211 110 199T153 205V300H0Z"/>
+      <path fill="none" stroke="#FBF2E3" stroke-width="3" d="M31 211Q46 207 54 194M52 212q17 -9 32 1t24 2M16 234h30m34 1h29m-69 39h37"/>
+      <path fill="#CAD9D2" stroke="#243E43" stroke-width="2.5" d="M-3 186L19 191 26 207 16 220 -3 223"/>
+      <path fill="white" stroke="#243E43" stroke-width="2.5" d="M-3 186L19 191 22 198 -3 196"/>
+    </g>
+    <g id="ice">
+      <path fill="#CAD9D2" stroke="#243E43" stroke-width="3" d="M303 191L126 199 107 219 122 251 99 271 107 303H303Z"/>
+      <path fill="#91B5B3" d="M108 220l28 10 6 19-19 2ZM101 271l33 8 19 21h-44Z"/>
+      <path fill="white" stroke="#243E43" stroke-width="3" d="M303 179Q284 172 262 178Q230 189 200 178Q176 168 153 189Q141 199 126 199L108 218Q140 223 171 211T230 208T303 203Z"/>
+      <path fill="none" stroke="#91B5B3" stroke-width="3" d="M159 227l16 -4 26 2m42 49 19 -5 22 3"/>
+    </g>
+    <g id="inlet" stroke="#243E43" stroke-width="3.5">
+      <path fill="#CAD9D2" d="M242 94h14q14 0 14 14v78h-13v-72q0 -7 -7 -7h-8Z"/>
+      <path fill="#EFD1A5" d="M232 85l14 9v13l-14 9Z"/>
+      <path fill="#243E43" d="M230 85h4v31h-4Z"/>
+      <rect x="245" y="151" width="37" height="39" rx="4" fill="#135963"/>
+      <path stroke="white" d="M255 163h17m-17 8h10"/>
+      <path d="M238 190h50"/>
+    </g>
+    <g id="spray" fill="#135963">
+      <path d="M63 158Q52 148 69 135Q75 156 63 158M44 172Q32 168 38 151Q52 164 44 172M84 165Q81 154 96 150Q95 165 84 165"/>
+      <path d="M72 123Q106 44 207 88" fill="none" stroke="#135963" stroke-width="5" stroke-dasharray="9 10"/>
+      <path d="M219 94l-21 -1 7 -15Z"/>
+    </g>
+    <g id="snow" stroke="#A44D21" stroke-width="3.5" fill="none">
+      <path d="M136 172v-20m-9 5 18 10m-18 0 18 -10M163 145v-17m-7 4 14 9m-14 0 14 -9"/>
+      <path d="M176 127Q192 116 206 114" stroke-width="5" stroke-dasharray="2 9"/>
+      <path fill="#A44D21" stroke="none" d="M220 110l-17 13-5 -16Z"/>
+      <path d="M118 185l9 -5m29 -11 12 -9"/>
+    </g>
+  </g>
+  <g font-family="Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="18" fill="#243E43" text-anchor="middle">
+    <text x="251" y="71">Inlet</text>
+    <text x="58" y="260" fill="white">Lead</text>
+    <text x="210" y="253">Snow on ice</text>
+  </g>
+</svg>
