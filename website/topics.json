@@ -9244,6 +9244,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/transport-models.md",
+      "title": "9.3 Chemical transport models and numerical methods",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/sun-photometers.md",
       "title": "Sun photometers and sky radiance",
       "topic": "optics",

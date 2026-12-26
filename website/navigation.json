@@ -785,6 +785,10 @@
           {
             "label": "9.2 Climate forcing, sensitivity and feedback",
             "slug": "theory/climate/forcing-sensitivity-feedback"
+          },
+          {
+            "label": "9.3 Chemical transport models and numerical methods",
+            "slug": "theory/climate/transport-models"
           }
         ]
       },
