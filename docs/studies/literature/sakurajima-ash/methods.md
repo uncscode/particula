@@ -2,7 +2,13 @@
 
 ## A single coarse-bin count set the full-flight peak
 
-We extracted the 24 per-bin histograms from S4, used the recorded sample flow in mL/s and the active sampling time in seconds, and divided by their product. The instruments sample a small fraction of a litre. In A the sampled volume totaled 1.288 L over the flight and 0.677 L in the aircraft tape window. Thirty-one to 43% RH (31.58–43.44% in the archive) supports treating A separately from rainy D. The maximum corrected PM10 during the A tape was 1,452 µg/m³, within about 4% of the paper's approximate 1,400 µg/m³. PM10 is a different quantity from mass reconstructed over the entire 0.35–40 µm spectrum. [S4 counter data](https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-026-45460-x/MediaObjects/41598_2026_45460_MOESM4_ESM.xlsx) · Airborne extraction (`airborne.py`) · [Thivet et al., Fig. 4](https://doi.org/10.1038/s41598-026-45460-x)
+The strongest pulse in event A came about a minute before the aircraft tape opened. Using the upper edge of each size bin gave a peak of 6.115 mg/m³ at 14:47:58 JST. During the six minutes the tape was open, the same calculation gave a mean of 0.264 mg/m³. In the extreme case we held the peak spectrum constant throughout the 500 m fall. In the repeated exposure case we cycled through the six minutes of readings during collection.
+
+To reproduce the mean, open `figures/flight.csv` in the [analysis archive](../../../../website/public/study-data/sakurajima-ash/analysis.zip). The column `local_s` counts seconds since local midnight. Keep values from 53,340 inclusive to 53,700 exclusive (14:49–14:55 JST) and average `mass_upper_mg_m3` across those 257 rows. To recover the peak, take the maximum over the entire file.
+
+For each of the 24 S4 bins we divided the count by the air volume sampled during that reading. Flow in mL/s times active sampling time in seconds gives mL. The counter sampled 1.288 L over flight A, including 0.677 L while the tape was open.
+
+Relative humidity ranged from 31.58% to 43.44% in A, so we treated this dry event separately from rainy D. The maximum corrected PM10 during the A tape was 1,452 µg/m³, within about 4% of the paper's approximate 1,400 µg/m³. PM10 is a different quantity from mass reconstructed over the entire 0.35–40 µm spectrum. [S4 counter data](https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-026-45460-x/MediaObjects/41598_2026_45460_MOESM4_ESM.xlsx) · Airborne extraction (`airborne.py`) · [Thivet et al., Fig. 4](https://doi.org/10.1038/s41598-026-45460-x)
 
 | A conversion or uncertainty test | Mean during the tape (mg/m³) | Full-flight peak (mg/m³), where evaluated |
 |---|---:|---:|

@@ -29,7 +29,9 @@ Consider the 72 minutes starting at 05:29:30 UTC on 22 November 2021. The lower-
 
 At the predicted peak, the mean curve gives 4.14 active particles/cm³ out of a fitted upper limit of 159.33/cm³. To give inlet loss its greatest possible effect, assume every drop missed the inlet and carried one nucleus that would activate by the predicted peak. Restoring one such nucleus raises both the active count and the total by one.
 
-Restoring all 81.36 nuclei/cm³ raises the active fraction to just **35.5%**. Reaching half would take 151.05 additional nuclei/cm³, leaving a shortfall of 69.69/cm³. Even the lowest possible restored midpoint is 0.564%.
+Even under that assumption, only **35.5%** would activate. Adding 81.36 nuclei/cm³ gives 85.50 active nuclei/cm³ out of 240.69 total. Half the restored total is about 120.35/cm³. Why would we still need 69.69 more nuclei/cm³ when the active count looks only about 35/cm³ too low?
+
+Adding two active nuclei raises the halfway mark by one nucleus. Each pair therefore closes the gap by one. Using the [full calculation](methods.md#each-missing-nucleus-increases-both-the-active-count-and-the-total), reaching half takes 151.05 extra nuclei/cm³ in all, or 69.69 beyond the one per drop already restored. With one per drop, the lowest possible restored midpoint is 0.564%.
 
 A shortfall also occurred in five other [intervals with complete counter fits and matching droplet predictions](methods.md#six-windows-link-the-probe-and-counter-to-the-same-cloud-interval). In each row, the diamond marks the minimum count required. The circle marks how many nuclei the retrieved droplets could supply.
 

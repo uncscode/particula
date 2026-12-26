@@ -27,11 +27,15 @@ For a second test, we scaled *all* sources in NoBac together to match the observ
 
 The number of usable filters changes with temperature. To compare the same samples, we reconstructed the individual filter readings from [Tobo et al., Figure 2b](https://doi.org/10.1038/s41561-019-0314-x). They reproduce all 12 published means and extrema to rounding. At −10 °C, the four available readings each appear to represent just one frozen drop. We therefore paired the five filters with readings at both −12.5 and −20 °C.
 
-The left panel shows where the cold fit misses the warm counts. On the right, all five ratios exceed the dashed red line. It marks the steepest rise allowed by the [Arctic dust law of Kawai et al.](https://doi.org/10.1029/2022GL102470) and [five local soil curves from Shi et al.](https://doi.org/10.5281/zenodo.19617227).
+Across the five paired filters, the mean count rose about 35-fold. To recover that factor, divide the mean at −20 °C (0.12959 L⁻¹) by the mean at −12.5 °C (0.00370 L⁻¹). Use the same five filters for both means. Including the sixth filter only at the cold end would lower the numerator to 0.11094 L⁻¹ and change the sample midway through the comparison.
+
+The left panel shows where the cold fit misses the warm counts. On the right, each bar shows one filter’s cold count divided by its own warm count. Averaging the five bars gives about 41, with equal weight for every filter. The dotted line at 35.02 shows the ratio of means. It gives more weight to filters with higher warm counts.
+
+Even the smallest individual rise exceeds the dashed red line, the steepest rise allowed by the [Arctic dust law of Kawai et al.](https://doi.org/10.1029/2022GL102470) and [five local soil curves from Shi et al.](https://doi.org/10.5281/zenodo.19617227).
 
 ![The cold calibration overshoots the observed warm range. Individual filters rise by factors of 93.4, 57.6, 19.9, 17.5 and 16.5, all above 9.54.](../../../images/svalbard-inp/spectrum.webp)
 
-*The whiskers span observed days. The paired mean rises from 0.00370 to 0.12959 L⁻¹. The sixth filter has the lowest −20 °C count and lacks a −12.5 °C reading, so the paired cold mean exceeds the six-filter mean above.*
+*The whiskers span observed days. The sixth filter has the lowest −20 °C count and lacks a −12.5 °C reading. The [paired counts](data.md) are in `pairs.csv`.*
 
 A grain can trigger freezing only once. As more sites on the grain become active, the probability of freezing can rise no faster than the number of active sites. A fixed mixture therefore cannot rise faster than its steepest component. The six curves permit a 9.54-fold rise, leaving 0.0943 L⁻¹ unexplained at −20 °C if we match the paired warm mean. A different dust response could fill part of that gap. The gap alone cannot identify a biological source.
 

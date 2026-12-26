@@ -23,7 +23,17 @@ Times are UTC. The full record spans October and November 2021. Particle and dro
 
 In the 180 m tables, multiply the probe estimate `D` by `mult` to get the added number concentration. Multiply the measured spread `sw` by `speed` / 0.7 to get the updraft distribution’s scale in m/s. The column `dV` gives the initial number minus the valley number. The changes from 10% more particles and 10% faster ascent are `dnum` and `dvel`, called `number` and `ascent` in the finer 155 m table.
 
-For the [sensitivity table](index.md#the-assumed-air-volume-and-upper-count-can-change-the-answer), read `short`, `standard`, `capped` and `raised` in sequence. Start with the reported concentrations. Next apply the hypothetical air-volume multiplier `factor` to the counter curve. Then replace the upper limit with the fitted count at 1% (`top`). Finally, raise the probe estimate by 15.8%. The CPU example also tests the 1% denominator alone.
+The CPU example finds six shortfalls even with the 1% cutoff. The [sensitivity table](index.md#the-assumed-air-volume-and-upper-count-can-change-the-answer) finds four because it also changes the assumed air volume. To check both results, select `i = 3` in `bounds.csv` for 05:29 UTC and keep the full precision of the fields until the last step.
+
+| Test at 05:29 | Calculation from the archived fields | Shortfall (nuclei/cm³) |
+|---|---|---:|
+| Fitted plateau, reported volume | `plateau - 2 * count - D` | 69.69 |
+| CPU example with the 1% cutoff alone | `top - 2 * count - D` | 40.46 |
+| Air conversion alone (`standard`) | `factor * (plateau - 2 * count) - D` | 31.16 |
+| Conversion and cutoff (`capped`) | `factor * (top - 2 * count) - D` | 9.39 |
+| Also raise the probe estimate (`raised`) | `factor * (top - 2 * count) - 1.158 * D` | −3.47 |
+
+Here `top` is the fitted response at 1% supersaturation. Apply the volume factor to both counter values and leave the probe estimate in ambient units. Count positive results across all six rows to recover the number of windows still short. A negative value means the hypothetical supply exceeds the minimum.
 
 ## Rebuild the timed sample from nine workbooks
 
