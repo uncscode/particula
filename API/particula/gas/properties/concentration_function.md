@@ -28,20 +28,26 @@ and temperature using the ideal gas equation:
 
 **Parameters**
 
-- `partial_pressure` (`Union[float, NDArray[np.float64]]`) — Partial pressure of the gas in Pascals (Pa).
-- `molar_mass` (`Union[float, NDArray[np.float64]]`) — Molar mass of the gas in kg/mol.
-- `temperature` (`Union[float, NDArray[np.float64]]`) — Temperature in Kelvin.
+- `partial_pressure` (`Union[float, NDArray[np.float64]]`) — Nonnegative species partial pressure in Pa.
+- `molar_mass` (`Union[float, NDArray[np.float64]]`) — Positive molar mass of the gas in kg/mol.
+- `temperature` (`Union[float, NDArray[np.float64]]`) — Positive absolute temperature in K.
 
 **Examples**
 
 ```py title="Floating-point Example Usage"
 import particula as par
 par.gas.get_concentration_from_pressure(101325, 0.02897, 298.15)
-# Output: 1.184587604735883
+# Output: ≈ 1.184121 kg/m³
 ```
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Concentration of the gas in kg/m³.
+- (`Union[float, NDArray[np.float64]]`) — Mass concentration in kg/m³ with the broadcast shape of the inputs.
+- (`Union[float, NDArray[np.float64]]`) — Zero partial pressure gives zero concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/concentration_function.py#L11-L43)
+**Raises**
+
+- `ValueError` — If any input is nonfinite, any partial pressure is
+negative, or any molar mass or temperature is zero or negative.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gas/properties/concentration_function.py#L12-L56)
