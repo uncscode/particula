@@ -344,25 +344,27 @@ def test_charged_row_combines_independent_velocity_variances() -> None:
     imply K = R² v Γk H/Kn. Synthetic velocity standard deviations
     combine to 13, 15 and 20 m/s. Choose D sums for corrected Kn =
     1/2, 1 and 2 by multiplying R v Kn by Γk/Γc. The middle particle
-    is neutral and the other two have Ψ = ±ln(4/3).
+    is neutral. Doubling both the separation and charge product
+    magnitude preserves Ψ = ±ln(4/3) for the other two pairs.
     """
-    diffusion = _CONTACT * np.array(
+    separation = 2 * _CONTACT
+    diffusion = separation * np.array(
         [6.5 * (1 + _WEAK) / (4 * _WEAK), 15, 40 * 0.75 / (3 * _WEAK)]
     )
     rate = cpu.charged_kernel_row_from_transport(
         cpu.MODEL_HARD_SPHERE,
-        0.25 * _CONTACT,
+        0.25 * separation,
         1e-7,
         12.0**2,
-        1.0,
-        np.full(3, 0.75 * _CONTACT),
+        -2.0,
+        np.full(3, 0.75 * separation),
         diffusion - 1e-7,
         np.array([5.0, 9.0, 16.0]) ** 2,
-        np.array([-1.0, 0.0, 1.0]),
+        np.array([1.0, 0.0, -1.0]),
         _T,
     )
     assert rate is not None
-    expected = _CONTACT**2 * np.array(
+    expected = separation**2 * np.array(
         [13 * (1 + _WEAK) * _HALF, 15 * _ONE, 20 * 0.75 * _TWO]
     )
     assert_allclose(rate, expected, rtol=_RTOL, atol=0)
