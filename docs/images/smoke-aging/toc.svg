@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Wildfire smoke thins downwind while some particles gain a coat</title>
+  <desc id="desc">Smoke leaves a wildfire as a narrow, dark plume and fades as it widens downwind. Two dashed circles of equal size mark equal samples of air. The one near the fire holds many particles and the one downwind holds two. Downwind, some particles wear a dark coat that vapor is adding to, while others stay bare.</desc>
+  <defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="290" y2="0"><stop offset="0" stop-color="#617679"/><stop offset=".45" stop-color="#9FB3AF"/><stop offset="1" stop-color="#CAD9D2"/></linearGradient></defs>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <path id="ridge" fill="#CAD9D2" d="M0 240L40 222L88 238L138 214L186 236L232 218L300 240V262H0Z"/>
+  <g id="plume" fill="url(#fade)">
+    <path d="M59.7 239.9L67.2 228.3L74.7 216.7L82.1 211.4L93.9 202.7L101.2 199.2L115.4 193.4L129.7 187.5L141.4 186.9L159.0 183.9L173.2 183.4L193.0 182.5L208.4 182.8L230.4 183.2L252.3 183.6L276.8 185.7L309.3 187.2L292.1 41.8L260.8 50.9L227.7 60.8L207.6 69.6L187.6 78.4L165.5 89.4L148.4 99.4L128.3 111.1L113.9 121.6L94.7 134.9L83.8 145.8L72.8 156.8L60.0 174.0L53.3 187.0L45.4 204.9L42.9 218.5L40.3 232.1Z"/>
+    <circle cx="55.6" cy="238.2" r="7.0"/>
+    <circle cx="44.4" cy="233.8" r="7.0"/>
+    <circle cx="63.2" cy="226.7" r="7.5"/>
+    <circle cx="46.8" cy="220.1" r="7.5"/>
+    <circle cx="68.5" cy="214.2" r="10.6"/>
+    <circle cx="51.7" cy="207.4" r="10.6"/>
+    <circle cx="77.4" cy="207.5" r="10.9"/>
+    <circle cx="58.0" cy="191.0" r="10.9"/>
+    <circle cx="86.7" cy="196.6" r="15.0"/>
+    <circle cx="67.2" cy="180.1" r="15.0"/>
+    <circle cx="96.6" cy="192.3" r="14.7"/>
+    <circle cx="77.4" cy="163.7" r="14.7"/>
+    <circle cx="108.7" cy="183.3" r="19.3"/>
+    <circle cx="90.5" cy="155.9" r="19.3"/>
+    <circle cx="124.0" cy="178.9" r="18.2"/>
+    <circle cx="100.4" cy="143.5" r="18.2"/>
+    <circle cx="135.6" cy="173.0" r="23.9"/>
+    <circle cx="119.8" cy="135.5" r="23.9"/>
+    <circle cx="154.0" cy="172.1" r="22.7"/>
+    <circle cx="133.3" cy="123.0" r="22.7"/>
+    <circle cx="167.9" cy="165.6" r="29.6"/>
+    <circle cx="153.7" cy="117.2" r="29.6"/>
+    <circle cx="188.6" cy="167.4" r="27.9"/>
+    <circle cx="170.0" cy="104.5" r="27.9"/>
+    <circle cx="204.0" cy="160.6" r="35.9"/>
+    <circle cx="192.0" cy="100.6" r="35.9"/>
+    <circle cx="226.7" cy="164.8" r="33.3"/>
+    <circle cx="211.3" cy="88.0" r="33.3"/>
+    <circle cx="247.1" cy="157.5" r="42.3"/>
+    <circle cx="232.9" cy="86.9" r="42.3"/>
+    <circle cx="274.2" cy="163.8" r="39.0"/>
+    <circle cx="263.4" cy="72.8" r="39.0"/>
+    <circle cx="305.7" cy="156.3" r="49.4"/>
+    <circle cx="295.8" cy="72.7" r="49.4"/>
+  </g>
+  <g id="equal-air-samples">
+    <circle cx="109.0" cy="163.0" r="31.0" fill="none" stroke="#FBF2E3" stroke-width="6"/>
+    <circle cx="213.0" cy="116.0" r="31.0" fill="none" stroke="#FBF2E3" stroke-width="6"/>
+    <circle cx="109.0" cy="163.0" r="31.0" fill="none" stroke="#243E43" stroke-width="3" stroke-dasharray="7 4.2"/>
+    <circle cx="213.0" cy="116.0" r="31.0" fill="none" stroke="#243E43" stroke-width="3" stroke-dasharray="7 4.2"/>
+  </g>
+  <g id="bare-particles" fill="#EFD1A5" stroke="#243E43" stroke-width="1.6">
+    <circle cx="73.0" cy="201.0" r="5.2"/>
+    <circle cx="66.0" cy="190.0" r="5.2"/>
+    <circle cx="68.0" cy="176.0" r="5.2"/>
+    <circle cx="90.0" cy="161.0" r="5.2"/>
+    <circle cx="93.0" cy="176.0" r="5.2"/>
+    <circle cx="97.0" cy="148.0" r="5.2"/>
+    <circle cx="105.0" cy="163.0" r="5.2"/>
+    <circle cx="107.0" cy="184.0" r="5.2"/>
+    <circle cx="112.0" cy="143.0" r="5.2"/>
+    <circle cx="113.0" cy="173.0" r="5.2"/>
+    <circle cx="120.0" cy="157.0" r="5.2"/>
+    <circle cx="127.0" cy="170.0" r="5.2"/>
+    <circle cx="126.0" cy="146.0" r="5.2"/>
+    <circle cx="149.0" cy="176.0" r="5.2"/>
+    <circle cx="149.0" cy="150.0" r="5.2"/>
+    <circle cx="142.0" cy="124.0" r="5.2"/>
+    <circle cx="165.0" cy="164.0" r="5.2"/>
+    <circle cx="172.0" cy="137.0" r="5.2"/>
+    <circle cx="166.0" cy="105.0" r="5.2"/>
+    <circle cx="203.0" cy="127.0" r="5.2"/>
+    <circle cx="192.0" cy="180.0" r="5.2"/>
+    <circle cx="195.0" cy="73.0" r="5.2"/>
+    <circle cx="228.0" cy="163.0" r="5.2"/>
+    <circle cx="250.0" cy="187.0" r="5.2"/>
+    <circle cx="252.0" cy="104.0" r="5.2"/>
+    <circle cx="243.0" cy="56.0" r="5.2"/>
+    <circle cx="288.0" cy="182.0" r="5.2"/>
+    <circle cx="286.0" cy="92.0" r="5.2"/>
+  </g>
+  <g id="coated-particles">
+    <circle cx="168.0" cy="180.0" r="9.0" fill="#A44D21"/>
+    <circle cx="168.0" cy="180.0" r="5.2" fill="#EFD1A5"/>
+    <circle cx="222.0" cy="104.0" r="9.0" fill="#A44D21"/>
+    <circle cx="222.0" cy="104.0" r="5.2" fill="#EFD1A5"/>
+    <circle cx="268.0" cy="146.0" r="9.0" fill="#A44D21"/>
+    <circle cx="268.0" cy="146.0" r="5.2" fill="#EFD1A5"/>
+    <circle cx="272.0" cy="62.0" r="9.0" fill="#A44D21"/>
+    <circle cx="272.0" cy="62.0" r="5.2" fill="#EFD1A5"/>
+    <circle cx="200.0" cy="162.0" r="9.0" fill="#A44D21"/>
+    <circle cx="200.0" cy="162.0" r="5.2" fill="#EFD1A5"/>
+  </g>
+  <g id="vapor" fill="#A44D21">
+    <circle cx="271.8" cy="119.3" r="2.8"/>
+    <path d="M269.5 135.1L274.8 127.8L266.5 126.6Z"/>
+    <circle cx="293.0" cy="135.9" r="2.8"/>
+    <path d="M278.2 141.9L287.2 142.8L284.0 135.0Z"/>
+    <circle cx="289.3" cy="162.6" r="2.8"/>
+    <path d="M276.7 152.8L280.4 161.0L285.6 154.4Z"/>
+  </g>
+  <rect id="ground" y="257" width="300" height="44" fill="#243E43"/>
+  <g id="forest" fill="#243E43">
+    <path d="M12 212L21.7 231.3H17.5L25.8 250.6H14.5V260H9.5V250.6H-1.8L6.5 231.3H2.3Z"/>
+    <path d="M92 222L99.6 237.1H96.3L102.8 252.2H94.5V260H89.5V252.2H81.2L87.7 237.1H84.4Z"/>
+    <path d="M112 232L117.5 242.9H115.1L119.8 253.8H114.5V260H109.5V253.8H104.2L108.9 242.9H106.5Z"/>
+    <path d="M268 228L274.3 240.6H271.6L277.0 253.2H270.5V260H265.5V253.2H259.0L264.4 240.6H261.7Z"/>
+    <path d="M286 218L294.4 234.8H290.8L298.0 251.6H288.5V260H283.5V251.6H274.0L281.2 234.8H277.6Z"/>
+  </g>
+  <g id="fire">
+    <path fill="#A44D21" d="M21.4 259.0C11.3 247.0 17.0 239.0 22.1 231.8C22.8 236.6 24.2 239.0 26.4 239.0C25.0 229.0 30.0 223.0 33.6 219.0C32.9 227.8 37.9 232.6 39.4 240.6C40.8 239.0 41.5 237.0 41.8 235.0C47.3 245.0 45.8 254.2 38.6 259.0Z"/>
+    <path fill="#A44D21" d="M61.8 259.0C52.2 247.6 57.7 240.0 62.5 233.2C63.2 237.7 64.5 240.0 66.6 240.0C65.2 230.5 70.0 224.8 73.4 221.0C72.7 229.4 77.5 233.9 78.9 241.5C80.3 240.0 80.9 238.1 81.2 236.2C86.4 245.7 85.0 254.4 78.2 259.0Z"/>
+    <path fill="#A44D21" d="M37.0 259.0C21.9 241.0 30.6 229.0 38.1 218.2C39.2 225.4 41.4 229.0 44.6 229.0C42.4 214.0 50.0 205.0 55.4 199.0C54.3 212.2 61.9 219.4 64.0 231.4C66.2 229.0 67.3 226.0 67.7 223.0C75.9 238.0 73.8 251.8 63.0 259.0Z"/>
+    <path fill="#E9A15B" d="M42.7 259.0C34.1 248.8 39.0 242.0 43.3 235.9C43.9 240.0 45.1 242.0 46.9 242.0C45.7 233.5 50.0 228.4 53.1 225.0C52.4 232.5 56.7 236.6 58.0 243.4C59.2 242.0 59.8 240.3 60.0 238.6C64.7 247.1 63.5 254.9 57.3 259.0Z"/>
+    <path fill="#E9A15B" d="M25.7 259.0C20.6 253.0 23.5 249.0 26.0 245.4C26.4 247.8 27.1 249.0 28.2 249.0C27.5 244.0 30.0 241.0 31.8 239.0C31.4 243.4 34.0 245.8 34.7 249.8C35.4 249.0 35.8 248.0 35.9 247.0C38.6 252.0 37.9 256.6 34.3 259.0Z"/>
+    <path fill="#E9A15B" d="M65.9 259.0C61.1 253.3 63.8 249.5 66.2 246.1C66.6 248.4 67.3 249.5 68.3 249.5C67.6 244.8 70.0 241.9 71.7 240.0C71.4 244.2 73.8 246.5 74.4 250.3C75.1 249.5 75.5 248.6 75.6 247.6C78.2 252.3 77.5 256.7 74.1 259.0Z"/>
+  </g>
+  <g id="brand" transform="translate(16 15) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

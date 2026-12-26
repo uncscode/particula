@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 1199" width="440" height="1199" role="img" aria-labelledby="t" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<title id="t">Does thinning smoke mean lost particle mass?</title>
+<desc>In this invented example, both boxes use the same dry-air reference volume. Each square stands for 2 µg/m³ of organic aerosol and each diamond for 20 ppb of carbon monoxide (CO). Filled marks are smoke and hollow marks are background air. Near the fire the box holds 20 filled squares and 20 filled diamonds. Later it holds 6 and 5. Both boxes hold the same 2 hollow squares and 5 hollow diamonds. Organic aerosol concentration falls from 44 to 16 micrograms per cubic meter, while mixing alone would give 14. Subtract the hollow marks from both boxes. Compare excess mass per excess CO. Assume both samples started with the same smoke mass per CO and that CO is conserved. Dilution alone leaves 5 squares for 5 diamonds, the same one to one as near the fire, so there is no net change. The 5 filled squares plus 2 hollow squares give 14 micrograms per cubic meter in total. The later box has 6 filled squares for 5 filled diamonds, a 20% higher ratio, which disappears if the sixth filled square was really background. No net change can hide two histories. In one, nothing is exchanged. In the other, 2 squares evaporate and 2 new ones form. Both end with 5 squares for 5 diamonds. Mass is also not particle count. Five particles merge into two while keeping the same 5 squares. Thinner smoke alone cannot show lost mass. To infer a net gain from the higher ratio, we need matching emissions, known backgrounds, conserved CO and a common dry-air reference volume.</desc>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#36536a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="0" y="0" width="440" height="1199" rx="0" fill="#ffffff" stroke="none" />
+<text x="220" y="30" font-size="25" font-weight="700" fill="#142f45" text-anchor="middle">Does thinning smoke mean</text>
+<text x="220" y="59" font-size="25" font-weight="700" fill="#142f45" text-anchor="middle">lost particle mass?</text>
+<rect x="8" y="74" width="424" height="332" rx="12" fill="#e8eff3" stroke="none" />
+<text x="220" y="99" font-size="16" font-weight="700" fill="#142f45" text-anchor="middle">Both boxes use the same dry-air reference volume.</text>
+<g transform="translate(0 24)">
+<rect x="20.5" y="88.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<text x="41" y="101" font-size="16" fill="#142f45" text-anchor="start">2 µg/m³ organic mass</text>
+<path d="M230 87.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<text x="244" y="101" font-size="16" fill="#142f45" text-anchor="start">20 ppb carbon monoxide</text>
+<text x="110" y="130" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">Near the fire</text>
+<rect x="20" y="140" width="180" height="140" rx="4" fill="#ffffff" stroke="#36536a" stroke-width="1.5"/>
+<rect x="21" y="249" width="178" height="30" rx="0" fill="#d5e2e9" stroke="none" />
+<rect x="33.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="52.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="71.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="90.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="33.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="52.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="71.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="90.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="33.5" y="189.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="52.5" y="189.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="71.5" y="189.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="90.5" y="189.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="33.5" y="170.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="52.5" y="170.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="71.5" y="170.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="90.5" y="170.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="33.5" y="151.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="52.5" y="151.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="71.5" y="151.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="90.5" y="151.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M125 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M144 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M163 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M182 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M125 207.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M144 207.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M163 207.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M182 207.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M125 188.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M144 188.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M163 188.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M182 188.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M125 169.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M144 169.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M163 169.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M182 169.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M125 150.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M144 150.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M163 150.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M182 150.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<rect x="34.5" y="258.5" width="11" height="11" rx="1" fill="#ffffff" stroke="#4c404a" stroke-width="2"/>
+<rect x="53.5" y="258.5" width="11" height="11" rx="1" fill="#ffffff" stroke="#4c404a" stroke-width="2"/>
+<path d="M112 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M130 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M148 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M166 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M184 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<text x="330" y="130" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">Farther downwind</text>
+<rect x="240" y="140" width="180" height="140" rx="4" fill="#ffffff" stroke="#36536a" stroke-width="1.5"/>
+<rect x="241" y="249" width="178" height="30" rx="0" fill="#d5e2e9" stroke="none" />
+<rect x="253.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="272.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="291.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="310.5" y="227.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="253.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="272.5" y="208.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M345 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M364 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M383 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M402 226.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M345 207.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<rect x="254.5" y="258.5" width="11" height="11" rx="1" fill="#ffffff" stroke="#4c404a" stroke-width="2"/>
+<rect x="273.5" y="258.5" width="11" height="11" rx="1" fill="#ffffff" stroke="#4c404a" stroke-width="2"/>
+<path d="M332 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M350 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M368 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M386 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<path d="M404 257.5l6.5 6.5l-6.5 6.5l-6.5 -6.5z" fill="#ffffff" stroke="#17666c" stroke-width="2"/>
+<text x="220" y="303" font-size="16" fill="#142f45" text-anchor="middle">Hollow marks: background air, the same in both</text>
+<text x="72" y="349" font-size="32" font-weight="700" fill="#142f45" text-anchor="middle">44</text>
+<text x="368" y="349" font-size="32" font-weight="700" fill="#142f45" text-anchor="middle">16</text>
+<path d="M112 339L328 339" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="220" y="330" font-size="16" fill="#142f45" text-anchor="middle">invented example</text>
+<text x="220" y="361" font-size="16" fill="#142f45" text-anchor="middle">mixing predicts 14</text>
+<text x="72" y="370" font-size="16" fill="#142f45" text-anchor="middle">µg/m³ near</text>
+<text x="368" y="370" font-size="16" fill="#142f45" text-anchor="middle">µg/m³ far</text>
+<path d="M60 388L60 426" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="background" data-to="per-co"/>
+<text x="220" y="412" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">Subtract hollow marks in both boxes.</text>
+<path d="M380 388L380 426" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="totals" data-to="per-co"/>
+<text x="220" y="460" font-size="28" font-weight="700" fill="#142f45" text-anchor="middle">Excess mass per excess CO</text>
+<text x="220" y="484" font-size="16" fill="#142f45" text-anchor="middle">Assume matching emissions and conserved CO.</text>
+<path d="M105 494L105 518" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="per-co" data-to="no-net"/>
+<path d="M325 494L325 518" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="per-co" data-to="gain"/>
+<text x="105" y="541" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">If only diluted</text>
+<text x="325" y="541" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">In this example</text>
+<rect x="52.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="75.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="98.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="121.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="144.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M59 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M82 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M105 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M128 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M151 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<rect x="260.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="283.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="306.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="329.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="352.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="375.5" y="558.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M267 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M290 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M313 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M336 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M359 579.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<rect x="371" y="554" width="22" height="22" rx="4" fill="none" stroke="#a6431c" stroke-width="2.5"/>
+<text x="105" y="660" font-size="20" font-weight="700" fill="#142f45" text-anchor="middle">No net change</text>
+<text x="325" y="660" font-size="20" font-weight="700" fill="#96390f" text-anchor="middle">Net gain, +20%</text>
+<text x="325" y="617" font-size="16" fill="#142f45" text-anchor="middle">If the sixth square is</text>
+<text x="325" y="637" font-size="16" fill="#142f45" text-anchor="middle">background, no gain.</text>
+<text x="105" y="617" font-size="16" fill="#142f45" text-anchor="middle">5 filled + 2 hollow squares</text>
+<text x="105" y="637" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">14 µg/m³ total</text>
+<path d="M105 667L105 679" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="no-net" data-to="still"/>
+<text x="119" y="679" font-size="16" fill="#142f45" text-anchor="start">can hide</text>
+<rect x="8" y="684" width="424" height="208" rx="12" fill="#f5f1e9" stroke="none" />
+<text x="220" y="710" font-size="21" font-weight="700" fill="#142f45" text-anchor="middle">Same net, two histories</text>
+<text x="105" y="738" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">No exchange</text>
+<text x="325" y="738" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">Hidden swap</text>
+<rect x="52.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="75.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="98.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="121.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="144.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M59 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M82 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M105 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M128 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M151 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<rect x="250.5" y="773.5" width="11" height="11" rx="1" fill="none" stroke="#4c404a" stroke-width="1.8" stroke-dasharray="3 2.5"/>
+<rect x="273.5" y="773.5" width="11" height="11" rx="1" fill="none" stroke="#4c404a" stroke-width="1.8" stroke-dasharray="3 2.5"/>
+<path d="M302 794L302 768" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="267" y="761" font-size="16" fill="#142f45" text-anchor="middle">2 evaporate</text>
+<path d="M371 771L371 803" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="378" y="761" font-size="16" fill="#142f45" text-anchor="middle">2 form</text>
+<rect x="272.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="295.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="318.5" y="815.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="342.5" y="816.5" width="11" height="11" rx="1" fill="#eba45e" stroke="#142f45" stroke-width="2"/>
+<path d="M344 822h8M348 818v8" stroke="#142f45" stroke-width="2.4"/>
+<rect x="365.5" y="816.5" width="11" height="11" rx="1" fill="#eba45e" stroke="#142f45" stroke-width="2"/>
+<path d="M367 822h8M371 818v8" stroke="#142f45" stroke-width="2.4"/>
+<path d="M279 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M302 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M325 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M348 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M371 836.5l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="#17666c" stroke="#17666c" stroke-width="0"/>
+<path d="M176 833L254 833" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" marker-start="url(#tip)"/>
+<text x="215" y="822" font-size="16" fill="#142f45" text-anchor="middle">equal</text>
+<text x="220" y="880" font-size="16" fill="#142f45" text-anchor="middle">Both read 5 mass units per 5 CO units</text>
+<path d="M40 898L40 938" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="still" data-to="count"/>
+<text x="52" y="923" font-size="16" fill="#142f45" text-anchor="start">particles may merge</text>
+<path d="M400 898L400 938" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)" data-from="swap" data-to="count"/>
+<text x="388" y="923" font-size="16" fill="#142f45" text-anchor="end">particles may merge</text>
+<rect x="8" y="946" width="424" height="116" rx="12" fill="#e8eff3" stroke="none" />
+<text x="220" y="972" font-size="21" font-weight="700" fill="#142f45" text-anchor="middle">Mass is not particle count</text>
+<circle cx="38" cy="1008" r="12.50" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="31.5" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<circle cx="67" cy="1008" r="12.50" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="60.5" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<circle cx="96" cy="1008" r="12.50" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="89.5" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<circle cx="125" cy="1008" r="12.50" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="118.5" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<circle cx="154" cy="1008" r="12.50" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="147.5" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<path d="M184 1008L256 1008" fill="none" stroke="#36536a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="219" y="1000" font-size="16" fill="#142f45" text-anchor="middle">merge</text>
+<circle cx="302" cy="1008" r="17.68" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="288.0" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="303.0" y="1001.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<circle cx="356" cy="1008" r="21.65" fill="#c9c3c3" stroke="#4c404a" stroke-width="2.4"/>
+<rect x="342.0" y="1007.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="357.0" y="1007.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<rect x="349.5" y="992.5" width="13" height="13" rx="1.5" fill="#4c404a" stroke="none" />
+<text x="96" y="1050" font-size="16" fill="#142f45" text-anchor="middle">5 particles, 5 units</text>
+<text x="330" y="1050" font-size="16" fill="#142f45" text-anchor="middle">2 particles, 5 units</text>
+<rect x="8" y="1070" width="424" height="97" rx="10" fill="#142f45" stroke="none" />
+<text x="220" y="1091" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">Thinner smoke alone cannot show lost mass.</text>
+<text x="220" y="1114" font-size="16" fill="#ffffff" text-anchor="middle">To infer a net gain, we need matching emissions,</text>
+<text x="220" y="1135" font-size="16" fill="#ffffff" text-anchor="middle">known backgrounds, conserved CO and</text>
+<text x="220" y="1156" font-size="16" fill="#ffffff" text-anchor="middle">a common dry-air reference volume.</text>
+</g>
+</svg>
