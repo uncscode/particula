@@ -7577,6 +7577,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/agriculture/delayed-release.md",
+      "title": "17.3 Tillage, harvest and delayed release",
+      "topic": "atmosphere",
+      "also": [
+        "losses-deposition",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
