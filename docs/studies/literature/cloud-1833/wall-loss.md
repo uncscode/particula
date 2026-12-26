@@ -13,6 +13,8 @@ We withheld one of four dark stages at a time, fitted the other three, and score
 | Larger channels, 9.9–63.5 nm | 1.181 | 0.065 s⁻¹ | Nominal | On time / 28 min late |
 | Equal weight to smaller and larger channels | 1.180 | 0.150 s⁻¹ | 15% slower | 12 / 54 min late |
 
+The 26-minute difference at 5,000 particles/cm³ includes a delay that was already present at 1,000. The second fit reached the first threshold 12 minutes later than the first fit. Only the remaining 14 minutes separate their rise times. Starting from the [observed 98-minute rise](particle-entry.md), the two fits took 98 + 28 = 126 minutes and 98 + 54 − 12 = 140 minutes.
+
 The fits predicted final dark retention of 48.2% and 45.1%, respectively. Increasing the influence of the smaller channels barely changed their average dark error but increased the inferred wall transport and delayed the illuminated rise. Both the diameter range and the assumed growth rate matter when estimating wall loss from particle disappearance. [Fitted rates and illuminated predictions](https://github.com/uncscode/particula/blob/main/studies/cloud-1833/recovery-four/04-held-transfer.csv)
 
 ![Synthetic recovery of weak and strong wall transport under different dilution constraints, and measured and modeled larger-particle counts during the illuminated rise.](../../../images/cloud-1833/wall-loss.png)

@@ -24,6 +24,8 @@ If loss is uniform across sizes, the largest possible corrected gain is $C$ for 
 | Maximum $k$ with all seed material retained | 0.498 | 0.674 |
 | Extra sulfur needed with late loss (µmol per chamber) | 1.91 | 2.00 |
 
+Start with 100 particles in run 1249.03. Expansion leaves 80. At the uniform-loss limit, 41.4% of those 80 survive until oxidation, or about 33 of the original 100. The additional loss is about 47 particles. That is 59% of the 80 left after expansion. The volume correction uses the fraction of the original count still present, so divide the final volume by 0.331.
+
 At $k=C/G$, two histories produce identical corrected gains and final counts. In the first, the cloud loses particles before converting the initial SO₂. In the second, it converts both the initial and additional SO₂ before losing particles. This second history requires at least $26.1p(G-C)/(132.14/1.77)$ µmol of extra sulfur in the 26.1 m³ chamber. The lost particles then carry away an extra 7.03 µg of newly formed sulfate per m³ in run 1249.03 and 7.36 µg/m³ in run 1249.09, using 96.06 g/mol for sulfate.
 
 For gradual uniform removal, let $b=(1+k)/2$ be survival halfway through the additional loss. Let $q$ be the fraction of oxidation that follows that point. The count correction can amplify the contribution of each unit of sulfate by at most $1/b$ before that point and $1/k$ afterward. For complete conversion,
