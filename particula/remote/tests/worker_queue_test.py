@@ -2,6 +2,7 @@
 
 import json
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -38,13 +39,24 @@ def test_idempotency(worker, script):
         read(script), script.parent / "files", root, profile
     )
 
-    def submit(_):
+    def submit():
         with _queue.connect(root, profile, create=True) as db:
             _worker_plan.stage(root, script.parent / "files", plan)
             return _queue.admit(db, plan)["attempt"]
 
+    def submit_until_admitted(_):
+        # A slow disk can outlast the bounded lock wait. Clients may repeat a
+        # busy submission because admission looks up the key before inserting.
+        until = time.monotonic() + 30
+        while True:
+            try:
+                return submit()
+            except ComputeError as error:
+                if error.code != "busy" or time.monotonic() >= until:
+                    raise
+
     with ThreadPoolExecutor(max_workers=4) as pool:
-        ids = list(pool.map(submit, range(12)))
+        ids = list(pool.map(submit_until_admitted, range(12)))
     assert len(set(ids)) == 1
     with _queue.connect(root, profile) as db:
         assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -52,7 +64,7 @@ def test_idempotency(worker, script):
         with pytest.raises(ComputeError, match="already bound"):
             _queue.admit(db, {**plan, "request_sha256": "changed"})
         with _queue.transaction(db), pytest.raises(ComputeError) as caught:
-            submit(None)
+            submit()
         assert caught.value.code == "busy"
         assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 1
 
