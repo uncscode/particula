@@ -53,15 +53,21 @@ def test_capture_radius_collapses_different_attractive_pairs() -> None:
     https://doi.org/10.1103/PhysRevE.85.026410
     give KnΨ = 3 Kn/(2 Ψ). Synthetic minima are 1, 1, 1/2, 1/2.
     The continuum fractions are 1/2.598 and 1/(1 + 1.598/2^1.1709).
-    All Ψ exceed 0.5 and both minima are below 2.5.
+    These four Ψ exceed 0.5 and both minima are below 2.5. The last
+    two cases check Particula's Eq. (5) fallback at weak attraction
+    (Ψ = 0.25) or outside the fitted range (minimum = 3).
     """
-    kn = np.array([1.0, 4.0, 0.5, 2.0])
+    kn = np.array([1.0, 4.0, 0.5, 2.0, 1.0, 4.0])
     result = cpu._gopalakrishnan_attractive_over_kn(
-        kn, np.array([1.0, 6.0, 1.0, 6.0])
+        kn, np.array([1.0, 6.0, 1.0, 6.0, 0.25, 2.0])
     )
     assert result is not None
     expected = np.repeat([1 / 2.598, 0.5848834291038876], 2)
-    assert_allclose(result / (4 * np.pi * kn), expected, rtol=_RTOL, atol=0)
+    assert_allclose(
+        result[:4] / (4 * np.pi * kn[:4]), expected, rtol=_RTOL, atol=0
+    )
+    # Eq. (5) at Kn = 1 and 4, evaluated at 50-digit precision.
+    assert_allclose(result[4:], [_ONE, 4.789162141201573], rtol=_RTOL, atol=0)
 
 
 def test_attraction_at_matched_capture_radius() -> None:
@@ -94,20 +100,31 @@ def test_repulsive_barriers_at_fixed_diffusive_knudsen() -> None:
     give kinetic transmission 2⁻ⁿ for a barrier n ln(2) in thermal units.
     The continuum to kinetic ratio is n ln(2)/(1 − 2⁻ⁿ). Its reciprocal
     as neutral Kn fixes Kn at one, isolating the Boltzmann factor.
+    Insert a barrier of 200 kT to exercise Particula's numerical
+    cutoff (transmission below 1e−80) between surviving pairs.
+    See Particula developers (2026), _eval_repulsive_entries,
+    https://github.com/uncscode/particula/blob/ee9a62152a2f917b10318db8122871991890859e/particula/dynamics/coagulation/_optimized_cpu.py#L503-L568
     """
     barrier = np.log(2) * np.array([1.0, 2.0, 100.0])
     transmission = np.array([0.5, 0.25, 2.0**-100])
+    distances = np.array([50e-9, 20e-9, 75e-9])
+    speeds = np.array([2.0, 3.0, 1.0])
+    kn0 = (1 - transmission) / barrier
+    expected = distances**2 * speeds * _ONE * transmission
     rate = cpu._eval_repulsive_entries(
-        cpu.MODEL_HARD_SPHERE,
-        np.full(3, 50e-9),
-        np.full(3, 2.0),
-        (1 - transmission) / barrier,
-        -barrier,
+        cpu.MODEL_HARD_SPHERE, distances, speeds, kn0, -barrier
     )
     assert rate is not None
-    assert_allclose(
-        rate, 50e-9**2 * 2 * _ONE * transmission, rtol=_RTOL, atol=0
+    assert_allclose(rate, expected, rtol=_RTOL, atol=0)
+    mixed = cpu._eval_repulsive_entries(
+        cpu.MODEL_HARD_SPHERE,
+        np.insert(distances, 1, 30e-9),
+        np.insert(speeds, 1, 4.0),
+        np.insert(kn0, 1, 1 / 200),
+        np.insert(-barrier, 1, -200.0),
     )
+    assert mixed is not None
+    assert_allclose(mixed, np.insert(expected, 1, 0.0), rtol=_RTOL, atol=0)
 
 
 def test_mixed_sign_ballistic_cross_sections() -> None:
@@ -207,17 +224,23 @@ def test_tiled_matrix_preserves_charged_similarity() -> None:
     For two identical neutrals, choose m so v = √(2kT/m) = D/r.
     Their self and cross coefficients must agree even across tiles.
     Then Kn = 2D/(2rv) = 1 and K = 4rD H(1) by Eqs. (3), (5).
+    For their oppositely charged twins, Ψ ≈ 3.09 and corrected
+    Kn ≈ 0.79. Check the absolute attraction rate via the continuum
+    fraction in Eqs. (17)–(18). The hard-sphere fit here is only a
+    model comparison outside its weak-attraction regime.
     D includes Davies slip from Mailler et al. (2023), Eq. (22),
     https://doi.org/10.5194/gmd-16-1119-2023.
     """
     small, diffusion = _slip_anchor()
-    radius = np.array([90e-9, 70e-9, 70e-9, 70e-9, 180e-9, small, small])
+    radius = np.array(
+        [90e-9, 70e-9, 70e-9, 70e-9, 180e-9, small, small, small, small]
+    )
     mass = 4 * np.pi / 3 * 1000 * radius**3
-    mass[-2:] = (
+    mass[-4:] = (
         2 * BOLTZMANN_CONSTANT * REF_TEMPERATURE_STP * (small / diffusion) ** 2
     )
-    charge = np.array([1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0])
-    order = [5, 2, 3, 0, 1, 4, 6]
+    charge = np.array([1.0, -1.0, 0.0, 1.0, -1.0, 1.0, -1.0, 0.0, 0.0])
+    order = [7, 5, 3, 0, 2, 4, 1, 6, 8]
     base = cpu.charged_kernel_matrix_optimized(
         cpu.MODEL_HARD_SPHERE,
         radius,
@@ -243,6 +266,24 @@ def test_tiled_matrix_preserves_charged_similarity() -> None:
     assert base[0, 1] > base[0, 2] > base[0, 3]
     assert_allclose(scaled, base[np.ix_(order, order)], rtol=_RTOL, atol=0)
 
+    attraction = cpu.charged_kernel_matrix_optimized(
+        cpu.MODEL_GOPALAKRISHNAN_2012,
+        radius,
+        mass,
+        charge,
+        REF_TEMPERATURE_STP,
+        101325.0,
+        block_size=2,
+    )
+    assert attraction is not None
+    psi = _CONTACT * _WEAK * _T / (2 * small * REF_TEMPERATURE_STP)
+    enhancement = psi / (1 - np.exp(-psi))
+    capture_kn = 1.5 * enhancement / (psi * (1 + psi))
+    continuum = 16 * np.pi * small * diffusion * enhancement
+    expected = continuum / (1 + 1.598 * capture_kn**1.1709)
+    assert_allclose(attraction[[5, 6], [6, 5]], expected, rtol=_RTOL, atol=0)
+    assert base[5, 6] < attraction[5, 6]
+
 
 def test_indexed_pairs_recover_diffusion_flux_in_request_order() -> None:
     """Select repeated, reversed, self and neutral pairs in the slow-D limit.
@@ -252,6 +293,9 @@ def test_indexed_pairs_recover_diffusion_flux_in_request_order() -> None:
     give 4πR(Di + Dj) times Ψ/(1 − exp(−Ψ)) in m³/s. At synthetic
     Ψ = ±ln(4/3) the factors are 4 ln(4/3) and 3 ln(4/3).
     Corrected Kn < 3e-10 gives less than 6e-10 relative fit correction.
+    Separately, 3 and 4 m/s velocity deviations give v = 5 m/s.
+    Choose D sums of Rv (neutral) and Rv × 0.75/(3 ln(4/3)) (like
+    charges) to set Kn = 1. Eqs. (3), (8) give R² v Γk H(1).
     """
     length = 4 * _CONTACT
     rate = cpu.charged_kernel_pairs_from_transport(
@@ -273,6 +317,23 @@ def test_indexed_pairs_recover_diffusion_flux_in_request_order() -> None:
         * np.array([120 * _WEAK, 20, 48 * _WEAK, 120 * _WEAK, 120 * _WEAK])
     )
     assert_allclose(rate, expected, rtol=6e-10, atol=0)
+    for charge, ratio, transmission in (
+        (0.0, 1.0, 1.0),
+        (1.0, 0.75 / (3 * _WEAK), 0.75),
+    ):
+        transition = cpu.charged_kernel_pairs_from_transport(
+            cpu.MODEL_HARD_SPHERE,
+            _CONTACT * np.array([0.4, 0.6]),
+            _CONTACT * ratio * np.array([2.0, 3.0]),
+            np.array([9.0, 16.0]),
+            np.full(2, charge),
+            _T,
+            np.array([0, 1]),
+            np.array([1, 0]),
+        )
+        assert transition is not None
+        target = 5 * _CONTACT**2 * transmission * _ONE
+        assert_allclose(transition, [target, target], rtol=_RTOL, atol=0)
 
 
 def test_charged_row_combines_independent_velocity_variances() -> None:
@@ -315,22 +376,31 @@ def test_tiled_brownian_matching_at_half_efficiency() -> None:
     adds inverse diffusion and ballistic rates. Particula applies the
     sticking probability to the ballistic rate alone, so B = πR²v/2
     for this fixture. Here R and the combined overshoot both equal
-    50 nm, v = 5 m/s. Choosing D sums of Rv/16 and 3Rv/16 makes
-    diffusion rates B and 3B, hence total rates B/2 and 3B/4 in m³/s.
+    50 nm, v = 5 m/s. Choosing D sums of (1, 3, 2) times Rv/16 makes
+    diffusion rates B, 3B and 2B, giving B/2, 3B/4 and 2B/3 in m³/s.
+    Doubling only the last contact efficiency gives B for that pair.
     """
-    rate = cpu.brownian_kernel_optimized(
-        np.array([20e-9, 30e-9, 30e-9]),
-        np.array([5e-9, 10.625e-9, 41.875e-9]),
-        np.array([30e-9, 40e-9, 40e-9]),
-        np.array([3.0, 4.0, 4.0]),
-        alpha_collision_efficiency=0.5,
-        block_size=2,
+    inputs = (
+        np.array([20e-9, 30e-9, 30e-9, 30e-9]),
+        np.array([5e-9, 10.625e-9, 41.875e-9, 26.25e-9]),
+        np.array([30e-9, 40e-9, 40e-9, 40e-9]),
+        np.array([3.0, 4.0, 4.0, 4.0]),
     )
-    assert rate is not None
+    tiled = cpu.brownian_kernel_optimized(*inputs, 0.5, block_size=2)
+    dense = cpu.brownian_kernel_optimized(*inputs, np.full((4, 4), 0.5))
+    assert tiled is not None and dense is not None
     ballistic = np.pi * 50e-9**2 * 5 / 2
-    expected = ballistic * np.array([0.5, 0.75])
-    assert_allclose(rate[0, 1:], expected, rtol=_RTOL, atol=0)
-    assert_allclose(rate[1:, 0], expected, rtol=_RTOL, atol=0)
+    expected = ballistic * np.array([0.5, 0.75, 2 / 3])
+    assert_allclose(tiled[0, 1:], expected, rtol=_RTOL, atol=0)
+    assert_allclose(tiled, tiled.T, rtol=_RTOL, atol=0)
+    assert_allclose(dense, tiled, rtol=_RTOL, atol=0)
+    efficiency = np.full((4, 4), 0.5)
+    efficiency[0, 3] = efficiency[3, 0] = 1.0
+    selective = cpu.brownian_kernel_optimized(*inputs, efficiency)
+    assert selective is not None
+    expected_dense = tiled.copy()
+    expected_dense[0, 3] = expected_dense[3, 0] = ballistic
+    assert_allclose(selective, expected_dense, rtol=_RTOL, atol=0)
 
 
 def test_brownian_row_separates_matching_and_contact_radii() -> None:
