@@ -37,7 +37,7 @@ At $\kappa=0$, a film of pure water covers the insoluble seed. The forward curve
 
 ## From one dry seed to a CCN spectrum
 
-For a mixed seed, let $V_j=m_j/\rho_j$ be the dry volume of material $j$. With explicit material hygroscopicities, the volume mixing rule gives $\kappa_{\rm eff}=\sum_j V_j\kappa_j/\sum_j V_j$. The same dry volumes give $D_d=(6\sum_j V_j/\pi)^{1/3}$. Exclude condensed water from both sums. Adding only water then increases wet diameter while leaving dry diameter and $\kappa_{\rm eff}$ fixed. [Petters and Kreidenweis (2007), Eq. 7](https://doi.org/10.5194/acp-7-1961-2007)
+For a mixed seed, let $V_j=m_j/\rho_j$ be the dry volume of material $j$. With explicit material hygroscopicities, the volume mixing rule gives $\kappa_{\rm eff}=\sum_j V_j\kappa_j/\sum_j V_j$. The same dry volumes give $D_d=(6\sum_j V_j/\pi)^{1/3}$. Exclude condensed water from both sums. Adding only water then increases wet diameter while leaving dry diameter and $\kappa_{\rm eff}$ fixed. [Petters and Kreidenweis (2007), Eq. 7](https://doi.org/10.5194/acp-7-1961-2007) Below saturation, that growth can be measured to [infer κ from a wet and a dry size](../measurements/hygroscopic-growth.md#theory-10.19.1-eq5).
 
 For a population represented by counts $n_i$ in sample volume $V_{\rm air}$, sum the counts of occupied particles with positive dry volume that meet their individual thresholds. Repeating this calculation over prescribed saturation settings gives the equilibrium CCN spectrum in m⁻³.
 

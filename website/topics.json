@@ -9049,6 +9049,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/hygroscopic-growth.md",
+      "title": "10.19 Hygroscopic growth and volatility measurements",
+      "topic": "observation-uncertainty",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/nephelometers.md",
       "title": "Integrating and humidified nephelometers",
       "topic": "optics",

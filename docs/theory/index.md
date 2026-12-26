@@ -66,6 +66,9 @@ power that one sphere scatters and absorbs. Then [double its diameter](optics/sp
 and see why scattered power can grow faster or slower than projected area.
 In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
 Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
+Can two particles of the same salt [differ in size at the same humidity](measurements/hygroscopic-growth.md)?
+Compare their humidity histories, then see what a heated size measurement leaves out.
+
 When a reading rises on a humid day, ask [whether the particles grew or multiplied](measurements/nephelometers.md).
 When a filter darkens, ask [how much of the missing light was absorbed](measurements/filter-absorption.md).
 
@@ -240,7 +243,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <details>
 <summary>II.3 · Water uptake, activation and clouds</summary>
 
-- II.3.1 Hygroscopic growth and volatility measurements
+- [II.3.1 Hygroscopic growth and volatility measurements](measurements/hygroscopic-growth.md)
 - II.3.2 Cloud condensation nuclei counters
 - II.3.3 Ice-nucleating particle measurements
 - II.3.4 Airborne cloud probes and hydrometeor imaging

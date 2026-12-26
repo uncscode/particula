@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -100 680 1494" width="680" height="1494" role="img" aria-labelledby="title desc">
+<title id="title">Does changing humidity reversibly change particle size?</title>
+<desc id="desc">Concept map in three groups around the size of a particle after conditioning. Two ammonium sulfate particles sit in the same air at 60% relative humidity: a crystal of 100 nanometers and a solution drop of about 121 nanometers by calculation, both read as mobility diameters, which dry shape biases. What the particle is: composition, drawn as two equal dry particles of different materials, one with a thin arrow for little water and one with a thick arrow for much water, decides whether the particle can crystallize and sets how much water a solution takes up at this humidity, and phase state, crystal or solution, allows or blocks growth. What conditioning does: humidity history, marked as the place to start, selects the phase state between about 35 and 80% relative humidity for ammonium sulfate, and heat removes volatile material. The reading and its limit: time in the instrument limits the size reached when the response is slow, and a viscous phase needs more of that time. Time also sets how much material leaves during heating and lets drying finish. Composition sets, through vapor pressure, what can leave on heating.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 35px "Liberation Serif",Georgia,serif}
+.group{font:italic bold 27px "Liberation Serif",Georgia,serif;fill:#48596b}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.focus{font:bold 46px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic;fill:#0f5f5b}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.band{fill:#dfe9ec;stroke:#8fa3ad;stroke-width:2}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0f5f5b;stroke-width:4;stroke-linecap:round;marker-end:url(#to)}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.water{fill:#9ccbd6;stroke:#1d3550;stroke-width:3}
+.salt{fill:#f2d9a6;stroke:#1d3550;stroke-width:3.4;stroke-linejoin:round}
+.org{fill:#b7c98a;stroke:#1d3550;stroke-width:3}
+.heat{fill:#e58a5b;stroke:#1d3550;stroke-width:3;stroke-linejoin:round}
+.tag{fill:#1d3550}.start{fill:#fffdf7;font-weight:bold}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f5f5b"/></marker>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#1d3550"/></marker>
+<g id="crystal"><path class="salt" d="M18 0H80L100 42L78 100H28L0 60Z"/><path fill="none" stroke="#1d3550" stroke-width="2.2" stroke-linejoin="round" d="M34 68L66 70L70 26L30 24ZM28 100L34 68L0 60M78 100L66 70M100 42L70 26L80 0M18 0L30 24"/></g>
+</defs>
+<rect y="-100" width="680" height="1494" fill="#fcfaf2"/>
+<text x="340" y="-56" class="head mid">Does changing humidity</text><text x="340" y="-14" class="head mid">reversibly change particle size?</text>
+
+<!-- group backgrounds -->
+<rect x="8" y="4" width="664" height="322" rx="18" class="band"/>
+<text x="340" y="33" class="group mid">What the particle is</text>
+<rect x="52" y="430" width="576" height="428" rx="18" class="band"/>
+<rect x="8" y="1118" width="664" height="264" rx="18" class="band"/>
+<text x="24" y="1368" class="group">What conditioning does</text>
+
+<g id="composition" data-node="true">
+ <rect x="20" y="108" width="302" height="206" rx="14" class="node"/>
+ <text x="171" y="144" class="topic mid">Composition</text>
+ <circle cx="96" cy="240" r="25" class="org"/><circle cx="236" cy="240" r="25" class="salt"/>
+ <path d="M93 164H99V190H106L96 208L86 190H93Z" class="water" style="stroke-width:2.4"/>
+ <path d="M220 160H252V182H268L236 210L204 182H220Z" class="water"/>
+ <text x="96" y="296" class="mid">little water</text><text x="236" y="296" class="mid">much water</text>
+</g>
+<g id="phase" data-node="true">
+ <rect x="342" y="108" width="318" height="206" rx="14" class="node"/>
+ <text x="501" y="144" class="topic mid">Phase state</text>
+ <use href="#crystal" transform="translate(382 254) scale(.76 -.76)"/>
+ <circle cx="580" cy="216" r="42" class="water"/>
+ <text x="495" y="225" class="mid">or</text>
+ <text x="420" y="296" class="mid">crystal</text><text x="580" y="296" class="mid">solution</text>
+</g>
+
+<!-- focal concept -->
+<g id="size" data-node="true">
+ <rect x="66" y="442" width="314" height="376" rx="16" class="node" style="stroke-width:6"/>
+ <text x="226" y="490" class="focus mid">Size after</text><text x="226" y="534" class="focus mid">conditioning</text>
+ <text x="226" y="570" class="mid">same salt, 60% RH</text>
+ <use href="#crystal" transform="translate(99 696) scale(.9 -.9)"/>
+ <circle cx="300" cy="641.5" r="54.5" class="water"/>
+ <path d="M82 697H370" class="ink"/>
+ <path d="M144 713H188" class="ink" marker-end="url(#tip)"/><path d="M144 713H100" class="ink" marker-end="url(#tip)"/><path d="M300 713H353" class="ink" marker-end="url(#tip)"/><path d="M300 713H247" class="ink" marker-end="url(#tip)"/>
+ <text x="144" y="744" class="bold mid">100 nm</text><text x="300" y="744" class="bold mid">≈121 nm</text>
+ <text x="226" y="775" class="mid">as a mobility diameter:</text><text x="226" y="804" class="mid">dry shape biases it</text>
+</g>
+<g id="time" data-node="true">
+ <rect x="474" y="480" width="140" height="232" rx="14" class="node"/>
+ <text x="544" y="516" class="topic mid">Time</text>
+ <circle cx="544" cy="580" r="44" fill="#fff" stroke="#1d3550" stroke-width="4"/><path d="M544 542V549M582 580H575M544 618V611M506 580H513M544 552V580L564 594" class="ink" style="stroke-width:4"/>
+ <text x="544" y="662" class="mid">in the</text><text x="544" y="692" class="mid">instrument</text>
+</g>
+
+<g id="heat" data-node="true" transform="translate(0 190)">
+ <rect x="20" y="940" width="302" height="206" rx="14" class="node"/>
+ <text x="171" y="976" class="topic mid">Heat</text>
+ <path transform="translate(-162 0)" d="M246 990C250 1012 278 1022 276 1050C274 1072 260 1080 246 1080C230 1080 216 1070 216 1050C216 1036 226 1030 228 1016C236 1022 240 1026 240 1034C248 1024 248 1008 246 990Z" class="heat"/>
+ <circle cx="200" cy="1040" r="42" fill="none" stroke="#1d3550" stroke-width="2.500" stroke-dasharray="5 6"/><circle cx="200" cy="1040" r="26" class="org"/>
+ <path d="M240 1014L268 997" class="ink" marker-end="url(#tip)"/><path d="M250 1040H284" class="ink" marker-end="url(#tip)"/><path d="M240 1066L268 1083" class="ink" marker-end="url(#tip)"/>
+ <text x="171" y="1126" class="mid">material evaporates</text>
+</g>
+<g id="history" data-node="true" transform="translate(0 190)">
+ <rect x="342" y="940" width="318" height="206" rx="14" class="node"/>
+ <text x="501" y="976" class="topic mid">Humidity history</text>
+ <path d="M362 1048H414M590 1048H640" class="ink" stroke-dasharray="7 8"/><text x="501" y="1057" class="bold mid">60% RH</text>
+ <path d="M388 1100V1056" class="ink" style="stroke-width:7" marker-end="url(#tip)"/>
+ <path d="M615 996V1040" class="ink" style="stroke-width:7" marker-end="url(#tip)"/>
+ <text x="408" y="1100">up from dry</text><text x="597" y="1016" class="end">down from 90%</text>
+ <rect x="488" y="1128" width="152" height="38" rx="19" class="tag"/><text x="564" y="1156" class="start mid">start here</text>
+</g>
+
+<!-- relationships -->
+<path data-from="composition" data-to="phase" d="M171 106V80H501V100" class="link" stroke-linejoin="round"/><text x="336" y="68" class="verb mid">decides whether it can crystallize</text>
+<path data-from="composition" data-to="size" d="M86 316V434" class="link"/><text x="93" y="368" class="verb">sets water uptake</text><text x="93" y="398">in solution, at this RH</text>
+<path data-from="phase" data-to="size" d="M362 316V434" class="link" style="stroke-width:7"/><text x="371" y="358" class="verb">allows</text><text x="371" y="386" class="verb">or blocks</text><text x="371" y="414" class="verb">growth</text>
+<path data-from="phase" data-to="time" d="M492 316V472" class="link"/><text x="500" y="358" class="verb">needs</text><text x="500" y="386" class="verb">more time</text><text x="500" y="414">if viscous</text>
+<path data-from="time" data-to="size" d="M472 596H390" class="link"/><text x="428" y="582" class="verb mid">limits</text><text x="428" y="628" class="mid">if slow</text>
+<path data-from="composition" data-to="heat" d="M34 316V1122" class="link"/><text x="42" y="1030" class="verb">limits</text><text x="42" y="1058" class="verb">what</text><text x="42" y="1086" class="verb">leaves</text>
+<path data-from="heat" data-to="size" d="M176 1128V828" class="link"/><text x="168" y="908" class="verb end">removes</text><text x="168" y="936" class="verb end">material</text><text x="168" y="964" class="end">if volatile</text>
+<path data-from="time" data-to="heat" d="M486 714V876H308V1122" class="link" stroke-linejoin="round"/><text x="300" y="1030" class="verb end">sets how</text><text x="300" y="1058" class="verb end">much</text><text x="300" y="1086" class="verb end">leaves</text>
+<path data-from="time" data-to="history" d="M512 714V898H400V1122" class="link" stroke-linejoin="round"/><text x="414" y="1070" class="verb">lets drying</text><text x="414" y="1098" class="verb">finish</text>
+<path data-from="history" data-to="phase" d="M652 1128V324" class="link" style="stroke-width:7"/><text x="630" y="936" class="verb end">selects</text><text x="630" y="964" class="verb end">the phase</text><text x="630" y="992" class="end">(35 to 80% RH</text><text x="630" y="1020" class="end">for this salt)</text>
+<text x="332" y="847" class="group mid">The reading and its limit</text>
+</svg>
