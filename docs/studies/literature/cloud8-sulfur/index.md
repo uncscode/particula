@@ -8,7 +8,7 @@ We used Particula to test whether settling could remove enough particles early o
 
 ## Hoyle and colleagues found that particles grew as the chamber cloud formed
 
-When the researchers lowered the chamber pressure, the air cooled and water condensed on aerosol particles. Ozone oxidized dissolved SO₂ to sulfate. After the droplets evaporated, the sulfate remained on the particles. The authors asked how well reaction rates measured in bulk water could predict growth inside these small droplets. Their model generally captured growth on acidic seeds. On more neutral seeds, the result depended strongly on how much ammonia could enter the droplets and raise their pH.
+When the researchers lowered the chamber pressure, the air cooled and water condensed on aerosol particles. Ozone [oxidized dissolved SO₂](../../../theory/chemistry/aqueous-chemistry.md#theory-2.5.3-p1) to sulfate. After the droplets evaporated, the sulfate remained on the particles. The authors asked how well reaction rates measured in bulk water could predict growth inside these small droplets. Their model generally captured growth on acidic seeds. On more neutral seeds, the result depended strongly on how much ammonia could enter the droplets and raise their pH.
 
 The researchers measured dry particle size distributions before and after each expansion. Fewer particles remained after the cloud. Some left with the air as pressure fell. Others could settle or strike a wall. To compare volumes at the original count, the authors multiplied the final particle volume by the ratio of initial to final particle number, then subtracted the initial volume. A change in which particles survive can therefore change the reported gain.
 

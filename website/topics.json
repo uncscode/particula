@@ -5065,6 +5065,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/aqueous-chemistry.md",
+      "title": "2.5 Aqueous chemistry and mass-transfer limits",
+      "topic": "gas",
+      "also": [
+        "partitioning",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/thermodynamics/parcel-dynamics.md",
       "title": "Water, aerosol, and motion in a parcel",
       "topic": "parcels",

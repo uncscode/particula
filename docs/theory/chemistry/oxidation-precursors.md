@@ -443,7 +443,7 @@ As in §2.3, M is any air molecule that carries off energy. Three conditions dec
 > Start with the gas that reacts, then follow its atoms. Ask what share met each oxidant or sink, how many molecules of each product formed, how much mass each gained and what share of it is in the particles. In our two parcels the same 1.00 ppb of vapor reacted. More NO made more carbonyl, which stays in the gas, so the carbon yield fell from 0.42 to 0.18. Make the hydroperoxide volatile enough and the same NO raises the yield. Without clouds, sulfuric acid forms slowly, and it stays in the particle. Nitric acid forms faster and may leave again. A fast loss does not make a gas a strong precursor. Its products must also stay in the particles.
 
 <a id="theory-2.4.3-p10"></a>
-These yields describe material that has joined particles already present. They do not say how many particles there are or whether new ones form. Look once more at the SO₂. Two thirds of it was deposited before OH reached it. What if the air passes through a cloud first? Section 2.5 follows SO₂ into the droplets.
+These yields describe material that has joined particles already present. They do not say how many particles there are or whether new ones form. Look once more at the SO₂. Two thirds of it was deposited before OH reached it. What if the air passes through a cloud first? [Section 2.5](aqueous-chemistry.md#theory-2.5) follows SO₂ into the droplets.
 
 ## Sources
 

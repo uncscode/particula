@@ -120,7 +120,7 @@ How do particles form, grow, move and interact with light?
 - [I.2.2 Actinic flux and photolysis rates](chemistry/actinic-flux.md)
 - [I.2.3 Tropospheric and stratospheric ozone chemistry](chemistry/ozone-chemistry.md)
 - [I.2.4 Oxidation pathways and aerosol precursors](chemistry/oxidation-precursors.md)
-- I.2.5 Aqueous chemistry and mass-transfer limits
+- [I.2.5 Aqueous chemistry and mass-transfer limits](chemistry/aqueous-chemistry.md)
 
 </details>
 
