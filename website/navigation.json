@@ -846,6 +846,10 @@
           {
             "label": "10.11 Microscopy, morphology and particle images",
             "slug": "theory/measurements/microscopy-morphology-and-particle-images"
+          },
+          {
+            "label": "10.2 Electrical and optical sizing",
+            "slug": "theory/measurements/electrical-and-optical-sizing"
           }
         ]
       },
