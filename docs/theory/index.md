@@ -288,7 +288,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 <summary>III.1 · Ocean waves and marine aerosol</summary>
 
 - [III.1.1 Wave breaking and active source area](marine/wave-breaking.md)
-- III.1.2 Bubbles, jets and spray drops
+- [III.1.2 Bubbles, jets and spray drops](marine/spray-drops.md)
 - III.1.3 Production and effective sea-spray flux
 - III.1.4 Marine precursors and cloud-active particles
 

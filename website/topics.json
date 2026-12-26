@@ -7462,6 +7462,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/marine/spray-drops.md",
+      "title": "11.2 Bubbles, jets and spray drops",
+      "topic": "atmosphere",
+      "also": [
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/examples/gas-transport/turning_sounding.py",
       "title": "Where does a dust puff go when the wind turns?",
       "topic": "parcels",
