@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1530" width="760" height="1530" role="img" aria-labelledby="title desc">
+<title id="title">What decides how much smoke survives?</title>
+<desc id="desc">Paths through a removal field set exposure and survival. Path A is split into two lanes with equal starts, no mixing and the same mean removal rate. They keep 68%, more than the 60% kept with one rate. Moving then removing in 1, 2, 4, 8 and 16 steps leaves 55.4% rising toward 60%. Samples in each lane can test for the difference.</desc>
+<defs>
+<marker id="arr-1b3a4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#1b3a4f"/></marker>
+<marker id="arr-96401a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#96401a"/></marker>
+<marker id="arr-A21A5B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#A21A5B"/></marker>
+<marker id="arr-11635b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#11635b"/></marker>
+<clipPath id="c1"><path d="M40.0 262L40.0 176.0L51.3 171.5L62.7 167.1L74.0 162.7L85.3 158.5L96.7 154.5L108.0 150.7L119.3 147.2L130.7 144.0L142.0 141.2L153.3 138.8L164.7 136.7L176.0 135.1L187.3 133.9L198.7 133.2L210.0 133.0L221.3 133.2L232.7 133.9L244.0 135.1L255.3 136.7L266.7 138.8L278.0 141.2L289.3 144.0L300.7 147.2L312.0 150.7L323.3 154.5L334.7 158.5L346.0 162.7L357.3 167.1L368.7 171.5L380.0 176.0L391.3 180.5L402.7 184.9L414.0 189.3L425.3 193.5L436.7 197.5L448.0 201.3L459.3 204.8L470.7 208.0L482.0 210.8L493.3 213.2L504.7 215.3L516.0 216.9L527.3 218.1L538.7 218.8L550.0 219.0L561.3 218.8L572.7 218.1L584.0 216.9L595.3 215.3L606.7 213.2L618.0 210.8L629.3 208.0L640.7 204.8L652.0 201.3L663.3 197.5L674.7 193.5L686.0 189.3L697.3 184.9L708.7 180.5L720.0 176.0L720.0 262Z"/></clipPath><clipPath id="c2"><rect x="446" y="531" width="278" height="50"/></clipPath></defs>
+<rect width="760" height="1530" fill="#fdfaf3"/>
+<text x="380.0" y="42.0" font-size="32" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="'Liberation Serif', 'Times New Roman', serif">What decides how much smoke survives?</text>
+<g id="field" data-node="Removal field">
+<rect x="16.0" y="60.0" width="728.0" height="284.0" rx="14" fill="#eef4f8" stroke="#2c6a94" stroke-width="3" />
+<text x="724.0" y="102.0" font-size="36" text-anchor="end" font-weight="700" fill="#2c6a94" font-family="'Liberation Serif', 'Times New Roman', serif">Removal rate k</text>
+<path d="M40.0 262L40.0 176.0L51.3 171.5L62.7 167.1L74.0 162.7L85.3 158.5L96.7 154.5L108.0 150.7L119.3 147.2L130.7 144.0L142.0 141.2L153.3 138.8L164.7 136.7L176.0 135.1L187.3 133.9L198.7 133.2L210.0 133.0L221.3 133.2L232.7 133.9L244.0 135.1L255.3 136.7L266.7 138.8L278.0 141.2L289.3 144.0L300.7 147.2L312.0 150.7L323.3 154.5L334.7 158.5L346.0 162.7L357.3 167.1L368.7 171.5L380.0 176.0L391.3 180.5L402.7 184.9L414.0 189.3L425.3 193.5L436.7 197.5L448.0 201.3L459.3 204.8L470.7 208.0L482.0 210.8L493.3 213.2L504.7 215.3L516.0 216.9L527.3 218.1L538.7 218.8L550.0 219.0L561.3 218.8L572.7 218.1L584.0 216.9L595.3 215.3L606.7 213.2L618.0 210.8L629.3 208.0L640.7 204.8L652.0 201.3L663.3 197.5L674.7 193.5L686.0 189.3L697.3 184.9L708.7 180.5L720.0 176.0L720.0 262Z" fill="#cfe1ed"/>
+<path d="M40.0 262L40.0 176.0L42.3 175.1L44.5 174.2L46.8 173.3L49.1 172.4L51.3 171.5L53.6 170.6L55.9 169.7L58.1 168.8L60.4 167.9L62.7 167.1L64.9 166.2L67.2 165.3L69.5 164.4L71.7 163.6L74.0 162.7L76.3 161.9L78.5 161.0L80.8 160.2L83.1 159.3L85.3 158.5L87.6 157.7L89.9 156.9L92.1 156.1L94.4 155.3L96.7 154.5L98.9 153.7L101.2 153.0L103.5 152.2L105.7 151.5L108.0 150.7L110.3 150.0L112.5 149.3L114.8 148.6L117.1 147.9L119.3 147.2L121.6 146.6L123.9 145.9L126.1 145.3L128.4 144.7L130.7 144.0L132.9 143.4L135.2 142.9L137.5 142.3L139.7 141.7L142.0 141.2L144.3 140.7L146.5 140.2L148.8 139.7L151.1 139.2L153.3 138.8L155.6 138.3L157.9 137.9L160.1 137.5L162.4 137.1L164.7 136.7L166.9 136.4L169.2 136.0L171.5 135.7L173.7 135.4L176.0 135.1L176.0 262Z" fill="#96401a" fill-opacity=".5" stroke="#96401a" stroke-width="2.5"/>
+<path d="M380.0 262L380.0 176.0L382.3 176.9L384.5 177.8L386.8 178.7L389.1 179.6L391.3 180.5L393.6 181.4L395.9 182.3L398.1 183.2L400.4 184.1L402.7 184.9L404.9 185.8L407.2 186.7L409.5 187.6L411.7 188.4L414.0 189.3L416.3 190.1L418.5 191.0L420.8 191.8L423.1 192.7L425.3 193.5L427.6 194.3L429.9 195.1L432.1 195.9L434.4 196.7L436.7 197.5L438.9 198.3L441.2 199.0L443.5 199.8L445.7 200.5L448.0 201.3L450.3 202.0L452.5 202.7L454.8 203.4L457.1 204.1L459.3 204.8L461.6 205.4L463.9 206.1L466.1 206.7L468.4 207.3L470.7 208.0L472.9 208.6L475.2 209.1L477.5 209.7L479.7 210.3L482.0 210.8L484.3 211.3L486.5 211.8L488.8 212.3L491.1 212.8L493.3 213.2L495.6 213.7L497.9 214.1L500.1 214.5L502.4 214.9L504.7 215.3L506.9 215.6L509.2 216.0L511.5 216.3L513.7 216.6L516.0 216.9L516.0 262Z" fill="#96401a" fill-opacity=".5" stroke="#96401a" stroke-width="2.5"/>
+<path d="M40 131l-4 11M59 131l-4 11M78 131l-4 11M97 131l-4 11M116 131l-4 11M135 131l-4 11M154 131l-4 11M173 131l-4 11M192 131l-4 11M211 131l-4 11M230 131l-4 11M249 131l-4 11M268 131l-4 11M287 131l-4 11M306 131l-4 11M325 131l-4 11M344 131l-4 11M363 131l-4 11M382 131l-4 11M401 131l-4 11M420 131l-4 11M439 131l-4 11M458 131l-4 11M477 131l-4 11M496 131l-4 11M515 131l-4 11M534 131l-4 11M553 131l-4 11M572 131l-4 11M591 131l-4 11M610 131l-4 11M629 131l-4 11M648 131l-4 11M667 131l-4 11M686 131l-4 11M705 131l-4 11M50 148l-4 11M68 148l-4 11M88 148l-4 11M106 148l-4 11M126 148l-4 11M144 148l-4 11M164 148l-4 11M182 148l-4 11M202 148l-4 11M220 148l-4 11M240 148l-4 11M258 148l-4 11M278 148l-4 11M296 148l-4 11M316 148l-4 11M334 148l-4 11M354 148l-4 11M372 148l-4 11M392 148l-4 11M410 148l-4 11M430 148l-4 11M448 148l-4 11M468 148l-4 11M486 148l-4 11M506 148l-4 11M524 148l-4 11M544 148l-4 11M562 148l-4 11M582 148l-4 11M600 148l-4 11M620 148l-4 11M638 148l-4 11M658 148l-4 11M676 148l-4 11M696 148l-4 11M714 148l-4 11M40 165l-4 11M59 165l-4 11M78 165l-4 11M97 165l-4 11M116 165l-4 11M135 165l-4 11M154 165l-4 11M173 165l-4 11M192 165l-4 11M211 165l-4 11M230 165l-4 11M249 165l-4 11M268 165l-4 11M287 165l-4 11M306 165l-4 11M325 165l-4 11M344 165l-4 11M363 165l-4 11M382 165l-4 11M401 165l-4 11M420 165l-4 11M439 165l-4 11M458 165l-4 11M477 165l-4 11M496 165l-4 11M515 165l-4 11M534 165l-4 11M553 165l-4 11M572 165l-4 11M591 165l-4 11M610 165l-4 11M629 165l-4 11M648 165l-4 11M667 165l-4 11M686 165l-4 11M705 165l-4 11M50 182l-4 11M68 182l-4 11M88 182l-4 11M106 182l-4 11M126 182l-4 11M144 182l-4 11M164 182l-4 11M182 182l-4 11M202 182l-4 11M220 182l-4 11M240 182l-4 11M258 182l-4 11M278 182l-4 11M296 182l-4 11M316 182l-4 11M334 182l-4 11M354 182l-4 11M372 182l-4 11M392 182l-4 11M410 182l-4 11M430 182l-4 11M448 182l-4 11M468 182l-4 11M486 182l-4 11M506 182l-4 11M524 182l-4 11M544 182l-4 11M562 182l-4 11M582 182l-4 11M600 182l-4 11M620 182l-4 11M638 182l-4 11M658 182l-4 11M676 182l-4 11M696 182l-4 11M714 182l-4 11M40 199l-4 11M59 199l-4 11M78 199l-4 11M97 199l-4 11M116 199l-4 11M135 199l-4 11M154 199l-4 11M173 199l-4 11M192 199l-4 11M211 199l-4 11M230 199l-4 11M249 199l-4 11M268 199l-4 11M287 199l-4 11M306 199l-4 11M325 199l-4 11M344 199l-4 11M363 199l-4 11M382 199l-4 11M401 199l-4 11M420 199l-4 11M439 199l-4 11M458 199l-4 11M477 199l-4 11M496 199l-4 11M515 199l-4 11M534 199l-4 11M553 199l-4 11M572 199l-4 11M591 199l-4 11M610 199l-4 11M629 199l-4 11M648 199l-4 11M667 199l-4 11M686 199l-4 11M705 199l-4 11M50 216l-4 11M68 216l-4 11M88 216l-4 11M106 216l-4 11M126 216l-4 11M144 216l-4 11M164 216l-4 11M182 216l-4 11M202 216l-4 11M220 216l-4 11M240 216l-4 11M258 216l-4 11M278 216l-4 11M296 216l-4 11M316 216l-4 11M334 216l-4 11M354 216l-4 11M372 216l-4 11M392 216l-4 11M410 216l-4 11M430 216l-4 11M448 216l-4 11M468 216l-4 11M486 216l-4 11M506 216l-4 11M524 216l-4 11M544 216l-4 11M562 216l-4 11M582 216l-4 11M600 216l-4 11M620 216l-4 11M638 216l-4 11M658 216l-4 11M676 216l-4 11M696 216l-4 11M714 216l-4 11M40 233l-4 11M59 233l-4 11M78 233l-4 11M97 233l-4 11M116 233l-4 11M135 233l-4 11M154 233l-4 11M173 233l-4 11M192 233l-4 11M211 233l-4 11M230 233l-4 11M249 233l-4 11M268 233l-4 11M287 233l-4 11M306 233l-4 11M325 233l-4 11M344 233l-4 11M363 233l-4 11M382 233l-4 11M401 233l-4 11M420 233l-4 11M439 233l-4 11M458 233l-4 11M477 233l-4 11M496 233l-4 11M515 233l-4 11M534 233l-4 11M553 233l-4 11M572 233l-4 11M591 233l-4 11M610 233l-4 11M629 233l-4 11M648 233l-4 11M667 233l-4 11M686 233l-4 11M705 233l-4 11M50 250l-4 11M68 250l-4 11M88 250l-4 11M106 250l-4 11M126 250l-4 11M144 250l-4 11M164 250l-4 11M182 250l-4 11M202 250l-4 11M220 250l-4 11M240 250l-4 11M258 250l-4 11M278 250l-4 11M296 250l-4 11M316 250l-4 11M334 250l-4 11M354 250l-4 11M372 250l-4 11M392 250l-4 11M410 250l-4 11M430 250l-4 11M448 250l-4 11M468 250l-4 11M486 250l-4 11M506 250l-4 11M524 250l-4 11M544 250l-4 11M562 250l-4 11M582 250l-4 11M600 250l-4 11M620 250l-4 11M638 250l-4 11M658 250l-4 11M676 250l-4 11M696 250l-4 11M714 250l-4 11" stroke="#2c6a94" stroke-width="2.4" stroke-linecap="round" clip-path="url(#c1)"/>
+<path d="M40.0 176.0L51.3 171.5L62.7 167.1L74.0 162.7L85.3 158.5L96.7 154.5L108.0 150.7L119.3 147.2L130.7 144.0L142.0 141.2L153.3 138.8L164.7 136.7L176.0 135.1L187.3 133.9L198.7 133.2L210.0 133.0L221.3 133.2L232.7 133.9L244.0 135.1L255.3 136.7L266.7 138.8L278.0 141.2L289.3 144.0L300.7 147.2L312.0 150.7L323.3 154.5L334.7 158.5L346.0 162.7L357.3 167.1L368.7 171.5L380.0 176.0L391.3 180.5L402.7 184.9L414.0 189.3L425.3 193.5L436.7 197.5L448.0 201.3L459.3 204.8L470.7 208.0L482.0 210.8L493.3 213.2L504.7 215.3L516.0 216.9L527.3 218.1L538.7 218.8L550.0 219.0L561.3 218.8L572.7 218.1L584.0 216.9L595.3 215.3L606.7 213.2L618.0 210.8L629.3 208.0L640.7 204.8L652.0 201.3L663.3 197.5L674.7 193.5L686.0 189.3L697.3 184.9L708.7 180.5L720.0 176.0" fill="none" stroke="#2c6a94" stroke-width="4"/>
+<path d="M40 262H720" stroke="#1b3a4f" stroke-width="2.5"/>
+<text x="210.0" y="118.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">strong rain</text>
+<text x="570.4" y="202.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">weak rain</text>
+<g fill="#8a5a2b" opacity="0.95"><circle cx="43.6" cy="292.4" r="8.4"/><circle cx="52.0" cy="287.6" r="12.0"/><circle cx="61.6" cy="292.4" r="7.8"/></g>
+<path d="M70.0 290H176.0" stroke="#96401a" stroke-width="5" marker-end="url(#arr-96401a)"/>
+<text x="108.0" y="330.0" font-size="29" text-anchor="middle" font-weight="700" fill="#96401a" font-family="Arial, 'Liberation Sans', sans-serif">path A</text>
+<g fill="#8a5a2b" opacity="0.95"><circle cx="383.6" cy="292.4" r="8.4"/><circle cx="392.0" cy="287.6" r="12.0"/><circle cx="401.6" cy="292.4" r="7.8"/></g>
+<path d="M410.0 290H516.0" stroke="#96401a" stroke-width="5" marker-end="url(#arr-96401a)"/>
+<text x="448.0" y="330.0" font-size="29" text-anchor="middle" font-weight="700" fill="#96401a" font-family="Arial, 'Liberation Sans', sans-serif">path B</text>
+<text x="734.0" y="297.0" font-size="29" text-anchor="end" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">same wind,</text>
+<text x="734.0" y="330.0" font-size="29" text-anchor="end" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">same 2 h</text>
+</g>
+<path id="e1" data-from="field" data-to="exposure" d="M60 347V402" fill="none" stroke="#96401a" stroke-width="7" marker-end="url(#arr-96401a)"/>
+<text x="80.0" y="383.0" font-size="29" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">adds up along a path</text>
+<path id="e2" data-from="field" data-to="lanes" d="M716 347V402" fill="none" stroke="#1b3a4f" stroke-width="5" marker-end="url(#arr-1b3a4f)"/>
+<text x="698.0" y="383.0" font-size="29" text-anchor="end" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">split A, same mean k</text>
+<g id="exposure" data-node="Exposure K">
+<rect x="16.0" y="408.0" width="356.0" height="238.0" rx="14" fill="#fbeae0" stroke="#96401a" stroke-width="3" />
+<text x="194.0" y="449.0" font-size="36" text-anchor="middle" font-weight="700" fill="#96401a" font-family="'Liberation Serif', 'Times New Roman', serif">Exposure K</text>
+<text x="194.0" y="484.0" font-size="27" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">path mean k × time</text>
+<text x="36.0" y="532.0" font-size="32" text-anchor="start" font-weight="700" fill="#96401a" font-family="Arial, 'Liberation Sans', sans-serif">A</text>
+<rect x="68.0" y="500.0" width="188.7" height="41.0" rx="3" fill="#96401a" stroke="#96401a" stroke-width="0" />
+<text x="268.7" y="531.0" font-size="31" text-anchor="start" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">0.51</text>
+<text x="36.0" y="582.0" font-size="32" text-anchor="start" font-weight="700" fill="#96401a" font-family="Arial, 'Liberation Sans', sans-serif">B</text>
+<rect x="68.0" y="550.0" width="107.3" height="41.0" rx="3" fill="#96401a" stroke="#96401a" stroke-width="0" />
+<text x="187.3" y="581.0" font-size="31" text-anchor="start" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">0.29</text>
+<text x="194.0" y="627.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">A keeps 60%, B 75%</text>
+</g>
+<g id="lanes" data-node="Hidden lanes">
+<rect x="388.0" y="408.0" width="356.0" height="238.0" rx="14" fill="#fffefb" stroke="#A21A5B" stroke-width="3" />
+<text x="566.0" y="449.0" font-size="36" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="'Liberation Serif', 'Times New Roman', serif">Hidden lanes</text>
+<text x="404.0" y="537.0" font-size="32" text-anchor="start" font-weight="700" fill="#96401a" font-family="Arial, 'Liberation Sans', sans-serif">A</text>
+<rect x="442.0" y="466.0" width="286.0" height="60.0" rx="3" fill="#fffefb" stroke="#1b3a4f" stroke-width="2" />
+<rect x="442.0" y="526.0" width="286.0" height="60.0" rx="3" fill="#cfe1ed" stroke="#1b3a4f" stroke-width="2" />
+<path d="M446 531l-4 11M459 531l-4 11M472 531l-4 11M485 531l-4 11M498 531l-4 11M511 531l-4 11M524 531l-4 11M537 531l-4 11M550 531l-4 11M563 531l-4 11M576 531l-4 11M589 531l-4 11M602 531l-4 11M615 531l-4 11M628 531l-4 11M641 531l-4 11M654 531l-4 11M667 531l-4 11M680 531l-4 11M693 531l-4 11M706 531l-4 11M719 531l-4 11M452 548l-4 11M466 548l-4 11M478 548l-4 11M492 548l-4 11M504 548l-4 11M518 548l-4 11M530 548l-4 11M544 548l-4 11M556 548l-4 11M570 548l-4 11M582 548l-4 11M596 548l-4 11M608 548l-4 11M622 548l-4 11M634 548l-4 11M648 548l-4 11M660 548l-4 11M674 548l-4 11M686 548l-4 11M700 548l-4 11M712 548l-4 11M446 565l-4 11M459 565l-4 11M472 565l-4 11M485 565l-4 11M498 565l-4 11M511 565l-4 11M524 565l-4 11M537 565l-4 11M550 565l-4 11M563 565l-4 11M576 565l-4 11M589 565l-4 11M602 565l-4 11M615 565l-4 11M628 565l-4 11M641 565l-4 11M654 565l-4 11M667 565l-4 11M680 565l-4 11M693 565l-4 11M706 565l-4 11M719 565l-4 11" stroke="#2c6a94" stroke-width="2.4" stroke-linecap="round" clip-path="url(#c2)"/>
+<g fill="#8a5a2b" opacity="0.95"><circle cx="458.2" cy="500.8" r="9.8"/><circle cx="468.0" cy="495.2" r="14.0"/><circle cx="479.2" cy="500.8" r="9.1"/></g>
+<g fill="#8a5a2b" opacity="0.95"><circle cx="458.2" cy="560.8" r="9.8"/><circle cx="468.0" cy="555.2" r="14.0"/><circle cx="479.2" cy="560.8" r="9.1"/></g>
+<text x="608.0" y="506.0" font-size="29" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">dry, K = 0</text>
+<rect x="500.0" y="536.0" width="216.0" height="40.0" rx="5" fill="#fffefb" stroke="none" stroke-width="0" />
+<text x="608.0" y="566.0" font-size="29" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">wet, K = 1.02</text>
+<text x="566.0" y="627.0" font-size="29" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">equal starts, no mixing</text>
+</g>
+<path id="e3" data-from="exposure" data-to="one" d="M60 649V704" fill="none" stroke="#96401a" stroke-width="7" marker-end="url(#arr-96401a)"/>
+<text x="80.0" y="685.0" font-size="29" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">more K, less left</text>
+<path id="e4" data-from="lanes" data-to="two" d="M716 649V704" fill="none" stroke="#A21A5B" stroke-width="7" marker-end="url(#arr-A21A5B)"/>
+<text x="698.0" y="685.0" font-size="29" text-anchor="end" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">uneven removal lifts mean</text>
+<rect x="16.0" y="710.0" width="728.0" height="308.0" rx="18" fill="#f9e8f0" stroke="#A21A5B" stroke-width="5" />
+<text x="380.0" y="760.0" font-size="43" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="'Liberation Serif', 'Times New Roman', serif">Same mean rate, more survives</text>
+<g id="one" data-node="path A, one rate">
+<rect x="32.0" y="780.0" width="332.0" height="224.0" rx="14" fill="#fffefb" stroke="#25332E" stroke-width="3" />
+<text x="198.0" y="814.0" font-size="30" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">path A, one rate</text>
+<text x="198.0" y="884.0" font-size="62" text-anchor="middle" font-weight="700" fill="#25332E" font-family="Arial, 'Liberation Sans', sans-serif">60%</text>
+<rect x="48.0" y="904.0" width="300.0" height="84.0" rx="0" fill="none" stroke="#1b3a4f" stroke-width="2" />
+<rect x="48.0" y="904.0" width="180.2" height="84.0" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<text x="60.0" y="956.0" font-size="28" text-anchor="start" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">smoke left</text>
+</g>
+<g id="two" data-node="two lanes, mean">
+<rect x="396.0" y="780.0" width="332.0" height="224.0" rx="14" fill="#fffefb" stroke="#A21A5B" stroke-width="3" />
+<text x="562.0" y="814.0" font-size="30" text-anchor="middle" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">two lanes, mean</text>
+<text x="562.0" y="884.0" font-size="72" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">68%</text>
+<rect x="412.0" y="904.0" width="300.0" height="40.0" rx="0" fill="none" stroke="#1b3a4f" stroke-width="2" />
+<rect x="412.0" y="904.0" width="300.0" height="40.0" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<rect x="412.0" y="948.0" width="300.0" height="40.0" rx="0" fill="none" stroke="#1b3a4f" stroke-width="2" />
+<rect x="412.0" y="948.0" width="108.2" height="40.0" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<text x="424.0" y="934.0" font-size="28" text-anchor="start" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">dry 100%</text>
+<text x="532.2" y="978.0" font-size="28" text-anchor="start" font-weight="700" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">wet 36%</text>
+</g>
+<path id="e5" data-from="one" data-to="two" d="M366 870H394" stroke="#A21A5B" stroke-width="5"/>
+<circle cx="380" cy="870" r="24" fill="#A21A5B"/>
+<text x="380.0" y="882.0" font-size="36" text-anchor="middle" font-weight="700" fill="#fff" font-family="Arial, 'Liberation Sans', sans-serif">≠</text>
+<path id="e6" data-from="steps" data-to="one" d="M60 1079V1024" fill="none" stroke="#11635b" stroke-width="5" marker-end="url(#arr-11635b)"/>
+<text x="80.0" y="1059.0" font-size="29" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">close in on 60%</text>
+<path id="e7" data-from="samples" data-to="two" d="M716 1079V1024" fill="none" stroke="#11635b" stroke-width="5" marker-end="url(#arr-11635b)"/>
+<text x="698.0" y="1059.0" font-size="29" text-anchor="end" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">can reveal lanes</text>
+<g id="steps" data-node="Smaller steps">
+<rect x="16.0" y="1082.0" width="356.0" height="340.0" rx="14" fill="#e6f2ee" stroke="#11635b" stroke-width="3" />
+<text x="194.0" y="1123.0" font-size="36" text-anchor="middle" font-weight="700" fill="#11635b" font-family="'Liberation Serif', 'Times New Roman', serif">Smaller steps</text>
+<path id="ref-lanes" d="M36 1156.00H288" stroke="#A21A5B" stroke-width="5"/>
+<path id="ref-one" d="M36 1247.76H288" stroke="#25332E" stroke-width="3.5" stroke-dasharray="12 7"/>
+<text x="298.0" y="1166.0" font-size="29" text-anchor="start" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">68%</text>
+<text x="298.0" y="1257.8" font-size="29" text-anchor="start" font-weight="700" fill="#25332E" font-family="Arial, 'Liberation Sans', sans-serif">60%</text>
+<text x="36.0" y="1189.0" font-size="29" text-anchor="start" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">two lanes</text>
+<text x="36.0" y="1236.8" font-size="29" text-anchor="start" font-weight="700" fill="#25332E" font-family="Arial, 'Liberation Sans', sans-serif">one rate</text>
+<path d="M54.0 1301.01 L102.0 1277.43 L150.0 1263.38 L198.0 1255.77 L246.0 1251.82" fill="none" stroke="#4F6272" stroke-width="3"/>
+<path class="step" data-n="1" d="M44.00 1295.01H64.00L54.00 1313.01Z" fill="#4F6272"/>
+<text x="54.0" y="1368.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">1</text>
+<path class="step" data-n="2" d="M92.00 1271.43H112.00L102.00 1289.43Z" fill="#4F6272"/>
+<text x="102.0" y="1368.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">2</text>
+<path class="step" data-n="4" d="M140.00 1257.38H160.00L150.00 1275.38Z" fill="#4F6272"/>
+<text x="150.0" y="1368.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">4</text>
+<path class="step" data-n="8" d="M188.00 1249.77H208.00L198.00 1267.77Z" fill="#4F6272"/>
+<text x="198.0" y="1368.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">8</text>
+<path class="step" data-n="16" d="M236.00 1245.82H256.00L246.00 1263.82Z" fill="#4F6272"/>
+<text x="246.0" y="1368.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">16</text>
+<text x="74.0" y="1331.0" font-size="29" text-anchor="start" font-weight="700" fill="#4F6272" font-family="Arial, 'Liberation Sans', sans-serif">55.4%</text>
+<text x="274.0" y="1368.0" font-size="29" text-anchor="start" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">steps</text>
+<text x="194.0" y="1406.0" font-size="29" text-anchor="middle" font-weight="700" fill="#4F6272" font-family="Arial, 'Liberation Sans', sans-serif">move, then remove</text>
+</g>
+<g id="samples" data-node="Samples in each lane">
+<rect x="388.0" y="1082.0" width="356.0" height="340.0" rx="14" fill="#e6f2ee" stroke="#11635b" stroke-width="3" />
+<text x="566.0" y="1123.0" font-size="36" text-anchor="middle" font-weight="700" fill="#11635b" font-family="'Liberation Serif', 'Times New Roman', serif">Sample each lane</text>
+<rect x="424.0" y="1189.1" width="50.0" height="70.9" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<rect x="484.0" y="1189.1" width="50.0" height="70.9" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<path d="M412 1260H546" stroke="#1b3a4f" stroke-width="3"/>
+<text x="479.0" y="1292.0" font-size="29" text-anchor="middle" font-weight="700" fill="#25332E" font-family="Arial, 'Liberation Sans', sans-serif">original</text>
+<text x="479.0" y="1323.0" font-size="29" text-anchor="middle" font-weight="700" fill="#25332E" font-family="Arial, 'Liberation Sans', sans-serif">mean rate</text>
+<rect x="602.0" y="1142.0" width="50.0" height="118.0" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<rect x="662.0" y="1217.4" width="50.0" height="42.6" rx="0" fill="#8a5a2b" stroke="#1b3a4f" stroke-width="2" />
+<path d="M590 1260H724" stroke="#1b3a4f" stroke-width="3"/>
+<text x="657.0" y="1292.0" font-size="29" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">two</text>
+<text x="657.0" y="1323.0" font-size="29" text-anchor="middle" font-weight="700" fill="#A21A5B" font-family="Arial, 'Liberation Sans', sans-serif">lanes</text>
+<text x="566.0" y="1370.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">if k is unknown, 68%</text>
+<text x="566.0" y="1404.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">also fits one weaker rate</text>
+</g>
+<path id="e8" data-from="steps" data-to="samples" d="M194 1425V1456H566V1428" fill="none" stroke="#11635b" stroke-width="4" marker-end="url(#arr-11635b)"/>
+<text x="380.0" y="1486.0" font-size="29" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif" font-style="italic">check step error before comparing</text>
+<text x="380.0" y="1518.0" font-size="27" text-anchor="middle" font-weight="400" fill="#1b3a4f" font-family="Arial, 'Liberation Sans', sans-serif">Constructed case. Survival is relative to the start.</text>
+</svg>
