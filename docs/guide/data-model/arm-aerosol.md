@@ -137,6 +137,7 @@ be7d0f07a785c599a4f51825f9216f8e49e13e8d66acb318f5b134923fc82147  enaaaffimsF1.b
   `seconds_after_transition` together. Supersaturation is a fraction.
   For stabilized scans, filter for `temp_unstable == 0`. Choose the time
   to discard after a transition according to the study protocol.
+  See [how salt calibration sets the supersaturation](../../theory/measurements/ccn-counters.md#theory-10.20.1-p9).
 - **HTDMA.** Select `aoshtdmakappa.c1` for the processed retrieval. Pair
   `kappa_calculated` and `growth_factor_calculated` with the same scan's
   `dry_diameter_setting` (m) and `dma_rh_avg` (fraction). ARM reports growth
