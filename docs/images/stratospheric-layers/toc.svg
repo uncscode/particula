@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Two plumes at the same height part ways: sunlit smoke rises while sulfate droplets fall</title>
+<desc id="desc">Schematic, not to scale. A wildfire on the left and a volcano on the right feed layers at the same height, joined by a dashed line. Sunlight strikes dark smoke containing soot clusters, and the smoke has risen above its starting outline. On the right, round sulfate droplets fall out of their layer, the larger ones farthest.</desc>
+<defs><g id="soot"><circle cx="-13" cy="5" r="5.6"/><circle cx="-5" cy="-2" r="5.6"/><circle cx="4" cy="3" r="5.6"/><circle cx="12" cy="-4" r="5.6"/><circle cx="2" cy="-11" r="5.6"/></g></defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<path d="M0 262H300V300H0Z" fill="#CAD9D2"/>
+<!-- shared starting height -->
+<path d="M0 146H300" stroke="#617679" stroke-width="2.5" stroke-dasharray="7 5"/>
+<!-- feeding columns -->
+<path d="M31 250C40 205 22 185 30 154H62C52 185 62 205 53 250Z" fill="#617679" opacity=".5"/>
+<path d="M247 214C252 195 240 180 243 154H273C268 180 270 195 261 214Z" fill="#CAD9D2"/>
+<!-- smoke: starting outline, then the risen plume -->
+<path d="M-50 15A13 13 0 0 1 -54 -9A17 17 0 0 1 -28 -17A24 24 0 0 1 12 -20A20 20 0 0 1 42 -13A14 14 0 0 1 52 14Q26 20 0 17T-50 15Z" transform="translate(76 146)" fill="#FBF2E3" stroke="#617679" stroke-width="2.5" stroke-dasharray="7 5"/>
+<path d="M67 158V123H55L76 99L97 123H85V158Z" fill="#A44D21" stroke="#FBF2E3" stroke-width="2"/>
+<path d="M-50 15A13 13 0 0 1 -54 -9A17 17 0 0 1 -28 -17A24 24 0 0 1 12 -20A20 20 0 0 1 42 -13A14 14 0 0 1 52 14Q26 20 0 17T-50 15Z" transform="translate(76 66)" fill="#617679" stroke="#243E43" stroke-width="2.5"/>
+<g fill="#243E43" stroke="#FBF2E3" stroke-width="1"><use href="#soot" transform="translate(44 67.5)"/><use href="#soot" transform="translate(77 57) rotate(50)"/><use href="#soot" transform="translate(106.5 66.5) rotate(-20)"/></g>
+<!-- sulfate layer and settling droplets: the same three radii (5, 7, 10) in both places -->
+<path d="M-50 15A13 13 0 0 1 -54 -9A17 17 0 0 1 -28 -17A24 24 0 0 1 12 -20A20 20 0 0 1 42 -13A14 14 0 0 1 52 14Q26 20 0 17T-50 15Z" transform="translate(224 146)" fill="#CAD9D2" stroke="#617679" stroke-width="2.5"/>
+<circle cx="184" cy="146" r="5" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M181.2 146A2.8 2.8 0 0 1 184 143.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/><circle cx="202" cy="142" r="7" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M198.2 142A3.9 3.9 0 0 1 202 138.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/><circle cx="224" cy="141" r="10" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M218.5 141A5.5 5.5 0 0 1 224 135.5" fill="none" stroke="#FBF2E3" stroke-width="1.4" stroke-linecap="round"/><circle cx="246" cy="143" r="7" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M242.2 143A3.9 3.9 0 0 1 246 139.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/><circle cx="265" cy="147" r="5" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M262.2 147A2.8 2.8 0 0 1 265 144.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/>
+<circle cx="231" cy="176" r="5" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M228.2 176A2.8 2.8 0 0 1 231 173.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/><path d="M229 186V195H224L231 204L238 195H233V186Z" fill="#135963"/><circle cx="179" cy="190" r="7" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M175.2 190A3.9 3.9 0 0 1 179 186.2" fill="none" stroke="#FBF2E3" stroke-width="1.2" stroke-linecap="round"/><path d="M177 202V216H172L179 225L186 216H181V202Z" fill="#135963"/><circle cx="205" cy="208" r="10" fill="#135963" stroke="#FBF2E3" stroke-width="1.5"/><path d="M199.5 208A5.5 5.5 0 0 1 205 202.5" fill="none" stroke="#FBF2E3" stroke-width="1.4" stroke-linecap="round"/><path d="M203 223V243H198L205 252L212 243H207V223Z" fill="#135963"/>
+<!-- sun and absorbed beam -->
+<path d="M196 45L153 56" stroke="#A44D21" stroke-width="7"/><path d="M0 0L-15 -9.5V9.5Z" fill="#A44D21" transform="translate(140.5 59.2) rotate(165.6)"/>
+<circle cx="220" cy="39" r="21" fill="#EFD1A5" stroke="#A44D21" stroke-width="4"/>
+<!-- wildfire -->
+<path d="M0 0V-6H-11L-4 -17H-8L0 -31L8 -17H4L11 -6H0Z" fill="#243E43" stroke="#243E43" stroke-width="2" transform="translate(14 262) scale(1.15)"/><path d="M0 0V-6H-11L-4 -17H-8L0 -31L8 -17H4L11 -6H0Z" fill="#243E43" stroke="#243E43" stroke-width="2" transform="translate(74 262) scale(1.25)"/><path d="M0 0V-6H-11L-4 -17H-8L0 -31L8 -17H4L11 -6H0Z" fill="#243E43" stroke="#243E43" stroke-width="2" transform="translate(94 262) scale(0.95)"/>
+<path d="M42 263C22 262 22 243 33 233C34 240 38 241 39 236C40 227 37 222 45 213C46 225 60 231 61 246C62 257 54 263 42 263Z" fill="#A44D21"/><path d="M42 263C33 262 33 252 41 244C42 250 51 252 50 257Q49 263 42 263Z" fill="#EFD1A5"/>
+<!-- volcano -->
+<path d="M212 262C230 250 238 232 243 214Q254 219 265 214C271 232 280 250 300 260V262Z" fill="#243E43"/><path d="M265 214C271 232 280 250 300 260V262H278C268 246 262 232 259 216Z" fill="#617679"/><path d="M243 214Q254 208 265 214Q254 221 243 214Z" fill="#A44D21"/>
+<path d="M0 262H300" stroke="#243E43" stroke-width="2.5"/>
+<g transform="translate(262 276) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>

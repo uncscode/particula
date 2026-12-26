@@ -7654,6 +7654,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/stratospheric-layers.md",
+      "title": "15.3 Persistent layers and stratospheric smoke",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/ash-fallout.md",
       "title": "15.1 Eruption columns and ash fallout",
       "topic": "atmosphere",
