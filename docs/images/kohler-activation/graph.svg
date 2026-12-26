@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -64 640 1622" width="640" height="1622" role="img" aria-labelledby="title desc">
+<title id="title">When does a particle become a cloud drop?</title>
+<desc id="desc">Concept map of when a particle activates into a cloud droplet. Two groups of ideas meet in one central comparison. The first group, one particle, sets a peak that the air must exceed. A curved surface raises the peak, and its effect fades slowly as the drop grows. Dissolved salt, set by the dry size and type of the particle, lowers the peak, and its effect fades fast as the drop grows. The second group, the shared air, sets the supersaturation available. A box titled Making supersaturation shows two separate routes, cooling in an updraft and mixing warm and cold air, and its arrow supersaturates the air. In the center, a particle activates and keeps growing if the air stays above its peak for how long?. Height shows supersaturation, on one scale for the peaks and the air. On the left, two filled humps show the two particles, each on its own wet radius scale and fading out to the right. They sit under the heading in air held at 0.30 %, and a dashed line across both humps marks that air. The brown hump, for the particle of 20 nanometer dry radius, has a peak of 0.593 percent, above the line, and this particle stays haze. The teal hump, for the particle of 50 nanometer dry radius, has a peak of 0.150 percent, below the line, and this particle activates. To the right of a thin vertical divider, a separate tinted panel is headed in a cloud the supersaturation rises, then falls. Its two blue curves show the air's supersaturation rising and then falling with time in two updrafts with the same particles, not two more particles. A fine dotted line marks the 50 nanometer particle's peak in this cooler air, 0.157 percent. The thin dashed curve is for a weak updraft of 0.05 meters per second. Its highest value, 0.055 percent, stays far below that peak, and the particle stays haze. The solid curve is for a stronger updraft of 1 meter per second. Its highest value, 0.208 percent, exceeds that peak, and the particle activates. A barred interval on the solid curve, labeled time above, shows how long that air stays above the peak. A loop on the air side joins the comparison to a box of growing drops. Activation adds growing drops. Growing drops use vapor from one shared supply, which lowers the air's supersaturation for all drops. No arrow joins the growing drops to the dissolved salt or to a particle's peak. In a changed case, halving the particles leaves fewer drops using vapor. In the updraft of 1 meter per second, a dotted curve for 500 particles per cubic centimeter, half as many, rises to 0.273 percent, above the solid curve for 1000 at 0.208 percent. The higher maximum puts more particles within reach as a fraction, 97 percent instead of 93 percent, but fewer per cubic centimeter, 486 instead of 927. The highest values of these curves are drawn at their true relative heights, and their shapes against time are schematic.</desc>
+<defs><linearGradient id="curveFill" gradientUnits="userSpaceOnUse" x1="112" y1="0" x2="186" y2="0"><stop offset="0" stop-color="#f0d3bf"/><stop offset="1" stop-color="#f0d3bf" stop-opacity="0"/></linearGradient><linearGradient id="curveLine" gradientUnits="userSpaceOnUse" x1="112" y1="0" x2="186" y2="0"><stop offset="0" stop-color="#a8501a"/><stop offset="1" stop-color="#a8501a" stop-opacity="0"/></linearGradient><linearGradient id="tealFill" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#bfdcd9"/><stop offset="1" stop-color="#bfdcd9" stop-opacity="0"/></linearGradient><linearGradient id="tealLine" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="350" y2="0"><stop offset="0" stop-color="#135963"/><stop offset="1" stop-color="#135963" stop-opacity="0"/></linearGradient><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 32px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 46px "Liberation Serif",Georgia,serif}
+.note{font-size:22px}.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path,line{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7;stroke-width:3}
+.curve{stroke:#a8501a;stroke-width:5}.comp{stroke:#6b3f86;stroke-width:5}.air{stroke:#1f5f99;stroke-width:5}.ink{stroke:#1d3550;stroke-width:5}
+.airline{stroke:#1f5f99;stroke-width:5;stroke-dasharray:14 9}.thin{stroke:#1f5f99;stroke-width:4;stroke-dasharray:3 9}
+.weak{stroke:#1f5f99;stroke-width:3;stroke-dasharray:9 8}
+.teal{stroke:#135963;stroke-width:5}
+.level{stroke:#135963;stroke-width:3;stroke-dasharray:.1 8}
+.liq{fill:#9ccbd6;stroke:#1d3550;stroke-width:3}.dry{fill:#6b3f86}.vap{fill:#fff;stroke:#1f5f99;stroke-width:3}
+</style>
+<marker id="mL" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#6b3f86"/></marker><marker id="mK" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#a8501a"/></marker><marker id="mA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1f5f99"/></marker><marker id="mI" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+</defs>
+<rect y="-64" width="640" height="1622" fill="#e8f0f3"/>
+<text x="320" y="-20" class="head mid">When does a particle become a cloud drop?</text>
+<rect x="4" y="0" width="308" height="1316" rx="18" fill="#f4e3d5"/>
+<rect x="328" y="0" width="308" height="1316" rx="18" fill="#cfe1ec"/>
+<text x="158" y="38" class="topic mid">One particle</text><text x="482" y="38" class="topic mid">The shared air</text>
+
+<g id="curvature" data-node="curvature">
+ <rect x="16" y="54" width="284" height="250" rx="14" class="node" stroke="#a8501a"/>
+ <text x="158" y="92" class="topic mid">Curved surface</text>
+ <circle cx="80" cy="168" r="13" class="liq" style="stroke:#a8501a;stroke-width:5"/>
+ <path d="M130 194Q198 110 266 194Z" style="fill:#9ccbd6"/><path d="M130 194Q198 110 266 194" class="curve"/>
+ <text x="158" y="244" class="mid">effect fades slowly</text><text x="158" y="276" class="mid">as the drop grows</text>
+</g>
+<g id="making" data-node="making">
+ <rect x="340" y="54" width="284" height="250" rx="14" class="node" stroke="#1f5f99"/>
+ <text x="482" y="92" class="topic mid">Making</text><text x="482" y="124" class="topic mid">supersaturation</text>
+ <path d="M392 202V164" stroke="#1f5f99" stroke-width="13"/><path d="M372 170L392 148L412 170Z" style="fill:#1f5f99;stroke:#1f5f99;stroke-width:3"/>
+ <text x="446" y="172">cooling in</text><text x="446" y="202">an updraft</text>
+ <circle cx="378" cy="254" r="24" style="fill:#e58a5b;fill-opacity:.75;stroke:#1d3550;stroke-width:3"/><circle cx="406" cy="254" r="24" style="fill:#9ccbd6;fill-opacity:.75;stroke:#1d3550;stroke-width:3"/>
+ <text x="446" y="248">mixing warm</text><text x="446" y="278">and cold air</text>
+</g>
+<path data-from="curvature" data-to="peak" class="curve" d="M56 312V366" marker-end="url(#mK)"/><text x="76" y="346" class="verb">raises the peak</text>
+<path data-from="making" data-to="air" class="air" d="M380 312V366" marker-end="url(#mA)"/><text x="400" y="346" class="verb">supersaturates</text>
+
+<g id="activation" data-node="activation">
+ <rect x="16" y="380" width="608" height="636" rx="16" class="node" style="stroke:#1d3550;stroke-width:5"/>
+ <text x="320" y="432" class="focus mid">Above the peak</text><text x="320" y="480" class="focus mid">for how long?</text>
+ <text x="320" y="520" class="mid">Follow the drop as supersaturation falls.</text>
+ <rect id="cloud-panel" x="373" y="584" width="239" height="422" rx="10" style="fill:#e6f0f7"/>
+ <g id="peak" data-node="peak"><path d="M44.0 914.0L45.8 864.1L47.5 821.4L49.3 785.2L51.1 754.6L52.9 728.9L54.6 707.6L56.4 690.2L58.2 676.0L60.0 664.8L61.8 656.2L63.5 649.8L65.3 645.4L67.1 642.6L68.8 641.3L70.6 641.2L72.4 642.2L74.2 644.2L76.0 646.9L77.7 650.4L79.5 654.3L81.3 658.8L83.0 663.6L84.8 668.7L86.6 674.1L88.4 679.7L90.2 685.4L91.9 691.2L93.7 697.0L95.5 703.0L97.2 708.9L99.0 714.7L100.8 720.6L102.6 726.4L104.3 732.1L106.1 737.7L107.9 743.3L109.7 748.7L111.5 754.0L113.2 759.2L115.0 764.3L116.8 769.3L118.5 774.1L120.3 778.9L122.1 783.4L123.9 787.9L125.7 792.2L127.4 796.4L129.2 800.5L131.0 804.5L132.8 808.3L134.5 812.0L136.3 815.6L138.1 819.1L139.8 822.4L141.6 825.7L143.4 828.8L145.2 831.9L146.9 834.8L148.7 837.7L150.5 840.4L152.3 843.0L154.1 845.6L155.8 848.1L157.6 850.5L159.4 852.8L161.2 855.0L162.9 857.1L164.7 859.2L166.5 861.2L168.2 863.1L170.0 864.9L171.8 866.7L173.6 868.4L175.3 870.1L177.1 871.7L178.9 873.3L180.7 874.7L182.4 876.2L184.2 877.6L186.0 878.9L186 914H44Z" style="fill:url(#curveFill)"/><path d="M44.0 914.0L45.8 864.1L47.5 821.4L49.3 785.2L51.1 754.6L52.9 728.9L54.6 707.6L56.4 690.2L58.2 676.0L60.0 664.8L61.8 656.2L63.5 649.8L65.3 645.4L67.1 642.6L68.8 641.3L70.6 641.2L72.4 642.2L74.2 644.2L76.0 646.9L77.7 650.4L79.5 654.3L81.3 658.8L83.0 663.6L84.8 668.7L86.6 674.1L88.4 679.7L90.2 685.4L91.9 691.2L93.7 697.0L95.5 703.0L97.2 708.9L99.0 714.7L100.8 720.6L102.6 726.4L104.3 732.1L106.1 737.7L107.9 743.3L109.7 748.7L111.5 754.0L113.2 759.2L115.0 764.3L116.8 769.3L118.5 774.1L120.3 778.9L122.1 783.4L123.9 787.9L125.7 792.2L127.4 796.4L129.2 800.5L131.0 804.5L132.8 808.3L134.5 812.0L136.3 815.6L138.1 819.1L139.8 822.4L141.6 825.7L143.4 828.8L145.2 831.9L146.9 834.8L148.7 837.7L150.5 840.4L152.3 843.0L154.1 845.6L155.8 848.1L157.6 850.5L159.4 852.8L161.2 855.0L162.9 857.1L164.7 859.2L166.5 861.2L168.2 863.1L170.0 864.9L171.8 866.7L173.6 868.4L175.3 870.1L177.1 871.7L178.9 873.3L180.7 874.7L182.4 876.2L184.2 877.6L186.0 878.9" class="curve" style="stroke:url(#curveLine)"/><path d="M200.0 914.0L201.9 902.4L203.8 892.3L205.6 883.7L207.5 876.2L209.4 869.9L211.2 864.5L213.1 860.0L215.0 856.2L216.9 853.1L218.8 850.7L220.6 848.7L222.5 847.2L224.4 846.2L226.2 845.5L228.1 845.1L230.0 845.0L231.9 845.2L233.8 845.5L235.6 846.1L237.5 846.8L239.4 847.6L241.2 848.6L243.1 849.6L245.0 850.7L246.9 851.9L248.8 853.2L250.6 854.5L252.5 855.8L254.4 857.1L256.2 858.5L258.1 859.9L260.0 861.2L261.9 862.6L263.8 864.0L265.6 865.3L267.5 866.7L269.4 868.0L271.2 869.3L273.1 870.6L275.0 871.9L276.9 873.2L278.8 874.4L280.6 875.6L282.5 876.7L284.4 877.9L286.2 879.0L288.1 880.1L290.0 881.2L291.9 882.2L293.8 883.2L295.6 884.2L297.5 885.1L299.4 886.1L301.2 887.0L303.1 887.8L305.0 888.7L306.9 889.5L308.8 890.3L310.6 891.1L312.5 891.8L314.4 892.6L316.2 893.3L318.1 894.0L320.0 894.6L321.9 895.3L323.8 895.9L325.6 896.5L327.5 897.1L329.4 897.6L331.2 898.2L333.1 898.7L335.0 899.2L336.9 899.7L338.8 900.2L340.6 900.7L342.5 901.1L344.4 901.5L346.2 902.0L348.1 902.4L350.0 902.8L350 914H200Z" style="fill:url(#tealFill)"/><path d="M200.0 914.0L201.9 902.4L203.8 892.3L205.6 883.7L207.5 876.2L209.4 869.9L211.2 864.5L213.1 860.0L215.0 856.2L216.9 853.1L218.8 850.7L220.6 848.7L222.5 847.2L224.4 846.2L226.2 845.5L228.1 845.1L230.0 845.0L231.9 845.2L233.8 845.5L235.6 846.1L237.5 846.8L239.4 847.6L241.2 848.6L243.1 849.6L245.0 850.7L246.9 851.9L248.8 853.2L250.6 854.5L252.5 855.8L254.4 857.1L256.2 858.5L258.1 859.9L260.0 861.2L261.9 862.6L263.8 864.0L265.6 865.3L267.5 866.7L269.4 868.0L271.2 869.3L273.1 870.6L275.0 871.9L276.9 873.2L278.8 874.4L280.6 875.6L282.5 876.7L284.4 877.9L286.2 879.0L288.1 880.1L290.0 881.2L291.9 882.2L293.8 883.2L295.6 884.2L297.5 885.1L299.4 886.1L301.2 887.0L303.1 887.8L305.0 888.7L306.9 889.5L308.8 890.3L310.6 891.1L312.5 891.8L314.4 892.6L316.2 893.3L318.1 894.0L320.0 894.6L321.9 895.3L323.8 895.9L325.6 896.5L327.5 897.1L329.4 897.6L331.2 898.2L333.1 898.7L335.0 899.2L336.9 899.7L338.8 900.2L340.6 900.7L342.5 901.1L344.4 901.5L346.2 902.0L348.1 902.4L350.0 902.8" class="teal" style="stroke:url(#tealLine)"/>
+  <text x="136" y="661.0" class="bold" style="fill:#8f4315">peak 0.593 %</text>
+  <text x="262" y="831.0" class="bold mid" style="fill:#135963">peak 0.150 %</text>
+  <text x="188" y="942" class="mid verb">wet radius, separate scales</text>
+  <text x="106" y="972" class="mid">20 nm dry</text><text x="106" y="1000" class="bold mid" style="fill:#8f4315">stays haze</text>
+  <text x="262" y="972" class="mid">50 nm dry</text><text x="262" y="1000" class="bold mid" style="fill:#135963">activates</text>
+ </g>
+ <path d="M34 914H346M396 914H606" stroke="#1d3550" stroke-width="3"/>
+ <path id="divider" d="M372 590V1000" stroke="#8a97a3" stroke-width="2"/>
+ <text x="188" y="616" class="bold mid">in air held at 0.30 %</text>
+ <g id="air" data-node="air"><path d="M396.0 914.0L398.6 910.8L401.1 907.8L403.7 904.8L406.3 902.1L408.9 899.6L411.4 897.4L414.0 895.4L416.6 893.8L419.2 892.4L421.8 891.3L424.3 890.4L426.9 889.7L429.5 889.2L432.1 888.9L434.6 888.8L437.2 888.7L439.8 888.7L442.4 888.9L444.9 889.1L447.5 889.3L450.1 889.6L452.6 889.9L455.2 890.3L457.8 890.6L460.4 891.0L462.9 891.4L465.5 891.8L468.1 892.2L470.7 892.6L473.2 893.0L475.8 893.4L478.4 893.8L481.0 894.1L483.6 894.5L486.1 894.9L488.7 895.2L491.3 895.6L493.9 895.9L496.4 896.2L499.0 896.6L501.6 896.9L504.1 897.2L506.7 897.5L509.3 897.7L511.9 898.0L514.5 898.3L517.0 898.6L519.6 898.8L522.2 899.1L524.8 899.3L527.3 899.5L529.9 899.8L532.5 900.0L535.0 900.2L537.6 900.4L540.2 900.6L542.8 900.8L545.4 901.0L547.9 901.2L550.5 901.4L553.1 901.6L555.6 901.8L558.2 901.9L560.8 902.1L563.4 902.3L566.0 902.4L568.5 902.6L571.1 902.7L573.7 902.9L576.2 903.0L578.8 903.1L581.4 903.3L584.0 903.4L586.5 903.5L589.1 903.7L591.7 903.8L594.3 903.9L596.9 904.0L599.4 904.2L602.0 904.3" class="weak"/><path d="M396.0 914.0L398.6 902.1L401.1 890.4L403.7 879.3L406.3 869.0L408.9 859.5L411.4 851.1L414.0 843.7L416.6 837.5L419.2 832.2L421.8 828.0L424.3 824.7L426.9 822.1L429.5 820.3L432.1 819.2L434.6 818.5L437.2 818.3L439.8 818.5L442.4 819.0L444.9 819.7L447.5 820.7L450.1 821.8L452.6 823.0L455.2 824.3L457.8 825.7L460.4 827.1L462.9 828.6L465.5 830.1L468.1 831.6L470.7 833.1L473.2 834.5L475.8 836.0L478.4 837.5L481.0 838.9L483.6 840.3L486.1 841.6L488.7 843.0L491.3 844.3L493.9 845.6L496.4 846.8L499.0 848.0L501.6 849.2L504.1 850.3L506.7 851.5L509.3 852.5L511.9 853.6L514.5 854.6L517.0 855.6L519.6 856.6L522.2 857.5L524.8 858.5L527.3 859.3L529.9 860.2L532.5 861.1L535.0 861.9L537.6 862.7L540.2 863.5L542.8 864.2L545.4 864.9L547.9 865.7L550.5 866.4L553.1 867.0L555.6 867.7L558.2 868.3L560.8 869.0L563.4 869.6L566.0 870.2L568.5 870.8L571.1 871.3L573.7 871.9L576.2 872.4L578.8 873.0L581.4 873.5L584.0 874.0L586.5 874.5L589.1 875.0L591.7 875.4L594.3 875.9L596.9 876.3L599.4 876.8L602.0 877.2" class="air"/>
+  <text x="494" y="612" class="bold mid">in a cloud the</text><text x="494" y="640" class="bold mid">supersaturation</text><text x="494" y="668" class="bold mid">rises, then falls</text>
+  <path d="M384 696H408" class="air"/><text x="422" y="704" class="note">1 m/s: 0.208 %</text>
+  <text x="422" y="730" class="note bold" style="fill:#135963">50 nm activates</text>
+  <g id="need"><path d="M390 800V835" stroke="#135963" stroke-width="2"/><text x="394" y="768" class="note" style="fill:#135963">50 nm peak 0.157 %</text><text x="394" y="793" class="note" style="fill:#135963">in this cooler air</text></g>
+  <g id="time-above"><path d="M384 841.8H606" class="level"/><path d="M414.8 841.8H486.4M414.8 832.8V850.8M486.4 832.8V850.8" class="ink"/><text x="606" y="832" class="note verb end">time above</text></g>
+  <text x="142" y="760.0" class="bold" style="fill:#1f5f99">air 0.30 %</text>
+  <text x="500" y="942" class="mid verb">time (schematic)</text>
+  <path d="M384 964H412" class="weak"/><text x="422" y="972" class="note">0.05 m/s: 0.055 %</text>
+  <text x="422" y="997" class="note bold" style="fill:#135963">50 nm stays haze</text>
+ </g>
+ <path d="M34 776.0H360" class="airline"/>
+ <text x="606" y="562" class="end">height = supersaturation</text>
+</g>
+
+<path data-from="solute" data-to="peak" class="comp" d="M56 1084V1030" marker-end="url(#mL)"/><text x="76" y="1066" class="verb">lowers the peak</text>
+<path data-from="droplets" data-to="air" class="air" d="M372 1084V1030" marker-end="url(#mA)"/><text x="390" y="1066" class="verb">use vapor</text>
+<path data-from="activation" data-to="droplets" class="ink" d="M604 1026V1078" marker-end="url(#mI)"/><text x="588" y="1048" class="verb end">adds</text>
+
+<g id="solute" data-node="solute">
+ <rect x="16" y="1094" width="284" height="210" rx="14" class="node" stroke="#6b3f86"/>
+ <text x="158" y="1130" class="topic mid">Dissolved salt</text>
+ <circle cx="101" cy="1170" r="8" class="dry"/><circle cx="195" cy="1170" r="20" class="dry"/>
+ <text x="158" y="1224" class="mid">dry size and type</text>
+ <text x="158" y="1258" class="mid">effect fades fast</text><text x="158" y="1290" class="mid">as the drop grows</text>
+</g>
+<g id="droplets" data-node="droplets">
+ <rect x="340" y="1094" width="284" height="210" rx="14" class="node" stroke="#1d3550"/>
+ <text x="482" y="1130" class="topic mid">Growing drops</text>
+ <circle cx="401" cy="1174" r="18" class="liq"/><circle cx="456" cy="1174" r="18" class="liq"/><circle cx="511" cy="1174" r="18" class="liq"/><circle cx="566" cy="1174" r="18" class="liq"/><circle cx="428" cy="1154" r="5" class="vap"/><circle cx="483" cy="1194" r="5" class="vap"/><circle cx="538" cy="1154" r="5" class="vap"/>
+ <text x="482" y="1224" class="mid">share one supply, so</text>
+ <text x="482" y="1258" class="mid">they lower the air's</text><text x="482" y="1290" class="mid">supersaturation for all</text>
+</g>
+
+<g id="changed">
+ <rect y="1332" width="640" height="226" fill="#f6efe0"/>
+ <text x="24" y="1376" class="topic">Halve the particles at 1 m/s</text>
+ <text x="24" y="1412">A larger fraction can</text><text x="24" y="1443">activate (97% vs 93%)</text><text x="24" y="1474">but fewer by number</text><text x="24" y="1505">(486 instead of 927</text><text x="24" y="1536">per cm³ of starting air).</text>
+ <path d="M400.0 1510.0L402.6 1494.5L405.3 1479.6L407.9 1465.8L410.6 1453.6L413.2 1443.0L415.9 1434.4L418.6 1427.5L421.2 1422.3L423.9 1418.5L426.5 1416.0L429.1 1414.6L431.8 1414.0L434.4 1414.1L437.1 1414.8L439.8 1415.8L442.4 1417.2L445.1 1418.8L447.7 1420.5L450.4 1422.4L453.0 1424.3L455.6 1426.2L458.3 1428.2L460.9 1430.1L463.6 1432.0L466.2 1433.9L468.9 1435.8L471.6 1437.5L474.2 1439.3L476.9 1441.0L479.5 1442.6L482.1 1444.2L484.8 1445.7L487.4 1447.1L490.1 1448.5L492.8 1449.9L495.4 1451.2L498.1 1452.5L500.7 1453.7L503.4 1454.9L506.0 1456.0L508.6 1457.1L511.3 1458.2L514.0 1459.2L516.6 1460.2L519.2 1461.1L521.9 1462.1L524.5 1462.9L527.2 1463.8L529.9 1464.6L532.5 1465.4L535.1 1466.2L537.8 1467.0L540.5 1467.7L543.1 1468.4L545.8 1469.1L548.4 1469.7L551.0 1470.4L553.7 1471.0L556.4 1471.6L559.0 1472.2L561.6 1472.8L564.3 1473.3L567.0 1473.9L569.6 1474.4L572.2 1474.9L574.9 1475.4L577.5 1475.9L580.2 1476.4L582.9 1476.8L585.5 1477.3L588.1 1477.7L590.8 1478.1L593.5 1478.5L596.1 1478.9L598.8 1479.3L601.4 1479.7L604.0 1480.1L606.7 1480.4L609.4 1480.8L612.0 1481.1" class="thin"/><path d="M400.0 1510.0L402.6 1498.2L405.3 1486.8L407.9 1476.3L410.6 1467.0L413.2 1459.0L415.9 1452.4L418.6 1447.1L421.2 1443.2L423.9 1440.3L426.5 1438.4L429.1 1437.3L431.8 1436.9L434.4 1437.0L437.1 1437.5L439.8 1438.3L442.4 1439.3L445.1 1440.5L447.7 1441.8L450.4 1443.2L453.0 1444.7L455.6 1446.2L458.3 1447.7L460.9 1449.1L463.6 1450.6L466.2 1452.0L468.9 1453.4L471.6 1454.8L474.2 1456.1L476.9 1457.4L479.5 1458.6L482.1 1459.8L484.8 1461.0L487.4 1462.1L490.1 1463.2L492.8 1464.2L495.4 1465.2L498.1 1466.2L500.7 1467.1L503.4 1468.0L506.0 1468.9L508.6 1469.7L511.3 1470.5L514.0 1471.3L516.6 1472.1L519.2 1472.8L521.9 1473.5L524.5 1474.2L527.2 1474.8L529.9 1475.4L532.5 1476.0L535.1 1476.6L537.8 1477.2L540.5 1477.8L543.1 1478.3L545.8 1478.8L548.4 1479.3L551.0 1479.8L553.7 1480.3L556.4 1480.8L559.0 1481.2L561.6 1481.6L564.3 1482.1L567.0 1482.5L569.6 1482.9L572.2 1483.3L574.9 1483.6L577.5 1484.0L580.2 1484.4L582.9 1484.7L585.5 1485.1L588.1 1485.4L590.8 1485.7L593.5 1486.0L596.1 1486.3L598.8 1486.6L601.4 1486.9L604.0 1487.2L606.7 1487.5L609.4 1487.7L612.0 1488.0" class="air"/>
+ <text x="616" y="1376" class="bold end" style="fill:#1f5f99">500 per cm³</text><text x="616" y="1406" class="bold end" style="fill:#1f5f99">0.273 %</text>
+ <text x="432" y="1498" class="note">0.208 %</text>
+ <path d="M400 1510H616" stroke="#1d3550" stroke-width="3"/>
+ <text x="506" y="1538" class="mid verb">time (schematic)</text>
+</g>
+</svg>

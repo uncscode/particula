@@ -6002,6 +6002,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/kohler-activation.md",
+      "title": "6.1 Köhler theory and cloud activation",
+      "topic": "activity-kappa",
+      "also": [
+        "surface",
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
