@@ -1048,6 +1048,10 @@
           {
             "label": "14.4 Arctic haze, blowing snow and sea salt",
             "slug": "theory/dynamics/arctic-haze"
+          },
+          {
+            "label": "14.5 Light-absorbing impurities in snow and ice",
+            "slug": "theory/dynamics/snow-impurities"
           }
         ]
       },
