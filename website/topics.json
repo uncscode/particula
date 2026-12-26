@@ -7742,6 +7742,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/biosphere/biological-cloud-ice.md",
+      "title": "16.4 Biological material in Earth-system observations",
+      "topic": "observation-uncertainty",
+      "also": [
+        "atmosphere",
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

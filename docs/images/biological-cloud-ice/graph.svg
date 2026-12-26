@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1080" viewBox="0 0 760 1080" role="img" aria-labelledby="title desc">
+<title id="title">What does a share measure?</title>
+<desc id="desc">A source’s contribution to total particulate carbon and its share of particle count have different denominators. For one label, divide its share of ice residuals by its share outside cloud. Enrichment alone identifies neither the particle’s origin nor the cause of freezing.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle}.head{font-family:"Liberation Serif",Georgia,serif;font-size:46px;font-weight:bold}.label{font-weight:bold;font-size:36px}</style>
+<rect width="760" height="1080" fill="#fcfaf2"/>
+<g fill="#193951" font-size="32">
+<text x="380" y="62" class="head">A share of what?</text>
+<g fill="none" stroke="#116965" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M190 99v99m-43 0h86m-112-83h138m-138 0-31 54h62zm138 0-31 54h62z"/>
+<path d="M90 169q31 36 62 0M228 169q31 36 62 0" fill="#c6e6df"/>
+</g>
+<g fill="#a8431a">
+<circle cx="514" cy="122" r="17"/><circle cx="570" cy="122" r="17"/><circle cx="626" cy="122" r="17"/>
+<g fill="none" stroke="#a8431a" stroke-width="5"><circle cx="514" cy="178" r="15"/><circle cx="570" cy="178" r="15"/><circle cx="626" cy="178" r="15"/></g>
+</g>
+<text x="190" y="252" class="label" fill="#116965">Mass share</text>
+<text x="570" y="252" class="label" fill="#a8431a">Number share</text>
+<text x="190" y="307">Carbon from</text><text x="190" y="346">one source</text>
+<text x="570" y="307">Particles with</text><text x="570" y="346">a given label</text>
+<path d="M38 367H342M418 367H722" stroke="#193951" stroke-width="4"/>
+<text x="190" y="410">Total particulate</text><text x="190" y="449">carbon mass</text>
+<text x="570" y="410">All recorded</text><text x="570" y="449">particles</text>
+<path d="M570 526v52m-14-15 14 15 14-15" fill="none" stroke="#a8431a" stroke-width="5"/>
+<text x="570" y="512" fill="#a8431a">Compare shares</text>
+<text x="190" y="506" fill="#116965">Leaves net flux</text>
+<text x="190" y="544" fill="#116965">unknown</text>
+<rect x="32" y="582" width="696" height="211" rx="24" fill="#f6e9dc"/>
+<text x="380" y="633" class="head">Enrichment for one label</text>
+<text x="380" y="678">Number share among ice residuals</text>
+<path d="M98 698H662" stroke="#193951" stroke-width="4"/>
+<text x="380" y="738">Number share outside cloud</text>
+<text x="380" y="776" font-size="29" font-weight="bold" fill="#a8431a">Does the later air represent the cloud air?</text>
+<text x="380" y="858" class="head">What enrichment leaves open</text>
+<path d="M380 888v152" stroke="#bcb9ad" stroke-width="3"/>
+<text x="190" y="926" class="label" fill="#193951">Identity</text>
+<text x="570" y="926" class="label" fill="#193951">Cause</text>
+<text x="190" y="980">Was the particle</text><text x="190" y="1021">biological?</text>
+<text x="570" y="980">Did it start</text><text x="570" y="1021">freezing?</text>
+</g></svg>

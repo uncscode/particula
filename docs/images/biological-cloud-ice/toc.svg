@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Did biological particles start half the ice?</title>
+<desc id="desc">The biological/amine label covered 5.1% of particles outside cloud and 49% of ice residuals. Neither share tells us what started freezing.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle;font-weight:bold}.serif{font-family:"Liberation Serif",Georgia,serif}</style>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g fill="#193951">
+<text x="150" y="31" font-size="24" class="serif">Biological/amine label</text>
+<text x="150" y="55" font-size="17" font-weight="400">Recorded shares</text>
+<g stroke="#193951" stroke-width="2.2" stroke-linejoin="round">
+<path d="M17 78H44q13 0 7-10M12 86H62M23 94H48q15 0 9 10" fill="none"/>
+<path d="M40 157l22 13v25l-22 13-22-13v-25Z" fill="#d8ebe9"/>
+<path d="M40 162v41M22 172l36 21M22 193l36-21" fill="none"/>
+</g>
+<g font-size="18">
+<text x="145" y="99">Later outside air</text>
+<text x="141" y="190">Ice residuals</text>
+</g>
+<g font-size="25">
+<text x="249" y="100" fill="#116965">5.1%</text>
+<text x="249" y="191" fill="#a8431a">49%</text>
+</g>
+<path fill="#dfd8c9" d="M20 114h260v20H20zM20 218h260v20H20z"/>
+<path fill="#116965" d="M20 114h13.26v20H20z"/>
+<path fill="#a8431a" d="M20 218h127.4v20H20z"/>
+<text x="139" y="278" font-size="18" class="serif">Freezing cause unresolved</text>
+</g>
+<g transform="translate(270 276) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
