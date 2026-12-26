@@ -74,6 +74,8 @@ After 120 m of ascent, maintaining SO₂ in the first cloud put more droplets be
 
 *Changing the counting threshold reverses the comparison.* Switching from finite to maintained SO₂ raised the count at or above 3 µm from 3,319 to 4,751 droplets/cm³. At or above 6 µm, the count fell from 319 to 139 droplets/cm³. Dotted lines mark the two thresholds. The curves use the calibrated tracer exposures.
 
+To count just the droplets from 3 to under 6 µm, subtract the count at 6 µm and above from the count at 3 µm and above. Using the rounded counts gives 3,319 − 319 = 3,000 droplets/cm³ with finite SO₂ and 4,751 − 139 = 4,612 with maintained SO₂. The increase of 1,612 droplets/cm³ in this band outweighs the decrease of 180 droplets/cm³ at larger sizes, leaving a net gain of 1,432 droplets/cm³ at or above 3 µm.
+
 Extra salt can help more particles take up water. As more droplets grow, they compete for vapor. The result also depends on where we sample. At 50 m the maintained case still had 257 fewer droplets/cm³ at or above the 3 µm threshold. By 65 m it had 471 more. A count at one height cannot tell us how many droplets crossed their activation threshold earlier.
 
 ## The chemistry changes the size of the effect

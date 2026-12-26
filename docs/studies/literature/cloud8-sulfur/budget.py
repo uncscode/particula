@@ -77,9 +77,20 @@ for row in stages.iter_rows(named=True):
     )
 
 # %% [markdown]
-# The starting gas falls short in runs 1249.03 and 1249.09. In runs
-# 1306.20 and 1306.27, the potential yield slightly exceeds the measured
-# gain. A ratio above 100% means some starting sulfur could remain unused.
+# The starting gas falls short in runs 1249.03 and 1249.09.
+#
+# The last two runs would need nearly all the starting SO₂. To find the
+# fraction that would have to become dry ammonium sulfate, divide the
+# measured gain by the capacity. For run 1306.27, a capacity of 105.7% of
+# the gain means 1 / 1.057 ≈ 94.6% conversion would suffice. Run 1306.20
+# requires about 99.1%. The small margins are within the reported sizing
+# uncertainty, so neither run establishes how much SO₂ was left.
+#
+# ![Measured gains exceed the initial sulfur capacity in both 1249 runs. The bars nearly coincide in both 1306 runs.](../../../images/cloud8-sulfur/inventory.webp)
+#
+# The whiskers show the uncertainty in reading the measured gains from
+# the graph (±5%). The [study](index.md) describes the separate sizing
+# uncertainty.
 #
 # What if particles disappear before uptake while SO₂ stays in the air?
 # First let the pressure drop remove the same fraction of gas and particles.
