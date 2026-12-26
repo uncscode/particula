@@ -1015,6 +1015,10 @@
           {
             "label": "13.1 Fuel, combustion phase and particle yields",
             "slug": "theory/dynamics/fire-emissions"
+          },
+          {
+            "label": "13.2 Plume rise, entrainment and injection",
+            "slug": "theory/dynamics/plume-rise"
           }
         ]
       },
