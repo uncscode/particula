@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 574" width="360" height="574" role="img" aria-labelledby="t d" font-family="'Source Sans 3','Noto Sans',Arial,sans-serif" fill="#17252f">
+  <title id="t">Equal projected area, different shape</title>
+  <desc id="d">Three outlines at one scale, made from three touching spheres of diameter 100 nm. The L seen end-on shows two disks, area 15 708 square nm and longest width 200 nm; the third sphere is hidden. The same L seen side-on shows three disks, area 23 562 square nm and longest width 241.4 nm, measured diagonally. The hinged flat row also shows three disks and area 23 562 square nm, but its longest width is 300 nm.</desc>
+  <!-- Scale: 0.6 user units = 1 nm. Sphere radius 50 nm = 30 units. -->
+  <style>
+    .h{font-size:16px;font-weight:600} .a{font-size:18px;font-weight:700} .s{font-size:14.5px} .w{font-size:15px;font-weight:600}
+    .L circle{fill:#9cc4e4;stroke:#1f5f8f} .R circle{fill:#9cc4e4;stroke:#1f5f8f}
+    circle{stroke-width:1.5;vector-effect:non-scaling-stroke}
+    .c{fill:none;stroke:#17252f;stroke-width:1.5}
+  </style>
+  <defs>
+    <marker id="m" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L7.5 4L0 7Z" fill="#17252f"/></marker>
+  </defs>
+  <rect width="360" height="574" fill="#fff"/>
+
+  <text class="h" x="20" y="26">L from above</text>
+  <g class="L" id="Lz"><circle cx="50" cy="74" r="30"/><circle cx="110" cy="74" r="30"/></g>
+  <path class="c" d="M20 80V124M140 80V124"/>
+  <path class="c" d="M20 118H140" marker-start="url(#m)" marker-end="url(#m)"/>
+  <text class="w" x="20" y="140">200 nm longest width</text>
+  <text class="s" x="226" y="62">2 disks visible</text>
+  <text class="a" x="226" y="84">15 708 nm²</text>
+  <text class="s" x="226" y="104">1 bead hidden</text>
+  <text class="s" x="212" y="127">Area dia. 141 nm</text>
+
+  <rect x="6" y="158" width="348" height="370" rx="8" fill="#eef1f3"/>
+  <text x="20" y="184" font-size="17" font-weight="700">Equal projected area, different shape</text>
+
+  <text class="h" x="20" y="214">Same L from the side</text>
+  <g class="L" id="Ly"><circle cx="50" cy="290" r="30"/><circle style="fill:#d7753e;stroke:#8a4b08" cx="50" cy="350" r="30"/><circle cx="110" cy="350" r="30"/></g>
+  <path class="c" d="M28.79 268.79L62.73 234.85M131.21 371.21L165.15 337.27"/>
+  <path class="c" d="M58.49 239.09L160.91 341.51" marker-start="url(#m)" marker-end="url(#m)"/>
+  <text class="w" x="120" y="284">241.4 nm</text>
+  <text class="s" x="226" y="316">3 disks visible</text>
+  <text class="a" x="226" y="338">23 562 nm²</text>
+  <text class="s" x="212" y="361">Area dia. 173 nm</text>
+
+  <text class="h" x="20" y="412">Hinged flat row</text>
+  <g class="R" id="Rz"><circle cx="50" cy="454" r="30"/><circle style="fill:#d7753e;stroke:#8a4b08" cx="110" cy="454" r="30"/><circle cx="170" cy="454" r="30"/></g>
+  <path class="c" d="M20 460V504M200 460V504"/>
+  <path class="c" d="M20 498H200" marker-start="url(#m)" marker-end="url(#m)"/>
+  <text class="w" x="110" y="518" text-anchor="middle">300 nm</text>
+  <text class="s" x="226" y="450">3 disks visible</text>
+  <text class="a" x="226" y="472">23 562 nm²</text>
+  <text class="s" x="212" y="495">Area dia. 173 nm</text>
+
+  <path d="M20 551H80" stroke="#17252f" stroke-width="4"/>
+  <text class="s" x="90" y="556">100 nm, all outlines</text>
+</svg>

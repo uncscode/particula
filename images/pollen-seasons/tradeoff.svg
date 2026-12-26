@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="988" viewBox="0 0 760 988" role="img" aria-labelledby="title desc">
+<title id="title">The peak moves and the halfway date stays put</title>
+<desc id="desc">Invented daily means in grains per cubic meter are 2, 8, 6, 10, 0 under the narrow label and 2, 12, 6, 10, 0 under the broad label. Day 3 is assumed. Peaks fall on days 4 and 2. Both running sums first reach half on day 3. The inequalities compare totals through day 2, half the total and totals through day 3, in grain days per cubic meter.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle}.serif{font-family:"Liberation Serif",Georgia,serif}</style>
+<rect width="760" height="988" fill="#fcfaf2"/>
+<text x="380" y="48" font-size="40" fill="#193951" font-weight="700" class="serif">Different peaks, same halfway date</text>
+<text x="380" y="91" font-size="28" fill="#193951" font-weight="400" class="sans">Grains per cubic meter   ·   * Assumed on day 3</text>
+<text x="380" y="155" font-size="32" fill="#193951" font-weight="700" class="sans">Narrow label   ·   a = 0   ·   Peak day 4</text>
+<rect x="347" y="177" width="112" height="253" fill="#e8e3f0" rx="10"/>
+<path d="M80 220H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="229" font-size="27" fill="#193951" font-weight="400" class="sans">12</text>
+<path d="M80 276H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="285" font-size="27" fill="#193951" font-weight="400" class="sans">8</text>
+<path d="M80 332H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="341" font-size="27" fill="#193951" font-weight="400" class="sans">4</text>
+<path d="M80 388H726" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="397" font-size="27" fill="#193951" font-weight="400" class="sans">0</text>
+<rect x="108" y="360" width="70" height="28" fill="#116965" rx="0"/>
+<rect x="120" y="327" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="143" y="350" font-size="29" fill="#193951" font-weight="700" class="sans">2</text>
+<text x="143" y="420" font-size="26" fill="#193951" font-weight="400" class="sans">Day 1</text>
+<rect x="238" y="276" width="70" height="112" fill="#116965" rx="0"/>
+<rect x="250" y="243" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="273" y="266" font-size="29" fill="#193951" font-weight="700" class="sans">8</text>
+<text x="273" y="420" font-size="26" fill="#193951" font-weight="400" class="sans">Day 2</text>
+<rect x="368" y="304" width="70" height="84" fill="#fffdf6" stroke="#116965" stroke-width="4" stroke-dasharray="10 5" rx="0"/>
+<rect x="380" y="271" width="46" height="27" fill="#e8e3f0" rx="0"/>
+<text x="403" y="294" font-size="29" fill="#193951" font-weight="700" class="sans">6*</text>
+<text x="403" y="420" font-size="26" fill="#503f72" font-weight="700" class="sans">Day 3</text>
+<rect x="498" y="248" width="70" height="140" fill="#116965" rx="0"/>
+<rect x="510" y="215" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="533" y="238" font-size="29" fill="#193951" font-weight="700" class="sans">10</text>
+<text x="533" y="420" font-size="26" fill="#193951" font-weight="400" class="sans">Day 4</text>
+<rect x="640" y="355" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="663" y="378" font-size="29" fill="#193951" font-weight="700" class="sans">0</text>
+<text x="663" y="420" font-size="26" fill="#193951" font-weight="400" class="sans">Day 5</text>
+<text x="380" y="466" font-size="28" fill="#503f72" font-weight="700" class="sans">Day 3 reaches half   ·   10 &lt; 13 ≤ 16</text>
+<text x="380" y="555" font-size="32" fill="#193951" font-weight="700" class="sans">Broad label   ·   a = 4   ·   Peak day 2</text>
+<rect x="347" y="577" width="112" height="253" fill="#e8e3f0" rx="10"/>
+<path d="M80 620H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="629" font-size="27" fill="#193951" font-weight="400" class="sans">12</text>
+<path d="M80 676H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="685" font-size="27" fill="#193951" font-weight="400" class="sans">8</text>
+<path d="M80 732H726" fill="none" stroke="#bdc9c6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="741" font-size="27" fill="#193951" font-weight="400" class="sans">4</text>
+<path d="M80 788H726" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="43" y="797" font-size="27" fill="#193951" font-weight="400" class="sans">0</text>
+<rect x="108" y="760" width="70" height="28" fill="#116965" rx="0"/>
+<rect x="120" y="727" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="143" y="750" font-size="29" fill="#193951" font-weight="700" class="sans">2</text>
+<text x="143" y="820" font-size="26" fill="#193951" font-weight="400" class="sans">Day 1</text>
+<rect x="238" y="620" width="70" height="168" fill="#116965" rx="0"/>
+<rect x="238" y="620" width="70" height="56" fill="#a8431a" rx="0"/>
+<text x="273" y="657" font-size="28" fill="white" font-weight="700" class="sans">+4</text>
+<rect x="250" y="587" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="273" y="610" font-size="29" fill="#193951" font-weight="700" class="sans">12</text>
+<text x="273" y="820" font-size="26" fill="#193951" font-weight="400" class="sans">Day 2</text>
+<rect x="368" y="704" width="70" height="84" fill="#fffdf6" stroke="#116965" stroke-width="4" stroke-dasharray="10 5" rx="0"/>
+<rect x="380" y="671" width="46" height="27" fill="#e8e3f0" rx="0"/>
+<text x="403" y="694" font-size="29" fill="#193951" font-weight="700" class="sans">6*</text>
+<text x="403" y="820" font-size="26" fill="#503f72" font-weight="700" class="sans">Day 3</text>
+<rect x="498" y="648" width="70" height="140" fill="#116965" rx="0"/>
+<rect x="510" y="615" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="533" y="638" font-size="29" fill="#193951" font-weight="700" class="sans">10</text>
+<text x="533" y="820" font-size="26" fill="#193951" font-weight="400" class="sans">Day 4</text>
+<rect x="640" y="755" width="46" height="27" fill="#fcfaf2" rx="0"/>
+<text x="663" y="778" font-size="29" fill="#193951" font-weight="700" class="sans">0</text>
+<text x="663" y="820" font-size="26" fill="#193951" font-weight="400" class="sans">Day 5</text>
+<text x="380" y="866" font-size="28" fill="#503f72" font-weight="700" class="sans">Day 3 reaches half   ·   14 &lt; 15 ≤ 20</text>
+<g font-size="27" fill="#193951">
+<text x="380" y="925" font-weight="700">Totals in grain days per cubic meter</text>
+<text x="380" y="965">Through day 2   &lt;   Half the total   ≤   Through day 3</text>
+</g>
+</svg>
