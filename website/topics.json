@@ -9122,6 +9122,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/ice-nucleating-particles.md",
+      "title": "10.21 Ice-nucleating particle measurements",
+      "topic": "observation-uncertainty",
+      "also": [
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/nephelometers.md",
       "title": "Integrating and humidified nephelometers",
       "topic": "optics",

@@ -436,7 +436,7 @@ Can subsaturated growth predict the activated fraction? For our salt-like popula
 > Growth, dry sizes and a supersaturation predict how many particles can activate. A counter reports how many drops grew wide enough in the time they had. The count tests the prediction only if it had no part in choosing κ, and even then it tests κ, dry size, supersaturation, growth time and detection together. With every CCN number, report the supersaturation, the salt and model that assigned it, the drop size threshold and the dry size distribution.
 
 <a id="theory-10.20.2-p38"></a>
-For our synthetic population, one dry diameter separated particles that could activate from those that could not. Can we draw a similar line for freezing? If only a few drops freeze, how do we distinguish the effect of the particles from freezing in a blank? The next section, on ice-nucleating particle measurements, takes up that question.
+For our synthetic population, one dry diameter separated particles that could activate from those that could not. Can we draw a similar line for freezing? If only a few drops freeze, how do we distinguish the effect of the particles from freezing in a blank? The next section, on [ice-nucleating particle measurements](ice-nucleating-particles.md), takes up that question.
 
 ## Sources
 

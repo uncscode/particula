@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1662" width="680" height="1662" role="img" aria-labelledby="title desc">
+<title id="title">One frozen fraction, two different answers</title>
+<desc id="desc">Concept map using synthetic counts. The same result, 8 of 32 drops frozen at minus 20 degrees Celsius, leads to two answers depending on what each drop held. If each drop holds many particles, a frozen drop hides one or more active units. Minus the log of the unfrozen fraction gives the mean per drop. Blank drops, 1 of 32 frozen, come from a filter handled and washed the same way with no air drawn. Their mean is subtracted after the log. The water and air volumes convert the result to 1.52 active units per 1000 standard liters of air. The interval from 0 to 3.64 has at least 95 percent coverage and covers well counts only. Each drop represents about 169 standard liters of air, but the volumes do not tell how many particles it holds. In a different test with one particle per drop, 25 percent of the drops froze, which estimates the chance per particle only if blank freezing is negligible. Sample history limits both answers, and neither is a count of ice in a cloud.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.focus{font:bold 54px "Liberation Serif",Georgia,serif}
+.value{font:bold 40px "Liberation Sans",Arial,sans-serif}
+.verb{font-style:italic;fill:#0f5f5b}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.many{fill:#dfe9ec;stroke:#8fa3ad;stroke-width:2}.single{fill:#f3e6d6;stroke:#b79c80;stroke-width:2}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0f5f5b;stroke-width:4;marker-end:url(#to)}.main{stroke-width:9}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.water{fill:#9ccbd6;stroke:#1d3550;stroke-width:3}
+.ice{fill:#f0c3ae;stroke:#a3401f;stroke-width:4;stroke-linejoin:round}
+.act{fill:#a3401f;stroke:#1d3550;stroke-width:1.5;stroke-linejoin:round}.dull{fill:#fffdf7;stroke:#1d3550;stroke-width:2}
+.range{stroke:#a3401f;stroke-width:9}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f5f5b"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="32" markerHeight="32" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f5f5b"/></marker>
+</defs>
+<rect width="680" height="1662" fill="#fcfaf2"/>
+<rect x="4" y="354" width="434" height="1024" rx="18" class="many"/>
+<rect x="444" y="354" width="232" height="1024" rx="18" class="single"/>
+<g id="fraction" data-node="true"><rect x="16" y="12" width="648" height="238" rx="14" class="node" style="stroke-width:7"/>
+<text x="340" y="70" class="focus mid">8 of 32 froze</text>
+<circle cx="70" cy="112" r="13" class="water"/>
+<circle cx="106" cy="112" r="13" class="water"/>
+<path d="M155.0 119.5L142.0 127.0L129.0 119.5L129.0 104.5L142.0 97.0L155.0 104.5Z" class="ice"/>
+<circle cx="178" cy="112" r="13" class="water"/>
+<circle cx="214" cy="112" r="13" class="water"/>
+<path d="M263.0 119.5L250.0 127.0L237.0 119.5L237.0 104.5L250.0 97.0L263.0 104.5Z" class="ice"/>
+<circle cx="286" cy="112" r="13" class="water"/>
+<circle cx="322" cy="112" r="13" class="water"/>
+<circle cx="358" cy="112" r="13" class="water"/>
+<path d="M407.0 119.5L394.0 127.0L381.0 119.5L381.0 104.5L394.0 97.0L407.0 104.5Z" class="ice"/>
+<circle cx="430" cy="112" r="13" class="water"/>
+<circle cx="466" cy="112" r="13" class="water"/>
+<circle cx="502" cy="112" r="13" class="water"/>
+<circle cx="538" cy="112" r="13" class="water"/>
+<path d="M587.0 119.5L574.0 127.0L561.0 119.5L561.0 104.5L574.0 97.0L587.0 104.5Z" class="ice"/>
+<circle cx="610" cy="112" r="13" class="water"/>
+<circle cx="70" cy="150" r="13" class="water"/>
+<path d="M119.0 157.5L106.0 165.0L93.0 157.5L93.0 142.5L106.0 135.0L119.0 142.5Z" class="ice"/>
+<circle cx="142" cy="150" r="13" class="water"/>
+<circle cx="178" cy="150" r="13" class="water"/>
+<circle cx="214" cy="150" r="13" class="water"/>
+<circle cx="250" cy="150" r="13" class="water"/>
+<circle cx="286" cy="150" r="13" class="water"/>
+<path d="M335.0 157.5L322.0 165.0L309.0 157.5L309.0 142.5L322.0 135.0L335.0 142.5Z" class="ice"/>
+<circle cx="358" cy="150" r="13" class="water"/>
+<circle cx="394" cy="150" r="13" class="water"/>
+<path d="M443.0 157.5L430.0 165.0L417.0 157.5L417.0 142.5L430.0 135.0L443.0 142.5Z" class="ice"/>
+<circle cx="466" cy="150" r="13" class="water"/>
+<circle cx="502" cy="150" r="13" class="water"/>
+<circle cx="538" cy="150" r="13" class="water"/>
+<path d="M587.0 157.5L574.0 165.0L561.0 157.5L561.0 142.5L574.0 135.0L587.0 142.5Z" class="ice"/>
+<circle cx="610" cy="150" r="13" class="water"/>
+<text x="340" y="202" class="mid">25% at −20 °C, particles inside the water</text>
+<text x="340" y="234" class="mid">synthetic counts</text>
+</g>
+<g id="many" data-node="true"><rect x="16" y="366" width="410" height="236" rx="14" class="node"/>
+<text x="221" y="402" class="topic mid">Many particles per drop</text>
+<circle cx="76" cy="462" r="36" class="water"/>
+<circle cx="62" cy="448" r="6" class="dull"/>
+<circle cx="90" cy="456" r="6" class="dull"/>
+<circle cx="72" cy="480" r="6" class="dull"/>
+<path d="M207.6 482.0L173.0 502.0L138.4 482.0L138.4 442.0L173.0 422.0L207.6 442.0Z" class="ice"/>
+<path d="M173 453L182 469.2H164Z" class="act"/>
+<circle cx="156" cy="448" r="6" class="dull"/>
+<circle cx="188" cy="480" r="6" class="dull"/>
+<path d="M304.6 482.0L270.0 502.0L235.4 482.0L235.4 442.0L270.0 422.0L304.6 442.0Z" class="ice"/>
+<path d="M258 445L267 461.2H249Z" class="act"/>
+<path d="M284 461L293 477.2H275Z" class="act"/>
+<circle cx="262" cy="482" r="6" class="dull"/>
+<circle cx="284" cy="444" r="6" class="dull"/>
+<path d="M401.6 482.0L367.0 502.0L332.4 482.0L332.4 442.0L367.0 422.0L401.6 442.0Z" class="ice"/>
+<path d="M354 443L363 459.2H345Z" class="act"/>
+<path d="M380 447L389 463.2H371Z" class="act"/>
+<path d="M364 471L373 487.2H355Z" class="act"/>
+<circle cx="386" cy="478" r="6" class="dull"/>
+<text x="76" y="530" class="bold mid">0</text>
+<text x="173" y="530" class="bold mid">1</text>
+<text x="270" y="530" class="bold mid">2</text>
+<text x="367" y="530" class="bold mid">3</text>
+<text x="221" y="560" class="mid">active units inside</text>
+<text x="221" y="590" class="bold mid">frozen hides how many</text>
+</g>
+<g id="one" data-node="true"><rect x="456" y="366" width="208" height="236" rx="14" class="node"/>
+<text x="560" y="402" class="topic mid">One per drop</text>
+<circle cx="511" cy="462" r="36" class="water"/>
+<circle cx="511" cy="462" r="6" class="dull"/>
+<path d="M642.6 482.0L608.0 502.0L573.4 482.0L573.4 442.0L608.0 422.0L642.6 442.0Z" class="ice"/>
+<path d="M608 453L617 469.2H599Z" class="act"/>
+<text x="560" y="530" class="mid">a different test</text>
+<text x="560" y="560" class="mid">one particle</text>
+<text x="560" y="590" class="bold mid">in each drop</text>
+</g>
+<g id="volumes" data-node="true"><rect x="16" y="742" width="214" height="214" rx="14" class="node"/>
+<text x="123" y="780" class="topic mid">Volumes</text>
+<text x="123" y="826" class="bold mid">27,000</text>
+<text x="123" y="857" class="mid">standard L air</text>
+<text x="123" y="897" class="mid">into 8 mL,</text>
+<text x="123" y="928" class="mid">50 µL drops</text>
+</g>
+<g id="blank" data-node="true"><rect x="300" y="742" width="266" height="214" rx="14" class="node"/>
+<text x="433" y="780" class="topic mid">Blank drops</text>
+<circle cx="328" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="342" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="356" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="370" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="384" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="398" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="412" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="426" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="440" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="454" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="468" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="482" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="496" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="510" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="524" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="538" cy="806" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="328" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="342" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="356" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="370" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<path d="M391.8 827.5L384.0 832.0L376.2 827.5L376.2 818.5L384.0 814.0L391.8 818.5Z" class="ice"/>
+<circle cx="398" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="412" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="426" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="440" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="454" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="468" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="482" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="496" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="510" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="524" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<circle cx="538" cy="823" r="5" class="water" style="stroke-width:1.5"/>
+<text x="433" y="864" class="bold mid">1 of 32 froze</text>
+<text x="433" y="902" class="mid">handled filter, no air,</text>
+<text x="433" y="933" class="mid">same wash</text>
+</g>
+<g id="air" data-node="true"><rect x="16" y="1066" width="410" height="300" rx="14" class="node"/>
+<text x="221" y="1104" class="topic mid">Active units in air</text>
+<text x="221" y="1154" class="value mid" style="fill:#a3401f">1.52</text>
+<text x="221" y="1186" class="bold mid">per 1000 standard L</text>
+<path d="M61 1250H381" class="ink"/>
+<path d="M61 1243V1257" class="ink"/>
+<text x="61" y="1286" class="mid">0</text>
+<path d="M141 1243V1257" class="ink"/>
+<text x="141" y="1286" class="mid">1</text>
+<path d="M221 1243V1257" class="ink"/>
+<text x="221" y="1286" class="mid">2</text>
+<path d="M301 1243V1257" class="ink"/>
+<text x="301" y="1286" class="mid">3</text>
+<path d="M381 1243V1257" class="ink"/>
+<text x="381" y="1286" class="mid">4</text>
+<path d="M61 1228H352.2" class="range"/><circle cx="182.3" cy="1228" r="11" class="dull" style="stroke-width:4"/>
+<text x="221" y="1322" class="bold mid">could be 0 to 3.64</text>
+<text x="221" y="1352" class="mid">(≥ 95%, well counts only)</text>
+</g>
+<g id="chance" data-node="true"><rect x="456" y="1066" width="208" height="300" rx="14" class="node"/>
+<text x="560" y="1104" class="topic mid">Per particle</text>
+<text x="560" y="1154" class="value mid" style="fill:#a3401f">25%</text>
+<text x="560" y="1186" class="bold mid">chance</text>
+<path d="M510.5 1243.5L494.0 1253.0L477.5 1243.5L477.5 1224.5L494.0 1215.0L510.5 1224.5Z" class="ice"/>
+<path d="M494 1226L502 1240.4H486Z" class="act"/>
+<circle cx="538" cy="1234" r="17" class="water"/>
+<circle cx="538" cy="1234" r="5" class="dull"/>
+<circle cx="582" cy="1234" r="17" class="water"/>
+<circle cx="582" cy="1234" r="5" class="dull"/>
+<circle cx="626" cy="1234" r="17" class="water"/>
+<circle cx="626" cy="1234" r="5" class="dull"/>
+<text x="560" y="1292" class="mid">if blank</text>
+<text x="560" y="1322" class="mid">freezing is</text>
+<text x="560" y="1352" class="mid">negligible</text>
+</g>
+<g id="history" data-node="true"><rect x="16" y="1478" width="648" height="170" rx="14" class="node"/>
+<text x="340" y="1514" class="topic mid">Sample history</text>
+<text x="340" y="1550" class="mid">when and how the air was collected,</text>
+<text x="340" y="1580" class="mid">then temperature, time and freezing mode</text>
+<text x="340" y="1626" class="bold mid" style="fill:#8a3318">Neither answer counts ice in a cloud</text>
+</g>
+<path data-from="fraction" data-to="many" d="M130 256V330" class="link main" style="marker-end:url(#big)"/>
+<path data-from="fraction" data-to="one" d="M560 256V330" class="link main" style="marker-end:url(#big)"/>
+<text x="345" y="292" class="verb bold mid">answer depends on</text>
+<text x="345" y="324" class="mid">what each drop held</text>
+<path data-from="many" data-to="air" d="M276 604V1034" class="link main" style="marker-end:url(#big)"/>
+<text x="294" y="654" class="verb bold">−ln(24/32)</text>
+<text x="294" y="686">random mix</text>
+<path data-from="volumes" data-to="many" d="M50 740V610" class="link"/>
+<text x="66" y="644" class="verb">set air per drop</text>
+<text x="66" y="676">≈169 standard L</text>
+<text x="66" y="708">not its contents</text>
+<path data-from="volumes" data-to="air" d="M50 958V1060" class="link"/>
+<text x="66" y="1002" class="verb">convert</text>
+<text x="66" y="1032">water to air</text>
+<path data-from="blank" data-to="air" d="M324 958V1060" class="link"/>
+<text x="338" y="1002" class="verb">subtract</text>
+<text x="338" y="1032">after ln</text>
+<path data-from="blank" data-to="chance" d="M486 958V1060" class="link"/>
+<text x="500" y="1002" class="verb">can bias</text>
+<text x="500" y="1032">this too</text>
+<path data-from="one" data-to="chance" d="M636 604V1034" class="link main" style="marker-end:url(#big)"/>
+<text x="612" y="654" class="verb bold end">estimates</text>
+<text x="612" y="686" class="end">the chance</text>
+<path data-from="history" data-to="air" d="M130 1476V1374" class="link"/>
+<path data-from="history" data-to="chance" d="M560 1476V1374" class="link"/>
+<text x="345" y="1422" class="verb mid">limits where</text>
+<text x="345" y="1454" class="mid">each answer applies</text>
+</svg>

@@ -852,6 +852,10 @@
           {
             "label": "10.20 Cloud condensation nuclei counters",
             "slug": "theory/measurements/ccn-counters"
+          },
+          {
+            "label": "10.21 Ice-nucleating particle measurements",
+            "slug": "theory/measurements/ice-nucleating-particles"
           }
         ]
       },
