@@ -7547,6 +7547,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/ash-fallout.md",
+      "title": "15.1 Eruption columns and ash fallout",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "losses-deposition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

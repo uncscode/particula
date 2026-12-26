@@ -1013,6 +1013,15 @@
             "slug": "theory/dynamics/storm-electricity"
           }
         ]
+      },
+      {
+        "label": "III.5 · Volcanic ash and stratospheric aerosol",
+        "items": [
+          {
+            "label": "15.1 Eruption columns and ash fallout",
+            "slug": "theory/dynamics/ash-fallout"
+          }
+        ]
       }
     ]
   },
