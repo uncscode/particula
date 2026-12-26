@@ -11,6 +11,8 @@ from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
     ELEMENTARY_CHARGE_VALUE,
+    GAS_CONSTANT,
+    MOLECULAR_WEIGHT_AIR,
     REF_TEMPERATURE_STP,
     REF_VISCOSITY_AIR_STP,
 )
@@ -133,6 +135,25 @@ def test_mixed_sign_ballistic_cross_sections() -> None:
     assert_allclose(rate, expected, rtol=1e-9, atol=0)
 
 
+def _slip_anchor() -> tuple[float, float]:
+    """Return synthetic radius (m) and diffusion (m²/s) at gas Kn = 6.
+
+    Jacobson et al. (1994), Eqs. (18)–(20),
+    https://doi.org/10.1016/1352-2310(94)90280-1
+    give λ = 2μ/(ρ v_mean). Use ideal dry air at STP and the Davies
+    coefficients in Mailler et al. (2023), Eqs. (19), (22),
+    https://doi.org/10.5194/gmd-16-1119-2023
+    so the slip multiplier is 1 + 6(1.257 + 0.4 exp(−1.1/6)).
+    """
+    gas_energy = GAS_CONSTANT * REF_TEMPERATURE_STP / MOLECULAR_WEIGHT_AIR
+    density = 101325 / gas_energy
+    speed = np.sqrt(8 * gas_energy / np.pi)
+    radius = 2 * REF_VISCOSITY_AIR_STP / (density * speed) / 6
+    friction = 6 * np.pi * REF_VISCOSITY_AIR_STP * radius
+    diffusion = BOLTZMANN_CONSTANT * REF_TEMPERATURE_STP / friction
+    return radius, 10.539977470267846 * diffusion
+
+
 def test_transport_recovers_no_slip_intercept_and_equipartition() -> None:
     """Extrapolate synthetic diffusivities (m²/s) to zero mean free path.
 
@@ -142,7 +163,16 @@ def test_transport_recovers_no_slip_intercept_and_equipartition() -> None:
     negligible here (λ/r < 0.014). Thus 2D(2p) − D(p) is Stokes–Einstein
     independent of the linear slip coefficient. Each velocity component
     carries kT/2, so mass times the stored variance (m²/s²) is kT.
+    Check absolute diffusion at λ/r = 6 using Mailler et al. (2023),
+    Eq. (22), https://doi.org/10.5194/gmd-16-1119-2023.
     """
+    small, expected = _slip_anchor()
+    finite_slip = cpu._prepare_charged_transport(
+        small, 5e-21, 0.0, REF_TEMPERATURE_STP, 101325.0
+    )
+    assert finite_slip is not None
+    assert_allclose(finite_slip[1], [expected], rtol=_RTOL, atol=0)
+
     radius = np.array([5e-6, 12e-6])
     mass = np.array([5e-13, 8e-12])
     charge = np.array([-1.0, 3.0])
@@ -173,25 +203,42 @@ def test_tiled_matrix_preserves_charged_similarity() -> None:
     imply that at fixed T, scaling r, p, m, q by 4, 1/4, 256, 2 keeps
     λ/r and Ψ fixed. D falls fourfold and thermal speed sixteenfold.
     Thus D/(Rv) and R²v stay fixed, preserving each K (m³/s).
+
+    For the last neutral self-pair, choose m so v = √(2kT/m) = D/r.
+    Then Kn = 2D/(2rv) = 1 and K = 4rD H(1) by Eqs. (3), (5).
+    D includes Davies slip from Mailler et al. (2023), Eq. (22),
+    https://doi.org/10.5194/gmd-16-1119-2023.
     """
-    radius = np.array([90e-9, 70e-9, 70e-9, 70e-9, 180e-9])
+    small, diffusion = _slip_anchor()
+    radius = np.array([90e-9, 70e-9, 70e-9, 70e-9, small])
     mass = 4 * np.pi / 3 * 1000 * radius**3
-    charge = np.array([1.0, -1.0, 0.0, 1.0, -1.0])
+    mass[-1] = (
+        2 * BOLTZMANN_CONSTANT * REF_TEMPERATURE_STP * (small / diffusion) ** 2
+    )
+    charge = np.array([1.0, -1.0, 0.0, 1.0, 0.0])
     order = [4, 2, 3, 0, 1]
     base = cpu.charged_kernel_matrix_optimized(
-        cpu.MODEL_HARD_SPHERE, radius, mass, charge, _T, 1e5
+        cpu.MODEL_HARD_SPHERE,
+        radius,
+        mass,
+        charge,
+        REF_TEMPERATURE_STP,
+        101325.0,
     )
     scaled = cpu.charged_kernel_matrix_optimized(
         cpu.MODEL_HARD_SPHERE,
         4 * radius[order],
         256 * mass[order],
         2 * charge[order],
-        _T,
-        2.5e4,
+        REF_TEMPERATURE_STP,
+        101325.0 / 4,
         block_size=2,
     )
     assert base is not None and scaled is not None
     assert np.all(np.isfinite(base) & (base > 0))
+    assert_allclose(
+        base[-1, -1], 4 * small * diffusion * _ONE, rtol=_RTOL, atol=0
+    )
     assert base[0, 1] > base[0, 2] > base[0, 3]
     assert_allclose(scaled, base[np.ix_(order, order)], rtol=_RTOL, atol=0)
 
@@ -264,8 +311,9 @@ def test_tiled_brownian_matching_at_half_efficiency() -> None:
 
     Jacobson et al. (1994), Eq. (17), unit efficiency,
     https://doi.org/10.1016/1352-2310(94)90280-1
-    adds inverse diffusion and ballistic rates. With half of contacts
-    sticking, B = πR²v/2. Here R and the combined overshoot both equal
+    adds inverse diffusion and ballistic rates. Particula applies the
+    sticking probability to the ballistic rate alone, so B = πR²v/2
+    for this fixture. Here R and the combined overshoot both equal
     50 nm, v = 5 m/s. Choosing D sums of Rv/16 and 3Rv/16 makes
     diffusion rates B and 3B, hence total rates B/2 and 3B/4 in m³/s.
     """
