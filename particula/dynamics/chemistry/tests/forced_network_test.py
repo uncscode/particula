@@ -117,11 +117,12 @@ def test_number_history_binds_both_molar_masses(network):
 
 
 def test_jump_and_shift_from_inside_a_ramp(network):
-    """A synthetic jump changes inventory immediately at elapsed 3 s.
+    """A synthetic jump at simulation time 3 s changes inventory instantly.
 
     Particula (2026), Check jumps, restart and exchange
     https://github.com/uncscode/particula/blob/fea8b16f9de4ce153602f0b964383ead7cf299de/docs/guide/processes/gas-chemistry.md#check-jumps-restart-and-exchange
-    From t=1 s, A rises 2 → 4 and B falls 5 → 1 mol/m³. Multiplying
+    In the two seconds since budget initialization at t=1 s, A rises
+    2 → 4 and B falls 5 → 1 mol/m³. Multiplying
     signed differences by 10 and 20 g/mol gives +20 and −80 g/m³.
     Restarting at 5 s uses the descending limb and the low B plateau.
     By 9 s the shifts have reversed to −10 and +40 g/m³.
@@ -208,9 +209,11 @@ def test_extents_integrate_squared_ramp_and_held_dimer(network):
     https://github.com/uncscode/particula/blob/fea8b16f9de4ce153602f0b964383ead7cf299de/docs/guide/processes/gas-chemistry.md#rates-units-and-temperature
     Integrating (a + bt)² on each piece gives 56/3 + 64/3 + 2/3
     mol² s/m⁶. Thus (3/8) times the integral is 15.25 mol/m³.
-    B contributes 5×2 + 1×4 + 3×2 = 20 mol s/m³, giving 5D mol/m³
-    captured. Piecewise quadratic or constant rates leave only roundoff
-    in the third-order update, including across the cut at 5 s.
+    B contributes 5×2 + 1×4 + 3×2 = 20 mol s/m³. Multiplication by
+    0.25 m³/mol/s gives a dimensionless factor of 5, so the capture
+    extent density is q = 5 c_D with c_D in mol/m³. The third-order
+    update integrates these constant and quadratic rates to roundoff
+    even across the cut at 5 s.
     """
     state, gas = network
     gas.execute(state, 4, time=1)
@@ -233,8 +236,9 @@ def test_publish_in_full_gas_order_at_jump_and_stop(network):
     Particula (2026), Check jumps, restart and exchange
     https://github.com/uncscode/particula/blob/fea8b16f9de4ce153602f0b964383ead7cf299de/docs/guide/processes/gas-chemistry.md#check-jumps-restart-and-exchange
     At 3 s B has jumped to 1, but capture used B=5 for two seconds.
-    C starts at 0.5 and gains 2.5D then another 2.5D mol/m³. Each
-    C carries 0.05 kg/mol. Changing air volume alone cannot scale density.
+    C starts at 0.5 mol/m³ and gains 2.5 times the D concentration
+    by 3 s, then as much again by 9 s. Multiply by 0.05 kg/mol for
+    mass density, independent of the represented air volume.
     """
     state, gas = network
     gas.execute(state, 2, time=1)
@@ -287,7 +291,7 @@ def test_rebase_only_the_external_product_change(exchanged):
     Particula (2026), Read the material budget
     https://github.com/uncscode/particula/blob/fea8b16f9de4ce153602f0b964383ead7cf299de/docs/guide/processes/gas-chemistry.md#read-the-material-budget
     Divide +12.5 and −25 g/m³ by 50 g/mol. Add each signed change once
-    to the initial 0.5 mol/m³ plus the independently integrated 5D.
+    to the initial 0.5 mol/m³ plus five times the D concentration.
     """
     for report, delta, final in zip(
         exchanged, [0.25, -0.5], [3.25, 7.5], strict=True
