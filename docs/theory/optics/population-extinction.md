@@ -292,7 +292,7 @@ So 57% describes the direct beam alone. If you stood at the far end and looked b
 ## 8.3.4 Contrast and visibility
 
 <a id="theory-8.3.4-p1"></a>
-Look at a black board against the horizon sky. As you back away it turns grey, because the haze between you scatters daylight toward your eye. The direct beam faded with distance, while the board gets brighter. What fades is its difference from the sky.
+Look at a black board against the horizon sky. As you back away it turns grey, because the haze between you scatters daylight toward your eye. The direct beam faded with distance, while the board gets brighter. What fades is its difference from the sky. For a weather sensor that reports how far a beam travels before only 5% remains, see [optical range in fog](../dynamics/fog-visibility.md#theory-14.1.2).
 
 <a id="theory-8.3.4-p2"></a>
 Let $L$ be radiance, the light arriving from one direction, in W m⁻² sr⁻¹ at our wavelength. Define the contrast $K$ of a dark target as the background radiance minus the target radiance, divided by the background radiance. A black target starts at $K_0=1$. The lines of sight to the target and to the sky beside it pass through the same haze, and we assume that both transmit the same fraction of light and add the same path radiance. That light cancels in the difference and remains in the background we divide by [[5]](#dbp "Duntley, Boileau & Preisendorfer (1957) · pp. 500–501, Eqs. 1–7 · Transmitted radiance plus path radiance, and the general law of contrast reduction."),
