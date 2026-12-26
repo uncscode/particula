@@ -5064,6 +5064,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/mobility-scans.md",
+      "title": "10.7 Electrical mobility and scanning size distributions",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/chemistry/oxidation-precursors.md",
       "title": "2.4 Oxidation pathways and aerosol precursors",
       "topic": "gas",

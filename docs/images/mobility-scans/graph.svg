@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1466" viewBox="0 0 760 1466" role="img" aria-labelledby="title desc">
+<title id="title">How many small spheres are there?</title>
+<desc id="desc">Concept map centered on one count that holds two sizes. In the same field, a 100 nm sphere with one charge and a 152 nm sphere with two charges drift equally, so both pass at voltage V. A 152 nm sphere with one charge drifts half as fast and passes at 2V. The assumed shares are 20 percent of the small spheres with one charge, 6 percent of the large spheres with two and 20 percent of the large spheres with one. The expected count at V is 144 per cubic centimeter, 120 small plus 24 large, if only two sizes exist. The count at 2V is 80, which means 400 large spheres in the air. Six percent divided by 20 percent is 0.3, and 0.3 of 80 is the 24 in the first count. Subtracting 24 and dividing by 20 percent gives 600 small spheres. Reading the first count as all small gives 720. Larger unseen spheres would bias this result if present. At 197 nm with three charges they add to the count at V and make the inferred small-sphere value too high. At 239 nm with two charges they add to the count at 2V and make that value too low, if few carry four charges. Diffusion lowers the tips of the peaks. At V in plug flow, 95.1 percent of the 100 nm spheres and 96.5 percent of the 152 nm spheres pass at the peak. The drawing shows the top 30 percent of each ideal peak. With both losses ignored, the small-sphere result reads 5 percent low. A voltage scan has two separate limits. If each count arrives 2 seconds late while the voltage doubles or halves in 60 seconds, 100 nm reads as 101.4 with rising voltage and 98.7 with falling voltage. If the scan stops at 2V, it misses the 239 nm spheres with one charge, which need 4V. Diffusion changes peak height, while a fixed delay changes peak position. Sphere diameters share one scale, as do the two count bars and the two peak tips.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:27px}.head{font:bold 39px "Liberation Serif",Georgia,serif}.focus{font:bold 47px "Liberation Serif",Georgia,serif}.topic{font:bold 32px "Liberation Serif",Georgia,serif}.topic2{font:bold 31px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.s{font-size:24px}.n{font-size:22px}.m{text-anchor:middle}.e{text-anchor:end}.link,.link2{font-style:italic;font-size:25px;fill:#116965}.link2{font-size:23px}.linkr{font-style:italic;font-weight:bold;font-size:24px;fill:#a8431a}</style></defs>
+<rect width="760" height="1466" fill="#fcfaf2"/>
+<g>
+<text x="380" y="42" class="head m">How many small spheres are there?</text>
+</g><g id="charge" data-node="true"><rect x="16" y="62" width="728" height="270" rx="16" fill="#f6ebd9" stroke="#193951" stroke-width="3"/>
+<text x="36" y="100" class="topic">Charge and size set the drift</text>
+<text x="726" y="100" class="e s">in the same field</text>
+<circle cx="80" cy="146" r="15.00" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M75.0 146h10M80.0 141v10" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="110" y="154" class="s">100 nm</text>
+<circle cx="294" cy="146" r="22.76" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<path d="M281.0 146h10M286.0 141v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M297.0 146h10M302.0 141v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="330" y="154" class="s">152 nm</text>
+<circle cx="602" cy="146" r="22.76" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<path d="M597.0 146h10M602.0 141v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="638" y="154" class="s">152 nm</text>
+<path d="M56 192h120M167 185l9 7l-9 7" fill="none" stroke="#193951" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M270 192h120M381 185l9 7l-9 7" fill="none" stroke="#193951" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M578 192h60M629 185l9 7l-9 7" fill="none" stroke="#193951" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M500 120V242" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+<text x="223" y="236" class="m b">same drift</text>
+<text x="622" y="236" class="m b">half the drift</text>
+<path d="M36 252H724" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="380" y="281" class="m s">assumed share of each size with this charge</text>
+<rect x="56" y="295" width="90" height="20" fill="#fff" stroke="#193951" stroke-width="2" />
+<rect x="56" y="295" width="18.0" height="20" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="154" y="315" class="b">20%</text>
+<rect x="270" y="295" width="90" height="20" fill="#fff" stroke="#193951" stroke-width="2" />
+<rect x="270" y="295" width="5.4" height="20" fill="#eeb04f" stroke="#193951" stroke-width="2" />
+<text x="368" y="315" class="b">6%</text>
+<rect x="578" y="295" width="90" height="20" fill="#fff" stroke="#193951" stroke-width="2" />
+<rect x="578" y="295" width="18.0" height="20" fill="#eeb04f" stroke="#193951" stroke-width="2" />
+<text x="676" y="315" class="b">20%</text>
+</g><g transform="translate(0,74)"><g>
+</g><g data-from="charge" data-to="mixed">
+<path d="M130 262V320" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M123 312L130 322L137 312" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="150" y="300" class="link">both pass at voltage V</text>
+</g><g data-from="charge" data-to="second">
+<path d="M700 262V320" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M693 312L700 322L707 312" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="684" y="300" class="link e">passes at 2V</text>
+</g><g id="mixed" data-node="true"><rect x="16" y="326" width="432" height="390" rx="16" fill="#fffefb" stroke="#193951" stroke-width="6"/>
+<text x="236" y="374" class="focus m">One count,</text>
+<text x="236" y="418" class="focus m">two sizes</text>
+<rect x="300" y="434.4" width="112" height="168.0" fill="#116965" stroke="#193951" stroke-width="2" />
+<rect x="300" y="602.4" width="112" height="33.599999999999994" fill="#eeb04f" stroke="#193951" stroke-width="2" />
+<path d="M284 636H428" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="282" y="512" class="e s">small, one +</text>
+<text x="282" y="542" class="e b">120</text>
+<text x="282" y="598" class="e s">large, two +</text>
+<text x="282" y="628" class="e b">24</text>
+<text x="36" y="470" class="b">at V</text>
+<text x="236" y="668" class="m b">120 + 24 = 144 per cm³</text>
+<text x="236" y="698" class="m s">expected, if only two sizes exist</text>
+</g><g id="second" data-node="true"><rect x="574" y="326" width="170" height="390" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="659" y="368" class="topic m">Set to 2V</text>
+<text x="659" y="402" class="m s">large, one +</text>
+<text x="659" y="512" class="m b">80</text>
+<rect x="603" y="524.0" width="112" height="112.0" fill="#eeb04f" stroke="#193951" stroke-width="2" />
+<path d="M603 602.4H715" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<path d="M590 636H728" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="659" y="668" class="m s">80 ÷ 20% =</text>
+<text x="659" y="698" class="m b">400 large</text>
+</g><g data-from="second" data-to="mixed">
+<path d="M599 619.2H418" fill="none" stroke="#a8431a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M426 612.2L416 619.2L426 626.2" fill="none" stroke="#a8431a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="511" y="536" class="m linkr">6% ÷ 20%</text>
+<text x="511" y="564" class="m linkr">= 0.3</text>
+<text x="511" y="604" class="m linkr">0.3 of 80</text>
+<text x="511" y="650" class="m linkr">is 24</text>
+</g><g data-from="mixed" data-to="small">
+<path d="M80 720V780" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M73 772L80 782L87 772" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="100" y="759" class="link">subtract 24, then ÷ 20%</text>
+</g><g data-from="missing" data-to="second">
+<path d="M700 780V722" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M693 730L700 720L707 730" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="684" y="759" class="link e">239 nm can add to 80</text>
+</g><g id="small" data-node="true"><rect x="16" y="786" width="408" height="256" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="220" y="826" class="topic m">Inferred at 100 nm</text>
+<text x="36" y="872" class="s">V alone, all read as small</text>
+<rect x="36" y="884" width="222.0" height="34" fill="#b9d5cf" stroke="#193951" stroke-width="2" />
+<rect x="258.0" y="884" width="44.4" height="34" fill="#f0c5b3" stroke="#193951" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="316" y="911" class="b">720</text>
+<text x="36" y="964" class="s">with 2V</text>
+<rect x="36" y="976" width="222.0" height="34" fill="#116965" stroke="#193951" stroke-width="2" />
+<text x="272" y="1003" class="b">600</text>
+<text x="324" y="1003" class="s">per cm³</text>
+</g><g id="missing" data-node="true"><rect x="552" y="786" width="192" height="256" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="648" y="824" class="topic2 m">Unseen sizes</text>
+<circle cx="598" cy="876" r="29.52" fill="#d9cdea" stroke="#193951" stroke-width="2"/>
+<path d="M577.0 876h10M582.0 871v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M593.0 876h10M598.0 871v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M609.0 876h10M614.0 871v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="694" cy="876" r="35.83" fill="#d9cdea" stroke="#193951" stroke-width="2"/>
+<path d="M681.0 876h10M686.0 871v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M697.0 876h10M702.0 871v10" fill="none" stroke="#193951" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="598" y="938" class="m n">197 nm</text>
+<text x="694" y="938" class="m n">239 nm</text>
+<text x="598" y="966" class="m s">at V</text>
+<text x="694" y="966" class="m s">at 2V</text>
+<text x="600" y="996" class="m b s">high</text>
+<text x="696" y="996" class="m b s">low</text>
+<text x="648" y="1028" class="m n">low if +4 is rare</text>
+</g><g data-from="missing" data-to="small">
+<path d="M548 916H430" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M438 909L428 916L438 923" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="488" y="874" class="m link2">if present,</text>
+<text x="488" y="900" class="m link2">bias result</text>
+</g><g data-from="diffusion" data-to="small">
+<path d="M80 1112V1048" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M73 1056L80 1046L87 1056" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="100" y="1073" class="link">if ignored,</text>
+<text x="100" y="1101" class="link">reads 5% low</text>
+</g><g data-from="scan" data-to="small">
+<path d="M376 1112V1048" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M369 1056L376 1046L383 1056" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="392" y="1073" class="link">delay shifts</text>
+<text x="392" y="1101" class="link">100 nm label</text>
+</g><g data-from="scan" data-to="missing">
+<path d="M700 1112V1048" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M693 1056L700 1046L707 1056" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="684" y="1073" class="link e">limit misses</text>
+<text x="684" y="1101" class="link e">239, one +</text>
+</g><g id="diffusion" data-node="true"><rect x="16" y="1116" width="232" height="260" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="132" y="1154" class="topic m">Diffusion</text>
+<text x="132" y="1183" class="m s">lowers tips at V</text>
+<path d="M32.5 1274L32.5 1271.7L34.0 1269.4L35.5 1267.1L37.0 1264.8L38.5 1262.5L40.0 1260.2L41.5 1257.9L43.0 1255.6L44.5 1253.3L46.0 1251.0L47.5 1248.7L49.0 1246.4L50.5 1244.1L52.0 1241.8L53.5 1239.6L55.0 1237.3L56.5 1235.1L58.0 1232.9L59.5 1230.7L61.0 1228.6L62.5 1226.6L64.0 1224.7L65.5 1222.9L67.0 1221.3L68.5 1219.8L70.0 1218.6L71.5 1217.6L73.0 1216.9L74.5 1216.5L76.0 1216.3L77.5 1216.5L79.0 1216.9L80.5 1217.6L82.0 1218.6L83.5 1219.8L85.0 1221.3L86.5 1222.9L88.0 1224.7L89.5 1226.6L91.0 1228.6L92.5 1230.7L94.0 1232.9L95.5 1235.1L97.0 1237.3L98.5 1239.6L100.0 1241.8L101.5 1244.1L103.0 1246.4L104.5 1248.7L106.0 1251.0L107.5 1253.3L109.0 1255.6L110.5 1257.9L112.0 1260.2L113.5 1262.5L115.0 1264.8L116.5 1267.1L118.0 1269.4L119.5 1271.7L119.5 1274Z" fill="#116965" stroke="#193951" stroke-width="2"/>
+<path d="M32.5 1271.7L76 1205.0L119.5 1271.7" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="76" y="1302" class="m s">100 nm</text>
+<text x="76" y="1331" class="m b">95.1%</text>
+<path d="M144.5 1274L144.5 1271.7L146.0 1269.4L147.5 1267.1L149.0 1264.8L150.5 1262.5L152.0 1260.2L153.5 1257.9L155.0 1255.6L156.5 1253.3L158.0 1251.0L159.5 1248.7L161.0 1246.4L162.5 1244.1L164.0 1241.8L165.5 1239.5L167.0 1237.2L168.5 1234.9L170.0 1232.6L171.5 1230.3L173.0 1228.1L174.5 1225.8L176.0 1223.7L177.5 1221.6L179.0 1219.6L180.5 1217.8L182.0 1216.2L183.5 1214.8L185.0 1213.8L186.5 1213.2L188.0 1213.0L189.5 1213.2L191.0 1213.8L192.5 1214.8L194.0 1216.2L195.5 1217.8L197.0 1219.6L198.5 1221.6L200.0 1223.7L201.5 1225.8L203.0 1228.1L204.5 1230.3L206.0 1232.6L207.5 1234.9L209.0 1237.2L210.5 1239.5L212.0 1241.8L213.5 1244.1L215.0 1246.4L216.5 1248.7L218.0 1251.0L219.5 1253.3L221.0 1255.6L222.5 1257.9L224.0 1260.2L225.5 1262.5L227.0 1264.8L228.5 1267.1L230.0 1269.4L231.5 1271.7L231.5 1274Z" fill="#eeb04f" stroke="#193951" stroke-width="2"/>
+<path d="M144.5 1271.7L188 1205.0L231.5 1271.7" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<text x="188" y="1302" class="m s">152 nm</text>
+<text x="188" y="1331" class="m b">96.5%</text>
+<text x="132" y="1361" class="m s">Top 30% of peak</text>
+</g><g id="scan" data-node="true"><rect x="352" y="1116" width="392" height="260" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="548" y="1154" class="topic m">Voltage scan</text>
+<path d="M602 1170V1362" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 6"/>
+<text x="477" y="1190" class="m b">2 s delay alone</text>
+<text x="673" y="1190" class="m b n">stops at 2V</text>
+<path d="M365 1268H589" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M477 1228V1276" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M477 1248H566.4m-10 -7l10 7l-10 7" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M477 1248H389.0m10 -7l-10 7l10 7" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<text x="417" y="1228" class="m s">falling V</text>
+<text x="537" y="1228" class="m s">rising V</text>
+<text x="387" y="1302" class="m b s">98.7</text>
+<text x="564" y="1302" class="m b s">101.4</text>
+<text x="477" y="1302" class="m b s">100</text>
+<text x="477" y="1331" class="m s">nm</text>
+<text x="477" y="1361" class="m s">2× or ½ V in 60 s</text>
+<path d="M612 1268H668" fill="none" stroke="#193951" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M668 1268H724" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<path d="M668 1228V1276" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M724 1260v16" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="668" y="1302" class="m b s">2V</text>
+<text x="720" y="1302" class="m b s">4V</text>
+<text x="673" y="1331" class="m n">239, one +</text>
+<text x="673" y="1361" class="m n">needs 4V</text>
+</g><g data-from="diffusion" data-to="scan">
+<path d="M252 1246H348" fill="none" stroke="#116965" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="300" y="1232" class="m link">height</text>
+<text x="300" y="1274" class="m link">versus</text>
+<text x="300" y="1301" class="m link">position</text>
+</g></g>
+</svg>
