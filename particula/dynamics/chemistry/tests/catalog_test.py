@@ -172,6 +172,29 @@ def test_unsupported_and_corrupt_lock_preserve_output(tmp_path):
     assert out.read_text() == "previous"
 
 
+def test_invalid_requests_preserve_pinned_inputs(tmp_path):
+    """Reject ambiguous searches and destinations before changing either file."""
+    catalog = ChemistryCatalog(tmp_path / "db")
+    source = tmp_path / "input"
+    source.write_text(MOZART)
+    snap = catalog.import_file("waccm", source, release="1", mechanism="box")
+    lock = tmp_path / "selection.json"
+    catalog.export([snap], lock, target="lock")
+    original = lock.read_bytes()
+    with pytest.raises(ValueError, match="role must be"):
+        catalog.search(snapshot=snap, species="NO", role="either")
+    with pytest.raises(ValueError, match="unknown catalog ID"):
+        catalog.show(snap + "/missing")
+    with pytest.raises(ValueError, match="target must be"):
+        catalog.export([snap], lock, target="unsupported")
+    with pytest.raises(ValueError, match="destination must differ"):
+        catalog.export([], lock, lock_path=lock)
+    with pytest.raises(ValueError, match="destination must differ"):
+        catalog.export([snap], catalog.path, target="lock")
+    assert lock.read_bytes() == original
+    assert catalog.search(snapshot=snap)[0]["id"] == snap + "/t"
+
+
 def test_fetch_and_cli(tmp_path, monkeypatch, capsys):
     """Rebuild a verified recipe, then query without network or source files."""
     monkeypatch.setenv("PARTICULA_CHEM_CATALOG", str(tmp_path / "db"))
@@ -304,7 +327,13 @@ def test_new_reader_keeps_previous_snapshot(tmp_path, monkeypatch):
     second = catalog.import_file("waccm", file, release="test", mechanism="box")
     assert first != second
     assert [row["id"] for row in catalog.search()] == [second + "/t"]
-    assert catalog.search(snapshot=first)[0]["id"] == first + "/t"
+    previous = catalog.search(snapshot=first)
+    assert previous[0]["id"] == first + "/t"
+    filters = dict(snapshot=first, species="NO", role="reactant")
+    assert catalog.search(**filters) == previous
+    assert catalog.search(**filters, source="waccm") == previous
+    assert catalog.search(**filters, source="mcm") == []
+    assert catalog.search(snapshot=first, species="NO", role="product") == []
 
 
 @pytest.mark.parametrize(

@@ -5,7 +5,7 @@ fast, exact look-ups and fall back to fuzzy matching the PubChem name
 index when that package is unavailable.
 """
 
-from difflib import get_close_matches
+from difflib import SequenceMatcher, get_close_matches
 from threading import Lock
 
 from particula.util.chemical.thermo_import import (
@@ -82,24 +82,44 @@ def get_chemical_search(identifier: str) -> str:
         # Keep both endpoints and let difflib score and break ties as usual.
         size = len(identifier)
         shortest, longest = (3 * size + 6) // 7, 7 * size // 3
-        # A matched character must occur in the query. Count every such
-        # occurrence in the name, even repeats, as an upper bound on matches.
-        # Use fast byte deletion only when bytes and characters coincide.
-        query = identifier.encode("ascii") if identifier.isascii() else None
-        candidate_names = [
+        candidates = [
             name
             for name in database.name_index
             if shortest <= len(name) <= longest
-            and (
-                query is None
-                or not name.isascii()
-                or 10
-                * (len(name) - len(name.encode("ascii").translate(None, query)))
-                >= 3 * (size + len(name))
-            )
         ]
-        matches = get_close_matches(
-            identifier, candidate_names, n=1, cutoff=0.6
-        )
+        matches = _closest_name(identifier, candidates)
         return matches[0] if matches else "No Match"
     return "No Match"
+
+
+def _closest_name(identifier, candidates):
+    """Use a known match to tighten the bound without excluding ties."""
+    cutoff = 0.6
+    if identifier and identifier.isascii():
+        # A shared first word often gives a good starting score. It is
+        # never required of the winner. Score in the same order as difflib.
+        first, space, _ = identifier.partition(" ")
+        if first and space:
+            seed = get_close_matches(
+                identifier,
+                (name for name in candidates if name.startswith(first)),
+                n=1,
+                cutoff=cutoff,
+            )
+            if seed:
+                cutoff = SequenceMatcher(None, seed[0], identifier).ratio()
+
+        # Count all characters present in the query, even repeats. This
+        # upper bound uses the same 2 * matches / total length as ratio().
+        # Byte deletion is valid only when bytes and characters coincide.
+        query = identifier.encode("ascii")
+        candidates = [
+            name
+            for name in candidates
+            if not name.isascii()
+            or 2
+            * (len(name) - len(name.encode("ascii").translate(None, query)))
+            / (len(identifier) + len(name))
+            >= cutoff
+        ]
+    return get_close_matches(identifier, candidates, n=1, cutoff=cutoff)

@@ -74,7 +74,7 @@ jobs:
         extras=data,terrain,gpu
         if [[ "${{ matrix.suite }}" != execution ]]; then extras+=,thermo; fi
         if [[ "${{ matrix.suite }}" == examples-and-scripts ]]; then
-          python -m pip install nbclient nbconvert ipykernel
+          python -m pip install nbclient nbconvert ipykernel pytest-xdist
         fi
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr,ebas,earthcare; fi
         # The source suites import the checkout. The scripts shard also
@@ -148,8 +148,16 @@ jobs:
       # oxygen uptake sweep adds several minutes on every Python version.
       # Keep the smoke test here and the full sweep in slow-examples.
       # A blanket -m "not slow" would also drop peroxy and SIMBA checks.
+      # Keep module-scoped offline releases and package builds on one worker.
+      # Bound native threads alongside the catalog's own process pool.
+      env:
+        OPENBLAS_NUM_THREADS: "1"
+        MKL_NUM_THREADS: "1"
+        OMP_NUM_THREADS: "1"
+        NUMEXPR_NUM_THREADS: "1"
       run: >-
-        python -m pytest -p scripts.ci_test_timings scripts/tests
+        python -m pytest -p scripts.ci_test_timings
+        -n 2 --dist=loadfile --max-worker-restart=0 scripts/tests
         --ignore=scripts/tests/remote_skill_test.py -Werror
         -k "not (slow and catalog_uptake_test)" --durations=20
         --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS

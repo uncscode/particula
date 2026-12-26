@@ -87,3 +87,32 @@ def test_no_fuzzy_match_without_a_name_index(monkeypatch):
     monkeypatch.setattr(chemical_search, "CAS_from_any", None)
     monkeypatch.setattr(chemical_search, "get_pubchem_db", None)
     assert get_chemical_search("watr") == "No Match"
+
+
+@pytest.mark.parametrize(
+    ("query", "names"),
+    [
+        ("abc def", ["abc dez", "xbc def"]),
+        ("abc def", ["abc dzz", "zbc def"]),
+        ("abc def", ["abc dez", "abc déf"]),
+        ("abc def", ["aabc def", "abcaa"]),
+        ("abc def", ["abc xxx", "xyz"]),
+        (" abc", ["aabc", " abc"]),
+        ("a β", ["a a", "b β"]),
+    ],
+)
+def test_multiword_search_matches_full_index(monkeypatch, query, names):
+    """A prefix hit cannot exclude a better match or a tied later name."""
+    from difflib import get_close_matches
+    from types import SimpleNamespace
+
+    from particula.util.chemical import chemical_search
+
+    database = SimpleNamespace(name_index=names, finish_loading=lambda: None)
+    monkeypatch.setattr(chemical_search, "CHEMICALS_AVAILABLE", True)
+    monkeypatch.setattr(chemical_search, "CAS_from_any", None)
+    monkeypatch.setattr(chemical_search, "get_pubchem_db", lambda: database)
+    expected = get_close_matches(query, names, n=1, cutoff=0.6)
+    assert get_chemical_search(query) == (
+        expected[0] if expected else "No Match"
+    )

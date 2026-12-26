@@ -30,6 +30,11 @@ def _reduce_mask(mask, reduction):
     if type(mask) is np.ndarray:
         if mask.size == 1:
             return bool(mask)
+        # Counting short boolean masks avoids ufunc reduction overhead.
+        # Keep the logical reduction for long masks and other dtypes.
+        if mask.size <= 4096 and mask.dtype.type is np.bool_:
+            count = np.count_nonzero(mask)
+            return count != 0 if reduction is np.any else count == mask.size
         reduce = _ANY if reduction is np.any else _ALL
         # Reduce over all axes with a boolean accumulator.
         return reduce(mask, None, bool)
