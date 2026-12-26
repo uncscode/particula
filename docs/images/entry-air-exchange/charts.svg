@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="584" height="1480"
+ viewBox="0 0 292 740" role="img" aria-labelledby="title desc">
+<title id="title">Indoor particle number in two synthetic experiments</title>
+<desc id="desc">For one fixed dry diameter interval, doubling air exchange takes A from 10 toward 12 and B from 10 toward 7.2 particles per cubic centimetre. In a separate trial starting empty, outdoor entry in A and indoor generation in B give identical rises to 7.77 at 60 minutes (1 hour) and declines to 3.67 at 90 minutes and 1.73 at 120 minutes.</desc>
+<rect width="292" height="740" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="13" y="22" font-size="14" fill="#18322d" text-anchor="start" font-weight="700">1   Air exchange doubles</text>
+<text x="13" y="43" font-size="12" fill="#18322d" text-anchor="start" font-weight="400">At 0 min, λ rises from 1 to 2 h⁻¹.</text>
+<text x="13" y="63" font-size="12" fill="#08786C" text-anchor="start" font-weight="700">A: O = 20, s = 0</text>
+<text x="153" y="63" font-size="12" fill="#C2410C" text-anchor="start" font-weight="700">B: O = 4, s = 12</text>
+<path d="M54 293.0 L270 293.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="297.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">6</text>
+<path d="M54 231.28571428571428 L270 231.28571428571428" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="235.28571428571428" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">8</text>
+<path d="M54 169.57142857142856 L270 169.57142857142856" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="173.57142857142856" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">10</text>
+<path d="M54 107.85714285714286 L270 107.85714285714286" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="111.85714285714286" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">12</text>
+<path d="M54 77 L54 293" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<path d="M54 293 L270 293" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<path d="M54.0 293 L54.0 297" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="54.0" y="311" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">0</text>
+<path d="M108.0 293 L108.0 297" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="108.0" y="311" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">30</text>
+<path d="M162.0 293 L162.0 297" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="162.0" y="311" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">60</text>
+<path d="M216.0 293 L216.0 297" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="216.0" y="311" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">90</text>
+<path d="M270.0 293 L270.0 297" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="270.0" y="311" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">120</text>
+<text x="162" y="330" font-size="13" fill="#18322d" text-anchor="middle" font-weight="400">Since step (min) · 30 min = 0.5 h</text>
+<g transform="translate(17 185) rotate(-90)">
+<text x="0" y="0" font-size="13" fill="#18322d" text-anchor="middle" font-weight="400">Indoor N (particles cm⁻³)</text>
+</g>
+<polyline id="step-A" points="54.000,169.571 63.000,157.965 72.000,148.542 81.000,140.890 90.000,134.678 99.000,129.634 108.000,125.539 117.000,122.213 126.000,119.513 135.000,117.321 144.000,115.541 153.000,114.096 162.000,112.923 171.000,111.970 180.000,111.197 189.000,110.569 198.000,110.059 207.000,109.645 216.000,109.309 225.000,109.036 234.000,108.814 243.000,108.634 252.000,108.488 261.000,108.369 270.000,108.273" fill="none" stroke="#08786C" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="108.0" cy="125.538581749086" r="3.5" fill="#08786C"/>
+<polyline id="step-B" points="54.000,169.571 63.000,185.820 72.000,199.013 81.000,209.725 90.000,218.422 99.000,225.484 108.000,231.217 117.000,235.873 126.000,239.653 135.000,242.722 144.000,245.213 153.000,247.237 162.000,248.879 171.000,250.213 180.000,251.296 189.000,252.175 198.000,252.889 207.000,253.469 216.000,253.939 225.000,254.322 234.000,254.632 243.000,254.884 252.000,255.088 261.000,255.254 270.000,255.389" fill="none" stroke="#C2410C" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="105.0" y="228.21741412270813" width="6" height="6" fill="#C2410C"/>
+<text x="108" y="153" font-size="12" fill="#08786C" text-anchor="middle" font-weight="700">A: 11.43</text>
+<text x="108" y="213" font-size="12" fill="#C2410C" text-anchor="middle" font-weight="700">B: 8.00</text>
+<path d="M12 347 L280 347" stroke="#bbc9c5" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="13" y="371" font-size="14" fill="#18322d" text-anchor="start" font-weight="700">2   Matched one-hour pulses</text>
+<text x="13" y="392" font-size="12" fill="#18322d" text-anchor="start" font-weight="400">Both start empty. λ stays at 1 h⁻¹.</text>
+<text x="13" y="412" font-size="12" fill="#08786C" text-anchor="start" font-weight="700">A: Outdoors only</text>
+<text x="153" y="412" font-size="12" fill="#C2410C" text-anchor="start" font-weight="700">B: Indoor source</text>
+<text x="13" y="430" font-size="12" fill="#18322d" text-anchor="start" font-weight="400">O = 20, s = 0</text>
+<text x="153" y="430" font-size="12" fill="#18322d" text-anchor="start" font-weight="400">O = 0, s = 15</text>
+<path d="M54 659.0 L270 659.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="663.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">0</text>
+<path d="M54 611.0 L270 611.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="615.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">2</text>
+<path d="M54 563.0 L270 563.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="567.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">4</text>
+<path d="M54 515.0 L270 515.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="519.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">6</text>
+<path d="M54 467.0 L270 467.0" stroke="#dee7e3" stroke-width="0.65" stroke-dasharray="none"/>
+<text x="47" y="471.0" font-size="12" fill="#18322d" text-anchor="end" font-weight="400">8</text>
+<path d="M54 443 L54 659" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<path d="M54 659 L270 659" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<path d="M54.0 659 L54.0 663" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="54.0" y="677" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">0</text>
+<path d="M108.0 659 L108.0 663" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="108.0" y="677" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">30</text>
+<path d="M162.0 659 L162.0 663" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="162.0" y="677" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">60</text>
+<path d="M216.0 659 L216.0 663" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="216.0" y="677" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">90</text>
+<path d="M270.0 659 L270.0 663" stroke="#667872" stroke-width="0.8" stroke-dasharray="none"/>
+<text x="270.0" y="677" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">120</text>
+<text x="162" y="696" font-size="13" fill="#18322d" text-anchor="middle" font-weight="400">Since onset (min) · 60 min = 1 h</text>
+<g transform="translate(17 551) rotate(-90)">
+<text x="0" y="0" font-size="13" fill="#18322d" text-anchor="middle" font-weight="400">Indoor N (particles cm⁻³)</text>
+</g>
+<path d="M162 467 L162 563" stroke="#667872" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="162" y="458" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">Pulses end</text>
+<polyline id="pulse-A" points="54.000,659.000 63.000,630.799 72.000,605.912 81.000,583.949 90.000,564.567 99.000,547.463 108.000,532.368 117.000,519.047 126.000,507.291 135.000,496.917 144.000,487.761 153.000,479.682 162.000,472.551 162.000,472.551 171.000,494.460 180.000,513.794 189.000,530.856 198.000,545.913 207.000,559.201 216.000,570.928 225.000,581.277 234.000,590.409 243.000,598.469 252.000,605.582 261.000,611.858 270.000,617.398" fill="none" stroke="#08786C" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="108.0" cy="532.3679726578436" r="3.5" fill="#08786C"/>
+<circle cx="162.0" cy="472.5512384356232" r="3.5" fill="#08786C"/>
+<circle cx="162.0" cy="472.5512384356232" r="3.5" fill="#08786C"/>
+<circle cx="216.0" cy="570.9278412370039" r="3.5" fill="#08786C"/>
+<polyline id="pulse-B" points="54.000,659.000 63.000,630.799 72.000,605.912 81.000,583.949 90.000,564.567 99.000,547.463 108.000,532.368 117.000,519.047 126.000,507.291 135.000,496.917 144.000,487.761 153.000,479.682 162.000,472.551 162.000,472.551 171.000,494.460 180.000,513.794 189.000,530.856 198.000,545.913 207.000,559.201 216.000,570.928 225.000,581.277 234.000,590.409 243.000,598.469 252.000,605.582 261.000,611.858 270.000,617.398" fill="none" stroke="#C2410C" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="78.0" y="580.9494269098334" width="6" height="6" fill="#C2410C"/>
+<rect x="132.0" y="493.91659216600397" width="6" height="6" fill="#C2410C"/>
+<rect x="186.0" y="527.8557651329495" width="6" height="6" fill="#C2410C"/>
+<rect x="240.0" y="595.4689495222165" width="6" height="6" fill="#C2410C"/>
+<text x="162" y="589" font-size="12" fill="#18322d" text-anchor="middle" font-weight="700">A and B coincide</text>
+<text x="146" y="717" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">O in particles cm⁻³, s in particles cm⁻³ h⁻¹</text>
+<text x="146" y="734" font-size="12" fill="#18322d" text-anchor="middle" font-weight="400">Synthetic data · One dry diameter interval</text>
+</g></svg>
