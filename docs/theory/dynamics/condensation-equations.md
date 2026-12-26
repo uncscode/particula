@@ -176,7 +176,7 @@ mass, so their λᵢ does not change with the Dᵢ you supply.
 
 **Description:**
 
-The correction factor **f(Kn, αᵢ)** adjusts the condensation coefficient to account for the finite mean free path of gas molecules relative to the particle size. It ensures accurate depiction of mass transfer in both the free-molecular (high Kn) and continuum (low Kn) regimes.
+The correction factor **f(Kn, αᵢ)** adjusts the condensation coefficient to account for the finite mean free path of gas molecules relative to the particle size.
 
 
 ### Partial Pressures
