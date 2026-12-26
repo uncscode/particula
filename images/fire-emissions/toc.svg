@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Two phases of one needle fire lead in different measures</title>
+  <desc id="desc">White pine needles flame at one end and smolder at the other. Two bars of equal length show the shares of each phase. Smoldering gives 62 percent of the particle mass and flaming 38 percent. Flaming gives 98 percent of the light absorption at 1047 nanometers and smoldering only a sliver.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g id="smoke" fill="none" stroke-linecap="round">
+    <path stroke="#CAD9D2" stroke-width="17" d="M206 112C186 94 224 84 208 62C202 53 208 46 216 44"/>
+    <path stroke="#8FA5A3" stroke-width="13" d="M229 112C212 95 248 85 234 66C228 57 234 50 243 49"/>
+    <path stroke="#617679" stroke-width="7" d="M250 113C240 101 264 93 255 78C251 71 256 66 262 65"/>
+  </g>
+  <!-- Five needles, as in one white pine bundle -->
+  <g id="needles" fill="none" stroke="#135963" stroke-width="3.4" stroke-linecap="round">
+    <path d="M20 119Q150 101 277 107"/>
+    <path d="M20 119Q150 108 282 113"/>
+    <path d="M20 119Q150 116 284 119"/>
+    <path d="M20 119Q150 124 281 125"/>
+    <path d="M20 119Q150 131 275 131"/>
+  </g>
+  <path id="sheath" stroke="#243E43" stroke-width="8" stroke-linecap="round" d="M17 119H29"/>
+  <g id="embers" fill="none" stroke="#A44D21" stroke-width="4.6" stroke-linecap="round">
+    <path d="M197 107L216 106M232 111L252 111.500M204 117.500L222 118M238 124L258 124.500M208 130L226 130.500"/>
+  </g>
+  <g id="flame">
+    <path fill="#A44D21" d="M52 124C36 104 46 88 58 76C60 84 63 87 67 88C62 66 74 50 91 39C88 56 98 62 104 74C108 70 109 66 108 61C124 78 131 104 114 124Q84 134 52 124Z"/>
+    <path fill="#E9A15B" d="M60 123C50 108 56 99 63 91C65 98 69 100 73 99C71 82 78 70 87 60C88 73 96 78 100 90C105 89 107 86 108 82C115 96 117 111 107 123Q84 130 60 123Z"/>
+    <path fill="#FBF2E3" d="M75 123C68 111 77 103 84 91C89 102 97 110 91 123Q83 126 75 123Z"/>
+  </g>
+  <g font-family="Liberation Sans, Arial, sans-serif" font-weight="700" fill="#243E43" text-anchor="middle">
+    <text x="165" y="31" font-size="21">White pine needles</text>
+    <g id="phases" font-size="20">
+      <rect x="20" y="139" width="118" height="27" rx="13.500" fill="#E9A15B"/>
+      <text x="79" y="159.500">Flaming</text>
+      <rect x="152" y="139" width="128" height="27" rx="13.500" fill="#135963"/>
+      <text x="216" y="159.500" fill="#FBF2E3">Smoldering</text>
+    </g>
+    <g id="mass">
+      <text x="20" y="189" font-size="20" text-anchor="start">Particle mass</text>
+      <rect x="20" y="195" width="98.300" height="32" fill="#E9A15B"/>
+      <rect x="118.300" y="195" width="161.700" height="32" fill="#135963"/>
+      <text x="69" y="218" font-size="21">38%</text>
+      <text x="199" y="218.500" font-size="23" fill="#FBF2E3">62%</text>
+    </g>
+    <g id="absorption">
+      <text x="20" y="247" font-size="20" text-anchor="start">Absorption at 1047 nm</text>
+      <rect x="20" y="253" width="254.600" height="32" fill="#E9A15B"/>
+      <rect x="274.600" y="253" width="5.400" height="32" fill="#135963"/>
+      <text x="147" y="276.500" font-size="23">98%</text>
+    </g>
+  </g>
+  <g transform="translate(17 15) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

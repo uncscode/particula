@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1498" viewBox="0 0 760 1498" role="img" aria-labelledby="title desc">
+<title id="title">What was counted?</title>
+<desc id="desc">Concept map with two separate cases that share the same visible features. Size, wall, pores and surface can support a pollen type but do not show origin. They support a label in the classifier case, and they are how a reader names grains by eye in the slide case. One count may be a whole grain, a tetrad of four grains, one fragment or a fluorescent event, and the totals can differ. Objects with too few features are unsure and need their own class and number, because forcing them into a class risks errors. In the classifier case the target is one pollen type in synthetic air. Both days have 2,000 other detections per cubic meter, meaning other pollen, spores and dust. One percent of them get the target label, so 20 false labels are expected on average. If 90 percent of targets are labeled, 20 of 24.5 expected labels, or 82 percent, are false when targets are rare at 5 per cubic meter, and 20 of 470, or 4 percent, when they are common at 500. In the separate slide case, 26 target grains are all assumed correctly named. The day has a nominal 14.4 cubic meters of air, and the part read must represent the whole daily deposit. Reading 3.6 percent covers 0.518 cubic meters and gives 50 grains per cubic meter. The same 26 at 1.4 percent cover 0.202 cubic meters and give 129. Reading more improves precision but cannot correct a wrong name. Bars and deposit shares are to scale. Particle drawings are not.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:25px}.head{font:bold 42px "Liberation Serif",Georgia,serif}.focus{font:bold 46px "Liberation Serif",Georgia,serif}.topic{font:bold 32px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.big{font-size:32px;font-weight:bold}.s{font-size:23px}.i{font-style:italic}.q{font-size:32px;font-weight:bold;fill:#a8431a}.r{fill:#a8431a}.m{text-anchor:middle}.e{text-anchor:end}.link,.link2,.linkr{font-style:italic;font-size:25px;fill:#116965}.link2{font-size:23px}.linkr{fill:#a8431a}.v{fill:#4b3a6b}</style><pattern id="hr" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#a8431a"/><path d="M0 0V9" stroke="#fffefb" stroke-width="3"/></pattern><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#617679"/></marker><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="19" markerHeight="19" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="v" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#4b3a6b"/></marker></defs>
+<rect width="760" height="1498" fill="#fcfaf2"/>
+<text x="380" y="48" class="head m">What was counted?</text>
+<g id="features" data-node="features"><rect x="20" y="74" width="330.00" height="322" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="185" y="112" class="topic m">Visible features</text></g>
+<circle cx="178.0" cy="206.0" r="54" fill="#bcd9d2" stroke="#193951" stroke-width="4.859999999999999"/><circle cx="178.0" cy="206.0" r="43.2" fill="none" stroke="#193951" stroke-width="2.187"/><circle cx="201.2" cy="206.0" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="192.5" cy="224.2" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="172.8" cy="228.6" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="157.1" cy="216.1" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="157.1" cy="195.9" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="172.8" cy="183.4" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="192.5" cy="187.8" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="178.0" cy="206.0" r="2.97" fill="#193951" stroke="none" stroke-width="0"/><circle cx="212.7" cy="164.6" r="10.8" fill="#fffefb" stroke="#193951" stroke-width="3.888"/><circle cx="196.5" cy="256.7" r="10.8" fill="#fffefb" stroke="#193951" stroke-width="3.888"/><circle cx="124.8" cy="196.6" r="10.8" fill="#fffefb" stroke="#193951" stroke-width="3.888"/>
+<path d="M124 278H232" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M124 271V285M232 271V285" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="178" y="308" class="m">size</text>
+<text x="252" y="156" class="">pore</text>
+<path d="M248 160L226 164" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="252" y="236" class="">wall</text>
+<path d="M248 230L229 224" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="156" class="">surface</text>
+<path d="M106 164L156 194" fill="none" stroke="#193951" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="185" y="348" class="m">can support a pollen type,</text>
+<text x="185" y="378" class="m">not where it came from</text>
+<g id="unit" data-node="unit"><rect x="440" y="74" width="300.00" height="322" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="590" y="112" class="topic m">One count is…</text></g>
+<circle cx="482.0" cy="144.0" r="20" fill="#bcd9d2" stroke="#193951" stroke-width="1.7999999999999998"/><circle cx="482.0" cy="144.0" r="16" fill="none" stroke="#193951" stroke-width="0.8099999999999999"/><circle cx="490.6" cy="144.0" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="487.4" cy="150.7" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="480.1" cy="152.4" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="474.3" cy="147.7" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="474.3" cy="140.3" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="480.1" cy="135.6" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="487.4" cy="137.3" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="482.0" cy="144.0" r="1.1" fill="#193951" stroke="none" stroke-width="0"/><circle cx="482.0" cy="124.0" r="4" fill="#fffefb" stroke="#193951" stroke-width="1.44"/><circle cx="499.3" cy="154.0" r="4" fill="#fffefb" stroke="#193951" stroke-width="1.44"/><circle cx="464.7" cy="154.0" r="4" fill="#fffefb" stroke="#193951" stroke-width="1.44"/>
+<text x="518" y="152" class="">a whole grain</text>
+<circle cx="472.0" cy="190.0" r="9.5" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="465.3" cy="183.3" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="481.2" cy="187.5" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="469.5" cy="199.2" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<circle cx="492.0" cy="190.0" r="9.5" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="498.7" cy="183.3" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="494.5" cy="199.2" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="482.8" cy="187.5" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<circle cx="472.0" cy="210.0" r="9.5" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="465.3" cy="216.7" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="469.5" cy="200.8" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="481.2" cy="212.5" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<circle cx="492.0" cy="210.0" r="9.5" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="498.7" cy="216.7" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="482.8" cy="212.5" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="494.5" cy="200.8" r="1.9" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<text x="518" y="208" class="">a tetrad of four</text>
+<polygon points="492.2,258.5 482.7,266.6 474.9,261.0 474.2,252.2 481.4,242.2" fill="#bcd9d2" stroke="#193951" stroke-width="1.9" stroke-linejoin="round"/>
+<text x="518" y="264" class="">one fragment</text>
+<path d="M456 322H466L474 322L482 293L490 322H508" fill="none" stroke="#193951" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="518" y="320" class="">fluorescent event</text>
+<text x="590" y="374" class="s i m">totals can differ</text>
+<g id="unsure" data-node="unsure"><rect x="140" y="468" width="510.00" height="84" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/></g>
+<g transform="translate(182 510) scale(1.15)"><path d="M-17 -8C-14 -21 5 -22 13 -14C22 -6 21 10 11 16C1 22 -13 18 -18 9C-21 3 -19 -2 -17 -8Z" fill="#efd1a5" stroke="#a8431a" stroke-width="2.24" stroke-dasharray="5 3.5"/></g><text x="182" y="519.2" class="q m">?</text>
+<text x="220" y="520" class="topic">Unsure objects</text>
+<text x="538" y="503" class="m">own class,</text>
+<text x="538" y="533" class="m">own number</text>
+<g id="label" data-node="label"><rect x="56" y="630" width="648.00" height="440" rx="10" fill="#e4f0ec" stroke="#116965" stroke-width="5"/><text x="380" y="678" class="focus m">Same label, different trust</text></g>
+<text x="380" y="710" class="s i m">Automatic classifier, synthetic air, expected values</text>
+<text x="76" y="748" class="">Rare: 5 targets per m³</text>
+<text x="684" y="748" class="b r e">20 of 24.5 false, 82%</text>
+<rect x="76" y="760" width="138.00" height="56" rx="0" fill="#dcebe6" stroke="#617679" stroke-width="2"/>
+<polygon points="107.0,770.0 103.4,774.1 101.5,772.7 101.6,767.0 104.0,767.3" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="140.0,768.9 138.5,773.0 134.1,771.1 133.8,767.5 136.8,767.1" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="156.5,771.1 154.6,773.8 150.5,770.7 149.4,768.8 154.8,766.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="190.3,770.1 188.2,773.5 184.2,772.2 183.3,768.1 188.5,767.8" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="207.3,770.4 203.2,772.7 199.5,771.6 199.5,768.4 203.7,766.6" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="90.3,787.5 86.7,791.4 84.6,790.3 85.1,785.8 89.0,785.1" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="122.9,789.0 122.2,791.3 116.4,789.5 117.0,786.8 121.6,783.9" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="136.8" cy="788.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="136.8" cy="782.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="142.0" cy="791.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="131.6" cy="791.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="156.4,787.4 153.2,791.8 151.6,790.2 149.5,786.5 154.2,784.0" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="174.1,789.2 170.1,791.7 167.5,789.0 166.2,786.2 169.9,783.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="206.1,788.4 203.4,791.9 200.8,790.2 199.9,787.1 204.8,784.0" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="106.8,806.9 105.5,808.8 100.5,808.0 100.2,804.0 103.8,803.3" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="123.8,805.7 120.7,809.7 117.7,808.6 116.9,805.0 122.0,803.8" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="156.1,805.5 154.4,808.7 150.8,809.5 150.3,803.7 154.2,802.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="174.2,807.0 170.8,809.3 167.4,807.3 165.9,804.7 171.6,802.5" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="207.3,806.6 203.8,808.9 201.4,808.4 199.5,804.8 204.7,802.9" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="226" y="764" width="458.00" height="48" rx="0" fill="#116965" stroke="none" stroke-width="0"/>
+<rect x="226" y="764" width="373.88" height="48" rx="0" fill="url(#hr)" stroke="none" stroke-width="0"/>
+<path d="M599.88 764V812" fill="none" stroke="#fffefb" stroke-width="3" stroke-linecap="butt" stroke-linejoin="round"/>
+<rect x="226" y="764" width="458.00" height="48" rx="0" fill="none" stroke="#193951" stroke-width="2.5"/>
+<text x="76" y="850" class="">Common: 500 targets per m³</text>
+<text x="684" y="850" class="b r e">20 of 470 false, 4%</text>
+<rect x="76" y="862" width="138.00" height="56" rx="0" fill="#dcebe6" stroke="#617679" stroke-width="2"/>
+<circle cx="87.0" cy="872.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="87.0" cy="866.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="92.2" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="81.8" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="107.0,872.0 103.4,876.1 101.5,874.7 101.6,869.0 104.0,869.3" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="120.2" cy="872.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="120.2" cy="866.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="125.4" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="115.0" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="140.0,870.9 138.5,875.0 134.1,873.1 133.8,869.5 136.8,869.1" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="156.5,873.1 154.6,875.8 150.5,872.7 149.4,870.8 154.8,868.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="170.0" cy="872.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="170.0" cy="866.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="175.2" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="164.8" cy="875.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="190.3,872.1 188.2,875.5 184.2,874.2 183.3,870.1 188.5,869.8" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="207.3,872.4 203.2,874.7 199.5,873.6 199.5,870.4 203.7,868.6" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="90.3,889.5 86.7,893.4 84.6,892.3 85.1,887.8 89.0,887.1" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="103.6" cy="890.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="103.6" cy="884.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="108.8" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="98.4" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="122.9,891.0 122.2,893.3 116.4,891.5 117.0,888.8 121.6,885.9" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="136.8" cy="890.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="136.8" cy="884.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="142.0" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="131.6" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="156.4,889.4 153.2,893.8 151.6,892.2 149.5,888.5 154.2,886.0" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="174.1,891.2 170.1,893.7 167.5,891.0 166.2,888.2 169.9,885.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="186.6" cy="890.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="186.6" cy="884.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="191.8" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="181.4" cy="893.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="206.1,890.4 203.4,893.9 200.8,892.2 199.9,889.1 204.8,886.0" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="87.0" cy="908.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="87.0" cy="902.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="92.2" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="81.8" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="106.8,908.9 105.5,910.8 100.5,910.0 100.2,906.0 103.8,905.3" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="123.8,907.7 120.7,911.7 117.7,910.6 116.9,907.0 122.0,905.8" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="136.8" cy="908.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="136.8" cy="902.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="142.0" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="131.6" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="156.1,907.5 154.4,910.7 150.8,911.5 150.3,905.7 154.2,904.7" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="174.2,909.0 170.8,911.3 167.4,909.3 165.9,906.7 171.6,904.5" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<circle cx="186.6" cy="908.0" r="6" fill="#bcd9d2" stroke="#193951" stroke-width="1.6"/><circle cx="186.6" cy="902.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="191.8" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/><circle cx="181.4" cy="911.0" r="1.2" fill="#fffefb" stroke="#193951" stroke-width="1.2800000000000002"/>
+<polygon points="207.3,908.6 203.8,910.9 201.4,910.4 199.5,906.8 204.7,904.9" fill="#617679" stroke="#617679" stroke-width="1.3" stroke-linejoin="round"/>
+<rect x="226" y="866" width="458.00" height="48" rx="0" fill="#116965" stroke="none" stroke-width="0"/>
+<rect x="226" y="866" width="19.49" height="48" rx="0" fill="url(#hr)" stroke="none" stroke-width="0"/>
+<path d="M245.49 866V914" fill="none" stroke="#fffefb" stroke-width="3" stroke-linecap="butt" stroke-linejoin="round"/>
+<rect x="226" y="866" width="458.00" height="48" rx="0" fill="none" stroke="#193951" stroke-width="2.5"/>
+<text x="380" y="946" class="s m">striped: false · solid: true · 90% of targets labeled</text>
+<text x="380" y="984" class="m">Both have 2,000 other detections per m³</text>
+<text x="380" y="1012" class="s m">(other pollen, spores, dust; sketch not to scale).</text>
+<text x="380" y="1048" class="b r m">1% get the target label: 20 false on average</text>
+<g id="manual" data-node="manual"><rect x="20" y="1148" width="720" height="332" rx="10" fill="#f1edf6" stroke="#4b3a6b" stroke-width="3" stroke-dasharray="9 6"/><text x="380" y="1188" class="topic m">Separate case: slide read by eye</text></g>
+<text x="380" y="1222" class="m">26 target grains, all assumed correctly named</text>
+<rect x="44" y="1240" width="324.00" height="32" rx="3" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<rect x="180.08" y="1240" width="11.66" height="32" rx="0" fill="#4b3a6b" stroke="none" stroke-width="0"/>
+<text x="44" y="1299" class="">3.6% of deposit: 0.518 m³</text>
+<rect x="44" y="1314" width="100.31" height="32" rx="0" fill="#b9abd3" stroke="#4b3a6b" stroke-width="2.5"/>
+<text x="154.309" y="1341" class="big">50</text>
+<text x="44" y="1373" class="">26 ÷ 0.518 = 50 per m³</text>
+<rect x="392" y="1240" width="324.00" height="32" rx="3" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<rect x="528.08" y="1240" width="4.54" height="32" rx="0" fill="#4b3a6b" stroke="none" stroke-width="0"/>
+<text x="392" y="1299" class="">1.4% of deposit: 0.202 m³</text>
+<rect x="392" y="1314" width="257.94" height="32" rx="0" fill="#b9abd3" stroke="#4b3a6b" stroke-width="2.5"/>
+<text x="659.937" y="1341" class="big">129</text>
+<text x="392" y="1373" class="">26 ÷ 0.202 = 129 per m³</text>
+<text x="380" y="1412" class="s m">Nominal 14.4 m³ a day. The part read must be representative.</text>
+<text x="380" y="1442" class="s b v m">Reading more improves precision.</text>
+<text x="380" y="1468" class="s b v m">It cannot correct a wrong name.</text>
+<path data-from="features" data-to="label" d="M92 398V622" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<text x="108" y="598" class="link">support a label</text>
+<path data-from="features" data-to="unsure" d="M196 398V460" fill="none" stroke="#617679" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="212" y="440" class="link">if too few</text>
+<path data-from="unit" data-to="unsure" d="M560 398V460" fill="none" stroke="#617679" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="546" y="440" class="link2 e">some lack features</text>
+<path data-from="unsure" data-to="label" d="M440 554V622" fill="none" stroke="#617679" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="456" y="598" class="link2">forcing risks errors</text>
+<path data-from="features" data-to="manual" d="M36 398V1140" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<text x="52" y="1118" class="link v">name grains by eye</text>
+<path data-from="unit" data-to="manual" d="M724 398V1140" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<text x="708" y="1118" class="link v e">sets the unit</text>
+</svg>
