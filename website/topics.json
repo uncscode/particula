@@ -7547,6 +7547,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/arctic-haze.md",
+      "title": "14.4 Arctic haze, blowing snow and sea salt",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/ash-fallout.md",
       "title": "15.1 Eruption columns and ash fallout",
       "topic": "atmosphere",

@@ -323,7 +323,7 @@ The Kansas reversal near strong radar echo tells us where to sample. Neither ins
 A real storm complicates that budget. As rising air expands, charge per cubic metre can fall without any loss of charge. As a crystal grows into graupel, its charge moves into a new category. Account for both effects, transport and other sources or losses before interpreting opposite changes beyond the uncertainty as evidence of local exchange. Incoming charge can still contribute. **If the paths cannot be matched, the origin remains open.**
 
 <a id="theory-14.3.2-p21"></a>
-In §14.4 we follow salt over sea ice. Did it come from a strip of open water or from blowing snow? Once again, what could we measure upwind to tell?
+In [§14.4 we follow salt over sea ice](arctic-haze.md). Did it come from a strip of open water or from blowing snow? Once again, what could we measure upwind to tell?
 
 ## Sources
 

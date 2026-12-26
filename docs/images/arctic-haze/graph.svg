@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="562" viewBox="0 0 440 562" role="img" aria-labelledby="title desc">
+<title id="title">Where did the salt last enter the air?</title>
+<desc id="desc">Spray and salt from blowing snow can give identical downstream records. Sample dry salt at a second inlet after the lead and before the snow to constrain the incoming share. Check losses and whether salt aloft mixes down.</desc>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;font-size:16px;fill:#16344a;text-anchor:middle}
+.head{font-size:19px;font-weight:bold}
+.link{fill:none;stroke:#36576b;stroke-width:2;marker-end:url(#tip)}
+.line{fill:none;stroke:#36576b;stroke-width:2}
+.art{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+</style>
+<defs>
+<marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="#36576b" d="M0 0 6 3 0 6Z"/></marker>
+</defs>
+<rect width="440" height="562" fill="#fff"/>
+<g id="sample">
+<path fill="#fff0cd" d="M0 0H440V85Q220 115 0 85Z"/>
+<text x="220" y="25" class="head">Dry salt at the new inlet</text>
+<text x="220" y="47">Match the air path, height, lag and size range.</text>
+<text x="220" y="69">Highest predicted reading if spray adds all extra salt.</text>
+<text x="70" y="122">Open lead</text><text class="head" x="218" y="122">New inlet</text><text x="370" y="122">Blowing snow</text>
+<text x="220" y="92" style="font-weight:bold">Air path</text><path class="line" d="M116 116H150l-6 -5m6 5 -6 5M282 116H310l-6 -5m6 5 -6 5"/>
+</g>
+<g id="spray">
+<g class="art" color="#006e77">
+<path fill="#b7e9e7" d="M24 188q18 4 35-17t38-6q-16 1-11 12t27 9l24 3v8H24Z"/>
+<path d="M19 179h19l6-7H19m123 7h-20l-8-7h28M57 188q8-2 15-12"/>
+<path d="M80 151l1-7m11 10 6-6m-29 5-3-4"/>
+<path d="M112 138q-18 21 0 23 18-2 0-23Z"/>
+<path stroke="none" fill="#13384d" d="M109 149h6v6h-6z"/><circle cx="55" cy="158" r="2"/>
+</g>
+<text class="head" x="82" y="222">Lead spray</text>
+<text x="82" y="244">Open water</text>
+</g>
+<g id="recycling">
+<text x="220" y="162">Spray can salt</text>
+<text x="220" y="182">snow before lift</text>
+<path class="link" d="M149 193H290"/>
+</g>
+<g id="snow">
+<g class="art" color="#ae4216">
+<path fill="#ffe1c7" d="M302 191q20-19 47-8t62-6l9 20H302Z"/>
+<path d="M321 174q5-13 21-15m13-3 12 1m11 0 7-1" stroke-dasharray="3 6"/>
+<circle cx="312" cy="170" r="6"/><circle cx="339" cy="150" r="10"/><circle cx="362" cy="170" r="3"/>
+<path stroke="none" fill="#13384d" d="M336 147h6v6h-6zM393 150h6v6h-6z"/>
+</g>
+<text class="head" x="352" y="222">Blowing snow</text>
+<text x="352" y="244">Ice turns to vapor</text>
+</g>
+<path class="link" d="M51 254 83 303"/><path class="link" d="M389 254 357 303"/>
+<text x="133" y="270">can carry salt</text><text x="133" y="289">downwind</text>
+<text x="308" y="270">can leave</text><text x="308" y="289">salt in air</text>
+<g id="record">
+<rect x="13" y="311" width="414" height="83" rx="41" fill="#13384d"/>
+<text x="220" y="346" style="fill:white;font-size:24px;font-weight:bold">Same salt record downwind</text>
+<text x="220" y="373" style="fill:white;font-size:17px">Either route or a mix can explain it.</text>
+</g>
+<path class="link" d="M49 448 81 401"/><path class="link" d="M391 448 359 401"/>
+<text x="139" y="419">if saltier,</text><text x="139" y="438">mixing adds salt</text>
+<text x="301" y="419">can lower</text><text x="301" y="438">the peak</text>
+<g id="aloft">
+<g class="art" color="#526474">
+<path d="M20 457h95l-9-6m9 6-9 6M27 472h71m-78 18h117" />
+<path d="M31 464h50m-34 15h57" stroke-width="4" stroke-dasharray="1 10"/>
+<path d="M111 490v-15h9v15" fill="#fff"/>
+</g>
+<text class="head" x="89" y="518">Air aloft</text>
+<text x="89" y="541">Check the profile</text>
+</g>
+<g id="loss">
+<g class="art" color="#36576b">
+<path fill="#d7e7ee" d="M326 472a9 9 0 0 1 6-17 16 16 0 0 1 30-1 10 10 0 1 1 6 18Z"/>
+<path d="M335 478l-6 11m23-11-6 11m23-11-6 11M387 490h29m-21-19v12l-4-4m4 4 4-4"/>
+<circle cx="395" cy="462" r="3"/>
+</g>
+<text class="head" x="350" y="518">Removal</text>
+<text x="350" y="541">Wet and dry loss</text>
+</g>
+<text x="220" y="469">wet loss can</text>
+<text x="220" y="488">deplete in transit</text>
+<path class="link" d="M302 498H152"/>
+</svg>
