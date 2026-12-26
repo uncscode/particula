@@ -764,7 +764,7 @@ Which cloud makes drizzle first? For our gamma spectra of equal relative width i
 > In our calculations, larger drops and a wider spread of sizes each bring drizzle sooner from the same water. Water content, drop number or the largest drops alone cannot settle the order.
 
 <a id="theory-6.2.4-p24"></a>
-All our drops were liquid. What happens to the vapor they share when ice crystals form beside them? Section 6.3, on mixed-phase clouds, takes up that question.
+All our drops were liquid. What happens to the vapor they share when ice crystals form beside them? [Section 6.3](mixed-phase-clouds.md#theory-6.3), on mixed-phase clouds, takes up that question.
 
 ## Sources
 

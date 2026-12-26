@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Same updraft: drops grow beside 10 crystals per liter and shrink beside 100</title>
+<desc id="toc-desc">Two clouds that started at minus 15 degrees Celsius rise at the same 25 centimeters per second, shown after 20 minutes. Dashed outlines mark the starting drop size, 10 micrometers radius. The left cloud, 10 ice crystals per liter, holds one crystal, and its drops have grown just beyond the dashed outlines, to 11.2 micrometers. The right cloud, 100 crystals per liter, holds ten crystals, and its drops have shrunk far inside the outlines, to 4.2 micrometers. Drop radii are drawn to one scale and were calculated for a closed rising parcel. The crystal symbols are much smaller than they would be on the drop scale.</desc>
+<defs>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;font-size:14.5px;fill:#243E43;text-anchor:middle}
+.b{font-weight:bold}.few{fill:#135963}.many{fill:#A44D21}
+</style>
+<!-- six-armed crystal, radius 8 -->
+<g id="ice" fill="none" stroke="#243E43" stroke-width="1.7" stroke-linecap="round"><g id="axis1"><path d="M0-8V8M-2.6-7.2L0-4.6 2.6-7.2M-2.6 7.2L0 4.6 2.6 7.2"/></g><use href="#axis1" xlink:href="#axis1" transform="rotate(60)"/><use href="#axis1" xlink:href="#axis1" transform="rotate(120)"/></g>
+<g id="cloud"><circle cx="27" cy="98" r="27"/><circle cx="45" cy="60" r="36"/><circle cx="92" cy="58" r="40"/><circle cx="109" cy="96" r="29"/><rect x="27" y="70" width="82" height="55"/></g>
+<path id="up" d="M-5 34V14H-13L0-2 13 14H5V34Z"/>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<text x="12" y="25" class="b" style="text-anchor:start;font-size:15px">From −15 °C, after 20 min</text>
+
+<!-- drop scale: 1.8 units per micrometer; 10 -> 18, 11.2 -> 20.16, 4.2 -> 7.56 -->
+<g id="ten-per-liter" transform="translate(8 30)">
+<use href="#cloud" xlink:href="#cloud" fill="#135963" stroke="#135963" stroke-width="5"/><use href="#cloud" xlink:href="#cloud" fill="#FFFDF8"/>
+<g fill="#135963"><circle cx="38" cy="58" r="20.16"/><circle cx="92" cy="46" r="20.16"/><circle cx="96" cy="98" r="20.16"/></g>
+<g fill="none" stroke="#FFFDF8" stroke-width="1.6" stroke-dasharray="4 2.6"><circle cx="38" cy="58" r="18"/><circle cx="92" cy="46" r="18"/><circle cx="96" cy="98" r="18"/></g>
+<use href="#ice" xlink:href="#ice" x="44" y="103"/>
+</g>
+<g id="hundred-per-liter" transform="translate(154 30)">
+<use href="#cloud" xlink:href="#cloud" fill="#A44D21" stroke="#A44D21" stroke-width="5"/><use href="#cloud" xlink:href="#cloud" fill="#FFFDF8"/>
+<g fill="#A44D21"><circle cx="38" cy="58" r="7.56"/><circle cx="92" cy="46" r="7.56"/><circle cx="96" cy="98" r="7.56"/></g>
+<g fill="none" stroke="#A44D21" stroke-width="1.6" stroke-dasharray="4 2.6"><circle cx="38" cy="58" r="18"/><circle cx="92" cy="46" r="18"/><circle cx="96" cy="98" r="18"/></g>
+<g><use href="#ice" xlink:href="#ice" x="13" y="93"/><use href="#ice" xlink:href="#ice" x="30" y="86"/><use href="#ice" xlink:href="#ice" x="28" y="106"/><use href="#ice" xlink:href="#ice" x="47" y="95"/><use href="#ice" xlink:href="#ice" x="46" y="114"/><use href="#ice" xlink:href="#ice" x="64" y="107"/><use href="#ice" xlink:href="#ice" x="70" y="84"/><use href="#ice" xlink:href="#ice" x="66" y="64"/><use href="#ice" xlink:href="#ice" x="120" y="71"/><use href="#ice" xlink:href="#ice" x="125" y="96"/></g>
+</g>
+
+<g fill="#243E43"><use href="#up" xlink:href="#up" x="76" y="166"/><use href="#up" xlink:href="#up" x="224" y="166"/></g>
+<text x="150" y="190" class="b" style="font-size:17px">25 cm/s</text>
+<g class="b" style="font-size:16px"><text x="76" y="221" class="b few">10 crystals</text><text x="224" y="221" class="b many">100 crystals</text></g>
+<text x="76" y="237">per liter</text><text x="224" y="237">per liter</text>
+<text x="76" y="263" class="b few" style="font-size:18px">drops grow</text><text x="224" y="263" class="b many" style="font-size:18px">drops shrink</text>
+<text x="150" y="287">calculated; dashed: drop size at start</text>
+<svg id="particula" x="265.5" y="12" width="22.5" height="17.1" viewBox="0 0 48.93 37.11" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></svg>
+</svg>

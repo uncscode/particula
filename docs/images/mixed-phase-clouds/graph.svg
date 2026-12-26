@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1096" width="640" height="1948" role="img" aria-labelledby="title desc">
+<title id="title">Who gets the vapor, drops or ice?</title>
+<desc id="desc">Concept map for a cloud at minus 15 degrees Celsius and 650 hectopascals. At the center, a balance weighs vapor made available by rising air against vapor taken by crystals. The vapor is drawn as many small open dots. Its headline is: drops grow when supply wins. Bars below give the updraft the drops need at the start, with crystals of 50 micrometers radius: 3.7 centimeters per second for 10 crystals per liter and 37 for 100 per liter. A dashed line marks the 25 centimeters per second at which both example clouds rise. Dashed arrows on both bars show that the need climbs as the crystals grow. Above, a scale of vapor pressure asks which can gain. Its marks, 191 and 165 pascals, are the values at the start and fall as the air cools. Above 191 pascals drops and ice both gain. Between 165 and 191 drops lose and ice gains, so drops feed the ice. Below 165 both lose. An arrow says that a win for supply keeps the vapor above the falling mark for liquid. Another says that crystals grow above the mark for ice. Below, number times size sets how much vapor the crystals take. Rare particles, arrivals from above and ice making new crystals add to the number, and crystals that fall out lower it. A row of eight melted crystals has one frozen again: at one mountain site 24 of 190 melted crystals, 1 in 8, refroze by minus 17 degrees, and a crystal that started in colder air can escape this test. The closing line reads: counting particles is not counting crystals. Dashed outlines show old sizes and are schematic.</desc>
+<defs>
+<style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 20px "Liberation Serif",Georgia,serif}
+.topic{font:bold 18px "Liberation Serif",Georgia,serif}
+.focus{font:bold 32px "Liberation Serif",Georgia,serif}
+.note{font-size:13px}.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}
+.link{fill:none;stroke:#1d3550;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.drop{fill:#9ccbd6;stroke:#135963;stroke-width:2.2}
+.old{fill:none;stroke:#1d3550;stroke-width:1.3;stroke-dasharray:3 2.4}
+.tf{fill:#135963}.tm{fill:#8f4315}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<!-- six-armed crystal, radius 10 -->
+<g id="ice" fill="none" stroke="#1f3a7a" stroke-width="1.9" stroke-linecap="round"><path id="arm" d="M0-10V10M-3.2-9L0-5.8 3.2-9M-3.2 9L0 5.8 3.2 9"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/></g>
+<!-- grown crystal, radius 19, drawn with a finer line so the dashed old size shows -->
+<g id="grown" fill="none" stroke="#1f3a7a" stroke-width="2.4" stroke-linecap="round"><path id="long" d="M0-18V18M-4.5-17.5L0-13 4.5-17.5M-4.5 17.5L0 13 4.5 17.5"/><use href="#long" transform="rotate(60)"/><use href="#long" transform="rotate(120)"/></g>
+</defs>
+<rect width="360" height="1096" fill="#e8f0f3"/>
+<text x="180" y="25" class="head mid">Who gets the vapor, drops or ice?</text>
+<text x="180" y="45" class="mid">at the start, −15 °C and 650 hPa</text>
+
+<!-- group 1: scale 3.385 units per Pa, 165 Pa at y 246, 191 Pa at y 158 -->
+<rect x="3" y="56" width="354" height="250" rx="10" fill="#cfe1ec"/>
+<text x="14" y="77" class="topic">Which can gain?</text><text x="346" y="77" class="end">both marks fall as air cools</text>
+<g id="scale">
+<rect x="98" y="106" width="232" height="52" fill="#fffdf7"/><rect x="98" y="158" width="232" height="88" fill="#dcd8ee"/><rect x="98" y="246" width="232" height="52" fill="#f6e6d2"/>
+<path d="M92 158H330M92 246H330" stroke="#1d3550" stroke-width="2.6"/>
+<path d="M98 298V100" class="link" marker-end="url(#tip)"/>
+<text x="26" y="106" class="note">vapor</text><text x="26" y="121" class="note">pressure</text>
+<text x="28" y="163" class="bold" style="font-size:17px">191 Pa</text><text x="28" y="179" class="note">drops hold</text>
+<text x="28" y="251" class="bold" style="font-size:17px">165 Pa</text><text x="28" y="267" class="note">ice holds</text>
+<text x="136" y="98" class="bold mid">drops</text><text x="248" y="98" class="bold mid">ice</text>
+</g>
+<g id="above"><circle cx="136" cy="132" r="19" class="drop"/><circle cx="136" cy="132" r="13" class="old"/><text x="162" y="137">gain</text>
+<use href="#grown" x="248" y="132"/><circle cx="248" cy="132" r="9" class="old"/><text x="275" y="137">gains</text></g>
+<g id="between"><circle cx="136" cy="190" r="8" class="drop"/><circle cx="136" cy="190" r="15" class="old"/><text x="162" y="195" class="bold">lose</text>
+<use href="#grown" x="248" y="190"/><circle cx="248" cy="190" r="9" class="old"/><text x="275" y="195" class="bold">gains</text>
+<text x="214" y="233" class="mid verb">drops feed the ice</text></g>
+<g id="below"><circle cx="136" cy="272" r="8" class="drop"/><circle cx="136" cy="272" r="15" class="old"/><text x="162" y="277">lose</text>
+<use href="#ice" transform="translate(248 272) scale(.9)"/><circle cx="248" cy="272" r="15" class="old"/><text x="275" y="277">loses</text></g>
+
+<!-- cross-links between groups -->
+<path data-from="balance" data-to="scale" class="link" d="M10 346V158H22" marker-end="url(#tip)"/>
+<text x="16" y="323" class="verb">← a win keeps vapor above the falling mark</text>
+<text x="338" y="341" class="verb end">crystals grow above this mark →</text>
+
+<!-- focal balance -->
+<g id="balance">
+<rect x="8" y="351" width="326" height="313" rx="10" class="node" style="stroke-width:3.4"/>
+<text x="171" y="386" class="focus mid">Drops grow</text><text x="171" y="420" class="focus mid">when supply wins</text>
+<path d="M171 480L156 512H186Z" fill="#1d3550"/>
+<path d="M62 493L280 467" stroke="#1d3550" stroke-width="5" stroke-linecap="round"/>
+<g fill="#fffdf7" stroke="#1d3550" stroke-width="1.2"><circle cx="70.9" cy="467.8" r="2"/><circle cx="78.0" cy="470.2" r="2"/><circle cx="91.8" cy="448.6" r="2"/><circle cx="58.7" cy="479.5" r="2"/><circle cx="72.0" cy="455.4" r="2"/><circle cx="111.8" cy="464.8" r="2"/><circle cx="103.2" cy="465.1" r="2"/><circle cx="86.3" cy="475.7" r="2"/><circle cx="98.9" cy="469.6" r="2"/><circle cx="74.3" cy="447.2" r="2"/><circle cx="79.3" cy="478.0" r="2"/><circle cx="105.5" cy="449.9" r="2"/><circle cx="65.3" cy="454.7" r="2"/><circle cx="91.8" cy="458.0" r="2"/><circle cx="85.4" cy="461.4" r="2"/><circle cx="96.5" cy="454.4" r="2"/><circle cx="80.2" cy="452.0" r="2"/><circle cx="73.9" cy="476.8" r="2"/><circle cx="68.7" cy="462.3" r="2"/><circle cx="82.9" cy="466.8" r="2"/><circle cx="92.8" cy="469.8" r="2"/><circle cx="59.1" cy="470.6" r="2"/><circle cx="96.2" cy="475.5" r="2"/><circle cx="59.2" cy="448.4" r="2"/><circle cx="77.7" cy="458.5" r="2"/><circle cx="99.7" cy="447.1" r="2"/><circle cx="86.6" cy="453.6" r="2"/><circle cx="101.5" cy="459.8" r="2"/><circle cx="108.1" cy="454.9" r="2"/><circle cx="106.8" cy="473.7" r="2"/><circle cx="67.3" cy="477.7" r="2"/><circle cx="64.7" cy="448.7" r="2"/><circle cx="62.7" cy="466.1" r="2"/><circle cx="61.3" cy="459.0" r="2"/></g>
+<use href="#ice" transform="translate(246 459) scale(.95)"/><use href="#ice" transform="translate(268 456) scale(.95)"/><use href="#ice" transform="translate(257 440) scale(.95)"/>
+<text x="84" y="515" class="mid">vapor available</text><text x="84" y="532" class="mid bold tf">from rising air</text>
+<text x="257" y="515" class="mid">vapor taken</text><text x="257" y="532" class="mid bold">by crystals</text>
+<path d="M22 544H320" stroke="#1d3550" stroke-width="1"/>
+<text x="20" y="563" class="bold">Updraft the drops need</text>
+<text x="20" y="579" class="note">with crystals of 50 µm radius; climbs as they grow</text>
+<!-- bars: 5.2 units per cm/s from x 96 -->
+<text x="20" y="609">10 / liter</text><rect x="96" y="594" width="19.2" height="20" fill="#135963"/><text x="121" y="609" class="bold tf">3.7 cm/s</text><path d="M186 604H210" class="link" stroke-dasharray="4 5" marker-end="url(#tip)"/>
+<text x="20" y="643">100 / liter</text><rect x="96" y="628" width="192.4" height="20" fill="#a8501a"/><text x="104" y="643" class="bold" style="fill:#fffdf7">37 cm/s</text>
+<path d="M226 590V654" stroke="#1d3550" stroke-width="2.4" stroke-dasharray="4 3"/><text x="232" y="600" class="note">our clouds</text><text x="232" y="615" class="note">rise at 25</text>
+<path d="M294 638H318" class="link" stroke-dasharray="4 5" marker-end="url(#tip)"/>
+</g>
+
+<!-- group 2 -->
+<rect x="3" y="676" width="354" height="248" rx="10" fill="#dfe4e6"/>
+<path data-from="number" data-to="balance" class="link" d="M196 722V673" marker-end="url(#tip)"/>
+<path data-from="size" data-to="balance" class="link" d="M294 722V673" marker-end="url(#tip)"/>
+<text x="16" y="703" class="topic">How many, how big?</text>
+<text x="245" y="703" class="verb mid" style="font-size:13px">raise the need</text>
+<g id="number"><rect x="8" y="727" width="228" height="70" rx="9" class="node"/><text x="20" y="757" class="topic">Number</text><text x="20" y="779">per liter of air</text>
+<use href="#ice" transform="translate(138 750) scale(.8)"/><use href="#ice" transform="translate(162 746) scale(.8)"/><use href="#ice" transform="translate(186 751) scale(.8)"/><use href="#ice" transform="translate(212 746) scale(.8)"/><use href="#ice" transform="translate(149 774) scale(.8)"/><use href="#ice" transform="translate(174 773) scale(.8)"/><use href="#ice" transform="translate(200 775) scale(.8)"/></g>
+<text x="245" y="768" class="bold mid" style="font-size:18px">×</text>
+<g id="size"><rect x="254" y="727" width="77" height="70" rx="9" class="node"/><text x="292" y="746" class="topic mid">Size</text><use href="#grown" x="292" y="772"/><circle cx="292" cy="772" r="9" class="old"/></g>
+<path data-from="scale" data-to="size" class="link" d="M332 246H346V762H337" marker-end="url(#tip)"/>
+<path data-from="particles" data-to="number" class="link" d="M46 844V807" marker-end="url(#tip)"/>
+<path data-from="arrivals" data-to="number" class="link" d="M118 844V807" marker-end="url(#tip)"/>
+<path data-from="ice" data-to="number" class="link" d="M200 844V807" marker-end="url(#tip)"/>
+<text x="40" y="828" class="verb end">adds</text><text x="110" y="828" class="verb end">adds</text><text x="192" y="828" class="verb end">adds</text>
+<path data-from="number" data-to="losses" class="link" d="M228 801C234 818 276 806 288 842" marker-end="url(#tip)"/>
+<text x="262" y="838" class="verb end">loses</text>
+<g id="particles"><path d="M38 865L43 856 53 858 56 867 49 874 40 872Z" fill="#8f4315"/><text x="46" y="896" class="mid">rare</text><text x="46" y="912" class="mid">particles</text></g>
+<g id="arrivals"><use href="#ice" transform="translate(118 868) scale(.8)"/><path d="M106 850V860M130 850V860" class="link" style="stroke-width:1.8"/><text x="118" y="896" class="mid">arrivals</text><text x="118" y="912" class="mid">from above</text></g>
+<g id="multiply"><use href="#ice" transform="translate(190 865)"/><use href="#ice" transform="translate(209 857) scale(.4)"/><use href="#ice" transform="translate(213 867) scale(.4)"/><use href="#ice" transform="translate(208 875) scale(.4)"/><text x="202" y="896" class="mid">ice making</text><text x="202" y="912" class="mid">more ice</text></g>
+<g id="losses"><use href="#ice" transform="translate(290 861) scale(.8)"/><path d="M290 873V880" class="link" style="stroke-width:1.8"/><text x="290" y="896" class="mid">crystals that</text><text x="290" y="912" class="mid">fall out</text></g>
+
+<!-- measured clue and near miss -->
+<g id="clue">
+<rect y="934" width="360" height="162" fill="#f6efe0"/>
+<circle cx="44" cy="961" r="15" class="drop"/><use href="#ice" x="44" y="961"/><circle cx="83" cy="961" r="15" class="drop"/><circle cx="121" cy="961" r="15" class="drop"/><circle cx="159" cy="961" r="15" class="drop"/><circle cx="197" cy="961" r="15" class="drop"/><circle cx="235" cy="961" r="15" class="drop"/><circle cx="273" cy="961" r="15" class="drop"/><circle cx="311" cy="961" r="15" class="drop"/>
+<text x="16" y="998"><tspan class="bold">24 of 190</tspan> melted crystals, 1 in 8,</text>
+<text x="16" y="1016">refroze by −17 °C at one mountain site</text>
+<text x="16" y="1033" class="note">crystals that started colder can escape this test</text>
+<text x="180" y="1059" class="head mid">Counting particles</text><text x="180" y="1082" class="head mid">≠ counting crystals</text>
+</g>
+</svg>

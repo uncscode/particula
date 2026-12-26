@@ -6095,6 +6095,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/mixed-phase-clouds.md",
+      "title": "6.3 Mixed-phase clouds and ice microphysics",
+      "topic": "condensation",
+      "also": [
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
