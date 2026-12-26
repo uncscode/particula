@@ -9132,6 +9132,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/airborne-cloud-probes.md",
+      "title": "10.22 Airborne cloud probes and hydrometeor imaging",
+      "topic": "observation-uncertainty",
+      "also": [
+        "parcels",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/nephelometers.md",
       "title": "Integrating and humidified nephelometers",
       "topic": "optics",

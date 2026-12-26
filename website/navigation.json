@@ -856,6 +856,10 @@
           {
             "label": "10.21 Ice-nucleating particle measurements",
             "slug": "theory/measurements/ice-nucleating-particles"
+          },
+          {
+            "label": "10.22 Airborne cloud probes and hydrometeor imaging",
+            "slug": "theory/measurements/airborne-cloud-probes"
           }
         ]
       },
