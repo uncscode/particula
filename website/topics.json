@@ -9195,6 +9195,14 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/climate/forcing-sensitivity-feedback.md",
+      "title": "9.2 Climate forcing, sensitivity and feedback",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/sun-photometers.md",
       "title": "Sun photometers and sky radiance",
       "topic": "optics",

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1806" width="760" height="1806" role="img" aria-labelledby="title desc">
+<title id="title">Which flux follows the warming?</title>
+<desc id="desc">Two fluxes that do not depend on the warming T reach the energy imbalance N, which is absorbed sunlight minus emitted heat and is zero at the start. Forcing F, here a sudden step of plus 3.9 watts per square meter, is imposed from outside and ignores T. It includes adjustments, the changes in air, clouds and some surface properties that it would cause even with global surface temperature held fixed. It pushes N up. Noise from weather and ocean ignores T too, but arises inside the climate. It jiggles N both ways, averages to zero and drives variability. N and T form a loop. Positive N warms the surface, more slowly with more heat capacity C. The answer to the title is the feedback flux, λ times T, which follows the warming. It pushes N down until N is zero. The restoring response λ is the extra energy lost per kelvin of warming and sets the size of that flux. It is the Planck response, 3.3, minus the other feedbacks, 2.1 in total, which leaves 1.2 watts per square meter per kelvin. The warming surface gives heat to the deep ocean at a rate set by the exchange γ, and this delays the surface warming. How fast: in the shallow model the time constant C divided by λ is 6.7 years. In the two-reservoir model a fast part, 62 percent of the warming, has a time constant of 4.2 years, and a slow part, 38 percent, has one of about 230 years. A smaller λ is slower. How far: F divided by λ is 3.25 kelvin, whatever C and γ are, in both models. A smaller λ goes farther. All values are one illustrative case.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:32px}
+.head{font:bold 44px "Liberation Serif","Times New Roman",Georgia,serif}
+.topic{font:bold 40px "Liberation Serif","Times New Roman",Georgia,serif}
+.focus{font:bold 48px "Liberation Serif","Times New Roman",Georgia,serif}
+.big{font-weight:bold;font-size:40px}.b{font-weight:bold}
+.f{fill:#99401a}.l{fill:#0f625e}.t{fill:#343a85}
+.verb{font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}
+.link{fill:none;stroke:#193951;stroke-width:4;stroke-linecap:round}
+.loop{fill:none;stroke-width:11}</style>
+<marker id="to" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6L2 10.5" fill="none" stroke="#193951" stroke-width="2.4"/></marker>
+<marker id="toF" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="34" markerHeight="34" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#99401a"/></marker>
+<marker id="sun" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="38" markerHeight="38" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a85a00"/></marker>
+<marker id="toT" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="34" markerHeight="34" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#343a85"/></marker>
+<marker id="toL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="34" markerHeight="34" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f625e"/></marker>
+<pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#fffefb"/><path d="M0 0V12" stroke="#0f625e" stroke-width="4"/></pattern></defs>
+<rect width="760" height="1806" fill="#fcfaf2"/>
+<text x="380" y="50" class="head m">Which flux follows the warming?</text>
+
+<g id="forcing" data-node="true"><rect x="16" y="76" width="356" height="234" rx="16" fill="#fbe9de" stroke="#99401a" stroke-width="3.5"/>
+<text x="194" y="122" class="topic m f">Forcing F</text>
+<text x="194" y="172" class="big m f">+3.9 W m⁻²</text>
+<text x="194" y="214" class="m">a sudden step,</text><text x="194" y="252" class="m">imposed, ignores T,</text><text x="194" y="290" class="m">adjustments included</text></g>
+<g id="noise" data-node="true"><rect x="388" y="76" width="356" height="234" rx="16" fill="#e8eef0" stroke="#193951" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round"/>
+<text x="566" y="122" class="topic m">Noise</text>
+<path d="M424 162H708" stroke="#193951" stroke-width="2"/><path d="M424 172L424 172L438 158L452 181L466 150L480 188L494 167L508 192L522 154L536 178L550 162L564 194L578 152L592 184L606 166L620 187L634 148L648 180L662 190L676 160L690 176L704 172" transform="translate(2 -10)" fill="none" stroke="#193951" stroke-width="4" stroke-linejoin="round"/>
+<text x="566" y="214" class="m">made inside, ignores T,</text><text x="566" y="252" class="m">averages to zero,</text><text x="566" y="290" class="m">drives variability</text></g>
+
+<g transform="translate(0 38)">
+<path data-from="forcing" data-to="imbalance" d="M110 276V326" class="loop" stroke="#99401a" marker-end="url(#toF)"/><text x="138" y="324" class="verb">pushes N up</text>
+<path data-from="noise" data-to="imbalance" d="M482 278q-18 6.50 0 13.00q18 6.50 0 13.00q-18 6.50 0 13.00q18 6.50 0 13.00V352" class="link" marker-end="url(#to)"/><text x="510" y="324" class="verb">jiggles N</text>
+
+<g id="imbalance" data-node="true"><rect x="16" y="358" width="728" height="202" rx="16" fill="#fffefb" stroke="#343a85" stroke-width="6"/>
+<rect x="40" y="488" width="220" height="20" rx="4" fill="#193951"/>
+<path d="M66 380L104 446" stroke="#a85a00" stroke-width="16" marker-end="url(#sun)"/>
+<path d="M210 428q-16 7.00 0 14.00q16 7.00 0 14.00q-16 7.00 0 14.00q16 7.00 0 14.00M210 429V404" fill="none" stroke="#193951" stroke-width="6"/><path d="M193 408L210 380L227 408Z" fill="#193951"/>
+<text x="290" y="412" class="focus t">Imbalance N</text>
+<text x="290" y="462">absorbed sunlight</text><text x="290" y="502">− emitted heat</text><text x="290" y="542">zero at the start</text></g>
+
+<g transform="translate(0 32)">
+<path data-from="imbalance" data-to="warming" d="M70 534V702" class="loop" stroke="#343a85" marker-end="url(#toT)"/>
+<text x="98" y="592" class="verb b">N warms T</text><text x="98" y="632" class="verb">more heat</text><text x="98" y="668" class="verb">capacity C:</text><text x="98" y="704" class="verb">slower</text>
+<path data-from="warming" data-to="imbalance" d="M640 732V564" class="loop" stroke="#0f625e" marker-end="url(#toL)"/>
+<text x="612" y="592" class="b e l">Feedback flux λT</text><text x="612" y="632" class="b e l">follows the warming</text><text x="612" y="670" class="verb e">lowers N,</text><text x="612" y="706" class="verb e">size set by λ</text>
+
+<g id="warming" data-node="true"><rect x="16" y="736" width="668" height="92" rx="16" fill="#fffefb" stroke="#343a85" stroke-width="6"/>
+<path d="M62 754a9 9 0 0 1 18 0V786a16 16 0 1 1 -18 0Z" fill="#fff" stroke="#193951" stroke-width="4"/><path d="M71 770V796" stroke="#99401a" stroke-width="8"/><circle cx="71" cy="799" r="10" fill="#99401a"/>
+<text x="350" y="798" class="focus m t">Surface warming T</text></g>
+
+<path data-from="warming" data-to="deep" d="M50 834V922" class="link" marker-end="url(#to)"/><text x="66" y="890" class="verb">gives heat</text>
+<path data-from="deep" data-to="warming" d="M254 926V838" class="link" stroke-dasharray="11 9" marker-end="url(#to)"/><text x="270" y="890" class="verb">delays T</text>
+<path data-from="lambda" data-to="feedback-flux" d="M718 926V640H662" class="link" stroke-dasharray="11 9" marker-end="url(#to)"/>
+
+<g id="deep" data-node="true"><rect x="16" y="930" width="356" height="272" rx="16" fill="#e8eef0" stroke="#193951" stroke-width="3"/>
+<text x="194" y="976" class="topic m">Deep ocean</text>
+<path d="M36 1016q20 -14 40 0t40 0t40 0t40 0t40 0t40 0t40 0t36 0V1102H36Z" fill="#193951"/>
+<text x="194" y="1074" class="m" style="fill:#fff">fills slowly</text>
+<text x="194" y="1156" class="m">heat exchange γ</text></g>
+<g id="lambda" data-node="true"><rect x="388" y="930" width="356" height="272" rx="16" fill="#e6f3ef" stroke="#0f625e" stroke-width="3.5"/>
+<text x="566" y="968" class="topic m l" style="font-size:36px">Restoring response λ</text>
+<text x="566" y="1006" class="m">extra loss per kelvin</text>
+<text x="408" y="1052">Planck response 3.3</text>
+<rect x="408" y="1062" width="114.6" height="34" fill="#0f625e"/><rect x="522.6" y="1062" width="201.4" height="34" fill="url(#hatch)" stroke="#0f625e" stroke-width="3"/>
+<text x="465.3" y="1089" class="m b" style="fill:#fff">1.2</text>
+<text x="408" y="1134">− other feedbacks 2.1</text>
+<text x="408" y="1182" class="b l">= 1.2 W m⁻² K⁻¹</text></g>
+
+<g transform="translate(0 40)">
+<path data-from="deep" data-to="fast" d="M50 1168V1256" class="link" marker-end="url(#to)"/><text x="66" y="1206" class="verb">adds a</text><text x="66" y="1242" class="verb">slow part</text>
+<path data-from="lambda" data-to="fast" d="M412 1168L334 1256" class="link" marker-end="url(#to)"/><text x="370" y="1206" class="verb e">smaller λ:</text><text x="318" y="1242" class="verb e">slower</text>
+<path data-from="lambda" data-to="far" d="M470 1168V1256" class="link" marker-end="url(#to)"/><text x="490" y="1206" class="verb">smaller λ:</text><text x="490" y="1242" class="verb">farther</text>
+
+<g id="fast" data-node="true"><rect x="16" y="1262" width="356" height="370" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="194" y="1306" class="topic m">How fast?</text>
+<text x="194" y="1348" class="m">shallow model</text><text x="194" y="1392" class="big m t">C/λ = 6.7 yr</text>
+<path d="M36 1410H352" stroke="#193951" stroke-width="2"/>
+<text x="194" y="1446" class="m">two-reservoir model</text>
+<text x="194" y="1486" class="m b t">62% is the fast part,</text><text x="194" y="1522" class="m">time constant 4.2 yr</text>
+<text x="194" y="1566" class="m b t">38% is the slow part,</text><text x="194" y="1602" class="m">about 230 yr</text></g>
+<g id="far" data-node="true"><rect x="388" y="1262" width="356" height="370" rx="16" fill="#fffefb" stroke="#193951" stroke-width="3"/>
+<text x="566" y="1306" class="topic m">How far?</text><text x="566" y="1348" class="m">both models</text><text x="566" y="1392" class="big m t">F/λ = 3.25 K</text>
+<path d="M408 1410H724" stroke="#193951" stroke-width="2"/>
+<text x="566" y="1446" class="m">where N = 0,</text><text x="566" y="1486" class="m">for any C and γ</text></g>
+<text x="380" y="1674" class="m">Values: one illustrative case</text>
+</g>
+</g>
+</g>
+</svg>
