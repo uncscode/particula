@@ -53,6 +53,10 @@ The six withheld neutral measurements are identified below by temperature and su
 
 At 248.3 K, two records at similar acid concentrations give rates of 0.030 and 16.02 cm⁻³ s⁻¹ at 0.38 and 4.96 pptv ammonia, respectively. Which pathway supplied the first 0.030 is harder to determine. At the lower ammonia level, the binary-allowed rate is 0.150 (0.041–0.501) and the ammonia-required rate is 0.139 (0.015–0.890) cm⁻³ s⁻¹. The allowed model’s median binary share exceeds 99.99%, but its 5th percentile is 15%. Across individual sampling blocks that lower endpoint ranges from 16% to 48%. When we force the share to 0.01%, 50% or 99.99%, the median training error factors are 2.64, 2.62 and 2.70. Nearly the same training error therefore supports markedly different chemistry.
 
+The left panel shows individual rates. Find “248.3 K · 18” there and select `line` = `336.0` in the [formation data](../../../../website/public/study-data/dunne-cloud/formation-bounds.csv). The `full` model allows the binary pathway and `assisted` requires ammonia. Both median predictions lie well above the archived 0.030 cm⁻³ s⁻¹, by factors of about 5.0 and 4.6.
+
+On the right, “248 K low NH₃” groups four measurements. The smaller factors of 3.17 and 3.04 in the table summarize all four withheld rates at 248.3 K and 0.38 pptv. Look for `split` = `248_low` in the CSV. Each draw compares predictions with rates on that draw’s calibration before the errors are summarized.
+
 ![Predicted formation rates and observed central rates on six cold holdouts, alongside errors on five complete condition or temperature holdouts.](../../../images/dunne-cloud/formation-bounds.png)
 
 *Dots and horizontal intervals show model medians and 5th–95th percentiles. Crosses show the original corrected CLOUD rates. Error factors compare each simulation with the observation on that draw’s common rate calibration. The very long 223 K ammonia-required interval reflects rates approaching zero at the low end of the uncertain ammonia range.* [Withheld rates and error factors (CSV)](../../../../website/public/study-data/dunne-cloud/formation-bounds.csv)

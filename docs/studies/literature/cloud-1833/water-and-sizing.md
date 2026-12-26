@@ -6,6 +6,8 @@ A particle can cross an instrument’s size threshold by taking up water in the 
 
 Donahue et al. measured the experiment at 297.8 K and 58% relative humidity. For each size class we used AIOMFAC to calculate water uptake by neutral ammonium sulfate as more acid and ammonia condensed. Curvature lowers the equilibrium water content most strongly at small sizes. Wet diameter governed acid capture, particle collisions and wall loss. When mapping the same chamber population into measurement bins, we retained all, half or none of the excess volume supplied by water. The mapping conserved dry solute and particle number. For example, a simulated 9.7 nm wet particle shrank to 7.97 nm under fully dried sizing. The actual water retained during measurement is uncertain. [Author measurements](https://zenodo.org/records/19695085) · [AIOMFAC comparison](https://github.com/uncscode/particula/blob/main/studies/cloud-1833/activity/scores.csv)
 
+For that particle, half retention gives a diameter of about 8.92 nm. Volume scales with the cube of diameter. Cube the wet and dry diameters (9.7 and 7.97 nm), average the cubes, then take the cube root. Both partial and complete drying put this particle below the 9.7 nm counting threshold. A drop in the reported count can therefore occur without losing a single particle in the chamber.
+
 ![Water content as a function of diameter, counts above 9.7 nm and size-resolved errors for the wet and partly dried simulations.](../../../images/cloud-1833/water-and-sizing.png)
 
 The upper right panel applies three sizing treatments to the attractive-capture replay. The lower panels show excess predicted particles in teal and deficits in rust. The time axes show hours from the start of run 1833.

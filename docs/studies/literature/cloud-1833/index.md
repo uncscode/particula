@@ -22,6 +22,8 @@ Each Particula run uses one rate for sulfuric acid uptake. Up to 9.7 nm, the col
 
 At medium light in stage 12, the median peak across individual spectra was **9.17 nm** in CLOUD. Ordinary vapor transfer placed it at **4.00 nm**, the lowest scored bin. Accounting for the physical size of colliding molecules moved the peak to **7.70 nm**. Adding van der Waals attraction moved it to **9.52 nm**. The left panel shows mean spectra, whereas these peak diameters summarize the individual two-minute samples. The right panel divides each spectrum by its own total number before comparing the size fractions. Attraction improved the shape in every one of the nine stages, even when the three calculations admitted the same flux. [Size and shape controls](../../../../studies/cloud-1833/mechanism.csv)
 
+Stage 12 shows what the shape comparison leaves out. In the [288-cell results](../../../../studies/cloud-1833/full-transfer/stage-scores.csv), the attractive model predicts a mean of 5,117 particles/cm³ between 9.7 and 64.7 nm over 39 spectra, about 466 fewer than the measured 5,583. Normalizing each spectrum removes the total count, so the table below also scores the larger particles by their absolute count error across all nine stages.
+
 | Excimer stages 09–17, 327 spectra | Typical spectral error factor | Mean absolute count error, 9.7–64.7 nm |
 |---|---:|---:|
 | Ordinary vapor transfer | 3.11 | 2,657 particles/cm³ |

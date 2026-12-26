@@ -28,6 +28,8 @@ Extract the two images on [PDF page 16](https://acp.copernicus.org/articles/16/1
 
 Let $y$ be the pixel row measured from the top of each panel. For measured volume gain in µm³/cm³, use $10^{(290-y)/183.25}$. For modeled gain, use $10^{(284-y)/183.75}$. We interpret the plotted volume on the air-volume basis of §4.3 and Table 5. We allow four pixels, about 5%, for reading each point. Measured-to-modeled ratios agree with Table 4 within 1.7%. This agreement checks the transcription. Both ratios come from the same experiments.
 
+For a check on the panel order, find `stage` = `1249.03` in `stages.csv`. The measured row (`yobs` = 94.5) gives 11.66 µm³/cm³ and the modeled row (`ymod` = 156) gives 4.97 µm³/cm³. In `budget.csv` inside the figure ZIP, these are `obs` and `model`. Their ratio is about 2.35, close to the tabulated `ratio` of 2.33. Dividing by `cap` instead would compare the measurement with the initial sulfur supply, a different question.
+
 **Columns in `stages.csv`.** Each row combines one run (`stage`) with its two pixel pairs (`xobs`, `yobs`, `xmod`, `ymod`).
 
 - `so2` and `o3` are in ppb. Initial, minimum, and dew-point temperatures (`Ti`, `Tmin`, `Tdew`) are in K. Condensable `water` is in g/m³.

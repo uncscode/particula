@@ -42,6 +42,8 @@ Using the humidity-specific coefficients puts **21 of 23 measured concentrations
 | 70% | 68.05 | 5,815 (5,215–6,417) | 4,100 ± 22 |
 | 70% | 2.64 | 1,768 (1,579–1,956) | 293 ± 7 |
 
+At the two settings near 68 ion pairs cm⁻³ s⁻¹, subtract the dry count from the humid count within each column. The measured rise is 5,815 − 2,416 = 3,399 ions cm⁻³ per polarity. The simulated rise is 4,100 − 2,409 = 1,691 ions cm⁻³ (±25 for the 95% Monte Carlo interval). That accounts for about 50% of the measured rise. Dividing 4,100 by 5,815 instead gives 71% and answers a different question about the humid concentration alone.
+
 ![At high production the 7% measurement and simulated concentration coincide while the 70% reading lies above the simulation. At low production even the lower measurement bar is well above the loss ceiling.](../../../../website/results/cloud-ion-humidity/figure-3-1.png)
 
 The measured bars describe scatter in the steady readings. The simulation intervals describe sampling across independent boxes at fixed physical inputs. The two high-source simulations use 68 ion pairs cm⁻³ s⁻¹. Their independent standard errors add in quadrature for the humidity contrast. [Runnable matched-condition and clearing comparisons](cloud_ion_humidity.py)

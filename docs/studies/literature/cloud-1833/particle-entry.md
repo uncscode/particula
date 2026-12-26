@@ -17,7 +17,9 @@ The horizontal lines mark 1,000 and 5,000 particles/cm³. CLOUD first reached th
 | Inferred from measurements | Formation estimate | 16 min early | 66 min early | 48 min |
 | Predicted from formation | Formation estimate | 4 min late | 62 min early | 32 min |
 
-Increasing supply at the original times moved both crossings earlier. Redistributing the original supply in time delayed the first crossing and advanced the second. Two alternative prescribed acid histories also gave a 36-minute rise with predicted entry timing at equal supply. The data constrain the combination of birth rate, sub-2.9 nm growth and loss that creates this influx. [All gas histories and both grids](https://github.com/uncscode/particula/blob/main/studies/cloud-1833/entry-timing/comparisons.csv)
+Read the first two rows as a test of timing alone. The first replay starts the rise 4 minutes early and finishes 32 minutes late, stretching the observed 98 minutes to 98 + 4 + 32 = 134 minutes. With the same total supply, the second replay starts 24 minutes late and finishes 38 minutes early. That leaves 98 − 24 − 38 = 36 minutes. The faster rise misses the observed duration by 62 minutes, a larger error than the original 36-minute overestimate.
+
+Increasing supply at the original times moved both crossings earlier. Two alternative prescribed acid histories also gave a 36-minute rise with predicted entry timing at equal supply. The data constrain the combination of birth rate, sub-2.9 nm growth and loss that creates this influx. [All gas histories and both grids](https://github.com/uncscode/particula/blob/main/studies/cloud-1833/entry-timing/comparisons.csv)
 
 ## Follow a simulated cluster from birth to 2.9 nm
 
