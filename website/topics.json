@@ -7621,6 +7621,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/interface-fires.md",
+      "title": "13.5 Fires at the wildland–urban interface",
+      "topic": "atmosphere",
+      "also": [
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/fog-visibility.md",
       "title": "14.1 Fog onset, visibility and clearing",
       "topic": "atmosphere",
