@@ -21,6 +21,8 @@ export default defineConfig({
   site: 'https://particula.science',
   base: '/',
   trailingSlash: 'always',
+  // Keep V8 from serializing the entire documentation store in one string (#2369).
+  experimental: { collectionStorage: 'chunked' },
   vite: { plugins: [watchSources()] },
   markdown: {
     processor: unified({
