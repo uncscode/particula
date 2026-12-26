@@ -7611,6 +7611,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/biosphere/pollen-hydration.md",
+      "title": "16.2 Hydration, shape and apparent size",
+      "topic": "size",
+      "also": [
+        "atmosphere",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",
