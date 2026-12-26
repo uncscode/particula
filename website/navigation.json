@@ -886,6 +886,10 @@
           {
             "label": "10.30 Satellite radiometers and aerosol maps",
             "slug": "theory/measurements/satellite-radiometers"
+          },
+          {
+            "label": "10.31 Multiangle imaging and polarimetry",
+            "slug": "theory/measurements/multiangle-polarimetry"
           }
         ]
       },
