@@ -5116,6 +5116,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/electrical-and-optical-sizing.md",
+      "title": "10.2 Electrical and optical sizing",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/chemistry/oxidation-precursors.md",
       "title": "2.4 Oxidation pathways and aerosol precursors",
       "topic": "gas",

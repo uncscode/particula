@@ -232,7 +232,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 - [II.1.5 Impactors, cyclones and electrical collection stages](measurements/impactors-cyclones-and-electrical-collection-stages.md)
 - [II.1.6 Optical counters and spectrometers](measurements/optical-counters-and-spectrometers.md)
 - [II.1.7 Microscopy, morphology and particle images](measurements/microscopy-morphology-and-particle-images.md)
-- II.1.8 Electrical and optical sizing
+- [II.1.8 Electrical and optical sizing](measurements/electrical-and-optical-sizing.md)
 
 </details>
 
