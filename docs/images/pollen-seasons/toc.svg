@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One pollen archive, two peak days</title>
+<desc id="desc">In an invented archive, day 3 is set to 6 grains per cubic meter. Counting 4 more grains per cubic meter on day 2 under the broad label shifts the peak from day 4 to day 2.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;text-anchor:middle}.serif{font-family:"Liberation Serif",Georgia,serif}</style>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<text x="150" y="31" font-size="26" fill="#193951" font-weight="700" class="serif">One pollen archive</text>
+<text x="150" y="69" font-size="20" fill="#116965" font-weight="700" class="sans">Narrow label   ·   Peak day 4</text>
+<rect x="31" y="86" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="31" y="86" width="42" height="11" fill="#116965" rx="3"/>
+<path d="M42 82v9M62 82v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52" y="129" font-size="27" fill="#193951" font-weight="700" class="sans">1</text>
+<rect x="80" y="86" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="80" y="86" width="42" height="11" fill="#116965" rx="3"/>
+<path d="M91 82v9M111 82v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="101" y="129" font-size="27" fill="#193951" font-weight="700" class="sans">2</text>
+<rect x="129" y="86" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="129" y="86" width="42" height="11" fill="#116965" rx="3"/>
+<path d="M140 82v9M160 82v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="150" y="129" font-size="27" fill="#193951" font-weight="700" class="sans">3</text>
+<rect x="178" y="86" width="42" height="55" fill="#116965" rx="5"/>
+<rect x="178" y="86" width="42" height="11" fill="#116965" rx="3"/>
+<path d="M189 82v9M209 82v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="199" y="129" font-size="27" fill="white" font-weight="700" class="sans">4</text>
+<rect x="227" y="86" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="227" y="86" width="42" height="11" fill="#116965" rx="3"/>
+<path d="M238 82v9M258 82v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="248" y="129" font-size="27" fill="#193951" font-weight="700" class="sans">5</text>
+<text x="150" y="181" font-size="20" fill="#a8431a" font-weight="700" class="sans">Broad label   ·   Peak day 2</text>
+<rect x="31" y="198" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="31" y="198" width="42" height="11" fill="#a8431a" rx="3"/>
+<path d="M42 194v9M62 194v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52" y="241" font-size="27" fill="#193951" font-weight="700" class="sans">1</text>
+<rect x="80" y="198" width="42" height="55" fill="#a8431a" rx="5"/>
+<rect x="80" y="198" width="42" height="11" fill="#a8431a" rx="3"/>
+<path d="M91 194v9M111 194v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="101" y="241" font-size="27" fill="white" font-weight="700" class="sans">2</text>
+<rect x="129" y="198" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="129" y="198" width="42" height="11" fill="#a8431a" rx="3"/>
+<path d="M140 194v9M160 194v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="150" y="241" font-size="27" fill="#193951" font-weight="700" class="sans">3</text>
+<rect x="178" y="198" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="178" y="198" width="42" height="11" fill="#a8431a" rx="3"/>
+<path d="M189 194v9M209 194v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="199" y="241" font-size="27" fill="#193951" font-weight="700" class="sans">4</text>
+<rect x="227" y="198" width="42" height="55" fill="#fffdf6" rx="5"/>
+<rect x="227" y="198" width="42" height="11" fill="#a8431a" rx="3"/>
+<path d="M238 194v9M258 194v9" fill="none" stroke="#193951" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="248" y="241" font-size="27" fill="#193951" font-weight="700" class="sans">5</text>
+<text x="135" y="284" font-size="16" fill="#193951" font-weight="400" class="sans">Assume 6 grains/m³ on day 3</text>
+<g transform="translate(270 276) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
