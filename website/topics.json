@@ -5054,6 +5054,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/condensation-counters.md",
+      "title": "10.6 Condensation particle counters and ultrafine counts",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/chemistry/oxidation-precursors.md",
       "title": "2.4 Oxidation pathways and aerosol precursors",
       "topic": "gas",

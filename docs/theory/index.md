@@ -216,7 +216,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 <summary>II.1 · Counting, sizing and particle shape</summary>
 
 - [II.1.1 From ambient population to instrument inlet](measurements/inlet-sampling.md)
-- II.1.2 Condensation particle counters and ultrafine counts
+- [II.1.2 Condensation particle counters and ultrafine counts](measurements/condensation-counters.md)
 - II.1.3 Electrical mobility and scanning size distributions
 - II.1.4 Aerodynamic time of flight
 - II.1.5 Impactors, cyclones and electrical collection stages

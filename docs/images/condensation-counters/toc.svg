@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Particles are counted only if they grow into droplets</title>
+<desc id="desc">Particles pass through a warm stage that adds vapor and then a cold stage where the vapor condenses. Particles above a threshold size grow into large droplets, cross a light beam and each make a pulse that is counted. Smaller particles stay small and pass uncounted. Below, bars compare the same air, holding 8000 particles per cubic centimetre: a counter that detects half of 10 nanometre particles reports about 3600, and one that detects half of 3 nanometre particles reports about 7400. The rest of each bar is missed. Air and counter curves are assumed for the example. Particle and droplet drawings are not to scale.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-size:16px}.h{font-weight:bold;font-size:17px}.b{font-weight:bold}.w{font-weight:bold;fill:#fffefb}.l{font-weight:bold;font-size:14.5px}.m{text-anchor:middle}.e{text-anchor:end}</style><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1L11 6L1 11Z" fill="#243e43"/></marker></defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<text x="47" y="27" class="h m">Warm</text>
+<text x="124" y="27" class="h m">Cold</text>
+<text x="185" y="27" class="h m">Light</text>
+<text x="253" y="27" class="h m">Count</text>
+<rect x="8" y="40" width="80" height="100" rx="0" fill="#f3c99a" stroke="none" stroke-width="0"/>
+<rect x="88" y="40" width="122" height="100" rx="0" fill="#dfeaf0" stroke="none" stroke-width="0"/>
+<path d="M22 134q-5 -6 0 -12t0 -12" fill="none" stroke="#a8431a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 134q-5 -6 0 -12t0 -12" fill="none" stroke="#a8431a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M74 134q-5 -6 0 -12t0 -12" fill="none" stroke="#a8431a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 40H210M8 140H210" fill="none" stroke="#243e43" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28" cy="62" r="5.5" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="62" cy="77" r="5.5" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="24" cy="88" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="52" cy="97" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="68" cy="56" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="102" cy="70" r="8.5" fill="#9fc3d6" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="102" cy="70" r="5.5" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="135" cy="70" r="13" fill="#9fc3d6" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="135" cy="70" r="5.5" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<path d="M152 70H162" fill="none" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<circle cx="102" cy="118" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<circle cx="135" cy="118" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<path d="M152 118H162" fill="none" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<path d="M168 34H203V146H168Z" fill="#eeb04f" fill-opacity=".9"/>
+<circle cx="185.5" cy="70" r="18" fill="#9fc3d6" stroke="#243e43" stroke-width="1.6"/>
+<circle cx="185.5" cy="70" r="5.5" fill="#115f5a" stroke="#243e43" stroke-width="1.2"/>
+<circle cx="185.5" cy="118" r="3.2" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<rect x="214" y="40" width="78" height="100" rx="8" fill="#fffefb" stroke="#243e43" stroke-width="3"/>
+<path d="M221 84H232L236 52L240 84H256L260 52L264 84H284" fill="none" stroke="#115f5a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M221 118H284" fill="none" stroke="#243e43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="12" y="176" class="b">Same air, per cm³</text>
+<rect x="118" y="186" width="170" height="28" rx="0" fill="#fffefb" stroke="#243e43" stroke-width="1.8"/>
+<text x="112" y="206" class="l e">In the air</text>
+<text x="282" y="206" class="b e">8000</text>
+<rect x="118" y="226" width="170" height="28" rx="0" fill="#efcfa3" stroke="#243e43" stroke-width="1.8" stroke-dasharray="5 3"/>
+<rect x="118" y="226" width="76.9593" height="28" rx="0" fill="#115f5a" stroke="#243e43" stroke-width="1.8"/>
+<text x="112" y="246" class="l e">10 nm</text>
+<text x="188.959" y="246" class="w e">3600</text>
+<rect x="118" y="260" width="170" height="28" rx="0" fill="#efcfa3" stroke="#243e43" stroke-width="1.8" stroke-dasharray="5 3"/>
+<rect x="118" y="260" width="156.594" height="28" rx="0" fill="#115f5a" stroke="#243e43" stroke-width="1.8"/>
+<text x="112" y="280" class="l e">3 nm</text>
+<text x="268.594" y="280" class="w e">7400</text>
+<text x="112" y="229" class="l e">Half size</text>
+<text x="272" y="246" class="l e">missed</text>
+<path d="M274.5 241.5H281.5V272" fill="none" stroke="#243e43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="281.5" cy="273" r="2.4" fill="#243e43" stroke="#243e43" stroke-width="0"/>
+<g fill="#115f5a" transform="translate(265 160) scale(.46)"><circle cx="4.59" cy="4.59" r="4.59"/> <circle cx="18.34" cy="4.59" r="4.59"/> <circle cx="4.59" cy="18.34" r="4.59"/> <circle cx="31.56" cy="32.53" r="4.59"/> <circle cx="44.28" cy="18.78" r="4.59"/> <circle cx="44.28" cy="5.02" r="4.59"/> <circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
