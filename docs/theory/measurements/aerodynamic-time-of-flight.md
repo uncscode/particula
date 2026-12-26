@@ -27,18 +27,18 @@ description: Time two particles with equal drag through accelerating air, turn e
 ![Two particles with the same mobility are carried by faster air past two timing planes. The light porous particle reaches plane 2 while the compact particle, with eight times the mass, is still between the planes. The enlarged particles are shown 50.38 µs after their respective first crossings. The heavy one has covered 73% of the gap. Bars show 66 µs between planes for the heavy particle and 50 µs for the light one.](../../images/aerodynamic-time-of-flight/toc.svg)
 
 <a id="theory-10.8-p1"></a>
-Why can two particles with the same mobility settle at different speeds? Choose a solid sphere and a porous cluster with the same known charge that drift equally fast in an electric field. Both have the drag of a 2 µm sphere, so the [electrical classifier](mobility-scans.md#theory-10.7.1-p3) gives them the same mobility diameter. Gravity pulls eight times as hard on the heavier sphere. It settles faster, yet takes longer to catch up when the air speeds up. With the same entry speed, flow and timing planes, the sphere takes 66.3 µs and the cluster 50.4 µs in our example. Under linear drag and negligible buoyancy, a reference sphere of density 1000 kg m⁻³ that matches the time also matches the settling speed. This gives an **aerodynamic diameter** of 4.08 µm for the solid sphere and 1.39 µm for the cluster.
+Why can two particles with the same mobility settle at different speeds? Choose a solid sphere and a porous cluster with the same known charge that drift equally fast in an electric field. Their electrical mobility, drift speed divided by field strength, is the same. Both have the drag of a 2 µm sphere, so the [electrical classifier](mobility-scans.md#theory-10.7.1-p3) gives them the same mobility diameter. Gravity pulls eight times as hard on the heavier sphere. It settles faster, yet takes longer to catch up when the air speeds up. With the same entry speed, flow and timing planes, the sphere takes 66.3 µs and the cluster 50.4 µs in our example. Under linear drag and negligible buoyancy, a reference sphere of density 1000 kg m⁻³ that matches the time also matches the settling speed. This gives an **aerodynamic diameter** of 4.08 µm for the solid sphere and 1.39 µm for the cluster.
 
 ## Knowledge graph
 
 <a id="theory-10.8-fig2"></a>
-<img src="../../images/aerodynamic-time-of-flight/graph.svg" width="460" alt="Knowledge graph. In a slow-flow example, compact particle A and porous particle B have the same drag coefficient, but A has eight times the mass. Response time is mass divided by drag coefficient, 53.2 µs for A and 6.65 µs for B. It shapes a different quantity, the interval between two planes 20 µm apart. Both enter 0.4 m/s air at 0.1 m/s. Dots along a distance axis mark every 10 µs. The interval is 66.3 µs for A, 50.4 µs for B and 50 µs for the air. A calibration curve matches each interval to a sphere of density 1000 kg/m³, 4.08 µm for A and 1.39 µm for B. Using this size with the 2 µm drag-match size gives mass. A light solid sphere with B&#x27;s mass and drag coefficient has the same interval and size, so the interval cannot show shape. A lower box supposes that B enters 20 µs after A. Time runs to the right and distance runs down between the planes. If A&#x27;s first crossing is paired with B&#x27;s second, the interval is 58.0 µs and the false size is 3.01 µm, which fits neither particle. A real APS, model 3321, is a separate case. It times two light peaks 0.8 to 4.1 µs apart, needs its own curve and drops signals with three or more peaks. Two peaks may come from one particle or two." />
+<img src="../../images/aerodynamic-time-of-flight/graph.svg" width="460" alt="Knowledge graph. In a slow-flow example, compact particle A and porous particle B have the same drag coefficient, but A has eight times the mass. Response time is mass divided by drag coefficient, 53.2 µs for A and 6.65 µs for B. It shapes a different quantity, the interval between two planes 20 µm apart. Both enter 0.4 m/s air at 0.1 m/s. Dots along a distance axis mark every 10 µs. The interval is 66.3 µs for A, 50.4 µs for B and 50 µs for the air. A calibration curve matches each interval to a sphere of density 1000 kg/m³, 4.08 µm for A and 1.39 µm for B. Using this size with the 2 µm drag-match size gives mass. A light solid sphere with B&#x27;s mass and drag coefficient has the same interval and size, so the interval cannot show shape. A simple timer sees four crossings when B enters 20 µs after A. Time runs to the right and distance runs down between the planes. If A&#x27;s first crossing is paired with B&#x27;s second, the interval is 58.0 µs and the false size is 3.01 µm, which fits neither particle. A real APS, model 3321, is a separate case. It times two light crests 0.8 to 4.1 µs apart, needs its own curve and drops signals with three or more crests. Four crests would be rejected. Two particles could each contribute one visible crest." />
 
 <a id="theory-10.8-p2"></a>
-Follow the left side of the map down from the solid sphere A and the porous cluster B. Both match the dashed 2 µm circle in drag. The opening picture shows how far each travels in B’s flight time. Here the dots start earlier, where the air speeds up. Read across each row, allowing 10 µs per step and counting partial steps at the planes.
+Follow the left side of the map down from the solid sphere A and the porous cluster B. Both match the dashed 2 µm circle in drag. The circle marks a drag match. It tells us nothing about the space between grains. In the opening picture each clock starts at its own first crossing. Here the dots start earlier, where the air speeds up. Read across each row, allowing 10 µs per step and counting partial steps at the planes.
 
 <a id="theory-10.8-p3"></a>
-Pair each diameter on the curve with the shared 2 µm mobility diameter to recover mass. Near B the curve flattens, so a small timing error matters. The right branch shows why a light solid sphere can mimic B. Now look at the lower left, where the horizontal direction shows time. What happens if the first crossing comes from A and the second from B? A commercial aerodynamic particle sizer (APS) must decide which peaks of scattered light belong together.
+Pair each diameter on the curve with the shared 2 µm mobility diameter to recover mass. Near B the curve flattens, so a small timing error matters. The right branch shows why a light solid sphere can mimic B. Now look at the lower left, where the horizontal direction shows time. What happens if the first crossing comes from A and the second from B? A commercial aerodynamic particle sizer (APS) uses two laser beams. It must decide whether both crests of scattered light came from one particle.
 
 <a id="theory-10.8.1"></a>
 ## 10.8.1 Acceleration and transit time
@@ -127,13 +127,15 @@ def crossing_time(position, response_time):
     return response_time * brentq(position_error, earliest, latest)
 
 
+intervals_us = {}
 for name, response_time in response_times.items():
     first = crossing_time(plane_1, response_time)
     second = crossing_time(plane_2, response_time)
+    intervals_us[name] = (second - first) * 1e6
     print(
         f"{name}: response {response_time * 1e6:.2f} µs, "
         f"planes at {first * 1e6:.3f} and {second * 1e6:.3f} µs, "
-        f"interval {(second - first) * 1e6:.2f} µs"
+        f"interval {intervals_us[name]:.2f} µs"
     )
 ```
 
@@ -242,11 +244,17 @@ def reference_time(diameter_um):
     return (second - first) * 1e6
 
 
-def matching_diameter(interval_us, lower_um, upper_um):
-    """Find the reference diameter in µm within a bracket spanning the time."""
+def matching_diameter(interval_us, lower_um, upper_um, *, uncertainty_us=0.0):
+    """Match a time with a known absolute error bound, both in µs."""
+    if not np.isfinite(uncertainty_us) or uncertainty_us < 0:
+        raise ValueError("Use a finite, nonnegative timing error bound")
     gap_um = (plane_2 - plane_1) * 1e6
-    if not gap_um / gas_speed < interval_us < gap_um / initial_speed:
-        raise ValueError("Time must lie between the gas and entry transit times")
+    # Subtracting two long flight times can erase a tiny delay.
+    margin_us = uncertainty_us + 1e-12 * plane_2 * 1e6 / initial_speed
+    fastest = gap_um / gas_speed
+    slowest = gap_um / initial_speed
+    if not fastest + margin_us < interval_us < slowest - margin_us:
+        raise ValueError("Cannot resolve a time inside the transit limits")
     if not reference_time(lower_um) <= interval_us <= reference_time(upper_um):
         raise ValueError("Widen the diameter bracket to cover this time")
     return brentq(
@@ -268,13 +276,13 @@ B: 1.39 µm
 ```
 
 <a id="theory-10.8.1-p18"></a>
-The curve is nearly flat at the small end, so B is hard to size. A timing error of 0.1 µs in either direction leaves A between 4.07 and 4.09 µm but spreads B from 1.32 to 1.45 µm. If the clock reads 0.4 µs low, B appears to beat the air and has no size at all. Reject such a time. Do not round it up to the smallest channel.
+The function returns one diameter. The optional error bound `uncertainty_us` checks whether the time is distinguishable from both limits. To find a size range, convert the earliest and latest possible times separately. With a ±0.1 µs error bound, A spans 4.07 to 4.09 µm. For B, pass 50.28 and 50.48 µs with a 1–2 µm bracket. The same timing error spans 1.32 to 1.45 µm because the curve is nearly flat. If the clock reads 0.4 µs low, B appears to beat the air and has no size at all. Reject such a time. Do not round it up to the smallest channel.
 
 <details class="theory-proof">
 <summary>Show full derivation · Why each time gives one size</summary>
 
 <a id="theory-10.8.1-p19"></a>
-Follow the speed as a function of position. Since $dt=dx/v$, the force balance in [Equation 10.8.1.4](#theory-10.8.1-eq4) becomes the first line below, and the time between planes is the second.
+For accelerating flow with $0 < v_0 < u$, follow the speed as a function of position. Since $dt=dx/v$, the force balance in [Equation 10.8.1.4](#theory-10.8.1-eq4) becomes the first line below, and the time between planes is the second.
 
 <a id="theory-10.8.1-eq7" tabindex="-1"></a>
 [Equation 10.8.1.7](#theory-10.8.1-eq7) · Speed along the path and time between planes
@@ -287,7 +295,7 @@ t_{\text{b}}&=\int_{x_1}^{x_2}\frac{dx}{v(x)}.
 $$
 
 <a id="theory-10.8.1-p20"></a>
-Two particles enter at the same speed. Wherever their speeds are equal, the one with the larger $\tau$ gains speed more gradually. It falls behind at the step and can never draw level, so it is slower at every later point and $t_{\text{b}}$ is longer. A longer time therefore means a larger $\tau$. By [Equation 10.8.1.6](#theory-10.8.1-eq6) it also means a larger $D_a$, because $D^2C(D)$ [rises steadily with diameter](../properties/equivalent-diameters.md#theory-3.4.2-p5).
+Two particles enter at the same speed. Wherever their speeds are equal, the one with the larger $\tau$ gains speed more gradually. It falls behind at the step and can never draw level, so it is slower at every later point and $t_{\text{b}}$ is longer. Because the speed stays positive and varies continuously with $\tau$, so does the integral. A longer time therefore means a larger $\tau$. By [Equation 10.8.1.6](#theory-10.8.1-eq6) it also means a larger $D_a$, because $D^2C(D)$ [rises steadily with diameter](../properties/equivalent-diameters.md#theory-3.4.2-p5).
 
 </details>
 
@@ -295,27 +303,33 @@ Two particles enter at the same speed. Wherever their speeds are equal, the one 
 The curve assumes a common entry speed. What if A enters at 0.399 m s⁻¹ while B still enters at 0.10 m s⁻¹? A now takes only 50.06 µs and beats B. Applying the original curve would make the heavier particle look smaller. Even with equal entry speeds the order reverses if the air slows down, because A keeps its speed longer.
 
 <a id="theory-10.8.1-p22"></a>
-Plane position matters too. In [Figure 10.8.1.1](#theory-10.8.1-fig1) the far gap takes A just 50.0 + 1.1 = 51.1 µs. On the near-gap curve that would put A below 2 µm. For a new geometry, set `plane_1` and `plane_2` in metres. Rerun the first block, then replace the three sample calls in the second with times and brackets for that geometry. Keep unrounded intervals when the delay is small. The limits are the new gap divided by the air speed and by the entry speed. Moving the planes together preserves those limits but changes the curve.
+Plane position matters too. In [Figure 10.8.1.1](#theory-10.8.1-fig1) the far gap takes A just 50.0 + 1.1 = 51.1 µs. On the near-gap curve that would put A below 2 µm. Moving both planes the same distance changes the curve but preserves the transit limits. The code assumes accelerating air with a positive entry speed. To try the far gap, keep the gas and speeds fixed.
+
+1. Set `plane_1, plane_2 = 50e-6, 70e-6` and rerun the first block. If you also change the gas or flow, update the viscosity, mean free path and both speeds first.
+2. In the second block replace the three sample calls with `matching_diameter(intervals_us["compact"], 4, 5)` and `matching_diameter(intervals_us["porous"], 1, 2)`. Run the block again.
+
+<a id="theory-10.8.1-p23"></a>
+In the far gap the stored intervals give back 4.08 and 1.39 µm. B takes about 50.000000016 µs. A clock that rounds the interval to the nearest 0.1 µs reads 50.0 µs, indistinguishable from air. Pass `uncertainty_us=0.05` for that rounding alone. If the error range touches either transit limit, report no single size. We can still bound B from above. Use `matching_diameter(50.05, 2, 3)` to get 2.76 µm. That latest possible time already includes the rounding allowance, so leave `uncertainty_us` at zero.
 
 <a id="theory-10.8.2"></a>
 ## 10.8.2 Reference density, shape and false events
 
 <a id="theory-10.8.2-p1"></a>
-Pair the two diameters for the same particle or a narrow class with a common mass and drag. Use the same gas and average orientation so the drag coefficient carries over. Then read the last line below first. It gives mass from the two diameters. Divide that mass by the mobility sphere’s volume to get the [effective density](particle-mass-classifiers.md#theory-10.17.2-p2) $\rho_{\text{eff}}$ [[1]](#decarlo "DeCarlo et al. (2004) · pp. 1197–1198, Eqs. 38–40 · Effective density based on mass and mobility diameter.").
+A resolved flight time gives the response time $\tau$ through the calibration. The mobility diameter $D_m$ gives the drag coefficient $f$. Together they give mass, $m=\tau f$. Pair the aerodynamic diameter $D_a$ and $D_m$ for the same particle or a narrow class with a common mass and drag. Keep the gas and average orientation the same. The first line below gives mass directly. Divide by the mobility sphere’s volume to get the [effective density](particle-mass-classifiers.md#theory-10.17.2-p2) $\rho_{\text{eff}}$ [[1]](#decarlo "DeCarlo et al. (2004) · pp. 1197–1198, Eqs. 38–40 · Effective density based on mass and mobility diameter.").
 
 <a id="theory-10.8.2-eq1"></a>
-[Equation 10.8.2.1](#theory-10.8.2-eq1) · From mass to aerodynamic diameter and back
+[Equation 10.8.2.1](#theory-10.8.2-eq1) · From two diameters to mass and effective density
 
 $$
 \begin{aligned}
+m&=\frac{\pi\rho_0 D_a^2 C(D_a) D_m}{6 C(D_m)},\\
 \rho_{\text{eff}}&=\frac{6m}{\pi D_m^3},\\
-\rho_0D_a^2\,C(D_a)&=\rho_{\text{eff}}D_m^2\,C(D_m),\\
-m&=\frac{\pi\rho_0 D_a^2 C(D_a) D_m}{6 C(D_m)}.
+\rho_0D_a^2\,C(D_a)&=\rho_{\text{eff}}D_m^2\,C(D_m).
 \end{aligned}
 $$
 
 <a id="theory-10.8.2-p2"></a>
-At $D_m=2$ µm the rounded aerodynamic diameters of 4.08 and 1.39 µm give back 16.75 and 2.09 pg. For B the recovered density is about 499 kg m⁻³, close to the original 500. In the forward direction, use the middle line. A’s density of 4000 kg m⁻³ puts $D_a$ above $D_m$ and B’s puts it below. The two diameters agree at the reference density of 1000 kg m⁻³.
+Both mobility spheres have the same volume. B has one eighth of A’s mass, so its effective density is $4000/8=500$ kg m⁻³. At $D_m=2$ µm the rounded aerodynamic diameters of 4.08 and 1.39 µm give back 16.75 and 2.09 pg. For B the recovered density is about 499 kg m⁻³, close to the original 500. To predict aerodynamic diameter, use the last line. A’s density of 4000 kg m⁻³ puts $D_a$ above $D_m$ and B’s puts it below. The two diameters agree at the reference density of 1000 kg m⁻³.
 
 <a id="theory-10.8.2-p3"></a>
 To check the numbers, run the code of [Section 3.4](../properties/equivalent-diameters.md#theory-3.4.2-p8) and call `aerodynamic_diameter(2e-6, 4000.0)` and `aerodynamic_diameter(2e-6, 500.0)`. Multiply the results in metres by a million to get 4.080 and 1.391 µm.
@@ -380,7 +394,7 @@ No. Each particle below has B's mass and B's drag, so each has a mobility diamet
 | Open cluster of dense material | 4000 | 1.00 | 2.15 |
 
 <a id="theory-10.8.2-p12"></a>
-Knowing the material would rule out the first row. An image could separate the other two. A second timing would not, as long as drag stays proportional to speed.
+Knowing the solid has density 4000 kg m⁻³ would rule out the first row. An image could separate the other two. Repeating the timing in the same gas and orientation cannot distinguish them while their linear drag coefficients remain equal.
 
 ### What changes in a commercial instrument?
 
@@ -388,10 +402,10 @@ Knowing the material would rule out the first row. An image could separate the o
 An electrical classifier supplies $D_m$. An aerodynamic particle sizer (APS) supplies the other size, but on a much faster clock than ours. One widely used unit, the TSI Model 3321, draws the sample through a nozzle inside a sheath of clean air. Each particle then crosses two overlapping laser beams 90 to 100 µm apart, and a successful crossing gives two crests of scattered light. The time from crest to crest runs from about 0.8 to 4.1 µs. A stored curve made with latex spheres turns that time into a size from 0.5 to 20 µm [[3]](#tsi "TSI (2004) · Model 3321 manual, pp. 5-1 to 5-3 and 5-6 · Nozzle flows, beam spacing, crest-to-crest time and latex calibration."). Call it the *apparent* aerodynamic diameter. It equals the low-speed $D_a$ of [Equation 10.8.1.6](#theory-10.8.1-eq6) only if the particle responds to the fast flow as the calibration allows.
 
 <a id="theory-10.8.2-p14"></a>
-Dividing the beam spacing by those times gives average *particle* speeds of 22 to 125 m s⁻¹. In flows this fast, drag can grow faster than the relative speed. Check with the *Reynolds number* $\mathrm{Re}$, the air density times the particle's diameter times its speed relative to the air, divided by $\mu$. In our slow example, with air of 1.2 kg m⁻³ and an initial speed difference of 0.30 m s⁻¹, it is 0.040 for A and 0.081 for A's 4.08 µm reference sphere. At $\mathrm{Re}=1$, proportional drag is already 13% too low for a sphere [[2]](#sp "Seinfeld & Pandis (2016) · §9.2.1, p. 371 · Error of Stokes' law at a Reynolds number of 1."). DeCarlo and coauthors note that APS sizes need further correction above about 0.5 [[1]](#decarlo "DeCarlo et al. (2004) · p. 1192 · Non-Stokesian drag corrections in the APS for Reynolds numbers above 0.5."). Particle speed alone cannot give $\mathrm{Re}$ without the speed of the surrounding air.
+Dividing the beam spacing by those times gives average *particle* speeds of 22 to 125 m s⁻¹. To find the speed relative to the air we also need the local air speed. In flows this fast, drag can grow faster than the relative speed. Check with the *Reynolds number* $\mathrm{Re}$, the air density times the particle's diameter times its speed relative to the air, divided by $\mu$. In our slow example, with air of 1.2 kg m⁻³ and an initial speed difference of 0.30 m s⁻¹, it is 0.040 for A and 0.081 for A's 4.08 µm reference sphere. At $\mathrm{Re}=1$, proportional drag is already 13% below the actual drag on a sphere [[2]](#sp "Seinfeld & Pandis (2016) · §9.2.1, p. 371 · Error of Stokes' law at a Reynolds number of 1."). DeCarlo and coauthors note that APS sizes need further correction above about 0.5 [[1]](#decarlo "DeCarlo et al. (2004) · p. 1192 · Non-Stokesian drag corrections in the APS for Reynolds numbers above 0.5.").
 
 <a id="theory-10.8.2-p15"></a>
-Which way would A's reading shift? Send A and its 4.08 µm reference sphere into the same faster flow at the same entry speed. Calculate a new curve from reference spheres, applying the same steady drag law to A and all the spheres. Suppose the correction increases with Reynolds number. Both now accelerate more than proportional drag predicts. The reference sphere is about twice as wide as A, so at the same relative speed it has the higher Reynolds number and gains more. A lags behind it, takes longer and reads above 4.08 µm. On a curve that kept proportional drag, A could instead read too small, because the extra drag shortens its time. This prediction omits unsteady forces. It gives no numerical correction for the Model 3321, or for an irregular particle whose orientation can change.
+Which way would A's reading shift? Send A and its 4.08 µm reference sphere into the same faster flow at the same entry speed. Calculate a new curve from reference spheres, applying the same steady drag law to A and all the spheres. Suppose the correction increases with Reynolds number and the new curve still rises with diameter across both transit times. Both now accelerate more than proportional drag predicts. The reference sphere is about twice as wide as A, so at the same relative speed it has the higher Reynolds number and gains more. A lags behind it, takes longer and reads above 4.08 µm. On a curve that kept proportional drag, A could instead read too small, because the extra drag shortens its time. This prediction omits unsteady forces. It gives no numerical correction for the Model 3321, or for an irregular particle whose orientation can change.
 
 <a id="theory-10.8.2-p16"></a>
 Latex is a weak test of this shift, because its density is close to the reference. Nor does a correct size prove a correct count. In a comparison of fifteen Model 3321 units, most sized latex spheres from 0.7 to 3 µm within 10%. Their counts spread more widely. Around the average of the central nine values in each bin, the mean relative deviation was about 60% in the smallest channels and 10–20% from 0.9 to 3 µm [[4]](#pfeifer "Pfeifer et al. (2016) · pp. 1547–1549, Figs. 3–4 · Latex sizing and unit-to-unit variability of fifteen APS 3321 units, with the three highest and three lowest values removed from each bin."). Small particles can also scatter too little light to be timed. An empty channel alone cannot establish that particles of that size were absent.
@@ -399,7 +413,7 @@ Latex is a weak test of this shift, because its density is close to the referenc
 ### When does a time belong to no particle?
 
 <a id="theory-10.8.2-p17"></a>
-Return to the slow example, with planes at 5 and 25 µm, and let B enter 20 µs after A. B overtakes A between the planes. That makes four crossings, A then B at plane 1, and B then A at plane 2. Suppose a simple timer pairs the first crossing at each plane. It takes A's at 29.47 µs and B's at 87.49 µs, and reports 58.02 µs, a perfectly plausible time. The curve turns it into **3.01 µm**, a particle that was never there.
+Return to the slow example, with planes at 5 and 25 µm, and let B enter 20 µs after A. B reaches plane 1 at 37.11 µs, only 7.64 µs after A. It overtakes A between the planes. That makes four crossings, A then B at plane 1, and B then A at plane 2. Suppose a simple timer pairs the first crossing at each plane. It takes A's at 29.47 µs and B's at 87.49 µs, and reports 58.02 µs, a perfectly plausible time. The curve turns it into **3.01 µm**, a particle that was never there.
 
 <a id="theory-10.8.2-p18"></a>
 The Model 3321 would reject four crests in a single signal. It counts the crests in each signal before accepting a time [[3]](#tsi "TSI (2004) · Model 3321 manual, pp. 1-3, 5-7 to 5-10 and C-26 · Timer range, four event classes and treatment of coincidence.").
@@ -426,16 +440,16 @@ A peak that only halves is not cleared. If a fixed fraction of particles returne
 ### Can overlapping spectra test the density?
 
 <a id="theory-10.8.2-p23"></a>
-Even when every time belongs to one particle, two spectra may not describe the same population. A scanning mobility particle sizer and an APS report different diameters, so we need $\rho_{\text{eff}}$ to put both on one axis. Agreement can test that density only if it came from somewhere else. ARM's merged product instead chooses the density that makes the two curves join [[6]](#merged "Shilling & Levin (2023) · DOE/SC-ARM-TR-294, pp. 1–3, steps 9–11 and note after step 16 · Spherical conversion, penalty for fewer than three overlapping bins, and effective density chosen by minimizing the difference where the spectra overlap."). It treats particles as spheres and divides each APS diameter by $\sqrt{\rho_{\text{eff}}/\rho_0}$. That is [Equation 10.8.2.1](#theory-10.8.2-eq1) with the slip ratio $C(D_a)/C(D_m)$ set to one.
+Even when every time belongs to one particle, two spectra may not describe the same population. A scanning mobility particle sizer and an APS report different diameters, so we need $\rho_{\text{eff}}$ to put both on one axis. Agreement can test that density only if it came from somewhere else. ARM's merged product instead chooses the density that makes the two curves join [[6]](#merged "Shilling & Levin (2023) · DOE/SC-ARM-TR-294, pp. 1–3, steps 9–11 and note after step 16 · Spherical conversion, penalty for fewer than three overlapping bins, and effective density chosen by minimizing the difference where the spectra overlap."). It treats particles as spheres and divides each APS diameter by $\sqrt{\rho_{\text{eff}}/\rho_0}$. Interpreting the apparent APS size as the low-speed diameter assumes that fast flow and particle alignment do not shift it. Under that assumption the conversion uses [Equation 10.8.2.1](#theory-10.8.2-eq1) with the slip ratio $C(D_a)/C(D_m)$ set to one.
 
 <a id="theory-10.8.2-p24"></a>
-The ranges restrict the answer too. The mobility scan ends at 514 nm and the APS data start at 523 nm, so only a density above 1000 kg m⁻³ can move APS sizes down into the scan. The product rejects fits outside 1500–3000 kg m⁻³. B, at 500 kg m⁻³, could never be recovered. A smooth join cannot show that the particles have the fitted density.
+How much overlap is enough? The mobility scan ends at 514 nm and the APS data start at 523 nm. The converted ranges just touch at $1000(523/514)^2\approx1035$ kg m⁻³. ARM penalizes fits with fewer than three overlapping bins, raising the practical floor to about 1500 kg m⁻³ for this binning. It rejects fits outside 1500–3000 kg m⁻³ [[6]](#merged "Shilling & Levin (2023) · p. 1, pp. 2–3, steps 9b.i and 10d and note after step 16 · Size ranges, overlap penalty and accepted densities."). B, at 500 kg m⁻³, could never be recovered. A smooth join cannot show that the particles have the fitted density.
 
 <a id="theory-10.8.2-p25"></a>
 Saharan dust shows the same trap with shape. Kaaden and coauthors selected dust at a mobility diameter of 1.00 µm and sized it with an earlier model, the APS 3320. They took a mineral density of 2450 kg m⁻³ (±15%) from electron microscopy and solved for a mean $\chi=1.19$ [[7]](#kaaden "Kaaden et al. (2009) · pp. 53–54, Eqs. 2–4, and p. 56, Figs. 4–5 · Shape factor solved from mobility and APS diameters, slip neglected."). They neglected slip, so $D_v=D_m/\chi$ and [Equation 10.8.2.2](#theory-10.8.2-eq2) becomes $D_a=D_m\sqrt{\rho_p/(\rho_0\chi^3)}$. We calculate 1.57 µm for a sphere and 1.21 µm for $\chi=1.19$, 23% lower. Sealed voids would lower $\rho_p$ and could account for part of that drop. Because $\chi$ came from the APS itself, it cannot also confirm the APS.
 
 <a id="theory-10.8.2-p26"></a>
-Neglecting slip changes the shape factor slightly. Put the reconstructed $D_a$ of 1.206 µm back in with the gas of our example. [Equation 10.8.2.1](#theory-10.8.2-eq1) gives $\rho_{\text{eff}}=1420$ kg m⁻³. Equal mass then gives $D_v=D_m(\rho_{\text{eff}}/\rho_p)^{1/3}=0.833$ µm. [Equation 10.8.2.2](#theory-10.8.2-eq2) returns $\chi=1.234$, 3.7% above the reported mean.
+How much does slip matter? Treat the apparent diameter as a low-speed match and keep the unrounded $D_a=\sqrt{2.45/1.19^3}$ µm in the gas of our example. [Equation 10.8.2.1](#theory-10.8.2-eq1) gives $\rho_{\text{eff}}=1420$ kg m⁻³. Equal mass then gives $D_v=D_m(\rho_{\text{eff}}/\rho_p)^{1/3}=0.833$ µm. [Equation 10.8.2.2](#theory-10.8.2-eq2) returns $\chi=1.234$, 3.7% above the reported mean. At fixed $D_a$, varying the assumed mineral density by ±15% gives $\chi$ from 1.16 to 1.30, a wider spread than the slip correction.
 
 ### What would a fair test look like?
 
@@ -444,13 +458,13 @@ Fix the prediction before anyone sees the APS peak.
 
 1. Estimate $D_a$ from the target mobility diameter and a plausible effective density. Go on only if the APS can time particles of that size.
 2. Select particles by mobility and resolve how many charges they carry.
-3. Weigh the selected particles with a [mass classifier](particle-mass-classifiers.md#theory-10.17.2-p13), keeping their condition the same for the APS. Calculate $D_a$ from [Equation 10.8.2.1](#theory-10.8.2-eq1). For our pair at fixed mobility, a 10% mass error shifts $D_a$ by about 5%.
+3. Weigh the selected particles with a [mass classifier](particle-mass-classifiers.md#theory-10.17.2-p13), keeping their condition the same for the APS. For each resolved mass class, calculate $D_a$ separately from [Equation 10.8.2.1](#theory-10.8.2-eq1). For our pair at fixed mobility, a 10% mass error shifts $D_a$ by about 5%.
 4. Calibrate the APS with latex.
 5. Estimate the shift from faster flow with a separately tested response curve for that flow and particle type. Without one, report the uncorrected difference and leave its cause open.
-6. Only then look at the measured peak. Repeat the [dilution test](#theory-10.8.2-p21) and compare counts as well as peak positions.
+6. Record the predicted range for each class, including timing, mass and calibration uncertainties. Decide what discrepancy would rule the prediction out. Only then look at the measured peaks. Repeat the [dilution test](#theory-10.8.2-p21) and compare counts as well as peak positions.
 
 <a id="theory-10.8.2-p28"></a>
-The first step can end the test. Gysel and coauthors weighed fullerene soot of 824 nm mobility diameter at 97.1 fg, an effective density of 331 kg m⁻³ [[8]](#gysel "Gysel et al. (2011) · supplement, Table S1 · Mass and effective density of fullerene soot selected at 824 nm."). With the gas of our example and a single charge, we predict about 0.44 µm. That falls below the 0.5 µm lower limit for timed sizing [[3]](#tsi "TSI (2004) · p. 5-1 · Aerodynamic size range and smaller particles detected by light scattering."). The particle might register, but it would have no reliable size to compare.
+The first step can end the test. Gysel and coauthors weighed fullerene soot of 824 nm mobility diameter at 97.1 fg, an effective density of 331 kg m⁻³ [[8]](#gysel "Gysel et al. (2011) · supplement, Table S1 · Mass and effective density of fullerene soot selected at 824 nm."). With the gas of our example and a single charge, we predict a low-speed aerodynamic diameter of about 0.44 µm. That falls below the 0.5 µm lower limit for timed sizing [[3]](#tsi "TSI (2004) · p. 5-1 · Aerodynamic size range and smaller particles detected by light scattering."). The particle might register by scattering light. Without independent evidence that its apparent diameter lies in the timed range, we would stop here.
 
 <a id="theory-10.8.2-p29"></a>
 None of the evidence above completes this test for irregular or porous particles. Latex checks spheres near the reference density. ARM's density and the dust's shape factor were both fitted with APS data. The numbers for A and B check the calculation. Instrument accuracy needs its own measurement.
@@ -478,7 +492,7 @@ A settles eight times as fast as B, yet takes only 16 µs longer between the pla
 [5] A. Singh, D. Campos and T. Subba (August 2026). *Aerodynamic Particle Sizer (APS) Instrument Handbook*. [DOE/SC-ARM-TR-343](https://www.osti.gov/biblio/3628757). U.S. Department of Energy, Atmospheric Radiation Measurement user facility. Pp. 2–5. Return to [the lowest channel](#theory-10.8.2-p19).
 
 <a id="merged"></a>
-[6] J. E. Shilling and M. S. Levin (December 2023). *Scanning Mobility Particle Sizer (SMPS) Aerodynamic Particle Sizer (APS) Merged Size Distribution (mergedsmpsaps) Value-Added Product Report*. DOE/SC-ARM-TR-294. [OSTI record](https://www.osti.gov/biblio/2234267). Pp. 1–3. Step 9 converts the diameters without a slip ratio and penalizes trials with fewer than three overlapping bins. The note after step 16 says this sets a floor near 1500 kg m⁻³ for these ranges and bins. Return to [the fitted density](#theory-10.8.2-p23).
+[6] J. E. Shilling and M. S. Levin (December 2023). *Scanning Mobility Particle Sizer (SMPS) Aerodynamic Particle Sizer (APS) Merged Size Distribution (mergedsmpsaps) Value-Added Product Report*. DOE/SC-ARM-TR-294. [OSTI record](https://www.osti.gov/biblio/2234267). Pp. 1–3. Step 9 converts the diameters without a slip ratio and penalizes trials with fewer than three overlapping bins. The note after step 16 says this sets a floor near 1500 kg m⁻³ for these ranges and bins. Return to [the fitted density](#theory-10.8.2-p23) or [the overlap rule](#theory-10.8.2-p24).
 
 <a id="kaaden"></a>
 [7] N. Kaaden et al. (2009). “State of mixing, shape factor, number size distribution, and hygroscopic growth of the Saharan anthropogenic and mineral dust aerosol at Tinfou, Morocco.” *Tellus B* 61, 51–63. [doi:10.1111/j.1600-0889.2008.00388.x](https://doi.org/10.1111/j.1600-0889.2008.00388.x). Pp. 53–54, Eqs. 2–4, and p. 56, Figs. 4–5. Return to [Saharan dust](#theory-10.8.2-p25).
