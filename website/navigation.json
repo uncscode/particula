@@ -621,6 +621,10 @@
           {
             "label": "6.1 Köhler theory and cloud activation",
             "slug": "theory/clouds/kohler-activation"
+          },
+          {
+            "label": "6.2 Droplet spectra, entrainment and warm rain",
+            "slug": "theory/clouds/droplet-spectra-warm-rain"
           }
         ]
       },
