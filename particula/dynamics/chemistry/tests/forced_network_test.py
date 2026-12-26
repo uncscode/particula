@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.catalog.gas_box import _totals
-from particula.dynamics.chemistry.catalog.gas_forcing import _read_forcing
 from particula.dynamics.chemistry.process import (
     ChemistrySolver,
     GasChemistry,
@@ -91,7 +90,7 @@ def network():
     return state, gas
 
 
-def test_number_history_binds_both_molar_masses(network):
+def test_number_and_mass_histories_bind_both_molar_masses(network):
     """One synthetic mol/m³ is 6.02214076e17 molecules/cm³.
 
     BIPM (2019), SI Brochure, 9th ed., definition of the mole
@@ -100,20 +99,30 @@ def test_number_history_binds_both_molar_masses(network):
     density gives twice the mass density for dimers (0.02 vs 0.01 kg/mol).
     """
     _, gas = network
-    data = _forcing()
-    data["units"] = "molecule/cm^3"
-    for row in data["targets"].values():
-        row["values"] = [6.02214076e17 * n for n in row["values"]]
-    schedule = _read_forcing(data, gas.bound, ["monomer", "B", "C", "D"])
-    # Both histories reach 1 mol/m³ at different knots.
-    for time, expected in [
-        (0, [[1, 0.01], [5, 0.1]]),
-        (3, [[4, 0.04], [1, 0.02]]),
+    for units, scale_a, scale_b in [
+        ("molecule/cm^3", 6.02214076e17, 6.02214076e17),
+        ("kg/m^3", 0.01, 0.02),
     ]:
-        samples = {i: value for i, value, _ in schedule.at(time, 0)}
-        np.testing.assert_allclose(
-            [samples[0], samples[1]], expected, rtol=1e-15, atol=0
+        data = _forcing()
+        data["units"] = units
+        for name, scale in [("monomer", scale_a), ("B", scale_b)]:
+            row = data["targets"][name]
+            row["values"] = [scale * n for n in row["values"]]
+        process = GasChemistry(
+            gas.bound, gas.solver, prescribed=["D"], forcing=data
         )
+        # Both histories reach 1 mol/m³ at different knots.
+        for time, expected in [
+            (0, [[1, 0.01], [5, 0.1]]),
+            (3, [[4, 0.04], [1, 0.02]]),
+        ]:
+            samples = {
+                i: value for i, value, _ in process._budget.schedule.at(time, 0)
+            }
+            assert samples.keys() == {0, 1}
+            np.testing.assert_allclose(
+                [samples[0], samples[1]], expected, rtol=1e-15, atol=0
+            )
 
 
 def test_jump_and_shift_from_inside_a_ramp(network):
@@ -126,22 +135,22 @@ def test_jump_and_shift_from_inside_a_ramp(network):
     signed differences by 10 and 20 g/mol gives +20 and −80 g/m³.
     Restarting at 5 s uses the descending limb and the low B plateau.
     By 9 s the shifts have reversed to −10 and +40 g/m³.
+    From knot to knot [3, 11], B starts at 1 and finishes at 8.
     """
     _, gas = network
-    samples = {
-        i: (value, change) for i, value, change in gas._budget.schedule.at(3, 1)
-    }
-    assert samples == {
-        0: ((4, 0.04), (2, 0.02)),
-        1: ((1, 0.02), (-4, -0.08)),
-    }
-    later = {
-        i: (value, change) for i, value, change in gas._budget.schedule.at(9, 5)
-    }
-    assert later == {
-        0: ((1, 0.01), (-1, -0.01)),
-        1: ((3, 0.06), (2, 0.04)),
-    }
+    for origin, stop, expected in [
+        (1, 3, [[4, 0.04, 2, 0.02], [1, 0.02, -4, -0.08]]),
+        (5, 9, [[1, 0.01, -1, -0.01], [3, 0.06, 2, 0.04]]),
+        (3, 11, [[2, 0.02, -2, -0.02], [8, 0.16, 7, 0.14]]),
+    ]:
+        samples = {
+            i: (*value, *change)
+            for i, value, change in gas._budget.schedule.at(stop, origin)
+        }
+        assert samples.keys() == {0, 1}
+        np.testing.assert_allclose(
+            [samples[0], samples[1]], expected, rtol=1e-15, atol=0
+        )
 
 
 def test_stage_limits_on_clipped_intervals(network):
@@ -153,7 +162,15 @@ def test_stage_limits_on_clipped_intervals(network):
     through the last stage. C and D are outside the sampled histories.
     """
     _, gas = network
-    segments = gas._budget.schedule.segments(1, 9)
+    schedule = gas._budget.schedule
+    # A full interval contains one incoming endpoint and no extra jumps.
+    for start, stop, a, b in [(3, 7, 0, 1), (7, 11, 2, 3)]:
+        aligned = list(schedule.segments(start, stop))
+        assert [dt for dt, _, _ in aligned] == [4]
+        stage = np.zeros(4)
+        aligned[0][1](4, stage)
+        np.testing.assert_allclose(stage, [a, b, 0, 0], rtol=1e-15, atol=0)
+    segments = schedule.segments(1, 9)
     expected = [(2, 2, 3.5, 4, 5), (4, 4, 1, 0, 1), (2, 0, 0.75, 1, 3)]
     for (dt, apply, _), (span, a0, a75, a1, b) in zip(
         segments, expected, strict=True
@@ -162,7 +179,7 @@ def test_stage_limits_on_clipped_intervals(network):
         for offset, a in [(0, a0), (0.75 * dt, a75), (dt, a1)]:
             stage = np.array([9.0, 8.0, 7.0, 6.0])
             apply(offset, stage)
-            np.testing.assert_array_equal(stage, [a, b, 7, 6])
+            np.testing.assert_allclose(stage, [a, b, 7, 6], rtol=1e-15, atol=0)
 
 
 def test_partial_exposure_across_and_within_knots(network):
@@ -175,10 +192,13 @@ def test_partial_exposure_across_and_within_knots(network):
     """
     _, gas = network
     targets = gas._budget.schedule.targets
-    assert targets["monomer"].exposure(2, 8) == 11.75
-    assert targets["B"].exposure(2, 8) == 12
-    assert targets["monomer"].exposure(4, 5.5) == 3.375
-    assert targets["B"].exposure(4, 5.5) == 1.5
+    for start, stop, expected in [(2, 8, [11.75, 12]), (4, 5.5, [3.375, 1.5])]:
+        np.testing.assert_allclose(
+            [targets[name].exposure(start, stop) for name in ("monomer", "B")],
+            expected,
+            rtol=1e-15,
+            atol=0,
+        )
 
 
 def test_stage_rates_use_targets_without_spending_inventory(network):
@@ -268,20 +288,20 @@ def test_exposure_combines_scheduled_and_constant_reservoirs(network):
     state, gas = network
     gas.execute(state, 8, time=1, sub_steps=2)
     for i, dose in enumerate([4, 12]):
-        assert gas.report(state, box=i)["exposure_mol_s_m3"] == {
-            "monomer": 15,
-            "B": 20,
-            "D": dose,
-        }
+        exposure = gas.report(state, box=i)["exposure_mol_s_m3"]
+        assert exposure == pytest.approx(
+            {"monomer": 15, "B": 20, "D": dose}, rel=1e-15, abs=0
+        )
 
 
 @pytest.fixture
 def exchanged(network):
-    """Impose a signed C exchange between cycles, then observe both boxes."""
+    """Exchange C between cycles and again immediately before observation."""
     state, gas = network
     gas.execute(state, 4, time=1)
-    state.gas.concentration[:, 0] += [0.0125, -0.025]
+    state.gas.concentration[:, 0] += [0.025, -0.0375]
     gas.execute(state, 4, time=5)
+    state.gas.concentration[:, 0] += [-0.0125, 0.0125]
     return [gas.report(state, box=i) for i in range(2)]
 
 
@@ -290,7 +310,8 @@ def test_rebase_only_the_external_product_change(exchanged):
 
     Particula (2026), Read the material budget
     https://github.com/uncscode/particula/blob/fea8b16f9de4ce153602f0b964383ead7cf299de/docs/guide/processes/gas-chemistry.md#read-the-material-budget
-    Divide +12.5 and −25 g/m³ by 50 g/mol. Add each signed change once
+    Sum 25 − 12.5 and −37.5 + 12.5 g/m³, respectively. Divide by
+    50 g/mol for +0.25 and −0.5 mol/m³. Add each net change once
     to the initial 0.5 mol/m³ plus five times the D concentration.
     """
     for report, delta, final in zip(
