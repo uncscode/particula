@@ -380,6 +380,18 @@ class ChemistryCatalog:
                 AND (:role IS NULL OR t.role=:role)))
             ORDER BY r.id
         """
+        if snapshot is not None and species is not None and role is not None:
+            # A pinned snapshot bypasses version ranking. Look up the exact
+            # term in the (species, role, id) index before reading records.
+            query = """
+                SELECT record FROM reactions r
+                WHERE r.id IN (
+                    SELECT id FROM terms WHERE species=:species AND role=:role
+                )
+                AND r.snapshot=:snapshot
+                AND (:source IS NULL OR r.source=:source)
+                ORDER BY r.id
+            """
         with self._db() as db:
             rows = db.execute(
                 query,

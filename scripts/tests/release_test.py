@@ -412,6 +412,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         "remote",
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
+    assert "pytest-xdist" in steps["Install dependencies"]["run"]
     common = '-Werror -m "not slow and not performance"'
     for name, suite, report, command in (
         (
@@ -443,6 +444,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "Test repository scripts",
             "examples-and-scripts",
             "scripts",
+            "-n 2 --dist=loadfile --max-worker-restart=0 "
             "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror "
             '-k "not (slow and catalog_uptake_test)"',
         ),

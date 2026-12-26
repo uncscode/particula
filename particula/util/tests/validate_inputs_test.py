@@ -282,3 +282,32 @@ def test_sign_checks_also_reject_nonfinite_trailing_values(rule, value):
     with pytest.raises(ValueError, match="must be finite"):
         checked(values)
     np.testing.assert_array_equal(values, before)
+
+
+@pytest.mark.parametrize("size", [0, 2, 4096, 4097])
+def test_strided_validation_checks_every_entry(size):
+    """Count both signs and nonfinite entries across the reduction boundary."""
+
+    @validate_inputs({"x": "nonnegative"})
+    def checked(x):
+        return x
+
+    values = np.ones((size, 2))[:, 0]
+    assert checked(values) is values
+    if size:
+        values[-1] = -1
+        with pytest.raises(ValueError, match="nonnegative"):
+            checked(values)
+        values[-1] = np.nan
+        with pytest.raises(ValueError, match="finite"):
+            checked(values)
+
+
+def test_masked_validation_respects_excluded_entries():
+    """A masked array retains its own reduction behavior in direct helpers."""
+    values = np.ma.array([1.0, -1.0, np.inf], mask=[False, True, True])
+    validate_positive(values, "value")
+    validate_finite(values, "value")
+    values.mask[1] = False
+    with pytest.raises(ValueError, match="positive"):
+        validate_positive(values, "value")
