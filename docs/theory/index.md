@@ -350,7 +350,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 <details>
 <summary>III.6 · Biological aerosols and natural airborne material</summary>
 
-- III.6.1 Pollen, fragments and environmental particle classes
+- [III.6.1 Pollen, fragments and environmental particle classes](biosphere/pollen-classes.md)
 - III.6.2 Hydration, shape and apparent size
 - III.6.3 Interpreting seasonal environmental records
 - III.6.4 Biological material in Earth-system observations

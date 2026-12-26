@@ -7558,6 +7558,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/biosphere/pollen-classes.md",
+      "title": "16.1 Pollen, fragments and environmental particle classes",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

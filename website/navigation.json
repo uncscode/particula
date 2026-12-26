@@ -1022,6 +1022,15 @@
             "slug": "theory/dynamics/ash-fallout"
           }
         ]
+      },
+      {
+        "label": "III.6 · Biological aerosols and natural airborne material",
+        "items": [
+          {
+            "label": "16.1 Pollen, fragments and environmental particle classes",
+            "slug": "theory/biosphere/pollen-classes"
+          }
+        ]
       }
     ]
   },
