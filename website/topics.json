@@ -7610,6 +7610,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/agriculture/agricultural-ammonia.md",
+      "title": "17.4 Agricultural ammonia and secondary particles",
+      "topic": "atmosphere",
+      "also": [
+        "emissions",
+        "losses-dilution"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",

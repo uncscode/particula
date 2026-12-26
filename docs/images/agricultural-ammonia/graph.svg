@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 2196" width="760" height="2196" role="img" aria-labelledby="t d">
+<title id="t">What does equal salt hide?</title>
+<desc id="d">Two invented parcels of air each mix with an equal volume of clean air, which halves each family total. Amounts are in nmol m⁻³. Air 1, with ammonia in excess, goes from 2000 to 1000 of the ammonia family and from 800 to 400 of the nitrate family. Air 2, with nitrate in excess, has the two families swapped. Without an ammonia cut, both mixed parcels hold 300 of dry salt, and their gases give the same product K, 700 times 100 or 100 times 700. The map compares these with mixed air that has 200 less total ammonia and the same nitrate total. Air 2 then ends with 120 of salt, against 268 in Air 1. Salt mass alone hides the gases that explain the difference. A separate lower panel follows either parcel through mixing with no cut, in two imagined steps. Dilution halves the salt from 744 to 372 and drops the gas product from K to one quarter of K. Salt then evaporates to 300, and the product returns to K. An inert tracer falls to half its concentration and stays there, because its fixed amount fills twice the volume. Mixing therefore lowers the salt although no nitrogen is lost. One dry salt is at equilibrium at the start and end, at one temperature.</desc>
+<rect width="100%" height="100%" fill="#fffdf8"/>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif" fill="none">
+<text x="380" y="48" font-size="38" font-weight="700" fill="#22343f" text-anchor="middle">What does equal salt hide?</text>
+<text x="380" y="88" font-size="27" font-weight="400" fill="#22343f" text-anchor="middle">How much of each gas is left over</text>
+<g id="ammonia" data-node="ammonia">
+<rect x="20" y="112" width="350" height="236" fill="#e2f0ef" stroke="#145a63" stroke-width="3" rx="20"/>
+<text x="200" y="152" font-size="30" font-weight="700" fill="#145a63" text-anchor="middle">Ammonia family</text>
+<text x="195" y="188" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">ammonia gas</text>
+<text x="195" y="219" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">+ ammonium in salt</text>
+<text x="195" y="260" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">upwind → mixed</text>
+<text x="195" y="296" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Air 1: 2000 → 1000</text>
+<text x="195" y="330" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Air 2: 800 → 400</text>
+<circle cx="52" cy="143" r="11" fill="#145a63"/>
+</g>
+<g id="nitrate" data-node="nitrate">
+<rect x="390" y="112" width="350" height="236" fill="#fbebdf" stroke="#9a4318" stroke-width="3" rx="20"/>
+<text x="570" y="152" font-size="30" font-weight="700" fill="#9a4318" text-anchor="middle">Nitrate family</text>
+<text x="565" y="188" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">nitric acid gas</text>
+<text x="565" y="219" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">+ nitrate in salt</text>
+<text x="565" y="260" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">upwind → mixed</text>
+<text x="565" y="296" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Air 1: 800 → 400</text>
+<text x="565" y="330" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Air 2: 2000 → 1000</text>
+<path d="M422 130l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+</g>
+<g data-from="ammonia" data-to="salt"><path d="M200 351V410" stroke="#145a63" stroke-width="8"/><path d="M200 426l-13 -22h26z" fill="#145a63"/></g>
+<g data-from="nitrate" data-to="salt"><path d="M560 351V410" stroke="#9a4318" stroke-width="8"/><path d="M560 426l-13 -22h26z" fill="#9a4318"/></g>
+<text x="380" y="382" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">each unit of salt</text>
+<text x="380" y="414" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">uses one of each</text>
+<g id="salt" data-node="salt">
+<rect x="60" y="428" width="640" height="626" fill="#fff" stroke="#22343f" stroke-width="7" rx="20"/>
+<text x="380" y="476" font-size="37" font-weight="700" fill="#22343f" text-anchor="middle">Same salt, different gas</text>
+<text x="380" y="510" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">both mixed, no ammonia cut</text>
+<g transform="translate(0 32)">
+<text x="380" y="520" font-size="28" font-weight="700" fill="#22343f" text-anchor="middle">Air 1 (ammonia in excess)</text>
+<text x="200" y="556" font-size="26" font-weight="700" fill="#145a63" text-anchor="middle">ammonia gas</text>
+<text x="380" y="556" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">salt</text>
+<text x="560" y="556" font-size="26" font-weight="700" fill="#9a4318" text-anchor="middle">nitric acid gas</text>
+<rect x="74" y="570" width="252" height="64" fill="#cfe5e3" stroke="#145a63" stroke-width="3" />
+<rect x="434" y="570" width="36" height="64" fill="#f6d6c0" stroke="#9a4318" stroke-width="3" />
+<rect x="326" y="570" width="108" height="64" fill="#fff" stroke="#22343f" stroke-width="5" />
+<circle cx="344" cy="587.92" r="9" fill="#145a63"/>
+<path d="M344 604.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="380" cy="587.92" r="9" fill="#145a63"/>
+<path d="M380 604.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="416" cy="587.92" r="9" fill="#145a63"/>
+<path d="M416 604.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="308" cy="602" r="11" fill="#145a63"/>
+<circle cx="272" cy="602" r="11" fill="#145a63"/>
+<circle cx="236" cy="602" r="11" fill="#145a63"/>
+<circle cx="200" cy="602" r="11" fill="#145a63"/>
+<circle cx="164" cy="602" r="11" fill="#145a63"/>
+<circle cx="128" cy="602" r="11" fill="#145a63"/>
+<circle cx="92" cy="602" r="11" fill="#145a63"/>
+<path d="M452 589l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<text x="200" y="663" font-size="26" font-weight="700" fill="#145a63" text-anchor="middle">700</text>
+<text x="380" y="663" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">300</text>
+<text x="452" y="663" font-size="26" font-weight="700" fill="#9a4318" text-anchor="middle">100</text>
+<text x="380" y="708" font-size="28" font-weight="700" fill="#22343f" text-anchor="middle">Air 2 (nitrate in excess)</text>
+<rect x="290" y="722" width="36" height="64" fill="#cfe5e3" stroke="#145a63" stroke-width="3" />
+<rect x="434" y="722" width="252" height="64" fill="#f6d6c0" stroke="#9a4318" stroke-width="3" />
+<rect x="326" y="722" width="108" height="64" fill="#fff" stroke="#22343f" stroke-width="5" />
+<circle cx="344" cy="739.92" r="9" fill="#145a63"/>
+<path d="M344 756.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="380" cy="739.92" r="9" fill="#145a63"/>
+<path d="M380 756.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="416" cy="739.92" r="9" fill="#145a63"/>
+<path d="M416 756.44l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="308" cy="754" r="11" fill="#145a63"/>
+<path d="M452 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M488 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M524 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M560 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M596 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M632 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<path d="M668 741l13 13l-13 13l-13 -13z" fill="#9a4318"/>
+<text x="308" y="815" font-size="26" font-weight="700" fill="#145a63" text-anchor="middle">100</text>
+<text x="380" y="815" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">300</text>
+<text x="560" y="815" font-size="26" font-weight="700" fill="#9a4318" text-anchor="middle">700</text>
+</g>
+<text x="380" y="892" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Compare the same mixing with 200 less</text>
+<text x="380" y="924" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">total ammonia and the same nitrate total:</text>
+<text x="380" y="968" font-size="33" font-weight="700" fill="#22343f" text-anchor="middle">Air 2 ends with less salt</text>
+<text x="380" y="1004" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">120, against 268 in Air 1</text>
+<text x="380" y="1037" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">One dry salt at equilibrium</text>
+</g>
+<g data-from="limit" data-to="salt"><path d="M120 1142V1074" stroke="#22343f" stroke-width="5"/><path d="M120 1058l-13 22h26z" fill="#22343f"/></g>
+<text x="142" y="1092" font-size="26" font-weight="400" fill="#22343f" text-anchor="start">sets how much</text>
+<text x="142" y="1124" font-size="26" font-weight="400" fill="#22343f" text-anchor="start">salt can stay</text>
+<g data-from="salt" data-to="mass"><path d="M650 1058V1126" stroke="#22343f" stroke-width="5"/><path d="M650 1142l-13 -22h26z" fill="#22343f"/></g>
+<text x="628" y="1092" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">salt mass</text>
+<text x="628" y="1124" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">hides gases</text>
+<g transform="translate(0 64)">
+<g id="limit" data-node="limit">
+<rect x="60" y="1080" width="310" height="362" fill="#eef0f3" stroke="#22343f" stroke-width="3" rx="20"/>
+<text x="215" y="1122" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">Gas limit</text>
+<rect x="82" y="1208" width="140" height="20" fill="#aab6c0" stroke="#22343f" stroke-width="2.5" />
+<rect x="306" y="1148" width="20" height="140" fill="#aab6c0" stroke="#22343f" stroke-width="2.5" />
+<text x="265" y="1229" font-size="36" font-weight="700" fill="#22343f" text-anchor="middle">=</text>
+<text x="136" y="1324" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">700 × 100</text>
+<text x="292" y="1324" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">100 × 700</text>
+<text x="215" y="1360" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Same product, K</text>
+<text x="215" y="1392" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">at one temperature,</text>
+<text x="215" y="1424" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">while salt remains</text>
+</g>
+<g id="mass" data-node="mass">
+<rect x="390" y="1080" width="310" height="362" fill="#eef0f3" stroke="#22343f" stroke-width="3" rx="20"/>
+<text x="545" y="1122" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">Salt mass alone</text>
+<rect x="422" y="1150" width="69" height="58" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<text x="456.5" y="1189" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">?</text>
+<rect x="599" y="1150" width="69" height="58" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<text x="633.5" y="1189" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">?</text>
+<rect x="491" y="1150" width="108" height="58" fill="#fff" stroke="#22343f" stroke-width="5" />
+<circle cx="509" cy="1166.24" r="9" fill="#145a63"/>
+<path d="M509 1180.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="545" cy="1166.24" r="9" fill="#145a63"/>
+<path d="M545 1180.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="581" cy="1166.24" r="9" fill="#145a63"/>
+<path d="M581 1180.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<rect x="422" y="1228" width="69" height="58" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<text x="456.5" y="1267" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">?</text>
+<rect x="599" y="1228" width="69" height="58" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<text x="633.5" y="1267" font-size="30" font-weight="700" fill="#22343f" text-anchor="middle">?</text>
+<rect x="491" y="1228" width="108" height="58" fill="#fff" stroke="#22343f" stroke-width="5" />
+<circle cx="509" cy="1244.24" r="9" fill="#145a63"/>
+<path d="M509 1258.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="545" cy="1244.24" r="9" fill="#145a63"/>
+<path d="M545 1258.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<circle cx="581" cy="1244.24" r="9" fill="#145a63"/>
+<path d="M581 1258.18l11 11l-11 11l-11 -11z" fill="#9a4318"/>
+<text x="545" y="1332" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">The two look alike.</text>
+<text x="545" y="1376" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">Compare the</text>
+<text x="545" y="1408" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">gas amounts</text>
+</g>
+</g>
+<g data-from="dilution" data-to="ammonia"><path d="M40 1620V367" stroke="#22343f" stroke-width="4"/><path d="M40 351l-13 22h26z" fill="#22343f"/></g>
+<g data-from="dilution" data-to="nitrate"><path d="M720 1620V367" stroke="#22343f" stroke-width="4"/><path d="M720 351l-13 22h26z" fill="#22343f"/></g>
+<text x="54" y="1572" font-size="26" font-weight="400" fill="#22343f" text-anchor="start">halves</text>
+<text x="708" y="1572" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">halves</text>
+<g data-from="limit" data-to="dilution"><path d="M160 1509V1604" stroke="#22343f" stroke-width="5"/><path d="M160 1620l-13 -22h26z" fill="#22343f"/></g>
+<text x="180" y="1556" font-size="26" font-weight="400" fill="#22343f" text-anchor="start">ends net</text>
+<text x="180" y="1588" font-size="26" font-weight="400" fill="#22343f" text-anchor="start">evaporation</text>
+<g data-from="dilution" data-to="mass"><path d="M610 1620V1525" stroke="#22343f" stroke-width="5"/><path d="M610 1509l-13 22h26z" fill="#22343f"/></g>
+<text x="590" y="1556" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">lowers salt with</text>
+<text x="590" y="1588" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">no nitrogen lost</text>
+<g id="dilution" data-node="dilution">
+<rect x="20" y="1622" width="720" height="476" fill="#fdf3d6" stroke="#7a5200" stroke-width="3" rx="20"/>
+<text x="380" y="1664" font-size="30" font-weight="700" fill="#6b4800" text-anchor="middle">Mixing with equal clean air, no cut</text>
+<text x="380" y="1698" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Air 1 or Air 2, in two imagined steps</text>
+<text x="276.0" y="1738" font-size="26" font-weight="700" fill="#6b4800" text-anchor="middle">upwind</text>
+<text x="456.0" y="1738" font-size="26" font-weight="700" fill="#6b4800" text-anchor="middle">1. dilute</text>
+<text x="636.0" y="1738" font-size="26" font-weight="700" fill="#6b4800" text-anchor="middle">2. evaporate</text>
+<text x="180" y="1778" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">salt</text>
+<rect x="196" y="1752" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="196" y="1752" width="160" height="34" fill="#fff" stroke="#22343f" stroke-width="4" />
+<text x="276.0" y="1813" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">744</text>
+<rect x="376" y="1752" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="376" y="1752" width="80.0" height="34" fill="#fff" stroke="#22343f" stroke-width="4" />
+<text x="456.0" y="1813" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">372</text>
+<rect x="556" y="1752" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="556" y="1752" width="64.49" height="34" fill="#fff" stroke="#22343f" stroke-width="4" />
+<text x="636.0" y="1813" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">300</text>
+<text x="180" y="1854" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">gas</text>
+<text x="180" y="1884" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">product</text>
+<rect x="196" y="1834" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="196" y="1834" width="160" height="34" fill="#aab6c0" stroke="#22343f" stroke-width="4" />
+<text x="276.0" y="1895" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">K</text>
+<rect x="376" y="1834" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="376" y="1834" width="40.0" height="34" fill="#aab6c0" stroke="#22343f" stroke-width="4" />
+<text x="456.0" y="1895" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">K/4</text>
+<rect x="556" y="1834" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="556" y="1834" width="160" height="34" fill="#aab6c0" stroke="#22343f" stroke-width="4" />
+<text x="636.0" y="1895" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">K</text>
+<text x="180" y="1936" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">tracer</text>
+<text x="180" y="1966" font-size="26" font-weight="400" fill="#22343f" text-anchor="end">per m³</text>
+<rect x="196" y="1916" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="196" y="1916" width="160" height="34" fill="#5f717d" stroke="#22343f" stroke-width="4" />
+<text x="276.0" y="1977" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">full</text>
+<rect x="376" y="1916" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="376" y="1916" width="80.0" height="34" fill="#5f717d" stroke="#22343f" stroke-width="4" />
+<text x="456.0" y="1977" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">half</text>
+<rect x="556" y="1916" width="160" height="34" fill="none" stroke="#22343f" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="556" y="1916" width="80.0" height="34" fill="#5f717d" stroke="#22343f" stroke-width="4" />
+<text x="636.0" y="1977" font-size="26" font-weight="700" fill="#22343f" text-anchor="middle">half</text>
+<text x="380" y="2018" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Tracer amount is fixed. Its air volume doubles.</text>
+<text x="380" y="2050" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Evaporated salt becomes gas. No nitrogen is lost.</text>
+<text x="380" y="2082" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">One temperature, dry equilibrium at start and end.</text>
+</g>
+<text x="380" y="2136" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Invented amounts, nmol m⁻³.</text>
+<text x="380" y="2170" font-size="26" font-weight="400" fill="#22343f" text-anchor="middle">Water, sulfate or real losses can change this.</text>
+</g>
+</svg>
