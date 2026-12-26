@@ -193,8 +193,8 @@ jobs:
         if-no-files-found: error
         retention-days: 7
 
-  # Branch protection requires the three original Python-version check names.
-  # A failed or cancelled shard must make the required checks fail.
+  # The required ci-tests summary checks this matrix and source-tests.
+  # Keep the original Python-version check names available for rollback.
   testing:
     needs: source-tests
     if: always() && needs.source-tests.result != 'skipped'
