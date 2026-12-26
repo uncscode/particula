@@ -21,6 +21,18 @@ def test_constant_vapor_pressure_strategy():
     assert strategy.pure_vapor_pressure(298) == constant_pressure
 
 
+def test_strategy_concentration_pressure_limits():
+    """Accept zero vapor pressure and reject invalid pressures on both paths."""
+    strategy = ConstantVaporPressureStrategy(0.0)
+    assert strategy.saturation_concentration(0.048, 298.0) == 0.0
+    with pytest.raises(ValueError, match="partial_pressure"):
+        strategy.concentration(-1.0, 0.048, 298.0)
+
+    invalid = ConstantVaporPressureStrategy(np.array([1.0, np.inf]))
+    with pytest.raises(ValueError, match="partial_pressure"):
+        invalid.saturation_concentration(0.048, 298.0)
+
+
 def test_antoine_vapor_pressure_strategy():
     """Test the Antoine vapor pressure strategy."""
     # Example coefficients for water
