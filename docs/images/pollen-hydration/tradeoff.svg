@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="540" viewBox="0 0 760 540" role="img" aria-labelledby="title desc">
+<title id="title">Span and width trade off at constant area</title>
+<desc id="desc">Width against largest span for ellipses. A falling curve joins every pair whose product is 540 square micrometers, so all have the same area. Two illustrative outlines lie on it, 30 by 18 and 27 by 20 micrometers. The curve starts at a circle 23.2 micrometers across. Points above the curve have larger area and points below it smaller area.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:25px}.b{font-weight:bold}.i{font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}.r{fill:#a8431a}.t{fill:#116965}.v{fill:#4b3a6b}</style></defs>
+<rect width="760" height="540" fill="#fcfaf2"/>
+<path d="M96 53V452H704" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M172 452v8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="172" y="487" class="m">24</text>
+<path d="M286 452v8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="286" y="487" class="m">27</text>
+<path d="M400 452v8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="400" y="487" class="m">30</text>
+<path d="M514 452v8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="514" y="487" class="m">33</text>
+<path d="M628 452v8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="628" y="487" class="m">36</text>
+<path d="M96 452h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="461" class="e">14</text>
+<path d="M96 376h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="385" class="e">16</text>
+<path d="M96 300h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="309" class="e">18</text>
+<path d="M96 224h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="233" class="e">20</text>
+<path d="M96 148h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="157" class="e">22</text>
+<path d="M96 72h-8" fill="none" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="81" class="e">24</text>
+<text x="400" y="525" class="m b">Largest span (µm)</text>
+<text transform="translate(28 252) rotate(-90)" class="m b">Width (µm)</text>
+<path d="M400 452V300H96" fill="none" stroke="#a8431a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M286 452V224H96" fill="none" stroke="#116965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path id="curve" d="M143.04 100.96L150.05 107.92L157.06 114.76L164.08 121.51L171.09 128.14L178.10 134.68L185.11 141.12L192.12 147.46L199.14 153.71L206.15 159.86L213.16 165.92L220.17 171.90L227.18 177.78L234.20 183.59L241.21 189.31L248.22 194.95L255.23 200.50L262.24 205.99L269.26 211.39L276.27 216.72L283.28 221.98L290.29 227.17L297.30 232.28L304.32 237.33L311.33 242.31L318.34 247.22L325.35 252.07L332.36 256.86L339.38 261.58L346.39 266.25L353.40 270.85L360.41 275.39L367.42 279.88L374.44 284.31L381.45 288.68L388.46 293.01L395.47 297.27L402.48 301.49L409.50 305.65L416.51 309.76L423.52 313.83L430.53 317.84L437.54 321.81L444.56 325.73L451.57 329.60L458.58 333.43L465.59 337.21L472.60 340.95L479.62 344.65L486.63 348.31L493.64 351.92L500.65 355.49L507.66 359.02L514.68 362.52L521.69 365.97L528.70 369.39L535.71 372.76L542.72 376.11L549.74 379.41L556.75 382.68L563.76 385.91L570.77 389.11L577.78 392.28L584.80 395.41L591.81 398.51L598.82 401.58L605.83 404.61L612.84 407.61L619.86 410.59L626.87 413.53L633.88 416.44L640.89 419.32L647.90 422.17L654.92 425.00L661.93 427.79L668.94 430.56L675.95 433.30L682.96 436.02L689.98 438.70L696.99 441.36L704.00 444.00" fill="none" stroke="#4b3a6b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="143.0" cy="101.0" r="9" fill="#fffefb" stroke="#4b3a6b" stroke-width="4"/>
+<text x="163.04" y="102.96" class="v">circle, 23.2 µm across</text>
+<path d="M408 294L450.0 266" fill="none" stroke="#a8431a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="492" cy="254" rx="45" ry="27" fill="#bcd9d2" stroke="#a8431a" stroke-width="3" />
+<circle cx="400.0" cy="300.0" r="10" fill="#a8431a" stroke="#fffefb" stroke-width="2.5"/>
+<text x="544" y="263" class="b r">30 × 18</text>
+<path d="M294 218L340.2 190" fill="none" stroke="#116965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="378" cy="178" rx="40.5" ry="30" fill="#bcd9d2" stroke="#116965" stroke-width="3" />
+<circle cx="286.0" cy="224.0" r="10" fill="#116965" stroke="#fffefb" stroke-width="2.5"/>
+<text x="430" y="187" class="b t">27 × 20</text>
+<text x="525.4" y="140.4" class="i">larger area</text>
+<text x="110" y="368.4" class="i">smaller area</text>
+<text x="700" y="372.2" class="b v e">same area</text>
+</svg>

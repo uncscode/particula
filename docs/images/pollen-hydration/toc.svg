@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Shorter, yet same area</title>
+<desc id="desc">Two illustrative outlines share one center and one scale. The 30 by 18 micrometer outline extends past the other at both ends. The 27 by 20 micrometer outline extends past it in bands above and below. The bands balance, so both outlines have the same area. Scale bars show the longest span, 30 and 27 micrometers.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#243e43;font-size:19px;font-weight:bold}.h{font-size:24px}.m{text-anchor:middle}.r{fill:#a8431a}.t{fill:#116965}</style><clipPath id="p"><ellipse cx="150" cy="137" rx="114" ry="68.4"/></clipPath></defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<text x="150" y="31" class="h m">Shorter, yet same area</text>
+<ellipse cx="150" cy="137" rx="114" ry="68.4" fill="#a8431a" stroke="none" stroke-width="0" />
+<ellipse cx="150" cy="137" rx="102.6" ry="76" fill="#116965" stroke="none" stroke-width="0" />
+<g clip-path="url(#p)"><ellipse cx="150" cy="137" rx="102.6" ry="76" fill="#bcd9d2" stroke="none" stroke-width="0" /></g>
+<ellipse cx="150" cy="137" rx="114" ry="68.4" fill="none" stroke="#a8431a" stroke-width="2" />
+<ellipse cx="150" cy="137" rx="102.6" ry="76" fill="none" stroke="#243e43" stroke-width="2.6" />
+<path d="M88 141Q150 117 212 141Q150 149 88 141Z" fill="#8fb8af" stroke="#243e43" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="82.0" cy="116.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="108.0" cy="102.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="136.0" cy="93.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="166.0" cy="93.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="194.0" cy="102.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="220.0" cy="117.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="86.0" cy="164.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="114.0" cy="173.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="142.0" cy="168.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="170.0" cy="176.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="196.0" cy="166.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<circle cx="220.0" cy="159.0" r="2.2" fill="#243e43" stroke="none" stroke-width="0"/>
+<path d="M36 231H116M184 231H264M36 224V238M264 224V238" fill="none" stroke="#a8431a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="237.5" class="m r">30 µm</text>
+<path d="M47.4 263H116M184 263H252.6M47.4 256V270M252.6 256V270" fill="none" stroke="#116965" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="269.5" class="m t">27 µm</text>
+<g transform="translate(270 276) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>

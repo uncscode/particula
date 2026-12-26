@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1300" viewBox="0 0 760 1300" role="img" aria-labelledby="title desc">
+<title id="title">Did the size really change?</title>
+<desc id="desc">Concept map. Two illustrative outlines are drawn at one scale. One is 30 by 18 micrometers with aspect ratio 1.67, the other 27 by 20 with aspect ratio 1.35. The largest span is 10 percent shorter, but the area is the same, so both have an area-equivalent diameter of 23.2 micrometers. This does not prove that one grain changed. Folding with water status or a different viewing direction of some rigid shapes could each explain such a pair. Humidity may hint at folding but cannot reveal orientation, so humidity alone cannot identify the driver. Shape and orientation can each affect settling and scattering. Projected area alone fixes neither of two other sizes. Aerodynamic size follows settling speed and depends on mass, shape and drag, and folding can change drag. Optical size follows scattered light and depends on shape, angle and material, so a change in orientation relative to the light and detector can affect scattering.</desc>
+<defs><style>text{font-family:"Liberation Sans",Arial,sans-serif;fill:#193951;font-size:25px}.head{font:bold 42px "Liberation Serif",Georgia,serif}.focus{font:bold 46px "Liberation Serif",Georgia,serif}.topic{font:bold 32px "Liberation Serif",Georgia,serif}.b{font-weight:bold}.big{font-size:30px;font-weight:bold}.s{font-size:23px}.i{font-style:italic}.m{text-anchor:middle}.e{text-anchor:end}.link{font-style:italic;fill:#116965}.r{fill:#a8431a}.v{fill:#4b3a6b}</style><marker id="k" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#617679"/></marker><marker id="t" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="19" markerHeight="19" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#116965"/></marker><marker id="v" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1L11 6L1 11Z" fill="#4b3a6b"/></marker></defs>
+<rect width="760" height="1300" fill="#fcfaf2"/>
+<text x="380" y="46" class="head m">Did the size really change?</text>
+<g data-node="humidity"><rect x="130" y="70" width="500" height="88" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="400" y="108" class="topic m">Humidity alone</text></g>
+<path transform="translate(186 117) scale(1.35)" d="M0 -20C7 -9 13 -2 13 6A13 13 0 0 1 -13 6C-13 -2 -7 -9 0 -20Z" fill="#8cc3d6" stroke="#193951" stroke-width="1.85"/>
+<text x="400" y="142" class="m">cannot identify the cause</text>
+<g data-node="folding"><rect x="20" y="226" width="340" height="158" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="190" y="264" class="topic m">Folding</text></g>
+<ellipse cx="92" cy="336" rx="48" ry="28.8" fill="#bcd9d2" stroke="#193951" stroke-width="3" />
+<path d="M58 338Q92 321 126 338Q92 347 58 338Z" fill="#8fb8af" stroke="#193951" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path transform="translate(56 288) scale(0.72)" d="M0 -20C7 -9 13 -2 13 6A13 13 0 0 1 -13 6C-13 -2 -7 -9 0 -20Z" fill="#8cc3d6" stroke="#193951" stroke-width="3.47"/>
+<text x="166" y="314" class="">water status can</text>
+<text x="166" y="344" class="">alter the shape</text>
+<g data-node="view"><rect x="400" y="226" width="340" height="158" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="570" y="264" class="topic m">Grain orientation</text></g>
+<ellipse cx="473" cy="326" rx="46.5" ry="27.9" fill="#bcd9d2" stroke="#193951" stroke-width="3" transform="rotate(-36 473 326)"/>
+<path d="M425 302A54 54 0 0 1 505 283" fill="none" stroke="#116965" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<path d="M523 345A54 54 0 0 1 442 368" fill="none" stroke="#116965" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<text x="554" y="301" class="">a turn can</text>
+<text x="554" y="333" class="">change the</text>
+<text x="554" y="365" class="">outline</text>
+<g data-node="outline"><rect x="60" y="452" width="640" height="416" rx="10" fill="#e4f0ec" stroke="#116965" stroke-width="5"/><text x="380" y="500" class="focus m">10% shorter, same area</text></g>
+<text x="380" y="530" class="i m">Two illustrative outlines, same scale</text>
+<ellipse cx="220" cy="648" rx="135" ry="81" fill="#bcd9d2" stroke="#193951" stroke-width="4" />
+<circle data-eq="1" cx="220" cy="648" r="104.571" fill="none" stroke="#4b3a6b" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="220" y="645" class="big m">30 × 18 µm</text>
+<text x="220" y="678" class="s m">aspect ratio 1.67</text>
+<path d="M85 776H172M268 776H355M85 766V786M355 766V786" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="785" class="b r m">30 µm</text>
+<ellipse cx="540" cy="648" rx="121.5" ry="90" fill="#bcd9d2" stroke="#193951" stroke-width="4" />
+<circle data-eq="1" cx="540" cy="648" r="104.571" fill="none" stroke="#4b3a6b" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="540" y="645" class="big m">27 × 20 µm</text>
+<text x="540" y="678" class="s m">aspect ratio 1.35</text>
+<path d="M418.5 776H492M588 776H661.5M418.5 766V786M661.5 766V786" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="540" y="785" class="b r m">27 µm</text>
+<text x="380" y="820" class="b v m">Dashed circles: area-equivalent diameter 23.2 µm</text>
+<text x="380" y="850" class="i m">Not proof that one grain changed</text>
+<g transform="translate(0 100)">
+<g data-node="aero"><rect x="20" y="964" width="340" height="166" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="190" y="1002" class="topic m">Aerodynamic size</text></g>
+<ellipse cx="62" cy="1038" rx="25.5" ry="15.3" fill="#bcd9d2" stroke="#193951" stroke-width="2.5" />
+<circle cx="118.0" cy="1038.0" r="17" fill="#fffefb" stroke="#193951" stroke-width="2.5"/>
+<path d="M62 1064V1106" fill="none" stroke="#617679" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<path d="M118 1064V1106" fill="none" stroke="#617679" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="152" y="1044" class="">settling speed:</text>
+<text x="152" y="1076" class="">mass, shape</text>
+<text x="152" y="1108" class="">and orientation</text>
+<g data-node="optical"><rect x="400" y="964" width="340" height="166" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="570" y="1002" class="topic m">Optical size</text></g>
+<path d="M418 1072H438" fill="none" stroke="#a8431a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="466" cy="1072" rx="22.5" ry="13.5" fill="#bcd9d2" stroke="#193951" stroke-width="2.5" />
+<path d="M494 1058L514 1040M496 1072H524M494 1086L514 1104M452 1054L440 1036" fill="none" stroke="#a8431a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="540" y="1044" class="">scattered light:</text>
+<text x="540" y="1076" class="">shape, angle</text>
+<text x="540" y="1108" class="">and material</text>
+</g>
+<path data-from="humidity" data-to="folding" d="M220 160V218" fill="none" stroke="#617679" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="206" y="198" class="link e">may hint at</text>
+<path data-from="humidity" data-to="view" d="M540 160V212" fill="none" stroke="#a8431a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 7"/>
+<path d="M526 215H554" fill="none" stroke="#a8431a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="562" y="198" class="link r">cannot reveal</text>
+<path data-from="folding" data-to="outline" d="M200 386V444" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<text x="216" y="424" class="link">could explain</text>
+<path data-from="view" data-to="outline" d="M560 386V444" fill="none" stroke="#116965" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#t)"/>
+<text x="544" y="424" class="link e">could explain</text>
+<g data-node="both"><rect x="96" y="902" width="568" height="100" rx="10" fill="#fffefb" stroke="#193951" stroke-width="2.5"/><text x="380" y="941" class="topic m">Shape and orientation</text></g>
+<text x="380" y="979" class="m">Both can affect settling and scattering.</text>
+<path data-from="folding" data-to="both" d="M38 386V880" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path data-from="view" data-to="both" d="M722 386V880" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M38 880V951H88" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<path d="M722 880V951H672" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<path data-from="both" data-to="aero" d="M140 1004V1056" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<path data-from="both" data-to="optical" d="M620 1004V1056" fill="none" stroke="#4b3a6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#v)"/>
+<text x="380" y="1040" class="link m">Area alone determines neither size</text>
+<text x="380" y="1282" class="m">Different ways to match size</text>
+<path data-from="aero" data-to="compare" d="M180 1232V1250" fill="none" stroke="#617679" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path data-from="optical" data-to="compare" d="M580 1232V1250" fill="none" stroke="#617679" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M180 1250H580" fill="none" stroke="#617679" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
