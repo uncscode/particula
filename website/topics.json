@@ -7698,6 +7698,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/chemistry/polar-ozone-particles.md",
+      "title": "15.4 Polar chemistry and radiative perturbations",
+      "topic": "atmosphere",
+      "also": [
+        "gas",
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/ash-fallout.md",
       "title": "15.1 Eruption columns and ash fallout",
       "topic": "atmosphere",

@@ -1081,6 +1081,10 @@
           {
             "label": "15.3 Persistent layers and stratospheric smoke",
             "slug": "theory/dynamics/stratospheric-layers"
+          },
+          {
+            "label": "15.4 Polar chemistry and radiative perturbations",
+            "slug": "theory/chemistry/polar-ozone-particles"
           }
         ]
       },
