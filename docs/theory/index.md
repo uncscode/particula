@@ -196,7 +196,7 @@ How do particles form, grow, move and interact with light?
 <summary>I.9 · Climate dynamics, transport models and inference</summary>
 
 - [I.9.1 Aerosol radiative effects and cloud adjustments](climate/aerosol-radiative-effects.md)
-- I.9.2 Climate forcing, sensitivity and feedback
+- [I.9.2 Climate forcing, sensitivity and feedback](climate/forcing-sensitivity-feedback.md)
 - I.9.3 Chemical transport models and numerical methods
 - I.9.4 Receptor models and concentration statistics
 - I.9.5 Climate variability, attribution and prediction

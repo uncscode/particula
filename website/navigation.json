@@ -764,6 +764,10 @@
           {
             "label": "9.1 Aerosol radiative effects and cloud adjustments",
             "slug": "theory/climate/aerosol-radiative-effects"
+          },
+          {
+            "label": "9.2 Climate forcing, sensitivity and feedback",
+            "slug": "theory/climate/forcing-sensitivity-feedback"
           }
         ]
       },
