@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1512" width="680" height="1512" role="img" aria-labelledby="title desc">
+<title id="title">From growth and supersaturation to an activation cutoff and a droplet count</title>
+<desc id="desc">Concept map using model values. Supersaturation, assigned by salt calibration, and hygroscopicity from growth each lower the activation cutoff as they rise, and trade off in one count. At 0.20 percent the cutoff is 86.5 nanometres dry; at 0.10 percent it is 137 nanometres. The 0.20 percent cutoff splits a synthetic dry size distribution: 42 percent can activate and the rest stay haze. A particle that can activate has activated once it passes its critical wet size. An activated drop is counted only if it grows past 1 micrometre within its residence time. Separately, at 0.10 percent, some haze is wider than 1 micrometre and is counted without activating. Two exceptions: at 0.10 percent a 130 nanometre dry particle equilibrates as a 1.058 micrometre haze drop, below its critical size of 1.291 micrometres, so it is counted but not activated. At 0.20 percent a 90 nanometre dry particle is 0.885 micrometres wide, past its critical size of 0.744 micrometres, so it is activated but not yet counted. That second size is a snapshot 6 seconds after equilibrium at 95 percent relative humidity, with accommodation coefficient 0.1.</desc>
+<defs><style>
+text{font:26px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.group{font:italic bold 27px "Liberation Serif",Georgia,serif;fill:#48596b}
+.topic{font:bold 31px "Liberation Serif",Georgia,serif}
+.focus{font:bold 50px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic;fill:#0f5f5b}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.band{fill:#dfe9ec;stroke:#8fa3ad;stroke-width:2}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.link{fill:none;stroke:#0f5f5b;stroke-width:4;stroke-linecap:round;marker-end:url(#to)}
+.main{stroke-width:9;stroke-linecap:butt}
+.peer{fill:none;stroke:#0f5f5b;stroke-width:4;stroke-dasharray:3 9;stroke-linecap:round}
+.ink{fill:none;stroke:#1d3550;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cut{fill:none;stroke:#a3401f;stroke-width:6}.low{fill:none;stroke:#a3401f;stroke-width:3;stroke-dasharray:8 7}
+.water{fill:#9ccbd6;stroke:#1d3550;stroke-width:3}
+.salt{fill:#f2d9a6;stroke:#1d3550;stroke-width:3;stroke-linejoin:round}
+.on{fill:#c98a2b;stroke:#1d3550;stroke-width:3}.off{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.crit{fill:none;stroke:#a3401f;stroke-width:4}.at10{stroke-dasharray:12 9;stroke-linecap:butt}
+.core{fill:#d8d3c6;stroke:#1d3550;stroke-width:3}.tail{fill:#e3b765}.start{fill:#1d3550}
+</style>
+<marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f5f5b"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="32" markerHeight="32" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0f5f5b"/></marker>
+</defs>
+<rect width="680" height="1512" fill="#fcfaf2"/>
+<rect x="6" y="8" width="668" height="300" rx="18" class="band"/>
+<text x="24" y="42" class="group">What sets the cutoff</text>
+<rect x="6" y="1036" width="668" height="468" rx="18" class="band"/>
+<path d="M36 1450H64" class="crit"/><text x="76" y="1459">critical wet size</text><text x="648" y="1459" class="group end">Two exceptions</text>
+<text x="340" y="1492" class="mid">* after 6 s, from 95% RH, α = 0.1</text>
+
+<g id="supersaturation" data-node="true">
+ <rect x="16" y="62" width="246" height="236" rx="14" class="node"/>
+ <text x="139" y="98" class="topic mid" style="font-size:30px">Supersaturation</text>
+ <path d="M66 128L92 141V171L66 184L40 171V141Z" class="salt"/><path d="M40 141L66 154L92 141M66 154V184" class="ink"/>
+ <path d="M104 158H120" class="ink"/>
+ <path d="M130 182A46 46 0 0 1 222 182Z" class="water"/><path d="M176 182L198 152" class="ink" style="stroke-width:5"/>
+ <text x="139" y="220" class="bold mid">0.20%</text>
+ <text x="139" y="252" class="mid">assigned by</text><text x="139" y="282" class="mid">salt calibration</text>
+</g>
+<g id="kappa" data-node="true">
+ <rect x="418" y="62" width="246" height="236" rx="14" class="node"/>
+ <rect x="482" y="20" width="150" height="34" rx="17" class="start"/><text x="557" y="46" class="bold mid" style="fill:#fff">start here</text>
+ <text x="541" y="98" class="topic mid">κ from growth</text>
+ <circle cx="478" cy="152" r="22" class="core"/><path d="M508 152H530" class="ink"/>
+ <circle cx="580" cy="152" r="38.3" class="water"/><circle cx="580" cy="152" r="22" class="core"/>
+ <text x="541" y="220" class="bold mid">0.53</text>
+ <text x="541" y="252" class="mid">water uptake</text><text x="541" y="282" class="mid">near 90% RH</text>
+</g>
+
+<g id="cutoff" data-node="true">
+ <rect x="90" y="410" width="574" height="208" rx="16" class="node" style="stroke-width:7"/>
+ <text x="377" y="460" class="focus mid">Activation cutoff</text>
+ <path d="M393.0 480V614" class="cut"/><path d="M498.3 480V614" class="low"/>
+ <text x="381.0" y="500" class="bold end">86.5 nm dry</text><text x="381.0" y="530" class="end">at 0.20%</text>
+ <text x="510.3" y="500">137 nm</text><text x="510.3" y="530">at 0.10%</text>
+ <circle cx="217.2" cy="578" r="6.6" class="off"/><circle cx="309.6" cy="578" r="9.9" class="off"/><circle cx="360.5" cy="578" r="12.4" class="off"/><circle cx="443.6" cy="578" r="17.8" class="on"/><circle cx="560.1" cy="578" r="29.7" class="on"/>
+</g>
+<g id="dry" data-node="true">
+ <rect x="90" y="714" width="574" height="210" rx="14" class="node"/>
+ <path d="M393.0 882L393.0 756.3L397.0 757.5L403.7 759.9L410.3 762.9L417.0 766.4L423.7 770.4L430.4 774.9L437.0 779.7L443.7 784.7L450.4 790.0L457.1 795.5L463.7 801.1L470.4 806.7L477.1 812.3L483.8 817.8L490.4 823.1L497.1 828.3L503.8 833.3L510.4 838.1L517.1 842.6L523.8 846.8L530.5 850.8L537.1 854.4L543.8 857.7L550.5 860.8L557.2 863.6L563.8 866.0L570.5 868.3L577.2 870.2L583.9 872.0L590.5 873.5L597.2 874.8L603.9 876.0L610.6 877.0L617.2 877.8L623.9 878.6L630.6 879.2L637.3 879.7L643.9 880.1L643.9 882Z" class="tail"/><path d="M110.0 879.9L116.7 879.4L123.3 878.9L130.0 878.2L136.7 877.4L143.4 876.5L150.0 875.4L156.7 874.2L163.4 872.7L170.1 871.1L176.7 869.2L183.4 867.1L190.1 864.8L196.8 862.1L203.4 859.2L210.1 856.0L216.8 852.5L223.5 848.7L230.1 844.6L236.8 840.3L243.5 835.6L250.2 830.7L256.8 825.6L263.5 820.3L270.2 814.9L276.9 809.3L283.5 803.7L290.2 798.1L296.9 792.6L303.6 787.2L310.2 782.0L316.9 777.1L323.6 772.5L330.2 768.3L336.9 764.5L343.6 761.3L350.3 758.6L356.9 756.5L363.6 755.0L370.3 754.2L377.0 754.0L383.6 754.5L390.3 755.7L397.0 757.5L403.7 759.9L410.3 762.9L417.0 766.4L423.7 770.4L430.4 774.9L437.0 779.7L443.7 784.7L450.4 790.0L457.1 795.5L463.7 801.1L470.4 806.7L477.1 812.3L483.8 817.8L490.4 823.1L497.1 828.3L503.8 833.3L510.4 838.1L517.1 842.6L523.8 846.8L530.5 850.8L537.1 854.4L543.8 857.7L550.5 860.8L557.2 863.6L563.8 866.0L570.5 868.3L577.2 870.2L583.9 872.0L590.5 873.5L597.2 874.8L603.9 876.0L610.6 877.0L617.2 877.8L623.9 878.6L630.6 879.2L637.3 879.7L643.9 880.1" class="ink"/><path d="M110 882H643.9" class="ink"/>
+ <path d="M393.0 718V882" class="cut"/>
+ <text x="110" y="752" class="topic">Dry sizes</text><text x="110" y="784">synthetic</text>
+ <text x="648" y="750" class="bold end">42% can activate</text><text x="648" y="780" class="end">at 0.20%</text>
+ <text x="379.0" y="866" class="end">stay haze</text>
+ <text x="377" y="912" class="mid">dry diameter (log scale)</text>
+</g>
+<g id="counted" data-node="true">
+ <rect x="16" y="1046" width="232" height="380" rx="14" class="node"/>
+ <text x="132" y="1080" class="topic mid">Counted</text><text x="132" y="1110" class="mid">wider than 1 µm</text>
+ <circle cx="132" cy="1182" r="47.6" class="water"/><circle cx="132" cy="1182" r="58.1" class="crit"/><circle cx="132" cy="1182" r="5.9" class="off" style="stroke-width:1.5"/>
+ <path d="M52 1256H142M52 1249V1263M142 1249V1263" class="ink"/><text x="154" y="1265">1 µm</text>
+ <text x="132" y="1296" class="mid">at 0.10%</text>
+ <text x="132" y="1325" class="mid">130 nm dry</text>
+ <text x="132" y="1354" class="mid">1.058 µm wet</text>
+ <text x="132" y="1383" class="mid" style="fill:#8a3318">critical 1.291 µm</text>
+ <text x="132" y="1414" class="bold mid">not activated</text>
+</g>
+<g id="activated" data-node="true">
+ <rect x="432" y="1046" width="232" height="380" rx="14" class="node"/>
+ <text x="548" y="1080" class="topic mid">Activated</text><text x="548" y="1110" class="mid">past critical size</text>
+ <circle cx="548" cy="1182" r="39.8" class="water"/><circle cx="548" cy="1182" r="33.5" class="crit"/><circle cx="548" cy="1182" r="4.0" class="on" style="stroke-width:1.5"/>
+ <path d="M468 1256H558M468 1249V1263M558 1249V1263" class="ink"/><text x="570" y="1265">1 µm</text>
+ <text x="548" y="1296" class="mid">at 0.20%</text>
+ <text x="548" y="1325" class="mid">90 nm dry</text>
+ <text x="548" y="1354" class="mid">0.885 µm wet*</text>
+ <text x="548" y="1383" class="mid" style="fill:#8a3318">critical 0.744 µm</text>
+ <text x="548" y="1414" class="bold mid">not yet counted</text>
+</g>
+
+<path data-from="supersaturation" data-to="kappa" d="M268 176H412" class="peer"/><text x="340" y="162" class="verb mid">trade off</text><text x="340" y="208" class="mid">in one</text><text x="340" y="236" class="mid">count</text>
+<path data-from="supersaturation" data-to="cutoff" d="M190 302V376" class="link main" style="marker-end:url(#big)"/>
+<path data-from="kappa" data-to="cutoff" d="M541 302V376" class="link main" style="marker-end:url(#big)"/>
+<text x="366" y="348" class="verb bold mid">each lowers it</text><text x="366" y="378" class="mid">as it rises</text>
+<path data-from="cutoff" data-to="dry" d="M393.0 622V682" class="link main" style="marker-end:url(#big)"/><text x="415.0" y="672" class="verb bold">splits</text>
+<path data-from="supersaturation" data-to="counted" d="M46 302V1038" class="link"/><text x="62" y="658" class="verb">affects haze size</text><text x="62" y="688">for each particle</text>
+<path data-from="dry" data-to="counted" d="M196 928V1038" class="link at10"/><text x="212" y="972" class="verb bold">at 0.10%:</text><text x="212" y="1002">some haze &gt; 1 µm</text>
+<path data-from="dry" data-to="activated" d="M460 928V1014" class="link main" style="marker-end:url(#big)"/><text x="482" y="972" class="verb bold">once it passes</text><text x="482" y="1002">critical size</text>
+<path data-from="activated" data-to="counted" d="M428 1190H282" class="link main" style="marker-end:url(#big)"/>
+<text x="340" y="1102" class="verb bold mid">only if it</text><text x="340" y="1132" class="verb bold mid">grows past</text><text x="340" y="1162" class="verb bold mid">1 µm</text>
+<text x="340" y="1238" class="mid">within its</text><text x="340" y="1268" class="mid">residence</text><text x="340" y="1298" class="mid">time</text>
+</svg>
