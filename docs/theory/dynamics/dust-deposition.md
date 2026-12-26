@@ -35,7 +35,7 @@ Two days, and the Sun looks equally dim on both. On the first, 1.05 g of dust la
 ## Knowledge graph
 
 <a id="theory-12.4-fig2"></a>
-<img src="../../images/dust-deposition/graph.svg" width="440" alt="A map around one question: what hung above the glass? The centre panel, at the top, shows two skies side by side, each above a sheet of glass. Both have the same haze and the same dimmed Sun. In the left sky, fresh dust, hang a few big and small grains. In the right sky, fine dust, hang many small ones. In a day 1.05 grams of dust land on each square metre of the left glass, a thick layer, and 0.039 grams on the right one, a sliver. That is 27 times the dust under the same haze. Three arrows lead down to three things that the weight does not show. First, which grains it catches, because the glass prefers big grains. Four grains and one grain twice as wide make equal haze, but from the wide ones 8 times the weight lands. A glass tilted by 45 degrees in still air catches 71 percent of what a flat one does. Second, how the dust hangs, because the glass meets only low air. A layer of dust hangs over 1.5 kilometres of clean air. The first grains of 20 micrometres land after 13 hours, the first of 2 micrometres after 50 days. Third, what has left, because the glass forgets old dust. One grain of ten leaves each day. After 30 days 32 percent of all that fell is still there, after 90 days 11 percent. An arrow leads from each of the three to the box at the bottom, read it backwards. It has four steps. One, sort by size. Two, add back what left, size by size. Three, divide by the landing speed, in calm air the fall speed, which gives the air at the glass. Four, multiply by the depth, if the air is mixed, which gives the column. One clue is crossed out: weight alone cannot tell." />
+<img src="../../images/dust-deposition/graph.svg" width="440" alt="A map around one question: what hung above the glass? The centre panel, at the top, shows two skies side by side, each above a sheet of glass. Both have the same haze and the same dimmed Sun. In the left sky, fresh dust, hang a few big and small grains. In the right sky, fine dust, hang many small ones. In a day 1.05 grams of dust land on each square metre of the left glass, a thick layer, and 0.039 grams on the right one, a sliver. That is 27 times the dust under the same haze. Three arrows lead down to three things that the weight does not show. First, which grains it catches, because the glass prefers big grains. Four grains and one grain twice as wide make equal haze, but from the wide ones 8 times the weight lands. A glass tilted by 45 degrees in still air catches 71 percent of what a flat one does. Second, how the dust hangs, because the glass meets only low air. A layer of dust hangs over 1.5 kilometres of clean air. The first grains of 20 micrometres land after 13 hours, the first of 2 micrometres after 50 days. Third, what has left, because the glass forgets old dust. One grain of ten leaves each day. After 30 days 32 percent of all that fell is still there, after 90 days 11 percent. An arrow leads from each of the three to the box at the bottom, read it backwards. It has four steps. One, sort by size. Two, add back what left, size by size. Three, divide by the days and by the landing speed, in calm air the fall speed, which gives the air at the glass. Four, multiply by the depth, if the air is mixed, which gives the column. One clue is crossed out: weight alone cannot tell." />
 
 <a id="theory-12.4-p2"></a>
 Start at the top, with the two equal skies and the two unequal panels. Between the sky and the glass lie three things that you cannot see in the weight of the dust: which grains the glass catches, how the dust hangs in the air, and how much has left again. The last box undoes them one by one.
@@ -47,7 +47,7 @@ Start at the top, with the two equal skies and the two unequal panels. Between t
 The *column* is all the dust above one square metre of ground. By *haze* we mean its optical depth, which says [how strongly it dims the Sun](../measurements/sun-photometers.md). Ours is 0.5, so a Sun straight overhead loses about 40% of its direct light.
 
 <a id="theory-12.4-p5"></a>
-The dust has the grains of [§12.3](dust-transport.md#theory-12.3), up to 100 µm wide, where one µm is a thousandth of a millimetre. In *fresh* dust, close to its desert, half of the mass is in grains wider than 8 µm. In *fine* dust that middle is at 3 µm. It fills a layer 3 km deep. High up the air is stirred, so the dust is evenly spread down to the glass. At the glass itself the air is calm and dry, and grains land only by falling. New dust replaces what falls, so the haze stays the same all day.
+The dust has the grains of [§12.3](dust-transport.md#theory-12.3), up to 100 µm wide, where one µm is a thousandth of a millimetre. In *fresh* dust, close to its desert, half of the mass is in grains wider than 8 µm. In *fine* dust that middle is at 3 µm. This is another dust, not the one that crossed the sea in §12.3. That one comes in [§12.4.2](#theory-12.4.2-p1). In both skies the dust fills a layer 3 km deep. High up the air is stirred, so the dust is evenly spread down to the glass. At the glass itself the air is calm and dry, and grains land only by falling. New dust replaces what falls, so the haze stays the same all day.
 
 <a id="theory-12.4.1"></a>
 ## 12.4.1 Collector selectivity
@@ -71,7 +71,7 @@ F=v\,c .
 $$
 
 <a id="theory-12.4.1-p4"></a>
-We call $F$ the *fallout*. For a mix, add up the sizes. Each size counts with its own speed.
+We call $F$ the *fallout*. (In §12.2 $F$ was the release, which goes up.) For a mix, add up the sizes. Each size counts with its own speed.
 
 <a id="theory-12.4.1-p5"></a>
 Now put the two together. Make the grains twice as wide. They fall about four times as fast. To keep the haze the same you also need twice the mass, because each gram shows half the area. So for the same haze about eight times as much dust lands. The fallout grows with the cube of the grain size $d$, though the sky looks no different.
@@ -111,7 +111,7 @@ Solar panels are also tilted. In still air a plate tilted by an angle $\theta$ s
 | 90° | 0% | about 25% |
 
 <a id="theory-12.4.1-p12"></a>
-Tilt does lower the catch, but not as still air has it. Glass standing upright still held a quarter. Wind must have put it there, and in Helwan some of it blew over from cement works. The gentle slopes held less than the rule says, perhaps because grains slid or blew off. These plates were weighed after a month, so they show what stayed and not what arrived. Use the cosine as a first guess, and not as a law for panels outdoors.
+Tilt does lower the catch, but not as still air has it. Glass standing upright still held a quarter. (Our quarter comes from the paper’s figure of these monthly plates. Elsewhere the paper prints two weights for upright glass that do not agree, 4.48 g/m² in the abstract and 2.48 in the text. We use neither.) Wind must have put it there, and in Helwan some of it blew over from cement works. The gentle slopes held less than the rule says, perhaps because grains slid or blew off. These plates were weighed after a month, so they show what stayed and not what arrived. Use the cosine as a first guess, and not as a law for panels outdoors.
 
 <details class="theory-proof">
 <summary>Show full derivation · Which grains the wind can throw</summary>
@@ -161,7 +161,7 @@ Back to our two days. On the first the air holds fresh desert dust, with half of
 The fresh sky holds two and a half times as much dust as the fine one, not 27 times. The rest is speed. Its dust also falls eleven times as fast on average. The grains on the panel are three times as wide as those in the air, so the panel shows a coarser dust than anyone breathes beneath that sky.
 
 <a id="theory-12.4.2-p27"></a>
-How firm is the 27? The rare giant grains make much of it. Without grains above 40 µm the haze is the same and the factor is 20, and without those above 20 µm it is 11. If no new dust comes in, the first day brings [15 times as much](#theory-12.4.2-p24). It is also about 11 if eddies bring every grain down 0.3 cm s⁻¹ faster than it falls. If the fine dust hangs in a layer half as deep, twice as much of it lands and the factor halves. The number moves, but every one of these skies would fool the scale.
+How firm is the 27? The rare giant grains make much of it. Without grains above 40 µm the haze is the same and the factor is 20, and without those above 20 µm it is 11. If no new dust comes in, the first day brings [15 times as much](#theory-12.4.2-p24). It is also about 11 if eddies, the whirls in a wind, bring every grain down 0.3 cm s⁻¹ faster than it falls. That speed is only an example. It makes about 260 m a day. If the fine dust hangs in a layer half as deep, twice as much of it lands and the factor halves. The number moves, but every one of these skies would fool the scale.
 
 <a id="theory-12.4.2-p3"></a>
 How badly can a panel mislead? Sort the fresh dust on the glass by size, and look only at the smallest grains, those below about 4 µm. They are 1% of the weight. In the air, the same sizes make half of the haze. So 99% of what you weigh on the glass tells you about the other half of the haze, and a few big grains more or less would change the weight without anyone seeing it in the sky.
@@ -181,13 +181,13 @@ Does this happen outdoors? On a university campus at the Saudi coast, dust was c
 The authors saw this themselves. Over the year haze and deposit went together only weakly, with a correlation of 0.40. The dots in our figure use the deposits of the paper's table and optical depths that we averaged ourselves. They give 0.52, which is weak too. We asked in another way. Divide each month's deposit by its haze. If the deposit told the haze, this ratio would be about the same in every month.
 
 <a id="theory-12.4.2-p28"></a>
-Before we compared the two, we [wrote down](#theory-12.4.2-p18) what would count as agreement. The largest ratio may be at most twice the smallest. We also chose the main test. It takes the haze of coarse particles alone, which the photometer tells from fine ones by color, because that is the fairest stand-in for dust.
+Before we compared the two, we [wrote down](#theory-12.4.2-p18) what would count as agreement. The largest ratio may be at most twice the smallest. We also chose the main test. It takes the haze of coarse particles alone, which the photometer tells from fine ones by color, because that is the fairest stand-in for dust. By this measure October was even the clearer month, with 0.20 against 0.26 in July.
 
 <a id="theory-12.4.2-p30"></a>
 In the main test the largest ratio is 7.1 times the smallest. Could errors of measurement alone do that? Suppose that the deposit always told the haze, and that the measured deposits were typically off by 25%. Then errors would seldom spread the ratios by more than 3.6 times. So 7.1 is too much, and the deposit fails. With the haze of all particles it fails too, with a spread of 4.8 times where errors would seldom give more than 3.3. The 25% is our guess. If the deposits are typically off by 40%, the main test still fails, but barely, and the other decides nothing.
 
 <a id="theory-12.4.2-p6"></a>
-Why did October get so much more? It was not haze of another kind. The authors took out the fine particles that are not dust, and October still stood out [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11474 · Neither screening for dust nor the fine-mode optical depth raised the correlation, and the low haze and high deposit of October remained."). Beyond that these data cannot say. Coarser grains, lower dust, building sites nearby, sea salt or rain could each do it. Only 8% of the dust that landed there over the year was in grains below 10 µm [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11476, Table 4 · 14.8 of 188.3 g/m² in 2015, added up by us from the monthly deposits and their shares below 10 µm."), much as in our fresh dust, where it is 11%. That shows how coarse fallout is. It does not explain October.
+Why did October get so much more? Fine particles that are not dust were not the reason. The authors took them out, and October still stood out [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11474 · Neither screening for dust nor the fine-mode optical depth raised the correlation, and the low haze and high deposit of October remained."). Beyond that these data cannot say. Coarser grains, lower dust, building sites nearby, sea salt or rain could each do it. Only 8% of the dust that landed there over the year was in grains below 10 µm [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11476, Table 4 · 14.8 of 188.3 g/m² in 2015, added up by us from the monthly deposits and their shares below 10 µm."), much as in our fresh dust, where it is 11%. That shows how coarse fallout is. It does not explain October.
 
 ### Reading the glass backwards
 
@@ -238,7 +238,7 @@ Has anyone read a collector backwards outdoors? On Tenerife the four samplers we
 Our grains are balls with a density of 2650 kg m⁻³. Fall speeds and air are those of [§12.3](dust-transport.md#theory-12.3.1-p20). The mass is spread over the logarithm of the diameter as a bell curve, from 0.1 to 100 µm. The fresh dust has its middle at 8 µm and a geometric standard deviation of 2.2, the fine dust 3 µm and 1.8.
 
 <a id="theory-12.4.2-p22"></a>
-A ball of diameter $d$ and density $\rho$ shows the area $\pi d^2/4$ and weighs $\pi\rho d^3/6$. So one gram shows an area of $1.5/(\rho d)$. Light is blocked by $Q$ times that area. For grains much wider than the wavelength [$Q$ is close to 2](../optics/population-extinction.md#theory-8.3), and for our mixes it is 2.3 to 2.5. A column $C$ of one size then has the optical depth
+A ball of diameter $d$ and density $\rho$ shows the area $\pi d^2/4$ and weighs $\pi\rho d^3/6$. So one kilogram of such balls shows $1.5/(\rho d)$ square metres. Light is blocked by $Q$ times that area. For grains much wider than the wavelength [$Q$ is close to 2](../optics/population-extinction.md#theory-8.3), and for our mixes it is 2.3 to 2.5. A column $C$ of one size then has the optical depth
 
 <a id="theory-12.4.2-eq2" tabindex="-1"></a>
 [Equation 12.4.2.2](#theory-12.4.2-eq2) · Haze and fallout of one size
@@ -264,7 +264,7 @@ Thinner air aloft changes the depth in Equation 12.4.2.1. In an evenly stirred l
 <summary>Show full derivation · The test on twelve months</summary>
 
 <a id="theory-12.4.2-p18"></a>
-We fixed the rule after we had seen which data exist and before we set deposit against haze. The optical depths are for light of 500 nm. The main test takes the coarse particles, and the haze of all particles is reported beside it. Each month counts if the haze was measured on enough days. For each month divide the fallout by the optical depth, and compare the largest of these ratios with the smallest,
+We fixed the rule after we had seen which data exist and before we set deposit against haze. By then we had also read quotes from the authors’ own comparison. They saw comparable trends but doubted a firm relation, and they found the highest deposits from August to October. The optical depths are for light of 500 nm. The main test takes the coarse particles, and the haze of all particles is reported beside it. Each month counts if the haze was measured on enough days. For each month divide the fallout by the optical depth, and compare the largest of these ratios with the smallest,
 
 <a id="theory-12.4.2-eq3" tabindex="-1"></a>
 [Equation 12.4.2.3](#theory-12.4.2-eq3) · Spread over the year
@@ -283,8 +283,25 @@ The deposit passes if they differ by no more than a factor of two. It fails if t
 | Verdict | fails | fails |
 | Verdict with 40% error | fails, barely | undecided |
 
+These are the twelve months. The rounded values give 7.0 for the main test instead of 7.1.
+
+| 2015 | Landed in a day, g/m² | Haze of all particles | Haze of coarse particles |
+| --- | ---: | ---: | ---: |
+| January | 0.237 | 0.215 | 0.126 |
+| February | 0.458 | 0.293 | 0.194 |
+| March | 0.487 | 0.416 | 0.277 |
+| April | 0.374 | 0.678 | 0.527 |
+| May | 0.339 | 0.505 | 0.362 |
+| June | 0.276 | 0.571 | 0.431 |
+| July | 0.189 | 0.403 | 0.260 |
+| August | 1.400 | 0.757 | 0.501 |
+| September | 0.730 | 0.569 | 0.321 |
+| October | 0.884 | 0.391 | 0.196 |
+| November | 0.486 | 0.287 | 0.145 |
+| December | 0.320 | 0.247 | 0.125 |
+
 <a id="theory-12.4.2-p19"></a>
-The printed table gives no error for the total deposit, so 25% is our guess. Four collectors on the campus differed from each other by 7 to 38%. The table changes collectors during the year, which we noticed only afterwards. One collector for the whole year gives nearly the same result. August, the month with the most dust, was spoiled by building work [[3]](#engelbrecht "Engelbrecht et al. (2017) · pp. 11473–11474, Fig. 5 · Deposits of four collectors by month, and local dust from construction at the collectors in August."). Without it the factors stay the same.
+The paper’s table gives no error for the total deposit, so 25% is our guess. Four collectors on the campus differed from each other by 7 to 38%. That table changes collectors during the year, which we noticed only afterwards. One collector for the whole year gives nearly the same result. August, the month with the most dust, was spoiled by building work [[3]](#engelbrecht "Engelbrecht et al. (2017) · pp. 11473–11474, Fig. 5 · Deposits of four collectors by month, and local dust from construction at the collectors in August."). Without it the factors stay the same.
 
 <a id="theory-12.4.2-p20"></a>
 We also looked for the cause in four ways, and agreed to believe a link only if chance would show it less than about once in 80 tries. None passed. For grain size, wind and rain we had fixed the direction in advance and counted chance on that side only. The strongest hint is the season. From April to September each unit of haze came with about half the deposit of the other months, which chance would do 3 or 4 times in 100. Afterwards we also tried the mean of four collectors in place of the printed deposits. Then the season just passes for the haze of all particles, at 12 times in 1000. We do not count that, because we had already seen the data. Months with a larger share of grains below 10 µm also tend to have less deposit for their haze, as our two skies would have it, and chance would do that 7 to 10 times in 100. Wind and rain, taken from a weather model, show no clear link in these twelve months.
@@ -485,7 +502,7 @@ You should find this. The first five columns are for 30 days.
 Tilt changes the catch and not the reading, because the program knows the tilt and divides by it. Loss spoils the reading, and only the third run gets the air right by itself. In the fourth run the glass keeps less dust than in the first, and yet its reading comes closer to the truth. That is because grains below 10 µm now leave more slowly than a tenth a day, and most of the haze and more than half of the column hang on them. The two plates, read size by size, find the fallout and the air in every run, because these weights are perfect.
 
 <a id="theory-12.4.3-p28"></a>
-Even perfect weights have a limit. Try `coarse_first = 2`, where the loss grows about as fast as the fall speed. Grains above about 45 µm then stop gaining before the first plate is weighed. The program has no answer for them and leaves them out. It finds 79% of the fallout, and still 99% of the air.
+Real plates have a limit. Try `coarse_first = 2`, where the loss grows about as fast as the fall speed. The big grains then hardly gain between the two weighings. The program accepts any gain above one part in a million million, far less than a balance can see. Even so it leaves out grains above about 45 µm. It finds 79% of the fallout, and still 99% of the air. Ask for a gain of one part in a thousand, with `1e-3` in place of `1e-12`, and grains above about 22 µm drop out. Then it finds 43% of the fallout and 90% of the air.
 
 <a id="theory-12.4.3-p23"></a>
 The program lets each grain block 2.3 times the light that falls on its area, the average for our dust. Small particles [bend light around them](../optics/population-extinction.md#theory-8.3) and so block more than their shadow. This one number for all is why the columns here differ slightly from [those of the two skies](#theory-12.4.2-p1).
@@ -511,7 +528,7 @@ Here is one to judge yourself. Traps on poles in Kuwait caught 220 g on each squ
 Particula can do the falling part. Its [settling speeds](../properties/drag-inertia-settling.md#theory-3.3.3) agree with ours within 2% up to 20 µm, and its [optics](../../guide/optics/population-extinction.md) give the haze. Its [wall-loss process](../../guide/processes/wall-loss.md) takes grains out of the air and keeps only those still airborne. It uses the speed of slow, viscous flow, which is 7% too fast at 40 µm, and it needs short time steps when grains are this big. To follow the dust on a surface, add up what each step removes, and keep the loss from the glass yourself, as the program above does.
 
 <a id="theory-12.4.3-p22"></a>
-Our dust has now risen from a field, crossed a sea and landed. The next good wind can lift it again, and [the first section of this chapter](wind-erosion.md#theory-12.1) tells you when. On snow, the same thin film does more than dim a panel. It darkens the ground, and the snow beneath it melts sooner.
+Our dust has now risen from a field, crossed a sea and landed. Where sand hops over it, it can rise again, and [the first section of this chapter](wind-erosion.md#theory-12.1) tells you when the sand moves. On snow, the same thin film does more than dim a panel. It darkens the ground, and the snow beneath it melts sooner.
 
 ## Sources
 
