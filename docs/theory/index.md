@@ -63,6 +63,7 @@ Can the dust on a solar panel tell you how dusty the sky was?
 Why can two mornings with 100% humidity look so different?
 [Compare the drops in two fogs](dynamics/fog-visibility.md).
 When particle counts fall during a shower, [what would have arrived without the rain](dynamics/precipitation-attribution.md)?
+When the electric field reverses inside a storm, [where did the ice acquire charge](dynamics/storm-electricity.md)?
 
 How can a particle dim a beam without absorbing light? Use the
 [extinction cross section](optics/cross-sections.md) to account for the
@@ -329,7 +330,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 
 - [III.4.1 Fog onset, visibility and clearing](dynamics/fog-visibility.md)
 - [III.4.2 Precipitation and event attribution](dynamics/precipitation-attribution.md)
-- III.4.3 Storm electricity and mixed-phase structure
+- [III.4.3 Storm electricity and mixed-phase structure](dynamics/storm-electricity.md)
 - III.4.4 Arctic haze, blowing snow and sea salt
 - III.4.5 Light-absorbing impurities in snow and ice
 
