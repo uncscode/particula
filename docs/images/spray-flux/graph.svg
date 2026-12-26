@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1754" width="640" height="1754" role="img" aria-labelledby="title desc">
+<title id="title">Why can net spray flux point down while the sea still emits?</title>
+<desc id="desc">Concept map with seven linked ideas. Particle size and air mixing each act on two others, immediate return and deposition. Coarse sizes return more and deposit faster. In this example, stronger mixing reduces early return and increases the deposition velocity. Immediate return is new spray that falls back to the sea before it reaches the chosen height, so it leaves fewer first arrivals. Deposition is older or distant spray that reaches the sea, although some descending particles rise again. First arrivals, the effective flux, count each particle once when it first reaches the height. When the inventory of older spray below the plane is steady, net flux equals arrivals minus deposition, so it can point down while the sea still emits. A last panel joins arrivals and net flux to a shared basis: flux per sea area, with the white fraction applied once; one height, since a higher plane turns some arrivals into returns; and one size label, where the dry size is the label but the wet size sets the fall. Mixing sizes can hide a downward flux. An eddy sensor alone gives neither flux.</desc>
+<defs>
+<style>
+text{font:24px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 33px "Liberation Serif",Georgia,serif}
+.topic{font:bold 30px "Liberation Serif",Georgia,serif}
+.focus{font:bold 40px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:3}
+.focal{stroke-width:7}
+.link{stroke:#1d3550;stroke-width:5;marker-end:url(#tip)}
+.trail{stroke:#1d3550;stroke-width:3;marker-end:url(#tip2)}
+.plane{stroke:#1d3550;stroke-width:3;stroke-dasharray:9 7;stroke-linecap:butt}
+.sea{fill:#17667c}
+.new{fill:#17667c}
+.old{fill:#fffdf7;stroke:#a8481a;stroke-width:3.5}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M0 0 10 5 0 10z" style="fill:#1d3550"/></marker>
+</defs>
+<rect width="640" height="1754" fill="#e8f0f3"/>
+<text x="320" y="42" class="head mid">Why can net spray flux point</text>
+<text x="320" y="80" class="head mid">down while the sea still emits?</text>
+
+<g id="size" data-node="size"><rect x="100" y="104" width="440" height="152" rx="14" class="node"/>
+<text x="320" y="142" class="topic mid">Particle size</text>
+<g class="new"><circle cx="150" cy="180" r="5"/><circle cx="172" cy="172" r="5"/><circle cx="194" cy="182" r="5"/><circle cx="216" cy="172" r="5"/></g>
+<path d="M150 194V204M172 186V196M194 196V206M216 186V196" style="stroke:#1d3550;stroke-width:3"/>
+<circle cx="440" cy="176" r="20" class="new"/><path d="M440 204V236" class="trail"/>
+<text x="183" y="238" class="mid">fine: slow fall</text><text x="466" y="212">fast</text><text x="414" y="212" class="end">coarse:</text></g>
+
+<path data-from="size" data-to="return" d="M130 264V330" class="link"/>
+<text x="150" y="290" class="verb">coarser drops</text><text x="150" y="317" class="verb">return more</text>
+<path data-from="size" data-to="deposition" d="M510 264V330" class="link"/>
+<text x="490" y="290" class="verb end">coarser drops</text><text x="490" y="317" class="verb end">deposit faster</text>
+
+<g id="return" data-node="return"><rect x="24" y="344" width="284" height="286" rx="14" class="node"/>
+<text x="166" y="382" class="topic mid">Immediate return</text>
+<path d="M40 430H292" class="plane"/><text x="42" y="420">10 m</text>
+<path d="M26 538Q48 522 70 538T114 538T158 538T202 538T246 538T306 538V556H26Z" class="sea"/>
+<path d="M76 524C96 440 158 436 178 512" class="trail"/><circle cx="130" cy="458" r="10" class="new"/>
+<path d="M196 524C206 472 244 468 254 512" class="trail"/><circle cx="226" cy="480" r="10" class="new"/>
+<text x="166" y="586" class="mid">new spray, back before</text><text x="166" y="614" class="mid">it reaches 10 m</text></g>
+
+<g id="deposition" data-node="deposition"><rect x="332" y="344" width="284" height="286" rx="14" class="node"/>
+<text x="474" y="382" class="topic mid">Deposition</text>
+<path d="M348 430H600" class="plane"/><text x="600" y="420" class="end">10 m</text>
+<path d="M334 538Q356 522 378 538T422 538T466 538T510 538T554 538T614 538V556H334Z" class="sea"/>
+<path d="M366 404C368 450 390 480 398 512" class="trail"/><circle cx="366" cy="406" r="10" class="old"/>
+<path d="M448 404C448 512 518 512 520 412" class="trail"/><circle cx="448" cy="406" r="10" class="old"/>
+<text x="600" y="482" class="end">rises</text><text x="600" y="508" class="end">again</text>
+<text x="474" y="586" class="mid">only old spray that</text><text x="474" y="614" class="mid">reaches the sea</text></g>
+
+<path data-from="mixing" data-to="return" d="M160 712V646" class="link"/>
+<text x="178" y="674" class="verb">more mixing</text><text x="178" y="701" class="verb">can cut it</text>
+<path data-from="mixing" data-to="deposition" d="M480 712V646" class="link"/>
+<text x="462" y="674" class="verb end">more mixing</text><text x="462" y="701" class="verb end">can speed it</text>
+
+<g id="mixing" data-node="mixing"><rect x="124" y="722" width="392" height="136" rx="14" class="node"/>
+<text x="320" y="760" class="topic mid">Air mixing</text>
+<path d="M160 812C160 772 216 772 216 806C216 836 180 834 182 812" class="trail"/>
+<path d="M480 812C480 772 424 772 424 806C424 836 460 834 458 812" class="trail"/>
+<text x="320" y="800" class="mid">eddies carry</text><text x="320" y="828" class="mid">both ways</text></g>
+
+<path data-from="return" data-to="arrivals" d="M60 638V932" class="link"/>
+<text x="80" y="892" class="verb">leaves fewer</text><text x="80" y="919" class="verb">to arrive</text>
+<path data-from="deposition" data-to="net" d="M580 638V932" class="link"/>
+<text x="560" y="892" class="verb end">subtracts</text>
+
+<g id="arrivals" data-node="arrivals"><rect x="26" y="948" width="260" height="342" rx="16" class="node focal"/>
+<text x="156" y="994" class="focus mid">Arrivals</text>
+<text x="156" y="1026" class="bold mid">= effective flux</text>
+<path d="M44 1098H268" class="plane"/><text x="94" y="1088" style="font-size:22px">10 m</text>
+<path d="M80 1156V1064" class="trail"/><path d="M156 1156V1064" class="trail"/><path d="M232 1156V1064" class="trail"/>
+<g class="new"><circle cx="80" cy="1156" r="10"/><circle cx="156" cy="1156" r="10"/><circle cx="232" cy="1156" r="10"/></g>
+<text x="156" y="1206" class="mid">each new particle</text><text x="156" y="1234" class="mid">counted once, on</text><text x="156" y="1262" class="mid">first reaching 10 m</text></g>
+
+<path data-from="arrivals" data-to="net" d="M296 1098H342" class="link"/>
+<text x="320" y="1078" class="verb mid">adds</text>
+
+<g id="net" data-node="net"><rect x="354" y="948" width="260" height="342" rx="16" class="node focal"/>
+<text x="484" y="994" class="focus mid">Net flux</text>
+<text x="484" y="1026" class="bold mid">can point down</text>
+<path d="M372 1098H596" class="plane"/>
+<path d="M424 1144V1078H412L432 1052L452 1078H440V1144Z" class="new"/>
+<path d="M516 1046V1130H498L532 1168L566 1130H548V1046Z" style="fill:#fffdf7;stroke:#a8481a;stroke-width:5"/>
+<text x="484" y="1206" class="mid">arrivals − deposition</text><text x="484" y="1234" class="mid">if older spray below</text><text x="484" y="1262" class="mid">stays constant</text></g>
+
+<path data-from="basis" data-to="arrivals" d="M60 1372V1306" class="link"/><text x="80" y="1334" class="verb">per sea</text><text x="80" y="1361" class="verb">area</text>
+<path data-from="basis" data-to="arrivals" d="M250 1372V1306" class="link"/>
+<path data-from="basis" data-to="net" d="M390 1372V1306" class="link"/><text x="320" y="1334" class="verb mid">same</text><text x="320" y="1361" class="verb mid">height</text>
+<path data-from="basis" data-to="net" d="M580 1372V1306" class="link"/><text x="560" y="1334" class="verb end">same area,</text><text x="560" y="1361" class="verb end">one class</text>
+
+<g id="basis" data-node="basis"><rect x="24" y="1382" width="592" height="288" rx="14" class="node"/>
+<text x="320" y="1420" class="topic mid">What the numbers refer to</text>
+<path d="M222 1440V1652M418 1440V1652" style="stroke:#1d3550;stroke-width:2;stroke-dasharray:5 6"/>
+<text x="123" y="1460" class="bold mid">Area</text><text x="320" y="1460" class="bold mid">Height</text><text x="517" y="1460" class="bold mid">Size</text>
+<rect x="63" y="1476" width="120" height="84" class="sea"/><path d="M84 1512C90 1494 112 1498 120 1506C134 1504 132 1524 118 1524C104 1532 82 1528 84 1512Z" style="fill:#fff"/>
+<text x="123" y="1594" class="mid">per sea area:</text><text x="123" y="1622" class="mid">apply white</text><text x="123" y="1650" class="mid">fraction once</text>
+<path d="M240 1548Q260 1534 280 1548T320 1548T360 1548T400 1548V1560H240Z" class="sea"/><path d="M240 1524H400M240 1486H400" class="plane"/><path d="M262 1540C276 1484 306 1484 318 1532" class="trail"/><circle cx="291" cy="1500" r="8" class="new"/><path d="M376 1518V1496" class="trail"/>
+<text x="320" y="1594" class="mid">raise the plane:</text><text x="320" y="1622" class="mid">some arrivals</text><text x="320" y="1650" class="mid">become returns</text>
+<circle cx="517" cy="1518" r="38" style="fill:#cfe0e4;stroke:#17667c;stroke-width:3;stroke-dasharray:7 5"/><rect x="505" y="1506" width="24" height="24" fill="#243E43"/>
+<text x="517" y="1594" class="mid">dry size labels,</text><text x="517" y="1622" class="mid">wet sets fall.</text><text x="517" y="1650" class="mid">By size class.</text></g>
+<text x="320" y="1706" class="mid">An eddy sensor alone gives neither flux.</text>
+<text x="320" y="1736" class="mid">Solid dots are new. Rings are older.</text>
+</svg>

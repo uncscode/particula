@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc" font-family="'DejaVu Sans', Verdana, Arial, Helvetica, sans-serif" fill="#243E43">
+<title id="toc-title">Spray rises. Can the net flux be down?</title>
+<desc id="toc-desc">A breaking wave throws fresh coarse drops into the air. One dashed line marks a height of 10 m. On the left, a solid arrow points up through the line: first arrivals, fresh drops reaching 10 m for the first time. On the right, a solid arrow points down through the same line: the net flux, in a case where downward crossings outnumber upward crossings. Open circles are older drops. One of them dips below the line and rises again, so not every descending drop reaches the sea. Schematic, not to scale.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g font-size="17" font-weight="700"><text x="12" y="22">Spray rises. Can the</text><text x="12" y="43">net flux be down?</text></g>
+<g transform="translate(266 8) scale(.45)" fill="#135963"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+<g id="sea">
+<path d="M0 262C36 258 52 206 96 203C126 201 142 220 137 240C130 226 113 224 109 237C106 252 124 262 148 260C170 258 176 251 194 251C212 251 218 260 236 260C254 260 262 251 280 251C290 251 295 254 300 256V300H0Z" fill="#135963"/>
+<path d="M62.7 216.3C72.1 209.2 82.8 203.9 96 203C126 201 142 220 137 240" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+<path d="M28 274Q48 264 68 268M176 268Q194 258 212 266M250 272Q268 262 288 268" fill="none" stroke="#A3C4C2" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<g id="plane"><path d="M12 142H288" stroke="#243E43" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="150" y="136" font-size="15" font-weight="700" text-anchor="middle">10 m</text></g>
+<g id="arrivals"><path d="M50 184V121H39L58 98L77 121H66V184Z" fill="#135963"/>
+<text x="12" y="70" font-size="15" font-weight="700" fill="#135963">Effective flux</text><text x="12" y="87" font-size="13">first arrivals, up</text>
+<g fill="#135963"><circle cx="93" cy="190" r="4.5"/><circle cx="112" cy="180" r="4.5"/><circle cx="84" cy="168" r="4.5"/><circle cx="101" cy="156" r="4.5"/><circle cx="91" cy="120" r="4.5" fill="#FBF2E3" stroke="#243E43" stroke-width="1.8"/><circle cx="130" cy="194" r="4.5"/></g></g>
+<g id="net"><path d="M225 100V163H214L233 186L252 163H241V100Z" fill="#222222" stroke="#222222" stroke-width="3" stroke-linejoin="round"/>
+<text x="288" y="70" font-size="15" font-weight="700" fill="#222222" text-anchor="end">Net flux</text><text x="288" y="87" font-size="13" text-anchor="end">can be down</text>
+<g fill="#FBF2E3" stroke="#243E43" stroke-width="1.8"><circle cx="270" cy="112" r="4.5"/><circle cx="263" cy="165" r="4.5"/><circle cx="274" cy="193" r="4.5"/><circle cx="256" cy="211" r="4.5"/></g>
+<path d="M172 106C171 172 200 178 200 124" fill="none" stroke="#617679" stroke-width="1.8"/><path d="M195.5 126H204.5L200 116Z" fill="#617679"/><circle cx="172" cy="106" r="4.5" fill="#FBF2E3" stroke="#243E43" stroke-width="1.8"/></g>
+<g font-size="13"><circle cx="158" cy="218" r="4.5" fill="#135963"/><text x="168" y="222.500">new</text><circle cx="158" cy="237" r="4.5" fill="#FBF2E3" stroke="#243E43" stroke-width="1.8"/><text x="168" y="241.500">old</text></g>
+<text x="150" y="291" font-size="12.5" fill="#FFFFFF" text-anchor="middle">Coarse spray, one case, not to scale</text>
+</svg>
