@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="fog-title fog-desc">
+  <title id="fog-title">Fog onset, visibility and clearing</title>
+  <desc id="fog-desc">Two different mornings on the same Finnish hilltop, both at a reported 100% relative humidity. Beyond the same spruce and trail marker, fog almost hides the station above. Below, its red walls and mast stand out against misty ridges. The views illustrate a contrast, with no distance scale.</desc>
+  <defs>
+    <linearGradient id="air" x2="0" y2="1">
+      <stop stop-color="#fbf2e3"/><stop offset=".65" stop-color="#e6ebe2"/><stop offset="1" stop-color="#cad9d2"/>
+    </linearGradient>
+    <linearGradient id="drift" x2="0" y2="1">
+      <stop stop-color="#f6f3e8" stop-opacity="0"/><stop offset="1" stop-color="#f6f3e8"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="300" height="148"/></clipPath>
+    <g id="spruce">
+      <path d="M-1.8 0L0-100 2 0Z"/>
+      <path d="M0-100Q-1-87-6-82L-2-83Q-5-74-10-72L-4-73-7-68-3-69Q-8-60-13-59L-9-58-5-60Q-8-52-16-48L-9-49-4-53Q-8-44-19-39L-12-39-7-42-10-37-4-41Q-11-31-21-28L-13-28-6-31Q-13-22-23-18L-15-18-9-21-12-16-3-22-1-18 3-22 12-16 9-21 20-17 15-22 24-20Q10-28 6-34L18-29 14-34 20-32Q9-40 5-45L15-41 12-45 18-43Q9-50 5-55L12-52 10-56 14-55Q6-62 4-68L10-65 7-70 11-69Q5-75 3-81L7-78Q2-87 0-100Z"/>
+    </g>
+    <g id="grove">
+      <use xlink:href="#spruce" transform="scale(.21)"/>
+      <use xlink:href="#spruce" transform="translate(5 1) scale(.14)"/>
+      <use xlink:href="#spruce" transform="translate(10) scale(.29)"/>
+      <use xlink:href="#spruce" transform="translate(17 2) scale(.19)"/>
+      <use xlink:href="#spruce" transform="translate(22) scale(.25)"/>
+      <use xlink:href="#spruce" transform="translate(29) scale(.12)"/>
+    </g>
+    <g id="fells">
+      <path fill="#afc7c3" d="M0 53Q38 49 70 66C115 87 138 41 192 50S250 62 300 34V148H0Z"/>
+      <path fill="#83aaa9" d="M0 79C45 64 67 55 105 63S182 94 231 76S277 53 300 54V148H0Z"/>
+      <path fill="url(#drift)" d="M0 58Q86 75 156 63T300 55V95H0Z"/>
+    </g>
+    <g id="station">
+      <g fill="none" stroke="#243e43">
+        <path d="M189 76L192 29 195 76M192 30V15M183 35H201M185 44H199" stroke-width="1.8"/>
+        <path d="M190 66L194 59 190 52 193 45 191 39M194 66L190 59 194 52 191 45 193 39M192 35L164 86M192 35L222 86" stroke-width=".85"/>
+        <path d="M184 35V31M199 35V29M198 29H202M187 44V40"/>
+      </g>
+      <path fill="#a44d21" d="M154 87V63L166 54H204L217 65V86Z"/>
+      <path fill="#753f30" d="M203 55L217 65V86H190V65Z"/>
+      <path fill="#243e43" d="M148 66L162 52H204L221 66H216L203 56 191 66Z"/>
+      <path fill="#fbf2e3" d="M158 70H165V76H158ZM169 70H176V76H169ZM180 70H187V76H180ZM199 68H206V74H199Z"/>
+      <path fill="#243e43" d="M0 115Q60 110 132 89T300 92V148H0Z"/>
+      <path fill="#135963" d="M0 113Q68 115 136 89T300 92V148H0Z"/>
+      <path fill="#739a96" d="M112 98Q165 73 231 82L205 84 213 86 172 86Z"/>
+      <g fill="#135963">
+        <use xlink:href="#grove" transform="translate(234 90) scale(.87)"/>
+        <use xlink:href="#grove" transform="translate(264 94) scale(1.3)"/>
+        <use xlink:href="#grove" transform="translate(109 97) scale(.63)"/>
+      </g>
+      <path fill="#efd1a5" d="M180 83C145 90 222 86 156 106L147 104C210 89 136 91 180 83Z"/>
+      <rect y="83" width="300" height="36" fill="url(#drift)"/>
+    </g>
+    <g id="middle" fill="#30656a">
+      <use xlink:href="#grove" transform="translate(54 112) scale(1.66)"/>
+      <use xlink:href="#grove" transform="translate(95 116) scale(1.12)"/>
+      <use xlink:href="#grove" transform="translate(256 119) scale(1.9)"/>
+      <path d="M0 92Q68 94 139 116Q233 112 300 100V148H0Z"/>
+      <rect y="94" width="300" height="35" fill="url(#drift)"/>
+    </g>
+    <linearGradient id="trail" x2="0" y2="1">
+      <stop stop-color="#efd1a5" stop-opacity=".28"/><stop offset=".31" stop-color="#efd1a5"/>
+    </linearGradient>
+    <g id="near">
+      <use xlink:href="#spruce" fill="#135963" transform="translate(14 132) scale(.82)"/>
+      <use xlink:href="#spruce" fill="#243e43" transform="translate(44 137) scale(.97)"/>
+      <use xlink:href="#spruce" fill="#243e43" transform="translate(70 139) scale(.58)"/>
+      <path fill="#617679" d="M0 110L35 116 47 114 79 120 104 119 139 124 166 120 191 121 227 112 252 115 271 111 300 114V148H0Z"/>
+      <path fill="#243e43" d="M0 115L25 123 46 122 68 127 94 126 136 137 191 130 212 124 219 125 252 118 279 120 300 115V148H0Z"/>
+      <path fill="url(#trail)" d="M147 104C111 117 209 116 111 148H175C214 116 128 118 156 106Z"/>
+      <path fill="#243e43" d="M239 133V90L244 87 249 90V132Z"/>
+      <path fill="#db6e35" d="M239 102V90L244 87 249 90V102Z"/>
+      <path fill="#fbf2e3" d="M239 96H249V99H239Z"/>
+      <path fill="#617679" d="M219 140L229 130 246 127 257 135 244 133 234 139ZM16 142L30 133 47 135 51 139 33 137Z"/>
+      <path fill="#cb723e" d="M65 139L54 130 65 135 60 124 69 134 72 127 73 136 84 132 76 139ZM268 131L261 122 269 127 270 118 274 126 282 120 276 130Z"/>
+    </g>
+    <g id="reading" fill="#243e43" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="21">
+      <text x="15" y="29">100% RH</text>
+    </g>
+  </defs>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g clip-path="url(#frame)">
+    <rect width="300" height="148" fill="url(#air)"/>
+    <use xlink:href="#fells" opacity=".025"/>
+    <use xlink:href="#station" opacity=".04"/>
+    <use xlink:href="#middle" opacity=".24"/>
+    <use xlink:href="#near"/>
+    <use xlink:href="#reading"/>
+  </g>
+  <g transform="translate(0 152)" clip-path="url(#frame)">
+    <rect width="300" height="148" fill="url(#air)"/>
+    <use xlink:href="#fells"/>
+    <use xlink:href="#station" opacity=".88"/>
+    <use xlink:href="#middle" opacity=".85"/>
+    <use xlink:href="#near"/>
+    <use xlink:href="#reading"/>
+  </g>
+  <g transform="translate(263 13) scale(.46)" fill="#115f5a">
+    <circle cx="4.59" cy="4.59" r="4.59"/>
+    <circle cx="18.34" cy="4.59" r="4.59"/>
+    <circle cx="4.59" cy="18.34" r="4.59"/>
+    <circle cx="31.56" cy="32.53" r="4.59"/>
+    <circle cx="44.28" cy="18.78" r="4.59"/>
+    <circle cx="44.28" cy="5.02" r="4.59"/>
+    <circle cx="4.59" cy="32.09" r="4.59"/>
+  </g>
+</svg>

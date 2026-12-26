@@ -7484,6 +7484,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/fog-visibility.md",
+      "title": "14.1 Fog onset, visibility and clearing",
+      "topic": "atmosphere",
+      "also": [
+        "optics",
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/marine/wave-breaking.md",
       "title": "11.1 Wave breaking and active source area",
       "topic": "atmosphere",

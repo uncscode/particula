@@ -60,6 +60,9 @@ Can the dust on a solar panel tell you how dusty the sky was?
 
 ## What would an instrument observe?
 
+Why can two mornings with 100% humidity look so different?
+[Compare the drops in two fogs](dynamics/fog-visibility.md).
+
 How can a particle dim a beam without absorbing light? Use the
 [extinction cross section](optics/cross-sections.md) to account for the
 power that one sphere scatters and absorbs. Then [double its diameter](optics/sphere-limits.md)
@@ -321,7 +324,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 <details>
 <summary>III.4 · Weather events and the cryosphere</summary>
 
-- III.4.1 Fog onset, visibility and clearing
+- [III.4.1 Fog onset, visibility and clearing](dynamics/fog-visibility.md)
 - III.4.2 Precipitation and event attribution
 - III.4.3 Storm electricity and mixed-phase structure
 - III.4.4 Arctic haze, blowing snow and sea salt

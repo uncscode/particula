@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="1524" viewBox="0 0 760 1524" role="img" aria-labelledby="title description">
+<title id="title">Why can two readings of 100% relative humidity give different optical ranges?</title>
+<desc id="description">Humidity describes the vapour. Cooling and mixing affect how much water condenses and which particles grow into drops. In equal air volumes with the count unchanged, eight times the water doubles the radius and quadruples the projected area. Eight drops of half the radius hold the same water as one but present twice the area. At constant extinction efficiency more area shortens the range to five percent transmission. Evaporation shrinks drops and settling carries them out. Haze can the view at onset.</desc>
+<style>
+text{font:28px 'Liberation Sans',Arial,sans-serif;fill:#193951;text-anchor:middle}
+.main{font:bold 45px 'Liberation Serif',Georgia,serif}
+.head{font:bold 36px 'Liberation Serif',Georgia,serif}
+.bold{font-weight:bold}.teal{fill:#135963}.rust{fill:#974111}
+.line{stroke:#135963;stroke-width:4;fill:none;marker-end:url(#arrow)}
+.loss{stroke:#974111;stroke-width:4;fill:none;marker-end:url(#tip)}
+</style>
+<defs>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path fill="#135963" d="M0 0 10 5 0 10Z"/></marker>
+ <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path fill="#974111" d="M0 0 10 5 0 10Z"/></marker>
+ <g id="drop"><circle r="32" fill="#237881"/><path d="M-21 -6Q-18 -18 -7 -21" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+ <g id="row">
+  <use xlink:href="#drop" x="-114"/><use xlink:href="#drop" x="-38"/><use xlink:href="#drop" x="38"/><use xlink:href="#drop" x="114"/>
+ </g>
+</defs>
+<rect width="760" height="1524" fill="white"/>
+<text x="380" y="39" class="bold">Two mornings at 100% relative humidity</text>
+<text x="380" y="78">How much liquid is in the air? In how many drops?</text>
+<g id="history">
+ <rect x="12" y="108" width="331" height="191" rx="22" fill="#e9f4f3"/>
+ <text x="178" y="150" class="head">Thermal history</text>
+ <text x="178" y="194">Cooling over cold</text><text x="178" y="228">ground or mixing</text><text x="178" y="262">can condense water.</text>
+</g>
+<g id="activation">
+ <rect x="417" y="108" width="331" height="191" rx="22" fill="#e9f4f3"/>
+ <text x="582" y="150" class="head">Activation</text>
+ <text x="582" y="194">Particles compete</text><text x="582" y="228">for vapour. Some</text><text x="582" y="262">grow into drops.</text>
+</g>
+<path class="line" d="M343 176H414"/>
+<text x="380" y="208" class="teal">can</text><text x="380" y="239" class="teal">drive</text>
+<path class="line" d="M54 299V383"/><path class="line" d="M456 299V383"/>
+<text x="201" y="351" class="bold teal">can add liquid</text><text x="605" y="351" class="bold teal">adds drops</text>
+<g id="sharing">
+ <rect x="12" y="385" width="736" height="457" rx="26" fill="#f0f7f7" stroke="#135963" stroke-width="3"/>
+ <text x="380" y="439" class="main">What changes the projected area?</text>
+ <text x="380" y="482">Equal air volumes, one drop size in each</text>
+ <path d="M380 511V812" stroke="#a6c7c8" stroke-width="2"/>
+ <g id="water-fixed" transform="translate(370 0)">
+  <text x="195" y="550" class="head teal">Same liquid water</text>
+  <use xlink:href="#drop" x="83" y="639"/>
+  <path d="M132 639H185" class="line"/>
+  <g transform="translate(274 639) scale(.5)"><use xlink:href="#row" y="-38"/><use xlink:href="#row" y="38"/></g>
+  <text x="195" y="746">8 times as many drops</text>
+  <text x="195" y="796" class="head teal">Twice the area</text>
+ </g>
+ <g id="number-fixed" transform="translate(-370 0)">
+  <text x="565" y="550" class="head teal">Same drop count</text>
+  <use xlink:href="#drop" x="459" y="639"/>
+  <path d="M508 639H561" class="line"/>
+  <use xlink:href="#drop" transform="translate(652 639) scale(2)"/>
+  <text x="565" y="746">8 times as much water</text>
+  <text x="565" y="796" class="head teal">Four times the area</text>
+ </g>
+</g>
+<path d="M54 842V938" class="line"/>
+<text x="400" y="884" class="bold teal">More area gives more extinction</text>
+<text x="400" y="920">at the same extinction efficiency.</text>
+<g id="range">
+ <rect x="12" y="940" width="736" height="144" rx="23" fill="#193951"/>
+ <text x="380" y="992" class="main" style="fill:white">Extinction and optical range</text>
+ <text x="380" y="1034" style="fill:white">Meteorological optical range is the distance</text>
+ <text x="380" y="1067" style="fill:white">at which 5% of the direct light remains.</text>
+</g>
+<path class="loss" d="M41 1172V1087"/>
+<text x="234" y="1138" class="bold rust">Less loss, longer range</text>
+<path class="line" d="M719 1172V1087"/>
+<text x="568" y="1138" class="bold teal">More loss, less range</text>
+<g id="removal">
+ <rect x="12" y="1172" width="422" height="253" rx="22" fill="#fff1e5"/>
+ <text x="223" y="1217" class="head rust">Two ways to clear</text>
+ <g transform="translate(0 -88)">
+ <use xlink:href="#drop" transform="translate(57 1341) scale(.38)"/>
+ <use xlink:href="#drop" transform="translate(99 1341) scale(.65)"/>
+ <path class="loss" d="M57 1358V1381"/><path class="loss" d="M99 1367V1406"/>
+ <text x="271" y="1355">Large drops settle</text><text x="271" y="1389">out faster.</text>
+ </g>
+ <g transform="translate(0 104)">
+ <circle cx="79" cy="1274" r="33" fill="none" stroke="#974111" stroke-width="3" stroke-dasharray="7 5"/>
+ <use xlink:href="#drop" transform="translate(79 1274) scale(.48)"/>
+ <text x="271" y="1266">Evaporation</text><text x="271" y="1300">shrinks drops.</text>
+ </g>
+</g>
+<g id="haze">
+ <rect x="448" y="1172" width="300" height="253" rx="22" fill="#e9f4f3"/>
+ <text x="598" y="1217" class="head teal">Haze</text>
+ <g fill="#b0d8da" stroke="#135963" stroke-width="2">
+  <circle cx="532" cy="1262" r="16"/><circle cx="601" cy="1258" r="24"/><circle cx="660" cy="1270" r="13"/>
+ </g>
+ <g fill="#193951"><circle cx="532" cy="1262" r="6"/><circle cx="601" cy="1258" r="8"/><circle cx="660" cy="1270" r="5"/></g>
+ <text x="598" y="1321">Wet haze can dim</text><text x="598" y="1355">the view at onset</text><text x="598" y="1389">and after clearing.</text>
+</g>
+<path class="loss" d="M79 1414V1476H661V1428"/>
+<rect x="121" y="1452" width="508" height="49" fill="white"/>
+<text x="375" y="1485" class="bold rust">Evaporation can leave haze behind.</text>
+</svg>

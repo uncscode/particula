@@ -944,6 +944,15 @@
             "slug": "theory/dynamics/dust-deposition"
           }
         ]
+      },
+      {
+        "label": "III.4 · Weather events and the cryosphere",
+        "items": [
+          {
+            "label": "14.1 Fog onset, visibility and clearing",
+            "slug": "theory/dynamics/fog-visibility"
+          }
+        ]
       }
     ]
   },
