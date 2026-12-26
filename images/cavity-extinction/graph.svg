@@ -63,7 +63,7 @@
 <path d="M412 536H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 <text x="566" y="570" class="m r">misses light turned</text>
 <text x="566" y="602" class="m r">only slightly:</text>
-<text x="566" y="634" class="m b">correct that first</text>
+<text x="566" y="634" class="m b">allow for missing light</text>
 <path d="M412 650H720" fill="none" stroke="#193951" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 <text x="566" y="692" class="m">scattering <tspan class="b">151 Mm<tspan dy="-9" font-size="20">−1</tspan></tspan></text>
 </g>
@@ -87,8 +87,8 @@
 <text x="380" y="1060" class="m">all in Mm<tspan dy="-9" font-size="20">−1</tspan><tspan dy='9'>, drawn to one scale</tspan></text>
 </g>
 <path data-from="difference" data-to="survives" d="M380 1080V1161" fill="none" stroke="#116965" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#to)"/>
-<text x="396" y="1114" class="verb">magnifies errors that the two</text>
-<text x="396" y="1146" class="verb">do not share</text>
+<text x="396" y="1114" class="verb">at high albedo, magnifies</text>
+<text x="396" y="1146" class="verb">unshared relative errors</text>
 <g id="survives" data-node="true">
 <rect x="40.0" y="1168" width="680.0" height="450" fill="#fffefb" rx="16" stroke="#193951" stroke-width="5"/>
 <text x="380" y="1216" class="focus m">What survives the subtraction</text>
@@ -98,7 +98,7 @@
 <text x="232" y="1342" class="">separate</text>
 <rect x="424.0" y="1318" width="27.2" height="28" fill="#a8431a" />
 <text x="461.197" y="1342" class="b r">14%</text>
-<text x="232" y="1379" class="">shared</text>
+<text x="232" y="1379" class="">shared, fine</text>
 <rect x="424.0" y="1355" width="12.9" height="28" fill="#116965" />
 <text x="446.901" y="1379" class="b g">7%</text>
 <text x="232" y="1416" class="">shared, at best</text>
@@ -108,7 +108,7 @@
 <text x="232" y="1464" class="">separate</text>
 <rect x="424.0" y="1440" width="198.0" height="28" fill="#a8431a" />
 <text x="632" y="1464" class="b r">103%</text>
-<text x="232" y="1501" class="">shared</text>
+<text x="232" y="1501" class="">shared, fine</text>
 <rect x="424.0" y="1477" width="78.0" height="28" fill="#116965" />
 <text x="512" y="1501" class="b g">41%</text>
 <text x="232" y="1538" class="">shared, at best</text>
