@@ -101,7 +101,7 @@ Follow grains that start at the very top. In still air each needs 4.3 days to fa
 Which sizes survive a journey? Compare the fall with the depth. The turning point is the grain that falls just one layer depth during the trip. For our 3 km that is 21 µm for a trip of one day and 9 µm for one of five days. Much finer grains hardly notice the fall. Much coarser ones are gone.
 
 <a id="theory-12.3.1-p30"></a>
-In §12.2, two kilometres into a field, the ground [took back almost two thirds as much coarse dust as it released](dust-emission.md#theory-12.2.2-p11). The same exponential was at work there, [along the wind](dust-emission.md#theory-12.2.2-eq3) instead of in time. But that ground kept adding dust, and here we follow one batch. The layer there was 10 m deep, and this one is 3 km. The ground was also close enough for eddies to throw grains against it, so the speed $v$ there was larger. Here $v$ is the fall speed alone.
+In §12.2, two kilometres into a field, the ground [took back almost two thirds as much coarse dust as it released](dust-emission.md#theory-12.2.2-p11). The same exponential was at work there, [along the wind](dust-emission.md#theory-12.2.2-eq3) instead of in time. But that ground kept adding dust, and here we follow one batch. The layer there was 10 m deep, and this one is 3 km. We start after eddies have carried the dust up through all of it, with sizes chosen afresh, so the numbers of §12.2 do not run on into this one. In §12.2 the ground was also close enough for eddies to throw grains against it, so the speed $v$ there was larger. Here $v$ is the fall speed alone.
 
 <a id="theory-12.3.1-p10"></a>
 Leaving the layer need not mean landing. Desert dust often travels in a layer that rides on top of the moist air near the sea. A grain that drops out of it still has that air to cross. Rain can also wash dust out much sooner. Our layer has none.
@@ -144,7 +144,7 @@ Beware of the word diameter here. A flat grain on a filter lies on its broad sid
 <summary>Show full derivation · How long a grain stays</summary>
 
 <a id="theory-12.3.1-p20"></a>
-Our grains have a density of 2650 kg m⁻³. The air has 1.2 kg m⁻³ and a viscosity of 1.8 × 10⁻⁵ Pa s at every height. The fall speed includes [slip and the drag law beyond Stokes](../properties/drag-inertia-settling.md#theory-3.3.2). For 10 µm it is 0.812 cm s⁻¹. Real air thins with height. Stirring then evens out the grains in each kilogram of air, not in each cubic metre, so more of them sit low, where they can leave. With a standard atmosphere the mean stay in a stirred layer is 14% shorter if the layer lies between 0 and 3 km, and 18% shorter between 2 and 5 km.
+Our grains have a density of 2650 kg m⁻³. (§12.2 took 2500 for its specks.) The air has 1.2 kg m⁻³ and a viscosity of 1.8 × 10⁻⁵ Pa s at every height. The fall speed includes [slip and the drag law beyond Stokes](../properties/drag-inertia-settling.md#theory-3.3.2). For 10 µm it is 0.812 cm s⁻¹. Real air thins with height. Stirring then evens out the grains in each kilogram of air, not in each cubic metre, so more of them sit low, where they can leave. With a standard atmosphere the mean stay in a stirred layer is 14% shorter if the layer lies between 0 and 3 km, and 18% shorter between 2 and 5 km.
 
 <a id="theory-12.3.1-p21"></a>
 In a stirred layer each square metre of ground has $Hc$ grains above it. It loses $v\,c$ every second, so $H\,dc/dt=-v\,c$. That is Equation 12.3.1.2.
