@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Same volume median, different share of liquid in small drops</title>
+<desc id="desc">Each vessel represents all the liquid in one invented spectrum, sorted by drop diameter with larger drops higher. A dashed line at 300 micrometers divides each volume in half. The layer from drops below 150 micrometers is 2.0 percent of the volume for the narrow size spectrum and 14.0 percent for the broad one. The order is by size, not settling. Layer height shows the share of liquid volume.</desc>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<rect x="16" y="72.0" width="84" height="150.0" fill="#cad9d2"/><rect class="tail" x="16" y="219.045" width="84" height="2.955" fill="#a44d21"/><path d="M16 72.0h84" stroke="#135963" stroke-width="2"/><path d="M11 63.0q4 0 4 5V225.2h86V68.0q0-5 4-5" fill="none" stroke="#243e43" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="200" y="72.0" width="84" height="150.0" fill="#cad9d2"/><rect class="tail" x="200" y="200.986" width="84" height="21.014" fill="#a44d21"/><path d="M200 72.0h84" stroke="#135963" stroke-width="2"/><path d="M195 63.0q4 0 4 5V225.2h86V68.0q0-5 4-5" fill="none" stroke="#243e43" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 147.0H120M180 147.0H284" stroke="#243e43" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M104 220.5H119M196 211.5H178" stroke="#a44d21" stroke-width="1.8"/>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<text x="14" y="29" font-size="19" fill="#243e43" text-anchor="start" font-weight="bold">Same volume median</text>
+<text x="58.0" y="55" font-size="14" fill="#243e43" text-anchor="middle" font-weight="bold">Narrow sizes</text><text x="242.0" y="55" font-size="14" fill="#243e43" text-anchor="middle" font-weight="bold">Broad sizes</text>
+<text x="150" y="95" font-size="15" fill="#243e43" text-anchor="middle">larger</text><text x="150" y="112" font-size="15" fill="#243e43" text-anchor="middle">drops</text>
+<text x="150" y="152.0" font-size="15" fill="#243e43" text-anchor="middle" font-weight="bold">300 µm</text>
+<text x="58.0" y="115.0" font-size="15" fill="#243e43" text-anchor="middle">half</text><text x="242.0" y="115.0" font-size="15" fill="#243e43" text-anchor="middle">half</text>
+<text x="58.0" y="183.0" font-size="15" fill="#243e43" text-anchor="middle">half</text><text x="242.0" y="183.0" font-size="15" fill="#243e43" text-anchor="middle">half</text>
+<text x="150" y="206" font-size="14" fill="#a44d21" text-anchor="middle" font-weight="bold">below</text><text x="150" y="224" font-size="14" fill="#a44d21" text-anchor="middle" font-weight="bold">150 µm</text>
+<text x="58.0" y="254" font-size="25" fill="#a44d21" text-anchor="middle" font-weight="bold">2.0%</text><text x="242.0" y="254" font-size="25" fill="#a44d21" text-anchor="middle" font-weight="bold">14.0%</text>
+<text x="150" y="281" font-size="14" fill="#243e43" text-anchor="middle">of liquid volume · invented cases</text>
+</g>
+<g transform="translate(265 13)"><g fill="#115f5a" transform="scale(.46)">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</g>
+</g>
+</svg>

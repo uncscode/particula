@@ -1099,6 +1099,10 @@
           {
             "label": "17.1 The canopy as a receiving surface",
             "slug": "theory/agriculture/canopy-exchange"
+          },
+          {
+            "label": "17.2 Agricultural spray spectra and drift observations",
+            "slug": "theory/agriculture/spray-spectra"
           }
         ]
       }
