@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Same particles, two size peaks</title>
+<desc id="desc">One group of dry particles splits into two parallel paths. The upper path bends particles between two charged plates. The lower path carries the same particles through a focused light beam. Two sets of bars share one row of size bins, marked by dots that grow to the right. The tallest upper bar sits one bin to the right of the tallest lower bar.</desc>
+<!-- Schematic. Both bar sets have identical heights (same total count) and are offset by one shared bin.
+     Heights, particle sizes and paths are illustrative, not data. Teal: electrical. Rust: optical. Ink: the particles. -->
+<defs>
+<radialGradient id="ink" cx=".42" cy=".38" r=".66" fx=".32" fy=".28"><stop offset="0" stop-color="#a9bcbb"/><stop offset=".3" stop-color="#5b7678"/><stop offset=".7" stop-color="#2b484d"/><stop offset="1" stop-color="#1b3035"/></radialGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a04f" stop-opacity=".4"/><stop offset=".5" stop-color="#e2a04f"/><stop offset="1" stop-color="#e2a04f" stop-opacity=".45"/></linearGradient>
+<circle id="p" r="10" fill="url(#ink)"/>
+</defs>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<g fill="none" stroke="#617679" stroke-width="1.6" stroke-linecap="round">
+<path d="M52 138C62 118 56 70 76 70M52 162C62 182 58 222 76 222"/>
+</g>
+<!-- electric classifier -->
+<g fill="none" stroke="#135963" stroke-width="1.6" stroke-linecap="round" >
+<path d="M76 70C88 70 96 82 99 100M76 70C98 70 113 78 121 94M76 70C104 70 126 72 142 78"/></g>
+<rect x="72" y="42" width="86" height="9" rx="2" fill="#135963"/><rect x="72" y="112" width="86" height="9" rx="2" fill="#135963"/>
+<path d="M115 29v8M111 33h8M111 130h8" stroke="#135963" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+<use href="#p" transform="translate(99 100) scale(0.5)"/><use href="#p" transform="translate(121 94) scale(0.8)"/><use href="#p" transform="translate(142 78) scale(1.15)"/>
+<!-- optical beam -->
+<path d="M90 176L102 222L90 268H126L114 222L126 176Z" fill="url(#beam)"/>
+<path d="M90 176L102 222L90 268M126 176L114 222L126 268" fill="none" stroke="#a44d21" stroke-width="1.4"/>
+<path d="M76 222H150" stroke="#a44d21" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 4.5"/>
+<path d="M119.1 207.8L126.5 198.4M124.9 215.8L136.2 211.7M124.9 228.2L136.2 232.3M119.1 236.2L126.5 245.6" stroke="#a44d21" stroke-width="2.2" stroke-linecap="round"/>
+<use href="#p" transform="translate(82 222) scale(0.5)"/><use href="#p" transform="translate(108 222) scale(1.15)"/><use href="#p" transform="translate(150 222) scale(0.8)"/>
+<path d="M167 74l6 6l-6 6M167 216l6 6l-6 6" fill="none" stroke="#617679" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- the one sample -->
+<use href="#p" transform="translate(24 143) scale(1.15)"/><use href="#p" transform="translate(43 152) scale(0.8)"/><use href="#p" transform="translate(27 164) scale(0.5)"/>
+<!-- shared bins -->
+<rect x="187.4" y="124.5" width="17" height="12.5" rx="1.5" fill="#a9c9c5" stroke="#135963" stroke-width="1.6"/><rect x="206.8" y="96.4" width="17" height="40.6" rx="1.5" fill="#a9c9c5" stroke="#135963" stroke-width="1.6"/><rect x="226.2" y="59.0" width="17" height="78.0" rx="1.5" fill="#135963" stroke="#135963" stroke-width="1.6"/><rect x="245.6" y="88.6" width="17" height="48.4" rx="1.5" fill="#a9c9c5" stroke="#135963" stroke-width="1.6"/><rect x="265.0" y="121.4" width="17" height="15.6" rx="1.5" fill="#a9c9c5" stroke="#135963" stroke-width="1.6"/>
+<rect x="168.0" y="163.0" width="17" height="12.5" rx="1.5" fill="#efc9a0" stroke="#a44d21" stroke-width="1.6"/><rect x="187.4" y="163.0" width="17" height="40.6" rx="1.5" fill="#efc9a0" stroke="#a44d21" stroke-width="1.6"/><rect x="206.8" y="163.0" width="17" height="78.0" rx="1.5" fill="#a44d21" stroke="#a44d21" stroke-width="1.6"/><rect x="226.2" y="163.0" width="17" height="48.4" rx="1.5" fill="#efc9a0" stroke="#a44d21" stroke-width="1.6"/><rect x="245.6" y="163.0" width="17" height="15.6" rx="1.5" fill="#efc9a0" stroke="#a44d21" stroke-width="1.6"/>
+<g fill="#617679"><circle cx="176.5" cy="150" r="1.8"/><circle cx="195.9" cy="150" r="2.8"/><circle cx="215.3" cy="150" r="3.9"/><circle cx="234.7" cy="150" r="5.1"/><circle cx="254.1" cy="150" r="6.4"/><circle cx="273.5" cy="150" r="7.8"/></g>
+<g transform="translate(268 12) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
