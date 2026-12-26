@@ -9092,6 +9092,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/measurements/ccn-counters.md",
+      "title": "10.20 Cloud condensation nuclei counters",
+      "topic": "observation-uncertainty",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/measurements/nephelometers.md",
       "title": "Integrating and humidified nephelometers",
       "topic": "optics",
