@@ -72,7 +72,7 @@ $$
 $$
 
 <a id="theory-6.1.1-p3"></a>
-We use $\kappa=0.61$ for ammonium sulfate, a value fitted for droplet activation [[1]](#pk "Petters & Kreidenweis (2007) · p. 1965, Table 1, (NH₄)₂SO₄, CCN-derived mean, with p. 1964 · Fitted value, for 0.072 J m⁻² and 298.15 K."). Let $r_\text{d}$ be the radius of the dry particle and $r$ the radius of the wet drop, both in m. Assume that the particle dissolves completely, that the volumes of salt and water add, and that $\kappa$ stays constant. Multiply the activity by the Kelvin factor of [Equation 4.1.3.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1) to get $S_\text{eq}$, the saturation ratio that balances the drop [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eqs. 1 and 6 · Activity times the Kelvin factor at fixed dry size, written with diameters."). Drawn against $r$, $s_\text{eq}=S_\text{eq}-1$ is the particle’s *Köhler curve*.
+We use $\kappa=0.61$ for ammonium sulfate, a value fitted for droplet activation [[1]](#pk "Petters & Kreidenweis (2007) · p. 1965, Table 1, (NH₄)₂SO₄, CCN-derived mean, with p. 1964 · Fitted value, for 0.072 J m⁻² and 298.15 K."). Let $r_\text{d}$ be the radius of the dry particle and $r$ the radius of the wet drop, both in m. Assume that the particle dissolves completely, that the volumes of salt and water add, and that $\kappa$ stays constant. The [drop diameter in §I.4.4](../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2) spans twice the wet radius. Multiply the activity by the Kelvin factor of [Equation 4.1.3.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1) to get $S_\text{eq}$, the saturation ratio that balances the drop [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eqs. 1 and 6 · Activity times the Kelvin factor at fixed dry size, written with diameters."). Drawn against $r$, $s_\text{eq}=S_\text{eq}-1$ is the particle’s *Köhler curve*.
 
 <a id="theory-6.1.1-eq2"></a>
 [Equation 6.1.1.2](#theory-6.1.1-eq2) · Köhler curve of one particle
@@ -88,7 +88,7 @@ $$
 The Kelvin radius is $r_\text{K}=2\sigma M/(RT\rho)$, from [Equation 4.1.3.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1). Here $\sigma=0.072$ N m⁻¹ is the surface tension of pure water, $M=0.01801528$ kg mol⁻¹ its molar mass and $\rho=997$ kg m⁻³ its density. With the molar gas constant $R=8.314463$ J mol⁻¹ K⁻¹ and temperature $T=298.15$ K, $r_\text{K}=1.0496$ nm.
 
 <a id="theory-6.1.1-p10"></a>
-We use radii. Our sources and the [activation page](../thermodynamics/kappa-kohler-activation.md) use diameters, where the curvature length is $2r_\text{K}$.
+We use radii. Our sources and the [activation page](../thermodynamics/kappa-kohler-activation.md) use diameters, where the curvature length is $2r_\text{K}$. At a single dry diameter, can averaging the composition change how many particles qualify? [Compare two groups of seeds at the same supersaturation](../thermodynamics/kappa-kohler-activation.md#when-does-averaging-composition-change-the-count). Now [work backward from the count](../measurements/ccn-counters.md#theory-10.20.2-p16) and look for the assumption about composition.
 
 <a id="theory-6.1.1-p5"></a>
 Where water far outweighs salt, the logarithm splits into one term for each effect [[2]](#sp "Seinfeld & Pandis (2016) · §17.1.3, pp. 713–714, Eqs. 17.12–17.21 · Fixed moles of solute, and the dilute curve with one curvature and one solute term, written with diameters.").
@@ -478,7 +478,7 @@ By this estimate doubling the updraft raises $s_\text{max}$ by 68% and halving t
 Now put a whole population into the parcel. The particles, pressure and temperature follow a textbook’s modeled case [[3]](#lm "Lohmann & Mahrt (2026) · §8.1.5–8.1.6, pp. 251–253, Figs. 8.5–8.6 · Particle population and starting state of a modeled parcel ascent."). There are 1,000 ammonium sulfate particles per cm³ of starting air, [lognormally distributed](../properties/modes-moments.md) with a median dry radius of 75 nm and a geometric standard deviation of 1.5. The parcel starts at 850 hPa, 15 °C and, by our choice, 98% relative humidity, with every particle already a haze drop in balance.
 
 <a id="theory-6.1.3-p21"></a>
-Two changes from 6.1.2 shift the peaks. The air is cooler at its highest supersaturation, about 287.7 K, which raises every $s_\text{c}$ by about 5.5%. The model takes a water density of 1000 kg m⁻³, which lowers it by about 0.5%. We call the result the particle’s *need*, its critical supersaturation in the parcel. The 50 nm particle needs 0.157% instead of 0.150%. Particula’s [parcel model](../thermodynamics/parcel-dynamics.md#cooling-and-droplet-growth) also has its own saturation curve, latent heat and transport coefficients, slightly different from those above.
+Two changes from 6.1.2 shift the peaks. The air is cooler at its highest supersaturation, about 287.7 K, which raises every $s_\text{c}$ by about 5.5%. The model takes a water density of 1000 kg m⁻³, which lowers it by about 0.5%. We call the result the particle’s *need*, its critical supersaturation in the parcel. The 50 nm particle needs 0.157% instead of 0.150%. Particula’s [parcel model](../thermodynamics/parcel-dynamics.md#cooling-and-droplet-growth) also has its own saturation curve, latent heat and transport coefficients, slightly different from those above. What changes if we [prescribe the vapor history](../thermodynamics/parcel-dynamics.md#replaying-prescribed-water-vapor) instead of letting the drops and the air set it together?
 
 <a id="theory-6.1.3-p22"></a>
 The code prints two tables. In the first, `s_max %` is the highest supersaturation and `height m` its height above the level where the air first saturates. Three columns count particles per cm³:
@@ -1017,7 +1017,9 @@ In air held at 0.30%, the 50 nm particle becomes a droplet and the 20 nm particl
 
 > A particle activates when the supersaturation of the air exceeds the peak of its curve for long enough to carry it past its critical radius and keep it growing. Dry size and composition set that peak, while updraft or mixing supplies the supersaturation and all the drops together use it up.
 
-[Section 6.2](droplet-spectra-warm-rain.md#theory-6.2) follows the activated drops and asks which cloud makes drizzle first.
+[Section 6.2](droplet-spectra-warm-rain.md#theory-6.2) follows the activated drops and asks which cloud makes drizzle first. For particles that stay airborne, compare how fast different sizes [settle and reach dry ground](dry-deposition.md#theory-6.5.3-p1).
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

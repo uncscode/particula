@@ -255,7 +255,7 @@ The mean is back at 1200, as if nothing had happened, yet each kilogram of fuel 
 ### Background is more than spray
 
 <a id="theory-20.4.2-p9"></a>
-Wind raises spray, but the [effective spray flux of Section 11.3](../marine/spray-flux.md#theory-11.3.1-p3) counts particles crossing a height per square metre and second. The background $B$ counts particles in a volume of air. That air has crossed other water and perhaps land, and it also holds particles that are not spray. We cannot calculate $B$ from the local wind, or subtract a spray flux from a count.
+Wind raises spray, but the [effective spray flux of Section 11.3](../marine/spray-flux.md#theory-11.3.1-p3) counts particles crossing a height per square metre and second. The background $B$ counts particles in a volume of air. As at the [bus stop](street-canyons.md#theory-20.3.2-p18), the sampling location matters. That air has crossed other water and perhaps land, and it also holds particles that are not spray. We cannot calculate $B$ from the local wind, or subtract a spray flux from a count.
 
 <a id="theory-20.4.2-p10"></a>
 Distant ships contribute too, once their plumes have merged and no longer stand out as peaks. A fuel change across a whole fleet could therefore lower the background as well as the visible plumes [[3]](#falsterbo "Ausmeel et al. (2020) · p. 9142 · Possible shipping contribution to the background."). The map leaves out that path. Compare clear minutes from the same season and the same range of wind directions, or *wind sector*.
@@ -305,7 +305,9 @@ What would come closer? Follow the same ships at similar engine loads before and
 > A lower coastal mean does not name its cause. In our example, a weaker plume, a shorter one and a lower background count each lower the hourly mean from 1200 to 1100 cm⁻³. With a steady background and resolved plume boundaries, the time record separates these three. With a measurable CO₂ excess, known fuel conversion and matched sampling, we can compare the yield of the sampled air. Blaming the fuel still requires matched plume age, engine load and ships. A count alone says nothing about what the particles are made of or how clouds respond.
 
 <a id="theory-20.4.2-p21"></a>
-A ship plume mixes into marine air near the surface. An aircraft can leave its exhaust in air cold enough for ice. Would two flights with the same count per kilogram of fuel leave the same trail? Section 20.5 turns to aircraft particles and contrails.
+A ship plume mixes into marine air near the surface. An aircraft can leave its exhaust in air cold enough for ice. Would two flights with the same count per kilogram of fuel leave the same trail? [§20.5](aircraft-contrails.md#theory-20.5-p1) turns to aircraft particles and contrails.
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

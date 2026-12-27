@@ -159,7 +159,7 @@ F=\frac{C_\text{p}}{C}=\frac{M}{M+C^*} .
 $$
 
 <a id="theory-4.3.2-p4"></a>
-Half is condensed when $M=C^*$, as in our haze, where both are 5. If a compound is present only as a trace, $M$ is fixed by the rest of the liquid, and $F$ is the same however much of the trace there is.
+Half is condensed when $M=C^*$, as in our haze, where both are 5. If a compound is present only as a trace, $M$ is fixed by the rest of the liquid, and $F$ is the same however much of the trace there is. When a smoke plume mixes with background air, [which material counts toward the absorbing mass](../dynamics/smoke-aging.md#theory-13.3.2-p5)?
 
 <details class="theory-proof">
 <summary>Show full derivation · C* from equal chemical potential</summary>
@@ -447,7 +447,7 @@ $$
 $$
 
 <a id="theory-4.3.3-p19"></a>
-Unlike the organic $M$ used so far, each mass here is the whole of that liquid, water included. Let a trace compound find 2 µg/m³ of organic-rich liquid with $C^*=5$ and 5 µg/m³ of water-rich liquid with $C^*=50$. The sum is 0.4 + 0.1 = 0.5, so a third of the compound condenses, four fifths of it in the smaller, organic-rich liquid. The sum is this simple because a trace changes neither liquid. A larger amount adds to both masses and can change both $C^*$, so solve for all of them together.
+Unlike the organic $M$ used so far, each mass here is the whole of that liquid, water included. Let a trace compound find 2 µg/m³ of organic-rich liquid with $C^*=5$ and 5 µg/m³ of water-rich liquid with $C^*=50$. The sum is 0.4 + 0.1 = 0.5, so a third of the compound condenses, four fifths of it in the smaller, organic-rich liquid. The sum is this simple because a trace changes neither liquid. A larger amount adds to both masses and can change both $C^*$, so solve for all of them together. For a mixture containing salt, follow [how AIOMFAC activities enter the search for two liquids](equilibria-theory.md#from-aiomfac-activities-to-coexisting-liquids). For a water–organic pair at imposed water activity, see the [standalone BAT calculation](equilibria-theory.md#standalone-bat-calculations).
 
 <a id="theory-4.3.3-p20"></a>
 A split also changes what each liquid is made of, and so each $C^*$. In [§4.2’s model](nonideal-mixtures.md#theory-4.2.3-p12), at 20% organic by mole and before any organic moves to or from the air, we calculate an organic activity of 0.99 while the liquid is still whole and 0.90 once it has split. The organic then needs about 9% less vapor.
@@ -469,6 +469,8 @@ Restore the script’s original inputs. Then try a threefold dilution by changin
 
 <a id="theory-4.3.3-p24"></a>
 In our twofold dilution, each particle must lose 28% of its liquid. When charcoal kept removing the vapor around particles made from α-pinene, which trees emit, three quarters of their volume took about a day to evaporate. The authors’ model of liquid drops predicted 20 minutes or less [[9]](#vaden "Vaden et al. (2011) · Section “Evaporation Kinetics of Pure Laboratory SOA” and Fig. 3 · Evaporation of α-pinene particles in vapor stripped by charcoal, about 50% of volume in under 100 min and about 25% more over the next 1,400 min, against 1–20 min modeled for a 75% loss."). The abstract of a later study, all we have read, infers that such particles reach a new balance after warming in minutes to tens of minutes under typical atmospheric conditions [[10]](#saleh "Saleh et al. (2013) · Abstract only · Equilibration of α-pinene particles after a temperature step, scaled by the authors to typical atmospheric conditions."). The balance does not say how fast the vapor can leave. What sets that rate? [Section 4.4](condensation-kinetics.md#theory-4.4) takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

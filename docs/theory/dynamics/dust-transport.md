@@ -363,7 +363,7 @@ The same thickness on every size is an assumption. It holds if the surface takes
 Shape can sort grains of one size too. Let half of them be balls and half very flat, with $\chi=1.4$ and one and a half times the surface of the ball. After five stirred days the flat ones make up 50.4% at 2 µm and 58% at 10 µm. With the same coat thickness on all, the sulfate per gram then rises by 0.14% and 3.3%.
 
 <a id="theory-12.3.2-p25"></a>
-For light we used coated balls. The sulfate is almost clear and bends light almost as strongly as the dust, so the coat works mainly as a slightly larger grain. The whole haze blocks 2.6% more light at the start, and its albedo rises by 0.002, for an index of $1.53+0.003i$. At the same index five days of loss raise it by 0.030.
+For light we used coated balls. To see why the [arrangement of material inside a sphere](../optics/sphere-limits.md#theory-8.2.4-p13) matters, compare the example of black carbon in sulfate. The sulfate is almost clear and bends light almost as strongly as the dust, so the coat works mainly as a slightly larger grain. The whole haze blocks 2.6% more light at the start, and its albedo rises by 0.002, for an index of $1.53+0.003i$. At the same index five days of loss raise it by 0.030.
 
 </details>
 
@@ -463,7 +463,9 @@ What happened to our dust on its way? Big grains fell out, and nothing else. In 
 Particula has the pieces for this. Its [settling speeds](../properties/drag-inertia-settling.md#theory-3.3.3) agree with ours within 2% up to 20 µm for balls. They take no shape factor. In slow, viscous flow, divide the speed by $\chi$ yourself. Its [optics](../../guide/optics/population-extinction.md) can coat a ball, for light of 550 nm up to a grain width of about 8.7 µm. There the code reaches its limit, a grain about 16 wavelengths wide.
 
 <a id="theory-12.3.2-p31"></a>
-Our dust is now fine, pale and far from home, and it is still falling. Sooner or later it lands on a sea, a forest or a solar panel. Can the dust on the panel tell us what was in the air above it? [Section 12.4](dust-deposition.md#theory-12.4) lets it land.
+Our dust is now fine, pale and far from home, and it is still falling. Sooner or later it lands on a sea, a forest or a solar panel. Can the dust on the panel tell us what was in the air above it? [Section 12.4](dust-deposition.md#theory-12.4-p1) lets it land.
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

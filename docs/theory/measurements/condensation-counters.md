@@ -189,7 +189,7 @@ $$
 $$
 
 <a id="theory-10.6.1-p12"></a>
-Diffusion to the inner walls causes most of the first loss, and a measured efficiency curve already includes it [[10]](#wied "Wiedensohler et al. (2012) · §3.3.4, p. 664 · Losses inside the counter are mainly diffusional and are contained in the measured counting efficiency."). Do not apply it a second time. The tube *ahead* of the counter is separate and brings its own [diffusion loss](inlet-sampling.md#theory-10.1.1-eq7). Unequal tubes would open a gap of their own between two counters. Counter B protects its smallest particles in two ways. A sheath of filtered, vapor-filled air holds the thin sample stream on the axis, where supersaturation is highest, and carries it through quickly [[11]](#ucpc "Singh & Kuang (August 2024) · §§8–9, pp. 8–9 · Sheathed capillary flow confines particles to the centerline and shortens their residence.").
+[Diffusion](../properties/brownian-motion.md#theory-3.5.1-eq1) to the inner walls causes most of the first loss, and a measured efficiency curve already includes it [[10]](#wied "Wiedensohler et al. (2012) · §3.3.4, p. 664 · Losses inside the counter are mainly diffusional and are contained in the measured counting efficiency."). Do not apply it a second time. The tube *ahead* of the counter is separate and brings its own [diffusion loss](inlet-sampling.md#theory-10.1.1-eq7). Unequal tubes would open a gap of their own between two counters. Counter B protects its smallest particles in two ways. A sheath of filtered, vapor-filled air holds the thin sample stream on the axis, where supersaturation is highest, and carries it through quickly [[11]](#ucpc "Singh & Kuang (August 2024) · §§8–9, pp. 8–9 · Sheathed capillary flow confines particles to the centerline and shortens their residence.").
 
 ### What moves the half size?
 
@@ -502,7 +502,9 @@ Check the total against the range of each step. Pressure joins the conditions he
 > A particle becomes a count when it survives the trip through the counter, the vapor grows it into a droplet, and that droplet reaches an empty beam and scatters enough light to trigger the detector. Suppose the same air enters two counters, coincidence is corrected and both flows are checked. Then a gap well beyond its uncertainty points to particles that one counter counts better than the other. It does not give their number or their exact sizes. Particles too small for either counter leave no trace in the gap or in the totals.
 
 <a id="theory-10.6.2-p17"></a>
-The total still hides the sizes. Counter A read lower in the new material, as it would in cleaner air. Sorting the particles by size before counting them shows *where* the loss falls, near the half size or at every size, though not by itself the cause. The next section asks how an electric field sorts them, and how a scan across voltages becomes a size distribution.
+The total still hides the sizes. Counter A read lower in the new material, as it would in cleaner air. Sorting the particles by size before counting them shows *where* the loss falls, near the half size or at every size, though not by itself the cause. The next section asks [how an electric field sorts them](mobility-scans.md#theory-10.7-p1), and how a scan across voltages becomes a size distribution.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

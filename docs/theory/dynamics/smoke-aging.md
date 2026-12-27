@@ -347,7 +347,7 @@ For $N_{\text{CO,near}}/N_{\text{CO,far}}=2$ this is $2^{1/3}=1.26$. This diamet
 ### After a cloud
 
 <a id="theory-13.3.2-p19"></a>
-Growing past an instrument’s limit leaves the particle in the air. What could take it out altogether? In a cloud, water droplets can form around smoke particles. If those drops evaporate, [the particles come back](air-mass-histories.md#theory-7.4.3-p2). They may even bring material that [formed in the drops](../chemistry/aqueous-chemistry.md#theory-2.5.3). If the drops rain out, the particles go with them while CO, which hardly dissolves, stays in the air. Then the excess ratio falls, and dilution cannot explain it.
+Growing past an instrument’s limit leaves the particle in the air. What could take it out altogether? In a cloud, water droplets can form around smoke particles. If those drops [evaporate](../clouds/cloud-processing-wet-deposition.md#theory-6.4.2-p1), [the particles come back](air-mass-histories.md#theory-7.4.3-p2). They may even bring material that [formed in the drops](../chemistry/aqueous-chemistry.md#theory-2.5.3). If the drops rain out, the particles go with them while CO, which hardly dissolves, stays in the air. Then the excess ratio falls, and dilution cannot explain it.
 
 <a id="theory-13.3.2-p20"></a>
 Che and others looked for this in smoke from southern Africa over the southeast Atlantic. It was already about 40 hours old when first sampled, a very different setting from our young wildfire plumes. They linked 23 pairs of upwind and downwind samples. Without cloud on the path, OA per total CO stayed about the same or rose. With cloud, some cases lost up to 70% [[8]](#che "Che et al. (2022) · pp. 2–3, Fig. 1, and p. 7 · Change in OA/CO between linked samples with and without cloud, the age at the first sample, the 23 linked cases, and the one removed for precipitation."). The authors attribute the loss to wet removal, with a possible contribution from warming. They set aside one case with rain on its path. In the remaining cases, wet removal was an interpretation of the loss. The aircraft did not measure how much organic matter rain carried away.
@@ -366,7 +366,9 @@ Did the South Sugarloaf smoke lose organic particle mass between 1700 and 270? T
 Particula’s study of the [Williams Flats smoke](../../studies/literature/williams-flats-smoke/index.md) carries this further. It compares excess ratios, particle sizes and heated samples from flights on two successive days with model fits.
 
 <a id="theory-13.3.2-p24"></a>
-We have counted what the smoke holds. Someone standing under it notices something else, a dim sun and hills that fade from view. Particles that have merged or gained a coat need not dim sunlight as they did before, even at the same mass per CO. And if less sunlight reaches the ground, could the smoke weaken the very mixing that dilutes it?
+We have counted what the smoke holds. Someone standing under it notices something else, a dim sun and hills that fade from view. Particles that have merged or gained a coat need not dim sunlight as they did before, even at the same mass per CO. And if less sunlight reaches the ground, could the smoke [weaken the very mixing that dilutes it](smoke-visibility.md#theory-13.4.2)?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

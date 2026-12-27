@@ -48,7 +48,7 @@ Between two rows of buildings, the road and walls form a **street canyon**. Star
 Now draw an imaginary lid between the roofs. Air crossing the lid carries particles out in some places and brings others in elsewhere. Even when equal volumes cross each way, the street loses particles if the outgoing air carries more particles per cubic meter than the incoming air. A counter at one corner of the lid measures neither the volume crossing it nor the average count in all the air coming in.
 
 <a id="theory-20.3.1-p3"></a>
-Real streets have open ends, intersections and gaps between buildings. Wind along the road can carry a plume past the bus stop and out at the next junction. A wind shift can change which wall the plume follows without changing how fast the street as a whole clears.
+Real streets have open ends, intersections and gaps between buildings. Wind along the road can carry a plume past the bus stop and out at the next junction. A wind shift can change which wall the plume follows without changing how fast the street as a whole clears. Compare the [tower downwind of a forest](../dynamics/surface-contrasts.md#theory-7.5.2-p15). A wind shift changes which ground contributes to its measured flux. Here we ask which plume reaches a counter measuring concentration.
 
 ### Did the two instruments see the same event?
 
@@ -239,6 +239,10 @@ Suppose you want the average particle count per cubic meter at the bus stop over
 
 <a id="theory-20.3.2-p23"></a>
 Explaining why a gas reading rose takes a different test. Measure both gases in the street and in verified incoming air. Without that last sample you could mistake vapor carried into the street for vapor released there, even if the roof predicts the particle count perfectly.
+
+At the coast, the background matters even when we know a ship passed. [For how much of the hour did its plume reach the station?](ship-plumes.md#theory-20.4.2-p1)
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

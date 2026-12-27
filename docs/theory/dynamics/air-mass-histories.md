@@ -48,7 +48,7 @@ The corners show what can happen on the way. Solid arrows show what the weather 
 ### The wind can change the air without cleaning it
 
 <a id="theory-7.4.1-p1"></a>
-Ride along with the air, as we did in [§7.3](plume-dispersion.md#theory-7.3.1-p1), and the smoke around you changes only if something adds to it, removes it or mixes with it. Stand still, and the wind can also bring you other air. In §7.2 and §7.3 we counted the smoke in each cubic metre. Here let the *mixing ratio* $\chi$ be the micrograms of particles in each kilogram of air, for a reason we come to [when the air rises](#theory-7.4.2-p2). Let the wind $u$ blow along $x$, and let $S$ be the net gain of the moving air from sources, losses and mixing. At a fixed place the reading then changes with the time $t$ as [[1]](#lohmann "Lohmann & Mahrt (2026) · p. 114, Eq. 4.2 · The change along the path equals the change at a fixed place plus the part carried in by the wind.")
+Ride along with the air, as we did in [§7.3](plume-dispersion.md#theory-7.3.1-p1), and the smoke around you changes only if something adds to it, removes it or mixes with it. Stand still, and the wind can also bring you other air. Recall how the [Miami winds changed with height](balanced-flow.md#theory-7.1-p1). In §7.2 and §7.3 we counted the smoke in each cubic metre. Here let the *mixing ratio* $\chi$ be the micrograms of particles in each kilogram of air, for a reason we come to [when the air rises](#theory-7.4.2-p2). Let the wind $u$ blow along $x$, and let $S$ be the net gain of the moving air from sources, losses and mixing. At a fixed place the reading then changes with the time $t$ as [[1]](#lohmann "Lohmann & Mahrt (2026) · p. 114, Eq. 4.2 · The change along the path equals the change at a fixed place plus the part carried in by the wind.")
 
 <a id="theory-7.4.1-eq1"></a>
 [Equation 7.4.1.1](#theory-7.4.1-eq1)
@@ -120,7 +120,7 @@ Rising air also cools, as [§1.4](../thermodynamics/hydrostatic-balance.md#theor
 Does it matter how fast the air goes up? Keep the same starting air and the same 1.5 km, and let no other air or heat in. The front that lifts, with its slope of 1 in 150, needs 6.3 hours. A wind of 20 m s⁻¹ blowing up a slope 15 km long needs 12.5 minutes. A thunderstorm rising at 10 m s⁻¹ needs 2.5 minutes. All three condense the same amount of water, because that depends on where the air ends up and not on the pace. The ridge wind is twice the wind at our station, for a reason [we shall see](#theory-7.4.2-p12).
 
 <a id="theory-7.4.2-p5"></a>
-The pace decides other things. It sets [how many cloud drops form](parcel-wind-histories.md#vertical-work-in-a-closed-parcel), and so how much of the smoke gets inside them. It also leaves more or less time for rain to grow and for drier air to mix in.
+The pace decides other things. It sets [how many cloud drops form](parcel-wind-histories.md#vertical-work-in-a-closed-parcel), and so how much of the smoke gets inside them. It also leaves more or less time for rain to grow and for drier air to mix in. For a parcel that comes back to its starting height, [check the displacement over a complete oscillation](parcel-wind-histories.md#check-a-complete-oscillation).
 
 ### Over the ridge or around it
 
@@ -135,7 +135,7 @@ $$
 $$
 
 <a id="theory-7.4.2-p7"></a>
-Here $h$ is the height of the ridge and no longer the depth of a stirred layer. At 20 m s⁻¹ the number is 0.75, and much of the low air can go over. At 5 m s⁻¹ it is 3, and air from the lowest [1000 m](#theory-7.4.2-eq2) lacks the energy to reach the crest. It stalls or goes around.
+Here $h$ is the height of the ridge and no longer the depth of a stirred layer. At 20 m s⁻¹ the number is 0.75, and much of the low air can go over. At 5 m s⁻¹ it is 3, and air from the lowest [1000 m](#theory-7.4.2-eq2) lacks the energy to reach the crest. It stalls or goes around. For a small sinusoidal ridge, [follow a wave above the crest](linear-mountain-waves.md) and find how long a parcel spends above water saturation.
 
 <a id="theory-7.4.2-p12"></a>
 There is no sharp switch. In laboratory flows some low air is held back between about 0.5 and 2, and beyond 2 the low flow counts as blocked [[6]](#vassallo "Vassallo et al. (2021) · p. 190 · Partial blocking for ratios from 0.5 to 2 and blocked flow from 2 upward, quoted there from earlier laboratory studies."). At our station’s 10 m s⁻¹ the number is 1.5, in the unclear middle. So we give the air that crosses our ridge a stronger wind, 20 m s⁻¹. That is our choice for the crossing alone. The paths drawn at 10 m s⁻¹ in [§7.4.1](#theory-7.4.1-p4) leave this ridge out.
@@ -181,7 +181,7 @@ That is 1000 m at 5 m s⁻¹ and below the ground at 20 m s⁻¹. The argument t
 ### Storms and cyclones mix the paths
 
 <a id="theory-7.4.3-p13"></a>
-In *convection* air rises because it is warmer than the air around it. Rising at 10 m s⁻¹, low air is 4 km up in seven minutes, and air from higher up comes down to replace it. After a [line of storms](kid-squall-line.md#convective-and-stratiform-branches) the air at the ground can be neither the evening’s nor the air you find by looking upwind.
+In *convection* air rises because it is warmer than the air around it. Rising at 10 m s⁻¹, low air is 4 km up in seven minutes, and air from higher up comes down to replace it. After a [line of storms](kid-squall-line.md#convective-and-stratiform-branches) the air at the ground can be neither the evening’s nor the air you find by looking upwind. To keep track of what enters and leaves as the storm moves, follow the [open aerosol budget in the KiD-A case](kid-squall-line.md#open-aerosol-budgets).
 
 <a id="theory-7.4.3-p14"></a>
 A *cyclone* is a large low-pressure system that carries fronts with it. Seen from the moving low, its air travels in a few broad streams [[1]](#lohmann "Lohmann & Mahrt (2026) · §10.5.2, pp. 336–337, Fig. 10.13 · Warm and cold conveyor belts and the dry intrusion, relative to the moving cyclone."). A warm stream starts near the ground and climbs far. One study counts only paths that rise by more than 600 hPa in two days [[7]](#grams "Grams et al. (2014) · §2.4, p. 1693 · Selects warm conveyor belt paths as those that rise more than 600 hPa in 48 hours."). A cold stream stays low, and a dry one comes in from high up. The warm stream brings much of the cyclone’s rain, and so its air has a good chance of being washed. Each stream is an average over many paths. In [one simulated cyclone](../../studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py) a parcel in the warm stream climbs from 0.7 to 9.2 km in three hours, far quicker than on our gentle front.
@@ -384,6 +384,8 @@ In the second case the wind toward the ridge drops from 20 to 5 m s⁻¹. Is mor
 
 <a id="theory-7.4.3-p24"></a>
 We let the ground be the same everywhere, apart from one ridge. Yet land warms faster than water, a forest catches more particles than a field does, and valleys make winds of their own by day and by night. How do they change the air that reaches you? [Section 7.5](surface-contrasts.md) takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

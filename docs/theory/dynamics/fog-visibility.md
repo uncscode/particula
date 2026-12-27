@@ -213,7 +213,7 @@ Try equal shares of 8 and 12 °C air, both at 98%. The mixture reaches only 98.7
 ### Which particles take the water?
 
 <a id="theory-14.1.1-p15"></a>
-Return to the cooling parcel. We let drops take up the excess vapour at once. How fast can they really grow? A damp particle can swell and then stop growing. Each wet size has an equilibrium humidity at which the particle neither grows nor shrinks. The highest humidity on that curve is the particle’s activation barrier. A particle that grows past the wet diameter at the barrier has *activated*. Beyond it the equilibrium humidity falls as the drop grows. Even if the air’s humidity starts to fall, the drop keeps growing as long as the air remains more humid than equilibrium at its current size. The [critical size](../thermodynamics/kappa-kohler-activation.md) depends on the dry particle and on how readily it takes up water. Growth takes time. A brief peak in humidity can pass before the drop gets there.
+Return to the cooling parcel. We let drops take up the excess vapour at once. How fast can they really grow? A damp particle can swell and then stop growing. Each wet size has an equilibrium humidity at which the particle neither grows nor shrinks. The highest humidity on that curve is the particle’s activation barrier. A particle that grows past the [wet diameter at the barrier](../clouds/kohler-activation.md#theory-6.1.2-p1) has *activated*. The linked derivation gives the radius at that same peak. Beyond it the equilibrium humidity falls as the drop grows. Even if the air’s humidity starts to fall, the drop keeps growing as long as the air remains more humid than equilibrium at its current size. The [critical size](../thermodynamics/kappa-kohler-activation.md) depends on the dry particle and on how readily it takes up water. Growth takes time. A brief peak in humidity can pass before the drop gets there.
 
 <a id="theory-14.1.1-p16"></a>
 Try two parcels, each just saturated at 8 °C. Start the first with 100 seeds per cm³ and the second with 1,000. Give them the same mix of sizes and composition. Remove heat at one equivalent degree per hour. More particles take up vapour together, so the humidity peaks **lower** in the second parcel. Yet more drops grow past their critical sizes. We count only drops at or above their critical wet diameter at that instant. A shrinking drop can leave the count again.
@@ -298,7 +298,7 @@ These are independent calculations at fixed pressure. Particula’s [moving parc
 ### How far does the light go?
 
 <a id="theory-14.1.2-p1"></a>
-Fog at the ground means suspended drops have reduced horizontal visibility to less than 1 km. Haze or smoke alone can hide the same hill. And a lamp at night and a dark tree by day can disappear at quite different distances. We need one way to compare the air on both mornings. [[8]](#fog "WMO (2017) · Fog compared with Mist · surface visibility threshold")
+Fog at the ground means suspended drops have reduced horizontal visibility to less than 1 km. Haze or [smoke](smoke-visibility.md#theory-13.4.2) alone can hide the same hill. And a lamp at night and a dark tree by day can disappear at quite different distances. We need one way to compare the air on both mornings. [[8]](#fog "WMO (2017) · Fog compared with Mist · surface visibility threshold")
 
 <a id="theory-14.1.2-p2"></a>
 Use *meteorological optical range* (MOR), the distance $V$ in metres over which 5% of a standard beam’s original luminous flux remains in the direct beam. The loss per unit distance as a fraction of the beam still going is the *extinction coefficient* $\beta$, in m⁻¹. [[9]](#mor "WMO OSCAR · Definition · transmission and light source") For uniform air and one effective coefficient we get
@@ -623,7 +623,9 @@ The first line gives a little more water than the figure because we rounded the 
 On the Finnish hill, two readings of 100% humidity went with optical ranges of **119 and 370 m**. Both estimates from the drops picked the clearer morning. The water and effective diameter gave 240 and 1,035 m, both too long. Summing the size intervals gave 45 and 207 m, both too short. We chose this pair for its large contrast. Getting these two mornings in order tells us little about closer calls. Both samples were in cloud. Neither shows the fog clearing.
 
 <a id="theory-14.1.2-p29"></a>
-To follow a clearing, measure sizes and range together until clear air returns. Look above the station as well as along the ground, and follow the wind. Did the drops evaporate, fall out or go by? The same question follows a shower in [§14.2](precipitation-attribution.md). Did rain remove the particles, or did different air arrive?
+To follow a clearing, measure sizes and range together until clear air returns. Look above the station as well as along the ground, and follow the wind. Did the drops evaporate, fall out or go by? A [fixed station and a parcel moving with the wind](air-mass-histories.md#theory-7.4.1-p1) can give different answers. The same question follows a shower in [§14.2](precipitation-attribution.md#theory-14.2-p1). Did rain remove the particles, or did different air arrive?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

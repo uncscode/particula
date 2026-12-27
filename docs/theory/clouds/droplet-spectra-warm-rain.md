@@ -375,7 +375,7 @@ For other processes Particula has an argument `alpha_collision_efficiency`. That
 </details>
 
 <a id="theory-6.2.3-p13"></a>
-Does the first cloud drizzle first because its crossover is lower? Not once each cloud sets its own supersaturation. We gave both clouds the same value, but [more drops use up vapor faster](kohler-activation.md#theory-6.1.3-p12). In a steady updraft of 1 m s⁻¹, [supply balances uptake](kohler-activation.md#theory-6.1.3-eq7) at 0.14% for 100 cm⁻³ and 0.047% for 500. The crossovers are then 23 and 22 µm, almost the same.
+Does the first cloud drizzle first because its crossover is lower? Not once each cloud sets its own supersaturation. We gave both clouds the same value, but [more drops use up vapor faster](kohler-activation.md#theory-6.1.3-p12). In a steady updraft of 1 m s⁻¹, [supply balances uptake](kohler-activation.md#theory-6.1.3-eq7) at 0.14% for 100 cm⁻³ and 0.047% for 500. The crossovers are then 23 and 22 µm, almost the same. To replace the steady updraft with a specified history of lift, compare the [marine roll and warm-rain column](../dynamics/kid-cloud-forcing.md#marine-roll-and-warm-rain-column).
 
 <a id="theory-6.2.3-p14"></a>
 What differs is how the drops lie around that zone. We keep 24 µm, just above both of these crossovers, as a common yardstick. In the first cloud 150,000 drops per cubic meter exceed it, about one in 650, and hold about 1% of the water. In the second fewer than one does. The table favors the first cloud too, because $E$ climbs steeply between 20 and 40 µm.
@@ -457,7 +457,7 @@ The cloud with fewer drops arrives in a fifth of the time. If every drop in the 
 [**Figure 6.2.4.1.**](#theory-6.2.4-fig1) Share of the water beyond 40 µm radius, by collection alone, in two clouds with the same water and 25% relative width. The solid curves reach 10% after about 13 and 67 minutes. The dashed curves assume that every drop in the path is hit. The open square lies on the filled circle by coincidence.
 
 <a id="theory-6.2.4-p10"></a>
-The order is firmer than the minutes. Finer size steps, a fuller efficiency table and separate solvers give 12.9 to 13.1 min for the first cloud and 67 to 72 for the second. With two other sets of calculated efficiencies the pairs are 15 and 51 min, and 15 and 105. None of these is a forecast, because condensation, breakup, falling rain and turbulence are left out. Turbulence alone would bring drops together more often [[1]](#lm "Lohmann & Mahrt (2026) · §8.2.5, p. 268 · Turbulence raises the collision kernel by up to a factor of five.").
+The order is firmer than the minutes. Finer size steps, a fuller efficiency table and separate solvers give 12.9 to 13.1 min for the first cloud and 67 to 72 for the second. With two other sets of calculated efficiencies the pairs are 15 and 51 min, and 15 and 105. None of these is a forecast, because condensation, breakup, falling rain and turbulence are left out. Turbulence alone would bring drops together more often [[1]](#lm "Lohmann & Mahrt (2026) · §8.2.5, p. 268 · Turbulence raises the collision kernel by up to a factor of five."). The [cloud droplet comparison table](../dynamics/cloud-droplet-coagulation/index.md) separates the contributions of relative speed and clustering to encounters.
 
 ### Are the largest drops the cause?
 
@@ -765,6 +765,8 @@ Which cloud makes drizzle first? For our gamma spectra of equal relative width i
 
 <a id="theory-6.2.4-p24"></a>
 All our drops were liquid. What happens to the vapor they share when ice crystals form beside them? [Section 6.3](mixed-phase-clouds.md#theory-6.3), on mixed-phase clouds, takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

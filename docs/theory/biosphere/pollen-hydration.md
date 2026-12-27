@@ -332,7 +332,9 @@ Multiplying the means gives 540 µm² in both rows. Multiplying that by π/4 giv
 Take the first row. The two diameters are the square roots of 384 and 720 in micrometers. Averaging before rounding gives 23.21 µm. Converting the mean area instead gives the square root of 552, or 23.49 µm. At this precision the original diameter was 23.24 µm. Mean area rose while mean diameter fell slightly. These are exact illustrative axes. Rounded records might not resolve such a small difference.
 
 <a id="theory-16.2.2-p30"></a>
-Finally, ask which grains entered each average. Over a season the mix of pollen types can shift even if no grain changes shape. Section 16.3 follows that change in membership through the year.
+Finally, ask which grains entered each average. Over a season the mix of pollen types can shift even if no grain changes shape. Can a change in which grains we count [move the date of the peak](pollen-seasons.md#theory-16.3-p1)?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

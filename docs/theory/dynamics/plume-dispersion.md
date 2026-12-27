@@ -404,6 +404,8 @@ The gas over the prairie is a warning. The release we chose in advance was narro
 <a id="theory-7.3.4-p9"></a>
 We held one steady wind from the chimney to your door. Over a day the wind turns and freshens, and air at two heights goes two ways. Where has the air in front of you been, and what weather did it meet on the way? [Section 7.4](air-mass-histories.md) takes up that question.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

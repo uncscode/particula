@@ -62,7 +62,7 @@ In the air, a grain's weight pulls it down. *Drag* is the push of the air on a g
 A *reservoir* is any place where we count dust. We use four. They are the suit, the cabin air, the other surfaces and the filter.
 
 <a id="theory-24.4.1-p2"></a>
-Dust can leave a sleeve through the air or by touch. The Apollo 17 crew described both. Harrison Schmitt recalled that moving the suits and gear stirred up dust in the lunar module, the lander on the surface. Ronald Evans, in the command module orbiting the Moon, remembered dirt there only after touching something dirty and didn't think any had floated around [[2]](#gaier "Gaier (2005) · printed p. 66, PDF 70, debrief pp. 27-47 and 27-27 · Schmitt on dust stirred up by movement, Evans on dirt moved by touch."). These are memories, not measurements.
+Dust can leave a sleeve through the air or by touch. The Apollo 17 crew described both. Harrison Schmitt recalled that moving the suits and gear stirred up dust in the lunar module, the lander on the surface. Ronald Evans, in the command module orbiting the Moon, remembered dirt there only after touching something dirty and didn't think any had floated around [[2]](#gaier "Gaier (2005) · printed p. 66, PDF 70, debrief pp. 27-47 and 27-27 · Schmitt on dust stirred up by movement, Evans on dirt moved by touch."). These are memories, not measurements. As with [material on an Apollo solar cell](apollo-surface-dust-observations.md#theory-24.2.1-p31), a mark on a surface leaves the route open. A boot could bring in dust from [a layer too low for the orbital searches](ladee-impact-optical-limits.md#theory-24.3-p1).
 
 ### What makes a grain airborne?
 
@@ -275,7 +275,7 @@ A fan mixes the air too. Picture an invented cabin on the Moon, 2 m high with st
 Now add a perfect filter. This cabin holds no suit, and the floor is the only surface that collects dust, so $M_{\mathrm{floor}}$ takes the place of $M_{\mathrm{surface}}$. The grains are all one size and all airborne at the start, the filter and floor are clean, and no more dust is released. The filter removes airborne dust at a fractional rate $k_{\mathrm f}$. The floor removes it at a rate $k_{\mathrm s}=v/H$, with $H$ now the cabin height.
 
 <a id="theory-24.4.2-p38"></a>
-Send one cabin's worth of air through the filter every two minutes, which makes $k_{\mathrm f}$ 1/120 per second. Two minutes won't clear the cabin, though. Cleaned air mixes back in, so some of it goes through twice while other air has yet to go once. Each second the filter takes about 1/120 of the dust *still floating*. With no other exit, 37% would remain after two minutes.
+Send one cabin's worth of air through the filter every two minutes, which makes $k_{\mathrm f}$ 1/120 per second. Two minutes won't clear the cabin, though. Cleaned air mixes back in, so some of it goes through twice while other air has yet to go once. Each second the filter takes about 1/120 of the dust *still floating*. With no other exit, 37% would remain after two minutes. In the [recirculating loop in a room](../indoor/recirculation-connected-rooms.md#theory-19.3.1-p3), *R* measures airflow. In the [cabin inventory](#theory-24.4.1-p9), *R* counts the mass released so far. Compare the capture rates in the same units, since the room uses hours and the cabin uses seconds. The room allows some air to [bypass the filter](../clouds/particle-capture-filtration.md#theory-6.7.3-p6). Here every grain in the air sent through the loop is caught.
 
 <a id="theory-24.4.2-p39"></a>
 With both exits open, they divide the dust in the ratio of their rates. The filter's share of the dust that has left the air is
@@ -490,7 +490,9 @@ So the three masses can't name the cause. Measuring the grain sizes, the flow th
 ### Back to the sleeve
 
 <a id="theory-24.4.2-p31"></a>
-Leave the workshop and return to the astronaut. The cabin is now in free fall, its air is clean, and one grain is still stuck to a sleeve. Must the air gain a grain? No. Nothing has shaken the grain off the sleeve.
+Leave the workshop and return to the astronaut. The cabin is now in free fall, its air is clean, and one grain is still stuck to a sleeve. Must the air gain a grain? No. Nothing has shaken the grain off the sleeve. Now turn the question around. If a camera catches a [rock already in flight above Bennu](lunar-ejecta-and-asteroid-particles.md#theory-24.5.1-p1), can its motion tell us what shook it loose?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

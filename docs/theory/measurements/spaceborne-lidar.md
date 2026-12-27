@@ -436,7 +436,7 @@ The lower depth moves too. With 25 sr the upper haze seems too thin. The calcula
 [Figure 10.32.2.1](#theory-10.32.2-fig1) · Read the two curves at the same horizontal position. We changed only the assumed upper ratio. Both echoes and the lower ratio of 50 sr stayed fixed. The lower plot expands the vertical scale so that the smaller error is visible.
 
 <a id="theory-10.32.2-p16"></a>
-More averaging cannot repair this, because every profile uses the same wrong ratio. A measured transmission can. If there is clean air above and below a layer, the signals on either side give its optical depth without an assumed ratio, as in [Section 10.27](elastic-lidar.md#theory-10.27.2-p39). Version 4 asks for at least 2.48 km of layer-free air on each side [[6]](#young18 "Young et al. (2018) · p. 5705, §2.2.1 · Minimum feature-free extent of 2.48 km above and below for a constrained retrieval."). The 2.5 km between our hazes would just pass. The lower haze would fail, with only 0.5 km of air beneath it. Our toy has no molecules, so it cannot make this test at all.
+More averaging cannot repair this, because every profile uses the same wrong ratio. A measured transmission can. If there is clean air above and below a layer, the signals on either side give its optical depth without an assumed ratio, as in [Section 10.27](elastic-lidar.md#theory-10.27.2-p39). Version 4 asks for at least 2.48 km of layer-free air on each side [[6]](#young18 "Young et al. (2018) · p. 5705, §2.2.1 · Minimum feature-free extent of 2.48 km above and below for a constrained retrieval."). The 2.5 km between our hazes would just pass. The lower haze would fail, with only 0.5 km of air beneath it. Our toy has no molecules, so it cannot make this test at all. Compare this choice of lidar ratio with [choosing a prior for a size distribution](../climate/inverse-problems.md#theory-9.7.2-p1). In each case, ask what the measurements alone can tell you.
 
 ### When the echo stops growing
 
@@ -666,14 +666,14 @@ A true column total bounds the contribution of any one layer. A sum over detecte
 | --- | --- | --- |
 | [Sun photometer](sun-photometers.md) | Optical depth of the whole column, by day with a clear view of the Sun | Height |
 | [Elastic lidar](elastic-lidar.md) | Heights of layers | The lidar ratio, and air below full overlap |
-| [Raman or high-spectral-resolution lidar](raman-hsrl-lidar.md) | Extinction without an assumed lidar ratio | The lowest air, and thin layers in daylight |
+| [Raman or high-spectral-resolution lidar](raman-hsrl-lidar.md#theory-10.28-p1) | Extinction without an assumed lidar ratio | The lowest air, and thin layers in daylight |
 | [Doppler lidar and cloud radar](doppler-lidar-cloud-radar.md) | Motion, cloud and drizzle | The amount of aerosol |
 | [Satellite radiometer](satellite-radiometers.md) | Maps of optical depth | Height, ground brightness and cloudy areas |
 | [Several angles and polarization](multiangle-polarimetry.md) | A tighter fit, if the model is right | Most of the height, and errors in the particle model |
 | Lidar in space | Heights along a narrow track | The lidar ratio, weak layers and air under thick cloud |
 
 <a id="theory-10.32.2-p50"></a>
-Check the path before choosing a row. If the cloud flags and echoes below the cloud leave transmission uncertain, record the sensitivity as unknown. In either sky, keep the 0.15 with the upper haze. To test for haze near the ground, look up from below the cloud.
+Check the path before [choosing a row in the lower haze table](#theory-10.32.2-p47). If the cloud flags and echoes below the cloud leave transmission uncertain, record the sensitivity as unknown. In either sky, keep the 0.15 with the upper haze. To test for haze near the ground, look up from below the cloud. To check the layer height from inside the air, [compare an aircraft’s climb and descent](mobile-profiles.md#theory-10.33-p1). Why might they put the same boundary at different heights? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

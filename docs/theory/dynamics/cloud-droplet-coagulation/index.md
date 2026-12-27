@@ -6,6 +6,8 @@ with how often turbulence brings a pair to contact separation. This predicts
 geometric encounters. Predicting how many encounters produce a larger droplet
 also requires the physics of collision efficiency and coalescence.
 
+[Compare geometric encounters with collection in §I.6.2](../../clouds/droplet-spectra-warm-rain.md#theory-6.2.3-p1).
+
 ## Geometric Collision Kernel Γ₁₂
 
 Choose the quantity you want to explain. Each comparison below isolates a

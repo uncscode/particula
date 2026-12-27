@@ -26,7 +26,7 @@ description: Follow a bursting water drop to see why breakup raises the particle
 ![One water drop 6.5 mm wide on the left becomes 160 droplets on the right, drawn to the same scale. Three remnants wider than 3 mm stand among many small droplets. The water is the same on both sides, and droplets narrower than 0.1 mm are not shown.](../../images/breakup-fragments/toc.svg)
 
 <a id="theory-5.5-p1"></a>
-A water drop 6.5 mm wide floats on a rising stream of air. Half of such drops burst within 44 seconds, and each leaves about 160 droplets. No water was added. The count rose because **breakup** divides the same material into more pieces. Is 160 the true number? No. It is the number wider than 0.1 mm, the smallest that could be counted. Count only droplets wider than 1 mm and there are 18.5 on average. The water is a steadier guide. The five largest pieces hold an estimated three quarters of the counted water, and the hundred smallest hold almost none. A rising count alone does not prove breakup. Look for two more signs. The large particles disappear, and their material turns up in smaller pieces. Ask also how small a piece the instrument can see. Few of these droplets are large enough to burst again. In other materials the pieces may keep breaking. They become too small to see in the end, so even a fine instrument first sees more of them and later fewer.
+A water drop 6.5 mm wide floats on a rising stream of air. Half of such drops burst within 44 seconds, and each leaves about 160 droplets. No water was added. The count rose because **breakup** divides the same material into more pieces. Is 160 the true number? No. It is the number wider than 0.1 mm, the smallest that could be counted. Count only droplets wider than 1 mm and there are 18.5 on average. The water is a steadier guide. The five largest pieces hold an estimated three quarters of the counted water, and the hundred smallest hold almost none. A rising count alone does not prove breakup. Think of the [dust lifted from a floor](surface-reservoirs.md#theory-5.4.3) without breaking a grain. Look for two more signs. The large particles disappear, and their material turns up in smaller pieces. Ask also how small a piece the instrument can see. Few of these droplets are large enough to burst again. In other materials the pieces may keep breaking. They become too small to see in the end, so even a fine instrument first sees more of them and later fewer.
 
 ## Knowledge graph
 
@@ -94,7 +94,7 @@ A drop can also break because another one hits it. The rate then belongs to a pa
 ## 5.5.2 Number and material moments
 
 <a id="theory-5.5.2-p1"></a>
-What does a burst do to the totals? Give a drop of mass $m$ any property $f(m)$. Use $f=1$ to count drops and $f=m$ to add up their water. Such totals over all sizes are the **moments** of the distribution. Multiply Equation 5.5.1.1 by $f$ and integrate over all masses.
+What does a burst do to the totals? Give a drop of mass $m$ any property $f(m)$. Use $f=1$ to count drops and $f=m$ to add up their water. Such totals over all sizes are the [**moments** of the distribution](../properties/modes-moments.md#theory-3.2.1). Multiply Equation 5.5.1.1 by $f$ and integrate over all masses.
 
 <a id="theory-5.5.2-eq1"></a>
 [Equation 5.5.2.1](#theory-5.5.2-eq1) · Change of any total under breakup
@@ -415,7 +415,9 @@ Apply the same test to dust, but not the numbers above. Surface tension holds a 
 > A burst removes one parent and adds all of its pieces. The material does not change. The count above a cutoff rises by the number of pieces wider than that cutoff, minus one if the parent was counted too. A 6.5 mm drop leaves 160 droplets wider than 0.1 mm, and more that nobody counted. So give every count with its cutoff. If pieces keep breaking until most are below the cutoff, the seen count falls although nothing is lost. When the counter can see the parents, blame breakup for a rising count only if parents are lost, after allowing for any supply, and their material turns up in smaller pieces.
 
 <a id="theory-5.5.3-p19"></a>
-Breakup sends material to smaller sizes. Coagulation and growth send it to larger ones at the same time. How do we keep account of all of them on one size axis? Section 5.3 takes up the general dynamic equation.
+Breakup sends material to smaller sizes. Coagulation and growth send it to larger ones at the same time. How do we keep account of all of them on one size axis? Return to the [general dynamic equation in §I.5.3](general-dynamic-equation.md#theory-5.3.2) to place these gains and losses alongside growth and collisions. Now start at the other end of a raindrop’s history. Which [haze particles grow into cloud droplets](../clouds/kohler-activation.md#theory-6.1-p1)?
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

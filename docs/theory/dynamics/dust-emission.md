@@ -87,7 +87,7 @@ Say that each kilogram of sand frees 100 mg of dust for every metre it moves alo
 Over one hop of 0.1 m a grain therefore frees $10^{-4}\times0.1=10^{-5}$ of its own mass. The grain is 40 times as wide as a speck of 5 µm and a little denser, 2650 against 2500 kg m⁻³, so it weighs as much as 68,000 of them. A hundred-thousandth of that is 0.7 of a speck.
 
 <a id="theory-12.2.1-p11"></a>
-This is an average, and no one sees two thirds of a speck. Most landings may free nothing, while a few break a clump and free many. The flux alone cannot tell these cases apart. It does tell us that a haze takes a very great number of landings. The count also depends on the size of the speck. The same mass would make about eleven specks of 2 µm, or a hundredth of one of 20 µm.
+This is an average, and no one sees two thirds of a speck. A [fragment yield](breakup-fragments.md#theory-5.5.1-p6) counts pieces per breakup. Here we average over all landings. Most landings may free nothing, while a few break a clump and free many. The flux alone cannot tell these cases apart. It does tell us that a haze takes a very great number of landings. The count also depends on the size of the speck. The same mass would make about eleven specks of 2 µm, or a hundredth of one of 20 µm.
 
 ### The ground sets the share
 
@@ -179,10 +179,10 @@ On the looser soil the dust over the edge catches up with the sand after 10 km, 
 ### The ground can run out of dust
 
 <a id="theory-12.2.2-p5"></a>
-Every gram in the air has left the ground. Suppose that the hits can reach the top millimetre of the looser soil, and one percent of it is dust that hits can free. That is 15 g on each square metre, enough for about eight gusty hours. Clean dune sand is different. With a hundredth of that dust, 0.15 g, and even with the small share of our crust, it is spent [within the first hour](#theory-12.2.2-p17). The sand still flies as thickly as before, and the air above it clears. Much sand need not mean much dust.
+Every gram in the air has left the ground. Does a limit on [one substance left on a field](../agriculture/delayed-release.md#theory-17.3.2-p23) tell us how much dust can rise? Here we count all the dust the impacts can free. Suppose that the hits can reach the top millimetre of the looser soil, and one percent of it is dust that hits can free. That is 15 g on each square metre, enough for about eight gusty hours. Clean dune sand is different. With a hundredth of that dust, 0.15 g, and even with the small share of our crust, it is spent [within the first hour](#theory-12.2.2-p17). The sand still flies as thickly as before, and the air above it clears. Much sand need not mean much dust.
 
 <a id="theory-12.2.2-p6"></a>
-The crusted field of §12.1 ends the other way. It has only 30 kg of loose sand for each metre of width. When that has blown away in the second hour, the hammer is gone. Most of the dust is still there, locked in the crust. If a tyre breaks the crust, both come loose.
+The [crusted field](wind-erosion.md#theory-12.1.2-p10) runs out of sand first. It has only 30 kg of loose sand for each metre of width. When that has blown away in the second hour, the hammer is gone. Most of the dust is still there, locked in the crust. If a tyre breaks the crust, both come loose.
 
 ### What rises also falls back
 
@@ -362,10 +362,12 @@ How much dust does one landing free? On our looser soil about two thirds of a 5 
 > The wind sets how often the ground is hit, and the ground sets what comes loose. Ask what share it gives, over what length, and how much of it has already fallen back.
 
 <a id="theory-12.2.2-p29"></a>
-Particula’s [wind-driven emission](surface-emission.md#theory-dust-from-sand) can carry this case. It releases dust from a finite patch as the wind passes a threshold. That page shows how to choose the threshold and the coefficient so that, while sand moves, the release is $\alpha$ times the sand flux of §12.1. The law has no memory. In a wind between the stop and the start it releases dust even if the sand lies at rest.
+Particula’s [wind-driven emission](surface-emission.md#theory-dust-from-sand) can carry this case. It releases dust from a finite patch as the wind passes a threshold. That page shows how to choose the threshold and the coefficient so that, while sand moves, the release is $\alpha$ times the sand flux of §12.1. The law has no memory. In a wind between the stop and the start it releases dust even if the sand lies at rest. To see what a second gust can lift, [follow the dry mass from the bed into the air](surface-emission.md) for each size class.
 
 <a id="theory-12.2.2-p30"></a>
-Our dust has now left the field. The coarse part has already started to fall, and the fine part can stay up for days. What happens to it on the way, and how can someone far downwind tell where it came from? [Section 12.3](dust-transport.md) travels with the dust.
+Our dust has now left the field. The coarse part has already started to fall, and the fine part can stay up for days. What happens to it on the way, and how can someone far downwind tell where it came from? [Section 12.3](dust-transport.md#theory-12.3-p1) travels with the dust.
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

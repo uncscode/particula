@@ -71,7 +71,7 @@ F=v\,c .
 $$
 
 <a id="theory-12.4.1-p4"></a>
-We call $F$ the *fallout*. (In §12.2 $F$ was the release, which goes up.) For a mix, add up the sizes. Each size counts with its own speed.
+We call $F$ the *fallout*. (In [§12.2](dust-emission.md#theory-12.2.2-p1) $F$ was the release, which goes up.) For a mix, add up the sizes. Each size counts with its own speed.
 
 <a id="theory-12.4.1-p5"></a>
 Now put the two together. Make the grains twice as wide. They fall about four times as fast. To keep the haze the same you also need twice the mass, because each gram shows half the area. So for the same haze about eight times as much dust lands. The fallout grows with the cube of the grain size $d$, though the sky looks no different.
@@ -84,7 +84,7 @@ Now put the two together. Make the grains twice as wide. They fall about four ti
 | 20 µm | 0.028 m² | 2.7 km | 910 |
 
 <a id="theory-12.4.1-p6"></a>
-This is the heart of the section. The glass and the sky look at the same dust and count different things. The glass counts what falls fast. The sky counts what casts much shadow for little weight. So the glass speaks for the big grains and the sky for the small ones.
+This is the heart of the section. The glass and the sky look at the same dust and count different things. The glass counts what falls fast. The sky counts what casts much shadow for little weight. So the glass speaks for the big grains and the sky for the small ones. For [volcanic ash](ash-fallout.md#theory-15.1.2-p1), ask whether the grain in the collector fell alone or in a cluster.
 
 ### No two collectors catch alike
 
@@ -170,7 +170,7 @@ How badly can a panel mislead? Sort the fresh dust on the glass by size, and loo
 ![Two charts. The left one sorts one dust by grain size, from 0.5 to 100 micrometers, on a scale that grows tenfold from mark to mark. It counts the dust in two ways, and both curves enclose the same area. The curve for the haze is a hump over the small grains, with its middle at 4 micrometers. The curve for the weight that lands is a hump over the big grains, with its middle at 25 micrometers. It is cut off at 100 micrometers, the widest grain. The two humps overlap only in part. Grains below 4 micrometers make half of the haze and 1 percent of the weight that lands. The right chart has one dot for each month of 2015. It sets the dust that landed, from 0 to 1.5 grams per square meter and day, against the haze as optical depth, from 0 to 0.8. The dots scatter widely. July and October are marked and joined by an almost upright line. Their haze is nearly equal, 0.40 and 0.39, but 0.19 grams landed in July and 0.88 in October, 4.7 times as much. August lies alone at the top right, with 1.40 grams at an optical depth of 0.76. It is labeled building work. The other nine months lie between 0.24 and 0.73 grams.](../../images/dust-deposition/charts.svg)
 
 <a id="theory-12.4.2-p26"></a>
-**Figure 12.4.2.1.** Left, our fresh dust, sorted by grain size in two ways: by the haze it makes and by the weight that lands. Both curves enclose the same area. The dashed lines mark the halfway points. Grains below 4 µm make half of the haze, and grains above 25 µm make half of the weight that lands. We smoothed the haze curve a little, because perfect balls give sharp ripples that real grains do not. Right, twelve months at one place by the Red Sea, with deposits from Engelbrecht and others [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11476, Table 4 · Monthly deposition at the KAUST campus in 2015, changed by us to daily means."), CC BY 3.0, units changed, and optical depths from AERONET.
+**Figure 12.4.2.1.** Left, our fresh dust, sorted by grain size in two ways: by [the haze it makes](#theory-12.4-p4) and by the weight that lands. Both curves enclose the same area. The dashed lines mark the halfway points. Grains below 4 µm make half of the haze, and grains above 25 µm make half of the weight that lands. We smoothed the haze curve a little, because perfect balls give sharp ripples that real grains do not. Right, twelve months at one place by the Red Sea, with deposits from Engelbrecht and others [[3]](#engelbrecht "Engelbrecht et al. (2017) · p. 11476, Table 4 · Monthly deposition at the KAUST campus in 2015, changed by us to daily means."), CC BY 3.0, units changed, and optical depths from AERONET.
 
 ### One year by the Red Sea
 
@@ -223,7 +223,7 @@ Add up all sizes and our two skies come back exactly, 2.3 and 0.9 g, with equal 
 The haze suffers more than the mass, because it hangs on the smallest and rarest grains of the sample. One speed for all is the worst mistake. The middle grain on the glass is a fast one, so you think that the dust came from more air than it did.
 
 <a id="theory-12.4.2-p12"></a>
-And there is a mistake that no sorting can repair. Desert dust often travels in a layer that rides above clean air. The sky is hazy, but each grain must first cross the gap. From a layer that starts at 1.5 km, in still air, the first 20 µm grains arrive after 13 hours, the first of 10 µm after two days, and those of 2 µm after 50 days. By then the layer is far away. On the first day only grains above 15 µm land. If you read them backwards, you find a little coarse dust and miss nearly all the haze. We have seen that [equal columns can hide different air at the ground](../measurements/column-representativeness.md#theory-10.4). A panel touches only the ground end of the column.
+And there is a mistake that no sorting can repair. Desert dust often travels in a layer that rides above clean air. The sky is hazy, but each grain must first cross the gap. From a layer that starts at 1.5 km, in still air, the first 20 µm grains arrive after 13 hours, the first of 10 µm after two days, and those of 2 µm after 50 days. By then the layer is far away. On the first day only grains above 15 µm land. If you read them backwards, you find a little coarse dust and miss nearly all the haze. We have seen that [equal columns can hide different air at the ground](../measurements/column-representativeness.md#theory-10.4.1-p4). A panel touches only the ground end of the column.
 
 <a id="theory-12.4.2-p13"></a>
 Even close to the glass the fall speed is only part of the truth. In wind, eddies and edges bring grains down faster than they fall. For small grains this matters most, because they fall so slowly. The last row of the table shows it. So outdoors, $v$ must be the speed at which the grains really land on each square metre of the collector. For a tilted panel in still air that is $v\cos\theta$.
@@ -528,7 +528,9 @@ Here is one to judge yourself. Traps on poles in Kuwait caught 220 g on each squ
 Particula can do the falling part. Its [settling speeds](../properties/drag-inertia-settling.md#theory-3.3.3) agree with ours within 2% up to 20 µm, and its [optics](../../guide/optics/population-extinction.md) give the haze. Its [wall-loss process](../../guide/processes/wall-loss.md) takes grains out of the air and keeps only those still airborne. It uses the speed of slow, viscous flow, which is 7% too fast at 40 µm, and it needs short time steps when grains are this big. To follow the dust on a surface, add up what each step removes, and keep the loss from the glass yourself, as the program above does.
 
 <a id="theory-12.4.3-p22"></a>
-Our dust has now risen from a field, crossed a sea and landed. Where sand hops over it, it can rise again, and [the first section of this chapter](wind-erosion.md#theory-12.1) tells you when the sand moves. On snow, the same thin film does more than dim a panel. It darkens the ground, and the snow beneath it melts sooner.
+Our dust has now risen from a field, crossed a sea and landed. Where sand hops over it, it can rise again, and [the first section of this chapter](wind-erosion.md#theory-12.1) tells you when the sand moves. On [snow](snow-impurities.md#theory-14.5.1), the same thin film does more than dim a panel. It darkens the ground, and the snow beneath it melts sooner. To trace smoke back to a fire, start at the other end of the journey. [How much particle mass did each phase of the fire release?](fire-emissions.md#theory-13.1-p1)
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

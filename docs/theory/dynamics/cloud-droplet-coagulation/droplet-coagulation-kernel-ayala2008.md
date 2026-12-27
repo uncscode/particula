@@ -6,6 +6,8 @@ comparison. Here the calculation starts from droplet radii and flow properties
 and ends with a kernel for that pair of sizes.
 [Ayala, Rosa and Wang (2008), Part II](https://doi.org/10.1088/1367-2630/10/7/075016)
 
+[Return to the comparison of settling and turbulent encounters in §I.5.2](../coagulation-statistics.md#theory-5.2.5-p3).
+
 ## Γ₁₂: Kernel Description
 
 Specify the two radii in metres, the water and air densities in kg/m³, the

@@ -56,10 +56,10 @@ At every size in this room, the model predicts that no more material deposits th
 ## 19.4.1 Occupational sampling conventions
 
 <a id="theory-19.4.1-p1"></a>
-Take a snapshot of the room, using the [dry counts per air volume of §19.1](entry-air-exchange.md#theory-19.1.1-p1). Here **ambient** means the surrounding room air. For each size class $i$, let $N_i$ be its mean number of particles per cm³. We chose four exact sizes, so each count covers its whole class without an interval width to multiply by. To go from counts to mass, we need [the mass of each particle in the sum](indoor-chemistry-surface-reservoirs.md#theory-19.2.2-p4).
+Take a snapshot of the room, using the [dry counts per air volume of §19.1](entry-air-exchange.md#theory-19.1.1-p1). Here **ambient** means the surrounding room air. For each size class $i$, let $N_i$ be its mean number of particles per cm³. We chose four exact sizes, so each count covers its whole class without an interval width to multiply by. The [coating example in §19.2 shows how mass can change at fixed total count](indoor-chemistry-surface-reservoirs.md#theory-19.2.2-p4).
 
 <a id="theory-19.4.1-p2"></a>
-Our particles are inert, nonvolatile compact spheres of density 1,000 kg/m³. They keep their size. Write $q$ for physical diameter divided by 1 µm. Each sphere is its own [settling reference in §3.4](../properties/equivalent-diameters.md#theory-3.4.2-p1), so its aerodynamic diameter is also $q$ µm. Each cubic micrometre of material weighs one picogram, giving a mass of $\pi q^3/6$ pg per sphere. Multiplying by the count gives the units in the table because one pg/cm³ equals one µg/m³.
+To convert these counts to mass, first find the mass of one sphere at each size. Our particles are inert, nonvolatile compact spheres of density 1,000 kg/m³. They keep their size. Write $q$ for physical diameter divided by 1 µm. Each sphere is its own [settling reference in §3.4](../properties/equivalent-diameters.md#theory-3.4.2-p1), so its aerodynamic diameter is also $q$ µm. Each cubic micrometre of material weighs one picogram, giving a mass of $\pi q^3/6$ pg per sphere. Multiplying by the count gives the units in the table because one pg/cm³ equals one µg/m³.
 
 | Diameter (µm) | Count per cm³ | Mass (µg/m³) |
 | ---: | ---: | ---: |
@@ -219,7 +219,7 @@ Hinds fitted curves to average results from the International Commission on Radi
 Does the same size still work? Hinds uses physical or volume-equivalent diameter below 0.5 µm and aerodynamic diameter above it [[2]](#hinds "Hinds (1999) · p. 245, text after Eq. 11.5 · Diameter choices for deposition."). At 0.3 µm the ISO calculation uses diffusion diameter and the deposition calculation uses physical diameter. Both give $q=0.3$ for our spheres. For a particle of another shape, check those diameters separately before reusing the calculation.
 
 <a id="theory-19.4.2-p3"></a>
-Let $J$ be modeled entry through the nose or mouth. Use separate estimates for deposition in the head airways $H$, the trachea and branching bronchi $B$, and the alveolar region $G$ [as in §3.4](../properties/equivalent-diameters.md#theory-3.4.3-eq3). Use $D$ for the independent total fit. Each gives a fraction of the original ambient class. A particle caught in the head on the way in cannot reach a deeper region. The regional fits already account for entry and prior losses. Apply each directly to the room spectrum.
+Let $J$ be modeled entry through the nose or mouth. Use separate estimates for deposition in the head airways $H$, the trachea and branching bronchi $B$, and [the alveolar region $G$ as in §3.4](../properties/equivalent-diameters.md#theory-3.4.3-eq3). Use $D$ for the independent total fit. Each gives a fraction of the original ambient class. A particle caught in the head on the way in cannot reach a deeper region. The regional fits already account for entry and prior losses. Apply each directly to the room spectrum.
 
 <a id="theory-19.4.2-p4"></a>
 **Check every size present before interpreting a fraction among entrants.** At each occupied size $i$, the total fit must satisfy $0\le D_i\le J_i$. A particle must enter before it can deposit. Our four classes pass, with the closest call at 10 µm, where $D=0.83614$ and $J=0.83795$ [[2]](#hinds "Hinds (1999) · pp. 244–245, Eqs. 11.2 and 11.5 · Entry and total fits evaluated at the four room sizes."). For the whole spectrum, compare the same deposited concentration with either the room supply or the entering supply. Both denominators are positive here.
@@ -343,7 +343,11 @@ The simulation counts even spheres that miss the nostrils in its starting popula
 > Losing one particle in a thousand raised the inhalable share while leaving far less mass to collect. Keep the room spectrum, choose whether to count or weigh, and name the population under each fraction.
 
 <a id="theory-19.4.2-p18"></a>
-Suppose the 10 µm spheres reappear an hour later in the next room. Did someone disturb dust there, or did a return duct deliver it? A sampler reading alone cannot locate the source. Take that question back to the connected rooms of §19.3. Compare time-matched size spectra in both rooms and on either side of the filter. Given the measured airflow through and around the filter, could the duct have delivered enough large spheres by the time the second room peaked?
+Suppose the 10 µm spheres reappear an hour later in the next room. Did someone disturb dust there, or did a return duct deliver it? A sampler reading alone cannot locate the source. Use the [supply minus pickup in §19.3](recirculation-connected-rooms.md#theory-19.3.1-p6) to estimate delivery, then [include losses during the rise](recirculation-connected-rooms.md#theory-19.3.2-p15). Compare time-matched size spectra in both rooms and on either side of the filter. Given the measured airflow through and around the filter, could the duct have delivered enough large spheres by the time the second room peaked?
+
+A size limit also matters outdoors. In [two samples of engine exhaust](../transportation/exhaust-particles.md#theory-20.1-p1), what could bring more particles into a counter’s range?
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

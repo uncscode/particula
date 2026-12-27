@@ -2,14 +2,20 @@
 description: Explore aerosol theory by question or chapter, from particle size distributions and growth to cloud activation, transport and optical measurements.
 ---
 
-# Theory
+# The Particula Handbook of Aerosol Science
+
+<a id="theory"></a>
+
+*A Universe in Suspension*
+
+[Preface](preface.md) · [Keywords by question](keywords.md) · [Subject index](subject-index.md)
 
 Why can the peak of a size distribution move from 10 to 50 nm even when
 no particle grows? In [§I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md),
 follow the same particles across two plots and see how to recover their
 number concentration.
 
-Browse the [chapter outline](#chapter-outline) or start with a question below.
+Browse the [chapter outline](#chapter-outline), choose an [extended reading](extended-reading.md) or start with a question below.
 For implementation details, see the [Guide](../guide/index.md). For runnable
 comparisons, see the [Studies](../studies/index.md).
 
@@ -106,12 +112,16 @@ Software architecture and acceleration material is under Contribute in the navig
 
 ## Chapter outline
 
-Choose a part, then expand a chapter. Linked sections are available to read.
-Plain titles show what’s planned. Chapter numbers restart in each part.
+Choose a part, then expand a chapter to see its sections.
+Chapter numbers restart in each part.
 For example, §I.3.1 is the first section of Chapter 3 in Part I. Its published
 page still uses the shorter number §3.1.
 
-### Part I · Fundamentals
+<a id="part-i--fundamentals"></a>
+
+### Part I · Foundations of Aerosol Science
+
+*[The Life of a Particle](parts/part-i/index.md)* · [Index for this part](parts/part-i/subject-index.md)
 
 How do particles form, grow, move and interact with light?
 
@@ -218,7 +228,11 @@ How do particles form, grow, move and interact with light?
 
 </details>
 
-### Part II · Instrumentation and field measurements
+<a id="part-ii--instrumentation-and-field-measurements"></a>
+
+### Part II · Aerosol Measurement and Characterization
+
+*[Making the Invisible Measurable](parts/part-ii/index.md)* · [Index for this part](parts/part-ii/subject-index.md)
 
 How does an instrument turn a particle count, a current or a light signal into a property of the aerosol?
 
@@ -293,7 +307,9 @@ How does an instrument turn a particle count, a current or a light signal into a
 
 </details>
 
-### Part III · Aerosols in natural systems
+### Part III · Aerosols in Natural Systems
+
+*[The Earth in Suspension](parts/part-iii/index.md)* · [Index for this part](parts/part-iii/subject-index.md)
 
 How do waves, wind, fires and living systems supply particles to the atmosphere, and where do those particles go?
 
@@ -359,7 +375,11 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 
 </details>
 
-### Part IV · Human sources and built environments
+<a id="part-iv--human-sources-and-built-environments"></a>
+
+### Part IV · Aerosols and Human Activity
+
+*[The Air We Shape](parts/part-iv/index.md)* · [Index for this part](parts/part-iv/subject-index.md)
 
 How do farming, industry, buildings and transportation change the air people breathe?
 
@@ -405,7 +425,11 @@ How do farming, industry, buildings and transportation change the air people bre
 
 </details>
 
-### Part V · Beyond Earth
+<a id="part-v--beyond-earth"></a>
+
+### Part V · Planetary Aerosols and Cosmic Dust
+
+*[The Dust That Builds Worlds](parts/part-v/index.md)* · [Index for this part](parts/part-v/subject-index.md)
 
 Which ideas carry over to other atmospheres, and how does dust move where there is little or no gas?
 

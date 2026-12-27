@@ -69,7 +69,7 @@ $$
 At 2000 kg m⁻³, one 20 µm grain weighs as much as 8000 grains of 1 µm. The 1 µm grains are 91% of our release by count and 5% by mass. The 20 µm grains are 0.1% by count and 37% by mass. So state whether a source counts grains or mass, and the size range it covers.
 
 <a id="theory-5.4.1-p4"></a>
-An **emission factor** $E$ is an amount released per unit of activity, such as grams per kilogram burned or per metre swept. It becomes a rate only when you multiply it by the pace of the activity, $a$. To reach grains of one size, take that bin’s share of the mass, $x_i$, and divide by the mass of a grain and by the emitting area $A_\text{e}$. The result is the flux $F_i$, the grains that leave each square metre each second.
+An **emission factor** $E$ is an amount released per unit of activity, such as grams per kilogram burned or per metre swept. It becomes a rate only when you multiply it by the pace of the activity, $a$. To reach grains of one size, take that bin’s share of the mass, $x_i$, and divide by the mass of a grain and by the emitting area $A_\text{e}$. The result is the flux $F_i$, the grains that leave each square metre each second. For a fire, [the activity is the mass of dry fuel consumed](fire-emissions.md#theory-13.1.1-p2).
 
 <a id="theory-5.4.1-eq2"></a>
 [Equation 5.4.1.2](#theory-5.4.1-eq2) · From an emission factor to a flux of grains
@@ -88,7 +88,7 @@ Vapor needs a separate account, because a gas carries no size and does not settl
 ## 5.4.2 Surface flux, dilution and volume sources
 
 <a id="theory-5.4.2-p1"></a>
-A flux $F_i$ counts grains leaving each square metre each second. The air asks a different question: how fast does the concentration $N_i$ rise? Multiply by the area that emits, $A_\text{e}$, to get grains per second for the whole patch. Then divide by the volume $V$ of well-mixed air that receives them.
+A flux $F_i$ counts grains leaving each square metre each second. The air asks a different question: how fast does the concentration $N_i$ rise? Multiply by the area that emits, $A_\text{e}$, to get grains per second for the whole patch. Then divide by the volume $V$ of well-mixed air that receives them. Outdoors, ask how much air shares the emissions as the [mixed layer deepens](boundary-layer.md#theory-7.2.3).
 
 <a id="theory-5.4.2-eq1"></a>
 [Equation 5.4.2.1](#theory-5.4.2-eq1) · From surface flux to a source in air
@@ -520,6 +520,8 @@ Outdoors, wind takes the place of footsteps, and it lifts almost nothing until i
 
 <a id="theory-5.4.4-p7"></a>
 Everything here kept each grain whole. What if a collision or a gust breaks one into many, so that the count rises with no new material? [Section 5.5](breakup-fragments.md) takes up breakup.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

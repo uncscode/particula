@@ -43,7 +43,7 @@ Follow the gold ring around the 10 µm sphere from [Section 3.2](modes-moments.m
 ## 3.3.1 How smooth does the air look to a small sphere?
 
 <a id="theory-3.3.1-p1"></a>
-Air resists a sphere through molecular collisions. The mean free path $\lambda$ is the average distance a gas molecule travels between collisions with other molecules. Compare it with the sphere’s radius. For a sphere of physical diameter $D$, the ratio is the Knudsen number $\mathrm{Kn}=2\lambda/D$ [[1]](#sp "Seinfeld & Pandis (2016) · §9.1, p. 362, Eq. 9.1 · Knudsen number from mean free path and particle size."). We prescribe $\lambda=66$ nm, near the value [calculated at 298 K and one atmosphere](air-transport.md#check-the-pressure-and-length-scales). Then $\mathrm{Kn}=0.132$ at 1 µm and 0.0132 at 10 µm.
+Air resists a sphere through molecular collisions. The mean free path $\lambda$ is the average distance a gas molecule travels between collisions with other molecules. Compare it with the sphere’s radius. For a sphere of [physical diameter](size-distributions.md#theory-3.1.1-p2) $D$, the ratio is the Knudsen number $\mathrm{Kn}=2\lambda/D$ [[1]](#sp "Seinfeld & Pandis (2016) · §9.1, p. 362, Eq. 9.1 · Knudsen number from mean free path and particle size."). We prescribe $\lambda=66$ nm, near the value [calculated at 298 K and one atmosphere](air-transport.md#check-the-pressure-and-length-scales). Then $\mathrm{Kn}=0.132$ at 1 µm and 0.0132 at 10 µm. To change atmospheres, [keep the radius convention and use the local gas properties](../planetary/suspension.md#theory-21.1.2-p1).
 
 <a id="theory-3.3.1-p2"></a>
 As $\mathrm{Kn}$ approaches zero, the air acts as a continuous fluid that sticks to the surface. At larger values the gas slips past, and the drag falls below the continuum prediction. Divide the no-slip drag by the slip correction $C$, often called the Cunningham correction, to get the drag at the same relative speed. We use the fit that Davies recommended in 1945 [[2]](#davies "Davies (1945) · Abstract · Recommended slip correction and its coefficients."). Written with $\mathrm{Kn}=2\lambda/D$, its coefficients are 1.257, 0.400 and 1.10 [[3]](#fs "Flagan & Seinfeld (1988) · §5.2.2, pp. 295–296, Eqs. 5.12–5.13 · Slip correction and selected coefficients.").
@@ -301,7 +301,7 @@ print("motion relative to the ground (mm/s):", np.round(ground_velocity * 1e3, 4
 Cut the original pressure to one tenth at the same temperature. The mean free path grows from 66 to 660 nm, the air density falls tenfold and we hold viscosity fixed. The small sphere settles 2.48 times as fast and the large one only 1.15 times. Their relaxation times grow by nearly the same factors, with a 0.11% difference because the thinner air also provides less buoyancy. Neither of these two changes direction in the updraft. A sphere between them can. The hover diameter falls from 5.68 to 4.99 µm, so a 5.2 µm sphere that rose at the original pressure now falls.
 
 <a id="theory-3.3.3-p11"></a>
-We cannot follow this trend to zero pressure. At high $\mathrm{Kn}$ the fitted $C$ grows in proportion to $\lambda$. Both $C$ and $\tau$ then vary as the inverse of pressure, so a falling sphere needs ever more time and distance to reach $w_s$. With no gas there is no drag and no terminal speed. At the other extreme, the formula reaches $\mathrm{Re}=0.1$ at 37 µm in our air. Beyond that size, linear drag increasingly overestimates the settling speed.
+We cannot follow this trend to zero pressure. At high $\mathrm{Kn}$ the fitted $C$ grows in proportion to $\lambda$. Both $C$ and $\tau$ then vary as the inverse of pressure, so a falling sphere needs ever more time and distance to reach $w_s$. With no gas there is [no drag and no terminal speed](../airless/regolith-and-ballistic-motion.md#theory-24.1.2-p21). At the other extreme, the formula reaches $\mathrm{Re}=0.1$ at 37 µm in our air. Beyond that size, linear drag increasingly overestimates the settling speed.
 
 <a id="theory-3.3.4"></a>
 ## 3.3.4 Can a particle drift without gravity?
@@ -334,7 +334,9 @@ Our two spheres have $\mathrm{Kn}$ of 0.132 and 0.0132 in the original air. Neit
 > When drag is proportional to relative speed and both mobility and the air velocity along the path stay constant, drag alone reduces a mean velocity gap to about 5% in three relaxation times. A steady force instead keeps a gap open, equal to mobility times force. In still air with the original properties, the 1 µm sphere takes about 8 hours to settle one metre and the 10 µm sphere about 5.5 minutes. To find motion relative to the ground, add the air’s velocity to the drift through the air, with signs. An updraft opposes settling.
 
 <a id="theory-3.3.4-p6"></a>
-These paths describe the mean motion of single spheres. [Section 3.4](equivalent-diameters.md#theory-3.4.2) uses settling speed to define an equivalent diameter. Now release many identical spheres together. Molecular collisions scatter them about the path we calculated. How far do they spread? [Section 3.5](brownian-motion.md#theory-3.5) takes up that question with Brownian motion.
+These paths describe the mean motion of single spheres. [Section 3.4](equivalent-diameters.md#theory-3.4.2) uses settling speed to define an equivalent diameter. What diameter would we assign to a dense sphere if we knew only its settling speed? We return to the [spread around the mean path](brownian-motion.md#theory-3.5) in §I.3.5.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

@@ -72,7 +72,7 @@ Use the impact charge to estimate mass. The image signal tells us about the char
 ### The same pulse at two speeds
 
 <a id="theory-24.3.1-p3"></a>
-A heavier grain makes more charge. So does a faster one, and speed matters far more. The LDEX team fired olivine grains at an engineering model of the instrument and fitted the charge $Q$ carried by the positive ions. For a grain of mass $m$ striking at speed $v$, the fit is
+The [Apollo detector](apollo-surface-dust-observations.md#theory-24.2.2-p1) left us asking whether a grain made a pulse. Here we ask what an impact pulse can tell us about the grain. A heavier grain makes more charge. So does a faster one, and speed matters far more. The LDEX team fired olivine grains at an engineering model of the instrument and fitted the charge $Q$ carried by the positive ions. Measure speed relative to the detector here. The [speed at the start of free flight](regolith-and-ballistic-motion.md#theory-24.1.2-p2) is a different quantity. For a grain of mass $m$ striking at speed $v$, the fit is
 
 <a id="theory-24.3.1-eq1"></a>
 [Equation 24.3.1.1](#theory-24.3.1-eq1)
@@ -399,7 +399,7 @@ LDEX does, whichever UVS value is right. Give LDEX the same 1 km scale height an
 ### What stayed in the dark?
 
 <a id="theory-24.3.2-p20"></a>
-UVS reaches below the spacecraft, but only where dust is in sunlight. As the line of sight neared the ground just beyond the terminator, part of it lay in the Moon's shadow. The authors' calculation counts dust only where the line is lit [[7]](#optical "Sharma et al. (2021) · manuscript p. 5, Fig. 1, and p. 13, Eq. 9 · Shadowed part of the line of sight and start of the sunlit path."). Where that lit part begins changes with each view, so no single altitude separates what UVS tested from what it did not.
+UVS reaches below the spacecraft, but only where dust is in sunlight. As the line of sight neared the ground just beyond the terminator, part of it lay in the Moon's shadow. The authors' calculation counts dust only where the line is lit [[7]](#optical "Sharma et al. (2021) · manuscript p. 5, Fig. 1, and p. 13, Eq. 9 · Shadowed part of the line of sight and start of the sunlit path."). Where that lit part begins changes with each view, so no single altitude separates what UVS tested from what it did not. A [lidar can also miss nearby dust](../measurements/elastic-lidar.md#theory-10.27.1-p14). There the laser beam and the receiver’s view barely overlap. Here the missing ingredient is sunlight.
 
 <a id="theory-24.3.2-p38"></a>
 The authors describe the observations as probing about 1 to 10 km and extend their limits below 1 km [[7]](#optical "Sharma et al. (2021) · manuscript pp. 3, 17 · Altitudes probed and the claim below 1 km."). For dust in shadow, we read that extension as a consequence of the assumed profile.
@@ -443,7 +443,9 @@ The LDEX estimate assigns all leftover current to nearly still dust grains with 
 > When a report says that no dust was found, ask how large the grains were, where the instrument looked and what turned its signal into a number. Then ask what could still be hiding outside those answers.
 
 <a id="theory-24.3.2-p24"></a>
-To test for dust at boot height, place a sensor there calibrated for slowly moving grains. Measure through sunrise and sunset with a control for ions. Some of that dust may also ride a boot into the cabin, where grains meet air. Finding them there calls for a different measurement.
+A [third size channel](../climate/inverse-problems.md#theory-9.7.2-p17) can reveal a contrast the first two miss. Here the missing contrast is between a shallow layer and no dust at all. To test for dust at boot height, place a sensor there calibrated for slowly moving grains. Measure through sunrise and sunset with a control for ions. Some of that dust may also ride a boot into the cabin, where grains meet air. If a boot leaves a print, [did any dust enter the air](lunar-surface-to-cabin-air.md#theory-24.4.1-p2)?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

@@ -61,7 +61,7 @@ Exhaust and filters act on all the dust in the air. Start with the **total** ind
 To find how fast B loses dust, first follow the air that leaves the building. In a well-mixed room of fixed volume $V$ (m³), outdoor flow $Q$ (m³/h) replaces an equal exhaust flow. A fraction $P$ of the incoming dust mass penetrates the building. Apply the same outdoor balance as in §19.1 to mass in this interval. With exchange rate $\lambda=Q/V$ in h⁻¹, [the outdoor contribution](entry-air-exchange.md#theory-19.1.1-eq1) to the concentration slope is $\lambda(PO-C)$. More outdoor air can raise the slope whenever $PO>C$.
 
 <a id="theory-19.3.1-p3"></a>
-A local loop draws $R$ m³/h from the room and returns it to that same room. A fraction $b$ of the flow bypasses the filter untreated. At the operating flow, the medium captures a fraction $\eta$ of the dust reaching it [[1]](#air-cleaning "National Academies (2024) · Ch. 7, pp. 181 and 199 · Recirculation, gaps and removal at operating flow."). Both fractions lie between zero and one. If both branches draw the same concentration and the ducts neither store, shed nor collect dust, the loop contributes $-fC$ to the slope. Its capture rate coefficient in h⁻¹ is
+A local loop draws $R$ m³/h from the room and returns it to that same room. A fraction $b$ of the flow bypasses the filter untreated. At the operating flow, the medium captures a fraction $\eta$ of the dust reaching it [[1]](#air-cleaning "National Academies (2024) · Ch. 7, pp. 181 and 199 · Recirculation, gaps and removal at operating flow."). Both fractions lie between zero and one. The [filter gap calculation](../clouds/particle-capture-filtration.md#theory-6.7.3-p6) calls the bypass fraction $f$. Here $f$ measures how quickly the loop removes dust from the room. If both branches draw the same concentration and the ducts neither store, shed nor collect dust, the loop contributes $-fC$ to the slope. Its capture rate coefficient in h⁻¹ is
 
 <a id="theory-19.3.1-eq1"></a>
 [Equation 19.3.1.1](#theory-19.3.1-eq1)
@@ -94,8 +94,12 @@ Divide by $V$ to recover the slope contribution with [Equation 19.3.1.1](#theory
 <a id="theory-19.3.1-p5"></a>
 Suppose each loop handles one room volume per hour, so $R/V=1$ h⁻¹. Of every 100 µg drawn in, 20 µg bypass the medium. It catches 75% of the remaining 80 µg, so 60 µg stay on the filter and 40 µg return. That gives $f=0.6$ h⁻¹. Count it once in [the non-exhaust loss](entry-air-exchange.md#theory-19.1.1-p3) $\beta=\beta_{\rm other}+f$. Exhaust, filter capture and other losses such as deposition give each room a local loss coefficient $k=\lambda+\beta=0.3+0.6+0.1=1$ h⁻¹. Dust sent to the other room counts separately.
 
+In the [ideal lunar cabin](../airless/lunar-surface-to-cabin-air.md#theory-24.4.2-p32), the filter catches every grain that reaches it. The cabin example follows two losses, filter capture and settling to the floor. It gives both rates per second, while the room balance uses hours.
+
 <a id="theory-19.3.1-p6"></a>
 A measured efficiency across the whole assembly already includes bypass. Use it in place of $(1-b)\eta$. A shared duct can carry dust from A to B. Multiply B’s supply flow by the concentration measured at its inlet downstream of the filter. Subtract the return flow drawn from B times the concentration at that pickup. This difference gives the duct’s net contribution to B. A mixed supply alone cannot tell you how much came from A. Repeat the balance for A. The downstream measurement already accounts for filtration in the duct. Omit the local filter term for that same flow.
+
+In the [cleanroom in §18.5](../industry/cleanrooms-and-surface-contamination.md#theory-18.5.2-p10), the assembly efficiency already includes bypass. There the loop removes particles by number and flows are in cubic meters per second. To follow particles onto the wafer, we also need their [deposition speed](../industry/cleanrooms-and-surface-contamination.md#theory-18.5.1-p4).
 
 In our example the rooms share only an untreated opening. What fraction of each room’s volume crosses in an hour?
 
@@ -314,7 +318,9 @@ Measure room volumes, release timing, door and fan states, directional flows and
 > A room can gain dust while the whole home clears. Test whether the neighboring room can supply the mass gained plus the mass lost in each interval of the rise. Even a perfect match in the receiving room can have another explanation.
 
 <a id="theory-19.3.2-p24"></a>
-Repeat the balance by size. For the sampler calculation in §19.4, start with particle counts per air volume in each interval. [How much of the resulting mass falls within a sampling convention?](inhalable-fractions-physical-deposition.md#theory-19.4.1-p1)
+Repeat the balance by size. Here we followed excess mass above background. The sampler calculation in §19.4 starts afresh with total counts per air volume in four size classes. [How much of the resulting mass falls within a sampling convention?](inhalable-fractions-physical-deposition.md#theory-19.4.1-p1)
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

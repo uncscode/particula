@@ -54,7 +54,7 @@ The scales in the middle box sort by *size*. We go from small drops to large and
 ### What does the median promise?
 
 <a id="theory-17.2.1-p1"></a>
-Line up all the drops from small to large and add up their liquid as you go. The size at which the running total reaches or passes half is the *volume median diameter*. A training manual for aerial applicators describes the smooth case, with half of the spray volume in smaller drops and half in larger ones [[1]](#oconnor "O'Connor-Marer (2014 version) · p. 35, Classification of Droplet Size · Half of the spray volume lies in droplets smaller than the volume median diameter."). Liquid counts here, not the number of drops. [Volume grows with the cube of the diameter](../properties/modes-moments.md#theory-3.2.1-p2), so one 300 µm drop counts as much as eight drops of 150 µm.
+Line up all the drops from small to large and add up their liquid as you go. The size at which the running total reaches or passes half is the *volume median diameter* (VMD). A training manual for aerial applicators describes the smooth case, with half of the spray volume in smaller drops and half in larger ones [[1]](#oconnor "O'Connor-Marer (2014 version) · p. 35, Classification of Droplet Size · Half of the spray volume lies in droplets smaller than the volume median diameter."). Liquid counts here, not the number of drops. [Volume grows with the cube of the diameter](../properties/modes-moments.md#theory-3.2.1-p2), so one 300 µm drop counts as much as eight drops of 150 µm.
 
 <a id="theory-17.2.1-p2"></a>
 Sort the drops into size groups. Group $i$ has diameter $D_i$ and holds the liquid volume $v_i$. The total measured volume is $V$, which must be more than zero. Let $F_V(d)$ be the share of that volume in drops of diameter $d$ or smaller. It runs from 0 to 1 and never falls as $d$ grows. The *lower tail* is the end of the spectrum with the small drops. We measure it by the share $F_V(d)$ at a small diameter that we choose, here 150 µm.
@@ -351,7 +351,7 @@ Take two more invented records of one place, a stretch of ground along a field e
 | Second | 0.40 | 0.15 | 400 + 600 = 1000 |
 
 <a id="theory-17.2.2-p20"></a>
-Close to the field, the first record is twice as high. Over both strips the totals are equal. A single reading near the edge cannot give the total, and each value must be a true mean over its strip. A concentration in air is further still from a total, because it is not yet a deposit. A dry deposition *flux* is mass per area and time, and the concentration used to estimate it must come with a height [[2]](#sp "Seinfeld & Pandis (2016) · §19.1, p. 830 · Dry deposition flux per area and time, with the concentration taken at a stated height."). By the units alone, a [flux](../measurements/turbulent-fluxes.md#theory-10.34.1-p2) has to be added up over time and area before it becomes a mass.
+Close to the field, the first record is twice as high. Over both strips the totals are equal. A single reading near the edge cannot give the total, and each value must be a true mean over its strip. A concentration in air is further still from a total, because it is not yet a deposit. A dry deposition *flux* is mass per area and time, and the concentration used to estimate it must come with a height [[2]](#sp "Seinfeld & Pandis (2016) · §19.1, p. 830 · Dry deposition flux per area and time, with the concentration taken at a stated height."). By the units alone, a [flux](../measurements/turbulent-fluxes.md#theory-10.34.1-p3) has to be added up over time and area before it becomes a mass.
 
 ### Read a published drift percentage
 
@@ -401,7 +401,9 @@ The two sprays agreed on the size that halves their liquid and differed about se
 > Two sprays can share a volume median diameter and still have very different fractions of their total liquid volume in drops below 150 µm. Neither curve tells us where the material went. A shortfall in a budget is not a measurement of drift.
 
 <a id="theory-17.2.2-p28"></a>
-Some of the material now lies on leaves and soil. Days later, the air above the field holds particles again. Is the earlier deposit coming back, is it soil, or is it soil that carries some of the deposit? A surface cannot give back more of *that deposit* than it holds. In the invented budget of 100 units, we found $62+20=82$ units on the crop and ground inside the field. The field may hold more, since some of the 12 unaccounted units may lie on unsampled surfaces there. The gap cannot tell us where the later particles came from. How to tell the sources apart is the question of §17.3.
+Some of the material now lies on leaves and soil. Days later, the air above the field holds particles again. Is the earlier deposit coming back, is it soil, or is it soil that carries some of the deposit? A surface cannot give back more of *that deposit* than it holds in a single departure. With nothing added, the same bound applies to net transfer. A grain that lands and leaves again can [count twice in gross removal](delayed-release.md#theory-17.3.2-p21). In the invented budget of 100 units, we found $62+20=82$ units on the crop and ground inside the field. The field may hold more, since some of the 12 unaccounted units may lie on unsampled surfaces there. The gap cannot tell us where the later particles came from. How to tell the sources apart is [the question behind the second inventory in §17.3](delayed-release.md#theory-17.3.2-p1).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

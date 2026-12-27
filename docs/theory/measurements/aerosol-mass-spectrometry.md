@@ -68,7 +68,7 @@ Let $P$ be the **lens transmission**, the share of the evaporable mass that the 
 ### What evaporates, and what does not?
 
 <a id="theory-10.15.1-p7"></a>
-The beam hits a **vaporizer**, a hot metal surface at about 600 °C. Material that evaporates there is called **nonrefractory** [[3]](#shilling-2021 "Shilling & Levin (2021), DOE/SC-ARM-TR-271 · §1.0, p. 1 · Operational definition of nonrefractory."). All other material is **refractory**. The definition includes speed: the material must evaporate fast enough in the vacuum. Soot, mineral dust, fly ash, metal oxides and sea salt are not quantified. A coating of sulfate or organic matter on a soot core is detected, because the coating evaporates and leaves the core behind [[1]](#canagaratna-2007 "Canagaratna et al. (2007) · p. 193 · Fast evaporation, refractory materials and internal mixtures.").
+The beam hits a **vaporizer**, a hot metal surface at about 600 °C. Material that evaporates there is called **nonrefractory** [[3]](#shilling-2021 "Shilling & Levin (2021), DOE/SC-ARM-TR-271 · §1.0, p. 1 · Operational definition of nonrefractory."). All other material is **refractory**. The definition includes speed: the material must evaporate fast enough in the vacuum. Soot, mineral dust, fly ash, metal oxides and sea salt are not quantified. A coating of sulfate or organic matter on a soot core is detected, because the coating evaporates and leaves the core behind [[1]](#canagaratna-2007 "Canagaratna et al. (2007) · p. 193 · Fast evaporation, refractory materials and internal mixtures."). To ask how much organic material was in the particles before heating, consider [partitioning between particles and vapor](../thermodynamics/organic-partitioning.md#theory-4.3.2-p1).
 
 <a id="theory-10.15.1-p8"></a>
 Sea salt shows why speed matters. Sodium chloride gives a small, slow signal, not zero. One study saw it even with a vaporizer at 720 °C. An ACSM finds particles by comparing normal air with filtered air. If salt from the last sample is still evaporating while the filtered air is measured, part of the difference can even become negative [[4]](#tobler-2020 "Tobler et al. (2020) · Abstract, p. 5293, and §3.2, p. 5295 · Slow chloride signals and negative differences.").
@@ -106,7 +106,7 @@ Each species leaves a known pattern of fragments. The table lists the main ones 
 | Organic matter | 43, 44 and many others | For example C₂H₃O⁺, CO₂⁺ |
 
 <a id="theory-10.15.2-p3"></a>
-Two sources can share one m/z. At m/z 16, for example, oxygen ions from air and water add to the ammonium signal. A list of rules, the **fragmentation table**, uses other peaks to divide each shared peak among its sources [[1]](#canagaratna-2007 "Canagaratna et al. (2007) · p. 194 · Shared peaks and the fragmentation table."). The method rarely identifies one organic compound.
+Two sources can share one m/z. At m/z 16, for example, oxygen ions from air and water add to the ammonium signal. A list of rules, the **fragmentation table**, uses other peaks to divide each shared peak among its sources [[1]](#canagaratna-2007 "Canagaratna et al. (2007) · p. 194 · Shared peaks and the fragmentation table."). The method rarely identifies one organic compound. A receptor model starts with those species and asks [how much each emission source contributed](../climate/receptor-models.md#theory-9.4.1-p1).
 
 ### Why are there two times of flight?
 
@@ -480,7 +480,9 @@ Some questions need another measurement, however good the spectrum is.
 > On our invented day, 392 µg of particles arrive in 24.0 m³ of air, and the spectrum sees 132 µg, or 34%. It misses mass that does not evaporate, that is too large for the lens or that bounces. The collection efficiency restores only the bounce and brings the result to 264 µg, or 67%. If it is wrong and the species share the same particles, the total is wrong and the fractions still look right. So never adjust $E$ to close the budget.
 
 <a id="theory-10.15.3-p37"></a>
-These shares belong to this mixture, this lens and this size distribution. One question is still open. The spectrum averages over many particles, so it cannot say whether sulfate and nitrate were in the same ones. The next section, on single-particle mass spectra and mixing state, looks at the particles one at a time.
+These shares belong to this mixture, this lens and this size distribution. One question is still open. The spectrum averages over many particles, so it cannot say whether sulfate and nitrate were in the same ones. The next section, on [single-particle mass spectra and mixing state](single-particle-mass-spectra.md#theory-10.16-p1), looks at the particles one at a time.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

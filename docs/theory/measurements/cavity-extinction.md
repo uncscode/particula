@@ -232,7 +232,7 @@ Noise is not the limit here. The handbook for one monitor states a detection lim
 ## 10.25.2 Extinction minus scattering and uncertainty
 
 <a id="theory-10.25.2-p1"></a>
-Now send the same air through a [nephelometer](nephelometers.md) as well. We write $\sigma_{\Delta}$ for the difference of the two *measured* coefficients, to keep it apart from the true absorption $\sigma_{\mathrm{ap}}$ that it estimates. From here on, symbols without the label “meas” are true values.
+Now send the same air through a [nephelometer](nephelometers.md#theory-10.23-p1) as well. We write $\sigma_{\Delta}$ for the difference of the two *measured* coefficients, to keep it apart from the true absorption $\sigma_{\mathrm{ap}}$ that it estimates. From here on, symbols without the label “meas” are true values.
 
 <a id="theory-10.25.2-eq1"></a>
 [Equation 10.25.2.1](#theory-10.25.2-eq1)
@@ -281,7 +281,7 @@ The error is linear in $\delta_{\mathrm{ep}}$ and $\delta_{\mathrm{sp}}$, so the
 </details>
 
 <a id="theory-10.25.2-p7"></a>
-An uncertainty budget can include both random noise and uncertainty in the calibration. Averaging independent readings reduces the noise but leaves a fixed calibration error unchanged. An error that we do know has to be corrected before the formula is used. A common one is that a nephelometer misses light scattered nearly straight ahead or straight back, called *truncation*. In [Section 10.23](nephelometers.md) an ideal instrument needed a correction of 1.018 for these same bright particles, at the nearby wavelength of 550 nm. Leave that out and their scattering is 1.8% low. The missing light is then booked as absorption, about 15% too much for our dry air. Larger particles, including the same ones swollen with water, send more light forward, and the false absorption grows.
+An uncertainty budget can include both random noise and uncertainty in the calibration. Averaging independent readings reduces the noise but leaves a fixed calibration error unchanged. An error that we do know has to be corrected before the formula is used. A common one is that a nephelometer misses light scattered nearly straight ahead or straight back, called *truncation*. In [Section 10.23](nephelometers.md#theory-10.23-p1) an ideal instrument needed a correction of 1.018 for these same bright particles, at the nearby wavelength of 550 nm. Leave that out and their scattering is 1.8% low. The missing light is then booked as absorption, about 15% too much for our dry air. Larger particles, including the same ones swollen with water, send more light forward, and the false absorption grows.
 
 ### What do the instruments share?
 
@@ -407,7 +407,7 @@ Now suppose the 5% and 10% are errors of scale instead, which stay fixed. The sa
 ### Is it still the same air?
 
 <a id="theory-10.25.2-p14"></a>
-No calibration helps if the two instruments hold different particles. That is a danger for separate cells. One cell that serves both channels, as in the design above, gives both the same particles. Water is the usual cause. The bright particles take up water and scatter more as the relative humidity rises, as [Section 10.23](nephelometers.md) shows. One extinction monitor runs about 5 °C above its surroundings [[2]](#arm "Sedlacek (2016) · p. 5, §7.2 · Cell temperature above ambient, printed as ~5º."). Warmer air at the same vapor content has a lower relative humidity, so its particles are drier and smaller than those in a cooler nephelometer beside it.
+No calibration helps if the two instruments hold different particles. That is a danger for separate cells. One cell that serves both channels, as in the design above, gives both the same particles. Water is the usual cause. The bright particles take up water and scatter more as the relative humidity rises, as [Section 10.23](nephelometers.md#theory-10.23-p1) shows. One extinction monitor runs about 5 °C above its surroundings [[2]](#arm "Sedlacek (2016) · p. 5, §7.2 · Cell temperature above ambient, printed as ~5º."). Warmer air at the same vapor content has a lower relative humidity, so its particles are drier and smaller than those in a cooler nephelometer beside it.
 
 <a id="theory-10.25.2-p15"></a>
 The third program gives the bright particles the growth used in Section 10.23, with a hygroscopicity of 0.53. That number, often written κ, says how much water a particle takes up for its dry volume. We assume the bright particles retain liquid water and remain in equilibrium as humidity changes. The nephelometer sits at 20 °C and 40% relative humidity, where water has already raised the scattering from 151 to 183 Mm⁻¹. The extinction cell gets the same air, a few degrees warmer. The program keeps the soot dry and reports both coefficients at one temperature and pressure, so only water uptake differs. Here “false absorption” means inferred minus true absorption. A negative value means the subtraction misses some absorption. Particula supplies the vapor pressure, the growth and the scattering. Run it after the second program, in the same session.
@@ -493,7 +493,7 @@ Before you test your own instruments, convert every coefficient to one temperatu
 > For dark particles, separate instruments can suffice if the signal is strong enough and the uncertainty meets your target. For bright ones, put both channels on one scale, correct truncation, match wavelength, humidity, temperature and pressure, and average the negative values in. If the ratio error you can achieve is still too large, measure absorption directly.
 
 <a id="theory-10.25.2-p21"></a>
-Three routes to absorption now stand side by side in this chapter. A filter collects particles and must be corrected for its own fibers. A photoacoustic cell hears heat and must be protected from gases and water. A difference inherits the scale, the angles and the humidity of two instruments. Their weaknesses differ, and that is their value. Independent calibrations let us test the scale itself. When two methods share a calibration, ask instead how well their agreement carries over to new particles.
+Three routes to absorption now stand side by side in this chapter. A filter collects particles and must be corrected for its own fibers. A photoacoustic cell hears heat and must be protected from gases and water. A difference inherits the scale, the angles and the humidity of two instruments. Their weaknesses differ, and that is their value. Independent calibrations let us test the scale itself. When two methods share a calibration, ask instead how well their agreement carries over to new particles. The cavity samples the air in its cell. When we [look toward the Sun](sun-photometers.md#theory-10.26.1-p4), how does extinction along the whole path enter the reading? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

@@ -907,6 +907,8 @@ This chapter has followed one line of questions about the climate. Particles cha
 <a id="theory-9.5.3-p13"></a>
 The Earth gives us one record and no second world to compare it with. A laboratory chamber can be emptied and refilled with a different starting mixture. What can a second run test that the first cannot? [Section 9.6](chamber-budgets.md#theory-9.6) uses synthetic chamber records to find out, and [Section 9.7](inverse-problems.md#theory-9.7) shows how to tell which features of an answer came from the observations.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="santer"></a>

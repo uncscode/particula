@@ -49,7 +49,7 @@ The groups around the centre say what moves the push or the lines. §12.1.1 expl
 ### The ground slows the wind, and the wind pushes back
 
 <a id="theory-12.1.1-p1"></a>
-Close to the ground the wind is slower than higher up, because the ground holds it back. Whatever slows the wind is itself pushed along. This push on each square metre of ground is the *wind stress* $\tau$, in pascals. It is what sand feels, so we need it and not just the wind speed.
+Close to the ground the wind is slower than higher up, because the ground holds it back. Whatever slows the wind is itself pushed along. This push on each square metre of ground is the *wind stress* $\tau$, in pascals. It is what sand feels, so we need it and not just the wind speed. At sea we asked [how much of the surface turns white](../marine/wave-breaking.md#theory-11.1-p1) at a given wind speed. Here we need to know whether the sand was already moving.
 
 <a id="theory-12.1.1-p4"></a>
 The push is often written as a speed. With $\rho$ the density of the air, here 1.2 kg m⁻³, the *friction velocity* $u_*$ is defined by [[1]](#sp "Seinfeld & Pandis (2016) · §16.5.1, p. 693 · The friction velocity is the square root of the surface stress over the air density.")
@@ -255,7 +255,7 @@ Our second test left out one day at a time and predicted its sand from the other
 ### The field next door runs out
 
 <a id="theory-12.1.2-p10"></a>
-So far the sand never ended. That fits a dune. Many dry soils are different. Rain and drying can leave a *crust*, a skin of grains stuck together, sometimes with loose grains on top [[8]](#gillette "Gillette, Niemeyer & Helm (2001) · §2, p. 18,086 · Each crust period began with rain or snow that wetted the surface, followed by thorough drying."). Let the field next door be such a crust, 100 m long in the direction of the wind, with 300 g of loose grains on every square metre. That is a layer about 0.2 mm thick. For each metre of width it makes a store of 30 kg. Let the crust hold, let no sand blow in, and let the flux stay full until the last loose grain has gone. Now go back to our tidy hour of 9 and 7, and send it over both fields three times.
+So far the sand never ended. In a [surface inventory](surface-reservoirs.md#theory-5.4.3-p1) we have to say what can move. Here we count the loose sand by mass. That fits a dune. Many dry soils are different. Rain and drying can leave a *crust*, a skin of grains stuck together, sometimes with loose grains on top [[8]](#gillette "Gillette, Niemeyer & Helm (2001) · §2, p. 18,086 · Each crust period began with rain or snow that wetted the surface, followed by thorough drying."). Let the field next door be such a crust, 100 m long in the direction of the wind, with 300 g of loose grains on every square metre. That is a layer about 0.2 mm thick. For each metre of width it makes a store of 30 kg. Let the crust hold, let no sand blow in, and let the flux stay full until the last loose grain has gone. Now go back to our tidy hour of 9 and 7, and send it over both fields three times.
 
 | Sand past the downwind edge, kg per metre of width | Hour 1 | Hour 2 | Hour 3 |
 | --- | ---: | ---: | ---: |
@@ -372,10 +372,12 @@ Why can a gust matter more than the mean wind? Because sand must be started, and
 > Sand answers to the push of the moment and not to the average. Ask first whether a gust can start it, then whether the wind in between can keep it going, and then how much loose sand is left.
 
 <a id="theory-12.1.2-p22"></a>
-Particula’s [wind-driven emission](surface-emission.md) follows a changing wind exactly through a threshold and stops when a patch is empty, so it can show the effect of gusts and of supply. It has one threshold for each size and no memory between start and stop. It calculates dust that rises and not the sand that hops along the ground, and you must raise the threshold yourself for crust or water.
+Particula’s [wind-driven emission](surface-emission.md#theory-gust-integration) follows a changing wind exactly through a threshold and stops when a patch is empty, so it can show the effect of gusts and of supply. It has one threshold for each size and no memory between start and stop. It calculates dust that rises and not the sand that hops along the ground, and you must raise the threshold yourself for crust or water.
 
 <a id="theory-12.1.2-p23"></a>
-Everything we counted here was sand, hopping low and falling back within a second. None of it would reach a town downwind. The haze that does reach the town is made of far finer grains, and wind alone rarely lifts those [[2]](#kok "Kok et al. (2012) · §2.1.1, p. 13 of the preprint · The start threshold is lowest for grains of about 75 to 100 µm. Dust of 1 to 10 µm is only rarely lifted directly by wind."). So how does hopping sand put fine dust into the air? [Section 12.2](dust-emission.md) follows one landing grain.
+Everything we counted here was sand, hopping low and falling back within a second. None of it would reach a town downwind. The haze that does reach the town is made of far finer grains, and wind alone rarely lifts those [[2]](#kok "Kok et al. (2012) · §2.1.1, p. 13 of the preprint · The start threshold is lowest for grains of about 75 to 100 µm. Dust of 1 to 10 µm is only rarely lifted directly by wind."). So how does hopping sand put fine dust into the air? [Section 12.2](dust-emission.md#theory-12.2-p1) follows one landing grain.
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

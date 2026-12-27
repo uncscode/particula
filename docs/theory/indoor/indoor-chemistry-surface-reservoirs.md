@@ -353,7 +353,9 @@ Could a 300 µg store explain that first hour? It holds enough mass, but at the 
 > A rebound tells us that supply to air exceeded removal during the rise. Even an exact vapor record can hide opposite changes in stored mass. For dust, trace the grains. For a reaction product, follow its chemistry and size distribution before attributing a count increase to new particles.
 
 <a id="theory-19.2.2-p10"></a>
-We treated the room as the only indoor volume. What if the flush cleared this room while another stayed loaded? Could a return duct deliver the same delayed supply?
+We treated the room as the only indoor volume. What if the flush cleared this room while [another stayed loaded with dust](recirculation-connected-rooms.md#theory-19.3-p1)? Could [a shared return duct](recirculation-connected-rooms.md#theory-19.3.1-p6) deliver the same delayed supply?
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

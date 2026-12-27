@@ -18,12 +18,12 @@ $$
 
 $F_i$ is airborne dry mass emitted per unit erodible surface area and time. A threshold can depend on the size of surface grains, their cohesion and gravity. The Shao–Lu analysis treats loosely arranged spherical grains on a dry, bare surface. Saltating parent grains and the aerosols they liberate can have different diameters. Here the input classes specify the *emitted* aerosol, with an independently prescribed threshold and flux coefficient. Applying the law to field conditions requires size-resolved flux and surface observations. [Shao and Lu (2000)](https://doi.org/10.1029/2000JD900304)
 
-Each class has one threshold, and the law keeps no memory of whether grains were already moving. It does not compute the sand that hops along the ground, and it has no soil moisture or crust. Represent those by the threshold and the bed mass you supply. [Section 12.1](wind-erosion.md) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
+Each class has one threshold, and the law keeps no memory of whether grains were already moving. It does not compute the sand that hops along the ground, and it has no soil moisture or crust. Represent those by the threshold and the bed mass you supply. [Section 12.1](wind-erosion.md#theory-12.1.1-p7) shows how a lower stopping threshold, gusts, crusts and water change the outcome. Over flat, bare ground in neutral air, a roughness length $z_0$ gives the drag coefficient for a wind measured at height $z$ as $C_D=[0.4/\ln(z/z_0)]^2$.
 
 <a id="theory-dust-from-sand"></a>
 ### Dust from hopping sand
 
-[Section 12.2](dust-emission.md) counts dust as a share $\alpha$, in m⁻¹, of the sand that hops along the ground. For the sand of [section 12.1](wind-erosion.md#theory-12.1.1-eq3), the law above gives that release while sand moves, if you set
+[Section 12.2](dust-emission.md#theory-12.2.2-p1) counts dust as a share $\alpha$, in m⁻¹, of the sand that hops along the ground. For the sand of [section 12.1](wind-erosion.md#theory-12.1.1-eq3), the law above gives that release while sand moves, if you set
 
 $$
 u_{*t}=u_{*\text{stop}}=0.289\ \text{m s}^{-1},\qquad E=\alpha\,C\,\frac{u_{*\text{stop}}}{g}\,\tau_\text{stop}=\alpha\times0.018\ \text{kg m}^{-1}\,\text{s}^{-1}.
@@ -33,6 +33,7 @@ Here $C=6.1$ is the flux constant of section 12.1, not the drag coefficient, and
 
 With several sizes, give each class its share of the emitted mass as part of $E$. Set the bed mass to the dust that impacts can free, not to all the soil. The threshold here is the friction velocity that *keeps* sand moving. In a wind between the stop and the start the law therefore emits dust even if the sand lies at rest, which section 12.1 does not. It also does not track the loose sand, so a crusted field that runs out of sand must be stopped by hand.
 
+<a id="theory-gust-integration"></a>
 ## Integrating a gust and depleting the bed
 
 For patch $p$ with erodible slope area $A_p$ in m² and available bed mass $B_{pi}$ in kg, the accepted mass during an interval is
@@ -46,8 +47,11 @@ Use the physical area covered by erodible material, including the represented cr
 
 The calculation integrates the flux before advancing the interval. Both airborne representations inject its integral at the left endpoint, an operator-splitting approximation for the positions and fates of newly emitted material. Refine accepted intervals to resolve the emission timing relative to deposition and boundary crossings. The offline source precomputes the schedule on the recorded grid. Resolved mode reserves one weighted slot for each nonzero patch–class–interval combination before any mass moves. The checkpoint records the accepted interval, stable record IDs and remaining patch masses.
 
+<a id="theory-dust-bed-budget"></a>
 ## Closing the dry-material budget
 
 For a spherical emitted grain of diameter $d_i$ and density $\rho_i$, its dry mass is $m_i=\pi\rho_i d_i^3/6$. A release represents $\Delta N_{pi}=\Delta M_{pi}/m_i$ grains. Fractional weights are meaningful here. If material $s$ contributes fraction $f_{is}$ of the grain mass, its released inventory is $\Delta M_{pi} f_{is}$.
 
 In binned mode the bottom cell receives represented count and dry mass by material. The prescribed field flow then transports those inventories. In resolved mode the same dry mass funds a weighted record at a specified physical height above the bed, with a prescribed downward slip speed. Its subsequent fate can be airborne, deposited or escaped. Deposited grains remain in a separate reservoir. With no other sources, local mass exchange or imports, initial dry bed kg of each class equal current bed, airborne, deposited and exported kg summed together. [Fixed-grid and parcel guide](../../guide/processes/parcels.md)
+
+Return to [the three soils in III.2.2](dust-emission.md#theory-12.2.2-p26). That calculation assumes the sand never runs out. What changes if the field [runs out of loose sand before it runs out of dust](dust-emission.md#theory-12.2.2-p6)?

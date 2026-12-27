@@ -306,6 +306,8 @@ We asked whether moister air near the surface guarantees more water overhead. It
 <a id="theory-1.5.3-p12"></a>
 Every comparison in this chapter needs the same care. Say what each number is divided by, which boundary encloses it, which forms are counted and which pressures it covers. One step we passed over quickly. When sunlight splits a water molecule, it leaves fragments that react readily with other gases. When does a fragment react so fast that its supply and loss nearly balance at every moment? [Section 2.1](../chemistry/reaction-kinetics.md#theory-2.1) takes up that question.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="igra"></a>

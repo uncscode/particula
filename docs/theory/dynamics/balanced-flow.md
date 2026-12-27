@@ -537,6 +537,8 @@ We asked why one column could send a tracer two ways. Each pressure surface has 
 <a id="theory-7.1.3-p10"></a>
 Once you have chosen a wind, [prescribed transport](prescribed-transport.md) moves a puff with it. Our winds changed direction with height. In [this example](../../studies/examples/gas-transport/turning_sounding.py) the wind changes direction with time instead. In both cases nothing mixed between levels. Real levels trade air with their neighbours, and a particle that is mixed from 850 to 500 hPa changes winds on the way. What stirs one level into another, and how deep does the stirring reach? [Section 7.2](boundary-layer.md) takes up that question.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="igra"></a>

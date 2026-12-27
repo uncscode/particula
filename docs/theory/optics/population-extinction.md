@@ -101,7 +101,7 @@ Now bring back the mixture. Our air holds a continuous range of sizes. Which are
 ## 8.3.2 Integrating extinction over size bins
 
 <a id="theory-8.3.2-p1"></a>
-Split the spheres at 500 nm. The lower bin spans $\log_{10}5=0.699$ decades and holds 699 particles per cubic centimetre. The upper bin spans 0.301 decades and holds 301. These numbers [already include the widths](../properties/size-distributions.md#theory-3.1.3-p7).
+Split the spheres at 500 nm. The lower bin spans $\log_{10}5=0.699$ decades and holds 699 particles per cubic centimetre. The upper bin spans 0.301 decades and holds 301. These numbers [already include the widths](../properties/size-distributions.md#theory-3.1.3-p7). For a different weighting of the same kind of counts, compare the [surface and volume of dry spheres](../properties/modes-moments.md#theory-3.2.1-p2).
 
 <a id="theory-8.3.2-p2"></a>
 Now give each bin the average area of the particles inside it. For bin $i$, let $N_i$ be the number concentration in m⁻³ and $\overline{C}_i$ the mean extinction cross section in m², counting every particle once. Their products add up exactly,
@@ -229,7 +229,7 @@ T=\frac{I(s)}{I(0)}=e^{-\tau}.
 $$
 
 <a id="theory-8.3.3-p2"></a>
-Here $s'$ marks positions between the start and $s$. For a uniform population of sparse, randomly placed particles, the exponential holds for the direct beam at any depth [[3]](#m06 "Mishchenko, Travis & Lacis (2006) · p. 206, Eq. 8.12.4 · Exponential attenuation of the unscattered, coherent beam for spheres, with all orders of multiple scattering included."). Our derivation extends it to a coefficient that varies along the path. For our air over 1 km, $\tau=0.558$ and $T=0.572$. A second kilometre of the same air keeps 57.2% of what the first let through, so the transmission becomes $0.572^2=0.327$. Doubling the number of particles in the first kilometre does the same.
+Here $s'$ marks positions between the start and $s$. For a uniform population of sparse, randomly placed particles, the exponential holds for the direct beam at any depth [[3]](#m06 "Mishchenko, Travis & Lacis (2006) · p. 206, Eq. 8.12.4 · Exponential attenuation of the unscattered, coherent beam for spheres, with all orders of multiple scattering included."). Our derivation extends it to a coefficient that varies along the path. For our air over 1 km, $\tau=0.558$ and $T=0.572$. A second kilometre of the same air keeps 57.2% of what the first let through, so the transmission becomes $0.572^2=0.327$. Doubling the number of particles in the first kilometre does the same. For a volcanic plume, [build the optical depth from the mass of solution overhead](../chemistry/volcanic-sulfate.md#theory-15.2.2-p3).
 
 <details class="theory-proof">
 <summary>Show full derivation · Multiply the thin slices</summary>
@@ -471,6 +471,8 @@ It is now 13.9% higher. At 650 nm it is 15.9% lower. Every moment stayed the sam
 
 <a id="theory-8.3.5-p11"></a>
 In our air 30.1% of the spheres supplied 87.4% of the extinction coefficient because, on average, a sphere wider than 500 nm removes 16 times as much light as a narrower one. All of that light went somewhere. Some barely turned aside and could slip into a detector’s cone, and some crossed another line of sight and washed out a distant target. Extinction counts the light that left without saying which way it went. [Section 8.4](phase-functions.md) follows it.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

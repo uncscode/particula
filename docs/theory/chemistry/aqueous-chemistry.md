@@ -242,7 +242,7 @@ Its inverse is the [lifetime](../thermodynamics/residence-times.md#theory-1.2.3-
 ### Does more dissolved sulfur react faster?
 
 <a id="theory-2.5.3-p7"></a>
-What sets $\nu$? H₂O₂ attacks bisulfite, and H⁺ helps it do so. O₃ attacks all three forms, but at very different speeds [[1]](#sp "Seinfeld & Pandis (2016) · p. 286, Eq. 7.80, and p. 289, Eq. 7.84 · Rate laws and 298 K coefficients for S(IV) with O₃ and with H₂O₂."). Each reaction has a measured *rate coefficient* $k$.
+What sets $\nu$? H₂O₂ attacks bisulfite, and H⁺ helps it do so. O₃ attacks all three forms, but at very different speeds [[1]](#sp "Seinfeld & Pandis (2016) · p. 286, Eq. 7.80, and p. 289, Eq. 7.84 · Rate laws and 298 K coefficients for S(IV) with O₃ and with H₂O₂."). Each reaction has a measured [*rate coefficient*](reaction-kinetics.md#theory-2.1.1) $k$.
 
 <a id="theory-2.5.3-eq4"></a>
 [Equation 2.5.3.4](#theory-2.5.3-eq4) · Loss frequency of dissolved S(IV) to each oxidant
@@ -425,7 +425,7 @@ $$
 $$
 
 <a id="theory-2.5.4-p12"></a>
-Solve each line for its difference in concentration and add them, so that $c_\text{s}$ drops out. The two resistances add [[1]](#sp "Seinfeld & Pandis (2016) · p. 523, Eq. 12.116 · Gas diffusion and surface transfer to a drop combined in series."). Each volume of air holds only a volume $\varphi$ of drops, so divide by $\varphi$ to get the mean time a gas molecule waits.
+Solve each line for its difference in concentration and add them, so that $c_\text{s}$ drops out. [The two resistances add](../thermodynamics/condensation-kinetics.md#theory-4.4.1) [[1]](#sp "Seinfeld & Pandis (2016) · p. 523, Eq. 12.116 · Gas diffusion and surface transfer to a drop combined in series."). Each volume of air holds only a volume $\varphi$ of drops, so divide by $\varphi$ to get the mean time a gas molecule waits.
 
 <a id="theory-2.5.4-eq4" tabindex="-1"></a>
 [Equation 2.5.4.4](#theory-2.5.4-eq4) · Time for a drop to take up a gas molecule
@@ -614,6 +614,8 @@ Return to §2.4. With the lifetimes we chose there, one third of the released SO
 
 <a id="theory-2.5.4-p33"></a>
 At fixed pH and liquid water content, changing the radius alone changed how much sulfate B made. Real clouds contain drops of many sizes. How do we describe a cloud, or an aerosol, of many sizes? [Section 3.1](../properties/size-distributions.md) begins there.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

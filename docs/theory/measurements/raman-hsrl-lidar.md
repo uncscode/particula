@@ -329,7 +329,7 @@ $$
 $$
 
 <a id="theory-10.28.2-p13"></a>
-The weights add up to 1, which is why the optical depth is kept. They are never negative, so without noise the retrieved extinction is never negative either. They are largest in the middle, $1.5/L$, and fall to zero at the ends. The width of the parabola at half its height is $L/\sqrt2=0.707\,L$. Call that the effective resolution of the extinction, the scale below which the retrieval cannot follow the air. It is 212 m for a 300 m window and 424 m for a 600 m one. This half-height width is our measure, and published criteria give somewhat different numbers. A plain running mean over the same window, called a boxcar, has equal weights $1/L$ and an effective resolution of $L$. The spacing of the range bins is a third number, and it is not a resolution at all once a filter has been applied [[7]](#iarlori "Iarlori et al. (2015) · pp. 5161–5162, §3.1 · Smoothing filters lower the resolution below the raw sampling.").
+The weights add up to 1, which is why the optical depth is kept. They are never negative, so without noise the retrieved extinction is never negative either. They are largest in the middle, $1.5/L$, and fall to zero at the ends. The width of the parabola at half its height is $L/\sqrt2=0.707\,L$. Call that the effective resolution of the extinction, the scale below which the retrieval cannot follow the air. It is 212 m for a 300 m window and 424 m for a 600 m one. This half-height width is our measure, and published criteria give somewhat different numbers. A plain running mean over the same window, called a boxcar, has equal weights $1/L$ and an effective resolution of $L$. The spacing of the range bins is a third number, and it is not a resolution at all once a filter has been applied [[7]](#iarlori "Iarlori et al. (2015) · pp. 5161–5162, §3.1 · Smoothing filters lower the resolution below the raw sampling."). Compare [the weights in a retrieved size bin](../climate/inverse-problems.md#theory-9.7.2-p12). Here the averaging runs over height.
 
 <details class="theory-proof">
 <summary>Show full derivation · The fitted slope as a weighted average</summary>
@@ -456,7 +456,9 @@ Which additional signal separates aerosol scattering and extinction? A return fr
 - **Optical depths of layers with clean air on both sides**, taken between heights at least half a window outside the layer. They need no slope and smoothing does not change them, but photon noise still limits them.
 
 <a id="theory-10.28.2-p27"></a>
-Even with the overlap corrected, the lowest 600 m, 30% of our column, is still filled in, and only the sun photometer checks it. At 3.1 km by day, a 300 m window and ten minutes leave ±0.42 km⁻¹ on a layer of 0.300 km⁻¹. Prefer night for extinction, and say when a profile was taken by day. The sun photometer works only by day, so a night profile is checked against the evening before or the morning after, and only if the haze has not changed. None of this tells you the shape of the particles. That needs the polarization of the return, which this section does not treat.
+Even with the overlap corrected, the lowest 600 m, 30% of our column, is still filled in, and only the sun photometer checks it. At 3.1 km by day, a 300 m window and ten minutes leave ±0.42 km⁻¹ on a layer of 0.300 km⁻¹. Prefer night for extinction, and say when a profile was taken by day. The sun photometer works only by day, so a night profile is checked against the evening before or the morning after, and only if the haze has not changed. None of this tells you the shape of the particles. That needs the polarization of the return, which this section does not treat. For motion, follow the [Doppler shift](doppler-lidar-cloud-radar.md#theory-10.29.1). Which drops contribute most to the velocity we report?
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

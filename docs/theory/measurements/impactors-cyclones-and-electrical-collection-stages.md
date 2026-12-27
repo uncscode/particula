@@ -164,7 +164,7 @@ Keep the same inlet and raise the cut to 4 µm. The two amounts crossing the cut
 ## 10.9.2 Cascade and low-pressure impactors
 
 <a id="theory-10.9.2-p1"></a>
-A **cascade impactor** puts stages in series, with the largest cut first. Keep the 100 µg inlet with mass median 2 µm and geometric standard deviation 2. Our cascade retains particles near and above 4 µm on stage 1 and near and above 1 µm on stage 2. The final filter takes everything left. The nominal intervals are above 4 µm, 1–4 µm and below 1 µm. Both curves have $G_{\text{cut}}=1.5$.
+A **cascade impactor** puts stages in series, with the largest cut first. Keep the 100 µg inlet with mass median 2 µm and geometric standard deviation 2. Our cascade retains particles near and above 4 µm on stage 1 and near and above 1 µm on stage 2. The final filter takes everything left. The nominal intervals are above 4 µm, 1–4 µm and below 1 µm. Both curves have $G_{\text{cut}}=1.5$. For a filter that lets some particles through, see [how penetration depends on the filter material](../clouds/particle-capture-filtration.md#theory-6.7.2-p2).
 
 <a id="theory-10.9.2-p2"></a>
 Stage 2 sees only arrivals. For each size, multiply its efficiency $E_2$ by the fraction that got past stage 1. The result $R$ is a *share of the inlet*, a different quantity from an efficiency. The subscript $F$ marks the filter.
@@ -518,7 +518,9 @@ Keep the two kinds of evidence apart. The current shares were observed. The stag
 > Each stage retains a fraction of what reaches it. Multiply by the fraction that arrived, at each size, to refer its deposit to the inlet. A closed balance rules out a net deficit only within the measurement uncertainty. To find out whether the sizes are right, measure the inlet independently and test whether the particles stay where they land.
 
 <a id="theory-10.9.3-p25"></a>
-So 100 µg can come back with 22.26 µg outside the nominal intervals, even when every particle sticks. That amount belongs to our invented curves and inlet. A real sampler needs its own. We could also avoid the plate altogether and let each particle cross a beam of light, with nothing to bounce from. The next section asks what size such an optical signal really gives.
+So 100 µg can come back with 22.26 µg outside the nominal intervals, even when every particle sticks. That amount belongs to our invented curves and inlet. A real sampler needs its own. We could also avoid the plate altogether and let each particle cross a beam of light, with nothing to bounce from. The next section asks [what size such an optical signal really gives](optical-counters-and-spectrometers.md#theory-10.10-p1).
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

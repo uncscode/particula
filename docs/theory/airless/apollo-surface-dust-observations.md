@@ -17,7 +17,7 @@ description: Compare bare and glass-covered solar cells from Apollo 14 and 15, t
 ![A lunar lander stands beside a small instrument. An enlarged cutaway shows dust resting on bare silicon and on the glass above a second solar cell.](../../images/apollo-dust/toc.svg)
 
 <a id="theory-24.2-p1"></a>
-Which solar cell would you use to measure dust on the Moon, the bare one or the one under glass? Look at where the grains land. **Both cells can dim.** The glass shields the silicon from some of the charged particles that can damage it, but dust can still block sunlight at its outer face. A solar cell turns light into electric current, so we will compare the electrical signals sent back at the first and last lunar noons on record, when the Sun stood highest over the site. On Apollo 14 the bare cell gave the stronger signal at first. By the end the covered cell was ahead [[1]](#hollick "Hollick and O'Brien (2013) · Table 2, rows 1–2 · First and last noon readings of the Apollo 14 bare and covered cells."). Suppose the signal follows the light and each cell lost the same percentage of its own first noon reading. Could that alone have switched their order?
+Which solar cell would you use to measure dust on the Moon, the bare one or the one under glass? Look at where the grains land and [whether they stay](regolith-and-ballistic-motion.md#theory-24.1.2-p30). **Both cells can dim.** The glass shields the silicon from some of the charged particles that can damage it, but dust can still block sunlight at its outer face. A solar cell turns light into electric current, so we will compare the electrical signals sent back at the first and last lunar noons on record, when the Sun stood highest over the site. On Apollo 14 the bare cell gave the stronger signal at first. By the end the covered cell was ahead [[1]](#hollick "Hollick and O'Brien (2013) · Table 2, rows 1–2 · First and last noon readings of the Apollo 14 bare and covered cells."). Suppose the signal follows the light and each cell lost the same percentage of its own first noon reading. Could that alone have switched their order?
 
 ## Knowledge graph
 
@@ -278,7 +278,9 @@ Apollo's readings stop at the first two steps and lack the temperature correctio
 > A dim cell and a busy detector share a problem. Each signal has more than one possible cause. The case for dust grows when we change one thing, leave a matched control alone and see a response beyond any change they share.
 
 <a id="theory-24.2.2-p12"></a>
-What could a detector in orbit learn from grains that rise far above the surface? Section 24.3 takes up the impact measurements of the LADEE spacecraft.
+What could a detector in orbit learn from grains that rise far above the surface? Follow a grain as it [strikes the detector aboard LADEE](ladee-impact-optical-limits.md#theory-24.3.1-p2).
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

@@ -422,10 +422,14 @@ One mixture can explain both reddening and infrared emission, on average and app
 | Elements missing from the gas | How much solid material is available | Grain size, shape and optical properties |
 
 <a id="theory-22.4.2-p31"></a>
-This chapter asked what a collected grain or a beam of starlight can reveal about unseen dust. Each record kept one property and lost others. In [§22.1](cosmic-dust.md) an outline kept a grain’s area and lost its depth. In [§22.2](radiation-forces.md) area per mass set the scale of the radiation push but could not give the charge. In [§22.3](ring-occultation.md) a dimmed star showed how much light a receiver failed to count, which gave the grain area only after we knew the angle it accepted. Here a star’s color told us how much more the cloud dimmed blue light than visual light.
+This chapter asked what a collected grain or a beam of starlight can reveal about unseen dust. Each record kept one property and lost others. In [§22.1](cosmic-dust.md#theory-22.1.1-p8) an outline kept a grain’s area and lost its depth. In [§22.2](radiation-forces.md#theory-22.2.1-p2) area per mass set the scale of the radiation push but could not give the charge. In [§22.3](ring-occultation.md#theory-22.3.2-p2) a dimmed star showed how much light a receiver failed to count, which gave the grain area only after we knew the angle it accepted. Here a star’s color told us how much more the cloud dimmed blue light than visual light. The [glow of a disk around a young star](../disks/what-disk-images-constrain.md#theory-23.4.1-p3) raises a related question. How much dust would it take to make that light?
 
 <a id="theory-22.4.2-p32"></a>
 > The two clouds with identical infrared spectra show why we need a second measurement. Reddening separated them while we held reddening per hydrogen nucleus fixed. Once we let that change, we needed a gas measurement too. Compare all three measurements on the same dust, then check whether the proposed grains fit the available supply of elements.
+
+Before interpreting the image, ask [what keeps the grains in a thin layer](../disks/coupling-to-orbiting-gas.md#theory-23.1-p1) as they orbit the star.
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

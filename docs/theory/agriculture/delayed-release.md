@@ -44,7 +44,7 @@ The field panel follows only the nonvolatile residue of our original deposit. We
 ### Does the date name the source?
 
 <a id="theory-17.3.1-p1"></a>
-Suppose a record shows tillage, the working of soil, on Monday and a peak in airborne particle concentration on Thursday. The order of the two events is certain. The cause is not. Choose a volume of air around the instrument and add up the particle mass inside it. This mass rises when inflow and sources bring in more than outflow and removal take away [[1]](#sp "Seinfeld & Pandis (2016) · §2.1, p. 20, Eq. 2.1 · The mass in a defined volume of air changes by inflow, outflow, introduction and removal."). A peak can therefore come from this field, from upwind, or from air that clears more slowly than before. The date fits all three.
+Suppose a record shows tillage, the working of soil, on Monday and a peak in airborne particle concentration on Thursday. The order of the two events is certain. The cause is not. Choose a volume of air around the instrument and add up the particle mass inside it. This mass rises when inflow and sources bring in more than outflow and removal take away [[1]](#sp "Seinfeld & Pandis (2016) · §2.1, p. 20, Eq. 2.1 · The mass in a defined volume of air changes by inflow, outflow, introduction and removal."). A peak can therefore come from this field, from upwind, or from air that clears more slowly than before. The date fits all three. One way the field itself could supply dust is for [windblown sand to knock it loose](../dynamics/dust-emission.md#theory-12.2.1-p3).
 
 <a id="theory-17.3.1-p2"></a>
 Real records show how much each answer depends on when and where someone looked. The two below differ in place, year, averaging time and purpose. We do not join them into one history.
@@ -162,7 +162,7 @@ Three conditions let us find that mass from the inventories.
 - *Nothing is missed.* The inventories count all the residue on the same surfaces, and $L$ counts every other loss.
 - *Nothing is added.* Residue reaches those surfaces only as part of the return $B$.
 
-Under these conditions, [conservation of mass](../thermodynamics/residence-times.md#theory-1.2.2) gives
+Under these conditions, [conservation of mass](../thermodynamics/residence-times.md#theory-1.2.2-p1) gives
 
 <a id="theory-17.3.2-eq1"></a>
 [Equation 17.3.2.1](#theory-17.3.2-eq1)
@@ -369,7 +369,9 @@ We began with a second peak and three stories about it. Its date fitted all of t
 > A later particle peak does not identify its source. For a chemically conserved substance with nothing added or missed, two inventories and the other losses limit how much of a deposit left on particles, net of returns. Gross removal must reach at least the lower limit. The upper limit applies neither to gross removal nor to the dust as a whole.
 
 <a id="theory-17.3.2-p30"></a>
-Our invented residue stayed out of the vapour phase. What if nitrogen leaves a field as ammonia gas? Could it appear in airborne particles later, even if no dust left the field? In §17.4 we follow nitrogen through gas and particles together.
+Our invented residue stayed out of the vapour phase. What if nitrogen leaves a field as ammonia gas? Could it appear in airborne particles later, even if no dust left the field? [In §17.4](agricultural-ammonia.md#theory-17.4-p1) we follow nitrogen through gas and particles together.
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

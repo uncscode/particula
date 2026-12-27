@@ -165,12 +165,12 @@ What about the smoke at the other extreme, high above the fire? Our dry parcel h
 The storms were over, yet the smoke kept rising. From 14 to 24 August the center of a vortex carrying smoke went from 12 to 17 km [[8]](#lestrelin "Lestrelin et al. (2021) · p. 7120 · Height of the vortex center tracked through changes in potential vorticity and ozone, and the open question of how much smoke crossed the tropopause directly.").
 
 <a id="theory-13.2.2-p32"></a>
-In a model, smoke stalled at 14 to 15 km when the researchers switched off heating by sunlight. They came close to the observed rise when they included that heating and spread the emissions over a wider area [[9]](#das "Das et al. (2021) · p. 12076 · Passive and radiatively active smoke in a climate model with prescribed injection."). So keep the clock in view. The first step took hours and was driven by storms. The second took days. How much smoke each step carried into the stratosphere is still debated [[8]](#lestrelin "Lestrelin et al. (2021) · p. 7120 · Direct injection without large radiative heating is called equally plausible."). And none of these heights tells us how much smoke stayed near the ground.
+In a model, smoke stalled at 14 to 15 km when the researchers switched off heating by sunlight. They came close to the observed rise when they included that heating and spread the emissions over a wider area [[9]](#das "Das et al. (2021) · p. 12076 · Passive and radiatively active smoke in a climate model with prescribed injection."). So keep the clock in view. The first step took hours and was driven by storms. The second took days. How much smoke each step carried into the stratosphere is still debated [[8]](#lestrelin "Lestrelin et al. (2021) · p. 7120 · Direct injection without large radiative heating is called equally plausible."). And none of these heights tells us how much smoke stayed near the ground. For a second fire record, follow [the top of an Australian smoke patch and the center of the rotating air](stratospheric-layers.md#theory-15.3.2-p1). How far apart were they by the end?
 
 ### From the fire to the air above you
 
 <a id="theory-13.2.2-p6"></a>
-Can we use the injection profile as the column over a town downwind? The shapes would match if every height contributed in the same proportion, with no vertical redistribution, loss or change of ground elevation on the way. On the way, [turbulence spreads the smoke](plume-dispersion.md) and winds differ with height. They carry the layers apart and bring in smoke of [another age or from another fire](air-mass-histories.md). Turn this around and the warning is the same. A layer seen at 4 km over Maryland does not tell us how high the plume rose at the fire.
+Can we use the injection profile as the column over a town downwind? The shapes would match if every height contributed in the same proportion, with no vertical redistribution, loss or change of ground elevation on the way. On the way, [turbulence spreads the smoke](plume-dispersion.md#theory-7.3.2-p3) and winds differ with height. They carry the layers apart and bring in smoke of [another age or from another fire](air-mass-histories.md). Turn this around and the warning is the same. A layer seen at 4 km over Maryland does not tell us how high the plume rose at the fire.
 
 <a id="theory-13.2.2-p7"></a>
 Start afresh at the town. Hold the density of the air constant. That makes equal volumes of air count equally when we mix them. In a deep layer the denser air near the ground would carry more smoke per cubic meter than the air above for the same mass of smoke per kilogram of air. Let no smoke enter or leave the column, and leave the air above the growing mixed layer undisturbed. Let $c(z)$ be the smoke there at height $z$ before mixing, in µg/m³ above background. During the day the warm ground stirs the air from below, up to a height $h$. Let $S(h)$ be the smoke that began below $h$, in µg per square meter of ground. Spread it evenly through that depth and you have the concentration at the ground, $C$,
@@ -369,7 +369,9 @@ A large fire can leave little immediate signal at the ground when most of its sm
 Particula does not predict how high a fire sends its smoke. It can read [lidar layers and profiles](../../guide/data-model/earthdata.md#vertical-profiles-and-layers) from satellites and aircraft. Check their units, height reference and time before you compare them with a monitor.
 
 <a id="theory-13.2.2-p29"></a>
-We kept every gram of smoke and let only its height and dilution change. Smoke that spends days overhead also ages. Vapors leave the particles, and new material forms on them. When particle mass per cubic meter falls, how much of the fall can dilution alone explain?
+We kept every gram of smoke and let only its height and dilution change. Smoke that spends days overhead also ages. Vapors leave the particles, and new material forms on them. When particle mass per cubic meter falls, [how much of the fall can dilution alone explain?](smoke-aging.md#theory-13.3.1)
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

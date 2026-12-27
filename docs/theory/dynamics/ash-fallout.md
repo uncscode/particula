@@ -29,7 +29,7 @@ A collector in a yard catches a grain of volcanic ash just 30 µm across. Imagin
 ![In uniform horizontal wind, a high, fast cluster and a low, slow grain reach the same yard together. In sinking air even a lone grain can descend rapidly. If the cluster breaks apart, both leave loose grains. Watch where ash leaves the cloud, catch aggregates in flight and measure the vertical motion of the air to test these explanations.](../../images/ash-fallout/graph.svg)
 
 <a id="theory-15.1-p2"></a>
-An *aggregate* is a group of grains that travel together. The two solid paths in the map start at the same instant, one directly above the other. The drawing is schematic. The plot below gives the actual heights in the example. A high, fast aggregate and a low, slow grain reach the yard together. If the aggregate breaks on landing, either path can leave a loose grain. The dashed path shows that the same grain released high would travel farther alone.
+To [retrace a particle’s journey after it lands](snow-impurities.md#theory-14.5.2-p23), first ask whether it travelled alone. An *aggregate* is a group of grains that travel together. The two solid paths in the map start at the same instant, one directly above the other. The drawing is schematic. The plot below gives the actual heights in the example. A high, fast aggregate and a low, slow grain reach the yard together. If the aggregate breaks on landing, either path can leave a loose grain. The dashed path shows that the same grain released high would travel farther alone.
 
 <a id="theory-15.1-p3"></a>
 For the paths drawn here, the horizontal wind is uniform and the air neither rises nor sinks. With no vertical air motion, the settling speed through air equals the downward speed relative to the yard. When air sinks, it carries the grain down in addition to the grain’s own settling. A slower horizontal wind changes the time needed to reach the yard without changing the settling speed. We will need both speeds to interpret the ash in the yard.
@@ -176,7 +176,7 @@ If we know that the ash came from high up, our grain must have had help. What co
 ### When a cluster breaks on landing
 
 <a id="theory-15.1.2-p1"></a>
-The settling of ash under gravity is called *sedimentation*. Fragile clusters are one kind of volcanic aggregate. When many fine grains stick, their weights add up, but the air no longer has to stream around each one separately. A cluster can then fall faster than its fine grains would alone.
+The settling of ash under gravity is called *sedimentation*. Fragile clusters are one kind of volcanic aggregate. When many fine grains stick, their weights add up, but the air no longer has to stream around each one separately. A cluster can then fall faster than its fine grains would alone. The [dust collector](dust-deposition.md#theory-12.4.1-p3) weights each size by its fall speed. Which speed belongs to the grain in the yard?
 
 <a id="theory-15.1.2-p2"></a>
 At Sakurajima in Japan, researchers measured such clusters as they fell. They were 200 to 1,200 µm wide and came down at 0.5 to 4 m s⁻¹. Many of the fine grains were smaller than 45 µm, though one cluster’s outer shell had a median grain size near 72 µm [[7]](#gabellini "Gabellini et al. (2020) · Abstract, pp. 9 and 11, Table 3 · Cluster sizes and speeds. The abstract gives a 45 µm cutoff, but shell 2SK21 has a median near 72 µm."). For comparison, a 45 µm sphere in our example falls at 0.15 m s⁻¹, about a third the speed of the slowest measured cluster.
@@ -258,7 +258,9 @@ In constant sea-level air the lone grain would need about 41 hours to fall 10 km
 > Wind and distance constrain how fast the ash descended from a given height. The grain in the yard cannot tell you what carried it.
 
 <a id="theory-15.1.2-p19"></a>
-Ash has stopped falling in the yard, yet the sky overhead can stay hazy. The eruption also released sulfur dioxide. What becomes of that gas, and what particles are still scattering light?
+Ash has stopped falling in the yard, yet the sky overhead can stay hazy. The eruption also released sulfur dioxide. [What becomes of that gas](../chemistry/volcanic-sulfate.md#theory-15.2.1), and what particles are still scattering light?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

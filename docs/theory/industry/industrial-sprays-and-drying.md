@@ -56,7 +56,7 @@ Which 10 kg missed the bag? In A it all came from small drops, in B from large 
 ### Eight drops against one
 
 <a id="theory-18.1.1-p1"></a>
-Imagine a flat plane across the spray, just after the drops form and before they dry. For every drop of 100 µm that crosses it, eight drops of 50 µm cross too. That is a ratio of *numbers crossing per second*. By count the small drops are 89% of the spray. How much of the solid do they carry?
+Imagine a flat plane across the spray, just after the drops form and before they dry. For every drop of 100 µm that crosses it, eight drops of 50 µm cross too. That is a ratio of *numbers crossing per second*. By count the small drops are 89% of the spray. The [field spray](../agriculture/spray-spectra.md#theory-17.2.1-p1) divided liquid volume among sizes. Here we want to know how much of the solid those small drops carry.
 
 <a id="theory-18.1.1-p2"></a>
 Let $D$ be the diameter of a wet drop. Its volume is $\pi D^3/6$ if it is a sphere, where $\pi$ is the ratio of a circle’s circumference to its diameter. A fraction $w$ of its mass is dissolved or suspended solid, the *solids mass fraction*, and the whole drop has density $\rho_\text{drop}$. If the solids neither react nor evaporate, the solid mass $m$ in one drop is
@@ -488,7 +488,9 @@ A failed forecast shows that at least one assumption is wrong, but it may not sh
 > A wet spectrum, together with the solution density and solids mass fraction, tells us how much solid each drop started with. It does not tell us the powder. In our example a 100 µm drop can become a 50 or a 63 µm particle of the same mass, and the same 90 kg in the bag can hold 40 to 50 kg from small drops if all the powder comes from this run. To predict the powder we also need to know how the drops dried, what they met and which ones reached the bag.
 
 <a id="theory-18.1.2-p37"></a>
-Here every particle began as a drop that already contained its solids. What if the solid was never in a drop, but formed from hot vapor? Then the first size to explain is that of the smallest grains. That question belongs to Section 18.2, high-temperature particle synthesis.
+Here every particle began as a drop that already contained its solids. What if the solid was never in a drop, but formed from hot vapor? Then the first size to explain is that of the smallest grains. That question belongs to [§18.2 on particle formation in a hot tube](high-temperature-particle-synthesis.md#theory-18.2.1-p1).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

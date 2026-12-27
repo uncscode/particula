@@ -39,13 +39,13 @@ Plot how many particles there are at each diameter. In a cloud of new particles 
 ![Concept map. A frame holds the whole budget. In its middle is one range of sizes that holds a number of particles. On the left, growth carries particles in from smaller sizes. On the right, growth carries them out to larger sizes. From above, particles are born in the range as new particles from vapor, from sprays or dust, by coagulation of smaller particles and as fragments of larger ones. Below, particles are lost from it by walls, settling and mixing with clean air, by coagulation and by breakup. From the frame an arrow leads down to a panel on a peak that gets wider. It is real if growth depends on size, if new particles kept forming, or if particles collide. It comes from the bins if it shrinks when the bins are halved.](../../images/general-dynamic-equation/graph.svg)
 
 <a id="theory-5.3-p2"></a>
-Begin with the box in the middle, one range of sizes. Growth crosses the map from left to right, in over the lower edge and out over the upper one. Particles are also born inside it and lost from it. The dashed frame holds the whole budget, and its equation is the **general dynamic equation**. A budget can give the right count and still the wrong width, so the lower panel asks why a peak got wider. The causes on the left are terms of the budget. The cause on the right belongs to the model. Finer bins and shorter time steps tell them apart.
+Begin with the box in the middle, one range of sizes. Growth crosses the map from left to right, in over the lower edge and out over the upper one. Particles are also born inside it and lost from it. The dashed frame holds the whole budget, and its equation is the **general dynamic equation** (GDE). A budget can give the right count and still the wrong width, so the lower panel asks why a peak got wider. The causes on the left are terms of the budget. The cause on the right belongs to the model. Finer bins and shorter time steps tell them apart.
 
 <a id="theory-5.3.1"></a>
 ## 5.3.1 Continuity in size space
 
 <a id="theory-5.3.1-p1"></a>
-Line particles up by diameter $D$, in nm. How many there are at each size is their **size distribution**. Let $n(D,t)\,dD$ be the number in each cubic centimetre of air with a diameter between $D$ and $D+dD$ at time $t$, so that $n$ is a [number density](../properties/size-distributions.md) with the unit cm⁻³ nm⁻¹. Condensing vapor makes a particle larger, and its diameter rises at the **growth rate** $G=dD/dt$. In one chamber experiment new particles of about 2 nm grew by about 2 nm h⁻¹ [[1]](#seakins "Seakins et al. (2023) · Fig. 7.8, p. 257 · Two methods give 1.9 and 2.0 nm/h for one chamber event."). Ours grow by 5 nm h⁻¹.
+Line particles up by diameter $D$, in nm. How many there are at each size is their **size distribution**. Let $n(D,t)\,dD$ be the number in each cubic centimetre of air with a diameter between $D$ and $D+dD$ at time $t$, so that $n$ is a [number density per unit diameter](../properties/size-distributions.md#theory-3.1.1-p1) with the unit cm⁻³ nm⁻¹. Condensing vapor makes a particle larger, and its diameter rises at the **growth rate** $G=dD/dt$. In one chamber experiment new particles of about 2 nm grew by about 2 nm h⁻¹ [[1]](#seakins "Seakins et al. (2023) · Fig. 7.8, p. 257 · Two methods give 1.9 and 2.0 nm/h for one chamber event."). Ours grow by 5 nm h⁻¹.
 
 <a id="theory-5.3.1-p2"></a>
 Now count the particles that grow past one diameter. During a short time $dt$ everything within a distance $G\,dt$ below $D$ gets past, and that is $n\,G\,dt$ particles. The number that passes in each hour is the **flux** $J$.
@@ -128,14 +128,14 @@ The source $S(D,t)$ is the rate at which particles appear from outside, per nm o
 | New particles from vapor | up | up a little | in at the smallest size |
 | Spray or dust | up | up | $S$ |
 | [Coagulation](coagulation-statistics.md) | down by one per collision | no change | two sizes lose, a larger one gains |
-| [Breakup](breakup-fragments.md) | up | no change | one size loses, smaller ones gain |
+| [Breakup](breakup-fragments.md#theory-5.5.1) | up | no change | one size loses, smaller ones gain |
 | Settling, walls, mixing with clean air | down | down | $-\lambda n$ |
 
 <a id="theory-5.3.2-p3"></a>
 New particles from vapor can enter in two ways. Suppose that 100 cm⁻³ form each hour at the smallest size and grow by 5 nm h⁻¹. As a flux through the lowest edge they give the density there, $n=J/G=20$ cm⁻³ nm⁻¹. As a source in a lowest bin 2 nm wide they give $S=100/2=50$ cm⁻³ nm⁻¹ h⁻¹. Using both would count every new particle twice.
 
 <a id="theory-5.3.2-p6"></a>
-A collision joins two volumes, so its terms are simplest by volume. Let $n_v(v)\,dv$ be the number of particles in each cubic centimetre with a volume between $v$ and $v+dv$. The same particles are counted either way, so $n_v\,dv=n\,dD$. A particle of volume $v$ is made when one of volume $u$ meets one of volume $v-u$, and it is lost when it meets anything. How readily a pair meets is its [kernel](coagulation-statistics.md) $K$, here in cm³ h⁻¹.
+A collision joins two volumes, so its terms are simplest by volume. Let $n_v(v)\,dv$ be the number of particles in each cubic centimetre with a volume between $v$ and $v+dv$. The same particles are counted either way, so $n_v\,dv=n\,dD$. A particle of volume $v$ is made when one of volume $u$ meets one of volume $v-u$, and it is lost when it meets anything. How readily a pair meets is its [kernel](coagulation-statistics.md#theory-5.2.1) $K$, here in cm³ h⁻¹.
 
 <a id="theory-5.3.2-eq2"></a>
 [Equation 5.3.2.2](#theory-5.3.2-eq2) · Gain and loss by coagulation, per unit volume of particle
@@ -570,7 +570,9 @@ Before you trust a modeled size distribution, do three things.
 > Particles enter a size range through its edges, or they are born or lost inside it. Growth only moves them, so it changes the total only at the ends of the size axis. Growth through well-mixed bins keeps the count and still blurs the sizes. When all sizes grow equally, multiply the distance grown by the bin width. The square root is the blur. A count that adds up cannot reveal it. Shrink the bins and the time step together, and only the real width stays.
 
 <a id="theory-5.3.4-p19"></a>
-The balance can now follow particles from any source $S$, if we know how many arrive at each size. What decides how many a surface gives up, and whether it runs out? Section 5.4 takes up emissions.
+The balance can now follow particles from any source $S$, if we know how many arrive at each size. What decides how many a surface gives up, and whether it runs out? [Section 5.4](surface-reservoirs.md#theory-5.4-p1) takes up emissions.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

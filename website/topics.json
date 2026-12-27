@@ -4885,6 +4885,128 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/extended-reading.md",
+      "title": "Extended reading",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-i/index.md",
+      "title": "Part I · Foundations of Aerosol Science",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-i/subject-index.md",
+      "title": "Index for Part I",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-ii/index.md",
+      "title": "Part II · Aerosol Measurement and Characterization",
+      "topic": "observation-uncertainty",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-ii/subject-index.md",
+      "title": "Index for Part II",
+      "topic": "observation-uncertainty",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-iii/index.md",
+      "title": "Part III · Aerosols in Natural Systems",
+      "topic": "atmosphere",
+      "also": [
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-iii/subject-index.md",
+      "title": "Index for Part III",
+      "topic": "atmosphere",
+      "also": [
+        "sources"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-iv/index.md",
+      "title": "Part IV · Aerosols and Human Activity",
+      "topic": "aerosols",
+      "also": [
+        "atmosphere",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-iv/subject-index.md",
+      "title": "Index for Part IV",
+      "topic": "aerosols",
+      "also": [
+        "atmosphere",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-v/index.md",
+      "title": "Part V · Planetary Aerosols and Cosmic Dust",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/parts/part-v/subject-index.md",
+      "title": "Index for Part V",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/preface.md",
+      "title": "Preface",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/keywords.md",
+      "title": "Keywords by question",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/theory/subject-index.md",
+      "title": "Handbook subject index",
+      "topic": "aerosols",
+      "also": [],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/index.md",
       "title": "Theory",
       "topic": "aerosols",

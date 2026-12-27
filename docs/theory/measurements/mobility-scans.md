@@ -80,7 +80,7 @@ C(D)&=1+\frac{2\lambda}{D}\left[1.257+0.400\exp\left(-\frac{1.10\,D}{2\lambda}\r
 $$
 
 <a id="theory-10.7.1-p3"></a>
-At 100 nm, $C=2.889$ and one charge gives $Z=2.713\times10^{-8}$ m² V⁻¹ s⁻¹. A second charge doubles the force, so the partner must have half the value of $C/D$. That happens at [151.74 nm](../properties/electrical-mobility.md#theory-3.6.3-eq3), where $C=2.192$. A DMA therefore measures a *mobility diameter*, the diameter of the sphere that would drift this fast, and only after we have assumed a charge. We round diameters in the text, here to 152 nm, and keep full precision in the calculations.
+At 100 nm, $C=2.889$ and one charge gives $Z=2.713\times10^{-8}$ m² V⁻¹ s⁻¹. A second charge doubles the force, so the partner must have half the value of $C/D$. That happens at [151.74 nm](../properties/electrical-mobility.md#theory-3.6.3-eq3), where $C=2.192$. A DMA therefore measures a *mobility diameter*, the diameter of the sphere that would drift this fast, and only after we have assumed a charge. We round diameters in the text, here to 152 nm, and keep full precision in the calculations. Compare the [single-charge diameter](../properties/equivalent-diameters.md#theory-3.4.4-p16) reported for both groups with their two mobility diameters.
 
 ### Which mobility does a voltage select?
 
@@ -327,7 +327,7 @@ Losses and counting efficiency would multiply $f_zK$ inside the sum. With many o
 ### What if a larger size is hiding?
 
 <a id="theory-10.7.2-p13"></a>
-A third size biases the answer in a direction that depends on where it enters. Spheres of 197 nm with three charges would add counts at 1694 V, and we would report too many small ones. Spheres of 239 nm with two charges would add counts at 3388 V, so we would subtract too much and report too few. If some of those carry four charges, they also pass at 1694 V. The two errors cancel when $f_4=0.3f_2$, which is 0.024 for $f_2=0.08$. Above that we again report too many.
+A third size biases the answer in a direction that depends on where it enters. Spheres of 197 nm with three charges would add counts at 1694 V, and we would report too many small ones. Spheres of 239 nm with two charges would add counts at 3388 V, so we would subtract too much and report too few. If some of those carry four charges, they also pass at 1694 V. The two errors cancel when $f_4=0.3f_2$, which is 0.024 for $f_2=0.08$. Above that we again report too many. For another way a size can go unnoticed, see how [moving particles between bins leaves both readings unchanged](../climate/inverse-problems.md#theory-9.7.1-p4).
 
 <a id="theory-10.7.2-p18"></a>
 Now allow at most two charges and take 630, 300 and 250 cm⁻³ of the 100, 152 and 239 nm spheres, in that order, with $f_2=0.08$ at 239 nm. The settings pass $0.20\times630+0.06\times300=144$ cm⁻³ and $0.20\times300+0.08\times250=80$ cm⁻³, the same as before. We would report 600 small spheres where the air holds 630.
@@ -348,7 +348,7 @@ A second instrument is another way to test the answer. The table compares three 
 | Three sizes, up to two charges | 630 | 300 | 250 | 1180 | 240 |
 
 <a id="theory-10.7.2-p15"></a>
-The optical counter separates two sizes from three, 320 against 240 cm⁻³. It cannot catch our original mistake, because the single-charge reading also predicts 320. We found no published scan that withheld an overlapping optical channel from the inversion as a test.
+The optical counter separates two sizes from three, 320 against 240 cm⁻³. It cannot catch our original mistake, because the single-charge reading also predicts 320. We found no published scan that withheld an overlapping optical channel from the inversion as a test. For a [synthetic test](electrical-and-optical-sizing.md#theory-10.2.4), predict one optical bin from a mobility scan before looking at its count.
 
 <a id="theory-10.7.2-p21"></a>
 An ideal total counter could expose that mistake, 1120 against 1000 cm⁻³. A real one with [10% accuracy](condensation-counters.md#theory-10.6.2-p14) leaves little margin there and could easily confuse 1120 with 1180. Choose a check by asking which rival it would contradict. So far we have held each voltage still. What changes when it sweeps?
@@ -533,7 +533,9 @@ Each error leaves a different trace.
 > One voltage selects one window of sizes for each charge. A reading at twice the voltage lowers our estimate of small spheres from 720 to the true 600 per cm³ if the response is ideal or corrected for losses, the air stays steady, we know the charge fractions and nothing larger is hiding. The clock decides which voltage, and so which size, each count receives. Longer counting cannot remove these biases.
 
 <a id="theory-10.7.3-p19"></a>
-The 20% error survived 14,400 counts because the count was right and its label was wrong. What remains is a distribution of mobility diameters for particles we took to be spheres. An irregular or denser particle can share a mobility diameter with ours and still respond differently when the air speeds up. The next section accelerates particles through a nozzle and sizes them by how far they lag behind the gas.
+The 20% error survived 14,400 counts because the count was right and its label was wrong. What remains is a distribution of mobility diameters for particles we took to be spheres. An irregular or denser particle can share a mobility diameter with ours and still respond differently when the air speeds up. The next section [accelerates particles through a nozzle](aerodynamic-time-of-flight.md#theory-10.8-p1) and sizes them by how far they lag behind the gas.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

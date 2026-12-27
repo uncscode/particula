@@ -409,6 +409,8 @@ We began by asking whether two parcels with the same SO₂ reading had lost the 
 <a id="theory-1.3.3-p13"></a>
 Water raises one more question. A moist parcel cools as it climbs. If it reaches saturation, vapor can condense onto droplets. The same account follows the water, since what the vapor loses the liquid gains. The heat released needs an account of energy. How does it change the parcel’s temperature as it rises? The next section, [§1.4](hydrostatic-balance.md), follows that ascent.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

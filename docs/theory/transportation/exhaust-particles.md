@@ -50,7 +50,7 @@ Growth is not the only explanation, because vapor can also form new particles. B
 ### Take out the dilution
 
 <a id="theory-20.1.1-p1"></a>
-Burning fuel releases CO₂ along with the particles. Assume both stations sample the same engine operation, with no other source contributing to either excess. Measure both quantities in the same parcel, over the same time and per cubic metre of air at one reference temperature and pressure, all on a dry basis or all on a wet one. Subtracting matched backgrounds leaves the excess number concentration $\Delta N$ in m⁻³, for particles at or above a stated size limit, and the excess CO₂ mass concentration $\Delta C$ in kg m⁻³.
+Burning fuel releases CO₂ along with the particles. Assume both stations sample the same engine operation, with no other source contributing to either excess. Measure both quantities in the same parcel, over the same time and per cubic metre of air at one reference temperature and pressure, all on a dry basis or all on a wet one. Subtracting matched backgrounds leaves the excess number concentration $\Delta N$ in m⁻³, for particles at or above a stated size limit, and the excess CO₂ mass concentration $\Delta C$ in kg m⁻³. Unlike the [gradual response of the room sampler](../indoor/inhalable-fractions-physical-deposition.md#theory-19.4.1-p6), the ideal counters here have a sharp size threshold.
 
 <a id="theory-20.1.1-p2"></a>
 Let $K$ be the CO₂ released per kilogram of fuel. A common value for jet fuel is 3.16 kg kg⁻¹, which assumes that all the carbon becomes CO₂ [[1]](#lax "Moore et al. (2017) · Methods, emission index equation · Background-subtracted peak areas and 3160 g CO₂ per kg fuel."). We use it for the synthetic engine too. Another fuel may need a different value. The number of particles per kilogram of fuel that meet the size limit, $E$, is then
@@ -165,7 +165,7 @@ A new particle has no bare core to subtract. For each new size, set the initial 
 </details>
 
 <a id="theory-20.1.1-p14"></a>
-We imposed the growth. In a real plume, mixing cools the exhaust, which favors [condensation](../thermodynamics/condensation-kinetics.md), and thins the vapor, which opposes it. The outcome depends on the vapor and the time spent at each stage, so the final dilution factor cannot settle it alone.
+We imposed the growth. In a real plume, mixing cools the exhaust, which favors [condensation](../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2), and thins the vapor, which opposes it. The outcome depends on the vapor and the time spent at each stage, so the final dilution factor cannot settle it alone.
 
 ### Compare bare solids, coated solids and new particles
 
@@ -240,7 +240,7 @@ The first four comparisons print `True`. At 26 nm the result is `False` because 
 ### Real counters respond gradually
 
 <a id="theory-20.1.1-p17"></a>
-An ideal counter switches from missing every particle to counting every particle at one diameter. A real counter's efficiency rises gradually with size. Its quoted size is usually the *half size*, the diameter at which it detects half the particles, and that [depends on the particle material](../measurements/condensation-counters.md#theory-10.6.1).
+An ideal counter switches from missing every particle to counting every particle at one diameter. A real counter's efficiency rises gradually with size. Its quoted size is usually the *half size*, the diameter at which it detects half the particles, and that [depends on the particle material](../measurements/condensation-counters.md#theory-10.6.1-p13). A counter’s half size describes detection. A [mobility diameter](../measurements/electrical-and-optical-sizing.md#theory-10.2.1-p2) describes how a charged particle moves in an electric field.
 
 A broad size distribution softens the jumps even for an ideal counter. For this comparison only, replace the three solid sizes with one lognormal number distribution that has a median of 20 nm and a geometric standard deviation of 1.8. After 6 nm of growth, a particle counts if its original diameter was at least the limit minus 6 nm. To find the fraction above a threshold, divide the threshold by 20 nm and take the natural logarithm. Divide that result by the natural logarithm of 1.8 and look up the standard normal probability above that value.
 
@@ -318,7 +318,9 @@ Return to the vehicle with engine X. Let it burn an extra 0.020 kg while idling 
 > Downstream, the excess CO₂ concentration fell 100-fold and the excess particle concentration at or above 23 nm fell 50-fold, so the count per kilogram of fuel doubled. Matched CO₂ takes out the dilution but does not name the cause of the doubling. In this example, growth alone and formation alone give the same counts at 10 and 23 nm. Counting all sizes separates those two cases if no other source, loss or coagulation intervenes. When both processes act, even that total can leave the cause unresolved. State the size limit, heating, dilution and plume age beside every count per fuel, distance or work.
 
 <a id="theory-20.1.2-p6"></a>
-A brake pad sheds particles without burning fuel. Which denominator would let us compare its wear with the exhaust? Section 20.2 takes up brake, tire, rail and road dust.
+A brake pad sheds particles without burning fuel. How much of that wear enters the air on this trip? [§20.2 separates direct release from dust lifted off the road](road-dust.md#theory-20.2.1-p1).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

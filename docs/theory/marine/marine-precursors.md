@@ -121,7 +121,7 @@ If seawater holds 1 g of organic matter per 10 kg of sodium and the particles ho
 Two sets of experiments by Fuentes and colleagues show why number and fraction need separate measurements. In the first, a plunging jet made spray on board a ship from sampled seawater. Water from a biologically productive area gave more particles below 100 nm in dry diameter, and the most common size was about 40 nm instead of 52 nm outside that area [[1]](#fuentes-one "Fuentes et al. (2010) · section 4.3, pp. 9308–9309, Fig. 12 · Modal size and number of particles generated on board from sampled seawater."). Different water, passed through the same kind of generator, changed both number and size.
 
 <a id="theory-11.4.1-p12"></a>
-In the second, the group selected dry particles of 40 to 110 nm made in the laboratory. Organic matter released by algae generally raised the critical supersaturation, by 5 to 24% in the authors’ summary, compared with particles of the same dry size made from artificial seawater [[3]](#fuentes-two "Fuentes et al. (2011) · section 3.3, p. 2593, Figs. 6 and 7 · Critical supersaturation at fixed dry size with and without algal exudate."). A particle that needed 0.26% would then need 0.27 to 0.32%. In air at 0.30% it might pass or fail. The percentage applies to the supersaturation a particle needs. It is not a loss of 5 to 24% of the CCN.
+In the second, the group selected dry particles of 40 to 110 nm made in the laboratory. Organic matter released by algae generally raised the critical supersaturation, by 5 to 24% in the authors’ summary, compared with particles of the same dry size made from artificial seawater [[3]](#fuentes-two "Fuentes et al. (2011) · section 3.3, p. 2593, Figs. 6 and 7 · Critical supersaturation at fixed dry size with and without algal exudate."). A particle that needed 0.26% would then need 0.27 to 0.32%. In air at 0.30% it might pass or fail. Here the dry size was fixed. In the [residue calculation](spray-drops.md#theory-11.2.3-p9), we followed one drop and let the dry size change. The percentage applies to the supersaturation a particle needs. It is not a loss of 5 to 24% of the CCN.
 
 <a id="theory-11.4.1-p13"></a>
 So productive water made more small particles, and algal matter generally made particles of a given size harder to activate. The two results came from different waters and cannot be multiplied into one change in CCN. Neither experiment counted the nuclei present over the ocean.
@@ -129,7 +129,7 @@ So productive water made more small particles, and algal matter generally made p
 ### What leaves as gas
 
 <a id="theory-11.4.1-p14"></a>
-Seawater can also release *dimethyl sulfide* (DMS), a gas that comes from plankton and carries one sulfur atom per molecule. Its upward flux $F$, in nmol m⁻² per day, is an overall *transfer velocity* on a water concentration basis $k$, in m per day, times a concentration difference [[2]](#lj "Liss & Johnson (2014) · Ch. 2, Eq. 2.1, p. 56, and Eqs. 2.22–2.24, p. 77 · Transfer velocity as flux over concentration difference, and its form for two layers with solubility."). Let $C$ be the concentration of dissolved DMS. The excess $\Delta C$ is $C$ minus the concentration that would be in balance with the air above, in nmol m⁻³ of water. Then
+Seawater can also release *dimethyl sulfide* (DMS), a gas that comes from plankton and carries one sulfur atom per molecule. The [spray budget](spray-flux.md#theory-11.3.1-p2) counted particles. Here the upward flux $F$ of DMS, in nmol m⁻² per day, is an overall *transfer velocity* on a water concentration basis $k$, in m per day, times a concentration difference [[2]](#lj "Liss & Johnson (2014) · Ch. 2, Eq. 2.1, p. 56, and Eqs. 2.22–2.24, p. 77 · Transfer velocity as flux over concentration difference, and its form for two layers with solubility."). Let $C$ be the concentration of dissolved DMS. The excess $\Delta C$ is $C$ minus the concentration that would be in balance with the air above, in nmol m⁻³ of water. Then
 
 <a id="theory-11.4.1-eq5"></a>
 [Equation 11.4.1.5](#theory-11.4.1-eq5)
@@ -254,7 +254,7 @@ How much of that oxidized sulfur ends up as sulfate on particles? The budget tra
 | Forms a new particle | Rises | Rises only if it [survives](../dynamics/nucleation-survival.md#theory-5.1.3) and grows past the threshold |
 
 <a id="theory-11.4.2-p10"></a>
-[Sulfate made inside cloud drops](../chemistry/aqueous-chemistry.md#theory-2.5) takes the second path at that cloud’s supersaturation. It makes the particle larger, so it may activate in a weaker cloud later. The chapter in Liss and Johnson’s book expects most sulfate from DMS to end up on existing nuclei [[2]](#lj "Liss & Johnson (2014) · Ch. 1, p. 12 · Most sulfate from dimethyl sulfide is likely taken up on existing cloud condensation nuclei.").
+[Sulfate made inside cloud drops](../chemistry/aqueous-chemistry.md#theory-2.5.3-p1) takes the second path at that cloud’s supersaturation. It makes the particle larger, so it may activate in a weaker cloud later. The chapter in Liss and Johnson’s book expects most sulfate from DMS to end up on existing nuclei [[2]](#lj "Liss & Johnson (2014) · Ch. 1, p. 12 · Most sulfate from dimethyl sulfide is likely taken up on existing cloud condensation nuclei.").
 
 ### Across the threshold
 
@@ -388,7 +388,9 @@ Can a change in cloud nuclei be assigned to sea spray alone? The 10 extra nuclei
 > State the supersaturation with every CCN count. Separate the change in number from the change in activated fraction, bin by bin. Then use composition and time to look for the cause. A sulfur budget tells how much gas has reacted. It gives a number of nuclei only when the products, the particles that receive them and their activation thresholds are known as well.
 
 <a id="theory-11.4.2-p25"></a>
-Here one wind over one sea led to different particles because the water and the chemistry could change. The next chapter moves to dry land and asks why two soils under the same wind can produce different dust.
+Here one wind over one sea led to different particles because the water and the chemistry could change. On dry land the wind meets another variable surface. [When will it start the sand moving](../dynamics/wind-erosion.md#theory-12.1-p1), and [how much dust will each impact free](../dynamics/dust-emission.md#theory-12.2.1)?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

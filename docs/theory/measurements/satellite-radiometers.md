@@ -90,7 +90,7 @@ $$
 $$
 
 <a id="theory-10.30.1-p7"></a>
-The left side is one measured number. The right side has two unknowns, the ground $a$ and the depth $\tau$, which sets the other four terms once the kind of haze is known. For thin haze the equation becomes a straight line in $\tau$, which shows what the two do to each other.
+The left side is one measured number. The right side has two unknowns, the ground $a$ and the depth $\tau$, which sets the other four terms once the kind of haze is known. For thin haze the equation becomes a straight line in $\tau$, which shows what the two do to each other. Compare a [change in particle sizes that also leaves the readings unchanged](../climate/inverse-problems.md#theory-9.7.1-p4).
 
 <a id="theory-10.30.1-eq3"></a>
 [Equation 10.30.1.3](#theory-10.30.1-eq3)
@@ -503,7 +503,7 @@ Keep the air and change the ground. Cities have less vegetation, and a rule made
 The stronger evidence is the test elsewhere. With stations in the continental United States left out, the study included 50,948 matches at 302 stations across land types. In the urban subset the mean error at 550 nm again fell nearly to zero [[6]](#gupta "Gupta et al. (2016) · §6 and Fig. 8, p. 3305 · Evaluation outside the continental United States."). So the new rule travels, at least on average. Some of these stations may still have contributed to the older land model.
 
 <a id="theory-10.30.2-p18"></a>
-Now keep the ground and change the instrument. VIIRS is a newer radiometer that carries on the MODIS record. Its shortwave infrared band lies at 2.25 µm, against 2.11 µm for MODIS on Aqua [[7]](#dt-diff "NASA Dark Target, instrument differences · Tables 1 and 2 · Band wavelengths and nominal Level 2 nadir footprints, page updated 1 October 2025."). The visible bands shift too. In their VIIRS test, Levy and colleagues pointed out that vegetation looks brighter in the VIIRS blue band and darker in its red band than in the corresponding MODIS bands [[8]](#levy15 "Levy et al. (2015) · §3.4, pp. 4093–4094 · MODIS surface ratios do not carry over to the VIIRS bands."). The ground rule has to be worked out again for the new bands.
+Now keep the ground and change the instrument. VIIRS is a newer radiometer that carries on the MODIS record. Its shortwave infrared band lies at 2.25 µm, against 2.11 µm for MODIS on Aqua [[7]](#dt-diff "NASA Dark Target, instrument differences · Tables 1 and 2 · Band wavelengths and nominal Level 2 nadir footprints, page updated 1 October 2025."). The visible bands shift too. In their VIIRS test, Levy and colleagues pointed out that vegetation looks brighter in the VIIRS blue band and darker in its red band than in the corresponding MODIS bands [[8]](#levy15 "Levy et al. (2015) · §3.4, pp. 4093–4094 · MODIS surface ratios do not carry over to the VIIRS bands."). The ground rule has to be worked out again for the new bands. To see how a band combines light at different wavelengths, follow the [red and near-infrared detector responses on Terra MODIS](../optics/surface-and-sensor.md#what-an-instrument-records).
 
 <a id="theory-10.30.2-p19"></a>
 The cells change as well. The products compared have nominal cells of 6 by 6 km for VIIRS and 10 by 10 km for MODIS, straight below the satellite [[7]](#dt-diff "NASA Dark Target, instrument differences · Tables 1 and 2 · Band wavelengths and nominal Level 2 nadir footprints, page updated 1 October 2025."). The smaller cell covers 36% of the area of the larger, so the two describe different pieces of ground and air. A validation of one product is a reason to test the other in the same way, not a result for it. We have not checked the ratios, screens or skill of the current VIIRS product, so we give none.
@@ -530,7 +530,9 @@ Report these with any satellite optical depth.
 - **That the value belongs to a whole column.** [Section 10.4](column-representativeness.md#theory-10.4.1) shows what else you need to reach the air near the ground.
 
 <a id="theory-10.30.2-p24"></a>
-Our example left out noise, calibration error, air molecules, uneven ground and wrong haze models, each of which widens the range of fits. It also looked only straight down. At a slant the ground and the haze change differently. Could several views of one place separate A from C without a rule for the ground's colour? That is the question for the next section, on multiangle imaging and polarimetry.
+Our example left out noise, calibration error, air molecules, uneven ground and wrong haze models, each of which widens the range of fits. It also looked only straight down. At a slant the ground and the haze change differently. Could several views of one place separate A from C without a rule for the ground's colour? That is the question for the next section, on [multiangle imaging and polarimetry](multiangle-polarimetry.md#theory-10.31-p1).
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

@@ -41,7 +41,7 @@ Start with the equal peaks in the center. Follow the thick arrow to the 431 nm l
 ## 10.10.1 Pulse height and optical calibration
 
 <a id="theory-10.10.1-p1"></a>
-[Section 10.9](impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.3-p25) ended with a particle crossing a beam of light. An *optical counter* detects the flash that the particle scatters. Each flash becomes an electrical pulse. The counter sorts pulses by height and uses a calibration curve to turn height into size [[1]](#bh "Bohren & Huffman (1983) · §13.5, pp. 403–404 · Single-particle pulses sorted by height and converted with a calibration curve."). It never sees an outline.
+[Section 10.9](impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.3-p25) ended with a particle crossing a beam of light. An *optical counter* detects the flash that the particle scatters. Each flash becomes an electrical pulse. The counter sorts pulses by height and uses a calibration curve to turn height into size [[1]](#bh "Bohren & Huffman (1983) · §13.5, pp. 403–404 · Single-particle pulses sorted by height and converted with a calibration curve."). It never sees an outline. Before interpreting a missing size class, ask [which particles reached the beam](inlet-sampling.md#theory-10.1.1-eq1).
 
 <a id="theory-10.10.1-p2"></a>
 How does the particle set the height? Let a sphere of diameter $D$ and real refractive index $n$ (here an optical property) cross a beam of irradiance $I$, in W m⁻². Its [scattering cross section](../optics/sphere-limits.md#theory-8.2.1-p1) is the total scattered power divided by $I$. The lens catches only part of that power. Call the corresponding area the **collected cross section** $C_{\text{col}}$. We quote it in nm², where $1\,\mathrm{nm}^2=10^{-18}\,\mathrm{m}^2$. For a detector with linear gain $\gamma$, in volts per watt, use the area in m² to obtain the peak voltage $V$.
@@ -387,7 +387,7 @@ Use one that does not depend on scattered light. A [mobility classifier](mobilit
 1. Start with dry reference spheres. For a wet comparison, match the humidity and the drying or humidifying history in both sample paths. Check humidity inside each instrument.
 2. Recheck a reference size on a rising branch, such as 400 nm in our 52° example. If its pulse shifts, check the gain, sample and sheath flows, and where particles cross the beam.
 3. Select spheres of known refractive index by mobility and send them to the counter. For other shapes, account for the difference between mobility and volume-equivalent diameters. Look for a second peak from multiply charged particles.
-4. Predict the reading with the counter's own wavelength, polarization and lens, and compare. Do not refit the gain to the test. The code here assumes unpolarized light and uniform collection inside a side cone.
+4. Predict the reading with the counter's own wavelength, polarization and lens, and compare. Do not refit the gain to the test. For a full scan, [match the bin edges before comparing counts](electrical-and-optical-sizing.md#theory-10.2.4-p12). The code here assumes unpolarized light and uniform collection inside a side cone.
 5. Repeat at another size and with a second material. Dilute the sample to check for [two particles in the beam at once](condensation-counters.md#theory-10.6.2-p2), which can change the size as well as the count. A peak shift on dilution or a change in concentration after correcting for dilution warrants a coincidence check.
 
 <a id="theory-10.10.2-p22"></a>
@@ -417,7 +417,9 @@ After dividing the POPS spectra by 2.12, the authors found overlapping interquar
 > A pulse height can match one calibration sphere or several. Each match gives an optical diameter. To infer the particle’s size, use the instrument response for its material, absorption, shape and water content. Check that only one diameter fits in the range of interest. Test the result with a measurement that does not rely on the same light.
 
 <a id="theory-10.10.2-p18"></a>
-Our two spheres gave equal pulse heights and one label, 431 nm. One pulse height cannot tell us whether the particle was a sphere at all. An image shows the outline from one direction. What can we learn about shape from that view?
+Our two spheres gave equal pulse heights and one label, 431 nm. One pulse height cannot tell us whether the particle was a sphere at all. An image shows the outline from one direction. [What can we learn about shape from that view?](microscopy-morphology-and-particle-images.md#theory-10.11-p1)
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

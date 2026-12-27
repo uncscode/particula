@@ -59,7 +59,7 @@ S_\text{eq}(D_\text{wet})=
 $$
 
 <a id="theory-10.20.1-p3"></a>
-The *Kelvin length* $A=2.10$ nm carries the effect of curvature, with the [same surface tension, density and temperature as before](hygroscopic-growth.md#theory-10.19.1-p7). It depends on temperature. Changing only the temperature from 25 °C to 15 °C multiplies the Kelvin length and each dry cutoff by 298.15/288.15, an increase of 3.5%. In real water the surface tension and density also change. For each dry size the curve rises to a peak above saturation and then falls. The wet diameter at the peak is the *critical wet diameter*. If the peak lies above the surrounding vapor, the particle stops at a stable size on the rising side and stays haze. If the peak lies below it, there is no size at which to stop. The particle *can activate*, and it *has activated* once it grows past its critical wet diameter.
+The *Kelvin length* $A=2.10$ nm carries the effect of curvature, with the [same surface tension, density and temperature as before](hygroscopic-growth.md#theory-10.19.1-p7). It depends on temperature. Changing only the temperature from 25 °C to 15 °C multiplies the Kelvin length and each dry cutoff by 298.15/288.15, an increase of 3.5%. In real water the surface tension and density also change. For each dry size the curve rises to a peak above saturation and then falls. The wet diameter at the peak is the *critical wet diameter*. If the peak lies above the surrounding vapor, the particle stops at a stable size on the rising side and stays haze. If the peak lies below it, there is no size at which to stop. The particle *can activate*, and it *has activated* once it grows past its critical wet diameter. The [activation calculation in terms of radius](../clouds/kohler-activation.md#theory-6.1.2-p1) locates the same peak. Here we report its wet diameter.
 
 <a id="theory-10.20.1-p4"></a>
 A larger dry particle has a lower peak. Each supersaturation therefore has a boundary in dry size, the *critical dry diameter* $D_\text{c}$. Particles larger than $D_\text{c}$ can activate, and smaller ones stay haze. At the boundary itself the peak just touches the surrounding vapor,
@@ -273,12 +273,12 @@ For the correction to vapor diffusion use the Knudsen number $\text{Kn}=6\delta_
 </details>
 
 <a id="theory-10.20.2-p15"></a>
-The *counted fraction*, drops above the threshold divided by all particles, is therefore a separate quantity from $F$. It also contains the [losses](inlet-sampling.md#theory-10.1.1) and [counting efficiencies](inlet-sampling.md#theory-10.1.2) of two instruments. The [guide to size-resolved CCN experiments](../../guide/processes/ccn-retrieval.md) adds growth time to the calculation.
+The *counted fraction*, drops above the threshold divided by all particles, is therefore a separate quantity from $F$. It also contains the [losses](inlet-sampling.md#theory-10.1.1) and [counting efficiencies](inlet-sampling.md#theory-10.1.2) of two instruments. For the total particle count, check [which sizes the condensation counter detects](condensation-counters.md#theory-10.6.1). The [guide to size-resolved CCN experiments](../../guide/processes/ccn-retrieval.md) adds growth time to the calculation.
 
 ### What κ does a count imply?
 
 <a id="theory-10.20.2-p16"></a>
-Now reverse the calculation. To isolate one problem, assume every eligible particle has time to grow past the detection threshold, no haze reaches it and every drop above it is counted. Start with a count and a dry size distribution. Add up particles from the largest downward until the sum equals the count. The size where you stop is taken as $D_\text{c}$, and with the supersaturation it gives a $\kappa$. One routine data product documents this method, which assumes that all particles have the same composition [[4]](#kulkarni "Kulkarni et al. (2023) · §2.1, pp. 1–2 · Integration from the largest size downward until the number matches the CCN count, with uniform composition assumed."). If you follow its report by hand, note that Equation 2 as printed contains the factor 1/27 twice. For our cutoff it gives 0.020 instead of 0.53 [[4]](#kulkarni "Kulkarni et al. (2023) · §2.1, p. 2, Eq. 2 · Printed inversion, with 27 in the denominator and 3 inside the cubed bracket. We compared the printed formula only."). Solve [Equation 10.20.1.3](#theory-10.20.1-eq3) for κ instead.
+For the forward calculation, see [when averaging composition changes the count](../thermodynamics/kappa-kohler-activation.md#when-does-averaging-composition-change-the-count). Now reverse the calculation. To isolate one problem, assume every eligible particle has time to grow past the detection threshold, no haze reaches it and every drop above it is counted. Start with a count and a dry size distribution. Add up particles from the largest downward until the sum equals the count. The size where you stop is taken as $D_\text{c}$, and with the supersaturation it gives a $\kappa$. One routine data product documents this method, which assumes that all particles have the same composition [[4]](#kulkarni "Kulkarni et al. (2023) · §2.1, pp. 1–2 · Integration from the largest size downward until the number matches the CCN count, with uniform composition assumed."). If you follow its report by hand, note that Equation 2 as printed contains the factor 1/27 twice. For our cutoff it gives 0.020 instead of 0.53 [[4]](#kulkarni "Kulkarni et al. (2023) · §2.1, p. 2, Eq. 2 · Printed inversion, with 27 in the denominator and 3 inside the cubed bracket. We compared the printed formula only."). Solve [Equation 10.20.1.3](#theory-10.20.1-eq3) for κ instead.
 
 <a id="theory-10.20.2-p17"></a>
 Run this block after the first one. It takes our own prediction as if it were a count and asks what $\kappa$ it implies at three supersaturations that differ by 7%.
@@ -437,6 +437,8 @@ Can subsaturated growth predict the activated fraction? For our salt-like popula
 
 <a id="theory-10.20.2-p38"></a>
 For our synthetic population, one dry diameter separated particles that could activate from those that could not. Can we draw a similar line for freezing? If only a few drops freeze, how do we distinguish the effect of the particles from freezing in a blank? The next section, on [ice-nucleating particle measurements](ice-nucleating-particles.md), takes up that question.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

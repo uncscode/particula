@@ -30,7 +30,7 @@ Which phase of a fire produces most of the particle mass? In six laboratory burn
 <img src="../../images/fire-emissions/graph.svg" width="440" alt="For white pine needles, block widths show the 74% flaming and 26% smoldering shares of emitted carbon. Heights show particle mass or absorption per kilogram of dry fuel, on separate scales, with the fuel kilograms inferred from carbon. Areas give each phase’s contribution. Smoldering supplies 62% of particle mass and flaming 98% of absorption at 1047 nm. Carbon shares are the matching weights for these yields. They equal the dry fuel shares only if both phases release equal carbon per kilogram of dry fuel. If the carbon contents differ, pair the revised fuel shares with rescaled yields. For fixed emissions, the contributions remain 62% and 98%." />
 
 <a id="theory-13.1-p2"></a>
-Read each pair of blocks as one whole burn. Width shows each phase’s share of the emitted carbon, and height shows its yield per kilogram of fuel, with the kilograms inferred from that carbon. Particle mass and absorption have separate height scales, so compare heights only within a pair. Multiply width by height and you get an area, the contribution of that phase. The tall, narrow smoldering block holds most of the particle mass, yet for absorption it nearly disappears.
+A [dust collector](dust-deposition.md#theory-12.4.1-p6) gives more weight to grains that fall fast. Which phase of a fire gets the most weight when we add up its emissions? Read each pair of blocks as one whole burn. Width shows each phase’s share of the emitted carbon, and height shows its yield per kilogram of fuel, with the kilograms inferred from that carbon. Particle mass and absorption have separate height scales, so compare heights only within a pair. Multiply width by height and you get an area, the contribution of that phase. The tall, narrow smoldering block holds most of the particle mass, yet for absorption it nearly disappears.
 
 The absorption yield is an area per kilogram of inferred fuel. Picture a perfectly absorbing surface that takes up as much light as the smoke does at the same wavelength. Both phases use one conversion from emitted carbon to kilograms of fuel, so the conversion cancels when we compare their contributions.
 
@@ -233,7 +233,7 @@ So bracketing efficiencies give the split of two gases, and the gas yields turn 
 ### Two ways to make a particle
 
 <a id="theory-13.1.2-p1"></a>
-For each kilogram of inferred fuel, the smoldering interval gave nearly five times the particle mass of the flaming interval and hardly any absorption. Why? Other studies suggest that the two phases make different particles. In a flame, heat breaks the fuel into small molecules. Some of them join into larger and larger ones, until tiny solid grains appear, grow and stick together in chains. This is soot. Part of it burns up again before it can leave the flame [[4]](#flagan "Flagan & Seinfeld (1988) · pp. 375–376 · Formation of soot in flames, and soot consumed before it leaves. The book treats engineered flames, not vegetation."). Soot is black, and it absorbs light from the violet to the infrared.
+For each kilogram of inferred fuel, the smoldering interval gave nearly five times the particle mass of the flaming interval and hardly any absorption. Why? Other studies suggest that the two phases make different particles. In a flame, heat breaks the fuel into small molecules. Some of them join into larger and larger ones, until tiny solid grains appear, grow and [stick together in chains](coagulation-statistics.md#theory-5.2.7-p1). This is soot. Part of it burns up again before it can leave the flame [[4]](#flagan "Flagan & Seinfeld (1988) · pp. 375–376 · Formation of soot in flames, and soot consumed before it leaves. The book treats engineered flames, not vegetation."). Soot is black, and it absorbs light from the violet to the infrared.
 
 <a id="theory-13.1.2-p3"></a>
 Embers have no such flame. Oxygen reaches the hot surface and reacts there with carbon. Heat drives vapors out of the fuel, which cool and condense on whatever particles they meet. The large ring-shaped molecules from which soot grows tend to need higher temperatures, so there is very little soot [[5]](#reid "Reid et al. (2005) · p. 800 · Smoldering as a surface process, little soot, and particles formed by condensation of volatilized organics."). Such particles can weigh a lot and absorb little in the near infrared. Chen and others did not watch the particles form. The mechanism comes from other work, and it fits what they measured.
@@ -398,7 +398,9 @@ The white pine estimates come from small beds of dry needles burned under a hood
 Particula does not split a fire into phases. Its [reader for GFED data](../../guide/data-model/earthdata.md#read-emissions-and-annual-surface-mass) does the same kind of sum over six types of fire, such as savanna and peat, each with its own factor. If you know the phases, do the sum above first. Then give the emitted mass a size distribution, which must come from a measurement of its own.
 
 <a id="theory-13.1.2-p23"></a>
-The grams per kilogram are not yet a plume. Smoke that leaves with the flames may be carried high, while smoke from embers may stay near the ground. How high does it rise, and how much air does it take in on the way? That is the next question, in §13.2.
+The grams per kilogram are not yet a plume. Smoke that leaves with the flames may be carried high, while smoke from embers may stay near the ground. [How high does the smoke rise](plume-rise.md#theory-13.2-p1), and how much air does it take in on the way?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

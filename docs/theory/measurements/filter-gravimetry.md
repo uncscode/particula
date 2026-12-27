@@ -33,7 +33,7 @@ description: Follow one day of fine particles from the air to the balance, then 
 ![Two identical loaded filters stand on scales. The one that was never dried weighs more than the one dried first because it still holds water. A thin dotted layer of adsorbed vapour is the same on both. Dashed outlines above both mark material that evaporated before weighing.](../../images/filter-gravimetry/toc.svg)
 
 <a id="theory-10.12-p1"></a>
-What contributes to the mass on a conditioned filter, one that has rested in a room of controlled humidity before weighing? Gravimetry means measuring by weighing. Here we weigh a filter before and after air has been drawn through it. Take a calculated example. In one day 392 µg of fine particles reach the filter, made up of 120 µg of ammonium sulfate, 92 µg of ammonium nitrate and 180 µg of other dry material. Ammonium nitrate can evaporate from a filter. If all of it does, 300 µg of dry particles remain. At 40% relative humidity (RH) that remaining deposit weighs 300 µg if the sulfate has crystallized. It weighs about 335 µg if all the sulfate is still a concentrated solution, which holds 35 µg of water. Neither reading shows the 92 µg of nitrate that arrived and left. A reference mass is therefore the result of an agreed procedure, not the true mass in the air. The inlet, the entry that admits the air and removes particles above the size cut, decides which particles count, the flow meter decides how much air they came from, and the weighing room sets the humidity at which they are weighed.
+What contributes to the mass on a conditioned filter, one that has rested in a room of controlled humidity before weighing? Gravimetry means measuring by weighing. Here we weigh a filter before and after air has been drawn through it. Take a calculated example. In one day 392 µg of fine particles reach the filter, made up of 120 µg of ammonium sulfate, 92 µg of ammonium nitrate and 180 µg of other dry material. Ammonium nitrate can evaporate from a filter. If all of it does, 300 µg of dry particles remain. At 40% relative humidity (RH) that remaining deposit weighs 300 µg if the sulfate has crystallized. It weighs about 335 µg if all the sulfate is still a concentrated solution, which holds 35 µg of water. Neither reading shows the 92 µg of nitrate that arrived and left. A reference mass is therefore the result of an agreed procedure, not the true mass in the air. The inlet, the entry that admits the air and removes particles above the size cut, decides which particles count, the flow meter decides how much air they came from, and the weighing room sets the humidity at which they are weighed. If you start with a size distribution instead, see [how a diameter error carries into volume](electrical-and-optical-sizing.md#theory-10.2.4-p15).
 
 ## Knowledge graph
 
@@ -50,7 +50,7 @@ Start with *Airflow*, because it acts twice. It sets which particles pass the in
 **Particulate matter** (PM) is reported as particle mass per volume of air. PM₂.₅ is often described as the part from particles smaller than 2.5 µm. A real inlet does not cut that sharply. The part of it that sorts by size, the separator, passes nearly all the small particles, few of the large ones and a changing share in between. The size that matters is the **aerodynamic diameter** $D_a$, in m. It is the diameter of a sphere of density 1000 kg m⁻³ that settles as fast as the particle does in the same air. [Section 3.4](../properties/equivalent-diameters.md#theory-3.4.2-p1) shows how to calculate it. The subscript $a$ stands for aerodynamic.
 
 <a id="theory-10.12.1-p2"></a>
-The **penetration** $P(D_a)$ is the fraction of particles of that size that the separator lets through to the filter. The cut diameter $D_{50}$ is the size at which $P=0.5$. Let $M(D_a)$ be the mass of particles per volume of air, in kg m⁻³, with aerodynamic diameters up to $D_a$. Its slope $dM/d\ln D_a$ tells us how much mass lies in each small step of $\ln D_a$. Multiply each step's mass by its penetration and add. The result is the mass concentration $c_{\mathrm{PM}}$ that the separator selects, in kg m⁻³.
+The **penetration** $P(D_a)$ is the fraction of particles of that size that the separator lets through to the filter. The cut diameter $D_{50}$ is the size at which $P=0.5$. Let $M(D_a)$ be the mass of particles per volume of air, in kg m⁻³, with aerodynamic diameters up to $D_a$. Its slope $dM/d\ln D_a$ tells us how much mass lies in each small step of $\ln D_a$. Multiply each step's mass by its penetration and add. The result is the mass concentration $c_{\mathrm{PM}}$ that the separator selects, in kg m⁻³. Here penetration describes the separator. The [penetration of a filter](../clouds/particle-capture-filtration.md#theory-6.7.2-p2) describes what gets through the material downstream.
 
 <a id="theory-10.12.1-eq1"></a>
 [Equation 10.12.1.1](#theory-10.12.1-eq1)
@@ -104,7 +104,7 @@ The cut belongs to a separator running at its design flow. The reference sampler
 ### Why does the cut move?
 
 <a id="theory-10.12.1-p16"></a>
-In a simple impactor, a jet turns sharply and particles with too much inertia fail to follow. The Stokes number measures that inertia and grows as flow times diameter squared. If the cut falls at a fixed Stokes number, with the geometry and the slip correction (for the reduced drag on small particles) held fixed, the cut diameter varies as the inverse square root of the flow. A cyclone, which spins the air to throw particles outward, follows its own measured law.
+In a simple impactor, a jet turns sharply and particles with too much inertia fail to follow. The Stokes number measures that inertia and grows as flow times diameter squared. If the cut falls at a fixed Stokes number, with the geometry and the slip correction (for the reduced drag on small particles) held fixed, the cut diameter varies as the inverse square root of the flow. A [cyclone](impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.1-p5), which spins the air to throw particles outward, follows its own measured law.
 
 ### How do we turn a mass into a concentration?
 
@@ -222,7 +222,7 @@ $$
 $$
 
 <a id="theory-10.12.2-p2"></a>
-The first term is the dry particle mass that does not evaporate. Next comes the **semivolatile** material that arrived, which can evaporate at ordinary temperatures, less the part that did. For our filter $m_{\mathrm{fixed}}+m_{\mathrm{semi}}=392$ µg, everything that arrived. Ammonium nitrate and some organics belong here. Then come the water held by the particles, the vapour taken up by the filter itself and the handling term $m_{\mathrm{hand}}$. That last term is the net effect of contamination, of particles that fall off, and of any drift of the filter or balance between the two weighings, so it can be negative. The balance gives only the sum.
+The first term is the dry particle mass that does not evaporate. Next comes the **[semivolatile](../thermodynamics/organic-partitioning.md#theory-4.3.2-p1)** material that arrived, which can evaporate at ordinary temperatures, less the part that did. For our filter $m_{\mathrm{fixed}}+m_{\mathrm{semi}}=392$ µg, everything that arrived. Ammonium nitrate and some organics belong here. Then come the water held by the particles, the vapour taken up by the filter itself and the handling term $m_{\mathrm{hand}}$. That last term is the net effect of contamination, of particles that fall off, and of any drift of the filter or balance between the two weighings, so it can be negative. The balance gives only the sum.
 
 | Term | Our filter | What controls it |
 | --- | ---: | --- |
@@ -498,7 +498,9 @@ Try each one before opening the answer.
 The gravimetric mass can still serve as a reference, because its size cut, volume basis and weighing conditions are written down and others can follow the same procedure. Its limit is that one number cannot say which terms it contains. A sum of measured components has to account for the water as well as the particles, and it can match the balance while both miss nitrate that evaporated. To compare the filter with another measurement, match the size cut, volume basis and weighing conditions first, then ask about humidity history and temperature.
 
 <a id="theory-10.12.2-p37"></a>
-With every filter mass, record the size cut and flow, the air volume with its $T$ and $p$, the weighing RH and temperature, whether the filter was dried first, the filter temperature during and after sampling, and how blanks were treated. Even a well-documented filter gives one number for a whole day. Could an instrument weigh the particles as they arrive, and what would it do to their water and nitrate? Continuous mass monitors take up that question.
+With every filter mass, record the size cut and flow, the air volume with its $T$ and $p$, the weighing RH and temperature, whether the filter was dried first, the filter temperature during and after sampling, and how blanks were treated. Even a well-documented filter gives one number for a whole day. Could an instrument weigh the particles as they arrive, and what would it do to their water and nitrate? [Continuous mass monitors](continuous-mass-monitors.md#theory-10.13-p1) take up that question.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

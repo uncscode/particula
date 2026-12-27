@@ -43,7 +43,7 @@ Start with the two circles in the center. Each has the same area as the dark sha
 [Section 10.10](optical-counters-and-spectrometers.md#theory-10.10.2-p18) ended by asking what one view can reveal about shape. For the electron micrographs here, the particles must hold still. We collect them on a thin film or grid. Which of the particles in the air will we find there?
 
 <a id="theory-10.11.1-p2"></a>
-Consider one incoming size class of diameter $D$, in nanometers. In the experiment below, an electrical classifier selects particles by mobility. Here $N$ means a particle count over a fixed time. To turn it into a concentration we would need the sampled volume. Let $N_{\text{in}}$ be the number that would pass through the empty holder and $N_{\text{grid}}$ the number that stay on the grid. The fraction that stays is the **collection efficiency** $E$, which depends on size.
+Consider one incoming size class of diameter $D$, in nanometers. In the experiment below, an electrical classifier selects particles by mobility. Here $N$ means a particle count over a fixed time. To turn it into a concentration we would need the sampled volume. Let $N_{\text{in}}$ be the number that would pass through the empty holder and $N_{\text{grid}}$ the number that stay on the grid. The fraction that stays is the **collection efficiency** $E$, which depends on size. Compare the [size cut of an impactor](impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.1-p1). Here the question is which particles stay on a grid.
 
 <a id="theory-10.11.1-eq1"></a>
 [Equation 10.11.1.1](#theory-10.11.1-eq1) · Particles left on the grid
@@ -146,7 +146,7 @@ F(\varphi)=D_{\text{b}}+\max_i s_i(\varphi)-\min_i s_i(\varphi).
 $$
 
 <a id="theory-10.11.2-p8"></a>
-Turn the jaws through every direction in the image and keep the longest and shortest widths. We define the *aspect ratio* as longest divided by shortest. Other definitions exist, such as the sides of a box or the axes of a fitted ellipse, and they can give different numbers for the same outline. The last column tests a tempting shortcut. If we mistake the area diameter for a sphere’s volume-equivalent diameter, our estimate of material volume is off by a factor of $(D_A/D_V)^3$, because sphere volume scales with diameter cubed.
+Turn the jaws through every direction in the image and keep the longest and shortest widths. We define the *aspect ratio* as longest divided by shortest. Other definitions exist, such as the sides of a box or the axes of a fitted ellipse, and they can give different numbers for the same outline. The last column tests a tempting shortcut. If we mistake the area diameter for a sphere’s volume-equivalent diameter, our estimate of material volume is off by a factor of $(D_A/D_V)^3$, because [sphere volume scales with diameter cubed](../properties/modes-moments.md#theory-3.2.1-p4). For a different consequence of that choice, compare [scattering by spheres matched to different particle properties](../optics/sphere-limits.md#theory-8.2.5-p1).
 
 | Outline | $D_A$ (nm) | Longest (nm) | Shortest (nm) | Aspect ratio | Volume of a sphere of diameter $D_A$ ÷ true volume |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -356,7 +356,9 @@ Choose a test that isolates one step in the measurement.
 > An image gives the outline of what landed, from one direction and with a chosen edge. Report the pixel size, threshold and collection method with every size. Use a second view to look for hidden material, and use mass or mobility to test the inferred size.
 
 <a id="theory-10.11.2-p29"></a>
-Our two lobes held three beads. The outline alone could not reveal the third, and a larger outline could not tell a turn from a change of shape. A mask estimates a projected area, a mobility sizer responds to charge and drag, and an optical counter responds to scattered light. When their sizes disagree for the same air, how can we compare them?
+Our two lobes held three beads. The outline alone could not reveal the third, and a larger outline could not tell a turn from a change of shape. A mask estimates a projected area, a mobility sizer responds to charge and drag, and an optical counter responds to scattered light. When their sizes disagree for the same air, [how can we compare them?](electrical-and-optical-sizing.md#theory-10.2-p1)
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

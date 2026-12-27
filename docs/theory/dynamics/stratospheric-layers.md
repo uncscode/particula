@@ -55,7 +55,7 @@ The *tropopause* marks the transition from the weather systems of the tropospher
 Once across, where does the air go? In the large-scale circulation of the stratosphere, air rises slowly in the tropics, moves poleward and sinks at higher latitudes. Air entering the lowest part of the stratosphere outside the tropics can sink back into the troposphere within months. Material injected high in the tropics, above roughly 20 km, can travel through both hemispheres over years [[1]](#kremser "Kremser et al. (2016) · §2.1, author copy p. 6, Fig. 1 · Circulation paths and typical residence by injection region."). These are typical routes. The same starting altitude in two different seasons or at two different latitudes need not put air on the same route.
 
 <a id="theory-15.3.1-p3"></a>
-The [sulfate drops that form after an eruption](../chemistry/volcanic-sulfate.md) have another way down. Gravity pulls them through the air. Before using a measured change in layer height to estimate how fast they fall, try to predict the direction they will move.
+The [sulfate drops that form after an eruption](../chemistry/volcanic-sulfate.md#theory-15.2.1) have another way down. Gravity pulls them through the air. Before using a measured change in layer height to estimate how fast they fall, try to predict the direction they will move.
 
 ### Can a falling drop rise?
 
@@ -159,7 +159,7 @@ Why does the larger drop fall only 2.7 times as fast through the air when the fa
 ### How fast did the Hunga signals separate?
 
 <a id="theory-15.3.1-p14"></a>
-The eruption of Hunga Tonga–Hunga Ha’apai in January 2022 supplied a way to track the air. It injected water vapor alongside the material that formed the aerosol. Water vapor travels with the air. A satellite laser instrument, CALIOP, measured light scattered back by particles at different heights. A separate instrument, the Microwave Limb Sounder, measured water vapor. For each profile, imagine balancing the excess signal on a fingertip. The balance point gives a weighted mean height, the *centroid*.
+The eruption of Hunga Tonga–Hunga Ha’apai in January 2022 supplied a way to track the air. It injected water vapor alongside the material that formed the aerosol. Water vapor travels with the air. A satellite laser instrument, CALIOP, measured [light scattered back by particles](../measurements/elastic-lidar.md#theory-10.27.1-p3) at different heights. A separate instrument, the Microwave Limb Sounder, measured water vapor. First check [which heights the laser can resolve](../measurements/column-representativeness.md#theory-10.4.2-p1). For each profile, imagine balancing the excess signal on a fingertip. The balance point gives a weighted mean height, the *centroid*.
 
 <a id="theory-15.3.1-p15"></a>
 Read the two heights between 14° and 6° south in Martinsson and colleagues’ Figure 5e [[3]](#martinsson "Martinsson et al. (2025) · §4, Fig. 5e, right axis · Aerosol and water heights and settling fit."). From 18 February to 30 September 2022, about 224 days, the centroid of the aerosol laser signal dropped from roughly 23.5 to 21.7 km. That gives **8 m per day downward**. The water rose from about 23.8 to 26.4 km, nearly 12 m per day upward. The **gap widened by about 20 m per day**. In our example 20 m per day was the air speed. Here we can use the rise of the water as $w$ only if it follows the air around the drops. Taking the laser centroid as $z$, [Equation 15.3.1.1](#theory-15.3.1-eq1) gives $v = w - dz/dt$, or about 12 − (−8) = 20 m per day. That estimate requires the same particles to contribute in the same proportions to the signal. These are rounded averages from the graph. The authors used changes from week to week.
@@ -185,7 +185,7 @@ How much does pressure matter? The laser tracked a lower layer than the balloons
 ### Did the fire lift smoke all the way?
 
 <a id="theory-15.3.2-p1"></a>
-So far we have treated the motion of the air as given. Smoke can change it. A fire can drive a thunderstorm, called a *pyrocumulonimbus*. Its updraft can carry smoke across the tropopause in one burst. Over southeastern Australia the storms of 29–31 December 2019 put smoke on both sides of the boundary. Much of the smoke from a second outbreak on 4 January 2020 initially stopped below it. Large amounts crossed over the following weeks. Friberg and colleagues tracked one layer as it crossed gradually over one to two weeks [[6]](#friberg "Friberg et al. (2023) · Figs. 7–8, 11 and discussion · Two pulses and timing of entry."). An observer who saw only the later plume could easily overestimate how high the storm reached.
+So far we have treated the motion of the air as given. Smoke can change it. A fire can drive a thunderstorm, called a *pyrocumulonimbus*. Its updraft can carry smoke across the tropopause in one burst. Over southeastern Australia the storms of 29–31 December 2019 put smoke on both sides of the boundary. Much of the smoke from a second outbreak on 4 January 2020 initially stopped below it. Large amounts crossed over the following weeks. Friberg and colleagues tracked one layer as it crossed gradually over one to two weeks [[6]](#friberg "Friberg et al. (2023) · Figs. 7–8, 11 and discussion · Two pulses and timing of entry."). An observer who saw only the later plume could easily overestimate how high the storm reached. The [injection profile](plume-rise.md#theory-13.2.2-p2) describes where smoke mass leaves the plume. Here we can follow one patch long after release.
 
 <a id="theory-15.3.2-p2"></a>
 One exceptionally dense patch from the first outbreak stayed together for over three months. Satellite laser profiles showed the top rising from about 17 to 36 km between January and early April 2020. The top climbed about 200 m per day on average, ten times the air speed in our drop example. Weather analyses put the center of the rotating air that held it together at about 16 km initially and 33 km by the end. Carbon monoxide, a gas produced in fires, rose with the patch [[7]](#khaykin "Khaykin et al. (2020) · Author manuscript, pp. 4–5 and Fig. 5a, c · Laser profiles, carbon monoxide and vortex height."). That gas helps identify the air.
@@ -264,7 +264,9 @@ Slowly rising air can keep sulfate drops aloft long after the volcano stops supp
 > A level layer can be full of falling particles. A fading layer may have lost none.
 
 <a id="theory-15.3.2-p17"></a>
-Suppose some particles remain aloft in the cold of a polar winter. What can happen on their surfaces there?
+Suppose some particles remain aloft in the cold of a polar winter. [What can happen on their surfaces there?](../chemistry/polar-ozone-particles.md#theory-15.4.1)
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

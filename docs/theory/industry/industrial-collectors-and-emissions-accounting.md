@@ -503,7 +503,9 @@ We found no single plant test that reports everything needed to answer both ques
 > A collector’s efficiency describes the dust that went in, weighted by count or by mass. In our example the device caught 94.5% of the mass it received, yet 29.6% of the released mass escaped, and a perfect device would still have left 25.5%. A cleaner stack does not show which way the total moved. To find what escaped, follow all the dust that was released, on one dry mass basis and over whole cycles, to the stack, the room, the store and the container that leaves.
 
 <a id="theory-18.4.2-p29"></a>
-Some of the dust in the air will settle, and in some rooms the surface is what matters. Can a low count in the air guarantee a clean surface? That question belongs to Section 18.5, cleanrooms and surface contamination.
+Some of the dust in the air will settle, and in some rooms the surface is what matters. Can a low count in the air guarantee a clean surface? That question belongs to [§18.5 on cleanrooms and surface contamination](cleanrooms-and-surface-contamination.md#theory-18.5-p1).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

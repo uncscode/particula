@@ -22,13 +22,13 @@ description: Compare the sum of chemical components with a weighed mass, match s
 ![A balance under the words Where is the rest? On the left stands one block, 427 µg weighed. On the right stands a stack of five coloured components, 392 µg explained, with an open dashed block on top, marked with a question mark and 35.](../../images/mass-closure/toc.svg)
 
 <a id="theory-10.3-p1"></a>
-What portion of gravimetric mass can the chemical channels explain? In Pittsburgh, in summer 2001, about 83%. **Gravimetric mass** is the mass that a filter gains on a scale, here 24.1 µg/m³. A **chemical channel** is one analysis that reports one or more components, such as ions, carbon or dust. Together the channels found about 20 µg/m³ [[1]](#robinson-2005 "Robinson et al. (2005) · Slide 16 · Weighed mass and component bars, summer 2001. The sum is our reading of the bars."). The **residual** is the weighed mass minus the sum of the components, here about 4 µg/m³. The authors estimated two causes with opposite signs. Water that was still in the weighed particles had added 3.9 µg/m³. Organic matter and nitrate had evaporated from the weighed filter, 1.3 µg/m³, but the channels still counted them. Add the water to the 20 µg/m³ and take away the evaporated part, and 94% of the weighed mass is explained. Only 1.5 µg/m³ stays open.
+What portion of gravimetric mass can the chemical channels explain? In Pittsburgh, in summer 2001, about 83%. **Gravimetric mass** is the mass that a filter gains on a scale, here 24.1 µg m⁻³. A **chemical channel** is one analysis that reports one or more components, such as ions, carbon or dust. Together the channels found about 20 µg m⁻³ [[1]](#robinson-2005 "Robinson et al. (2005) · Slide 16 · Weighed mass and component bars, summer 2001. The sum is our reading of the bars."). The **residual** is the weighed mass minus the sum of the components, here about 4 µg m⁻³. The authors estimated two causes with opposite signs. Water that was still in the weighed particles had added 3.9 µg m⁻³. Organic matter and nitrate had evaporated from the weighed filter, 1.3 µg m⁻³, but the channels still counted them. Add the water to the 20 µg m⁻³ and take away the evaporated part, and 94% of the weighed mass is explained. Only 1.5 µg m⁻³ stays open.
 
 <a id="theory-10.3-p2"></a>
-Is 100% the goal, then? No. In the next winter the channels gave 11.9 µg/m³ and the scale 11.6, so they explained 103% [[1]](#robinson-2005 "Robinson et al. (2005) · Slide 17 · The same for winter 2002."). But water and evaporation were at work again, with about +0.6 and −1.0 µg/m³, and they nearly cancelled. So **mass closure**, the comparison of the two masses, does not aim at 100%. It asks whether a residual is larger than chance, and what causes it.
+Is 100% the goal, then? No. In the next winter the channels gave 11.9 µg m⁻³ and the scale 11.6, so they explained 103% [[1]](#robinson-2005 "Robinson et al. (2005) · Slide 17 · The same for winter 2002."). But water and evaporation were at work again, with about +0.6 and −1.0 µg m⁻³, and they nearly cancelled. So **mass closure**, the comparison of the two masses, does not aim at 100%. It asks whether a residual is larger than chance, and what causes it.
 
 <a id="theory-10.3-p3"></a>
-We practise on two invented cases, where the truth is known: the day that this chapter has followed, and a season of 120 days. The component masses of Pittsburgh are our readings of the authors' bars, good to about 0.1 µg/m³. Calculations without a citation are ours.
+We practise on two invented cases, where the truth is known: the day that this chapter has followed, and a season of 120 days. The component masses of Pittsburgh are our readings of the authors' bars, good to about 0.1 µg m⁻³. Calculations without a citation are ours.
 
 ## Knowledge graph
 
@@ -176,13 +176,13 @@ The first residual is 62 µg, or 16% of the weighed mass, and nothing is missing
 ### What do real comparisons show?
 
 <a id="theory-10.3.1-p14"></a>
-The size cut can decide between agreement and a gap of 30%. At Melpitz, in Germany, a chemical monitor and a black carbon monitor were compared with weighed filters for more than five years. Against PM₁ filters the slope was 1.02, and against PM₂.₅ filters it was 0.69 [[2]](#poulain-2020 "Poulain et al. (2020) · Abstract and pp. 4984–4985 · Slopes against weighed PM1 and PM2.5 filters."). A slope of 1.02 means that the monitors gain 1.02 µg/m³ when the scale gains 1. This test is fair, because the efficiency of the chemical monitor came from the composition and not from the filters. The first slope is for days on which PM₁ was more than 0.6 of PM₂.₅. In autumn that slope was 1.31, so part of the good agreement is an average.
+The size cut can decide between agreement and a gap of 30%. At Melpitz, in Germany, a chemical monitor and a black carbon monitor were compared with weighed filters for more than five years. Against PM₁ filters the slope was 1.02, and against PM₂.₅ filters it was 0.69 [[2]](#poulain-2020 "Poulain et al. (2020) · Abstract and pp. 4984–4985 · Slopes against weighed PM1 and PM2.5 filters."). A slope of 1.02 means that the monitors gain 1.02 µg m⁻³ when the scale gains 1. This test is fair, because the efficiency of the chemical monitor came from the composition and not from the filters. The first slope is for days on which PM₁ was more than 0.6 of PM₂.₅. In autumn that slope was 1.31, so part of the good agreement is an average.
 
 <a id="theory-10.3.1-p15"></a>
-Do not carry a size ratio from one place to another. In Nanjing, in humid autumn haze, two spectrometers stood side by side, one with a PM₁ and one with a PM₂.₅ lens. Of the 68.7 µg/m³ that the second one saw, 53% was missing from the first, which also had another kind of vaporizer [[3]](#zhang-2017 "Zhang et al. (2017) · Abstract and pp. 14506–14508 · Mass between 1 and 2.5 µm.").
+Do not carry a size ratio from one place to another. In Nanjing, in humid autumn haze, two spectrometers stood side by side, one with a PM₁ and one with a PM₂.₅ lens. Of the 68.7 µg m⁻³ that the second one saw, 53% was missing from the first, which also had another kind of vaporizer [[3]](#zhang-2017 "Zhang et al. (2017) · Abstract and pp. 14506–14508 · Mass between 1 and 2.5 µm.").
 
 <a id="theory-10.3.1-p16"></a>
-Even samplers with the same nominal cut can disagree. At six sites in the United States, two networks measured the same air from 2019 to 2022. Their component sums were 8.6 and 8.5 µg/m³, but their weighed masses were 7.8 and 9.0 [[4]](#hand-2024 "Hand et al. (2024) · Table 3, p. 8, and §2.3, p. 6 · Annual averages of IMPROVE and CSN at collocated sites."). By our subtraction, the residual is −0.8 µg/m³ in one network and +0.5 in the other. So a residual describes the samplers and formulas as well as the air.
+Even samplers with the same nominal cut can disagree. At six sites in the United States, two networks measured the same air from 2019 to 2022. Their component sums were 8.6 and 8.5 µg m⁻³, but their weighed masses were 7.8 and 9.0 [[4]](#hand-2024 "Hand et al. (2024) · Table 3, p. 8, and §2.3, p. 6 · Annual averages of IMPROVE and CSN at collocated sites."). By our subtraction, the residual is −0.8 µg m⁻³ in one network and +0.5 in the other. So a residual describes the samplers and formulas as well as the air.
 
 ### How large must a residual be?
 
@@ -238,7 +238,7 @@ Is water seen in real residuals? In 2011 IMPROVE, a network in the United States
 ### What else leaves the same residual?
 
 <a id="theory-10.3.2-p5"></a>
-At least four other causes. Two of them are the size cut and the air volume, although we have matched both. A match uses the rated cut of an inlet and the recorded flow, and either can be wrong until it is checked. In each row below, the readings are the same: the scale shows 427 µg, the components add up to 392 µg, and the charges of the three ions balance.
+At least four other causes. Two of them are the size cut and the air volume, although we have matched both. A match uses the rated cut of an inlet and the recorded flow, and either can be wrong until it is checked. In each row below, the readings are the same: the scale shows 427 µg, the components add up to 392 µg, and the charges of the three ions balance. Trace the [losses between the air and each instrument](inlet-sampling.md#theory-10.1.1-eq1) separately.
 
 | Cause | What would have to be true |
 | --- | --- |
@@ -268,7 +268,7 @@ One on which the causes disagree. Four tests and a check of the air flow cover o
 **A. Dry the weighed filter** below 30% RH, bring it back to 40% and weigh it again. Liquid sulfate crystallizes and loses its 35 µg of water. The other four causes predict no change. Two weighings of 5 µg each give an uncertainty of 7 µg. This works on our day, because the sulfate is neutral and in particles of its own. Mixed with nitrate it can stay liquid [down to about 20% RH](filter-gravimetry.md#theory-10.12.2-p12), and acidic sulfate may not crystallize at all. Water in nitrate or organic matter can come back at 40%. In all these cases, *no change* does not exclude water. Weigh at several humidities instead, and see whether the mass follows them.
 
 <a id="theory-10.3.2-p10"></a>
-Nitrate and organic matter can evaporate in dry air, and this lowers the mass too. So dry the filter a second time. A crystal has no more water to lose, but evaporation usually goes on. This check is not perfect: organic matter that leaves completely in the first drying looks like water.
+Nitrate and organic matter can evaporate in dry air, and this lowers the mass too. So dry the filter a second time. A crystal has no more water to lose, but evaporation usually goes on. This check is not perfect: organic matter that leaves completely in the first drying looks like water. For the organic material, compare [the share in particles at equilibrium](../thermodynamics/organic-partitioning.md#theory-4.3.2-p1) with what remains after drying.
 
 <a id="theory-10.3.2-p11"></a>
 **B. Use one kind of PM₁ inlet** for the weighed filter and all filters for the chemistry. This needs new days, so run the old inlets beside it. If the size cuts were the cause, they are now equal and the residual is gone. If fine material was missing, the part of it that passes PM₁ still is. On our day this is 0.90, or 32 µg. In haze with larger particles it can be far less, so measure it: take the ratio of the sulfate behind the two sets of inlets, new over old. Sea salt is mostly coarse. With the size distribution of our dust, only 3 of its 35 µg pass this inlet.
@@ -308,7 +308,7 @@ A wrong air volume looks the same as any fine material that no channel sees. So 
 ### What can many days tell us?
 
 <a id="theory-10.3.2-p22"></a>
-Each cause has its own companion: water follows the salts, and a wrong multiplier follows the carbon. So if the components change from day to day, a fit can share out the residual. Let $c$ be a concentration in air, in µg/m³. The labels mean ammonium sulfate (AS), ammonium nitrate (AN) and organic carbon (OC). Subtract the elemental carbon (EC) and the dust from the weighed mass, and fit one **slope** $b$ for each of the other three components.
+Each cause has its own companion: water follows the salts, and a wrong multiplier follows the carbon. So if the components change from day to day, a fit can share out the residual. Let $c$ be a concentration in air, in µg m⁻³. The labels mean ammonium sulfate (AS), ammonium nitrate (AN) and organic carbon (OC). Subtract the elemental carbon (EC) and the dust from the weighed mass, and fit one **slope** $b$ for each of the other three components.
 
 <a id="theory-10.3.2-eq1"></a>
 [Equation 10.3.2.1](#theory-10.3.2-eq1)
@@ -319,7 +319,7 @@ c_\text{weighed}-c_\text{EC}-c_\text{dust}
 $$
 
 <a id="theory-10.3.2-p23"></a>
-A slope is the mass on the weighed filter per mass that the chemical analysis found [[8]](#simon-2011 "Simon et al. (2011) · §2.2, pp. 2936–2937 · Meaning and bounds of the coefficients."). It compares two filters and is not a property of the compound. Our invented season has 120 days with the average composition of our day. We give it true slopes of 1.29 for sulfate, because liquid sulfate holds 0.29 g of water per gram, 0.75 for nitrate, because a quarter evaporates, and 1.80 for carbon. We add a random error of 1 µg/m³. This is twice the $\sigma_r$ of our day, 12 µg in 24.0 m³ or 0.5 µg/m³, because real days also differ in other ways.
+A slope is the mass on the weighed filter per mass that the chemical analysis found [[8]](#simon-2011 "Simon et al. (2011) · §2.2, pp. 2936–2937 · Meaning and bounds of the coefficients."). It compares two filters and is not a property of the compound. Our invented season has 120 days with the average composition of our day. We give it true slopes of 1.29 for sulfate, because liquid sulfate holds 0.29 g of water per gram, 0.75 for nitrate, because a quarter evaporates, and 1.80 for carbon. We add a random error of 1 µg m⁻³. This is twice the $\sigma_r$ of our day, 12 µg in 24.0 m³ or 0.5 µg m⁻³, because real days also differ in other ways.
 
 <a id="theory-10.3.2-p24"></a>
 The program fits three seasons. In the first, the components change independently. In the second, OC follows the sulfate. In the third, it follows the sulfate and its analysis has a random error of 15%. As a check, each fit then predicts a smoke day, with the average composition but twice the OC.
@@ -422,7 +422,7 @@ Here $\sigma_1$ and $\sigma_2$ are the standard uncertainties of the two slopes,
 **The third season is the dangerous one.** Sulfate gets 2.02 ± 0.15 and OC 0.65 ± 0.23. The errors look small, and both slopes are wrong by about five of them. Over 500 seasons, the averages are 2.20 and 0.33. When OC is measured badly, the sulfate tells the fit more about the true OC than the OC analysis does. So the fit moves mass from the noisy component to its cleaner partner. The error from the fit does not know this, and more days do not repair it. Telling the fit about the 15% does not settle it. Effective variance, which gives uncertain days less weight, still gave 2.2 for the sulfate as the middle value. Total least squares, which also allows errors in the components, gave 1.2, and two thirds of the seasons lay between about 0 and 1.8. Subtracting the expected error of the OC gave 1.6, and two thirds lay between about 0 and 3.5.
 
 <a id="theory-10.3.2-p32"></a>
-The smoke day reveals the failure. Its true mass is 20.5 µg/m³, and the three fits predict 20.4, 22.4 and 16.8. So the best help for a fit is a day that breaks the pattern. If you have none, report the bracket and use tests A to E.
+The smoke day reveals the failure. Its true mass is 20.5 µg m⁻³, and the three fits predict 20.4, 22.4 and 16.8. So the best help for a fit is a day that breaks the pattern. If you have none, report the bracket and use tests A to E.
 
 ### Are fits to real data safer?
 
@@ -488,7 +488,7 @@ For online data, the [ARM aerosol guide](../../guide/data-model/arm-aerosol.md) 
 > On our invented day, 65% as read, and 92% once dust is added and the size cut matched. Drying then removed 33 ± 7 µg, which supports water, and the rest is within its random error. In Pittsburgh it was 83% in summer and 103% in winter, and neither number alone shows what is missing. So do not aim for 100%. Match the size cut, the hours and the air volume. If the shared error is larger than twice the random error, change the channel. If the residual is smaller than that, report a limit. Otherwise make tests on which the possible causes disagree. A good fit over many days is no such test if the components vary together. A prediction that could have failed is better evidence than a percentage near 100.
 
 <a id="theory-10.3.2-p39"></a>
-This also answers the question of the whole chapter. A [scale](filter-gravimetry.md) weighs everything on the filter, with its water, and names nothing. A [continuous monitor](continuous-mass-monitors.md) shows when the mass came. [Filter analyses](filter-chemistry.md) and [spectrometers](aerosol-mass-spectrometry.md) give names, but each sees only a part, and some of the mass is assigned by factors. [Single-particle spectra](single-particle-mass-spectra.md) show which compounds share a particle. [Mass classifiers](particle-mass-classifiers.md) and the [glow of soot](incandescence.md) weigh one particle or its core. Each can support a mass budget. None can close it alone.
+This also answers the question of the whole chapter. A [scale](filter-gravimetry.md) weighs everything on the filter, with its water, and names nothing. A [continuous monitor](continuous-mass-monitors.md) shows when the mass came. [Filter analyses](filter-chemistry.md) and [spectrometers](aerosol-mass-spectrometry.md) give names, but each sees only a part, and some of the mass is assigned by factors. [Single-particle spectra](single-particle-mass-spectra.md#theory-10.16-p1) show which compounds share a particle. [Mass classifiers](particle-mass-classifiers.md) and the [glow of soot](incandescence.md#theory-10.18-p1) weigh one particle or its core. Each can support a mass budget. None can close it alone. Water complicates the weighing. What would we see if we [followed the size of a particle as humidity changed](hygroscopic-growth.md#theory-10.19-p1) instead? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

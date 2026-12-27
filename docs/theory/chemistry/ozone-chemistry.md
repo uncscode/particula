@@ -403,6 +403,8 @@ Like sunlight and NO₂, cooling can favor either ozone retention or ozone loss.
 <a id="theory-2.3.3-p8"></a>
 The ozone we observe also depends on winds and on how fast gases react on particles. Return to the cycle that made new ozone. There OH attacked CO, leaving CO₂. What happens when OH attacks a larger organic molecule or sulfur dioxide instead? [Section 2.4](oxidation-precursors.md#theory-2.4) follows the products to see which stay in the gas and which can become part of a particle.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

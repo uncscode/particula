@@ -69,7 +69,7 @@ One property can act in opposite ways at the two steps. Fresh soot is black and 
 ### Which two probabilities do we need?
 
 <a id="theory-10.16.1-p7"></a>
-We need one for each step, and a separate pair for each class of particles. On this page, *arriving* always means arriving at the instrument while the laser is ready. The laser needs time between two pulses, and ALABAMA can fire at most 20 pulses per second [[1]](#clemen-2020 "Clemen et al. (2020) · §2, p. 5925 · Maximum repetition rate of 20 Hz."). A particle that passes while the laser recharges is not in our count at all. Let $N_j$ be the number of particles of class $j$ that arrive, $S_j$ the number of them that are sized, and $n_j$ the number that give a spectrum.
+We need one for each step, and a separate pair for each class of particles. On this page, *arriving* always means arriving at the instrument while the laser is ready. The laser needs time between two pulses, and ALABAMA can fire at most 20 pulses per second [[1]](#clemen-2020 "Clemen et al. (2020) · §2, p. 5925 · Maximum repetition rate of 20 Hz."). A particle that passes while the laser recharges is not in our count at all. Let $N_j$ be the number of particles of class $j$ that arrive, $S_j$ the number of them that are sized, and $n_j$ the number that give a spectrum. For the same question about a different sample, compare [particles arriving at a grid with those that stay](microscopy-morphology-and-particle-images.md#theory-10.11.1-p2).
 
 <a id="theory-10.16.1-p8"></a>
 The **sizing probability** $d_j$ is the share of arriving particles that are sized. The **spectrum probability** $h_j$ is the share of sized particles that give a spectrum. For large numbers they are simple ratios.
@@ -551,7 +551,9 @@ For the two classes of different size, $d$ is at least 0.05 from about 0.155 to 
 > No. The bulk of our invented day, listed as three materials, allows every mixing state from 0, all separate, to 1, all shared. Spectra of single particles show which materials occur together, although a material without a peak may still be there. But the instrument misses some kinds more than others. In our example, the particles that hold both sulfate and organic matter are 40% of the spectra and 60% of the arriving particles. Two laboratory probabilities correct this within a stated size range. A class that gives no spectra stays missing. The mixing index also needs the mass of each material in each particle, and the spectra alone do not give it.
 
 <a id="theory-10.16.3-p57"></a>
-The step from number to mass is a weak point too. We must assume a density and a shape for each class. The next section, on particle mass classifiers and effective density, weighs particles instead. That gives the mass of the whole particle, and still not the masses of the materials in it.
+The step from number to mass is a weak point too. We must assume a density and a shape for each class. The next section, on [particle mass classifiers and effective density](particle-mass-classifiers.md#theory-10.17-p1), weighs particles instead. That gives the mass of the whole particle, and still not the masses of the materials in it.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

@@ -91,7 +91,7 @@ $$
 The ratio $\beta$ is the *wave age*, a pure number. In a *young* sea the crests travel much slower than the wind, and the waves are still growing. In a *fully developed* sea they have stopped growing at that wind. The spectrum that Pierson and Moskowitz fitted to such seas puts this near $\beta=1.2$, once their wind, measured at 19.5 m, is converted to 10 m [[3]](#pierson "Pierson & Moskowitz (1964) · p. 5186, Eq. 12, and pp. 5188–5189 for the 19.5 m wind height · Peak and energy of a fully developed spectrum. The conversion to 10 m is ours."). Wave age is not a time, and it does not say how long the wind has blown.
 
 <a id="theory-11.1.1-p6"></a>
-That conversion needs the drag of the wind on the sea, and so do several formulas below. The drag force per area is written $\rho_\text{a}u_*^2$, where $\rho_\text{a}$ is the density of air and $u_*$ is the *friction velocity* of the air, in m s⁻¹. The *drag coefficient* $C_\text{D}$ links it to the wind through $u_*=\sqrt{C_\text{D}}\,U_{10}$. With the sea roughness of COARE, a widely used method for estimating the exchange of heat and momentum between air and sea, $C_\text{D}$ is about $1.3\times10^{-3}$ at 10 m s⁻¹ [[4]](#fairall "Fairall et al. (2003) · p. 577 · Charnock parameter of 0.011 at 10 m/s. The drag coefficient is our solution of the neutral log profile."), so $u_*$ is about 0.36 m s⁻¹. Another wind needs its own value, which [the last derivation of this subsection](#theory-11.1.1-p33) finds.
+That conversion needs the drag of the wind on the sea, and so do several formulas below. The drag force per area is written $\rho_\text{a}u_*^2$, where $\rho_\text{a}$ is the density of air and $u_*$ is the [*friction velocity*](../dynamics/boundary-layer.md#theory-7.2.2-p16) of the air, in m s⁻¹. The *drag coefficient* $C_\text{D}$ links it to the wind through $u_*=\sqrt{C_\text{D}}\,U_{10}$. With the sea roughness of COARE, a widely used method for estimating the exchange of heat and momentum between air and sea, $C_\text{D}$ is about $1.3\times10^{-3}$ at 10 m s⁻¹ [[4]](#fairall "Fairall et al. (2003) · p. 577 · Charnock parameter of 0.011 at 10 m/s. The drag coefficient is our solution of the neutral log profile."), so $u_*$ is about 0.36 m s⁻¹. Another wind needs its own value, which [the last derivation of this subsection](#theory-11.1.1-p33) finds.
 
 ### Where does the wind’s energy go?
 
@@ -425,7 +425,7 @@ What share of the white area is active in practice? Published shares, $W_\text{A
 ### Which white area feeds the air?
 
 <a id="theory-11.1.2-p17"></a>
-Bubbles that burst in white water throw droplets into the air. Let $F$ be the number of particles released per area of sea and per second, in m⁻² s⁻¹, averaged over white and dark water. Everything below applies to one range of particle sizes at a time. Suppose a laboratory measures $f$, the number released per *white* area and per second, also in m⁻² s⁻¹. Let the subscript $j$ name the kind of white area that was used, active, decaying or total. Then
+Bubbles that burst in white water throw droplets into the air. Let $F$ be the [number of particles released per area of sea and per second](../dynamics/surface-reservoirs.md#theory-5.4.2-p1), in m⁻² s⁻¹, averaged over white and dark water. Everything below applies to one range of particle sizes at a time. Suppose a laboratory measures $f$, the number released per *white* area and per second, also in m⁻² s⁻¹. Let the subscript $j$ name the kind of white area that was used, active, decaying or total. Then
 
 <a id="theory-11.1.2-eq4"></a>
 [Equation 11.1.2.4](#theory-11.1.2-eq4)
@@ -526,7 +526,9 @@ The same wind can drive different amounts of white water. Rising and falling win
 > Wind sets the energy supply, the waves decide when that energy goes into breaking, and the breaking wave and the water together decide how long the foam lasts. White fraction is the creation rate times the area-time, which is how long a patch would stay white if it kept its largest area and then vanished. Multiply a source per white area only by its active source area, white area of the same kind and area-time, and only if the yield carries over too. If just the area-time differs, convert through the creation rate. Without the wave state, the area-time and the counting method, a white fraction from wind speed alone is an average over seas, not a measurement of this one.
 
 <a id="theory-11.1.2-p23"></a>
-We have not yet asked what the white water releases. The next section asks which sizes of drop a population of bubbles can explain.
+Once we know how much white water to count, [which drop sizes can its bubbles explain?](spray-drops.md#theory-11.2-p1)
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

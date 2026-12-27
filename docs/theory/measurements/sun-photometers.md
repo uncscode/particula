@@ -377,7 +377,7 @@ Median radii refer to number. B has 0.42 times the particles of A, 0.80 times th
 Tests of the AERONET inversion take the calibration error in AOD as $0.01/m$ [[10]](#sinyuk "Sinyuk et al. (2020) · p. 3392 · Optical depth perturbed by 0.01 divided by air mass."), or 0.005 at $m=2$. Both columns fit the data within its error.
 
 <a id="theory-10.26.2-p5"></a>
-B is one example from a large family. We tried 1.25 million columns, each made of two lognormal modes of spheres with the same refractive index, and fitted the two particle numbers to the AODs. The fine median radius ran from 0.03 to 0.22 µm with a geometric standard deviation of 1.25–2.20, and the coarse one from 0.3 to 1.5 µm with 1.4–2.2. Columns that stay within 0.005 of A at every channel have volumes from 0.033 to 0.277 µm³ µm⁻². That is at least eightfold, because some of the fits sit on the edges of the search. Optical depth does constrain fine size. In A and B the radius that splits the fine-mode volume in half is almost the same, 0.155 and 0.169 µm.
+B is one example from a large family. We tried 1.25 million columns, each made of two lognormal modes of spheres with the same refractive index, and fitted the two particle numbers to the AODs. The fine median radius ran from 0.03 to 0.22 µm with a geometric standard deviation of 1.25–2.20, and the coarse one from 0.3 to 1.5 µm with 1.4–2.2. Columns that stay within 0.005 of A at every channel have volumes from 0.033 to 0.277 µm³ µm⁻². That is at least eightfold, because some of the fits sit on the edges of the search. Optical depth does constrain fine size. In A and B the radius that splits the fine-mode volume in half is almost the same, 0.155 and 0.169 µm. Compare the [different size distributions that fit the same pair of readings](../climate/inverse-problems.md#theory-9.7.1-p3) in a simpler instrument.
 
 <a id="theory-10.26.2-p6"></a>
 To recalculate column A, run the program below. For column B, swap in its six values from the table. Given particles per square metre of ground instead of per cubic metre, Particula’s population sum returns vertical optical depth. The argument `mode` takes the median radius.
@@ -615,6 +615,8 @@ So what can you report? With direct-sun data only, report optical depth and the 
 
 <a id="theory-10.26.2-p26"></a>
 Can a column observation identify the particle distribution? Not on its own. The direct beam gives a dependable total, 0.200 ± 0.005 from calibration here, and the largest volume that fits is at least 8 times the smallest. In our single-scattering test with two modes of spheres and a known index, the sky brings that down to about 1.3 times. Particle number stays open, and a few giant particles would escape both. A real sky also needs the ground, the layer profile and repeated scattering, and a real inversion must also solve for index and shape. We have not calculated that range. The height of the haze stays open too, because it [drops out of single scattering](#theory-10.26.2-eq4) on the almucantar and matters little to the full signal [[13]](#dubovik "Dubovik et al. (2000) · p. 9800 · Almucantar retrievals nearly insensitive to vertical structure."). Are these particles in the air you breathe or three kilometres up? [Elastic lidar and ceilometers](elastic-lidar.md), in the next section, time the echo of a laser pulse to find out.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 
