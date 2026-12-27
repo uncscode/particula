@@ -224,6 +224,26 @@ try {
       await page.emulateMedia({ media: 'screen' });
       console.log(width, path, 'passed');
     }
+    // Check the chapter sequence and the usable scrolling area on a deep arrival.
+    await page.goto(origin + '/theory/dynamics/boundary-layer/');
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    const drawer = page.locator('.navigation-drawer');
+    const current = drawer.locator('a[aria-current="page"]');
+    await current.waitFor({ state: 'visible' });
+    const part = drawer.locator('details').filter({
+      has: page.locator(':scope > summary', { hasText: 'Part I · Foundations' }),
+    });
+    const chapters = await part.locator(':scope > ul > li > details > summary').allTextContents();
+    assert.deepEqual(chapters.map(label => label.trim().split(' · ')[0]),
+      ['I.1', 'I.2', 'I.3', 'I.4', 'I.5', 'I.6', 'I.7', 'I.8', 'I.9', 'Related reading']);
+    const pane = await drawer.locator('.navigation-links').boundingBox();
+    const settings = await drawer.locator('#analytics-settings').boundingBox();
+    assert.ok(pane && settings && pane.y + pane.height <= settings.y + 1);
+    assert.ok(settings.y + settings.height <= page.viewportSize().height + 1);
+    await current.scrollIntoViewIfNeeded();
+    const box = await current.boundingBox();
+    assert.ok(box && box.y >= pane.y && box.y + box.height <= settings.y + 1);
+    await drawer.getByRole('button', { name: 'Close navigation menu' }).click();
     await page.goto(origin + '/theory/');
     assert.equal(await page.locator('.theory-section, .theory-note').count(), 0);
     await page.close();

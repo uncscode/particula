@@ -1,6 +1,7 @@
 """Reject documentation regressions using small independent fixture trees."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -165,6 +166,37 @@ def test_handbook_menu_keeps_theory_route():
     nav = json.loads((root / "website/navigation.json").read_text())
     handbook = next(group for group in nav if group["label"] == "Handbook")
     assert handbook["items"][0] == {"label": "Handbook", "slug": "theory"}
+
+
+def test_handbook_menu_matches_part_and_chapter_order():
+    """Keep readings out of the chapter sequence and use the book numbers."""
+    root = Path(__file__).resolve().parents[2]
+    nav = json.loads((root / "website/navigation.json").read_text())
+    handbook = next(group for group in nav if group["label"] == "Handbook")
+    outline = (root / "docs/theory/index.md").read_text()
+    parts = [item for item in handbook["items"] if "items" in item]
+    assert [part["label"] for part in parts] == re.findall(
+        r"^### (Part [IV]+ · .+)$", outline, re.MULTILINE
+    )
+    sections = []
+    for part in parts:
+        roman = part["label"].split()[1]
+        intro, *chapters, index = part["items"]
+        assert intro["slug"] == f"theory/parts/part-{roman.lower()}"
+        assert index["slug"] == intro["slug"] + "/subject-index"
+        if chapters[-1]["label"] == "Related reading":
+            chapters.pop()
+        for number, chapter in enumerate(chapters, 1):
+            assert chapter["label"].startswith(f"{roman}.{number} · ")
+            sections.extend(
+                (item["label"], item["slug"]) for item in chapter["items"]
+            )
+    assert sections == [
+        (label, "theory/" + path)
+        for label, path in re.findall(
+            r"^- \[([IV]+\.\d+\.\d+ .+?)\]\((.+?)\.md\)$", outline, re.MULTILINE
+        )
+    ]
 
 
 def test_section_tabs_open_their_landing(tree):

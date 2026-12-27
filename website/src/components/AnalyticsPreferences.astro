@@ -61,11 +61,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 </script>
 <style>
   #analytics-settings {
-    position: sticky;
-    bottom: 0;
+    flex: none;
     background: var(--sl-color-bg-sidebar);
-    margin-top: auto;
-    padding: 1rem;
+    padding: 1rem .5rem max(1rem, env(safe-area-inset-bottom));
     border-top: 1px solid var(--sl-color-hairline);
   }
   label { display: flex; align-items: center; gap: .65rem; cursor: pointer; }

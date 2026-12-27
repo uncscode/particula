@@ -12,7 +12,9 @@ const { hasSidebar } = Astro.locals.starlightRoute;
       <button class="drawer-close" popovertarget="starlight__sidebar" popovertargetaction="hide" aria-label="Close navigation menu">✕</button>
     </div>
     <div class="sidebar-content">
-      {hasSidebar ? <slot name="sidebar" /> : <Sidebar />}
+      <div class="navigation-links">
+        {hasSidebar ? <slot name="sidebar" /> : <Sidebar />}
+      </div>
       <AnalyticsPreferences />
     </div>
   </nav>
@@ -23,26 +25,27 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   function initializeNavigation() {
     const drawer = document.querySelector<HTMLElement>('.navigation-drawer');
     const toggle = document.querySelector<HTMLButtonElement>('.navigation-toggle');
-    if (!drawer || !toggle || drawer.dataset.ready) return;
+    const links = drawer?.querySelector<HTMLElement>('.navigation-links');
+    if (!drawer || !links || !toggle || drawer.dataset.ready) return;
     drawer.dataset.ready = 'true';
     const desktop = matchMedia('(min-width: 50rem)');
     const isDocumentation = drawer.dataset.documentation === 'true';
 
     function centerCurrentPage() {
-      const active = drawer!.querySelector<HTMLElement>('a[aria-current="page"]');
+      const active = links!.querySelector<HTMLElement>('a[aria-current="page"]');
       if (!active) {
-        drawer!.scrollTop = 0;
+        links!.scrollTop = 0;
         return;
       }
       // Reopen every ancestor, even if a previous visit collapsed its group.
-      for (let parent = active.parentElement; parent && parent !== drawer; parent = parent.parentElement) {
+      for (let parent = active.parentElement; parent && parent !== links; parent = parent.parentElement) {
         if (parent instanceof HTMLDetailsElement) parent.open = true;
       }
-      // Scroll only the drawer: scrollIntoView would also move the article.
+      // Scroll only the links: scrollIntoView would also move the article.
       requestAnimationFrame(() => {
-        const pane = drawer!.getBoundingClientRect();
+        const pane = links!.getBoundingClientRect();
         const item = active.getBoundingClientRect();
-        drawer!.scrollTop += item.top + item.height / 2 - pane.top - pane.height / 2;
+        links!.scrollTop += item.top + item.height / 2 - pane.top - pane.height / 2;
       });
     }
 
