@@ -7665,6 +7665,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/dynamics/smoke-visibility.md",
+      "title": "13.4 Smoke, visibility and boundary-layer feedback",
+      "topic": "atmosphere",
+      "also": [
+        "optics",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/interface-fires.md",
       "title": "13.5 Fires at the wildland–urban interface",
       "topic": "atmosphere",
