@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">One wet drop, two possible dry sizes</title>
+<desc id="desc">A 100 micrometre wet drop can dry to one of two alternative particles, shown in cross section. A compact sphere is 50 micrometres across. A hollow sphere holding the same solid volume is 63 micrometres across, with a central spherical void. Diameters share one scale.</desc>
+<!-- Scale: 1.15 units per micrometre. Radii: drop 57.5, compact 28.75, hollow 36.22, void 28.75.
+     Equal solid volume in 3D: 36.22^3 - 28.75^3 = 28.75^3. Fills carry no stroke, so edges are true to scale. -->
+<rect width="300" height="300" fill="#FBF2E3"/>
+<circle cx="150" cy="68" r="57.5" fill="#CAD9D2"/>
+<circle cx="150" cy="68" r="56.25" fill="none" stroke="#135963" stroke-width="2.5"/>
+<g fill="none" stroke="#243E43" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M103 116L88 137M87 126L87 138.5 99 134"/>
+<path d="M197 116L212 137M213 126L213 138.5 201 134"/>
+</g>
+<circle cx="70" cy="184" r="28.75" fill="#A44D21"/>
+<path fill="#A44D21" fill-rule="evenodd" d="M193.78 184a36.22 36.22 0 1 0 72.44 0a36.22 36.22 0 1 0 -72.44 0ZM201.25 184a28.75 28.75 0 1 0 57.5 0a28.75 28.75 0 1 0 -57.5 0Z"/>
+<g font-family="Liberation Sans,Arial,sans-serif" font-weight="bold" fill="#243E43" text-anchor="middle">
+<text x="150" y="69" font-size="25">100 µm</text>
+<text x="150" y="90" font-size="18">wet drop</text>
+<text x="150" y="176" font-size="25">or</text>
+<text x="70" y="244" font-size="25">50 µm</text>
+<text x="70" y="265" font-size="18">compact</text>
+<text x="230" y="244" font-size="25">63 µm</text>
+<text x="230" y="265" font-size="18">hollow</text>
+<text x="150" y="290" font-size="17">Cut spheres, equal solid volume</text>
+</g>
+<g transform="translate(264 14) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
