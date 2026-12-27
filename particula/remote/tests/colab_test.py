@@ -1960,6 +1960,19 @@ def test_cutoff_during_readback(client, script, provider, monkeypatch, action):
     assert again["result"]["cleanup"] == expected and len(checked) == count + 1
 
 
+@pytest.fixture(scope="module")
+def unjournaled_session(tmp_path_factory):
+    """Save the lost reply after the receipt but before the copy journal."""
+
+    def launch(client, script, provider, monkeypatch):
+        _, status = _interrupt_journal(
+            client, script, provider, monkeypatch, before=True
+        )
+        return status
+
+    return _session_snapshot(tmp_path_factory, launch)
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case",
@@ -1973,13 +1986,21 @@ def test_cutoff_during_readback(client, script, provider, monkeypatch, action):
         "completion_io",
     ],
 )
-def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
+def test_lost_reply_before_journal(
+    unjournaled_session, script, provider, monkeypatch, case
+):
     """A bound completion can authorize cleanup without certifying a copy."""
-    file, status = _interrupt_journal(
-        client, script, provider, monkeypatch, before=True
-    )
+    root, original = unjournaled_session(script, provider, monkeypatch)
+    (file,) = (root / "colab").glob("*/attempts/*/status.json")
+    status = json.loads(file.read_bytes())
     attempt = file.parent
+    assert status == original and status["phase"] == "running"
     assert status["transport_status"] == 255
+    assert (attempt / "start.json").is_file()
+    completion = (attempt / "completion.json").read_bytes()
+    receipt = (attempt / "receipt.json").read_bytes()
+    assert not (attempt / "copies.pending.json").exists()
+    assert not (attempt.parents[1] / "copies.json").exists()
     ids = _ids(status)
     if case.startswith("missing_"):
         (attempt / (case.removeprefix("missing_") + ".json")).unlink()
@@ -1998,26 +2019,37 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
             return read(path)
 
         monkeypatch.setattr(transfer, "read", deny)
-    events = provider.parent / "events"
-    events.write_text("")
-    restarted = ComputeClient(client.root)
+    (provider.parent / "events").write_text("")
+    restarted = ComputeClient(root)
     if case == "release":
-        assert _call(restarted, "release", **ids)["ok"]
+        released = _call(restarted, "release", **ids)
+        assert released["ok"] and released["result"]["cleanup"] == "released"
+        assert _events(provider, "stop") == ["stop -s original"]
     reply = _call(restarted, "reconcile", **ids)
-    assert reply["error"]["code"] == (
+    assert not reply["ok"] and reply["error"]["code"] == (
         "local_io" if case.endswith("_io") else "integrity"
     )
     ref = reply["result"]
     assert ref["state"] == "unknown" and ref["retention"] == "unverified"
     assert _ids(ref) == ids and not _call(restarted, "outputs", **ids)["ok"]
     if case.startswith("missing_") or case in ("invalid", "completion_io"):
+        assert ref["phase"] == "journaled"
+        assert "exit_status" not in ref and "completion_sha256" not in ref
         assert ref["cleanup"] == "pending" and ref["possible_charges"]
         assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
         assert not _events(provider, "stop")
     else:
+        assert ref["phase"] == "unpublished"
         assert ref["cleanup"] == "released" and not ref["possible_charges"]
-        assert ref["exit_status"] == 0 and ref["completion_sha256"]
+        assert ref["exit_status"] == 0
+        assert (
+            ref["completion_sha256"] == hashlib.sha256(completion).hexdigest()
+        )
         assert _events(provider, "stop") == ["stop -s original"]
+    cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+    assert time.time() < status["deadline"] - cleanup_s
+    assert (attempt / "receipt.json").read_bytes() == receipt
+    assert not (attempt / "copies.pending.json").exists()
     assert not (attempt.parents[1] / "copies.json").exists()
     for op in ("new", "ssh", "upload", "download"):
         assert not _events(provider, op)
