@@ -1236,6 +1236,10 @@
           {
             "label": "22.2 Radiation forces and charged grains",
             "slug": "theory/grains/radiation-forces"
+          },
+          {
+            "label": "22.3 Rings, scattered light and occultation",
+            "slug": "theory/grains/ring-occultation"
           }
         ]
       },
