@@ -127,7 +127,7 @@ settling speed 0.0013 mm/s, deposition 2 mm/s
 ```
 
 <a id="theory-10.34.1-p36"></a>
-Gravity is about 1550 times too slow. At this density a particle would have to be 6.6 µm across to settle at 2 mm s⁻¹. For fine particles, then, a deposition velocity is not a falling speed. Eddies bring the particles down to the canopy, the layer of crowns and leaves, and other processes, such as diffusion through the thin layer of air next to a leaf, complete the trip. Those last steps belong to dry deposition and surface resistance (planned §I.6.5). Since eddies carry this flux, the instruments must follow them.
+Gravity is about 1550 times too slow. At this density a particle would have to be 6.6 µm across to settle at 2 mm s⁻¹. For fine particles, then, a deposition velocity is not a falling speed. Eddies bring the particles down to the canopy, the layer of crowns and leaves, and other processes, such as diffusion through the thin layer of air next to a leaf, complete the trip. Those last steps belong to dry deposition and surface resistance ([Section 6.5](../clouds/dry-deposition.md#theory-6.5.2)). Since eddies carry this flux, the instruments must follow them.
 
 ### The wind arrives first
 

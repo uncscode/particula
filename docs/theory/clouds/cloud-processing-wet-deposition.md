@@ -45,7 +45,7 @@ Two clouds take up the same particles and let the same rain fall. Under one, all
 These numbers are calculated. One drying hill cloud has shown the step behind them. It lost more than half of its water, while the salt its drops held in each cubic meter of air stayed nearly constant. We found no such measurement in rain, so for rain the result is a prediction.
 
 <a id="theory-6.4-p4"></a>
-[Section 6.3](mixed-phase-clouds.md#theory-6.3.4-p17) asked when falling water cleans the air and when it only moves material lower. Taking particles into drops is called *scavenging*. Bringing them to the ground in rain or snow is *wet deposition*. When we say that rain cleans the air, we mean that it takes mass out of the air in this way, counted from the ground to above the cloud. Moving salt lower does not count. Particles can also settle or stick to surfaces without rain, which is left for Section 6.5.
+[Section 6.3](mixed-phase-clouds.md#theory-6.3.4-p17) asked when falling water cleans the air and when it only moves material lower. Taking particles into drops is called *scavenging*. Bringing them to the ground in rain or snow is *wet deposition*. When we say that rain cleans the air, we mean that it takes mass out of the air in this way, counted from the ground to above the cloud. Moving salt lower does not count. Particles can also settle or stick to surfaces without rain, which is left for [Section 6.5](dry-deposition.md#theory-6.5).
 
 ## Knowledge graph
 
@@ -757,7 +757,7 @@ When do clouds remove particles, and when do they return them? Our two clouds to
 > Rain removes only what reaches the ground in a drop. Water leaves a drop all the way down, while salt waits until the drop is gone. So ask whether the drop survives its fall, and count particle mass and particle number separately.
 
 <a id="theory-6.4.4-p10"></a>
-The dry column ended with some of its tracer in particles about 6.5 µm wide, already falling by themselves. With no rain at all, how does a surface take particles and gases from the air, and what resists? Section 6.5, on dry deposition and surface resistance, takes up that question.
+The dry column ended with some of its tracer in particles about 6.5 µm wide, already falling by themselves. With no rain at all, how does a surface take particles and gases from the air, and what resists? [Section 6.5](dry-deposition.md#theory-6.5), on dry deposition and surface resistance, takes up that question.
 
 ### What was measured?
 
