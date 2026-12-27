@@ -7739,6 +7739,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/planetary/martian-dust-cycles.md",
+      "title": "21.2 Martian dust cycles",
+      "topic": "atmosphere",
+      "also": [
+        "optics",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/grains/cosmic-dust.md",
       "title": "22.1 Cosmic dust collections and inferred populations",
       "topic": "observation-uncertainty",
