@@ -637,6 +637,10 @@
           {
             "label": "6.5 Dry deposition and surface resistance",
             "slug": "theory/clouds/dry-deposition"
+          },
+          {
+            "label": "6.6 Cloud modification and electrification",
+            "slug": "theory/clouds/cloud-modification-electrification"
           }
         ]
       },

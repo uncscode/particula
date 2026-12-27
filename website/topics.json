@@ -6148,6 +6148,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/cloud-modification-electrification.md",
+      "title": "6.6 Cloud modification and electrification",
+      "topic": "atmosphere",
+      "also": [
+        "charged",
+        "condensation"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
