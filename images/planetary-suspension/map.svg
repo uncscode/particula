@@ -1,0 +1,260 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" width="400" height="800" role="img" aria-labelledby="t d">
+<title id="t">Mixing against settling decides how much dust remains aloft</title>
+<desc id="d">Gas density and grain radius set drag. Drag, weight and gravity set fall speed. The taller rectangle on the left shows stronger gravity. Height is base speed and width is scale height. Gravity also sets the gas scale height, which sets how quickly the gas thins upward. Fall speed and scale height together set the settling that mixing must oppose. One scale height above the base, 82 percent of the dust mixing ratio remains with stronger assumed mixing and 18 percent with weaker assumed mixing.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle}
+.big{font-size:32px;font-weight:800;letter-spacing:-1px;fill:#fff}
+.n{font-size:17px;font-weight:bold;letter-spacing:-.3px}
+.l{font-size:14px}.o{font-size:14px;fill:#8a3a15;font-weight:bold}
+.w{font-size:14px;fill:#e6f1f4}.wn{font-size:15px;font-weight:bold;fill:#fff}.pc{font-size:23px;font-weight:800;fill:#ffd9a0}
+</style>
+<marker id="ab" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+<marker id="ag" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#554b86"/></marker>
+<marker id="as" markerWidth="9" markerHeight="10" refX="8" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L9 5 0 10Z" fill="#a9481c"/></marker>
+<marker id="af" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#f0935f"/></marker>
+</defs><rect width="400" height="800" rx="14" fill="#fcfbf6"/>
+<g id="radius" data-node="radius"><rect x="14" y="14" width="156" height="88" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="92" y="37" >Grain radius r</text>
+<circle cx="62.0" cy="72.0" r="9" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<circle cx="112.0" cy="72.0" r="18" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<path d="M62 72h9M112 72h18" stroke="#fff" stroke-width="2"/></g>
+<g id="density" data-node="density"><rect x="230" y="14" width="156" height="88" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="308" y="37" >Gas density ρ</text>
+<circle cx="266.0" cy="50.5" r="2.6" fill="#4f93a8" />
+<circle cx="308.0" cy="53.5" r="2.6" fill="#4f93a8" />
+<circle cx="350.0" cy="50.5" r="2.6" fill="#4f93a8" />
+<circle cx="257.6" cy="63.5" r="2.6" fill="#4f93a8" />
+<circle cx="282.8" cy="66.5" r="2.6" fill="#4f93a8" />
+<circle cx="308.0" cy="63.5" r="2.6" fill="#4f93a8" />
+<circle cx="333.2" cy="66.5" r="2.6" fill="#4f93a8" />
+<circle cx="358.4" cy="63.5" r="2.6" fill="#4f93a8" />
+<circle cx="252.0" cy="76.5" r="2.6" fill="#4f93a8" />
+<circle cx="266.0" cy="79.5" r="2.6" fill="#4f93a8" />
+<circle cx="280.0" cy="76.5" r="2.6" fill="#4f93a8" />
+<circle cx="294.0" cy="79.5" r="2.6" fill="#4f93a8" />
+<circle cx="308.0" cy="76.5" r="2.6" fill="#4f93a8" />
+<circle cx="322.0" cy="79.5" r="2.6" fill="#4f93a8" />
+<circle cx="336.0" cy="76.5" r="2.6" fill="#4f93a8" />
+<circle cx="350.0" cy="79.5" r="2.6" fill="#4f93a8" />
+<circle cx="364.0" cy="76.5" r="2.6" fill="#4f93a8" />
+<circle cx="249.2" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="257.6" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="266.0" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="274.4" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="282.8" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="291.2" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="299.6" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="308.0" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="316.4" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="324.8" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="333.2" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="341.6" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="350.0" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="358.4" cy="92.5" r="2.6" fill="#4f93a8" />
+<circle cx="366.8" cy="89.5" r="2.6" fill="#4f93a8" />
+</g>
+<path data-from="radius" data-to="drag" d="M136 102V144" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/>
+<text class="l" x="92" y="128" >sets size</text>
+<path data-from="density" data-to="drag" d="M264 102V144" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/>
+<text class="l" x="310" y="128" >brings hits</text>
+<g id="drag" data-node="drag"><rect x="108" y="147" width="184" height="120" rx="12" fill="#fff" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="200" y="169" >Drag</text>
+<circle cx="154.0" cy="205.0" r="8" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<path d="M127 182L145 201M145 201L118 217" stroke="#4f93a8" stroke-width="1.6" stroke-dasharray="3 2" fill="none"/>
+<circle cx="127.0" cy="182.0" r="2.6" fill="#4f93a8" />
+<circle cx="118.0" cy="219.0" r="2.6" fill="#4f93a8" />
+<circle cx="184.0" cy="184.0" r="2.6" fill="#4f93a8" />
+<circle cx="187.0" cy="220.0" r="2.6" fill="#4f93a8" />
+<path d="M200 180V256" stroke="#9fb3bc" stroke-width="1"/>
+<circle cx="246.0" cy="203.0" r="14" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<circle cx="265.5" cy="203.0" r="2.3" fill="#4f93a8" />
+<circle cx="262.9" cy="212.8" r="2.3" fill="#4f93a8" />
+<circle cx="255.8" cy="219.9" r="2.3" fill="#4f93a8" />
+<circle cx="246.0" cy="222.5" r="2.3" fill="#4f93a8" />
+<circle cx="236.2" cy="219.9" r="2.3" fill="#4f93a8" />
+<circle cx="229.1" cy="212.8" r="2.3" fill="#4f93a8" />
+<circle cx="226.5" cy="203.0" r="2.3" fill="#4f93a8" />
+<circle cx="229.1" cy="193.2" r="2.3" fill="#4f93a8" />
+<circle cx="236.2" cy="186.1" r="2.3" fill="#4f93a8" />
+<circle cx="246.0" cy="183.5" r="2.3" fill="#4f93a8" />
+<circle cx="255.8" cy="186.1" r="2.3" fill="#4f93a8" />
+<circle cx="262.9" cy="193.2" r="2.3" fill="#4f93a8" />
+<circle cx="271.5" cy="208.1" r="2.3" fill="#4f93a8" />
+<circle cx="267.6" cy="217.4" r="2.3" fill="#4f93a8" />
+<circle cx="260.4" cy="224.6" r="2.3" fill="#4f93a8" />
+<circle cx="231.6" cy="224.6" r="2.3" fill="#4f93a8" />
+<circle cx="224.4" cy="217.4" r="2.3" fill="#4f93a8" />
+<circle cx="220.5" cy="208.1" r="2.3" fill="#4f93a8" />
+<circle cx="220.5" cy="197.9" r="2.3" fill="#4f93a8" />
+<circle cx="224.4" cy="188.6" r="2.3" fill="#4f93a8" />
+<circle cx="231.6" cy="181.4" r="2.3" fill="#4f93a8" />
+<circle cx="260.4" cy="181.4" r="2.3" fill="#4f93a8" />
+<circle cx="267.6" cy="188.6" r="2.3" fill="#4f93a8" />
+<circle cx="271.5" cy="197.9" r="2.3" fill="#4f93a8" />
+<text class="l" x="154" y="240" >λ ≫ r</text>
+<text class="l" x="154" y="257" >∝ ρr²w</text>
+<text class="l" x="246" y="240" >λ ≪ r</text>
+<text class="l" x="246" y="257" >∝ rw</text>
+</g>
+<path data-from="radius" data-to="speed" d="M36 102V310" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/>
+<text class="l" x="72" y="200" >adds</text>
+<text class="l" x="72" y="217" >weight</text>
+<text class="l" x="72" y="234" >r³</text>
+<path data-from="height" data-to="density" d="M364 313V105" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/>
+<text class="l" x="325" y="192" >thins</text>
+<text class="l" x="325" y="209" >gas by e</text>
+<text class="l" x="325" y="226" >per H</text>
+<path data-from="drag" data-to="speed" d="M121 267V310" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/>
+<text class="l" x="153" y="294" >slows</text>
+<text class="l" x="254" y="294" >λ = mean free path</text>
+<g id="speed" data-node="speed"><rect x="14" y="313" width="116" height="146" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="72" y="335" style="font-size:14px" textLength="97" lengthAdjust="spacingAndGlyphs">Fall speed w</text>
+<circle cx="34.0" cy="356.0" r="6" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<circle cx="34.0" cy="428.0" r="6" fill="#c8622d" stroke="#73300f" stroke-width="1"/>
+<g stroke="#a9481c" stroke-width="3" fill="none" marker-end="url(#as)"><path d="M34 364v40.5" marker-end="url(#as)"/><path d="M34 436v15" marker-end="url(#as)"/></g>
+<text class="l" x="86" y="371" >one H up</text>
+<text class="o" x="86" y="391" >×2.7</text>
+<text class="l" x="86" y="410">λ ≫ r</text>
+<text class="l" x="86" y="443" >base w₀</text>
+</g>
+<g id="gravity" data-node="gravity"><rect x="150" y="313" width="100" height="30" rx="12" fill="#e9e7f3" stroke="#554b86" stroke-width="2"/>
+<text class="n" x="200" y="334" >Gravity g</text>
+</g>
+<path data-from="gravity" data-to="speed" d="M172 343V363H133" fill="none" stroke="#554b86" stroke-width="3" marker-end="url(#ag)"/>
+<path data-from="gravity" data-to="height" d="M228 343V363H267" fill="none" stroke="#554b86" stroke-width="3" marker-end="url(#ag)"/>
+<text class="l" x="160" y="382" >speeds</text>
+<text class="l" x="240" y="382" >shrinks</text>
+<g fill="#cfcae6" stroke="#554b86" stroke-width="1.5"><rect x="163" y="393" width="16" height="42.3"/><rect x="199" y="419.3" width="42.3" height="16"/></g>
+<text class="l" x="147" y="419">w₀</text>
+<text class="l" x="220" y="413">H</text>
+<text class="n" x="189" y="431" >=</text>
+<text class="l" x="200" y="454" >same w₀ × H</text>
+<text class="l" x="200" y="470">same gas</text>
+<g id="height" data-node="height"><rect x="270" y="313" width="116" height="146" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="328" y="335" style="font-size:13px" textLength="98" lengthAdjust="spacingAndGlyphs">Scale height H</text>
+<circle cx="303.3" cy="352.0" r="2.6" fill="#4f93a8" />
+<circle cx="322.0" cy="356.0" r="2.6" fill="#4f93a8" />
+<circle cx="340.7" cy="352.0" r="2.6" fill="#4f93a8" />
+<circle cx="301.0" cy="371.0" r="2.6" fill="#4f93a8" />
+<circle cx="315.0" cy="375.0" r="2.6" fill="#4f93a8" />
+<circle cx="329.0" cy="371.0" r="2.6" fill="#4f93a8" />
+<circle cx="343.0" cy="375.0" r="2.6" fill="#4f93a8" />
+<circle cx="299.6" cy="390.0" r="2.6" fill="#4f93a8" />
+<circle cx="310.8" cy="394.0" r="2.6" fill="#4f93a8" />
+<circle cx="322.0" cy="390.0" r="2.6" fill="#4f93a8" />
+<circle cx="333.2" cy="394.0" r="2.6" fill="#4f93a8" />
+<circle cx="344.4" cy="390.0" r="2.6" fill="#4f93a8" />
+<circle cx="298.0" cy="409.0" r="2.6" fill="#4f93a8" />
+<circle cx="306.0" cy="413.0" r="2.6" fill="#4f93a8" />
+<circle cx="314.0" cy="409.0" r="2.6" fill="#4f93a8" />
+<circle cx="322.0" cy="413.0" r="2.6" fill="#4f93a8" />
+<circle cx="330.0" cy="409.0" r="2.6" fill="#4f93a8" />
+<circle cx="338.0" cy="413.0" r="2.6" fill="#4f93a8" />
+<circle cx="346.0" cy="409.0" r="2.6" fill="#4f93a8" />
+<circle cx="297.5" cy="428.0" r="2.6" fill="#4f93a8" />
+<circle cx="304.5" cy="432.0" r="2.6" fill="#4f93a8" />
+<circle cx="311.5" cy="428.0" r="2.6" fill="#4f93a8" />
+<circle cx="318.5" cy="432.0" r="2.6" fill="#4f93a8" />
+<circle cx="325.5" cy="428.0" r="2.6" fill="#4f93a8" />
+<circle cx="332.5" cy="432.0" r="2.6" fill="#4f93a8" />
+<circle cx="339.5" cy="428.0" r="2.6" fill="#4f93a8" />
+<circle cx="346.5" cy="432.0" r="2.6" fill="#4f93a8" />
+<path d="M282 354h10M287 354v76M282 430h10" stroke="#203747" stroke-width="2" fill="none"/>
+<text class="l" x="367" y="360" >1/e</text>
+<text class="l" x="367" y="434" >1</text>
+</g>
+<path data-from="speed" data-to="balance" d="M72 459V497" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/>
+<text class="l" x="126" y="484" >drains dust</text>
+<path data-from="height" data-to="balance" d="M328 459V497" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/>
+<text class="l" x="280" y="484" >sets depth</text>
+<g id="balance" data-node="balance"><rect x="14" y="500" width="372" height="286" rx="12" fill="#203f50" stroke="#203f50" stroke-width="2"/>
+<text class="big" x="200" y="534" >Mixing vs settling</text>
+<text class="wn" x="95" y="559" >Stronger mixing</text>
+<text class="w" x="95" y="577" >K = 1000 m²/s</text>
+<g data-parcel="top9"><rect x="29" y="585" width="132" height="76.1" rx="5" fill="#2f5669" stroke="#9ed0de" stroke-width="1.2"/>
+<circle cx="74.1" cy="601.1" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="112.9" cy="596.2" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="99.3" cy="614.6" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="42.5" cy="623.5" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="43.9" cy="597.3" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="86.0" cy="643.6" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="50.3" cy="605.6" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="110.1" cy="651.2" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="151.6" cy="594.5" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="138.6" cy="609.2" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="51.7" cy="597.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="71.7" cy="643.8" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="56.2" cy="628.4" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="111.9" cy="614.7" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="100.8" cy="594.3" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="116.9" cy="618.3" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="72.4" cy="628.7" r="2.2" fill="#9ed0de" data-m="gas"/>
+</g>
+<g data-parcel="base9"><rect x="29" y="712" width="132" height="28" rx="5" fill="#2f5669" stroke="#9ed0de" stroke-width="1.2"/>
+<circle cx="89.4" cy="723.0" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="130.0" cy="728.9" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="64.6" cy="727.1" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="98.0" cy="731.6" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="122.3" cy="722.9" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="152.0" cy="720.3" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="53.7" cy="725.8" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="40.3" cy="728.5" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="139.6" cy="723.2" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="104.5" cy="725.4" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="112.5" cy="733.3" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="81.1" cy="729.0" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="150.1" cy="729.4" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="116.4" cy="718.2" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="143.6" cy="730.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="41.8" cy="718.4" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="59.6" cy="720.1" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="75.6" cy="718.1" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="34.2" cy="719.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+</g>
+<path d="M36 667l9 11h-5v17h5l-9 11l-9 -11h5v-17h-5z" fill="#9ed0de"/><path d="M154 667V706" stroke="#f0935f" stroke-width="3" marker-end="url(#af)"/>
+<text class="pc" x="95" y="687" >82%</text>
+<text class="w" x="95" y="703" >of base ratio</text>
+<text class="wn" x="305" y="559" >Weaker mixing</text>
+<text class="w" x="305" y="577" >K = 120 m²/s</text>
+<g data-parcel="top2"><rect x="239" y="585" width="132" height="76.1" rx="5" fill="#2f5669" stroke="#9ed0de" stroke-width="1.2"/>
+<circle cx="257.7" cy="614.5" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="248.6" cy="646.6" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="318.9" cy="600.0" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="274.9" cy="613.0" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="288.5" cy="598.3" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="347.4" cy="655.4" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="300.9" cy="622.0" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="254.6" cy="596.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="285.9" cy="607.6" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="345.0" cy="600.8" r="2.2" fill="#9ed0de" data-m="gas"/>
+</g>
+<g data-parcel="base2"><rect x="239" y="712" width="132" height="28" rx="5" fill="#2f5669" stroke="#9ed0de" stroke-width="1.2"/>
+<circle cx="248.3" cy="732.7" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="308.4" cy="720.8" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="308.3" cy="733.1" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="348.2" cy="728.9" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="276.6" cy="724.0" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="265.4" cy="730.0" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="287.8" cy="719.0" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="248.9" cy="722.7" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="359.2" cy="725.2" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="319.7" cy="731.9" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="334.7" cy="725.7" r="3.6" fill="#f0935f" data-m="dust"/>
+<circle cx="284.6" cy="731.3" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="293.0" cy="733.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="259.6" cy="719.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="344.7" cy="720.9" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="297.7" cy="720.4" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="257.1" cy="727.1" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="299.2" cy="726.6" r="2.2" fill="#9ed0de" data-m="gas"/>
+<circle cx="329.2" cy="732.6" r="2.2" fill="#9ed0de" data-m="gas"/>
+</g>
+<path d="M246 667l5 11h-4v17h4l-5 11l-5 -11h4v-17h-4z" fill="#9ed0de"/><path d="M364 667V706" stroke="#f0935f" stroke-width="3" marker-end="url(#af)"/>
+<text class="pc" x="305" y="687" >18%</text>
+<text class="w" x="305" y="703" >of base ratio</text>
+<path d="M193 623h14M200 623V662M200 688V726M193 726h14" stroke="#e6f1f4" stroke-width="1.8" fill="none"/>
+<text class="wn" x="200" y="681" >H</text>
+<text class="w" x="200" y="759" >Dust per equal gas mass, no net flux</text>
+<text class="w" x="200" y="777" >1 µm radius · Mars-like gas · assumed K</text>
+</g></svg>
