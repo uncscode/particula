@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 716" width="400" height="716" role="img" aria-labelledby="posterior-title posterior-desc" font-family="'DejaVu Sans', Verdana, sans-serif">
+<title id="posterior-title">One grain size, two cloud heights</title>
+<desc id="posterior-desc">Four grids of probability for three cloud tops and three grain radii. Reflection: 30 km with 1.00 µm, 11.5%; 40 km with 1.00 µm, 11.5%. Transit: 30 km with 1.00 µm, 57.4%; 40 km with 1.00 µm, 34.9%. Both: 30 km with 1.00 µm, 57.8%; 40 km with 1.00 µm, 34.7%. Add polarization: 30 km with 1.00 µm, 82.2%; 40 km with 1.00 µm, 17.5%.</desc>
+<rect width="400" height="716" rx="12" fill="#fcfbf5"/>
+<text x="200" y="32" font-size="21" text-anchor="middle" font-weight="700" fill="#203647">One grain size, two heights</text>
+<text x="200" y="55" font-size="15" text-anchor="middle" font-weight="400" fill="#203647">Probability of each pair, in %</text>
+<rect x="46" y="72" width="26" height="18" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="46" y="72" width="26" height="18" fill="none" stroke="#c8501e" stroke-width="4"/>
+<text x="84" y="86" font-size="14" text-anchor="start" font-weight="400" fill="#203647">made the data: 30 km, 1.00 µm</text>
+<rect x="46" y="100" width="26" height="18" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="46" y="100" width="26" height="18" fill="none" stroke="#203647" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="84" y="114" font-size="14" text-anchor="start" font-weight="400" fill="#203647">same-size rival: 40 km, 1.00 µm</text>
+<g id="post_R">
+<text x="125.5" y="147" font-size="16" text-anchor="middle" font-weight="700" fill="#203647">Reflection</text>
+<text x="125.5" y="165" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">60° phase</text>
+<rect x="44" y="278" width="53" height="50" fill="#e2eff3" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="308" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">10.1</text>
+<rect x="99" y="278" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="308" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.8</text>
+<rect x="154" y="278" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<text x="180.5" y="308" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.5</text>
+<rect x="44" y="226" width="53" height="50" fill="#e2eff3" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="256" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">10.1</text>
+<rect x="99" y="226" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="256" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.8</text>
+<rect x="154" y="226" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="156" y="228" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="156" y="228" width="49" height="46" fill="none" stroke="#c8501e" stroke-width="4"/>
+<text x="180.5" y="256" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.5</text>
+<rect x="44" y="174" width="53" height="50" fill="#e2eff3" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="204" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">10.1</text>
+<rect x="99" y="174" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="204" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.8</text>
+<rect x="154" y="174" width="53" height="50" fill="#e0eef2" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="156" y="176" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="156" y="176" width="49" height="46" fill="none" stroke="#203647" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="180.5" y="204" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">11.5</text>
+<text x="70.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.25</text>
+<text x="125.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.50</text>
+<text x="180.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">1.00</text>
+<text x="39" y="308" font-size="14" text-anchor="end" font-weight="400" fill="#203647">20</text>
+<text x="39" y="256" font-size="14" text-anchor="end" font-weight="400" fill="#203647">30</text>
+<text x="39" y="204" font-size="14" text-anchor="end" font-weight="400" fill="#203647">40</text>
+<text x="15" y="251" font-size="14" text-anchor="middle" font-weight="400" fill="#203647" transform="rotate(-90 15 251)">Cloud top (km)</text>
+</g>
+<g id="post_H">
+<text x="306.5" y="147" font-size="16" text-anchor="middle" font-weight="700" fill="#203647">Transit</text>
+<text x="306.5" y="165" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">light past the edge</text>
+<rect x="225" y="278" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="308" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="278" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="308" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="335" y="278" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="361.5" y="308" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="225" y="226" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="256" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="226" width="53" height="50" fill="#e6f1f4" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="256" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">7.6</text>
+<rect x="335" y="226" width="53" height="50" fill="#396c84" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="337" y="228" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="337" y="228" width="49" height="46" fill="none" stroke="#c8501e" stroke-width="4"/>
+<text x="361.5" y="256" font-size="15" text-anchor="middle" font-weight="700" fill="#ffffff">57.4</text>
+<rect x="225" y="174" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="204" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="174" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="204" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.13</text>
+<rect x="335" y="174" width="53" height="50" fill="#97bbca" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="337" y="176" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="337" y="176" width="49" height="46" fill="none" stroke="#203647" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="361.5" y="204" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">34.9</text>
+<text x="251.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.25</text>
+<text x="306.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.50</text>
+<text x="361.5" y="346" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">1.00</text>
+</g>
+<g id="post_RH">
+<text x="125.5" y="383" font-size="16" text-anchor="middle" font-weight="700" fill="#203647">Both</text>
+<text x="125.5" y="401" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">the two spectra</text>
+<rect x="44" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="99" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="154" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="180.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="44" y="462" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="492" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="99" y="462" width="53" height="50" fill="#e6f1f4" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="492" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">7.3</text>
+<rect x="154" y="462" width="53" height="50" fill="#396a83" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="156" y="464" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="156" y="464" width="49" height="46" fill="none" stroke="#c8501e" stroke-width="4"/>
+<text x="180.5" y="492" font-size="15" text-anchor="middle" font-weight="700" fill="#ffffff">57.8</text>
+<rect x="44" y="410" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="70.5" y="440" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="99" y="410" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="125.5" y="440" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.13</text>
+<rect x="154" y="410" width="53" height="50" fill="#98bccb" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="156" y="412" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="156" y="412" width="49" height="46" fill="none" stroke="#203647" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="180.5" y="440" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">34.7</text>
+<text x="70.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.25</text>
+<text x="125.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.50</text>
+<text x="180.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">1.00</text>
+<text x="39" y="544" font-size="14" text-anchor="end" font-weight="400" fill="#203647">20</text>
+<text x="39" y="492" font-size="14" text-anchor="end" font-weight="400" fill="#203647">30</text>
+<text x="39" y="440" font-size="14" text-anchor="end" font-weight="400" fill="#203647">40</text>
+<text x="15" y="487" font-size="14" text-anchor="middle" font-weight="400" fill="#203647" transform="rotate(-90 15 487)">Cloud top (km)</text>
+</g>
+<g id="post_RHQ">
+<text x="306.5" y="383" font-size="16" text-anchor="middle" font-weight="700" fill="#203647">Add polarization</text>
+<text x="306.5" y="401" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">both + 90° phase</text>
+<rect x="225" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="335" y="514" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="361.5" y="544" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="225" y="462" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="492" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="462" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="492" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.24</text>
+<rect x="335" y="462" width="53" height="50" fill="#183a51" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="337" y="464" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="337" y="464" width="49" height="46" fill="none" stroke="#c8501e" stroke-width="4"/>
+<text x="361.5" y="492" font-size="15" text-anchor="middle" font-weight="700" fill="#ffffff">82.2</text>
+<rect x="225" y="410" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="251.5" y="440" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">&lt;0.01</text>
+<rect x="280" y="410" width="53" height="50" fill="#f1f6f7" stroke="#8fa3ad" stroke-width="1"/>
+<text x="306.5" y="440" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.01</text>
+<rect x="335" y="410" width="53" height="50" fill="#d7e9ef" stroke="#8fa3ad" stroke-width="1"/>
+<rect x="337" y="412" width="49" height="46" fill="none" stroke="#fcfbf5" stroke-width="6"/><rect x="337" y="412" width="49" height="46" fill="none" stroke="#203647" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="361.5" y="440" font-size="15" text-anchor="middle" font-weight="700" fill="#203647">17.5</text>
+<text x="251.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.25</text>
+<text x="306.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">0.50</text>
+<text x="361.5" y="582" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">1.00</text>
+</g>
+<text x="216" y="604" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">Median grain radius (µm)</text>
+<rect x="134" y="622" width="3.6" height="12" fill="#f0f5f7"/>
+<rect x="137.2" y="622" width="3.6" height="12" fill="#edf4f6"/>
+<rect x="140.4" y="622" width="3.6" height="12" fill="#eaf2f5"/>
+<rect x="143.6" y="622" width="3.6" height="12" fill="#e7f1f4"/>
+<rect x="146.8" y="622" width="3.6" height="12" fill="#e4f0f3"/>
+<rect x="150" y="622" width="3.6" height="12" fill="#e1eef2"/>
+<rect x="153.2" y="622" width="3.6" height="12" fill="#deedf1"/>
+<rect x="156.4" y="622" width="3.6" height="12" fill="#dbebf0"/>
+<rect x="159.6" y="622" width="3.6" height="12" fill="#d8eaf0"/>
+<rect x="162.8" y="622" width="3.6" height="12" fill="#d5e8ef"/>
+<rect x="166" y="622" width="3.6" height="12" fill="#d2e7ee"/>
+<rect x="169.2" y="622" width="3.6" height="12" fill="#cfe5ed"/>
+<rect x="172.4" y="622" width="3.6" height="12" fill="#cce4ec"/>
+<rect x="175.6" y="622" width="3.6" height="12" fill="#c1dce5"/>
+<rect x="178.8" y="622" width="3.6" height="12" fill="#b7d4de"/>
+<rect x="182" y="622" width="3.6" height="12" fill="#accbd7"/>
+<rect x="185.2" y="622" width="3.6" height="12" fill="#a1c3d0"/>
+<rect x="188.4" y="622" width="3.6" height="12" fill="#96bbca"/>
+<rect x="191.6" y="622" width="3.6" height="12" fill="#8cb3c3"/>
+<rect x="194.8" y="622" width="3.6" height="12" fill="#81aabc"/>
+<rect x="198" y="622" width="3.6" height="12" fill="#76a2b5"/>
+<rect x="201.2" y="622" width="3.6" height="12" fill="#6c9aae"/>
+<rect x="204.4" y="622" width="3.6" height="12" fill="#6192a7"/>
+<rect x="207.6" y="622" width="3.6" height="12" fill="#5689a0"/>
+<rect x="210.8" y="622" width="3.6" height="12" fill="#4b8199"/>
+<rect x="214" y="622" width="3.6" height="12" fill="#447b94"/>
+<rect x="217.2" y="622" width="3.6" height="12" fill="#41768f"/>
+<rect x="220.4" y="622" width="3.6" height="12" fill="#3d718a"/>
+<rect x="223.6" y="622" width="3.6" height="12" fill="#3a6c85"/>
+<rect x="226.8" y="622" width="3.6" height="12" fill="#376880"/>
+<rect x="230" y="622" width="3.6" height="12" fill="#33637c"/>
+<rect x="233.2" y="622" width="3.6" height="12" fill="#305e77"/>
+<rect x="236.4" y="622" width="3.6" height="12" fill="#2c5a72"/>
+<rect x="239.6" y="622" width="3.6" height="12" fill="#29556d"/>
+<rect x="242.8" y="622" width="3.6" height="12" fill="#255068"/>
+<rect x="246" y="622" width="3.6" height="12" fill="#224b64"/>
+<rect x="249.2" y="622" width="3.6" height="12" fill="#1e475f"/>
+<rect x="252.4" y="622" width="3.6" height="12" fill="#1b425a"/>
+<rect x="255.6" y="622" width="3.6" height="12" fill="#1a4057"/>
+<rect x="258.8" y="622" width="3.6" height="12" fill="#193e55"/>
+<rect x="262" y="622" width="3.6" height="12" fill="#183c52"/>
+<rect x="265.2" y="622" width="3.6" height="12" fill="#173a50"/>
+<rect x="268.4" y="622" width="3.6" height="12" fill="#16384d"/>
+<rect x="271.6" y="622" width="3.6" height="12" fill="#15364b"/>
+<rect x="274.8" y="622" width="3.6" height="12" fill="#143348"/>
+<rect x="278" y="622" width="3.6" height="12" fill="#133146"/>
+<rect x="281.2" y="622" width="3.6" height="12" fill="#122f43"/>
+<rect x="284.4" y="622" width="3.6" height="12" fill="#112d40"/>
+<rect x="287.6" y="622" width="3.6" height="12" fill="#102b3e"/>
+<rect x="290.8" y="622" width="3.6" height="12" fill="#0f293b"/>
+<rect x="134" y="622" width="160" height="12" fill="none" stroke="#8fa3ad"/>
+<text x="126" y="633" font-size="14" text-anchor="end" font-weight="400" fill="#203647">0%</text>
+<text x="302" y="633" font-size="14" text-anchor="start" font-weight="400" fill="#203647">100%</text>
+<text x="200" y="660" font-size="14" text-anchor="middle" font-weight="700" fill="#203647">&lt;0.01 means small, not zero.</text>
+<text x="200" y="680" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">Before any data, every pair had 11.1%.</text>
+<text x="200" y="700" font-size="14" text-anchor="middle" font-weight="400" fill="#203647">Model data without noise. Nine pairs only.</text>
+</svg>

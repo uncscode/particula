@@ -7803,6 +7803,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/planetary/retrieving-layers-on-distant-worlds.md",
+      "title": "21.4 Retrieving layers on distant worlds",
+      "topic": "atmosphere",
+      "also": [
+        "optics"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/grains/cosmic-dust.md",
       "title": "22.1 Cosmic dust collections and inferred populations",
       "topic": "observation-uncertainty",

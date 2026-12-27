@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 732" width="400" height="732" role="img" aria-labelledby="t d">
+<title id="t">Two clouds can cast the same shadow, and a separate polarization test narrows the choice</title>
+<desc id="d">Two rings around the same ground cast the same shadow. One reaches 10 km and blocks all the light in its ring. The other reaches 20 km and blocks about half on average. Height and optical depth can trade. Grain size and count affect optical depth. Polarization changes with grain size and phase angle. In a thin layer, more haze adds polarized light, and ground light dilutes it. Brightness and polarization together constrain haze amount. The shadow then helps constrain height. In a separate test of nine pairs, the 30 km cloud with 1 µm grains made the data. It gets 82.2% probability and 40 km with 1 µm gets 17.5%. This model has no gas, a known ground radius and the same cloud on the lit side and the edge. Dashed arrows show inference.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle;font-size:14px}
+.big{font-size:29px;font-weight:bold;letter-spacing:-1px;fill:#fff}
+.n{font-size:18px;font-weight:bold;letter-spacing:-.3px}
+.s{text-anchor:start}.e{text-anchor:end}.b{font-weight:bold}
+.w{fill:#e6f1f4}.g{fill:#ffd9a0}.c{fill:#a9dcea}
+.l{fill:none;stroke-width:3}
+</style></defs>
+<rect width="400" height="732" rx="14" fill="#fcfbf6"/>
+
+<g id="shadow" data-node="shadow"><rect x="14" y="14" width="372" height="212" rx="14" fill="#203747"/>
+<text class="big" x="200" y="47">Same shadow,</text><text class="big" x="200" y="76">two clouds</text>
+<text class="w e" x="82" y="103">20 km</text><text class="w e" x="82" y="139">10 km</text><text class="w e" x="82" y="175">ground</text>
+<path d="M88 98H374M88 134H374" stroke="#6d8794" />
+<rect id="ringA" x="110" y="134" width="100" height="36" fill="#f09a5c"/>
+<rect x="250" y="98" width="100" height="72" fill="none" stroke="#a9dcea" stroke-width="1.5" /><rect id="ringB" x="250" y="98" width="50" height="72" fill="#8fc6d6"/>
+<path d="M88 171H374" stroke="#e6f1f4" stroke-width="3"/>
+<text class="g b" x="160" y="191">loss 100%</text><text class="c b" x="300" y="191">loss ≈50%</text>
+<text class="w" x="200" y="213">Equal filled areas mean equal shadows</text></g>
+
+<g transform="translate(0 16)">
+<path class="l" data-from="amount" data-to="shadow" d="M60 246V222" stroke="#33596b"/><path d="M54 224L60 212 66 224Z" fill="#33596b"/><text class="s" x="71" y="235">sets loss</text>
+<path class="l" data-from="height" data-to="shadow" d="M252 246V222" stroke="#33596b"/><path d="M246 224L252 212 258 224Z" fill="#33596b"/><text class="s" x="263" y="235">sets reach</text>
+
+<g id="amount" data-node="amount"><rect x="14" y="247" width="158" height="50" rx="8" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="93" y="268">Haze amount</text><text x="93" y="287">optical depth</text></g>
+<g id="height" data-node="height"><rect x="222" y="247" width="138" height="50" rx="8" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="291" y="268">Cloud height</text><text x="291" y="287">top above ground</text></g>
+<path data-from="amount" data-to="height" data-kind="trade-off" d="M173 272H221" stroke="#203747" stroke-width="2" /><text x="197" y="265">can</text><text x="197" y="288">trade</text>
+
+<path class="l" data-from="size" data-to="amount" d="M34 334V310" stroke="#59662c"/><path d="M28 312L34 300 40 312Z" fill="#59662c"/><text class="s" x="45" y="322">with count, sets</text>
+<path class="l" data-from="amount" data-to="polarization" d="M156 298V417" stroke="#33596b"/><path d="M150 415L156 427 162 415Z" fill="#33596b"/><text class="s" x="168" y="322">adds signal</text>
+
+<g id="size" data-node="size"><rect x="14" y="335" width="118" height="56" rx="8" fill="#eef0e2" stroke="#59662c" stroke-width="2"/>
+<text class="n" x="73" y="356">Grain size</text>
+<g fill="#59662c"><circle cx="54" cy="374" r="9"/><circle cx="80" cy="374" r="5.5"/><circle cx="99" cy="374" r="3"/></g></g>
+<g id="surface" data-node="surface"><rect x="180" y="335" width="180" height="56" rx="8" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="270" y="356">Ground light</text><text x="270" y="378">albedo unknown</text></g>
+
+<path class="l" data-from="size" data-to="polarization" d="M34 392V417" stroke="#59662c"/><path d="M28 415L34 427 40 415Z" fill="#59662c"/><text class="s" x="45" y="414">sets pattern</text>
+<path class="l" data-from="surface" data-to="polarization" d="M252 392V417" stroke="#a9481c"/><path d="M246 415L252 427 258 415Z" fill="#a9481c"/><text class="s" x="263" y="414">dilutes</text>
+
+<g id="polarization" data-node="polarization"><rect x="14" y="429" width="346" height="88" rx="12" fill="#fff4d6" stroke="#7a5a00" stroke-width="2"/>
+<text class="n" x="187" y="451">Polarization tests grain size</text>
+<text class="b" x="187" y="472">and, with brightness, haze amount</text>
+<path d="M44 489L78 505L112 489" fill="none" stroke="#7a5a00" stroke-width="2"/><circle cx="44" cy="489" r="7" fill="#f2b61d" stroke="#7a5a00" stroke-width="2"/><circle cx="78" cy="505" r="5" fill="#a9481c"/><path d="M103 489Q112 480 121 489Q112 498 103 489Z" fill="#fff" stroke="#203747" stroke-width="1.5"/><circle cx="112" cy="489" r="2.5" fill="#203747"/>
+<text class="s" x="136" y="500">Phase changes the signal</text></g>
+
+<path class="l" data-from="polarization" data-to="result" data-kind="inference" d="M34 518V546" stroke="#7a5a00" stroke-dasharray="7 4"/><path d="M28 544L34 556 40 544Z" fill="#7a5a00"/>
+<text class="b" x="204" y="541">Haze amount and shadow limit height</text>
+
+<g id="result" data-node="result"><rect x="14" y="558" width="372" height="116" rx="12" fill="#fff" stroke="#203747" stroke-width="2"/>
+<text class="n" x="200" y="580">Separate test · pair probabilities</text>
+<path d="M44 646H186M214 646H356" stroke="#a9481c" stroke-width="4"/>
+<rect x="50" y="610" width="130" height="12" fill="#a9dcea" stroke="#33596b"/><rect x="220" y="598" width="130" height="12" fill="#dcedf2" stroke="#33596b"/>
+<g fill="#59662c"><circle cx="59" cy="616" r="4"/><circle cx="75" cy="616" r="4"/><circle cx="91" cy="616" r="4"/><circle cx="107" cy="616" r="4"/><circle cx="123" cy="616" r="4"/><circle cx="139" cy="616" r="4"/><circle cx="155" cy="616" r="4"/><circle cx="171" cy="616" r="4"/><circle cx="233" cy="604" r="4"/><circle cx="259" cy="604" r="4"/><circle cx="285" cy="604" r="4"/><circle cx="311" cy="604" r="4"/><circle cx="337" cy="604" r="4"/></g>
+<text class="b" x="115" y="638">Made the data</text><text class="b" x="285" y="638">Rival</text>
+<text x="115" y="665">30 km · 1 µm · 82.2%</text><text x="285" y="665">40 km · 1 µm · 17.5%</text></g>
+
+<text x="200" y="692">No gas. Known ground radius. Same</text><text x="200" y="709">cloud on the lit side and the edge.</text>
+</g>
+<path class="l" data-from="shadow" data-to="result" data-kind="inference" d="M374 227V562" stroke="#203747" stroke-dasharray="7 4"/><path d="M368 560L374 572 380 560Z" fill="#203747"/>
+</svg>
