@@ -620,7 +620,7 @@ Each study leaves something open.
 **3. A deeper layer.** How long does nitric acid last in 2000 m of neutral air over our meadow? *$H/v_\text{d}$ doubles to 27.8 h. The wait in the layer grows to 31 s m⁻¹, so Equation 6.5.3.4 gives 45 h.*
 
 <a id="theory-6.5.3-p31"></a>
-Rain and dry ground both clean the air. Could seeding a cloud or an electric field change that on purpose? Section 6.6 asks which observations would show it.
+Rain and dry ground both clean the air. Could seeding a cloud or an electric field change that on purpose? [Section 6.6](cloud-modification-electrification.md#theory-6.6) asks which observations would show it.
 
 ## Sources
 
