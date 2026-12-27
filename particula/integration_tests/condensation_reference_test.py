@@ -124,6 +124,7 @@ def test_condensation_converges_to_independent_radius_quadrature(
         else:
             npt.assert_array_equal(gas.concentration, [[gas_initial]])
     record_property("radius_errors_16_32_64", repr(errors))
-    record_property("duration_seconds", duration)
+    # xdist sends test properties through execnet, which needs a Python float.
+    record_property("duration_seconds", float(duration))
     assert errors[-1] < 0.002
     assert np.all(np.array(errors[1:]) < 0.6 * np.array(errors[:-1]))

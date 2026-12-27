@@ -281,6 +281,7 @@ class _ParcelStepper:
     """Shared physical rates and accepted-step reverse replay."""
 
     def __init__(self, initial, wet, speed, device, gradient, exchange):
+        self._commands = {}
         self.device = wp.get_device(device)
         self.width = len(wet) + 1
         self.speed = self.array([speed], grad=gradient)
@@ -313,6 +314,32 @@ class _ParcelStepper:
         return wp.empty(shape, dtype=F, device=self.device, requires_grad=grad)
 
     def launch(self, kernel, dim, args, out):
+        """Reuse packed CPU arguments only outside tape recording."""
+        if not self.device.is_cpu or self.device.runtime.tape is not None:
+            return self._launch_direct(kernel, dim, args, out)
+
+        # Trial rows and scratch buffers belong to this solve. Rebind any
+        # changed inputs, including time, stage inputs and slopes.
+        key = kernel, dim, out
+        if key not in self._commands:
+            command = wp.launch(
+                kernel,
+                dim=dim,
+                inputs=args,
+                outputs=[out],
+                device=self.device,
+                record_cmd=True,
+            )
+            self._commands[key] = command, args
+        else:
+            command, previous = self._commands[key]
+            for i, value in enumerate(args):
+                if value is not previous[i]:
+                    command.set_param_at_index(i, value)
+                    previous[i] = value
+        command.launch()
+
+    def _launch_direct(self, kernel, dim, args, out):
         wp.launch(
             kernel, dim=dim, inputs=args, outputs=[out], device=self.device
         )
@@ -355,36 +382,6 @@ class _ParcelStepper:
 
 
 class _RK23Stepper(_ParcelStepper):
-    def __init__(self, *args):
-        self._commands = {}
-        super().__init__(*args)
-
-    def launch(self, kernel, dim, args, out):
-        """Reuse packed CPU arguments only outside tape recording."""
-        if not self.device.is_cpu or self.device.runtime.tape is not None:
-            return super().launch(kernel, dim, args, out)
-
-        # Trial rows and scratch buffers belong to this solve. Rebind any
-        # changed inputs, including the rotating endpoint slope and time.
-        key = kernel, dim, out
-        if key not in self._commands:
-            command = wp.launch(
-                kernel,
-                dim=dim,
-                inputs=args,
-                outputs=[out],
-                device=self.device,
-                record_cmd=True,
-            )
-            self._commands[key] = command, args
-        else:
-            command, previous = self._commands[key]
-            for i, value in enumerate(args):
-                if value is not previous[i]:
-                    command.set_param_at_index(i, value)
-                    previous[i] = value
-        command.launch()
-
     def advance(self, state, t, h, out, work, *, reuse_first=False):
         """Write third-order result, retaining distinct stage values for AD."""
         k1, k2, k3 = work.k1, work.k2, work.k3

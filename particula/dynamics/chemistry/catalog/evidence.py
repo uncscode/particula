@@ -243,7 +243,7 @@ def _material(record, paired):
     # Accumulate the parsed decimal strings exactly, even when large terms
     # cancel around a much smaller residual. The caller's decimal context
     # must not change the source ledger.
-    delta: defaultdict[str, Fraction] = defaultdict(Fraction)
+    delta: defaultdict[str, int | Fraction] = defaultdict(int)
     sides = record["reactants"], record["products"]
     for sign, side in zip((-1, 1), sides, strict=True):
         for name, n in side.items():
@@ -255,7 +255,13 @@ def _material(record, paired):
             if not _valid_elements(atoms):
                 unknown.add(name)
                 continue
-            coefficient = sign * Fraction(str(n))
+            # Most source terms have unit stoichiometry. Integer atom
+            # counts stay exact and promote to Fraction on the first
+            # fractional contribution, regardless of term order.
+            if type(n) in (int, float) and n == 1:
+                coefficient = sign
+            else:
+                coefficient = sign * Fraction(str(n))
             for atom, count in atoms.items():
                 delta[atom] += coefficient * count
     # Bin yields do not describe a closed molecular product side.

@@ -586,6 +586,7 @@ def test_photon_and_exact_atom_ledger(tmp_path):
         "<mixed> NO2 + hV = NO : J(1);\n"
         "<large> 1e30*O + O2 = 1e30*O : J(1);\n"
         "<small> O3 + O2 = 1.66666667*O3 : J(1);\n"
+        "<mixed_order> 0.1*O + O2 = O + 0.55*O2 : J(1);\n"
         "<closed> NO2 + hv = NO + O : J(1);\n"
     )
     sid = catalog.import_file("mcm", source, release="1", mechanism="case")
@@ -607,6 +608,7 @@ def test_photon_and_exact_atom_ledger(tmp_path):
         row = rows[f"{sid}/{label}"]
         assert row["source_atom_delta"] == {"O": delta}
         assert {"atom_residual", "photolysis"} <= row["blockers"].keys()
+    assert rows[sid + "/mixed_order"]["source_atom_delta"] == {}
     assert rows[sid + "/closed"]["source_atom_delta"] == {}
     assert "atom_residual" not in rows[sid + "/closed"]["blockers"]
 
