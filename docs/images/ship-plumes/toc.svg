@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Ship exhaust and sea spray reach one coastal inlet</title>
+<desc id="desc">Wind blows from the sea at left toward land at right. A ship offshore releases a widening plume of dark exhaust particles. A breaking wave near shore releases pale spray droplets; large ones fall back and small ones drift inland. The two streams overlap at a single capped inlet above a small station on the coast, while other particles pass by. Sizes, numbers and distances are schematic.</desc>
+<defs>
+<linearGradient id="exhaust" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#617679" stop-opacity=".8"/><stop offset=".4" stop-color="#617679" stop-opacity=".38"/><stop offset="1" stop-color="#617679" stop-opacity=".16"/></linearGradient>
+<linearGradient id="spray" gradientUnits="userSpaceOnUse" x1="150" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#8FBDB8" stop-opacity=".75"/><stop offset="1" stop-color="#8FBDB8" stop-opacity=".25"/></linearGradient>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<path id="sea" d="M0 163H300V300H0Z" fill="#CAD9D2"/>
+<path d="M0 163H300" stroke="#617679" stroke-width="1.6"/>
+<path d="M8 186q8-5 16 0t16 0M62 198q7-4 14 0t14 0M112 180q7-4 14 0t14 0" fill="none" stroke="#617679" stroke-width="2" stroke-linecap="round"/>
+<path id="exhaust-air" d="M69 97C78 84 92 78 112 73C165 60 232 50 300 42V142C235 135 165 118 116 102C98 96 86 95 79 100Z" fill="url(#exhaust)"/>
+<path id="spray-air" d="M128 208C160 160 205 112 300 84V160C255 162 205 178 168 214Z" fill="url(#spray)"/>
+<g id="ship" stroke-linejoin="round">
+<path d="M4 139H116L107 168H18Z" fill="#135963" stroke="#243E43" stroke-width="2"/>
+<path d="M14.500 160H109.500L107 168H18Z" fill="#A44D21"/>
+<path d="M78 139V116H104V139Z" fill="#FBF2E3" stroke="#243E43" stroke-width="2"/>
+<path d="M83 123H99" stroke="#243E43" stroke-width="3.500"/>
+<path d="M66 139V99H80V139Z" fill="#A44D21" stroke="#243E43" stroke-width="2"/><path d="M66 99H80V106H66Z" fill="#243E43"/>
+<path d="M16 139V128H36V139ZM39 139V128H59V139ZM26 128V117H46V128Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2"/>
+</g>
+<path id="land" d="M196 300C200 280 199 262 207 246C212 234 216 222 230 219H304V304H196Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2" stroke-linejoin="round"/>
+<g id="breaker" stroke-linejoin="round">
+<path d="M0 262C48 260 76 240 98 218C116 200 144 196 160 211C170 221 171 233 165 241C161 231 151 226 142 231C129 239 137 258 158 262C174 265 188 262 203 266L197 300H0Z" fill="#135963"/>
+<path d="M88 228C108 202 142 194 160 211C170 221 171 233 165 241C161 231 151 226 142 231C136 221 118 218 88 228Z" fill="#FFFDF7" stroke="#243E43" stroke-width="2"/>
+<path d="M142 267C147 257 156 259 159 264C164 255 175 257 177 264C184 258 194 261 201 268L199 276C180 272 160 274 142 267Z" fill="#FFFDF7" stroke="#243E43" stroke-width="1.6"/>
+<path d="M20 276C54 274 80 263 103 243M54 288C82 285 101 276 117 262" fill="none" stroke="#CAD9D2" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<g id="station" stroke-linejoin="round">
+<path d="M247.5 182V120H252.5V182Z" fill="#FBF2E3" stroke="#243E43" stroke-width="2"/>
+<path d="M226 220V190H282V220Z" fill="#FBF2E3" stroke="#243E43" stroke-width="2.400"/><path d="M220 190L228 178H280L288 190Z" fill="#243E43"/>
+<path d="M260 220V199H272V220Z" fill="#135963"/><path d="M234 199H249V210H234Z" fill="#CAD9D2" stroke="#243E43" stroke-width="1.600"/>
+<path d="M236 112H264L253 125H247Z" fill="#243E43"/><path d="M240 113V99M260 113V99" stroke="#243E43" stroke-width="1.8"/><path d="M234 99Q250 88 266 99Z" fill="#243E43"/>
+</g>
+<g id="exhaust-particles" fill="#243E43"><circle cx="227.0" cy="93.0" r="2.9"/><circle cx="207.8" cy="62.2" r="2.9"/><circle cx="266.0" cy="61.8" r="2.9"/><circle cx="89.4" cy="88.6" r="2.9"/><circle cx="199.9" cy="94.8" r="2.9"/><circle cx="112.9" cy="78.8" r="2.9"/><circle cx="272.2" cy="51.8" r="2.9"/><circle cx="208.5" cy="80.3" r="2.9"/><circle cx="162.6" cy="90.1" r="2.9"/><circle cx="190.3" cy="89.5" r="2.9"/><circle cx="100.0" cy="87.8" r="2.9"/><circle cx="84.6" cy="94.1" r="2.9"/><circle cx="247.4" cy="60.3" r="2.9"/><circle cx="178.6" cy="83.5" r="2.9"/><circle cx="237.2" cy="78.1" r="2.9"/><circle cx="115.6" cy="87.3" r="2.9"/><circle cx="283.9" cy="57.4" r="2.9"/><circle cx="154.6" cy="103.1" r="2.9"/><circle cx="234.5" cy="60.3" r="2.9"/><circle cx="128.1" cy="96.6" r="2.9"/><circle cx="104.5" cy="94.0" r="2.9"/><circle cx="167.6" cy="81.5" r="2.9"/><circle cx="178.2" cy="110.3" r="2.9"/><circle cx="218.0" cy="58.2" r="2.9"/><circle cx="165.9" cy="99.0" r="2.9"/><circle cx="165.4" cy="69.4" r="2.9"/><circle cx="138.7" cy="96.7" r="2.9"/><circle cx="209.8" cy="98.1" r="2.9"/><circle cx="156.3" cy="73.9" r="2.9"/><circle cx="266.8" cy="81.6" r="2.9"/><circle cx="196.5" cy="66.6" r="2.9"/><circle cx="132.8" cy="82.4" r="2.9"/><circle cx="279.4" cy="119.8" r="2.9"/><circle cx="195.8" cy="109.7" r="2.9"/><circle cx="148.8" cy="92.2" r="2.9"/><circle cx="213" cy="104" r="2.9"/><circle cx="224" cy="106" r="2.9"/><circle cx="246" cy="105.5" r="2.9"/></g>
+<g id="spray-droplets" fill="#FFFDF7" stroke="#135963" stroke-width="1.8"><circle cx="231.0" cy="115.0" r="3.5"/><circle cx="222.0" cy="123.0" r="3.5"/><circle cx="189.9" cy="154.5" r="3.5"/><circle cx="211.5" cy="138.1" r="3.5"/><circle cx="167.0" cy="182.8" r="3.5"/><circle cx="281.9" cy="143.3" r="3.5"/><circle cx="230.5" cy="132.8" r="3.5"/><circle cx="181.3" cy="162.9" r="3.5"/><circle cx="186.9" cy="180.7" r="3.5"/><circle cx="269.9" cy="145.0" r="3.5"/><circle cx="199.8" cy="162.5" r="3.5"/><circle cx="276.8" cy="105.0" r="3.5"/><circle cx="239.8" cy="145.3" r="3.5"/><circle cx="280.7" cy="130.8" r="3.5"/><circle cx="221.6" cy="140.0" r="3.5"/><circle cx="292.6" cy="106.1" r="3.5"/><circle cx="261.3" cy="136.4" r="3.5"/><circle cx="213.4" cy="166.9" r="3.5"/><circle cx="197.2" cy="147.1" r="3.5"/><circle cx="290.5" cy="120.2" r="3.5"/><circle cx="270.2" cy="128.8" r="3.5"/><circle cx="289.1" cy="152.0" r="3.5"/><circle cx="134" cy="186" r="4.6"/><circle cx="148" cy="194" r="5.4"/><circle cx="170" cy="204" r="5.8"/><circle cx="181" cy="216" r="5.4"/><circle cx="186" cy="234" r="6"/><circle cx="254.5" cy="106" r="3.5"/></g>
+<g id="dots" transform="translate(12 12) scale(.46)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>

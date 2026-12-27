@@ -1198,6 +1198,10 @@
           {
             "label": "20.1 Exhaust particles and early dilution",
             "slug": "theory/transportation/exhaust-particles"
+          },
+          {
+            "label": "20.4 Ship plumes and marine background",
+            "slug": "theory/transportation/ship-plumes"
           }
         ]
       },
