@@ -434,7 +434,7 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 
 - [V.3.1 Coupling to orbiting gas](disks/coupling-to-orbiting-gas.md)
 - [V.3.2 Sticking, bouncing and fragmentation](disks/collision-outcomes.md)
-- V.3.3 Growth barriers and radial drift
+- [V.3.3 Growth barriers and radial drift](disks/growth-barriers-and-drift.md)
 - V.3.4 What disk images constrain
 
 </details>

@@ -7792,6 +7792,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/disks/growth-barriers-and-drift.md",
+      "title": "23.3 Growth barriers and radial drift",
+      "topic": "transport",
+      "also": [
+        "collisions",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/planetary/suspension.md",
       "title": "21.1 Suspension in other atmospheres",
       "topic": "atmosphere",

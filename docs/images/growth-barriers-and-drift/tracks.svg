@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="765" viewBox="0 0 400 765" role="img" aria-labelledby="title description" font-family="Liberation Sans, Arial, sans-serif">
+  <title id="title">Radial drift at a 10 m/s fragmentation threshold</title>
+  <desc id="description">Each panel follows 24 equal-mass packets over 15,000 years. Blue tracks start in the shaded annulus from 24 to below 36 au. Dashed orange tracks start outside. Circles mark entries and triangles mark exits. The smooth disk loses ten originals and gains seven arrivals. The lowest track starts inside the pressure minimum at 24.97 au. With a pressure maximum at 28.02 au, one original escapes and eight arrive.</desc>
+  <rect width="400" height="765" fill="#ffffff" />
+  <text x="15" y="24" fill="#182d40" font-size="19" font-weight="bold" text-anchor="start">Fragmentation threshold  10 m/s</text>
+  <line x1="16" y1="46" x2="43" y2="46" stroke="#125ba1" stroke-width="3" stroke-dasharray="none" />
+  <text x="51" y="51" fill="#125ba1" font-size="16" font-weight="normal" text-anchor="start">Started inside</text>
+  <line x1="200" y1="46" x2="227" y2="46" stroke="#b34513" stroke-width="3" stroke-dasharray="7 3" />
+  <text x="235" y="51" fill="#b34513" font-size="16" font-weight="normal" text-anchor="start">Started outside</text>
+  <circle cx="29" cy="70" r="3.5" fill="#b34513" />
+  <path d="M208 66h11l-5.5 9Z" fill="#125ba1" />
+  <text x="51" y="75" fill="#182d40" font-size="15" font-weight="normal" text-anchor="start">Entered at 36 au</text>
+  <text x="235" y="75" fill="#182d40" font-size="15" font-weight="normal" text-anchor="start">Exited at 24 au</text>
+  <g id="smooth">
+    <text x="15" y="101" fill="#182d40" font-size="19" font-weight="bold" text-anchor="start">Smooth disk</text>
+    <text x="15" y="122" fill="#182d40" font-size="15" font-weight="normal" text-anchor="start">Distance from star (au)</text>
+    <text x="383" y="122" fill="#182d40" font-size="15" font-weight="normal" text-anchor="end">at 15,000 years</text>
+    <rect x="42" y="241" width="334" height="108" fill="#e4f1f4" />
+    <line x1="42.0" y1="133" x2="42.0" y2="349" stroke="#bdcbd2" stroke-width="1" />
+    <text x="42.0" y="372" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">0</text>
+    <line x1="153.33333333333331" y1="133" x2="153.33333333333331" y2="349" stroke="#bdcbd2" stroke-width="1" />
+    <text x="153.33333333333331" y="372" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">5</text>
+    <line x1="264.66666666666663" y1="133" x2="264.66666666666663" y2="349" stroke="#bdcbd2" stroke-width="1" />
+    <text x="264.66666666666663" y="372" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">10</text>
+    <line x1="376.0" y1="133" x2="376.0" y2="349" stroke="#bdcbd2" stroke-width="1" />
+    <text x="376.0" y="372" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">15</text>
+    <text x="34" y="354" fill="#182d40" font-size="16" font-weight="bold" text-anchor="end">24</text>
+    <line x1="42" y1="349" x2="376" y2="349" stroke="#182d40" stroke-width="1.6" />
+    <text x="34" y="300" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">30</text>
+    <line x1="42" y1="295" x2="376" y2="295" stroke="#bdcbd2" stroke-width="1" />
+    <text x="34" y="246" fill="#182d40" font-size="16" font-weight="bold" text-anchor="end">36</text>
+    <line x1="42" y1="241" x2="376" y2="241" stroke="#182d40" stroke-width="1.6" />
+    <text x="34" y="192" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">42</text>
+    <line x1="42" y1="187" x2="376" y2="187" stroke="#bdcbd2" stroke-width="1" />
+    <text x="34" y="138" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">48</text>
+    <line x1="42" y1="133" x2="376" y2="133" stroke="#bdcbd2" stroke-width="1" />
+    <path id="packet-0-0" d="M42.0000,344.50 77.2927,346.47 93.3247,347.66 108.3218,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 24.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-1" d="M42.0000,335.50 62.1513,336.56 80.8553,337.77 98.3347,339.15 114.8120,340.72 130.2873,342.46 144.9833,344.42 158.9000,346.60 172.1502,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 25.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-2" d="M42.0000,326.50 69.6107,328.06 94.7720,329.92 117.9293,332.11 139.3053,334.66 159.2340,337.59 177.8267,340.94 195.3060,344.75 211.6305,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 26.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-3" d="M42.0000,317.50 75.5113,319.51 105.7940,321.97 133.2933,324.94 146.2080,326.63 158.5660,328.46 170.4787,330.45 181.8347,332.58 192.8567,334.89 203.4333,337.35 213.6760,340.00 223.4733,342.81 232.9367,345.80 242.1380,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 27.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-4" d="M42.0000,308.50 61.9287,309.65 80.7440,310.94 98.5573,312.39 115.3687,314.00 131.4007,315.78 146.6533,317.73 161.1267,319.86 175.0433,322.20 188.4033,324.75 201.2067,327.51 213.4533,330.49 225.2547,333.70 236.6107,337.16 247.5213,340.86 257.9867,344.80 268.0674,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 28.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-5" d="M42.0000,299.50 64.4893,300.85 85.5313,302.38 105.3487,304.09 124.0527,306.01 141.8660,308.15 158.6773,310.50 174.7093,313.10 189.9620,315.93 204.5467,319.02 218.5747,322.41 232.0460,326.09 244.8493,330.04 257.2073,334.31 269.0087,338.87 280.3647,343.77 291.2664,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 29.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-6" d="M42.0000,290.50 66.7160,292.04 89.7620,293.79 111.4720,295.78 131.9573,298.00 151.3293,300.49 169.6993,303.25 187.0673,306.29 203.6560,309.63 219.4653,313.29 234.6067,317.30 249.0800,321.65 262.8853,326.34 276.1340,331.41 288.8260,336.87 300.9613,342.71 312.6761,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 30.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-7" d="M42.0000,281.50 68.8313,283.24 93.8813,285.22 117.3727,287.47 139.4167,290.00 160.2360,292.83 179.9420,295.98 198.6460,299.47 216.4593,303.32 233.4933,307.56 249.6367,312.16 265.1120,317.19 279.9193,322.66 294.0587,328.56 307.5300,334.89 320.4447,341.69 326.6793,345.27 332.8353,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 31.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-8" d="M42.0000,272.50 70.8353,274.43 97.7780,276.65 122.9393,279.17 146.5420,282.01 168.9200,285.21 189.9620,288.76 209.8907,292.70 228.8173,297.05 246.8533,301.82 264.1100,307.08 280.4760,312.77 296.1740,318.98 303.7447,322.28 311.0927,325.67 318.3293,329.23 325.3433,332.88 332.2460,336.70 339.0373,340.68 345.6060,344.75 352.0787,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 32.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-9" d="M42.0000,263.50 72.8393,265.63 101.4520,268.08 128.2833,270.87 153.4447,274.03 177.0473,277.56 199.4253,281.53 220.5787,285.92 240.6187,290.76 259.7680,296.12 269.0087,298.99 278.0267,302.00 286.8220,305.14 295.3947,308.41 303.7447,311.81 311.8720,315.34 319.7767,318.99 327.5700,322.83 335.1407,326.79 342.6000,330.93 349.8367,335.20 356.9620,339.66 363.8647,344.25 370.6265,349.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 33.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-0-10" d="M42.0000,254.50 72.9507,256.69 101.7860,259.20 128.8400,262.04 154.3353,265.25 178.3833,268.85 201.0953,272.84 222.5827,277.25 242.9567,282.09 262.4400,287.43 281.0327,293.27 289.9393,296.37 298.7347,299.62 307.3073,303.01 315.6573,306.52 323.7847,310.15 331.8007,313.96 339.5940,317.89 347.1647,321.95 354.6240,326.18 361.8607,330.53 368.9860,335.06 376.0000,339.79" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 34.5 au, end 25.02 au</title>
+    </path>
+    <path id="packet-0-11" d="M42.0000,245.50 72.3940,247.70 100.8953,250.20 127.6153,253.01 152.8880,256.16 176.8247,259.67 199.4253,263.54 220.9127,267.81 241.3980,272.49 260.9927,277.62 279.6967,283.20 297.6213,289.28 314.6553,295.81 322.8940,299.26 331.0213,302.87 338.9260,306.60 346.6080,310.42 354.1787,314.41 361.6380,318.57 368.8747,322.83 376.0000,327.26" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 35.5 au, end 26.42 au</title>
+    </path>
+    <path id="packet-0-12" d="M42.0000,236.50 70.7240,238.62 97.8429,241.00 121.3807,243.42 143.8700,246.09 165.2460,249.01 185.6200,252.19 205.2147,255.66 223.9187,259.40 241.8433,263.44 259.1000,267.80 275.6887,272.48 291.7207,277.52 307.0847,282.88 321.8920,288.60 336.1427,294.68 349.9480,301.17 363.1967,308.02 376.0000,315.27" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 36.5 au, end 27.75 au</title>
+    </path>
+    <path id="packet-0-13" d="M42.0000,227.50 77.6267,230.25 110.8040,233.39 141.8660,236.96 171.1345,241.00 187.0673,243.52 202.4313,246.19 217.3500,249.04 231.8233,252.07 245.8513,255.27 259.4340,258.66 272.6827,262.24 285.4860,266.01 297.9553,269.98 310.0907,274.17 321.7807,278.52 333.2480,283.12 344.3813,287.94 355.1807,292.96 365.7573,298.24 376.0000,303.73" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 37.5 au, end 29.03 au</title>
+    </path>
+    <path id="packet-0-14" d="M42.0000,218.50 68.2747,220.52 93.3247,222.74 117.1500,225.18 139.9733,227.85 161.7947,230.76 182.7253,233.92 202.7653,237.33 221.9851,241.00 244.2927,245.82 265.6687,251.09 286.0427,256.78 305.6373,262.96 324.3413,269.60 333.3593,273.08 342.2660,276.73 350.9500,280.48 359.5227,284.40 367.8727,288.43 376.0000,292.56" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 38.5 au, end 30.27 au</title>
+    </path>
+    <path id="packet-0-15" d="M42.0000,209.50 75.0660,212.14 106.2393,215.12 135.7427,218.45 163.5760,222.14 190.0733,226.23 215.2347,230.72 239.1713,235.64 262.0360,241.00 277.9153,245.16 293.2793,249.58 308.1980,254.26 322.5600,259.18 336.4767,264.36 350.0593,269.85 363.1967,275.61 376.0000,281.70" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 39.5 au, end 31.48 au</title>
+    </path>
+    <path id="packet-0-16" d="M42.0000,200.50 81.0780,203.75 117.4840,207.44 151.6633,211.63 168.0293,213.92 183.8387,216.34 199.2027,218.90 214.1213,221.59 228.7060,224.45 242.8453,227.44 256.6507,230.60 270.0107,233.90 283.0367,237.36 295.8095,241.00 306.5280,244.27 317.1047,247.69 327.4587,251.25 337.5900,254.94 347.4987,258.77 357.1847,262.73 366.6480,266.82 376.0000,271.09" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 40.5 au, end 32.66 au</title>
+    </path>
+    <path id="packet-0-17" d="M42.0000,191.50 64.6007,193.33 86.4220,195.32 107.3527,197.44 127.6153,199.73 147.0987,202.16 166.0253,204.77 184.2840,207.55 201.8747,210.48 219.0200,213.62 235.6087,216.93 251.7520,220.44 267.3387,224.13 282.4800,228.03 297.2873,232.15 311.6493,236.48 325.5192,241.00 338.5920,245.58 351.3953,250.41 363.8647,255.45 376.0000,260.71" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 41.5 au, end 33.81 au</title>
+    </path>
+    <path id="packet-0-18" d="M42.0000,182.50 67.1613,184.60 91.3207,186.88 114.4780,189.33 136.7447,191.97 158.2320,194.81 178.9400,197.85 198.9800,201.11 218.2407,204.57 236.9447,208.27 254.9807,212.19 272.4600,216.34 289.4940,220.77 305.9713,225.44 321.8920,230.35 337.3673,235.53 352.4054,241.00 364.3100,245.65 376.0000,250.52" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 42.5 au, end 34.94 au</title>
+    </path>
+    <path id="packet-0-19" d="M42.0000,173.50 69.3880,175.85 95.5513,178.40 120.6013,181.15 144.7607,184.14 167.9180,187.35 190.2960,190.81 211.7833,194.50 232.6027,198.47 252.7540,202.72 272.1260,207.22 290.8300,212.00 308.9773,217.08 326.5680,222.47 343.6020,228.17 360.0793,234.18 376.0000,240.49" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 43.5 au, end 36.06 au</title>
+    </path>
+    <path id="packet-0-20" d="M42.0000,164.50 69.0540,166.87 95.1060,169.44 120.0447,172.21 144.0927,175.20 167.2500,178.41 189.5167,181.84 211.0040,185.51 231.8233,189.43 251.9747,193.61 271.4580,198.06 290.2733,202.77 308.5320,207.76 326.1227,213.00 343.2680,218.57 359.8567,224.43 376.0000,230.61" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 44.5 au, end 37.15 au</title>
+    </path>
+    <path id="packet-0-21" d="M42.0000,155.50 68.8313,157.89 94.6607,160.48 119.4880,163.26 143.4247,166.25 166.4707,169.45 188.7373,172.87 210.2247,176.52 231.0440,180.40 251.1953,184.53 270.6787,188.91 289.6053,193.55 307.9753,198.46 325.7887,203.64 343.0453,209.10 359.7453,214.82 376.0000,220.85" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 45.5 au, end 38.24 au</title>
+    </path>
+    <path id="packet-0-22" d="M42.0000,146.50 68.6087,148.92 94.2153,151.52 118.9313,154.32 142.7567,157.31 165.8027,160.52 188.0693,163.93 209.5567,167.56 230.3760,171.42 250.5273,175.50 270.1220,179.83 289.1600,184.42 307.5300,189.24 325.3433,194.31 342.7113,199.66 359.6340,205.31 376.0000,211.20" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 46.5 au, end 39.31 au</title>
+    </path>
+    <path id="packet-0-23" d="M42.0000,137.50 68.3860,139.94 93.8813,142.57 118.3747,145.37 142.0887,148.37 165.0233,151.57 187.2900,154.98 208.7773,158.59 229.5967,162.42 249.8593,166.48 269.4540,170.76 288.4920,175.28 306.9733,180.04 325.0093,185.07 342.4887,190.33 359.5227,195.87 376.0000,201.65" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 47.5 au, end 40.37 au</title>
+    </path>
+    <g id="events-0">
+      <path d="M108.3218 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M172.1502 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M211.6305 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M242.1380 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M268.0674 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M291.2664 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M312.6761 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M332.8353 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M352.0787 357l-4.5 -8h9Z" fill="#125ba1" />
+      <path d="M370.6265 357l-4.5 -8h9Z" fill="#125ba1" />
+      <circle cx="97.8429" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="171.1345" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="221.9851" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="262.0360" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="295.8095" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="325.5192" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="352.4054" cy="241" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+    </g>
+    <text x="383" y="101" fill="#182d40" font-size="15" font-weight="bold" text-anchor="end">2 originals + 7 arrivals</text>
+  </g>
+  <g id="bump">
+    <text x="15" y="411" fill="#182d40" font-size="19" font-weight="bold" text-anchor="start">Pressure bump</text>
+    <text x="15" y="432" fill="#182d40" font-size="15" font-weight="normal" text-anchor="start">Distance from star (au)</text>
+    <text x="383" y="432" fill="#182d40" font-size="15" font-weight="normal" text-anchor="end">at 15,000 years</text>
+    <rect x="42" y="551" width="334" height="108" fill="#e4f1f4" />
+    <line x1="42.0" y1="443" x2="42.0" y2="659" stroke="#bdcbd2" stroke-width="1" />
+    <text x="42.0" y="682" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">0</text>
+    <line x1="153.33333333333331" y1="443" x2="153.33333333333331" y2="659" stroke="#bdcbd2" stroke-width="1" />
+    <text x="153.33333333333331" y="682" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">5</text>
+    <line x1="264.66666666666663" y1="443" x2="264.66666666666663" y2="659" stroke="#bdcbd2" stroke-width="1" />
+    <text x="264.66666666666663" y="682" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">10</text>
+    <line x1="376.0" y1="443" x2="376.0" y2="659" stroke="#bdcbd2" stroke-width="1" />
+    <text x="376.0" y="682" fill="#182d40" font-size="16" font-weight="normal" text-anchor="middle">15</text>
+    <text x="34" y="664" fill="#182d40" font-size="16" font-weight="bold" text-anchor="end">24</text>
+    <line x1="42" y1="659" x2="376" y2="659" stroke="#182d40" stroke-width="1.6" />
+    <text x="34" y="610" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">30</text>
+    <line x1="42" y1="605" x2="376" y2="605" stroke="#bdcbd2" stroke-width="1" />
+    <text x="34" y="556" fill="#182d40" font-size="16" font-weight="bold" text-anchor="end">36</text>
+    <line x1="42" y1="551" x2="376" y2="551" stroke="#182d40" stroke-width="1.6" />
+    <text x="34" y="502" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">42</text>
+    <line x1="42" y1="497" x2="376" y2="497" stroke="#bdcbd2" stroke-width="1" />
+    <text x="34" y="448" fill="#182d40" font-size="16" font-weight="normal" text-anchor="end">48</text>
+    <line x1="42" y1="443" x2="376" y2="443" stroke="#bdcbd2" stroke-width="1" />
+    <path id="packet-1-0" d="M42.0000,654.50 103.9013,655.04 149.6593,655.89 168.3633,656.48 184.7293,657.18 199.2027,658.02 211.9453,659.00" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 24.5 au, end 24.00 au</title>
+    </path>
+    <path id="packet-1-1" d="M42.0000,645.50 108.5773,645.01 159.6793,644.22 200.5387,643.06 234.4953,641.42 259.4340,639.60 282.8140,637.26 303.7447,634.60 349.9480,627.99 363.3080,626.40 376.0000,625.19" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 25.5 au, end 27.76 au</title>
+    </path>
+    <path id="packet-1-2" d="M42.0000,636.50 87.3127,636.01 126.8360,635.36 162.1287,634.51 194.6380,633.44 220.9127,632.33 247.2987,630.97 338.3693,625.41 357.5187,624.50 376.0000,623.82" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 26.5 au, end 27.91 au</title>
+    </path>
+    <path id="packet-1-3" d="M42.0000,627.50 112.3627,627.07 174.3753,626.41 226.8133,625.62 327.2360,623.77 376.0000,623.16" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 27.5 au, end 27.98 au</title>
+    </path>
+    <path id="packet-1-4" d="M42.0000,618.50 103.6787,618.92 160.6813,619.50 318.9973,621.91 376.0000,622.54" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 28.5 au, end 28.05 au</title>
+    </path>
+    <path id="packet-1-5" d="M42.0000,609.50 97.1100,610.79 149.6593,612.50 199.9820,614.58 312.5400,619.84 345.2720,621.06 376.0000,621.90" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 29.5 au, end 28.12 au</title>
+    </path>
+    <path id="packet-1-6" d="M42.0000,600.50 91.0980,602.61 139.1940,605.29 188.7373,608.66 274.1300,615.23 306.7507,617.57 342.4887,619.73 376.0000,621.23" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 30.5 au, end 28.20 au</title>
+    </path>
+    <path id="packet-1-7" d="M42.0000,591.50 84.8633,594.31 127.7267,597.73 176.7133,602.34 265.7800,611.67 301.0727,615.12 339.8167,618.32 358.0753,619.53 376.0000,620.52" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 31.5 au, end 28.28 au</title>
+    </path>
+    <path id="packet-1-8" d="M42.0000,582.50 64.3780,584.46 86.7560,586.62 132.9593,591.70 175.2660,596.96 263.7760,608.64 302.7427,613.32 322.1147,615.38 340.4847,617.11 358.4093,618.58 376.0000,619.78" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 32.5 au, end 28.36 au</title>
+    </path>
+    <path id="packet-1-9" d="M42.0000,573.50 61.7060,575.70 81.6347,578.13 123.3847,583.85 162.4627,589.79 251.0840,603.95 293.8360,610.20 315.6573,613.03 336.2540,615.40 356.2940,617.39 376.0000,619.01" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 33.5 au, end 28.44 au</title>
+    </path>
+    <path id="packet-1-10" d="M42.0000,564.50 60.1473,566.83 78.4060,569.43 96.9987,572.31 116.4820,575.57 151.5520,581.93 240.2847,598.81 265.2233,603.27 287.7127,607.03 311.0927,610.60 333.3593,613.61 354.8467,616.11 376.0000,618.16" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 34.5 au, end 28.54 au</title>
+    </path>
+    <path id="packet-1-11" d="M42.0000,555.50 61.2607,558.06 80.1873,560.92 98.8913,564.12 118.1520,567.78 150.9953,574.72 211.7833,588.55 237.6127,594.27 263.5533,599.68 287.6013,604.33 310.7587,608.39 333.0253,611.85 354.6240,614.74 376.0000,617.14" fill="none" stroke="#125ba1" stroke-width="1.65" stroke-linejoin="round">
+      <title>Start 35.5 au, end 28.65 au</title>
+    </path>
+    <path id="packet-1-12" d="M42.0000,546.50 59.7020,548.65 76.5412,551.00 92.7680,553.59 108.5773,556.45 124.1640,559.62 140.0847,563.22 166.9160,569.97 217.4613,583.70 240.0620,589.64 263.7760,595.49 286.4880,600.64 309.6453,605.39 332.1347,609.47 354.1787,612.93 376.0000,615.79" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 36.5 au, end 28.80 au</title>
+    </path>
+    <path id="packet-1-13" d="M42.0000,537.50 67.8293,540.31 91.5433,543.47 113.3647,547.00 133.8271,551.00 144.0927,553.29 154.2240,555.76 164.3553,558.43 174.8207,561.40 193.5247,567.14 231.7120,579.59 249.5253,585.21 269.1200,591.01 288.1580,596.18 310.2020,601.59 332.2460,606.36 354.1787,610.45 376.0000,613.88" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 37.5 au, end 29.01 au</title>
+    </path>
+    <path id="packet-1-14" d="M42.0000,528.50 64.1553,530.57 84.8633,532.83 104.0127,535.26 121.9373,537.92 138.5260,540.78 154.1127,543.90 168.6973,547.27 182.6974,551.00 196.1967,555.09 210.0020,559.78 223.8073,564.90 253.5333,576.51 267.5613,581.82 283.3707,587.42 298.7347,592.42 317.6613,597.97 336.8107,602.93 356.2940,607.32 376.0000,611.11" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 38.5 au, end 29.32 au</title>
+    </path>
+    <path id="packet-1-15" d="M42.0000,519.50 73.0620,522.23 101.5633,525.27 127.6153,528.64 151.2180,532.32 172.4827,536.33 182.3913,538.48 191.7433,540.72 200.7613,543.09 209.3340,545.56 217.6840,548.20 225.7791,551.00 235.3860,554.63 245.1833,558.68 255.7600,563.36 278.9173,574.07 289.9393,579.02 302.1860,584.20 314.0987,588.84 328.9060,594.08 344.1587,598.88 359.8567,603.23 376.0000,607.14" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 39.5 au, end 29.76 au</title>
+    </path>
+    <path id="packet-1-16" d="M42.0000,510.50 81.0780,513.88 99.3367,515.75 116.7047,517.72 133.2933,519.81 149.1027,522.03 164.0213,524.35 178.1607,526.80 191.2980,529.33 203.5447,531.96 215.1233,534.73 225.9227,537.62 236.0540,540.65 245.6287,543.85 254.7580,547.26 263.7470,551.00 271.1240,554.36 278.8060,558.11 313.2080,576.35 322.3373,580.91 331.0213,584.97 341.8207,589.61 352.8427,593.90 364.1987,597.87 376.0000,601.57" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 40.5 au, end 30.38 au</title>
+    </path>
+    <path id="packet-1-17" d="M42.0000,501.50 65.4913,503.44 87.8693,505.52 109.3567,507.77 129.8420,510.17 149.3253,512.73 167.9180,515.46 185.5087,518.34 201.9860,521.36 217.2387,524.49 231.3780,527.74 244.4040,531.11 256.5393,534.66 267.6727,538.34 278.0267,542.24 287.8240,546.43 297.2892,551.00 303.6333,554.37 310.3133,558.16 335.6973,573.56 347.7213,580.42 354.7353,584.10 361.6380,587.48 368.7633,590.72 376.0000,593.76" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 41.5 au, end 31.25 au</title>
+    </path>
+    <path id="packet-1-18" d="M42.0000,492.50 68.4973,494.73 93.7700,497.15 117.9293,499.77 140.9753,502.58 163.0193,505.61 184.0613,508.85 203.9900,512.30 222.8053,515.94 240.0620,519.69 255.9827,523.57 270.6787,527.62 284.0387,531.82 296.1740,536.18 307.1960,540.73 317.4387,545.61 327.2800,551.00 332.9140,554.40 338.9260,558.26 363.8647,575.11 369.9880,578.97 376.0000,582.53" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 42.5 au, end 32.50 au</title>
+    </path>
+    <path id="packet-1-19" d="M42.0000,483.50 71.0580,486.00 98.7800,488.74 125.2773,491.72 150.6613,494.95 174.9320,498.44 198.0893,502.19 220.0220,506.18 240.8413,510.42 260.2133,514.86 278.0267,519.44 294.2813,524.18 308.9773,529.06 322.0033,534.06 328.0153,536.64 333.6933,539.27 339.1487,542.00 344.3813,544.83 349.5027,547.83 354.5421,551.00 363.6420,557.26 376.0000,566.49" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 43.5 au, end 34.28 au</title>
+    </path>
+    <path id="packet-1-20" d="M42.0000,474.50 72.6167,477.20 101.7860,480.15 129.6193,483.36 156.3393,486.86 181.9460,490.65 206.4393,494.73 229.8193,499.09 252.0860,503.75 273.3507,508.73 293.1680,513.94 311.3153,519.31 327.5700,524.78 341.7093,530.25 348.1667,533.05 354.2900,535.91 360.0793,538.85 365.5347,541.86 370.8787,545.07 376.0000,548.41" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 44.5 au, end 36.29 au</title>
+    </path>
+    <path id="packet-1-21" d="M42.0000,465.50 70.3900,468.04 97.5553,470.79 123.6073,473.76 148.6573,476.95 172.8167,480.40 196.0853,484.09 218.4633,488.02 240.0620,492.23 261.3267,496.80 281.7007,501.64 300.9613,506.70 319.1087,511.97 335.6973,517.32 350.7273,522.76 364.0873,528.22 370.2107,531.00 376.0000,533.82" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 45.5 au, end 37.91 au</title>
+    </path>
+    <path id="packet-1-22" d="M42.0000,456.50 69.1653,458.97 95.3287,461.64 120.4900,464.51 144.7607,467.58 168.1407,470.86 190.7413,474.37 212.5627,478.10 233.7160,482.07 254.5353,486.36 274.5753,490.89 293.9473,495.68 312.4287,500.67 330.1307,505.89 346.8307,511.29 362.1947,516.77 376.0000,522.22" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 46.5 au, end 39.20 au</title>
+    </path>
+    <path id="packet-1-23" d="M42.0000,447.50 68.6087,449.97 94.2153,452.61 118.9313,455.44 142.8680,458.48 165.9140,461.70 188.2920,465.14 209.8907,468.79 230.8213,472.66 251.3067,476.79 271.1240,481.15 290.2733,485.73 308.8660,490.56 326.9020,495.65 344.1587,500.93 360.6360,506.41 376.0000,511.97" fill="none" stroke="#b34513" stroke-width="1.65" stroke-linejoin="round" stroke-dasharray="7 3">
+      <title>Start 47.5 au, end 40.34 au</title>
+    </path>
+    <g id="events-1">
+      <path d="M211.9453 667l-4.5 -8h9Z" fill="#125ba1" />
+      <circle cx="76.5412" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="133.8271" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="182.6974" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="225.7791" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="263.7470" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="297.2892" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="327.2800" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+      <circle cx="354.5421" cy="551" r="3.3" fill="#b34513" stroke="white" stroke-width="0.8" />
+    </g>
+    <text x="383" y="411" fill="#182d40" font-size="15" font-weight="bold" text-anchor="end">11 originals + 8 arrivals</text>
+    <line x1="42" y1="650.25" x2="383" y2="650.25" stroke="#78376f" stroke-width="2" stroke-dasharray="2 3" />
+    <line x1="42" y1="622.8401026331943" x2="383" y2="622.8401026331943" stroke="white" stroke-width="3" stroke-dasharray="6 4" />
+    <line x1="42" y1="650.25" x2="383" y2="650.25" stroke="#78376f" stroke-width="2" stroke-dasharray="2 3" />
+    <line x1="42" y1="622.8401026331943" x2="383" y2="622.8401026331943" stroke="#00644f" stroke-width="2" stroke-dasharray="6 4" />
+  </g>
+  <text x="209" y="705" fill="#182d40" font-size="17" font-weight="bold" text-anchor="middle">Time (thousands of years)</text>
+  <line x1="52" y1="724" x2="87" y2="724" stroke="#00644f" stroke-width="2" stroke-dasharray="6 4" />
+  <text x="96" y="729" fill="#00644f" font-size="16" font-weight="normal" text-anchor="start">Pressure maximum at 28.02 au</text>
+  <line x1="52" y1="747" x2="87" y2="747" stroke="#78376f" stroke-width="2" stroke-dasharray="2 3" />
+  <text x="96" y="752" fill="#78376f" font-size="16">Pressure minimum at 24.97 au</text>
+</svg>
