@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 874" width="640" height="1554" role="img" aria-labelledby="map-title map-desc">
+<title id="map-title">What lowered the cell’s output?</title>
+<desc id="map-desc">A map in two columns. On the left, less light gets in. On the right, silicon gives less. Dust, on the left, absorbs or deflects light. Radiation, on the right, sends charged particles into silicon. A glass cover spans both columns. Dust settles on it, while some charged particles stop in it. Others pass through. Sunlight still reaches damaged silicon. Dust can block light. Radiation can damage cells. The largest words read: The output falls either way. In an invented example a dusty cell and a damaged cell show equal output bars. Sun angle, shadow and heat also change the output, so a fair comparison needs similar conditions. At the bottom, two bars show losses from first to last noon on Apollo 14. The bare cell lost 35.5 percent of its own starting output and the ordinary covered cell lost 9.0 percent. One shared fraction cannot fit both. The dust share is unknown. The readings were adjusted for Sun distance and angle. There was no temperature correction. Only the two Apollo bars are drawn to scale.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 20px "Liberation Serif",Georgia,serif}.topic{font:bold 18px "Liberation Serif",Georgia,serif}.focus{font:bold 25px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.link{fill:none;stroke:#1d3550;stroke-width:2.6;stroke-linecap:round}.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ray{fill:none;stroke:#8a6100;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.grain{fill:#A94F18;stroke:#1d3550;stroke-width:1.6}
+.silicon{fill:#5b7391;stroke:#1d3550;stroke-width:1.6}.flaw{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}.particle{fill:#6b2f73}
+.before{fill:none;stroke:#1d3550;stroke-width:1.4;stroke-dasharray:4 3}.reading{fill:#1d3550}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<marker id="ray-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8a6100"/></marker></defs>
+<rect width="360" height="874" fill="#f1ede3"/>
+<g id="light-column"><rect y="40" width="180" height="622" fill="#dfe9f1"/><text x="12" y="62" class="topic">Less light gets in</text></g>
+<g id="silicon-column"><rect x="180" y="40" width="180" height="622" fill="#e9dcea"/><text x="348" y="62" class="topic end">Silicon gives less</text></g>
+<text x="180" y="27" class="head mid">What lowered the cell’s output?</text>
+
+<g id="dust" data-node="dust"><rect x="10" y="74" width="160" height="130" rx="9" class="node"/>
+<path d="M66 86V120" class="ray"/>
+<path d="M103 86V122L78 98" class="ray" marker-end="url(#ray-tip)"/>
+<circle cx="66" cy="132" r="12" class="grain"/><circle cx="114" cy="130" r="14" class="grain"/>
+<rect x="20" y="144" width="140" height="10" class="silicon"/><path d="M34 86V148" class="ray" marker-end="url(#ray-tip)"/><path d="M126 86V118L142 147" class="ray" marker-end="url(#ray-tip)"/>
+<text x="90" y="175" class="topic mid">dust</text><text x="90" y="194" class="mid">absorbs or deflects</text></g>
+
+<g id="radiation" data-node="radiation"><rect x="190" y="74" width="160" height="130" rx="9" class="node"/>
+<rect x="200" y="122" width="140" height="32" class="silicon"/>
+<path d="M216 86L228 132M256 86L268 142M300 86L309 128" fill="none" stroke="#6b2f73" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+<circle cx="219" cy="98" r="4" class="particle"/><circle cx="260" cy="104" r="4" class="particle"/><circle cx="303" cy="100" r="4" class="particle"/>
+<path d="M223 130l10 10m0-10l-10 10M264 138l10 10m0-10l-10 10M305 127l10 10m0-10l-10 10" class="flaw"/>
+<path d="M245 86V126" class="ray" marker-end="url(#ray-tip)"/><path d="M325 86V126" class="ray" marker-end="url(#ray-tip)"/>
+<text x="270" y="175" class="topic mid">radiation</text><text x="270" y="194" class="mid">charged particles</text></g>
+
+<g id="glass" data-node="glass"><rect x="60" y="252" width="240" height="54" rx="4" fill="#c5e3e3" stroke="#1d3550" stroke-width="2"/>
+<circle cx="76" cy="245" r="7" class="grain"/><circle cx="96" cy="246" r="6" class="grain"/><circle cx="156" cy="245" r="7" class="grain"/>
+<path d="M262 240L268 262M290 240L290 315" fill="none" stroke="#6b2f73" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="268" cy="264" r="4" class="particle"/><circle cx="290" cy="315" r="4" class="particle"/>
+<text x="180" y="276" class="topic mid">glass cover</text><text x="180" y="296" class="mid">a shield that still gets dusty</text></g>
+
+<g id="output" data-node="output"><rect x="10" y="356" width="340" height="164" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="180" y="388" class="focus mid">The output falls either way.</text>
+<text x="180" y="410" class="mid bold">Invented example · equal outputs</text>
+<g transform="translate(0 24)">
+<circle cx="56" cy="416" r="7" class="grain"/><circle cx="82" cy="414" r="9" class="grain"/><circle cx="111" cy="415" r="8" class="grain"/><circle cx="131" cy="417" r="6" class="grain"/>
+<rect x="28" y="423" width="130" height="16" class="silicon"/><rect x="202" y="423" width="130" height="16" class="silicon"/>
+<path d="M223 427l8 8m0-8l-8 8M263 427l8 8m0-8l-8 8M303 427l8 8m0-8l-8 8" class="flaw"/>
+<rect x="28" y="449" width="65" height="13" class="reading"/><rect x="28" y="449" width="130" height="13" class="before"/>
+<rect x="202" y="449" width="65" height="13" class="reading"/><rect x="202" y="449" width="130" height="13" class="before"/>
+<text x="93" y="483" class="mid">dimmed</text><text x="267" y="483" class="mid">damaged</text></g></g>
+
+<g transform="translate(0 24)">
+<g id="rivals" data-node="rivals"><rect x="60" y="540" width="290" height="84" rx="9" class="node"/>
+<path d="M205 550V614" stroke="#1d3550" stroke-width="1" stroke-dasharray="2 4"/>
+<circle cx="86" cy="565" r="8" fill="#f0bd3c" stroke="#1d3550" stroke-width="1.5"/><path d="M99 569L135 579" class="ray"/>
+<path d="M140 591V562" stroke="#1d3550" stroke-width="5"/><path d="M143 592H188" stroke="#1d3550" stroke-width="5"/><path d="M76 592H190" class="thin"/>
+<text x="132" y="614" class="topic mid">Sun angle, shade</text>
+<path d="M273 580V556a5 5 0 0 1 10 0V580a8 8 0 1 1-10 0z" fill="#fffdf7" stroke="#1d3550" stroke-width="1.6"/><path d="M278 566V586" stroke="#A94F18" stroke-width="4"/><circle cx="278" cy="586" r="4.5" fill="#A94F18"/>
+<text x="278" y="614" class="topic mid">heat</text></g>
+
+<g id="comparison" data-node="comparison"><rect x="10" y="672" width="340" height="168" rx="9" class="node"/>
+<text x="22" y="696" class="topic">Apollo 14 · losses</text><text x="338" y="696" class="end">first to last noon</text>
+<rect id="bare-loss" x="92" y="708" width="177.7" height="20" fill="#7d8894" stroke="#1d3550" stroke-width="1.5"/>
+<rect id="covered-loss" x="92" y="736" width="44.9" height="20" fill="#7d8894" stroke="#1d3550" stroke-width="1.5"/>
+
+<text x="22" y="723">bare</text><text x="22" y="751">covered</text><text x="277" y="723" class="bold">35.5%</text><text x="145" y="751"><tspan class="bold">9.0%</tspan></text>
+<text x="22" y="776" class="bold">One shared fraction can’t fit both.</text><text x="22" y="794">The dust share is unknown.</text><text x="22" y="812">Adjusted for Sun distance and angle.</text><text x="22" y="830">No temperature correction.</text></g>
+
+</g>
+<path data-from="dust" data-to="glass" class="link" d="M128 204V247" marker-end="url(#tip)"/><text x="119" y="228" class="verb end">settles on</text>
+<path data-from="radiation" data-to="glass" class="link" d="M230 204V247" marker-end="url(#tip)"/><text x="239" y="228" class="verb">some pass</text>
+<path data-from="dust" data-to="output" class="link" d="M30 204V351" marker-end="url(#tip)"/><text x="38" y="332" class="verb">can block light</text>
+<path data-from="radiation" data-to="output" class="link" d="M335 204V351" marker-end="url(#tip)"/><text x="328" y="332" class="verb end">can damage cells</text>
+<path data-from="glass" data-to="output" class="link" d="M180 306V351" marker-end="url(#tip)"/>
+<rect x="150" y="317" width="60" height="21" rx="4" fill="#c5e3e3"/><text x="180" y="332" class="verb mid">if dusty</text>
+<g transform="translate(0 24)">
+<path data-from="rivals" data-to="output" class="link" d="M205 540V501" marker-end="url(#tip)"/><text x="215" y="525" class="verb">also affect output</text>
+<path data-from="output" data-to="comparison" class="link" d="M30 496V667" marker-end="url(#tip)"/><text x="40" y="655" class="verb">Apollo measured electrical output</text>
+</g></svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Dust can land on bare silicon and on a cell's glass cover</title>
+<desc id="toc-desc">A lunar lander stands on cratered ground beside a small package. An enlarged cutaway of the package shows two silicon cells side by side. Dust grains rest directly on the bare silicon of the left cell. On the right cell, matching grains rest on the outside of a glass cover above the silicon. The scene is schematic. Glass thickness, grain size and grain number are not to scale or measured, and the matching grains do not represent a measured deposit.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;font-size:21px;fill:#243E43;text-anchor:middle}</style>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<!-- Lunar setting -->
+<path id="toc-hills" d="M0 72Q30 50 62 66Q92 78 118 88H0ZM176 88Q212 58 246 64Q276 50 300 62V88Z" fill="#E6DAC4"/>
+<path id="toc-ground" d="M0 86H300V126H0Z" fill="#C9BFAB"/>
+<path d="M0 86H300" stroke="#243E43" stroke-width="2"/>
+<g id="toc-craters"><ellipse cx="256" cy="105" rx="28" ry="7" fill="#E9DFCB"/><ellipse cx="256" cy="106" rx="24" ry="5" fill="#6B6C64"/><ellipse cx="20" cy="112" rx="14" ry="4" fill="#E9DFCB"/><ellipse cx="20" cy="112.8" rx="11" ry="2.6" fill="#6B6C64"/></g>
+<g id="toc-lander" stroke="#243E43" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M52 66L33 97M92 66L111 97M60 72L55 100M84 72L89 100" fill="none" stroke-width="3"/>
+<path d="M26 98H40M104 98H118M49 101H61M83 101H95" fill="none" stroke-width="3.6"/>
+<path d="M50 54H94V74H50Z" fill="#EFD1A5"/>
+<path d="M66 74H78L82 83H62Z" fill="#243E43"/>
+<path d="M56 54L51 41L59 25H85L93 41L88 54Z" fill="#CAD9D2"/>
+<path d="M59 34H69L64 43Z" fill="#243E43" stroke-width="1"/><path d="M51 41H56M88 41H93M77 54V40H86V54" fill="none" stroke-width="1.8"/>
+<path d="M72 25V15M65 13Q72 20 79 13" fill="none" stroke-width="2"/>
+</g>
+<!-- Enlargement: small package to cutaway -->
+<defs><linearGradient id="toc-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CAD9D2" stop-opacity=".95"/><stop offset=".45" stop-color="#CAD9D2" stop-opacity=".7"/><stop offset="1" stop-color="#CAD9D2" stop-opacity="0"/></linearGradient></defs>
+<path id="toc-zoom" d="M158 104H182L286 188H14Z" fill="url(#toc-fade)"/>
+<path id="toc-package" d="M156 95H184V105H156Z" fill="#243E43"/>
+<!-- Cutaway: two silicon cells on one support -->
+<path id="toc-support" d="M14 280H286" stroke="#243E43" stroke-width="7"/>
+<g stroke="#243E43" stroke-width="2.4" stroke-linejoin="round">
+<path id="toc-bare" d="M20 238H138V277H20Z" fill="#135963"/>
+<path id="toc-covered" d="M162 238H280V277H162Z" fill="#135963"/>
+<path id="toc-glass" d="M162 200H280V238H162Z" fill="#CAD9D2"/>
+</g>
+<path d="M170 224L184 207M178 227L194 207M255 231L272 210" stroke="#FBF2E3" stroke-width="3" stroke-linecap="round"/>
+<text x="79" y="265" style="fill:#FBF2E3">silicon</text><text x="221" y="265" style="fill:#FBF2E3">silicon</text><text x="224" y="226">glass</text>
+<defs><g id="toc-grains" fill="#A44D21" stroke="#243E43" stroke-width="1.6" stroke-linejoin="round">
+<path d="M5 0L3 -8L9 -14L17 -11L19 -3L16 0Z"/><path d="M24 0L22 -6L28 -10L34 -6L33 0Z"/><path d="M39 0L37 -10L44 -18L54 -15L57 -6L53 0Z"/><path d="M62 0L61 -6L67 -9L72 -4L71 0Z"/><path d="M76 0L75 -9L82 -14L91 -11L92 -3L89 0Z"/><path d="M98 0L96 -6L102 -11L110 -8L111 0Z"/></g></defs>
+<use href="#toc-grains" x="21" y="236.8"/><use href="#toc-grains" x="163" y="198.8"/>
+<!-- One word names both deposits -->
+<text x="112" y="180" style="font-size:24px">dust</text>
+<path d="M101 188L79 212M142 175L164 184" fill="none" stroke="#243E43" stroke-width="2.4" stroke-linecap="round"/>
+<svg x="265" y="13" width="22.5" height="17.1" viewBox="0 0 48.93 37.11" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></svg>
+</svg>
