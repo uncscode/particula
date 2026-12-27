@@ -1162,6 +1162,10 @@
         "label": "IV.2 · Industrial aerosols, particle manufacture and controls",
         "items": [
           {
+            "label": "18.1 Industrial sprays and drying",
+            "slug": "theory/industry/industrial-sprays-and-drying"
+          },
+          {
             "label": "18.3 Mining and mineral processing",
             "slug": "theory/industry/mining-and-mineral-processing"
           },

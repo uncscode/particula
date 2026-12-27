@@ -376,7 +376,7 @@ How do farming, industry, buildings and transportation change the air people bre
 <details>
 <summary>IV.2 · Industrial aerosols, particle manufacture and controls</summary>
 
-- IV.2.1 Industrial sprays and drying
+- [IV.2.1 Industrial sprays and drying](industry/industrial-sprays-and-drying.md)
 - IV.2.2 High-temperature particle synthesis
 - [IV.2.3 Mining and mineral processing](industry/mining-and-mineral-processing.md)
 - [IV.2.4 Industrial collectors and emissions accounting](industry/industrial-collectors-and-emissions-accounting.md)

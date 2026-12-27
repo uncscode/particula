@@ -7653,6 +7653,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/industry/industrial-sprays-and-drying.md",
+      "title": "18.1 Industrial sprays and drying",
+      "topic": "condensation",
+      "also": [
+        "size",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/industry/mining-and-mineral-processing.md",
       "title": "18.3 Mining and mineral processing",
       "topic": "emissions",
