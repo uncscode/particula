@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 690" width="400" height="690" role="img" aria-labelledby="t d">
+<title id="t">One reflected signal can come from dust in the air or a brighter ground</title>
+<desc id="d">Dust in the air and dust on the ground exchange mass by lifting and falling. Wind carries airborne dust in or out. Dust mass per unit area multiplied by the mass extinction coefficient κ gives optical depth, and ground dust changes ground albedo. Both shape the reflected sunlight. Dusty air over dark ground and clearer air over brighter ground give the same reflectance factor, 0.20. Direct sunlight reaching the ground differs, 14 percent and 68 percent, because it depends on optical depth and not on the ground.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle}
+.big{font-size:30px;font-weight:800;letter-spacing:-1px;fill:#fff}
+.n{font-size:17px;font-weight:bold;letter-spacing:-.3px}
+.l{font-size:14px}.s{text-anchor:start}.e{text-anchor:end}
+.w{font-size:14px;fill:#e6f1f4}.v{font-size:18px;font-weight:800;fill:#ffd9a0;text-anchor:start}.b{font-weight:bold}
+</style>
+<marker id="ab" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+<marker id="ay" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#7a5a00"/></marker>
+<marker id="aw" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#ffd9a0"/></marker>
+</defs>
+<rect width="400" height="690" rx="14" fill="#fcfbf6"/>
+
+<g id="air" data-node="air"><rect x="44" y="14" width="118" height="214" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="103" y="38">Dust in</text><text class="n" x="103" y="58">the air</text>
+<g fill="#c8622d" stroke="#73300f"><circle cx="66" cy="82" r="4"/><circle cx="92" cy="94" r="4"/><circle cx="121" cy="80" r="4"/><circle cx="144" cy="97" r="4"/><circle cx="72" cy="117" r="4"/><circle cx="106" cy="120" r="4"/><circle cx="136" cy="126" r="4"/><circle cx="86" cy="145" r="4"/><circle cx="118" cy="149" r="4"/></g>
+<text class="l" x="103" y="184">wind brings</text><text class="l" x="103" y="201">or removes it</text></g>
+<g id="wind" data-boundary="horizontal transport" fill="none" stroke="#33596b" stroke-width="3"><path d="M6 100H56" marker-end="url(#ab)"/><path d="M56 135H6" marker-end="url(#ab)"/></g>
+
+<g id="ground" data-node="ground"><rect x="44" y="552" width="118" height="98" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="103" y="576">Dust on</text><text class="n" x="103" y="596">the ground</text>
+<path d="M56 634H150" stroke="#73300f" stroke-width="5"/>
+<g fill="#c8622d" stroke="#73300f"><circle cx="66" cy="627" r="4"/><circle cx="76" cy="627" r="4"/><circle cx="89" cy="627" r="4"/><circle cx="103" cy="627" r="4"/><circle cx="113" cy="627" r="4"/><circle cx="128" cy="627" r="4"/><circle cx="140" cy="627" r="4"/><circle cx="108" cy="619" r="4"/></g></g>
+
+<path data-from="air" data-to="ground" d="M58 228V368M58 392V549" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/>
+<path data-from="ground" data-to="air" d="M102 552V392M102 368V231" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/>
+<text class="l b" x="58" y="385">falls</text><text class="l b" x="102" y="385">lifts</text>
+
+<g id="beam" data-node="beam"><rect x="206" y="14" width="182" height="100" rx="12" fill="#fff4cf" stroke="#7a5a00" stroke-width="2"/>
+<text class="n" x="308" y="34">Direct Sun</text><text class="l" x="308" y="51">reaching ground</text>
+<circle cx="230" cy="32" r="7" fill="#f2b61d" stroke="#7a5a00"/><path d="M230 19v3M230 42v3M217 32h3M240 32h3" stroke="#7a5a00" stroke-width="2"/>
+<text class="l b" x="222" y="73">1</text><text class="l b" x="222" y="98">2</text>
+<g fill="#fff" stroke="#7a5a00"><rect x="236" y="60" width="100" height="15"/><rect x="236" y="85" width="100" height="15"/></g>
+<rect x="236" y="60" width="14.1" height="15" fill="#d99a00"/><rect x="236" y="85" width="67.6" height="15" fill="#d99a00"/>
+<text class="l b" x="362" y="73">14%</text><text class="l b" x="362" y="98">68%</text></g>
+
+<g id="tau" data-node="tau"><rect x="206" y="160" width="146" height="60" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="279" y="184" style="font-size:15px">Optical depth τ</text><text class="l" x="279" y="206">mass per area × κ</text></g>
+<path data-from="air" data-to="tau" d="M162 190H203" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="l" x="182" y="180">sets</text>
+<path data-from="tau" data-to="beam" d="M224 160V117" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="l s" x="232" y="143">dims</text>
+<path data-from="beam" data-to="signal" d="M372 114V255" fill="none" stroke="#7a5a00" stroke-width="3" stroke-dasharray="7 4"/><text class="l e b" x="364" y="136">tells 1</text><text class="l e b" x="364" y="152">from 2</text>
+<path data-from="tau" data-to="signal" d="M224 220V255" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="l s" x="232" y="243">scatters, veils</text>
+
+<g id="signal" data-node="signal"><rect x="132" y="258" width="256" height="246" rx="14" fill="#203747"/>
+<text class="w" x="260" y="281">Reflected sunlight</text>
+<text class="big" x="260" y="313">One signal,</text><text class="big" x="260" y="344">two causes</text>
+<g stroke="#e6f1f4" stroke-width="1.5"><rect x="146" y="388" width="106" height="52" fill="#54707f"/><rect x="268" y="388" width="106" height="52" fill="#54707f"/>
+<rect x="146" y="440" width="106" height="16" fill="#4a2413"/><rect x="268" y="440" width="106" height="16" fill="#e39a63"/></g>
+<g fill="#f0935f"><circle cx="157" cy="398" r="4"/><circle cx="176" cy="404" r="4"/><circle cx="216" cy="399" r="4"/><circle cx="239" cy="406" r="4"/><circle cx="160" cy="419" r="4"/><circle cx="181" cy="428" r="4"/><circle cx="218" cy="420" r="4"/><circle cx="241" cy="429" r="4"/><circle cx="184" cy="414" r="4"/><circle cx="228" cy="432" r="4"/><circle cx="288" cy="403" r="4"/><circle cx="352" cy="421" r="4"/></g>
+<path d="M199 387V362" stroke="#ffd9a0" stroke-width="5" marker-end="url(#aw)"/><path d="M321 387V362" stroke="#ffd9a0" stroke-width="5" marker-end="url(#aw)"/>
+<text class="v" x="211" y="378">0.20</text><text class="v" x="333" y="378">0.20</text>
+<text class="w b" x="199" y="475">1 dusty air</text><text class="w b" x="321" y="475">2 clearer air</text><text class="w" x="199" y="492">dark ground</text><text class="w" x="321" y="492">brighter ground</text></g>
+
+<g id="surface" data-node="surface"><rect x="206" y="552" width="182" height="98" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="297" y="576">Ground</text><text class="n" x="297" y="596">albedo</text>
+<rect x="226" y="612" width="71" height="22" fill="#4a2413" stroke="#73300f"/><rect x="297" y="612" width="71" height="22" fill="#e39a63" stroke="#73300f"/></g>
+<path data-from="ground" data-to="surface" d="M162 610H203" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/><text class="l" x="183" y="600">coats</text>
+<path data-from="surface" data-to="signal" d="M297 552V507" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/><text class="l s" x="306" y="535">reflects</text>
+<text class="l" x="200" y="675">Model example. Same Sun, view and wavelength.</text>
+</svg>

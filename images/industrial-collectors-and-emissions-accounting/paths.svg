@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 328 392" width="328" height="392" role="img" aria-labelledby="t d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="t">Stack share rises while total escape falls as hood capture increases</title>
+<desc id="d">Two calculated straight lines for a hypothetical example. As hood capture rises from 0 to 100% of released particle mass, total escape falls from 100% to 12.0% while the share leaving through the stack rises from 0 to 10.2%. At the 80% baseline, total escape is 29.6% and the stack share is 8.1%. Total escape includes mass missed by the hood, stack discharge and emptying loss.</desc>
+<rect width="328" height="392" fill="#ffffff"/>
+<text x="6.0" y="17.0" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="600" font-size="12.5">Hypothetical example</text>
+<text x="6.0" y="34.0" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">Only hood capture changes</text>
+<text x="6.0" y="60.0" text-anchor="start" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">Share of released particle mass (%)</text>
+<line x1="38.0" y1="340.0" x2="284.0" y2="340.0" stroke="#57606a" stroke-width="1"/>
+<text x="31.0" y="344.5" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">0</text>
+<line x1="38.0" y1="289.2" x2="284.0" y2="289.2" stroke="#e3e6ea" stroke-width="1"/>
+<text x="31.0" y="293.7" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">20</text>
+<line x1="38.0" y1="238.4" x2="284.0" y2="238.4" stroke="#e3e6ea" stroke-width="1"/>
+<text x="31.0" y="242.9" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">40</text>
+<line x1="38.0" y1="187.6" x2="284.0" y2="187.6" stroke="#e3e6ea" stroke-width="1"/>
+<text x="31.0" y="192.1" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">60</text>
+<line x1="38.0" y1="136.8" x2="284.0" y2="136.8" stroke="#e3e6ea" stroke-width="1"/>
+<text x="31.0" y="141.3" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">80</text>
+<line x1="38.0" y1="86.0" x2="284.0" y2="86.0" stroke="#e3e6ea" stroke-width="1"/>
+<text x="31.0" y="90.5" text-anchor="end" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">100</text>
+<line x1="38.0" y1="340.0" x2="38.0" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="38.0" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">0</text>
+<line x1="87.2" y1="340.0" x2="87.2" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="87.2" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">20</text>
+<line x1="136.4" y1="340.0" x2="136.4" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="136.4" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">40</text>
+<line x1="185.6" y1="340.0" x2="185.6" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="185.6" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">60</text>
+<line x1="234.8" y1="340.0" x2="234.8" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="234.8" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">80</text>
+<line x1="284.0" y1="340.0" x2="284.0" y2="344.0" stroke="#57606a" stroke-width="1"/>
+<text x="284.0" y="359.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">100</text>
+<text x="161.0" y="382.0" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">Hood capture (% of released mass)</text>
+<line x1="234.8" y1="86.0" x2="234.8" y2="340.0" stroke="#57606a" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="38.0" y1="86.0" x2="284.0" y2="309.6" stroke="#1f2328" stroke-width="2"/>
+<line x1="38.0" y1="340.0" x2="284.0" y2="314.1" stroke="#1f6fc9" stroke-width="2" stroke-dasharray="5 3"/>
+<circle cx="234.8" cy="264.9" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="234.8" cy="319.3" r="5" fill="#ffffff" stroke="#1f6fc9" stroke-width="2"/>
+<text x="234.8" y="79.0" text-anchor="middle" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="600" font-size="12.5">80% baseline</text>
+<text x="126.6" y="111.4" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="600" font-size="12.5">Total escape</text>
+<text x="126.6" y="127.4" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">missed + stack</text>
+<text x="126.6" y="143.4" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">+ emptying loss</text>
+<text x="67.5" y="312.1" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="600" font-size="12.5">Through stack</text>
+<text x="243.8" y="258.9" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">29.6%</text>
+<text x="225.8" y="312.3" text-anchor="end" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">8.1%</text>
+<text x="290.0" y="308.6" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">12.0%</text>
+<text x="290.0" y="324.1" text-anchor="start" fill="#1f2328" stroke="#ffffff" stroke-width="3" paint-order="stroke" font-weight="400" font-size="12.5">10.2%</text>
+</svg>
