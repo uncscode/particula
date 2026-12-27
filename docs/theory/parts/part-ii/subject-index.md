@@ -116,7 +116,7 @@ Follow **main** for the explanation. A **worked example** follows a calculation 
 
 ## K
 
-- <a id="kappa"></a><a id="kappa-hygroscopicity"></a>**Kappa, hygroscopicity (dimensionless)** · main [II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p5) · see also [Hygroscopicity](#hygroscopicity)
+- <a id="kappa"></a><a id="kappa-hygroscopicity"></a>**Kappa, hygroscopicity parameter (dimensionless)** · main [II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p5) · see also [Hygroscopicity](#hygroscopicity)
 - <a id="kappa-particle-diffusivity"></a>**Kappa, particle diffusivity (m² s⁻¹)** · main [II.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p17) · see also [Inlet efficiency](#inlet-efficiency)
 
 ## L

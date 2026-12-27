@@ -18,7 +18,7 @@ theorySymbols:
   χ: local-vapour-diffusivity@theory-14.1.1-p19
   D: diameter@theory-14.1.1-p18
   r: radius@theory-14.1.1-p18
-  κ: local-hygroscopicity@theory-14.1.1-p18
+  κ: local-hygroscopicity-parameter@theory-14.1.1-p18
   A: local-kelvin-length@theory-14.1.1-p18
   σ: local-surface-tension@theory-14.1.1-p18
   G: local-growth-coefficient@theory-14.1.1-p19
@@ -233,7 +233,7 @@ Even a little water on the smaller particles can dim the view. At the peak, read
 <summary>Show full derivation · Follow the wet size through the peak</summary>
 
 <a id="theory-14.1.1-p18"></a>
-Let $D$ be wet diameter, $r=D/2$ the radius and $D_{\text{d}}$ dry diameter, all in metres. In the [κ-Köhler model](../thermodynamics/kappa-kohler-activation.md) take hygroscopicity $\kappa=0.3$, surface tension $\sigma=0.074$ N/m and liquid density $\rho_{\text{w}}=1000$ kg/m³. The Kelvin length $A$ sets the cost of curvature. Dissolved material lowers the equilibrium saturation ratio while curvature raises it. [[6]](#pk "Petters and Kreidenweis (2007) · p. 1962, Eq. 6 · κ-Köhler equilibrium")
+Let $D$ be wet diameter, $r=D/2$ the radius and $D_{\text{d}}$ dry diameter, all in metres. In the [κ-Köhler model](../thermodynamics/kappa-kohler-activation.md) take the hygroscopicity parameter $\kappa=0.3$, surface tension $\sigma=0.074$ N/m and liquid density $\rho_{\text{w}}=1000$ kg/m³. The Kelvin length $A$ sets the cost of curvature. Dissolved material lowers the equilibrium saturation ratio while curvature raises it. [[6]](#pk "Petters and Kreidenweis (2007) · p. 1962, Eq. 6 · κ-Köhler equilibrium")
 
 <a id="theory-14.1.1-eq9" tabindex="-1"></a>
 [Equation 14.1.1.9](#theory-14.1.1-eq9) · Equilibrium at the surface

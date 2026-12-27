@@ -60,7 +60,7 @@ Activity and phase equilibrium determine how water and organic vapors partition 
   Time two drops in [§4.4](condensation-kinetics.md).
 - **Number of particles that can activate.** At a specified
   supersaturation, [κ-Köhler theory](kappa-kohler-activation.md) gives
-  a critical dry diameter for each hygroscopicity. Count eligible dry
+  a critical dry diameter for each assumed value of the hygroscopicity parameter κ. Count eligible dry
   particles within each composition class. To follow changing
   supersaturation during ascent, use the [parcel budget](parcel-dynamics.md).
 

@@ -410,7 +410,7 @@ Now suppose the 5% and 10% are errors of scale instead, which stay fixed. The sa
 No calibration helps if the two instruments hold different particles. That is a danger for separate cells. One cell that serves both channels, as in the design above, gives both the same particles. Water is the usual cause. The bright particles take up water and scatter more as the relative humidity rises, as [Section 10.23](nephelometers.md#theory-10.23-p1) shows. One extinction monitor runs about 5 °C above its surroundings [[2]](#arm "Sedlacek (2016) · p. 5, §7.2 · Cell temperature above ambient, printed as ~5º."). Warmer air at the same vapor content has a lower relative humidity, so its particles are drier and smaller than those in a cooler nephelometer beside it.
 
 <a id="theory-10.25.2-p15"></a>
-The third program gives the bright particles the growth used in Section 10.23, with a hygroscopicity of 0.53. That number, often written κ, says how much water a particle takes up for its dry volume. We assume the bright particles retain liquid water and remain in equilibrium as humidity changes. The nephelometer sits at 20 °C and 40% relative humidity, where water has already raised the scattering from 151 to 183 Mm⁻¹. The extinction cell gets the same air, a few degrees warmer. The program keeps the soot dry and reports both coefficients at one temperature and pressure, so only water uptake differs. Here “false absorption” means inferred minus true absorption. A negative value means the subtraction misses some absorption. Particula supplies the vapor pressure, the growth and the scattering. Run it after the second program, in the same session.
+The third program gives the bright particles the growth used in Section 10.23, with the hygroscopicity parameter κ fixed at 0.53. We assume the bright particles retain liquid water and remain in equilibrium as humidity changes. The nephelometer sits at 20 °C and 40% relative humidity, where water has already raised the scattering from 151 to 183 Mm⁻¹. The extinction cell gets the same air, a few degrees warmer. The program keeps the soot dry and reports both coefficients at one temperature and pressure, so only water uptake differs. Here “false absorption” means inferred minus true absorption. A negative value means the subtraction misses some absorption. Particula supplies the vapor pressure, the growth and the scattering. Run it after the second program, in the same session.
 
 ```python
 from particula import gas, optics
@@ -465,7 +465,7 @@ One degree of warming takes the extinction cell from 40% to 37.6% humidity and h
 <a id="theory-10.25.2-fig2"></a>
 ![A plot of false absorption against how much warmer the extinction cell is than a nephelometer at 20 °C and 40% relative humidity. Each degree that the cell is warmer hides more absorption, 19% at 1 °C and 72% at 5 °C.](../../images/cavity-extinction/warming.svg)
 
-[Figure 10.25.2.2](#theory-10.25.2-fig2) · Calculated false absorption, as a percentage of the true value, when the extinction cell is warmer than a nephelometer at 20 °C and 40% relative humidity. The bright particles grow with a hygroscopicity of 0.53, the soot stays dry, and the dry albedo is 0.90.
+[Figure 10.25.2.2](#theory-10.25.2-fig2) · Calculated false absorption, as a percentage of the true value, when the extinction cell is warmer than a nephelometer at 20 °C and 40% relative humidity. The bright particles grow with κ fixed at 0.53, the soot stays dry, and the dry albedo is 0.90.
 
 ### Does the budget close?
 

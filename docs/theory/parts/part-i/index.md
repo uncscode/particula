@@ -107,7 +107,9 @@ quantity is dimensionless. The links open the local definitions.
 | $\kappa$ | von Kármán constant | 1 | [Turbulence §I.7.2](../../dynamics/boundary-layer.md#theory-7.2.2-p12) |
 | $\kappa$ | Particle diffusivity | m² s⁻¹ | [Brownian motion §I.3.5](../../properties/brownian-motion.md#theory-3.5.1-p3) |
 | $\kappa_\text{g}$ | Vapor diffusivity | m² s⁻¹ | [Uptake §I.4.4](../../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2) |
-| $\kappa$ | Hygroscopicity | 1 | [Water uptake §I.6.1](../../clouds/kohler-activation.md#theory-6.1.1-p2) |
+| $\kappa$ | Hygroscopicity parameter | 1 | [Water uptake §I.6.1](../../clouds/kohler-activation.md#theory-6.1.1-p2) |
+| $\kappa_\text{HGF}$ | Hygroscopicity parameter inferred from growth below saturation | 1 | [Growth factor §II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p14) |
+| $\kappa_\text{CCN}$ | Hygroscopicity parameter inferred from droplet activation | 1 | [Activation §II.3.2](../../measurements/ccn-counters.md#theory-10.20.2-p16) |
 | $\lambda$ | Mean free path | nm | [Air molecules §I.3.3](../../properties/drag-inertia-settling.md#theory-3.3.1-p1) |
 | $\lambda_0$ | Vacuum wavelength | m | [Scattering §I.8.2](../../optics/sphere-limits.md#theory-8.2.1-p4) |
 | $\lambda$ | Feedback parameter | W m⁻² K⁻¹ | [Climate §I.9.2](../../climate/forcing-sensitivity-feedback.md#theory-9.2.1-p2) |

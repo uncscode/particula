@@ -27,7 +27,7 @@ theorySymbols:
   c: local-fitted-coefficient@theory-10.23.1-p29
   f: local-scattering-enhancement@theory-10.23.2-p2
   g: local-diameter-growth-factor@theory-10.23.2-p3
-  κ: local-hygroscopicity@theory-10.23.2-p3
+  κ: local-hygroscopicity-parameter@theory-10.23.2-p3
   D: diameter@theory-10.23.2-p3
   m: local-refractive-index@theory-10.23.2-p4
   N: number-concentration@theory-10.23.2-p6
@@ -486,7 +486,7 @@ $$
 We always write its argument, since a bare $f$ in [Section 8.4](../optics/phase-functions.md#theory-8.4.3-p2) was the share of light in a cone.
 
 <a id="theory-10.23.2-p3"></a>
-How much does a particle grow? Start from a dry state with no water at all. The hygroscopicity $\kappa$, which has no units, ties the volume of water a particle holds to its dry volume, for dissolved material in balance with the vapor. Curvature makes it harder for small droplets to hold water. We neglect that here, so the [equilibrium curve](../thermodynamics/kappa-kohler-activation.md#the-equilibrium-barrier) loses its exponential factor. The [growth factor](hygroscopic-growth.md#theory-10.19.1-p2) $g$ is the wet diameter over the dry diameter $D$, both in metres. It is [[10]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 and p. 1967, Eq. 11 · Definition of kappa and its growth relation, rearranged here without the curvature term.")
+How much does a particle grow? Start from a dry state with no water at all. The hygroscopicity parameter $\kappa$, which has no units, ties the volume of water a particle holds to its dry volume, for dissolved material in balance with the vapor. Curvature makes it harder for small droplets to hold water. We neglect that here, so the [equilibrium curve](../thermodynamics/kappa-kohler-activation.md#the-equilibrium-barrier) loses its exponential factor. The [growth factor](hygroscopic-growth.md#theory-10.19.1-p2) $g$ is the wet diameter over the dry diameter $D$, both in metres. It is [[10]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 and p. 1967, Eq. 11 · Definition of kappa and its growth relation, rearranged here without the curvature term.")
 
 <a id="theory-10.23.2-eq2"></a>
 [Equation 10.23.2.2](#theory-10.23.2-eq2)

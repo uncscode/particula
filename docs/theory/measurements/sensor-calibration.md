@@ -58,7 +58,7 @@ Our case is synthetic. The sensor shines light on undried particles and reports 
 | Mean humidity ratio, defined below | 1 | 3 |
 | Matching relative humidity in the sensor (%) | 50 | 75 |
 | Nine hours in ten lie between, in % relative humidity | 35 and 63 | 61 and 83 |
-| Hygroscopicity of the particles, defined below | 0.3 | 0.5 |
+| Hygroscopicity parameter κ, defined below | 0.3 | 0.5 |
 | Sensor gain, defined below | 1 | 1 |
 | Sensor intercept ± hourly random error (µg m⁻³) | 2 ± 1 | 2 ± 1 |
 
@@ -182,7 +182,7 @@ $$
 ### What the slope keeps hidden
 
 <a id="theory-10.35.1-p16"></a>
-Why is the slope 1.3 and not 1? The gain is 1, but the particles are wet. The sensor sees them with their water, and the reference reports them dry. Let $h$ be the relative humidity inside the sensor as a fraction. The humidity ratio $H$ compares it with what is missing to saturation. (Weather tables use the same name for the mass of water vapor per mass of dry air. That is another quantity.) The [hygroscopicity](nephelometers.md#theory-10.23.2-p3) $\kappa$, a pure number, says how much water a volume of dry material attracts. Together they give the growth $G$, the wet volume of the particles over their dry volume,
+Why is the slope 1.3 and not 1? The gain is 1, but the particles are wet. The sensor sees them with their water, and the reference reports them dry. Let $h$ be the relative humidity inside the sensor as a fraction. The humidity ratio $H$ compares it with what is missing to saturation. (Weather tables use the same name for the mass of water vapor per mass of dry air. That is another quantity.) The [hygroscopicity parameter](nephelometers.md#theory-10.23.2-p3) $\kappa$, a pure number, says how much water a volume of dry material attracts. Together they give the growth $G$, the wet volume of the particles over their dry volume,
 
 <a id="theory-10.35.1-eq7"></a>
 [Equation 10.35.1.7](#theory-10.35.1-eq7)
@@ -224,7 +224,7 @@ m_A&=\frac{\mathrm{cov}(c,Y)}{\sigma_c^2}=K\left(1+\kappa_A\overline{H}_A\right)
 $$
 
 <a id="theory-10.35.1-p22"></a>
-Here is the answer to why a calibration is local. The number 1.3 looks like a property of the sensor. It combines the gain, the mean humidity ratio of site A and the hygroscopicity of site A’s particles. Nothing in the line says so. What happens if we carry it to other air?
+Here is the answer to why a calibration is local. The number 1.3 looks like a property of the sensor. It combines the gain, the mean humidity ratio of site A and the assumed hygroscopicity parameter for site A’s particles. Nothing in the line says so. What happens if we carry it to other air?
 
 <a id="theory-10.35.2"></a>
 ## 10.35.2 Drift, transfer and out-of-sample tests

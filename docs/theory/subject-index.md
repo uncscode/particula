@@ -322,7 +322,7 @@ Part indexes · [I](parts/part-i/subject-index.md) · [II](parts/part-ii/subject
 
 ## K
 
-- <a id="term-kappa-hygroscopicity-dimensionless"></a>**Kappa, hygroscopicity (dimensionless)** · [II.3.1](measurements/hygroscopic-growth.md#theory-10.19.1-p5) · See also [Hygroscopicity](#term-hygroscopicity)
+- <a id="term-kappa-hygroscopicity-dimensionless"></a>**Kappa, hygroscopicity parameter (dimensionless)** · [II.3.1](measurements/hygroscopic-growth.md#theory-10.19.1-p5) · See also [Hygroscopicity](#term-hygroscopicity)
 - <a id="term-kappa-particle-diffusivity-m2-s-1"></a>**Kappa, particle diffusivity (m² s⁻¹)** · [II.1.1](measurements/inlet-sampling.md#theory-10.1.1-p17) · See also [Inlet efficiency](#term-inlet-efficiency)
 - <a id="term-kinetics"></a>Kinetics · See [Reaction rates](#term-reaction-rates)
 - <a id="term-knudsen-number"></a>**Knudsen number** · [V.1.1](planetary/suspension.md#theory-21.1.2-p1) · See also [Suspension](#term-suspension)
