@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 762" width="400" height="762" role="img" aria-labelledby="t d">
+<title id="t">The same thin dust layer can go with inward or outward drift</title>
+<desc id="d">Seen from above, orbiting gas acts on grains through its pressure slope, drag and vertical mixing. The pressure slope sets drift direction and affects speed. Stopping time compared with the orbit affects drift speed and settling. Mixing opposes settling and lifts grains. The gas is assumed to have no radial flow of its own. With the grain, local density, temperature and mixing fixed, two calculated cases at 30 astronomical units have the same layer. Each frame spans one gas scale height either side of the midplane. The band inside spans one dust scale height either side, 0.12 of the gas scale height, and is not a hard edge. Pressure falling outward gives inward drift at 6.5 metres per second. Reversing only the pressure slope gives outward drift at the same speed.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747}
+.n{font-size:17px;font-weight:bold;letter-spacing:-.3px}.l{font-size:14px}
+.w{font-size:14px;fill:#e6f1f4}.wn{font-size:17px;font-weight:bold;fill:#fff}
+.big{font-size:31px;font-weight:800;letter-spacing:-1px;fill:#fff}
+</style>
+<marker id="ab" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+<marker id="av" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#5b4a92"/></marker>
+<marker id="ag" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#246b52"/></marker>
+<marker id="lo" viewBox="0 0 12 12" markerWidth="8" markerHeight="8" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#ffb074"/></marker>
+<marker id="lg" viewBox="0 0 12 12" markerWidth="8" markerHeight="8" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#8fe0bd"/></marker>
+<marker id="big" viewBox="0 0 12 12" markerWidth="20" markerHeight="20" refX="9" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L12 6 0 12Z" fill="#ffb074"/></marker>
+<clipPath id="gc"><rect x="16" y="14" width="368" height="98" rx="11"/></clipPath></defs><rect width="400" height="762" rx="14" fill="#fcfbf6"/>
+<g id="gas" data-node="gas"><rect x="14" y="12" width="372" height="102" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<g clip-path="url(#gc)">
+<circle cx="71.5" cy="53.5" r="2.6" fill="#4f93a8" />
+<circle cx="74.4" cy="62.5" r="2.6" fill="#4f93a8" />
+<circle cx="75.8" cy="71.5" r="2.6" fill="#4f93a8" />
+<circle cx="75.8" cy="80.5" r="2.6" fill="#4f93a8" />
+<circle cx="74.4" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="71.5" cy="98.5" r="2.6" fill="#4f93a8" />
+<circle cx="84.3" cy="53.5" r="2.6" fill="#4f93a8" />
+<circle cx="86.7" cy="62.5" r="2.6" fill="#4f93a8" />
+<circle cx="87.9" cy="71.5" r="2.6" fill="#4f93a8" />
+<circle cx="87.9" cy="80.5" r="2.6" fill="#4f93a8" />
+<circle cx="86.7" cy="89.5" r="2.6" fill="#4f93a8" />
+<circle cx="84.3" cy="98.5" r="2.6" fill="#4f93a8" />
+<circle cx="119.7" cy="54.4" r="2.6" fill="#4f93a8" />
+<circle cx="121.4" cy="65.2" r="2.6" fill="#4f93a8" />
+<circle cx="122.0" cy="76.0" r="2.6" fill="#4f93a8" />
+<circle cx="121.4" cy="86.8" r="2.6" fill="#4f93a8" />
+<circle cx="119.7" cy="97.6" r="2.6" fill="#4f93a8" />
+<circle cx="134.0" cy="54.4" r="2.6" fill="#4f93a8" />
+<circle cx="135.5" cy="65.2" r="2.6" fill="#4f93a8" />
+<circle cx="136.0" cy="76.0" r="2.6" fill="#4f93a8" />
+<circle cx="135.5" cy="86.8" r="2.6" fill="#4f93a8" />
+<circle cx="134.0" cy="97.6" r="2.6" fill="#4f93a8" />
+<circle cx="150.5" cy="55.8" r="2.6" fill="#4f93a8" />
+<circle cx="151.8" cy="69.2" r="2.6" fill="#4f93a8" />
+<circle cx="151.8" cy="82.8" r="2.6" fill="#4f93a8" />
+<circle cx="150.5" cy="96.2" r="2.6" fill="#4f93a8" />
+<circle cx="168.6" cy="55.8" r="2.6" fill="#4f93a8" />
+<circle cx="169.9" cy="69.2" r="2.6" fill="#4f93a8" />
+<circle cx="169.9" cy="82.8" r="2.6" fill="#4f93a8" />
+<circle cx="168.6" cy="96.2" r="2.6" fill="#4f93a8" />
+<circle cx="187.0" cy="58.0" r="2.6" fill="#4f93a8" />
+<circle cx="188.0" cy="76.0" r="2.6" fill="#4f93a8" />
+<circle cx="187.0" cy="94.0" r="2.6" fill="#4f93a8" />
+<circle cx="223.2" cy="58.0" r="2.6" fill="#4f93a8" />
+<circle cx="224.0" cy="76.0" r="2.6" fill="#4f93a8" />
+<circle cx="223.2" cy="94.0" r="2.6" fill="#4f93a8" />
+<circle cx="243.4" cy="59.5" r="2.6" fill="#4f93a8" />
+<circle cx="243.8" cy="86.5" r="2.6" fill="#4f93a8" />
+<circle cx="265.5" cy="59.5" r="2.6" fill="#4f93a8" />
+<circle cx="265.8" cy="86.5" r="2.6" fill="#4f93a8" />
+<circle cx="285.5" cy="59.5" r="2.6" fill="#4f93a8" />
+<circle cx="285.8" cy="86.5" r="2.6" fill="#4f93a8" />
+<circle cx="326.0" cy="79.0" r="2.6" fill="#4f93a8" />
+<circle cx="350.0" cy="79.0" r="2.6" fill="#4f93a8" />
+<circle cx="370.0" cy="79.0" r="2.6" fill="#4f93a8" />
+<path d="M101.4 104.0A88 88 0 0 0 101.4 48.0" fill="none" stroke="#33596b" stroke-width="2" marker-end="url(#ab)"/>
+<path d="M203.9 104.0A188 188 0 0 0 203.9 48.0" fill="none" stroke="#33596b" stroke-width="2" marker-end="url(#ab)"/>
+<path d="M304.6 104.0A288 288 0 0 0 304.6 48.0" fill="none" stroke="#33596b" stroke-width="2" marker-end="url(#ab)"/>
+<circle cx="18.0" cy="76.0" r="25" fill="#f2b632" stroke="#8a6210" stroke-width="2"/>
+</g>
+<text class="n" x="200" y="35" text-anchor="middle" >Orbiting gas seen from above</text>
+</g>
+<path d="M70 114V155" fill="none" stroke="#5b4a92" stroke-width="3" data-from="gas" data-to="slope" marker-end="url(#av)"/>
+<text class="l" x="80" y="138" text-anchor="start" >has a</text>
+<path d="M200 114V155" fill="none" stroke="#33596b" stroke-width="3" data-from="gas" data-to="response" marker-end="url(#ab)"/>
+<text class="l" x="210" y="138" text-anchor="start" >drag</text>
+<path d="M330 114V155" fill="none" stroke="#246b52" stroke-width="3" data-from="gas" data-to="mixing" marker-end="url(#ag)"/>
+<text class="l" x="320" y="138" text-anchor="end" >eddies</text>
+<g id="slope" data-node="slope"><rect x="14" y="158" width="112" height="168" rx="12" fill="#eeeaf7" stroke="#5b4a92" stroke-width="2"/>
+<text class="n" x="70" y="180" text-anchor="middle" >Pressure</text>
+<text class="n" x="70" y="199" text-anchor="middle" >slope</text>
+<path d="M42 242V212L112 236V242Z" fill="#a99bd3" stroke="#5b4a92" stroke-width="1.5" />
+<text class="l" x="70" y="259" text-anchor="middle" >headwind</text>
+<path d="M20 212A15 15 0 0 1 20 242Z" fill="#f2b632" stroke="#8a6210"/>
+<path d="M20 268A15 15 0 0 1 20 298Z" fill="#f2b632" stroke="#8a6210"/>
+<path d="M42 298V292L112 268V298Z" fill="#a99bd3" stroke="#5b4a92" stroke-width="1.5" />
+<text class="l" x="70" y="315" text-anchor="middle" >tailwind</text>
+</g>
+<g id="response" data-node="response"><rect x="136" y="158" width="128" height="168" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="200" y="180" text-anchor="middle" >Stopping</text>
+<text class="n" x="200" y="199" text-anchor="middle" >vs orbit</text>
+<path d="M200 299L167.40 239.32A68 68 0 0 1 232.60 239.32Z" fill="#cfe3ea" stroke="#33596b" stroke-width="1.5" />
+<path d="M200 299L232.60 239.32A68 68 0 0 0 228.30 237.17Z" fill="#d9601f" stroke="#a9481c" stroke-width="1" data-angle="0.0706858"/>
+<path d="M235.00 234.94A73 73 0 0 0 165.00 234.94" fill="none" stroke="#33596b" stroke-width="2" marker-end="url(#ab)"/>
+<text class="l" x="203" y="252" text-anchor="middle" >1 rad</text>
+<text class="l" x="200" y="317" text-anchor="middle" font-weight="bold">St = 0.07</text>
+</g>
+<g id="mixing" data-node="mixing"><rect x="274" y="158" width="112" height="168" rx="12" fill="#e4f2ec" stroke="#246b52" stroke-width="2"/>
+<text class="n" x="330" y="180" text-anchor="middle" >Vertical</text>
+<text class="n" x="330" y="199" text-anchor="middle" >mixing</text>
+<path d="M306 292C284 272 284 234 306 220" fill="none" stroke="#246b52" stroke-width="3" marker-end="url(#ag)"/>
+<path d="M354 292C376 272 376 234 354 220" fill="none" stroke="#246b52" stroke-width="3" marker-start="url(#ag)"/>
+<path d="M306 220" fill="none" stroke="#246b52" stroke-width="1" />
+<circle cx="330.0" cy="230.0" r="4" fill="#c8622d" stroke="#73300f"/>
+<circle cx="322.0" cy="249.0" r="4" fill="#c8622d" stroke="#73300f"/>
+<circle cx="338.0" cy="262.0" r="4" fill="#c8622d" stroke="#73300f"/>
+<circle cx="328.0" cy="280.0" r="4" fill="#c8622d" stroke="#73300f"/>
+<circle cx="343.0" cy="243.0" r="4" fill="#c8622d" stroke="#73300f"/>
+<text class="l" x="330" y="315" text-anchor="middle" >strength 0.001</text>
+</g>
+<path d="M38 326V367" fill="none" stroke="#5b4a92" stroke-width="3" data-from="slope" data-to="drift" marker-end="url(#av)"/>
+<text class="l" x="77" y="344" text-anchor="middle">direction<tspan x="77" dy="16">+ speed</tspan></text>
+<path d="M172 326V367" fill="none" stroke="#a9481c" stroke-width="3" data-from="response" data-to="drift" marker-end="url(#ao)"/>
+<text class="l" x="164" y="350" text-anchor="end" >speed</text>
+<path d="M228 326V367" fill="none" stroke="#a9481c" stroke-width="3" data-from="response" data-to="layer" marker-end="url(#ao)"/>
+<text class="l" x="236" y="350" text-anchor="start" >settles</text>
+<path d="M362 326V367" fill="none" stroke="#246b52" stroke-width="3" data-from="mixing" data-to="layer" marker-end="url(#ag)"/>
+<text class="l" x="354" y="350" text-anchor="end" >lifts</text>
+<rect x="14" y="370" width="372" height="378" rx="12" fill="#17394a"/>
+<path d="M200 382V632" fill="none" stroke="#5d8190" stroke-width="1.5" />
+<g id="drift" data-node="drift">
+<text class="wn" x="107" y="394" text-anchor="middle" >Midplane drift</text>
+<text class="w" x="107" y="414" text-anchor="middle">no radial gas flow</text>
+<g transform="translate(0 24)">
+<path d="M22 412A25 25 0 0 1 22 462Z" fill="#f2b632"/>
+<path d="M62 436V408L186 430V436Z" fill="#7f6fb8" stroke="#c9bdf0" stroke-width="1.5" />
+<text class="w" x="151" y="414" text-anchor="middle">pressure</text>
+<path d="M150 452H68" fill="none" stroke="#ffb074" stroke-width="5" marker-end="url(#big)"/>
+<circle cx="156.0" cy="452.0" r="7" fill="#e87a3c" stroke="#fff"/>
+<text class="w" x="112" y="479" text-anchor="middle" >inward 6.5 m/s</text>
+<path d="M22 532A25 25 0 0 1 22 582Z" fill="#f2b632"/>
+<path d="M62 556V550L186 528V556Z" fill="#7f6fb8" stroke="#c9bdf0" stroke-width="1.5" />
+<text class="w" x="95" y="534" text-anchor="middle">pressure</text>
+<path d="M92 572H174" fill="none" stroke="#ffb074" stroke-width="5" marker-end="url(#big)"/>
+<circle cx="86.0" cy="572.0" r="7" fill="#e87a3c" stroke="#fff"/>
+<text class="w" x="112" y="599" text-anchor="middle" >outward 6.5 m/s</text>
+<text class="w" x="107" y="506" text-anchor="middle" font-style="italic">reverse slope only</text>
+</g></g><g id="layer" data-node="layer">
+<text class="wn" x="293" y="394" text-anchor="middle" >Dust layer</text>
+<text class="w" x="293" y="414" text-anchor="middle">frame ±1 gas height</text>
+<g transform="translate(0 24)">
+<rect x="216" y="406" width="154" height="60" fill="#4f7f92" stroke="#a9cbd8"/>
+<rect class="dust" x="216" y="432.46" width="154" height="7.09" fill="#ffb074"/>
+<path d="M236 410V429" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M236 462V443" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M276 410V429" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M276 462V443" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M310 429V410" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M310 443V462" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M350 429V410" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M350 443V462" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<text class="w" x="293" y="481" text-anchor="middle" >±0.12 gas height</text>
+<rect x="216" y="526" width="154" height="60" fill="#4f7f92" stroke="#a9cbd8"/>
+<rect class="dust" x="216" y="552.46" width="154" height="7.09" fill="#ffb074"/>
+<path d="M236 530V549" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M236 582V563" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M276 530V549" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M276 582V563" fill="none" stroke="#ffb074" stroke-width="2.5" marker-end="url(#lo)"/>
+<path d="M310 549V530" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M310 563V582" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M350 549V530" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<path d="M350 563V582" fill="none" stroke="#8fe0bd" stroke-width="2.5" marker-end="url(#lg)"/>
+<text class="w" x="293" y="601" text-anchor="middle" >±0.12 gas height</text>
+<text class="w" x="293" y="506" text-anchor="middle" font-weight="bold">= unchanged</text>
+</g></g>
+<text class="big" x="200" y="671" text-anchor="middle" >Same thin layer,</text>
+<text class="big" x="200" y="705" text-anchor="middle" >opposite drift</text>
+<text class="w" x="200" y="733" text-anchor="middle" >30 au · same grain, local gas and mixing</text>
+</svg>
