@@ -406,6 +406,8 @@ Return to the two rooms. Dividing 100 µg by 100 µg h⁻¹ gave 1 h for the tot
 <a id="theory-1.2.3-p23"></a>
 Our tracer stayed the same molecule as it moved between the air and the sofa. Sulfur and carbon can change their chemical form on the way. How do we keep one account when the molecule changes and the element remains? The next section, [§1.3](elemental-budgets.md), follows elements through their reservoirs.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

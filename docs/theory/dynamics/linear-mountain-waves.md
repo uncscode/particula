@@ -7,6 +7,8 @@ two-dimensional solution assumes inviscid Boussinesq flow, constant buoyancy
 frequency $N>0$, and small ridge amplitude $a$. It describes air motion;
 cloud water requires additional thermodynamics. [Parcel crossing study](../../studies/examples/thermodynamics/parcel-experiments/mountain_wave.py)
 
+[Compare the conditions for crossing a ridge in §I.7.4](air-mass-histories.md#theory-7.4.2-p7).
+
 ## Streamfunction and lower boundary
 
 Let $x$ point east and $z$ upward in metres. The ridge is

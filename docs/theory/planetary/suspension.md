@@ -40,7 +40,7 @@ Mars pulls on a dust grain with less than half of Earth’s gravity. **Does that
 <img src="../../images/planetary-suspension/map.svg" width="400" alt="Gas density and grain radius set drag, and grain radius also sets weight. Drag, weight and gravity set fall speed. Gravity shrinks the gas scale height, which controls how quickly the gas thins upward. Fall speed and scale height feed a comparison of mixing with settling. Drag also grows with the fall speed itself. Two rectangles of equal area, one tall and narrow and one short and wide, show base fall speed times scale height at two gravities. One scale height above the base, 82% of the dust mixing ratio remains with stronger assumed mixing and 18% with weaker assumed mixing.">
 
 <a id="theory-21.1-p2"></a>
-Start in the lower panel. Mixing (up-and-down arrows) opposes settling (downward arrows). No net flux means that at every height mixing carries as much dust up as settling carries down. Each box holds the same gas mass, and the percentages compare the dust in the top box with the base, one *scale height* $H$ below. Stronger assumed mixing leaves 82% and weaker mixing 18%. Neither mixing strength $K$ is a measurement.
+Start in the lower panel. Mixing (up-and-down arrows) opposes settling (downward arrows). No net flux means that at every height mixing carries as much dust up as settling carries down. Each box holds the same gas mass, and the percentages compare the dust in the top box with the base, one *scale height* $H$ below. With the fall speed updated as the gas thins, stronger assumed mixing leaves 82% and weaker mixing 18%. Neither mixing strength $K$ is a measurement.
 
 <a id="theory-21.1-p3"></a>
 Next, find drag. On the left, individual molecular impacts supply the drag, so drag weakens as the gas thins. On the right, crowded molecules act as a continuous fluid, and low-speed Stokes drag at fixed viscosity and speed is independent of density. Follow the arrow from drag to fall speed. One scale height up, the gas is thinner by a factor $e\approx2.718$ and the grain in sparse gas falls 2.7 times faster.
@@ -212,7 +212,7 @@ Diffuse reflection gives a coefficient of $1/1.393=0.718$. The limits differ by 
 ### How much mixing balances the fall?
 
 <a id="theory-21.1.2-p6"></a>
-As grains settle, eddies can carry dust back up. Let $q$ be the *mass mixing ratio*, the mass of dust per mass of gas. Eddies exchange parcels of gas, so they even out $q$ rather than dust mass per volume. Take a positive, constant particle [eddy diffusivity](../clouds/dry-deposition.md#theory-6.5.3-p20) $K$ in m² s⁻¹, with no mean vertical wind or dust sources in the layer. Diffusion from random molecular impacts, about 10⁻⁹ m² s⁻¹ here, is far too weak to matter.
+As grains settle, eddies can carry dust back up. Let $q$ be the *mass mixing ratio*, the mass of dust per mass of gas. Eddies can [carry heat even when the mean vertical wind is zero](../dynamics/boundary-layer.md#theory-7.2.2-p1). Here the rising and sinking parcels carry different amounts of dust per mass of gas. The exchange evens out $q$ rather than dust mass per volume. Take a positive, constant particle [eddy diffusivity](../clouds/dry-deposition.md#theory-6.5.2-p20) $K$ in m² s⁻¹, with no mean vertical wind or dust sources in the layer. Diffusion from random molecular impacts, about 10⁻⁹ m² s⁻¹ here, is far too weak to matter.
 
 <a id="theory-21.1.2-p23"></a>
 With $z$ upward, mixing carries dust at $-\rho K\,dq/dz$ and settling carries it at $-\rho wq$. In a **steady state with no net vertical flux** the two add to zero [[4]](#conrath "Conrath (1974) · NASA preprint, print pp. 7–10, Eqs. 15–16 and 20 · Flux of dust by settling and eddy mixing, and the balance with no net flux. Conrath counts particles per mass of gas and takes downward velocity as negative."). Dividing the balance by $\rho$ and integrating from a base with $q(0)>0$ gives
@@ -357,7 +357,9 @@ A gas tracer that does not settle could supply independent evidence, free of any
 > Weaker gravity slows settling across a fixed distance. Over one scale height that advantage disappears for the same grain, base gas state and mixing strength in our isothermal model. For constant $K$ and zero net flux, multiply each thin layer’s average fall speed by its thickness and add, letting the speed grow as the gas thins. The top keeps more than $1/e$ of the base mixing ratio only if $K$ exceeds that total. If plausible totals straddle $K$, the answer is unresolved.
 
 <a id="theory-21.1.2-p15"></a>
-Each curve describes one size of sphere with no mean vertical wind. Its base sits near 20 km, and we never asked how dust left the ground far below. On Earth, [wind-driven sand can knock dust loose](../dynamics/dust-emission.md#theory-12.2) as it lands. What could lift a grain from the ground on Mars, where the air is so thin?
+Each curve describes one size of sphere with no mean vertical wind. Its base sits near 20 km, and we never asked how dust left the ground far below. On Earth, [wind-driven sand can knock dust loose](../dynamics/dust-emission.md#theory-12.2.1-p3) as it lands. What could [lift a grain from the ground on Mars](martian-dust-cycles.md#theory-21.2.1-p1), where the air is so thin?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

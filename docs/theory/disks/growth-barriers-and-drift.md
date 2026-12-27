@@ -449,7 +449,9 @@ Another pair of simulations follows a broad range of grain sizes with radial mix
 > At 10 m s⁻¹ the test grain in the smooth disk grew before it left. The published bouncing grain stayed small for nearly a million years. In our 15,000-year experiment, lowering the breakup speed from 10 to 3 m s⁻¹ slows drift enough to retain eight originals instead of two in the smooth ring. Beside the bump, 11 originals drift toward the crest and the twelfth leaves before the deadline at either threshold. To tell retention from replacement, track where the mass came from and what crossed each edge. To test for trapping, look for grains approaching the same place from opposite sides.
 
 <a id="theory-23.3.2-p28"></a>
-The smooth ring ended with 13 packets both with growth switched off and with breakup at 3 m s⁻¹. Ten originals stayed in the first run and eight in the second. An astronomer cannot tag packets. A telescope records brightness, which depends on temperature and grain size as well as on the amount of dust. If a ring shines brightly, does that show that dust is trapped there?
+The smooth ring ended with 13 packets both with growth switched off and with breakup at 3 m s⁻¹. Ten originals stayed in the first run and eight in the second. An astronomer cannot tag packets. A telescope records brightness, which depends on temperature and grain size as well as on the amount of dust. Can we tell from [a bright ring in two images](what-disk-images-constrain.md#theory-23.4-p1) whether the ring traps dust?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

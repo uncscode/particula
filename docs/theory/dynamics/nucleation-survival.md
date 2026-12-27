@@ -175,7 +175,7 @@ Use [Equation 5.1.1.2](#theory-5.1.1-eq2) only for $S>1$. At or below $S=1$ the 
 Giving a cluster of a few dozen molecules the surface tension of a flat pool is the *capillarity approximation*, the main weakness of the classical theory [[1]](#sp "Seinfeld & Pandis (2016) · p. 454 and p. 467 · Bulk surface tension for small clusters, and its role as the principal limitation."). The barrier depends on $\sigma^3$ and enters the rate through an exponential, so treating clusters as liquid drops can put the rate wrong by up to several orders of magnitude [[2]](#tb "Olenius (2022), in Topping & Bane, eds. · ch. 6, p. 224 · Rate errors from liquid-drop free energies.").
 
 <a id="theory-5.1.1-p14"></a>
-In the lower atmosphere, new particles typically involve sulfuric acid, which forms when sulfur dioxide is oxidized. At typical daytime concentrations, sulfuric acid and water alone cluster far too slowly to explain observed rates. Bases or organic vapors have to help, and ions can speed the process [[1]](#sp "Seinfeld & Pandis (2016) · ch. 11, pp. 481–482 · Sulfuric acid from SO₂ and OH, the need for other species, and enhancement by ions."). Where evaporation from the smallest clusters is negligible, which can happen at very high vapor concentrations, no barrier remains and collisions alone limit the rate [[2]](#tb "Olenius (2022), in Topping & Bane, eds. · ch. 6, p. 223 · Kinetically controlled, barrierless clustering."). Where there is a barrier, how many clusters cross it each second?
+In the lower atmosphere, new particles typically involve [sulfuric acid, which forms when sulfur dioxide is oxidized](../chemistry/oxidation-precursors.md#theory-2.4.3). At typical daytime concentrations, sulfuric acid and water alone cluster far too slowly to explain observed rates. Bases or organic vapors have to help, and ions can speed the process [[1]](#sp "Seinfeld & Pandis (2016) · ch. 11, pp. 481–482 · Sulfuric acid from SO₂ and OH, the need for other species, and enhancement by ions."). Where evaporation from the smallest clusters is negligible, which can happen at very high vapor concentrations, no barrier remains and collisions alone limit the rate [[2]](#tb "Olenius (2022), in Topping & Bane, eds. · ch. 6, p. 223 · Kinetically controlled, barrierless clustering."). Where there is a barrier, how many clusters cross it each second?
 
 <a id="theory-5.1.2"></a>
 ## 5.1.2 Cluster population kinetics
@@ -307,7 +307,7 @@ J_{i+1/2}-J_{i-1/2}=-L_i n_i .
 $$
 
 <a id="theory-5.1.2-p19"></a>
-The flux now falls at every step. Fewer clusters pass a diameter of 3 nm each second than pass 1.5 nm. A formation rate therefore needs its size stated beside it [[2]](#tb "Olenius (2022), in Topping & Bane, eds. · ch. 6, p. 229 · The formation rate depends on size when clusters are scavenged, so the size must be given.").
+The flux now falls at every step. Fewer clusters pass a diameter of 3 nm each second than pass 1.5 nm. A formation rate therefore needs its size stated beside it [[2]](#tb "Olenius (2022), in Topping & Bane, eds. · ch. 6, p. 229 · The formation rate depends on size when clusters are scavenged, so the size must be given."). When a rate comes from a fit, check which size it describes before comparing the [linear and quadratic sulfuric acid laws](nucleation-equations.md#empirical-nucleation-parameterizations).
 
 <a id="theory-5.1.2-p20"></a>
 From here on we follow the diameter $D$ and neglect the random steps back and forth. Each second a cluster gains $\beta_i-\gamma_i$ molecules on average. Past the critical size this is positive, and as a change in diameter it is the *growth rate* GR.
@@ -761,7 +761,9 @@ Clustering produces countable particles when clusters cross their barrier and ou
 > A little more vapor can open the first gate. State the size with every formation rate. When formation is steady, multiply by the survival probability to move the rate to a larger size. That probability depends on the ratio of coagulation sink to growth rate, added up over the sizes in between. Halve the growth rate at the same sink, or double the sink at the same growth rate, and that probability is squared.
 
 <a id="theory-5.1.3-p48"></a>
-What sets the collision rate between a cluster and a larger particle, and why is a 1.5 nm cluster caught so much faster than one of 3 nm? Section 5.2 takes up that question.
+What sets the collision rate between a cluster and a larger particle, and why is a 1.5 nm cluster caught so much faster than one of 3 nm? [Section 5.2](coagulation-statistics.md#theory-5.2.1) takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

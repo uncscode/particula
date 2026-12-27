@@ -52,7 +52,7 @@ Start with the two bold answers. Small drops decide number and area, and one ima
 ### Small drops make pulses
 
 <a id="theory-10.22.1-p1"></a>
-A *scattering spectrometer* sends a laser beam across the airflow. A drop passing through scatters a flash of light, and a detector turns the flash into an electrical pulse. A taller pulse usually means a larger drop. The probe never sees an outline. It looks up a diameter in a calibration table.
+A *scattering spectrometer* sends a laser beam across the airflow. A drop passing through scatters a flash of light, and a detector turns the flash into an [electrical pulse](optical-counters-and-spectrometers.md#theory-10.10.1-p1). A taller pulse usually means a larger drop. The probe never sees an outline. It looks up a diameter in a calibration table.
 
 <a id="theory-10.22.1-p2"></a>
 That table contains an assumption about what the particle is made of. $D$ always means a particle's diameter in this section, but each probe only estimates it. For a pulse, the reported value is the diameter of the *water sphere* that would scatter as much light. One probe flown by the U.S. Atmospheric Radiation Measurement (ARM) program, the Cloud and Aerosol Spectrometer, covers 0.51 to 50 µm this way. ARM always processes it with the refractive index of water, 1.33 [[1]](#caps "Goldberger (2020) · §7.2.1, p. 5, and §9.0, p. 8 · Reported size range, and processing in the configuration for water."). An ice crystal in the beam still gets a water diameter. So a spectrum “processed for water” does not show that the cloud was liquid.
@@ -420,7 +420,7 @@ Take $R=800$ s⁻¹ and $s=10^{-4}$ s. Then $2Rs=0.16$ and $f=0.852$. Here $R$ i
 </details>
 
 <a id="theory-10.22.2-p25"></a>
-So report the crystal number with the tips, the cutoff and the result both with and without rejection. If the small shadows were fragments, they say nothing about ice multiplying in the cloud.
+So report the crystal number with the tips, the cutoff and the result both with and without rejection. If the small shadows were fragments, they say nothing about [ice multiplying in the cloud](../clouds/mixed-phase-clouds.md#theory-6.3.4-p2).
 
 ### Air speed enters more than once
 
@@ -506,7 +506,7 @@ Which drops and ice crystals contribute to each moment? In our pass the 10 and 2
 > A count becomes a concentration only after division by the air searched at that size. State which sizes and phases carry the number and which carry the water, and how many events stand behind each. Agreement in water does not check the number, and matching the sensor used to fit a mass rule does not independently test that rule.
 
 <a id="theory-10.22.2-p42"></a>
-Four measurements now surround one cloud, and each answers its own question. [How much does a particle grow in humid air](hygroscopic-growth.md)? That is measured below saturation. [How many would become drops at a chosen supersaturation](ccn-counters.md)? The cloud chooses its own, and mixing, collisions and evaporation then change the drops. [How many could start ice by a chosen temperature](ice-nucleating-particles.md)? The cloud may never test them all, and ice can also arrive from above or multiply. How many drops and crystals are there now, and how much water do they hold? The probe answers that for the thin line of air it crossed. If the predicted and observed numbers disagree, all four measurements can still be right. Before asking which one failed, ask what happened to the air between them. Then ask which drop you did not see.
+Four measurements now surround one cloud, and each answers its own question. [How much does a particle grow in humid air](hygroscopic-growth.md)? That is measured below saturation. [How many would become drops at a chosen supersaturation](ccn-counters.md)? The cloud chooses its own, and mixing, [collisions](../clouds/droplet-spectra-warm-rain.md#theory-6.2.4-p1) and evaporation then change the drops. [How many could start ice by a chosen temperature](ice-nucleating-particles.md)? The cloud may never test them all, and ice can also arrive from above or multiply. How many drops and crystals are there now, and how much water do they hold? The probe answers that for the thin line of air it crossed. If the predicted and observed numbers disagree, all four measurements can still be right. Before asking which one failed, ask what happened to the air between them. Then ask which drop you did not see. Suppose we collect light from many particles together. [Which particles contribute most to the scattering](nephelometers.md#theory-10.23-p1)? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

@@ -241,7 +241,7 @@ The whole path has to double. Suppose you know only that a rock is twice as far 
 ### Can brightness settle it?
 
 <a id="theory-24.5.1-p15"></a>
-Perhaps the farther particle would look fainter. It would if both were the same size, but we do not know the size. For a sphere in sunlight, the light reaching the camera grows with the sphere's area and its *geometric albedo* $p$, its brightness when lit from directly behind the viewer compared with an ideal flat, white, matte disk of the same width. The light fades with the square of the camera distance $R$. Fix the light received, $F$, and the distance from the Sun. Fix the phase angle, between the Sun and the camera as seen from the particle, and the scattering pattern, how strongly the particle sends light in each direction. Let $D$ be the diameter, $v$ the speed measured from the fixed camera and $E$ the kinetic energy at that speed. If every position grows in step with $R$, then
+Perhaps the farther particle would look fainter. It would if both were the same size, but we do not know the size. For a sphere in sunlight, the light reaching the camera grows with the sphere's area and its *geometric albedo* $p$, its brightness when lit from directly behind the viewer compared with an ideal flat, white, matte disk of the same width. The light fades with the square of the range $R$, the distance from the camera to the particle. Fix the light received, $F$, and the distance from the Sun. Fix the phase angle, between the Sun and the camera as seen from the particle, and the scattering pattern, how strongly the particle sends light in each direction. The [scattering angle](../optics/phase-functions.md#theory-8.4.1-p2) starts from the incoming ray’s direction of travel. The phase angle starts from the direction back toward the Sun. Let $D$ be the diameter, $v$ the speed measured from the fixed camera and $E$ the kinetic energy at that speed. If every position grows in step with $R$, then
 
 <a id="theory-24.5.1-eq5"></a>
 [Equation 24.5.1.5](#theory-24.5.1-eq5)
@@ -269,7 +269,7 @@ Distance enters the energy five times over, three through size and two through s
 ### Would the camera have seen it?
 
 <a id="theory-24.5.1-p18"></a>
-A catalog holds only what its camera could detect, and albedo helps decide that. To see how much, leave the August track and take the viewing conditions of 6 January 2019, when a burst of particles was photographed. Place one invented sphere there, 2.5 mm across. Astronomers give brightness as a *magnitude* $V$, larger for a fainter object. It depends on the sphere's size and albedo, its distances from the Sun ($r$) and camera ($R$), and the phase angle $\varphi$. Each degree of phase adds $b$ magnitudes.
+For [dust on a collecting plate](../grains/cosmic-dust.md#theory-22.1.2-p8), we asked which arrivals made it into the catalog. Here a particle must be bright enough for the camera to detect it, and albedo helps decide that. To see how much, leave the August track and take the viewing conditions of 6 January 2019, when a burst of particles was photographed. Place one invented sphere there, 2.5 mm across. Astronomers give brightness as a *magnitude* $V$, larger for a fainter object. It depends on the sphere's size and albedo, its distances from the Sun ($r$) and camera ($R$), and the phase angle $\varphi$. Each degree of phase adds $b$ magnitudes.
 
 <a id="theory-24.5.1-eq6"></a>
 [Equation 24.5.1.6](#theory-24.5.1-eq6)
@@ -346,7 +346,7 @@ To follow the August particle in space we would need its distance at each exposu
 Stand on Bennu's equator and throw a pebble at 0.15 m/s, 15 centimeters each second. Aim 45° above the horizon. Throw one pebble the way the ground is turning and a second one the opposite way. Then repeat both throws on the Moon. Which of the four come back?
 
 <a id="theory-24.5.2-p2"></a>
-You need a speed to beat. Treat each world as a smooth, uniform sphere of mass $M$ and radius $A$ with no air, and let gravity be the only force after release. The camera's $v$ no longer applies. Let $w$ be the pebble's speed at release, measured from the center of the world along axes that do not turn. A pebble thrown upward from the surface never returns if $w$ is at least the *escape speed*,
+Start with the [escape test for a spherical Moon](regolith-and-ballistic-motion.md#theory-24.1.2-p22). There we could ignore rotation. On Bennu we need to keep track of the moving ground. Treat each world as a smooth, uniform sphere of mass $M$ and radius $A$ with no air, and let gravity be the only force after release. The camera's $v$ no longer applies. Let $w$ be the pebble's speed at release, measured from the center of the world along axes that do not turn. A pebble thrown upward from the surface never returns if $w$ is at least the *escape speed*,
 
 <a id="theory-24.5.2-eq1"></a>
 [Equation 24.5.2.1](#theory-24.5.2-eq1)
@@ -513,7 +513,7 @@ The lander did. Gas from its descent engine drove the rocks along [[12]](#apollo
 What about lunar dust launched without a rocket? The Lunar Dust Experiment, LDEX, orbited the Moon and recorded grains striking its target. It counted grains larger than about 0.3 µm in radius. That is 0.6 µm in diameter, the measure used for the other particles here. The grains formed a cloud moving at typical speeds of hundreds of meters per second. The authors attribute that cloud to small meteoroids hitting the Moon [[13]](#ldex "Horányi et al. (2015) · p. 324 for the cause and size threshold, p. 325 for characteristic speeds · Impact detections from lunar orbit."). Each grain gave a pulse of charge and left no track to follow.
 
 <a id="theory-24.5.2-p26"></a>
-The Apollo film follows moving rocks, as at Bennu, but its cause was an engine. LDEX saw no tracks, yet its cloud may share a cause with Bennu's particles, since impacts remain a candidate there [[9]](#impacts "Bottke et al. (2020) · abstract · Bennu's events could come from the same kinds of impacts that made the lunar cloud."). The instruments chose different sizes, speeds and places, so their counts cannot tell us which world throws off more material. We found no film that follows natural, centimeter-size lunar ejecta from frame to frame, though one may exist.
+The Apollo film follows moving rocks, as at Bennu, but its cause was an engine. [LDEX counted impacts](ladee-impact-optical-limits.md#theory-24.3.1-p7) and saw no tracks, yet its cloud may share a cause with Bennu's particles, since impacts remain a candidate there [[9]](#impacts "Bottke et al. (2020) · abstract · Bennu's events could come from the same kinds of impacts that made the lunar cloud."). The instruments chose different sizes, speeds and places, so their counts cannot tell us which world throws off more material. We found no film that follows natural, centimeter-size lunar ejecta from frame to frame, though one may exist.
 
 ### Look where the pebble began
 
@@ -548,7 +548,9 @@ Can similar tracks tell us that the same process launched the rocks? No. A track
 > When two films look alike, ask what each camera measured and what had to be assumed to get a speed, a size and a fate. Then ask which observation would have come out differently if the cause were different.
 
 <a id="theory-24.5.2-p31"></a>
-Try that on dust in a room. Two bright specks drift the same way through a sunbeam. One was shaken from a blanket and the other rose from a shoe. Drag from the air soon wipes out a fine speck's launch speed, so their shared motion tells you about the air that carries them now. Near Bennu there is almost no air, and a rock's launch keeps shaping its path. Neither path names what started the motion. For that, look at the blanket and the shoe.
+Try that on [dust in a room](lunar-surface-to-cabin-air.md#theory-24.4.1-p2). Two bright specks drift the same way through a sunbeam. One was shaken from a blanket and the other rose from a shoe. Drag from the air soon wipes out a fine speck's launch speed, so their shared motion tells you about the air that carries them now. Near Bennu there is almost no air, and a rock's launch keeps shaping its path. Neither path names what started the motion. For that, look at the blanket and the shoe.
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

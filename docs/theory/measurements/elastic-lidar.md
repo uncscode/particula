@@ -199,7 +199,7 @@ At 0.3 km molecules add 0.00153 km⁻¹ sr⁻¹, so the ratio of backscatters is
 </details>
 
 <a id="theory-10.27.1-p20"></a>
-If we tolerate 5% error in the signal, our example is usable from 0.60 km upward. This lowest usable height follows from our assumed error and tolerance, not from the air. An error that falls more slowly would raise it. Below it lies 0.060 of the layer’s 0.200, which we fill in by assumption.
+If we tolerate 5% error in the signal, our example is usable from 0.60 km upward. This lowest usable height follows from our assumed error and tolerance, not from the air. An error that falls more slowly would raise it. Below it lies 0.060 of the layer’s 0.200, which we fill in by assumption. Compare the [part of a lunar sight line that lies in shadow](../airless/ladee-impact-optical-limits.md#theory-24.3.2-p20). There sunlight limits the view, whereas here the receiver misses part of the laser beam.
 
 ### Averaging removes noise but not overlap error
 
@@ -234,7 +234,7 @@ $$
 This $S$ is not the scattering source of Section 8.5, the hidden sky light of Section 10.26 or the amplitude of Section 8.4. For any scatterer the ratio is $1/[\omega\,p(180°)]$. Here $\omega$, the single-scattering albedo of Section 8.5, is the scattered share of the extinction, and $p(180°)$ is the [phase function](../optics/phase-functions.md#theory-8.4.1-eq1) straight back, the share of scattered light per steradian in that direction. Absorption raises $S$, and so does a weak backward lobe. For molecules the [Rayleigh pattern](sun-photometers.md#theory-10.26.2-eq5) gives $p(180°)=3/(8\pi)$ sr⁻¹, so $S_{\mathrm{mol}}=8.38$ sr [[8]](#fernald "Fernald (1984) · p. 652 · Molecular extinction-to-backscatter ratio of 8π/3."). The slightly uneven shape of real molecules changes the molecular backscatter by 1–3%, depending on the filter, which we ignore [[9]](#caliop "Hostetler et al. (2006) · pp. 27–28, Eqs. 4.14–4.15, Table 4.2 · Correction of the molecular ratio for the detected bandwidth.").
 
 <a id="theory-10.27.2-p3"></a>
-Particles vary much more. A collection of ground-based measurements at 532 nm lists 22 ± 13 sr for clean sea air, 47 ± 7 for pollution, 53 ± 8 for Saharan dust and 72 ± 11 for smoke, where ± is the mean measurement error and not the spread among samples [[10]](#floutsi "Floutsi et al. (2023) · p. 2356, Table 1 · Lidar ratios by aerosol type at 532 nm, with mean observational errors."). Our example layer has $S=0.100/0.0020=50$ sr. Without knowing that, 25, 50 or 70 would be a reasonable guess. The ceilometer handbook uses the inverse, $k=\beta/\sigma$, and often sets it to 0.03 sr⁻¹ [[1]](#ceil "Morris (2016) · pp. 16–17, §7.2 · Backscatter equal to k times extinction, with k often 0.03."). That is 33 sr. It is a convention, not a property of aerosol or of droplets.
+Particles vary much more. A collection of ground-based measurements at 532 nm lists 22 ± 13 sr for clean sea air, 47 ± 7 for pollution, 53 ± 8 for Saharan dust and 72 ± 11 for smoke, where ± is the mean measurement error and not the spread among samples [[10]](#floutsi "Floutsi et al. (2023) · p. 2356, Table 1 · Lidar ratios by aerosol type at 532 nm, with mean observational errors."). Our example layer has $S=0.100/0.0020=50$ sr. Without knowing that, 25, 50 or 70 would be a reasonable guess. The ceilometer handbook uses the inverse, $k=\beta/\sigma$, and often sets it to 0.03 sr⁻¹ [[1]](#ceil "Morris (2016) · pp. 16–17, §7.2 · Backscatter equal to k times extinction, with k often 0.03."). That is 33 sr. It is a convention, not a property of aerosol or of droplets. Compare the [choice of a prior in a size retrieval](../climate/inverse-problems.md#theory-9.7.2-p1). In both cases ask what information came from outside the measurement.
 
 ### One return, three optical depths
 
@@ -561,6 +561,8 @@ Can a bright return uniquely determine extinction? No. It tells you where the ha
 
 <a id="theory-10.27.2-p37"></a>
 Whenever you report extinction, give the lidar ratio, the reference and the lowest usable height with it. How $S$ changes within the layer stays unknown. The way out is to measure a second return, from the molecules alone. [Raman and high-spectral-resolution lidars](raman-hsrl-lidar.md) do that, and they come next.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

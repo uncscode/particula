@@ -221,7 +221,7 @@ $$
 The size of the drop is absent, because vapor and heat spread from a large sphere in the same way. Near the mean free path their transfer factors differ, and size matters again. For water at 283.15 K and 1 atm, $1+H$ is 2.36, which would give a lifetime of 5.6 s. The formula treats the vapor needed as a straight line in temperature. The full balance divides the gap by 2.33 and gives the 5.5 s. At 273.15 K $1+H$ is 1.74 and at 293.15 K it is 3.38, since $C^\circ$ rises steeply with temperature.
 
 <a id="theory-4.4.2-p5"></a>
-The haze compound needs only micrograms of vapor where water needs grams. For $C^\circ$ take the 5 µg/m³ that §4.3 calls $C^*$, and assume a latent heat of 100 kJ/mol. Then $H$ is about $6\times10^{-8}$, and the drop is about $1.5\times10^{-7}$ K colder than the air. A 200 nm drop is too small for the formula to be exact, but $H$ is so tiny that we can forget heat for the haze [[3]](#tb "Topping & Bane, eds. (2022) · p. 48 · Drops the heat term for vapors other than water.").
+The haze compound needs only micrograms of vapor where water needs grams. For $C^\circ$ take the 5 µg/m³ that §4.3 calls $C^*$, and assume a latent heat of 100 kJ/mol. Then $H$ is about $6\times10^{-8}$, and the drop is about $1.5\times10^{-7}$ K colder than the air. A 200 nm drop is too small for the formula to be exact, but $H$ is so tiny that we can forget heat for the haze [[3]](#tb "Topping & Bane, eds. (2022) · p. 48 · Drops the heat term for vapors other than water."). For the calculation in Particula, see [how the latent heat correction changes the isothermal rate](../dynamics/condensation-equations.md#condensation-with-latent-heat).
 
 ### Do growing drops show this heat?
 
@@ -400,7 +400,7 @@ The liquid is this compound plus 1.00 µg/m³ of seed. Three changes answer othe
 The script sets the mean free path itself. The strategies behind Particula’s [condensation equations](../dynamics/condensation-equations.md) currently calculate it from the viscosity of air and the molar mass of the vapor, which gives 25 nm here. At the start that makes this haze evaporate 1.5 times too fast at $\alpha=1$ and about 3 times at 0.1 ([issue 2208](https://github.com/uncscode/particula/issues/2208)). Their end state is right. For the pace of drops this small, set the path as the script does.
 
 <a id="theory-4.4.3-p11"></a>
-We left out curvature, which would raise the vapor needed by a drop 200 nm in diameter by about 5%, for an assumed surface tension of 0.03 N/m. (The sizes in §4.1 are radii.) The haze would then end with 1.75 µg/m³ of liquid instead of 1.79. Real air is also not stirred at once. Mixing sets the time only if it is slow compared with the drops, which finish 63% of their loss in about 4 minutes at $\alpha=1$ and 4 hours at 0.01.
+We left out curvature, which would raise the vapor needed by a drop 200 nm in diameter by about 5%, for an assumed surface tension of 0.03 N/m. (The sizes in [§I.4.1](vapor-pressure.md#theory-4.1-p1) are radii.) The haze would then end with 1.75 µg/m³ of liquid instead of 1.79. Real air is also not stirred at once. Mixing sets the time only if it is slow compared with the drops, which finish 63% of their loss in about 4 minutes at $\alpha=1$ and 4 hours at 0.01.
 
 <a id="theory-4.4.3-p12"></a>
 The need $C^*C_\text{p}/M$ hides one more assumption, that the skin of the drop has the same composition as the middle. Does it?
@@ -527,7 +527,9 @@ The haze drop hardly cools. But its gap is tiny, its surface adds more resistanc
 > Subtract the vapor the air holds from the vapor the surface needs. Multiply by $K$ to get the mass that one drop loses per second. If the result is negative, the drop grows. Then ask what shrinks the gap. For a loss it can be heat, a parcel that fills, a liquid that is diluted or a skin that runs short. In a closed parcel, accommodation, the number of drops and mixing inside them affect only how soon balance comes. The air and the liquid decide where it lies. This assumes fixed masses, no curvature and some exchange.
 
 <a id="theory-4.4.4-p19"></a>
-Every calculation here began with a drop. Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? [Section 5.1](../dynamics/nucleation-survival.md#theory-5.1) takes up that question.
+Every calculation here began with a drop. To follow one as it takes up water in rising air, compare its diameter here with the [dry and wet radii in §I.6.1](../clouds/kohler-activation.md#theory-6.1.1-p3). Vapor needs a surface to condense on, and we have simply supplied one. What makes a new drop in air that has none? [Section 5.1](../dynamics/nucleation-survival.md#theory-5.1) takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

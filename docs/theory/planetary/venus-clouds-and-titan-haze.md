@@ -31,7 +31,7 @@ description: Match two layers in two colors of light, then ask what made them. F
 ![Two model layers, acid spheres and haze-analog spheres, sit side by side with bars of transmitted light hanging below. The outer bars match at 37% for 556 nm, and the next pair match at 27% for 449 nm. At the center, the 408 nm bars differ, 23% for acid and 26% for the analog.](../../images/venus-clouds-and-titan-haze/toc.svg)
 
 <a id="theory-21.3-p1"></a>
-On Mars we asked how much dust the wind had lifted. On Venus and Titan, particles can form in the air itself. Hang two layers in the same sunlight. Straight below each, 37% of the green light and 27% of the blue arrives directly. We count only light that was neither absorbed nor scattered on the way. Are they the same stuff? In our calculation, one layer is made of sulfuric acid, the main ingredient of the clouds of Venus. The other is a laboratory imitation of the haze on Titan, Saturn’s largest moon. A third color, violet, lets 23% through the acid and 26% through the imitation. To use that small gap, we need to know the particle sizes and how each material bends and absorbs light. Even then, it cannot tell us where the particles formed. For that we must follow them as they grow, fall and evaporate.
+On Mars we traced [dust lifted from the ground](martian-dust-cycles.md#theory-21.2.1-p2). On Venus and Titan, particles can form in the air itself. Hang two layers in the same sunlight. Straight below each, 37% of the green light and 27% of the blue arrives directly. We count only light that was neither absorbed nor scattered on the way. Are they the same stuff? In our calculation, one layer is made of sulfuric acid, the main ingredient of the clouds of Venus. The other is a laboratory imitation of the haze on Titan, Saturn’s largest moon. A third color, violet, lets 23% through the acid and 26% through the imitation. To use that small gap, we need to know the particle sizes and how each material bends and absorbs light. Even then, it cannot tell us where the particles formed. For that we must follow them as they grow, fall and evaporate.
 
 ## Knowledge graph
 
@@ -171,7 +171,7 @@ We divided each optical depth by the thickness of its deck. The optical depth ra
 ### One material, two routes
 
 <a id="theory-21.3.1-p16"></a>
-Follow the acid after sunlight has done its part. A vapor condenses when its partial pressure exceeds the [saturation value](../thermodynamics/vapor-pressure.md#theory-4.1) over the droplet, and in cold air that value is tiny. In the model of Dai and colleagues, new acid condenses close to where it forms. The droplets sink into warmer air and evaporate below the cloud base. Mixing carries this vapor back up into the cloud, where it condenses again. That upward flow at the base is seven times the flow of acid sinking from the region where chemistry makes it [[2]](#dai "Dai et al. (2022) · Preprint, PDF 17 · Upward vapor flux at cloud base against downward flux from the upper cloud."). In this model, the lower deck owes far more to recycled acid than to new acid.
+Follow the acid after sunlight has done its part. A vapor condenses when its partial pressure exceeds the [saturation value](../thermodynamics/vapor-pressure.md#theory-4.1.1-p1) over the droplet, and in cold air that value is tiny. In the model of Dai and colleagues, new acid condenses close to where it forms. The droplets sink into warmer air and evaporate below the cloud base. Mixing carries this vapor back up into the cloud, where it condenses again. That upward flow at the base is seven times the flow of acid sinking from the region where chemistry makes it [[2]](#dai "Dai et al. (2022) · Preprint, PDF 17 · Upward vapor flux at cloud base against downward flux from the upper cloud."). In this model, the lower deck owes far more to recycled acid than to new acid.
 
 <a id="theory-21.3.1-p17"></a>
 So does the acid of Venus form a photochemical haze or a condensate cloud? Both words fit. Sunlight drove the chemistry that made the molecules. Condensation made the droplets, perhaps many times over. Temperature helps set the base of the lower deck, because droplets evaporate where the air is warm enough.
@@ -191,7 +191,7 @@ The strongest light loss therefore lies about 13 km below the earlier modeled pe
 ## 21.3.2 Titan photochemistry and layered haze
 
 <a id="theory-21.3.2-p1"></a>
-Titan’s air is mostly nitrogen with some methane. High up, ultraviolet light and energetic particles split both. The fragments build larger molecules such as acetylene (C₂H₂), and some of the products end up in solid haze [[7]](#fan "Fan et al. (2022) · Accepted manuscript, PDF 7 · Methane photolysis and electron impact on nitrogen."). We call it a *photochemical haze* because reactions driven by light supply its material. That name does not say whether the material condensed, stuck or did both. In the early Cassini images a thin band stood apart from the main haze. Did this *detached haze layer* form where we see it?
+Titan’s air is mostly nitrogen with some methane. High up, ultraviolet light and energetic particles split both. The fragments build larger molecules such as acetylene (C₂H₂), and some of the products end up in solid haze [[7]](#fan "Fan et al. (2022) · Accepted manuscript, PDF 7 · Methane photolysis and electron impact on nitrogen."). For the light-driven step, the [photolysis frequency](../chemistry/actinic-flux.md#theory-2.2.3-p2) describes how often light splits a molecule by a given route. How much of the resulting material ends up in grains is a separate question. We call it a *photochemical haze* because reactions driven by light supply its material. That name does not say whether the material condensed, stuck or did both. In the early Cassini images a thin band stood apart from the main haze. Did this *detached haze layer* form where we see it?
 
 ### Watch a star set
 
@@ -305,7 +305,7 @@ e^{ax/w}&=\frac{a+b}{b}\,\frac{\kappa_2-\kappa_1}{\kappa_2}.
 $$
 
 <a id="theory-21.3.2-p16"></a>
-Take logarithms for [Equation 21.3.2.2](#theory-21.3.2-eq2). At $x=0$ the slope has the sign of $a(\kappa_2-\kappa_1)-b\kappa_1$. It is positive only if $\kappa_2/\kappa_1>1+b/a$, and the slope can vanish only once. In that case the peak lies below the source if the column extends that far. A step-by-step numerical solution of [Equation 21.3.2.4](#theory-21.3.2-eq4) also peaks at 200 km.
+Take logarithms for [Equation 21.3.2.2](#theory-21.3.2-eq2). At $x=0$ the slope has the sign of $a(\kappa_2-\kappa_1)-b\kappa_1$. It is positive only if $\kappa_2/\kappa_1>1+b/a$, and the slope can vanish only once. In that case the peak lies below the source if the column extends that far. A step-by-step numerical solution of [Equation 21.3.2.4](#theory-21.3.2-eq4) also peaks at 200 km below the source.
 
 </details>
 
@@ -363,16 +363,18 @@ Suppose you find a new layer and know its optical depth in one color. Choose the
 | The same layer again later | Whether the peak moves, and how fast | Falling, wind, or a change in production or optical properties |
 
 <a id="theory-21.3.2-p23"></a>
-> Optical depth tells us how much light a layer removes along one path in one color. More colors can reject a material and size we propose, and a height profile shows where the light is lost. Neither names the source. On Venus, sunlight makes the acid and condensation makes the droplets, more than once. On Titan, haze peaked far below a clue to its chemistry, and later the layer moved. Even two identical extinction profiles can hide growth in one layer and a changing fall speed in the other. **To tell our two histories apart with comparable precision at each height, measure mass concentration beside extinction just below the suspected source.**
+> Optical depth tells us how much light a layer removes along one path in one color. More colors can reject a material and size we propose, and a height profile shows where the light is lost. Neither names the source. On Venus, sunlight makes the acid and condensation makes the droplets, more than once. On Titan, haze peaked far below a clue to its chemistry, and later the layer moved. Even two identical extinction profiles can hide growth in one layer and a changing fall speed in the other. **To tell our two histories apart with comparable precision at each height, measure mass concentration beside extinction just below the suspected source.** If the rival’s extinction per mass is constant but unknown, [compare two heights](#theory-21.3.2-p28) to test whether it changes.
 
 <a id="theory-21.3.2-p29"></a>
 What carries over from Earth’s air? The physics does. Direct light fades with optical depth in the same way, Mie theory describes spheres of any material, vapor condenses and evaporates around its saturation value, and a layer’s mass still balances supply, fall and loss. The inputs must be found again for each world, among them refractive index, particle shape and temperature. Two shortcuts fail. Photochemical haze and condensate cloud are not always separate things, and the height of a peak does not by itself locate a source.
 
 <a id="theory-21.3.2-p24"></a>
-Our falling column has one dimension, two kinds of particle and no mixing or evaporation. It shows what is possible and was not fitted to either world. We found no measurement of haze or acid production to set beside a light-loss profile from the same place and time.
+In the [suspension calculation](suspension.md#theory-21.1.2-p6), mixing carried dust back up. Our falling column has one dimension, two kinds of particle and no mixing or evaporation. It shows what is possible and was not fitted to either world. We found no measurement of haze or acid production to set beside a light-loss profile from the same place and time.
 
 <a id="theory-21.3.2-p25"></a>
-A probe fell through Venus, and a star set behind Titan. Both gave us height. For a planet around another star we may have only a spectrum. Can it determine cloud height and grain size together?
+A probe fell through Venus, and a star set behind Titan. Both gave us height. For a planet around another star we may have only a spectrum. Can [one spectrum](retrieving-layers-on-distant-worlds.md#theory-21.4-p1) determine cloud height and grain size together?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

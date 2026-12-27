@@ -24,7 +24,7 @@ description: Bound what a vegetation map leaves out at the edge of a town, then 
 <img src="../../images/interface-fires/toc.svg" width="230" alt="A vegetation-only map covers the trees but misses a house and a car. Three smoke ribbons merge into one gray plume. Their widths compare known emissions in an invented inventory, excluding unidentified contents. The sampler is schematic. The widths give no source shares at the sampler." />
 
 <a id="theory-13.5-p1"></a>
-At the wildland–urban interface, houses and vegetation stand close enough for a fire to burn both. The fuel map shows the woodland that burned and leaves the houses blank. How much smoke does the map miss? In our invented example the mapped plants release 600 kg of fine particles. The buildings and vehicles we can identify release another 360 kg, so the map misses at least 37.5% of the total. Add building contents that nobody identified and the missing share could reach 55.9%. A map of vegetation fails when what it leaves out supplies enough of *the substance you asked about* to change your answer. Can a sample of the smoke tell us what was left out?
+At the wildland–urban interface, houses and vegetation stand close enough for a fire to burn both. To ask [what was in the smoke](smoke-visibility.md#theory-13.4.2-p27), start with the fuel map. It shows the woodland that burned and leaves the houses blank. How much smoke does the map miss? In our invented example the mapped plants release 600 kg of fine particles. The buildings and vehicles we can identify release another 360 kg, so the map misses at least 37.5% of the total. Add building contents that nobody identified and the missing share could reach 55.9%. A map of vegetation fails when what it leaves out supplies enough of *the substance you asked about* to change your answer. Can a sample of the smoke tell us what was left out?
 
 ## Knowledge graph
 
@@ -396,7 +396,9 @@ So what did the lead at Pico Rivera show? The particles carried more lead per un
 > Name the substance before you judge the map. Show how much the answer depends on unidentified fuel. In our three-source sample, buildings and vehicles together supplied at least 4 µg/m³. With enough marker-rich dust even that lower limit falls to zero.
 
 <a id="theory-13.5.2-p27"></a>
-This chapter began with one known fuel, [white pine needles](fire-emissions.md#theory-13.1-p1). Even there, the researchers inferred how much burned in each phase from the carbon in the smoke. As smoke rises, spreads and ages, each step hides something about the one before. At the edge of a town even the fuel is uncertain. Which single measurement, on the ground or in the air, would take you furthest back along that path?
+This chapter began with one known fuel, [white pine needles](fire-emissions.md#theory-13.1-p1). Even there, the researchers inferred how much burned in each phase from the carbon in the smoke. As smoke rises, spreads and ages, each step hides something about the one before. At the edge of a town even the fuel is uncertain. Which single measurement, on the ground or in the air, would take you furthest back along that path? Now suppose all you know is that a hill has disappeared from view. [What would identify fog](fog-visibility.md#theory-14.1.2-p1) when smoke can hide the same hill?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

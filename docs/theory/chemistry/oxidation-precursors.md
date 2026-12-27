@@ -369,7 +369,7 @@ $$
 $$
 
 <a id="theory-2.4.2-p24"></a>
-Parcel A makes $Q=6.44$ µg m⁻³ and B makes 2.93. The positive root gives 3.73 and 1.57 for $C_0=10$, and 1.13 and 0.35 for $C_0=1$. When $Q$ is small beside $C_0+C^*$, the root returns to $Q\,C_0/(C_0+C^*)$, our fixed value. Several products with different $C^*$ need one shared solution, which §4.3 takes up.
+Parcel A makes $Q=6.44$ µg m⁻³ and B makes 2.93. The positive root gives 3.73 and 1.57 for $C_0=10$, and 1.13 and 0.35 for $C_0=1$. When $Q$ is small beside $C_0+C^*$, the root returns to $Q\,C_0/(C_0+C^*)$, our fixed value. Several products with different $C^*$ need one shared solution, as shown in [§I.4.3](../thermodynamics/organic-partitioning.md#theory-4.3.3).
 
 </details>
 
@@ -425,7 +425,7 @@ Our two sinks together give SO₂ a lifetime of 64 h. A review gives 19 ± 7 h i
 ### Why can nitric acid go back to the gas?
 
 <a id="theory-2.4.3-p8"></a>
-OH also turns NO₂ into nitric acid. Molecule for molecule, this runs about ten times as fast as its attack on SO₂ [[1]](#sp "Seinfeld & Pandis (2016) · §20.6.3, p. 879 · Relative rates of OH with NO₂ and SO₂."). Against OH alone, NO₂ lasts about a day in daytime [[1]](#sp "Seinfeld & Pandis (2016) · p. 192 · NO₂ lifetime against OH at 300 K and 10⁶ OH molecules per cubic centimeter."). Sunlight splits it much sooner, but most of it [soon forms again](ozone-chemistry.md#theory-2.3.1). At night, NO₃ opens another route to HNO₃ on wet particles [[1]](#sp "Seinfeld & Pandis (2016) · pp. 193–194 · N₂O₅ made from NO₃ and NO₂ reacts with water on particles to give HNO₃."). Yet a fast supply does not keep HNO₃ in a particle. With ammonia it can form ammonium nitrate, and that step runs both ways.
+OH also turns NO₂ into nitric acid. Molecule for molecule, this runs about ten times as fast as its attack on SO₂ [[1]](#sp "Seinfeld & Pandis (2016) · §20.6.3, p. 879 · Relative rates of OH with NO₂ and SO₂."). Against OH alone, NO₂ lasts about a day in daytime [[1]](#sp "Seinfeld & Pandis (2016) · p. 192 · NO₂ lifetime against OH at 300 K and 10⁶ OH molecules per cubic centimeter."). [Sunlight splits it](actinic-flux.md#theory-2.2.3) much sooner, but most of it [soon forms again](ozone-chemistry.md#theory-2.3.1). At night, NO₃ opens another route to HNO₃ on wet particles [[1]](#sp "Seinfeld & Pandis (2016) · pp. 193–194 · N₂O₅ made from NO₃ and NO₂ reacts with water on particles to give HNO₃."). Yet a fast supply does not keep HNO₃ in a particle. With ammonia it can form ammonium nitrate, and that step runs both ways.
 
 <a id="theory-2.4.3-eq3"></a>
 [Equation 2.4.3.3](#theory-2.4.3-eq3) · A fast product that can return
@@ -444,6 +444,8 @@ As in §2.3, M is any air molecule that carries off energy. Three conditions dec
 
 <a id="theory-2.4.3-p10"></a>
 These yields describe material that has joined particles already present. They do not say how many particles there are or whether new ones form. Look once more at the SO₂. Two thirds of it was deposited before OH reached it. What if the air passes through a cloud first? [Section 2.5](aqueous-chemistry.md#theory-2.5) follows SO₂ into the droplets.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

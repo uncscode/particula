@@ -294,6 +294,8 @@ Yes, two drops of the same solution can start in opposite directions in the same
 <a id="theory-4.1.3-p23"></a>
 We assumed that each drop holds one uniform liquid, and we simply chose its activity. Real mixtures of water, salts and organic compounds can do something else. When would one liquid separate into two? [Section 4.2](nonideal-mixtures.md#theory-4.2) takes up that question.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="nist"></a>

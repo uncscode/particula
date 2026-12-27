@@ -507,6 +507,8 @@ A related problem arises when light changes faster than gases can adjust. In a s
 <a id="theory-2.1.3-p26"></a>
 If we keep X in a box calculation, we need to give it a starting amount, even when that amount is zero. When you build a box from cataloged reactions, the [gas chemistry guide](../../guide/processes/gas-chemistry.md#inspect-box-inputs-before-export) shows how to list the gases that need initial concentrations. Our pulse used fixed frequencies. When sunlight breaks a molecule, the frequency follows the light. Which wavelengths count, and how many photons reach the molecule from all directions? The next section, on [actinic flux and photolysis rates](actinic-flux.md#theory-2.2), takes up those questions.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

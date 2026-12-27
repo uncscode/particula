@@ -27,7 +27,7 @@ description: See why two grains with the same outline can differ tenfold in mass
 ![Two invented grains have the same circular outline from above, 10 µm across. Cut side-on, one is a compact sphere 10 µm deep. The other is a flattened, porous grain 5 µm deep. The view from above shows neither the depth nor the pores. The pore pattern is schematic.](../../images/cosmic-dust/toc.svg)
 
 <a id="theory-22.1-p1"></a>
-Imagine two dust grains under a microscope. From above, each shows the same circular outline, 10 µm across. One has ten times the mass of the other. Can we tell which is heavier, or even which kind reached the plate more often? In 1994 an aircraft carried sticky plates through the stratosphere, about 20 km up, and NASA cataloged particles picked from them one at a time [[1]](#catalog "CDPET (1997) · PDF p. 2 · Oil-coated flat plates flown in 1994 at 20 km cruise. Particles were removed individually."). Each catalog page gives an image, a size and a tentative type. We would like to know the mass of each grain and the mixture that reached the plates. The record answers neither question by itself.
+A [planet’s shadow](../planetary/retrieving-layers-on-distant-worlds.md#theory-21.4.2-p37) hides the individual grains that helped cast it. How much more can we learn when we have the grains in hand? Imagine two dust grains under a microscope. From above, each shows the same circular outline, 10 µm across. One has ten times the mass of the other. Can we tell which is heavier, or even which kind reached the plate more often? In 1994 an aircraft carried sticky plates through the stratosphere, about 20 km up, and NASA cataloged particles picked from them one at a time [[1]](#catalog "CDPET (1997) · PDF p. 2 · Oil-coated flat plates flown in 1994 at 20 km cruise. Particles were removed individually."). Each catalog page gives an image, a size and a tentative type. We would like to know the mass of each grain and the mixture that reached the plates. The record answers neither question by itself.
 
 <a id="theory-22.1-p2"></a>
 The two gaps are different. An image leaves out what lies along the line of sight. A catalog leaves out the grains that never entered it. We will read one real entry to see what was measured, then use invented grains, whose every property we know, to see how far each gap can mislead us.
@@ -83,7 +83,7 @@ Even after grouping siblings, we need to know which plate the grains came from a
 **The model grains and counts are invented.** They describe no particular catalog entry. We choose simple shapes so that we know the answers the image hides.
 
 <a id="theory-22.1.1-p8"></a>
-Both grains show a circular contour of diameter $D=10$ µm, measured in the plane of the image. The area inside it is the projected area $A=\pi D^2/4=78.5$ µm², where $\pi$ is the circle constant. For a circle, one width does fix the area, because we have been told the shape.
+Both grains show a circular contour of diameter $D=10$ µm, measured in the plane of the image. The area inside it is the projected area $A=\pi D^2/4=78.5$ µm², where $\pi$ is the circle constant. For a circle, one width does fix the area, because we have been told the shape. For a [sphere of known diameter](../properties/modes-moments.md#theory-3.2.1-p2) we also know the volume. Which part of that argument fails for the flattened grain?
 
 <a id="theory-22.1.1-p9"></a>
 Now give the grains a third dimension. Let $H$ be the full depth along the line of sight, through the thickest point. Grain 1 is a sphere with $H=10$ µm. Grain 2 is an oblate spheroid, a sphere scaled to half its depth, so $H=5$ µm. Each has a smooth outer surface, its *envelope*, which encloses the solid and any pores. Let $V$ be the volume inside the envelope. A flat slab with this outline would fill a volume $AH$, but our grains thin toward the rim. We therefore need the mean depth $L$, averaged over the projected area. Viewed along the symmetry axis of each spheroid, that mean is two thirds of the full depth.
@@ -131,7 +131,7 @@ Grain 1 has a mean depth of 6.67 µm and an envelope volume of 523.6 µm³. Grai
 ### What fills the envelope?
 
 <a id="theory-22.1.2-p1"></a>
-The *void fraction* $\phi$ tells us how much of the envelope volume is empty. Grain 1 is compact ($\phi=0$), while grain 2 is porous ($\phi=0.8$). Both consist of the same material, whose solid density $\rho$ excludes the pores. We choose $\rho=3000$ kg m⁻³, or 3 pg µm⁻³. One picogram (pg) is 10⁻¹⁵ kg.
+The *void fraction* $\phi$ tells us how much of the envelope volume is empty. Grain 1 is compact ($\phi=0$), while grain 2 is porous ($\phi=0.8$). Both consist of the same material, whose solid density $\rho$ excludes the pores. We choose $\rho=3000$ kg m⁻³, or 3 pg µm⁻³. One picogram (pg) is 10⁻¹⁵ kg. For the same envelope, the [filling factor in collision experiments](../disks/collision-outcomes.md#theory-23.2.1-p4) counts the solid fraction instead.
 
 <a id="theory-22.1.2-p2"></a>
 Only the fraction $1-\phi$ of the envelope contains solid. Neglect the mass of any gas in the pores. The mass $m$ of one grain is then
@@ -195,7 +195,7 @@ Assume the grains stay intact and each arrival makes at most one entry. No conta
 | Expected entries | 80 | 20 | 80% |
 
 <a id="theory-22.1.2-p10"></a>
-The expected counts match exactly. The variation across repeated collections can still differ. In X, half the arriving grains were porous and the selection hid most of them. In Y, one in five was porous and the selection left the mixture alone. Both collections received 200 grains and expect 100 entries, so knowing those totals would not separate them. Any one real catalog would scatter around the expected counts, perhaps 77 and 23. With independent inclusion decisions and stable inclusion probabilities, a larger sample reduces the relative scatter. The selection bias remains.
+The expected counts match exactly. The variation across repeated collections can still differ. In X, half the arriving grains were porous and the selection hid most of them. In Y, one in five was porous and the selection left the mixture alone. Both collections received 200 grains and expect 100 entries, so knowing those totals would not separate them. Any one real catalog would scatter around the expected counts, perhaps 77 and 23. With independent inclusion decisions and stable inclusion probabilities, a larger sample reduces the relative scatter. The selection bias remains. A camera can miss particles too. Try changing the [brightness of a pebble near Bennu](../airless/lunar-ejecta-and-asteroid-particles.md#theory-24.5.1-p18) while keeping its diameter fixed.
 
 <a id="theory-22.1.2-p11"></a>
 To recover the arriving mixture from the expected counts, we need the ratio $p_1/p_2$ of the two inclusion probabilities. Both must be positive, and the expected total must be greater than zero. In X, compact grains outnumber porous ones by 4 to 1 among the expected entries. They are also four times as likely to enter. Divide one 4 by the other and the arrivals were 1 to 1. In Y the chances are equal, so the arrivals were 4 to 1, like the entries.
@@ -332,7 +332,9 @@ $$
 $$
 
 <a id="theory-22.1.2-p22"></a>
-Grain 1 has 50 m² of projected area per kilogram. Grain 2 has 500. In the same beam of sunlight, with the same outline facing the Sun, would the porous grain experience ten times the acceleration from radiation pressure? That prediction requires both grains to take up momentum from the beam equally well. The outline alone cannot settle the question. We take it up in [§22.2, Radiation forces and charged grains](radiation-forces.md).
+Grain 1 has 50 m² of projected area per kilogram. Grain 2 has 500. In the same beam of sunlight, with the same outline facing the Sun, would the porous grain experience ten times the acceleration from radiation pressure? That prediction requires both grains to take up momentum from the beam equally well. The outline alone cannot settle the question. Follow the [momentum that leaves with the scattered light](radiation-forces.md#theory-22.2.1-p2) to find out why.
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

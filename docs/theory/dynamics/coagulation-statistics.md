@@ -58,7 +58,7 @@ How often do two particles meet? Put them in a well-mixed volume $V$ of still ai
 | 10 nm and 1 µm | 3.19 × 10⁻¹³ |
 
 <a id="theory-5.2.1-p2"></a>
-These kernels are for spheres of density 1000 kg m⁻³ in air at 293.15 K and 101,325 Pa. They come from the [Fuchs kernel](brownian-coagulation.md#matching-diffusion-to-ballistic-motion), which joins diffusion far from contact to straight flight close to it.
+These kernels are for spheres of density 1000 kg m⁻³ in air at 293.15 K and 101,325 Pa. They come from the [Fuchs kernel](brownian-coagulation.md#matching-diffusion-to-ballistic-motion), which joins diffusion far from contact to straight flight close to it. To follow the approach to contact when the spheres attract or repel each other, see [how dispersion and polarization change the encounter rate](interparticle-forces.md).
 
 <a id="theory-5.2.1-p10"></a>
 Now count pairs. The volume holds $M$ particles, or $N=M/V$ per cubic metre. Each has $M-1$ possible partners, and counting each pair once gives $M(M-1)/2$, close to $M^2/2$ for a large population. As time $t$ passes, every collision turns two particles into one and lowers the count by one [[2]](#fuks "Fuks (1958 translation) · §49, p. 332, Eqs. 49.10–49.12 · Factor of one half and loss of one particle per contact. Fuks's K₀ is half of our K.").
@@ -75,7 +75,7 @@ N(t)=\frac{N_0}{1+t/\tau},
 $$
 
 <a id="theory-5.2.1-p3"></a>
-The time $\tau$, not the velocity response time of Section 3.5, is when the starting count $N_0$ has halved. It depends on the count and the kernel, so doubling either one halves the time. The next halving takes twice as long because fewer partners remain. Put another way, $1/N$ rises in a straight line, $1/N=1/N_0+Kt/2$, so the slope of a measured line gives $K$.
+The time $\tau$, not the velocity response time of Section 3.5, is when the starting count $N_0$ has halved. It depends on the count and the kernel, so doubling either one halves the time. The next halving takes twice as long because fewer partners remain. Put another way, $1/N$ rises in a straight line, $1/N=1/N_0+Kt/2$, so the slope of a measured line gives $K$. In a hot gas, compare [the wait for a tagged particle to collide with the time for the whole count to halve](../industry/high-temperature-particle-synthesis.md#theory-18.2.1-p12).
 
 <details class="theory-proof">
 <summary>Show full derivation · From pairs in a box to a halving time</summary>
@@ -610,7 +610,9 @@ A cluster can change shape without a collision. Liquid that condenses on soot ca
 > Collisions lower the count and keep the mass of every material. If identical spheres start out and every pair shares one kernel, halving takes $2/(KN_0)$ and leaves half of the survivors single, because each collision uses two particles and removes only one. Before trusting one kernel, check that the sizes present share it and that dilution and loss to walls are much slower than the halving. Then ask how often a bounced pair returns, whether turbulence or settling matters at that size, and what shape the merged particle takes.
 
 <a id="theory-5.2.7-p5"></a>
-Collisions move material between sizes without adding any. Growth from vapor, new particles and losses act at the same time. How do we keep account of all of them on one size axis? Section 5.3 takes up the general dynamic equation.
+Collisions move material between sizes without adding any. Growth from vapor, new particles and losses act at the same time. How do we keep account of all of them on one size axis? [Section 5.3](general-dynamic-equation.md#theory-5.3.2) takes up the general dynamic equation.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

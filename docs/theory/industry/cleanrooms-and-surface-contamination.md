@@ -130,7 +130,7 @@ $$
 ### What does a zero rule out?
 
 <a id="theory-18.5.1-p13"></a>
-Return to the counter that read zero, and keep the air at a *known* 1,000 particles per cubic meter. Treat the sampled air with the same Poisson model. The expected number is now the concentration times the sampled volume $V_\text{air}$, which is one particle. The chance of none is $\exp(-C\,V_\text{air})=\exp(-1)$, or 37%. A zero is an ordinary result here.
+How often should we expect zero counts? Return to the counter that sampled one liter and keep the air at a *known* 1,000 particles per cubic meter. Treat the sampled air with the same Poisson model. The expected number is now the concentration times the sampled volume $V_\text{air}$, which is one particle. The chance of none is $\exp(-C\,V_\text{air})=\exp(-1)$, or 37%. A zero is an ordinary result here.
 
 <a id="theory-18.5.1-p16"></a>
 Does that zero make a hit on the patch less likely? In this known, steady air, with independent samples, it does not. A zero on the counter and at least one arrival on the patch happen together in $0.37\times0.058$, or about 2%, of trials. Among the trials with a zero, the chance of a hit is still 5.8%. The two instruments always catch different particles, but that alone does not make them independent. A burst that reached both would raise both counts.
@@ -273,7 +273,7 @@ K=\eta R+L.
 $$
 
 <a id="theory-18.5.2-p12"></a>
-The wafer can be left out of this balance. The patch’s $vA$ is only $10^{-8}\,\mathrm{m^3/s}$, far too little to change the room count. [Section 19.3](../indoor/recirculation-connected-rooms.md#theory-19.3.1-p3) builds the same kind of balance for dust *mass*, with hourly rates, and treats the air that slips around a filter separately. Our 0.9 already includes it.
+The wafer can be left out of this balance. The patch’s $vA$ is only $10^{-8}\,\mathrm{m^3/s}$, far too little to change the room count. [The local filter loop in §19.3](../indoor/recirculation-connected-rooms.md#theory-19.3.1-p3) builds the same kind of balance for dust *mass*, with hourly rates, and treats the air that slips around a filter separately. Our 0.9 already includes it.
 
 <a id="theory-18.5.2-p13"></a>
 Before the change, $K=1.0\,\mathrm{m^3/s}$ and the room is steady at $C_\text{old}=S/K=1{,}000$ per cubic meter. Doubling $R$ raises $K$ only to 1.9 m³/s, because we hold the other losses fixed. From here on, $K$ is this new value. The concentration heads for $C_\text{new}=S/K=526$ per cubic meter, with a response time $\tau=V_\text{room}/K$ of 53 seconds.
@@ -432,6 +432,8 @@ For clusters, compare maps of repeated exposures. If the same edge fills first e
 
 <a id="theory-18.5.2-p27"></a>
 This closes the chapter. We have followed particles made on purpose in a [dryer](industrial-sprays-and-drying.md#theory-18.1) or a [furnace](high-temperature-particle-synthesis.md#theory-18.2), and dust set loose by [handling and grinding](mining-and-mineral-processing.md#theory-18.3). Each particle can end in the *product*, in a [collector](industrial-collectors-and-emissions-accounting.md#theory-18.4), as a *deposit*, or as an *escape* to the air outside. A reading at one does not tell us about the others. In the rooms where people live, the air outside can come back in. When does it raise the count indoors? [Section 19.1](../indoor/entry-air-exchange.md#theory-19.1) begins there.
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

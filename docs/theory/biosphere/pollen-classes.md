@@ -42,7 +42,7 @@ How can a reader see 26 grains on a slide and report **50 grains per cubic meter
 The classifier recognizes 90% of the target grains, or 45 per cubic meter on average. It also gives the target name to 1% of 2,000 other detections per cubic meter. Those 20 mistakes bring the expected total to **65 labels per cubic meter**. The striped bars in the map show what happens on two other days. At 5 target grains per cubic meter, 20 of the expected 24.5 labels are false, a share of 82%. At 500 target grains, the same 20 account for just 4% of 470 labels.
 
 <a id="theory-16.1-p3"></a>
-The count by eye depends on how much air the reader examined. The pollen record from Basel, Switzerland, lists 3.6% and 1.4% of the slide surface for different years [[1]](#basel "Gehrig & Clot (2021) · p. 3 · Historical slide fractions of 3.6% and 1.4%."). For our example, assume those percentages apply to the daily deposit and that the part read is typical. At 10 liters per minute, the day accounts for 14.4 m³ of air. A 3.6% share represents just over half a cubic meter. Dividing 26 by that volume gives about 50 grains per cubic meter. Finding the same 26 in a 1.4% share would give 129 grains per cubic meter. Reading more improves precision, but it cannot correct a wrong name.
+In the [polar layer](../chemistry/polar-ozone-particles.md#theory-15.4.1-p4) we started with a number of drops per cubic meter. Here we have a count on a slide. How much air does it represent? The pollen record from Basel, Switzerland, lists 3.6% and 1.4% of the slide surface for different years [[1]](#basel "Gehrig & Clot (2021) · p. 3 · Historical slide fractions of 3.6% and 1.4%."). For our example, assume those percentages apply to the daily deposit and that the part read is typical. At 10 liters per minute, the day accounts for 14.4 m³ of air. A 3.6% share represents just over half a cubic meter. Dividing 26 by that volume gives about 50 grains per cubic meter. Finding the same 26 in a 1.4% share would give 129 grains per cubic meter. Reading more improves precision, but it cannot correct a wrong name.
 
 <a id="theory-16.1.1"></a>
 ## 16.1.1 Morphological descriptors
@@ -318,7 +318,7 @@ Twenty-four single grains have a relative uncertainty of 20%. Twenty-four grains
 ### What happens when a grain breaks?
 
 <a id="theory-16.1.2-p15"></a>
-A fragment may lack the features that identify a whole grain. How many could there be? Volume sets a limit. Take a sphere of diameter $D$ whose material includes $X$ equal spheres of diameter $d$, with no change in density and no loss or gain of water. With $\pi$ the usual constant, a sphere has the volume $\pi D^3/6$. Other pieces may lie outside the size class we count. Equality requires all the original volume to be in the counted pieces.
+A fragment may lack the features that identify a whole grain. How many could there be? [Volume](../properties/modes-moments.md#theory-3.2.1-p2) sets a limit. Take a sphere of diameter $D$ whose material includes $X$ equal spheres of diameter $d$, with no change in density and no loss or gain of water. With $\pi$ the usual constant, a sphere has the volume $\pi D^3/6$. Other pieces may lie outside the size class we count. Equality requires all the original volume to be in the counted pieces.
 
 <a id="theory-16.1.2-eq5"></a>
 [Equation 16.1.2.5](#theory-16.1.2-eq5) · The most fragments one grain can make
@@ -418,7 +418,9 @@ Ask six questions before comparing records.
 > The reader found 26 target grains in just over half a cubic meter of air. The estimate is **50 ± 10 grains per cubic meter** from counting uncertainty alone. If the air really holds 50, the classifier averages 45 correct labels and 20 false ones per cubic meter. Only 1% of other detections get the target name, yet they account for **31% of the labels**.
 
 <a id="theory-16.1.2-p24"></a>
-To get 0.21 µg per cubic meter we assumed spherical grains 20 µm across. What if the same pollen looks larger on a humid day? Section 16.2 asks how much of an apparent size change belongs to the grain and how much to the measurement.
+To get 0.21 µg per cubic meter we assumed spherical grains 20 µm across. What if the same pollen looks larger on a humid day? How much of [the apparent size change](pollen-hydration.md#theory-16.2-p1) belongs to the grain and how much to the measurement?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

@@ -268,7 +268,7 @@ Assume dry species A and B both have this density and their volumes add. We can 
 | Fully internal mixture | $1/11$ A by mass | $1/11$ A by mass | 101 of 101 |
 
 <a id="theory-3.2.4-p3"></a>
-In the first sample, 100 of 101 particles are pure A. Together they carry just $1/11$ of the mass. In the second sample, taking $1/11$ of each particle’s mass gives $1/11$ of their sum. Both samples contain about $5.2360\times10^{-8}$ kg of A per cubic metre of air. Only the second puts any A in the large sphere.
+In the first sample, 100 of 101 particles are pure A. Together they carry just $1/11$ of the mass. In the second sample, taking $1/11$ of each particle’s mass gives $1/11$ of their sum. Both samples contain about $5.2360\times10^{-8}$ kg of A per cubic metre of air. Only the second puts any A in the large sphere. How much of this difference could we recover from [spectra of individual particles](../measurements/single-particle-mass-spectra.md#theory-10.16.3-p1)?
 
 <a id="theory-3.2.4-p4"></a>
 Measuring A in the 10 µm class would distinguish these two samples. If particles of the same size also differ, a class average can hide that variation. Measuring individual particles can reveal which species occur together. Their mass fractions still leave the spatial arrangement inside each particle open.
@@ -277,6 +277,8 @@ Measuring A in the 10 µm class would distinguish these two samples. If particle
 
 <a id="theory-3.2.4-p5"></a>
 Follow the large sphere once more. When the air starts moving, how do the sphere’s diameter and mass affect [how quickly it responds to drag](drag-inertia-settling.md#theory-3.3.2)?
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

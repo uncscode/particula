@@ -217,7 +217,7 @@ The diameters do not depend on gravitational acceleration. The speeds use 9.81 m
 Set gravity aside and push both spheres with the same nonzero force. Their steady speeds agree when their [mechanical mobilities](drag-inertia-settling.md#theory-3.3.1-p3) $B$, in m s⁻¹ N⁻¹, agree. The **mobility diameter** $D_m$ belongs to the sphere with the particle’s mechanical mobility. In a common nonzero electric field, giving the particle and its reference sphere the same nonzero charge makes the forces equal, and the charge cancels [[1]](#decarlo "DeCarlo et al. (2004) · p. 1190, Eqs. 24–25 · Mobility match for a particle and a sphere carrying the same charge.").
 
 <a id="theory-3.4.2-p11"></a>
-A mobility classifier selects a range of signed electrical mobilities. Electrical mobility is [charge times mechanical mobility](electrical-mobility.md#theory-3.6.3-eq1). Suppose we do not know the signed charge number $z$ and assume a single charge of the same sign. We then report a different quantity, the **single-charge diameter** $D_1$. Here the subscript 1 means one assumed charge. In Section 3.6 it labeled the first sphere in a pair.
+A mobility classifier selects a range of signed electrical mobilities. Electrical mobility is [charge times mechanical mobility](electrical-mobility.md#theory-3.6.3-eq1). Suppose we do not know the signed charge number $z$ and assume a single charge of the same sign. We then report a different quantity, the **single-charge diameter** $D_1$. Here the subscript 1 means one assumed charge. In Section 3.6 it labels the first sphere in a pair.
 
 <a id="theory-3.4.2-eq4"></a>
 [Equation 3.4.2.4](#theory-3.4.2-eq4) · A matched mobility and an assumed charge
@@ -472,7 +472,9 @@ Two independent responses with known weights recover two bin totals in the absen
 > Name the property before the diameter. Our dense sphere is 2 µm by volume and mobility and 4.08 µm by settling in ordinary air. One count fixes a weighted sum of the bins. A second channel helps only if it weights the bins in a different ratio, and that depends on what we know about density and charge.
 
 <a id="theory-3.4.4-p16"></a>
-[Section 3.6](electrical-mobility.md#theory-3.6.3-p19) asked what diameter we had measured when two groups drifted together and we reported 100 nm for both. It is a single-charge diameter. It equals the mobility diameter for the first group and misses it for the second. In our example, the charges are known. To find both amounts we still need a second, independent response. How do real classifiers combine many channels into a size distribution? Part II takes up that question.
+[Section 3.6](electrical-mobility.md#theory-3.6.3-p19) asks what diameter we measure when two groups drift together and we report 100 nm for both. It is a single-charge diameter. It equals the mobility diameter for the first group and misses it for the second. In our example, the charges are known. To find both amounts we still need a second, independent response. How do real classifiers combine many channels into a size distribution? [Section II.1.3](../measurements/mobility-scans.md#theory-10.7.2-p2) starts with two counts and asks which sizes each can resolve. First return to the settling channel. Even identical spheres spread out as they fall. [Section 3.5](brownian-motion.md#theory-3.5-p1) asks how wide that spread becomes.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

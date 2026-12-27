@@ -429,6 +429,8 @@ The first value matches our sum. The second shows what happens if we pass the ho
 <a id="theory-2.2.3-p17"></a>
 We took the light at the molecule as given. Working out how air, clouds and the ground shape it belongs to §8.5, on radiative transfer. Real molecules bring their own cross sections and yields, which also depend on temperature. One textbook calculation follows NO₂ at ground level at 298 K, around noon on 1 July at 40°N. It uses photon counts already integrated over each band from 295 to 422.5 nm. The sum gives 8.14 × 10⁻³ s⁻¹ [[1]](#sp "Seinfeld & Pandis (2016) · p. 116, Table 4.6 · Calculated NO₂ photolysis rate at 298 K, summed over bands."). That is about 100 times our synthetic value under the uniform sky, and it corresponds to a mean lifetime of about two minutes against photolysis. Each NO₂ molecule that breaks in this way leaves NO and an oxygen atom. [Section 2.3](ozone-chemistry.md#theory-2.3) follows that atom to see when it replaces the ozone that NO consumed and when it makes new ozone.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="sp"></a>

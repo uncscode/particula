@@ -513,7 +513,7 @@ $$
 $$
 
 <a id="theory-6.4.3-p2"></a>
-Give $P$ and $D$ in one unit. [Section 14.2](../dynamics/precipitation-attribution.md#theory-14.2.1-eq9) derives this from the swept tubes. For a given depth, how hard it rains matters only through the size of the drops. For drops that shrink, the calculation below adds up the fall layer by layer.
+Give $P$ and $D$ in one unit. See how [the tubes swept out by falling drops in §III.4.2](../dynamics/precipitation-attribution.md#theory-14.2.1-eq9) give this result. For a given depth, how hard it rains matters only through the size of the drops. For drops that shrink, the calculation below adds up the fall layer by layer.
 
 ### Which particles does rain miss?
 
@@ -673,7 +673,7 @@ particle  0.5 mm: E  0.209 mm rain | 1 mm: E  5 mm rain | shrinking 0.5 mm: RH 9
 ### Does open air agree?
 
 <a id="theory-6.4.3-p8"></a>
-Not for small particles. For diameters of 0.1 to 3 µm, most formulas give loss rates 10 to 100 times lower than field studies report. One experiment let natural rain fall through a wind-sheltered chamber of artificial particles, 0.23 to 2.16 µm wide, and there the loss did agree with theory [[11]](#wang "Wang et al. (2010) · pp. 5694–5695 and Fig. 8 · Loss rates by particle diameter from field studies, theory and the sheltered experiment of Sparmacher et al. (1993), which we read only as plotted there."). So the formulas hold for that shelter and those sizes. Outdoors, at least two explanations remain. Drops may catch more than the formulas say, for example because of electric charge. Or fresh air may replace what the rain fell through, as [Section 14.2](../dynamics/precipitation-attribution.md#theory-14.2.1-p3) shows for one city. A decline in open air cannot tell them apart by itself.
+Not for small particles. For diameters of 0.1 to 3 µm, most formulas give loss rates 10 to 100 times lower than field studies report. One experiment let natural rain fall through a wind-sheltered chamber of artificial particles, 0.23 to 2.16 µm wide, and there the loss did agree with theory [[11]](#wang "Wang et al. (2010) · pp. 5694–5695 and Fig. 8 · Loss rates by particle diameter from field studies, theory and the sheltered experiment of Sparmacher et al. (1993), which we read only as plotted there."). So the formulas hold for that shelter and those sizes. Outdoors, at least two explanations remain. Drops may catch more than the formulas say, for example because of electric charge. Or fresh air may replace what the rain fell through, as [the example of air replacement in §III.4.2](../dynamics/precipitation-attribution.md#theory-14.2.1-p3) shows for one city. A decline in open air cannot tell them apart by itself.
 
 <a id="theory-6.4.3-p10"></a>
 Our tracer could not evaporate. What happens to a cloud product that can?
@@ -774,6 +774,8 @@ The table keeps what the studies in this section measured apart from what we or 
 | Rain through a sheltered chamber | Loss by particle size, close to theory | Why loss outdoors is faster, whether through extra capture or new air |
 | Acid drops dried for 5 to 6 s | Size of the particles left | The share of acid left. Nothing at the humidity of a cloud edge |
 | Isoprene cloud in a chamber | Total mass concentration of dried particles, during and after the cloud | Which products left, and that they went to the walls |
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

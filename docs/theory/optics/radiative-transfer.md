@@ -293,7 +293,7 @@ $$
 Here $T$ is the layer’s mean temperature, $t$ is time and $h=1000$ m is the thickness. We take a uniform density $\rho=1.2$ kg m⁻³ and the [heat capacity of dry air at constant pressure](../thermodynamics/hydrostatic-balance.md#theory-1.4.2-p2), $c_p=1005$ J kg⁻¹ K⁻¹. The result is $1.195\times10^{-5}$ K s⁻¹. Multiply by 86,400 s and it is 1.03 K per day. Read that as 24 hours of this constant light. The real Sun sets, and real air mixes and radiates, so this is no forecast. At a single height $z$, measured upward, the rate is $(dF_{\mathrm{net}}/dz)/(\rho c_p)$. It is positive where the net downward flux grows with height, because more then enters a slice from above than leaves below.
 
 <a id="theory-8.5.2-p15"></a>
-To find the heat, we had to add up light in every direction at both faces. A satellite sees one direction from one side. What does it miss?
+To find the heat, we had to add up light in every direction at both faces. In a [two-layer spectral example](spectral-transport.md#locate-absorption-within-the-column), divide each layer’s share per unit area by its thickness to find the absorbed power per unit volume at that wavelength. A satellite sees one direction from one side. What does it miss?
 
 <a id="theory-8.5.3"></a>
 ## 8.5.3 Directional radiance and remote sensing
@@ -512,7 +512,7 @@ P(r)=\frac{K}{r^2}\,\beta_{\mathrm{back}}(r)\,e^{-2\tau(r)} .
 $$
 
 <a id="theory-8.5.5-p3"></a>
-Now $\tau(r)$ is the optical depth between the instrument and range $r$, crossed twice. Across the whole original layer the two-way factor is $e^{-1}=0.37$. The echo fades with depth even though the layer is uniform. The traces in the [knowledge graph](#theory-8.5-fig2) show $r^2P$, so their fade comes from this loss alone. The original layer also returns light that has scattered more than once. It can arrive later and blur the far edge. This equation and our echo lengths leave it out.
+Now $\tau(r)$ is the optical depth between the instrument and range $r$, crossed twice. Across the whole original layer the two-way factor is $e^{-1}=0.37$. The echo fades with depth even though the layer is uniform. The traces in the [knowledge graph](#theory-8.5-fig2) show $r^2P$, so their fade comes from this loss alone. The original layer also returns light that has scattered more than once. It can arrive later and blur the far edge. This equation and our echo lengths leave it out. To read a lidar record, [compare the equations for returned power and photon counts](../measurements/elastic-lidar.md#theory-10.27.1-p5) and check how much of the beam the receiver sees.
 
 <details class="theory-proof">
 <summary>Show full derivation · Out, back and spread</summary>
@@ -573,7 +573,9 @@ Along each ray, loss and gain depend on optical depth. The total is still 0.5 wi
 > Light missing from the beam can reach the ground, leave through the top or become heat. Without emission, the heat is the net flux entering the layer minus the net flux leaving it. One view gives neither flux. To turn heat into warming, you also need to know how much air shares it.
 
 <a id="theory-8.5.5-p11"></a>
-So the satellite’s 3.68 could not tell us how much heat stayed behind. A lossless layer gives the same reading. [Section 8.1](cross-sections.md#theory-8.1-p1) began with a sphere that dimmed a beam without absorbing anything, and a whole layer can do the same. Our numbers belong to one invented layer in one band under a steady Sun. Now take the particles out and leave the air and gas. Over black ground, the particles sent more sunlight back to space. Over ground that reflects 60%, they sent back less. What decides which way it goes? Section 9.1 takes up that question.
+So the satellite’s 3.68 could not tell us how much heat stayed behind. A lossless layer gives the same reading. [Section 8.1](cross-sections.md#theory-8.1-p1) began with a sphere that dimmed a beam without absorbing anything, and a whole layer can do the same. Our numbers belong to one invented layer in one band under a steady Sun. Now take the particles out and leave the air and gas. Over black ground, the particles sent more sunlight back to space. Over ground that reflects 60%, they sent back less. What decides which way it goes? [Section 9.1](../climate/aerosol-radiative-effects.md#theory-9.1-p1) compares the column with and without haze.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

@@ -344,6 +344,8 @@ What if the detector sees no drop at all? Give the sphere exactly the same index
 <a id="theory-8.1.3-p19"></a>
 That answer holds for one uniform sphere, alone in a lossless medium and lit by a plane wave. If many particles scatter independently, each size bin adds its number concentration times the number-weighted mean of $C_{\mathrm{ext}}$ within the bin to the extinction coefficient in m⁻¹, as in [Section 3.1](../properties/size-distributions.md#theory-3.1.3-p9). First we need to know where an extinction efficiency like 3.32 comes from. [Section 8.2](sphere-limits.md) asks how size, wavelength and shape set the efficiency of a single particle.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="bh"></a>

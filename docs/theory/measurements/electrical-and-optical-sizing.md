@@ -57,7 +57,7 @@ N_i=\frac{y_i}{f\,V}.
 $$
 
 <a id="theory-10.2.1-p4"></a>
-We set $f=0.2$ at every size. Each setting samples 1 cm³, selects its bin exactly and loses nothing. A real charger gives a fraction that depends on size, and some particles carry two charges. [Section 10.7](mobility-scans.md#theory-10.7.2-p1) removes those from the count.
+We set $f=0.2$ at every size. Each setting samples 1 cm³, selects its bin exactly and loses nothing. A real charger gives [a fraction that depends on size](../properties/electrical-mobility.md#theory-3.6.1-p2), and some particles carry two charges. [Section 10.7](mobility-scans.md#theory-10.7.2-p1) removes those from the count.
 
 <a id="theory-10.2.1-p5"></a>
 We use seven mobility bins to predict five optical bins. Each bin includes its lower edge and excludes its upper edge. A decade is a factor of ten in diameter. The width of the 200–250 nm bin is therefore $\log_{10}(250/200)=0.0969$ decades.
@@ -84,7 +84,7 @@ One scan can put the peak in the right bin, but the separation is less than one 
 ## 10.2.2 Optical bins and humidity response
 
 <a id="theory-10.2.2-p1"></a>
-Take an ideal optical counter that records one pulse of scattered light per sphere. We calculate the expected concentration in each channel, without counting noise. It reports the size of the calibration sphere that would give the same pulse. If the particle has another refractive index, the label and the true diameter part ways, as they did for the [431 and 473 nm spheres](optical-counters-and-spectrometers.md#theory-10.10.1-p6). Now apply that idea to the edges of a bin.
+Take an ideal optical counter that records one pulse of scattered light per sphere. We calculate the expected concentration in each channel, without counting noise. It reports the size of the calibration sphere that would give [the same pulse](optical-counters-and-spectrometers.md#theory-10.10.1-eq3). If the particle has another refractive index, the label and the true diameter part ways, as they did for the [431 and 473 nm spheres](optical-counters-and-spectrometers.md#theory-10.10.1-p6). Now apply that idea to the edges of a bin.
 
 <a id="theory-10.2.2-p2"></a>
 Let $C(D,n)$ be the [scattering collected by the lens](optical-counters-and-spectrometers.md#theory-10.10.1-eq2) from a sphere of diameter $D$ and real refractive index $n$, expressed as an area. The counter was calibrated at index $n_{\text{cal}}$. An optical edge $E$ is therefore a pulse height in disguise. We want the dry diameter $g(E)$ of the sample sphere that gives that pulse.
@@ -200,7 +200,7 @@ To measure the spread, send particles much narrower than a bin and record the fr
 ## 10.2.4 Overlapping ranges and consistency of bin widths
 
 <a id="theory-10.2.4-p1"></a>
-Return to the ideal counter with no spill. Can we predict its missing bin using only the mobility histogram and the matched edges? Its dry interval, 229.363–323.272 nm, cuts through two mobility bins and contains the entire 250–300 nm bin. Check coverage first. For example, the last optical channel reaches 582.557 nm dry. A mobility scan ending at 500 nm would leave most of that channel unknown.
+Return to the ideal counter with no spill. Can we predict its missing bin using only the mobility histogram and the matched edges? Its dry interval, 229.363–323.272 nm, cuts through two mobility bins and contains the entire 250–300 nm bin. Check coverage first. For example, the last optical channel reaches 582.557 nm dry. A mobility scan ending at 500 nm would leave most of that channel unknown. Before choosing a bin to withhold, ask [which extra channel could distinguish two fits](../climate/inverse-problems.md#theory-9.7.2-p27).
 
 <a id="theory-10.2.4-p2"></a>
 We have to guess how particles are arranged inside a cut bin. We spread them evenly in log diameter. Let source bin $i$ run from $a_i$ to $b_i$, and let $g_1=g(E_1)$ and $g_2=g(E_2)$ be the dry edges of the optical bin. The **share** $s_i$ is the part of the source bin's log width that lies inside. Write $L_i=\max(a_i,g_1)$ and $U_i=\min(b_i,g_2)$ for the candidate overlap limits. A disjoint bin contributes zero to the predicted concentration $N_{\text{split}}$.
@@ -303,6 +303,7 @@ To test finer data, replace `mobility_edges` with `np.arange(100, 601, 10)` and 
 
 ### What could hide a bad prediction?
 
+<a id="theory-10.2.4-p16"></a>
 **Unknown positions within bins.** Set aside the even split. The complete 250–300 nm bin supplies at least 266.7 cm⁻³. If every particle in both cut bins also fell inside the matched interval, the prediction would reach 791.0 cm⁻³. These are bounds from the histogram alone. They are not a confidence interval. More air at the same settings cannot tell us where those particles sit.
 
 <a id="theory-10.2.4-p6"></a>
@@ -377,7 +378,7 @@ The held-back test is synthetic. The aircraft comparison did not test a predicti
 <a id="theory-10.2.4-p12"></a>
 Decide each step before looking at the bin you hold back.
 
-1. **Match the sample.** Use the same air, the same time and the same humidity. Correct each instrument for its own losses. Express both concentrations at the same temperature and pressure.
+1. **Match the sample.** Use the same air, the same time and the same humidity. Correct each instrument for its own losses. Check for [coincidence](condensation-counters.md#theory-10.6.2-p2) with a [dilution test](optical-counters-and-spectrometers.md#theory-10.10.2-p15). Express both concentrations at the same temperature and pressure.
 2. **Fix the inputs.** Take index, shape and charge from other measurements. Give each an uncertainty.
 3. **Match the edges.** Convert them with the counter's own light and lens. Check that the mobility scan covers each matched interval. Stop where one pulse fits more than one size.
 4. **Share the concentrations.** Correct raw counts for charge, efficiency and air volume before splitting them. Apply the measured resolution to the prediction.
@@ -418,7 +419,7 @@ This chapter has followed particles from the inlet to the image. Each method ans
 > The mobility peak falls at 250–300 nm. The optical counter groups spheres from 229 to 323 nm under the narrower label 200–250 nm, making that bar tallest. Matching the edges explains the shift. Splitting two coarse bins evenly explains the remaining 8.7% miss.
 
 <a id="theory-10.2.4-p15"></a>
-Small differences in size become large ones in mass. Reading a 260 nm sphere as 222 nm underestimates its volume by 38%, and turning volume into mass still requires a density. A balance avoids both steps by weighing what a filter has collected. What is in the mass [on that filter](filter-gravimetry.md#theory-10.12)?
+Small differences in size become large ones in mass. Reading a 260 nm sphere as 222 nm underestimates its volume by 38%, and turning volume into mass still requires a density. A balance avoids both steps by weighing what a filter has collected. What is in the mass [on that filter](filter-gravimetry.md#theory-10.12)? Return to the [Part II reading routes](../parts/part-ii/index.md) or the [Part II index](../parts/part-ii/subject-index.md).
 
 ## Sources
 

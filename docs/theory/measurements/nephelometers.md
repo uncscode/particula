@@ -62,7 +62,7 @@ Now follow size down the right side. A larger particle narrows its forward lobe,
 ## 10.23.1 Angular truncation and calibration
 
 <a id="theory-10.23.1-p1"></a>
-Fix the air sample. Both groups are nonabsorbing spheres of refractive index 1.53 in air of index 1, lit by unpolarized light at 450, 550 and 700 nm. Each is lognormal in number. That means the logarithm of diameter follows a bell curve, set by a [median and a geometric standard deviation](../properties/modes-moments.md). We want the scattering coefficient $\sigma_{\mathrm{sp}}$, the total scattering cross section of all the particles in a cubic metre of air, in m⁻¹. It is the scattering part of the [extinction coefficient of Section 8.3](../optics/population-extinction.md#theory-8.3.1). Light scatters only once on its way to the detector. These are chosen inputs, not a measured aerosol.
+Fix the air sample. Both groups are nonabsorbing spheres of refractive index 1.53 in air of index 1, lit by unpolarized light at 450, 550 and 700 nm. Each is lognormal in number. That means the logarithm of diameter follows a bell curve, set by a [median and a geometric standard deviation](../properties/modes-moments.md#theory-3.2.2-p2). We want the scattering coefficient $\sigma_{\mathrm{sp}}$, the total scattering cross section of all the particles in a cubic metre of air, in m⁻¹. It is the scattering part of the [extinction coefficient of Section 8.3](../optics/population-extinction.md#theory-8.3.1). Light scatters only once on its way to the detector. These are chosen inputs, not a measured aerosol.
 
 | Dry sample | Fine mode (A) | Coarse mode (B) |
 | --- | ---: | ---: |
@@ -486,7 +486,7 @@ $$
 We always write its argument, since a bare $f$ in [Section 8.4](../optics/phase-functions.md#theory-8.4.3-p2) was the share of light in a cone.
 
 <a id="theory-10.23.2-p3"></a>
-How much does a particle grow? Start from a dry state with no water at all. The hygroscopicity $\kappa$, which has no units, ties the volume of water a particle holds to its dry volume, for dissolved material in balance with the vapor. Curvature makes it harder for small droplets to hold water. We neglect that here, so the [equilibrium curve](../thermodynamics/kappa-kohler-activation.md#the-equilibrium-barrier) loses its exponential factor. The growth factor $g$ is the wet diameter over the dry diameter $D$, both in metres. It is [[10]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 and p. 1967, Eq. 11 · Definition of kappa and its growth relation, rearranged here without the curvature term.")
+How much does a particle grow? Start from a dry state with no water at all. The hygroscopicity $\kappa$, which has no units, ties the volume of water a particle holds to its dry volume, for dissolved material in balance with the vapor. Curvature makes it harder for small droplets to hold water. We neglect that here, so the [equilibrium curve](../thermodynamics/kappa-kohler-activation.md#the-equilibrium-barrier) loses its exponential factor. The [growth factor](hygroscopic-growth.md#theory-10.19.1-p2) $g$ is the wet diameter over the dry diameter $D$, both in metres. It is [[10]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 and p. 1967, Eq. 11 · Definition of kappa and its growth relation, rearranged here without the curvature term.")
 
 <a id="theory-10.23.2-eq2"></a>
 [Equation 10.23.2.2](#theory-10.23.2-eq2)
@@ -811,6 +811,8 @@ The contrast in this section is a calculation, not an observation. Field records
 
 <a id="theory-10.23.2-p25"></a>
 So the 45 Mm⁻¹ reported for five coarse particles stood for 71, and the instrument read 37% low even after a perfect calibration. For the fine particles it read 2% low. When their scattering doubled at 74% RH, the reported value rose 1.96 times, and the color and direction of the light still pointed to water. All of this holds for lossless spheres, sharp angular limits and a dry population that keeps its shape. If the particles also absorb, the light they keep never reaches any angle, and a nephelometer cannot see it. How do we measure that part? [Section II.4.2 on filter absorption and photoacoustic measurements](filter-absorption.md) takes up the question.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

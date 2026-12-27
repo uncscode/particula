@@ -491,6 +491,22 @@
         "slug": "theory"
       },
       {
+        "label": "Preface",
+        "slug": "theory/preface"
+      },
+      {
+        "label": "Keywords by question",
+        "slug": "theory/keywords"
+      },
+      {
+        "label": "Extended reading",
+        "slug": "theory/extended-reading"
+      },
+      {
+        "label": "Part I · Foundations of Aerosol Science",
+        "slug": "theory/parts/part-i"
+      },
+      {
         "label": "1 · Atmospheric state, thermodynamics and Earth-system budgets",
         "items": [
           {
@@ -833,6 +849,14 @@
         ]
       },
       {
+        "label": "Index for Part I",
+        "slug": "theory/parts/part-i/subject-index"
+      },
+      {
+        "label": "Part II · Aerosol Measurement and Characterization",
+        "slug": "theory/parts/part-ii"
+      },
+      {
         "label": "II.1 · Counting, sizing and particle shape",
         "items": [
           {
@@ -1004,6 +1028,14 @@
         ]
       },
       {
+        "label": "Index for Part II",
+        "slug": "theory/parts/part-ii/subject-index"
+      },
+      {
+        "label": "Part III · Aerosols in Natural Systems",
+        "slug": "theory/parts/part-iii"
+      },
+      {
         "label": "III.1 · Ocean waves and marine aerosol",
         "items": [
           {
@@ -1138,6 +1170,14 @@
         ]
       },
       {
+        "label": "Index for Part III",
+        "slug": "theory/parts/part-iii/subject-index"
+      },
+      {
+        "label": "Part IV · Aerosols and Human Activity",
+        "slug": "theory/parts/part-iv"
+      },
+      {
         "label": "IV.1 · Agricultural aerosols, crops and canopy exchange",
         "items": [
           {
@@ -1230,6 +1270,14 @@
         ]
       },
       {
+        "label": "Index for Part IV",
+        "slug": "theory/parts/part-iv/subject-index"
+      },
+      {
+        "label": "Part V · Planetary Aerosols and Cosmic Dust",
+        "slug": "theory/parts/part-v"
+      },
+      {
         "label": "V.1 · Planetary atmospheres, clouds and hazes",
         "items": [
           {
@@ -1316,6 +1364,14 @@
             "slug": "theory/airless/lunar-ejecta-and-asteroid-particles"
           }
         ]
+      },
+      {
+        "label": "Index for Part V",
+        "slug": "theory/parts/part-v/subject-index"
+      },
+      {
+        "label": "Handbook subject index",
+        "slug": "theory/subject-index"
       }
     ]
   },

@@ -518,7 +518,9 @@ The differences fall into three groups. **Averaging shrinks** counting noise, fr
 With every hourly mass value, record the instrument, its configuration and its size cut, the flow and the minutes sampled in each hour, and the volume basis with its temperature and pressure. Add the humidity set point or the filter temperature, and for a persistent filter its age. Say whether reference-flow, offset or slope corrections were applied, how negative values were handled, and what the last span, $K_0$ and flow checks showed.
 
 <a id="theory-10.13.3-p17"></a>
-Mass alone cannot tell nitrate from sulfate or water. If hourly and daily masses differ, we have to ask what the material was. Which chemical components make up the mass, and which of them can a filter or an online instrument identify? Filter chemistry and online soluble ions take up that question next.
+Mass alone cannot tell nitrate from sulfate or water. If hourly and daily masses differ, we have to ask what the material was. Which chemical components make up the mass, and which of them can a filter or an online instrument identify? [Filter chemistry and online soluble ions](filter-chemistry.md#theory-10.14-p1) take up that question next.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

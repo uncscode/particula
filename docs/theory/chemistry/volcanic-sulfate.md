@@ -25,7 +25,7 @@ description: Follow volcanic sulfur from gas into droplets and test whether a st
 ![Sulfur dioxide rises from a volcano. Downwind, droplets scatter sunlight over a house where the ash has settled.](../../images/volcanic-sulfate/toc.svg)
 
 <a id="theory-15.2-p1"></a>
-Days after the ash stops falling in the [yard](../dynamics/ash-fallout.md), the sky still looks hazy. The volcano also sent sulfur dioxide into the stratosphere, the dry layer above most weather. As that gas reacts, sulfuric acid forms and collects in tiny droplets of acid and water. These droplets make up the *sulfate aerosol* in our example. They scatter sunlight. If one plume dims the Sun more than another, has more of its sulfur dioxide reacted? We can reverse the answer just by changing the size of the drops.
+Days after the ash stops falling in the [yard](../dynamics/ash-fallout.md#theory-15.1-p1), the sky still looks hazy. The volcano also sent sulfur dioxide into the stratosphere, the dry layer above most weather. As that gas reacts, sulfuric acid forms and collects in tiny droplets of acid and water. These droplets make up the *sulfate aerosol* in our example. They scatter sunlight. If one plume dims the Sun more than another, has more of its sulfur dioxide reacted? We can reverse the answer just by changing the size of the drops.
 
 ## Knowledge graph
 
@@ -47,7 +47,7 @@ The graph holds the sulfur in the drops fixed. Next we will ask whether size can
 In the lower stratosphere, the hydroxyl radical (OH) starts the main gas reaction that removes sulfur dioxide (SO₂). Oxygen and water take part in the [next steps](../chemistry/oxidation-precursors.md#theory-2.4.3-eq1). Each molecule of sulfuric acid (H₂SO₄) that forms this way carries the one sulfur atom that entered as SO₂. The conversion often takes days to weeks [[1]](#kremser "Kremser et al. (2016) · §§2.2–2.3, Fig. 3 · OH pathway and range of SO₂ lifetimes.").
 
 <a id="theory-15.2.1-p2"></a>
-The acid has little tendency to stay in the gas. Some molecules join clusters with water. If a cluster survives evaporation and grows, a new particle has formed by *nucleation*. Acid vapor can also condense on a particle already there. Both paths add particle mass. Only the first creates a particle. When two drops collide and merge, their number falls while their combined sulfur stays the same [[1]](#kremser "Kremser et al. (2016) · §2.3 · Formation, growth and coagulation of stratospheric particles.").
+The acid has little tendency to stay in the gas. Some molecules join clusters with water. If a cluster survives evaporation and grows, a new particle has formed by [*nucleation*](../dynamics/nucleation-survival.md#theory-5.1.1-p4). Acid vapor can also [condense on a particle already there](../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2). Both paths add particle mass. Only the first creates a particle. When two drops collide and merge, their number falls while their combined sulfur stays the same [[1]](#kremser "Kremser et al. (2016) · §2.3 · Formation, growth and coagulation of stratospheric particles.").
 
 <a id="theory-15.2.1-p3"></a>
 What does a tonne of sulfate mean? A mole of SO₂ weighs about 64 g, a mole of sulfate ions about 96 g and a mole of H₂SO₄ about 98 g. Each contains 32 g of sulfur. A drop also contains water. Here we report **mass of sulfur** until we need the mass of the whole drop.
@@ -152,7 +152,7 @@ M &= N\,\frac{4\pi r^3}{3}\rho,\\
 $$
 
 <a id="theory-15.2.2-p5"></a>
-Divide the second line by the first. The count and two powers of radius cancel, leaving $3Q/(4\rho r)$ in m² kg⁻¹. Multiply by $M$ to recover [Equation 15.2.2.1](#theory-15.2.2-eq1). For drops of different sizes, add the [contributions of the size classes](../optics/population-extinction.md). A single mean radius need not give the same result.
+Divide the second line by the first. The count and two powers of radius cancel, leaving $3Q/(4\rho r)$ in m² kg⁻¹. Multiply by $M$ to recover [Equation 15.2.2.1](#theory-15.2.2-eq1). For drops of different sizes, add the [contributions of the size classes](../optics/population-extinction.md#theory-8.3.2-p2). A single mean radius need not give the same result.
 
 </details>
 
@@ -269,7 +269,9 @@ While the ash settles, SO₂ can keep supplying fresh acid for days to weeks. Th
 > A plume in which less sulfur dioxide reacted can dim the Sun more. The size of the drops and how many remain overhead can reverse the answer.
 
 <a id="theory-15.2.2-p26"></a>
-The supply of fresh acid slows as the gas runs out. What keeps a layer of particles aloft for months after that?
+The supply of fresh acid slows as the gas runs out. [What keeps a layer of particles aloft](../dynamics/stratospheric-layers.md#theory-15.3-p1) for months after that?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

@@ -54,7 +54,7 @@ Now follow the red link from the stack to the new fines. It is broken because du
 ### What does a silo stack see?
 
 <a id="theory-18.3.1-p1"></a>
-*Comminution* is the breaking of rock into smaller pieces by crushing or grinding. As in the [breakup of a drop](../dynamics/breakup-fragments.md#theory-5.5.1-p4), the material is conserved while small pieces multiply. Few of those pieces need reach the air. According to a NIOSH handbook, the vast majority of dust particles created in crushing stay attached to the broken material [[2]](#niosh "NIOSH (2019) · printed p. 90, PDF p. 133 · Dust made in crushing mostly stays on the broken material. The handbook gives no fraction."). They can still come loose later, when someone moves the powder.
+In the [hot tube](high-temperature-particle-synthesis.md#theory-18.2.2-p1), grains met and stuck together. Here we start with a larger solid. *Comminution* is the breaking of rock into smaller pieces by crushing or grinding. As in the [breakup of a drop](../dynamics/breakup-fragments.md#theory-5.5.1-p4), the material is conserved while small pieces multiply. Few of those pieces need reach the air. According to a NIOSH handbook, the vast majority of dust particles created in crushing stay attached to the broken material [[2]](#niosh "NIOSH (2019) · printed p. 90, PDF p. 133 · Dust made in crushing mostly stays on the broken material. The handbook gives no fraction."). They can still come loose later, when someone moves the powder.
 
 <a id="theory-18.3.1-p2"></a>
 Our stack stands at that later step. Baghouse 37, a filter with fabric bags, served a storage silo and a truck loading point at a limestone grinding plant in Dalton, Georgia. The report says that finished product was blown into the silo and later loaded into trucks [[1]](#franklin "Advanced Industrial Resources (1999) · PDF p. 5, printed p. 2 · Baghouse 37 serves Silo 20 and the truck loadout."). The grinding happened upstream, outside this boundary. So the test is about handling powder that was already fine. It tells us nothing direct about crushing.
@@ -344,7 +344,9 @@ At Baghouse 37, finding the *release* means measuring the stack discharge, remov
 > At Franklin the reported stack rate fell from 10.3 to 5.7 g h⁻¹. Extra clean air after the filter would, by itself, have left it unchanged. That rate describes discharge and nothing upstream of it. Release also needs the removed catch, the escaping dust and the change in stored dust. The net gain in fines needs a balance of one size class around the whole circuit, with only exported catch counted as leaving. The report supplies neither.
 
 <a id="theory-18.3.2-p20"></a>
-Now suppose twelve dots become airborne, six miss the hood, and a perfect filter catches all six that reach it. What fraction of the released dust still escapes? Half. How can a collector report a high efficiency while a plant loses so much? Section 18.4 takes up industrial collectors and emissions accounting.
+Now suppose twelve dots become airborne, six miss the hood, and a perfect filter catches all six that reach it. What fraction of the released dust still escapes? Half. How can a collector report a high efficiency while a plant loses so much? [§18.4](industrial-collectors-and-emissions-accounting.md#theory-18.4-p1) takes up industrial collectors and emissions accounting.
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

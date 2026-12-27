@@ -39,7 +39,7 @@ description: Weigh a particle by mass per charge, divide its mass by the volume 
 ![Under the question Which volume? stand an open, branched soot aggregate and a hollow sphere, each with a dashed circle of the same size. A few tips of the soot stand outside its circle. Both are labelled same mass, same drift, 265 kg/m³.](../../images/particle-mass-classifiers/toc.svg)
 
 <a id="theory-10.17-p1"></a>
-Which volume defines the reported density of a particle? The volume of a sphere that drifts through air as the particle does. Take a soot particle from a laboratory flame. Its **mobility diameter** is 250 nm, the diameter of the sphere that the same force pulls through the air at the same speed. A **mass classifier**, an instrument that lets particles with one ratio of mass to charge pass, shows that the particle weighs 2.17 fg (1 fg = 10⁻¹⁸ kg) [[1]](#song-2022 "Song et al. (2022) · Table 2, p. 3520 · Mass and mobility diameter of laboratory soot."). Divide this mass by the volume of the 250 nm sphere. The result is the **effective density**, 265 kg/m³, although soot material has about 1800 kg/m³. A hollow sphere of the same material can have the same mass and the same mobility diameter, and then it also has 265 kg/m³. The soot is measured and the hollow sphere is invented, but the number alone cannot tell us which of the two we have.
+Which volume defines the reported density of a particle? The volume of a sphere that drifts through air as the particle does. Take a soot particle from a laboratory flame. Its **mobility diameter** is 250 nm, the diameter of the sphere that the same force pulls through the air at the same speed. A **mass classifier**, an instrument that lets particles with one ratio of mass to charge pass, shows that the particle weighs 2.17 fg (1 fg = 10⁻¹⁸ kg) [[1]](#song-2022 "Song et al. (2022) · Table 2, p. 3520 · Mass and mobility diameter of laboratory soot."). Divide this mass by the volume of the 250 nm sphere. The result is the **effective density**, 265 kg m⁻³, although soot material has about 1800 kg m⁻³. A hollow sphere of the same material can have the same mass and the same mobility diameter, and then it also has 265 kg m⁻³. The soot is measured and the hollow sphere is invented, but the number alone cannot tell us which of the two we have.
 
 ## Knowledge graph
 
@@ -47,10 +47,10 @@ Which volume defines the reported density of a particle? The volume of a sphere 
 <img src="../../images/particle-mass-classifiers/graph.svg" width="510" alt="Map titled Which volume defines the reported density? From top to bottom: charged particles enter a DMA, which fixes charge times mobility: a mobility diameter of 250 nm if z is 1. They pass on to a mass classifier, which fixes mass per charge: 2.17 fg if z is 1. The charge number z affects both. If the second charge of a 415 nm particle is missed, 184 kg/m³ reads as 422. Two arrows lead to the largest box, effective density 265 kg/m³: the mass from the mass classifier, and the mobility volume, 8.2 × 10⁻²¹ m³, from the DMA. A further arrow leads from it to the aerodynamic diameter, predicted 97.6 nm and measured 95.9 nm. No arrow reaches a dashed box with the enclosed volume, material and sealed voids, between 1.2 and 8.2 × 10⁻²¹ m³ and not measured." />
 
 <a id="theory-10.17-p2"></a>
-Read the map from the top, first for the 250 nm soot. *Mobility* is the drift speed that a unit force gives to a particle, and small particles have more of it. A *DMA* (differential mobility analyzer) selects particles by their drift in an electric field, so it fixes the product of charge and mobility. The *Mass classifier* fixes the mass per charge. If the particle has one charge, the DMA gives its mobility diameter $D_m$ and the mass classifier its mass $m$. The *Effective density* in the largest box needs both. It is the mass divided by the *mobility volume*, the volume of the sphere with the same mobility. The two results also predict the *Aerodynamic diameter*, which describes how fast the particle settles and which another instrument can test. No arrow reaches the *Enclosed volume*, the material together with its sealed voids, because these instruments do not measure it. We can only [set limits](#theory-10.17.2-p8): the volume of the material, 1.2 × 10⁻²¹ m³ if its density is 1800 kg/m³, and the mobility volume.
+Read the map from the top, first for the 250 nm soot. *Mobility* is the drift speed that a unit force gives to a particle, and small particles have more of it. A *DMA* (differential mobility analyzer) selects particles by their drift in an electric field, so it fixes the product of charge and mobility. The *Mass classifier* fixes the mass per charge. If the particle has one charge, the DMA gives its mobility diameter $D_m$ and the mass classifier its mass $m$. The *Effective density* in the largest box needs both. It is the mass divided by the *mobility volume*, the volume of the sphere with the same mobility. The two results also predict the *Aerodynamic diameter*, which describes how fast the particle settles and which another instrument can test. No arrow reaches the *Enclosed volume*, the material together with its sealed voids, because these instruments do not measure it. We can only [set limits](#theory-10.17.2-p8): the volume of the material, 1.2 × 10⁻²¹ m³ if its density is 1800 kg m⁻³, and the mobility volume.
 
 <a id="theory-10.17-p3"></a>
-The *Charge number* $z$ counts the elementary charges on the particle, and it affects both instruments. A soot particle with a mobility diameter of 415 nm has only half the mobility of our 250 nm soot. But with two charges the electric field pulls it twice as hard, so it passes the DMA at the same setting. Its effective density is 184 kg/m³. If we miss its second charge, we take half its mass and less than a quarter of its volume, and we report 422 kg/m³. So how can an instrument weigh 2.17 fg, and how do we find the charge?
+The *Charge number* $z$ counts the elementary charges on the particle, and it affects both instruments. A soot particle with a mobility diameter of 415 nm has only half the mobility of our 250 nm soot. But with two charges the electric field pulls it twice as hard, so it passes the DMA at the same setting. Its effective density is 184 kg m⁻³. If we miss its second charge, we take half its mass and less than a quarter of its volume, and we report 422 kg m⁻³. So how can an instrument weigh 2.17 fg, and how do we find the charge?
 
 <a id="theory-10.17.1"></a>
 ## 10.17.1 Mass selection and charge
@@ -142,7 +142,7 @@ The percentages are parts of the set value. At twice the speed, the same mass ne
 ### What does a second charge do?
 
 <a id="theory-10.17.1-p14"></a>
-It lets a larger particle through the DMA. Before the DMA, a [neutralizer](../properties/electrical-mobility.md#theory-3.6.1-p10) gives the particles a known mix of charges, and some get two. Let $D_1$ be the mobility diameter of the particles that pass a DMA setting with one charge. A particle with two charges also passes if its mobility is half as large. We call its mobility diameter $D_2$, as in the [pair of section 3.6](../properties/electrical-mobility.md#theory-3.6.3-p7).
+It lets a larger particle through the DMA. Before the DMA, a [neutralizer](../properties/electrical-mobility.md#theory-3.6.1-p10) gives the particles a known mix of charges, and some get two. Let $D_1$ be the [mobility diameter](mobility-scans.md#theory-10.7.1-p3) of the particles that pass a DMA setting with one charge. A particle with two charges also passes if its mobility is half as large. We call its mobility diameter $D_2$, as in the [pair of section 3.6](../properties/electrical-mobility.md#theory-3.6.3-p7).
 
 <a id="theory-10.17.1-p15"></a>
 Its mass per charge is usually different. Suppose that the mass of one kind of particle grows as a power $x$ of the mobility diameter. Spheres of one density have $x$ = 3. The soot of our example has $x$ = 2.28, fitted from 80 to 250 nm [[1]](#song-2022 "Song et al. (2022) · §3.2 and Table 2, p. 3520 · Exponent of mass against mobility diameter."), as we expect if larger aggregates are more open. Let $m_1$ and $m_2$ be the masses of the particles with one and with two charges.
@@ -211,10 +211,10 @@ Three more settings give the rest of this table.
 | 250 | 415.3 | 2.29 | 1.59 |
 
 <a id="theory-10.17.1-p18"></a>
-Now change our case. Keep the DMA at 250 nm and step the voltage of the mass classifier. Soot with one charge gives a peak at 2.17 fg per charge. If soot with two charges is present, it gives a second peak at 1.59 × 2.17 = 3.45 fg per charge, at a voltage of 1.59 × 147 = 233 V. This particle weighs 2 × 3.45 = 6.90 fg, and its mobility diameter is 415 nm. Its effective density is 6 × 6.90 × 10⁻¹⁸/[π × (415.3 × 10⁻⁹)³] = 184 kg/m³. The exponent was fitted only up to 250 nm, so this is an extrapolation.
+Now change our case. Keep the DMA at 250 nm and step the voltage of the mass classifier. Soot with one charge gives a peak at 2.17 fg per charge. If soot with two charges is present, it gives a second peak at 1.59 × 2.17 = 3.45 fg per charge, at a voltage of 1.59 × 147 = 233 V. This particle weighs 2 × 3.45 = 6.90 fg, and its mobility diameter is 415 nm. Its effective density is 6 × 6.90 × 10⁻¹⁸/[π × (415.3 × 10⁻⁹)³] = 184 kg m⁻³. The exponent was fitted only up to 250 nm, so this is an extrapolation.
 
 <a id="theory-10.17.1-p19"></a>
-Suppose we read this second peak as one charge. We then report 3.45 fg and 250 nm, or 422 kg/m³. That is 422/184 = 2.29 times too dense. Write $\rho_\text{read}$ for the density that we report and $\rho_\text{eff}$ for the effective density that the particle has.
+Suppose we read this second peak as one charge. We then report 3.45 fg and 250 nm, or 422 kg m⁻³. That is 422/184 = 2.29 times too dense. Write $\rho_\text{read}$ for the density that we report and $\rho_\text{eff}$ for the effective density that the particle has.
 
 <a id="theory-10.17.1-eq4"></a>
 [Equation 10.17.1.4](#theory-10.17.1-eq4)
@@ -316,7 +316,7 @@ $$
 $$
 
 <a id="theory-10.17.2-p3"></a>
-For our soot, $V_m$ = π × (250 × 10⁻⁹)³/6 = 8.18 × 10⁻²¹ m³, and $\rho_\text{eff}$ = 2.17 × 10⁻¹⁸/(8.18 × 10⁻²¹) = 265 kg/m³. The other two volumes need more information. We take $\rho_\text{mat}$ = 1800 kg/m³, a common older value. A 2023 review recommends 1860 and gives an uncertainty of about 100 kg/m³ [[2]](#sipkens-2023 "Sipkens et al. (2023) · Table 1 with notes a and b · Material density of soot."). Then $V_\text{mat}$ = 2.17 × 10⁻¹⁸/1800 = 1.21 × 10⁻²¹ m³.
+For our soot, $V_m$ = π × (250 × 10⁻⁹)³/6 = 8.18 × 10⁻²¹ m³, and $\rho_\text{eff}$ = 2.17 × 10⁻¹⁸/(8.18 × 10⁻²¹) = 265 kg m⁻³. The other two volumes need more information. We take $\rho_\text{mat}$ = 1800 kg m⁻³, a common older value. A 2023 review recommends 1860 and gives an uncertainty of about 100 kg m⁻³ [[2]](#sipkens-2023 "Sipkens et al. (2023) · Table 1 with notes a and b · Material density of soot."). Then $V_\text{mat}$ = 2.17 × 10⁻¹⁸/1800 = 1.21 × 10⁻²¹ m³.
 
 <a id="theory-10.17.2-fig1"></a>
 <img src="../../images/particle-mass-classifiers/volumes.svg" width="510" alt="Three columns titled One mobility, three volumes. Each particle has a dashed circle of the same size. The compact sphere is all material, 14.73 fg. The open soot has branches with gas between them, and a few tips stand outside the circle, 2.17 fg. The hollow sphere has a thin wall around a sealed void, 2.17 fg. Below, in kg/m³: effective density, mass / mobility volume, 1800, 265 and 265. Particle density, mass / enclosed volume, 1800, 1800 and 265. Material density, mass / material volume, 1800, 1800 and 1800." />
@@ -329,13 +329,13 @@ For our soot, $V_m$ = π × (250 × 10⁻⁹)³/6 = 8.18 × 10⁻²¹ m³, and $
 | Soot, $\varphi$ = 0 | 2.17 | 8.18 | 1.21 | 1.21 | 265 | 1800 | 1800 |
 | Hollow sphere | 2.17 | 8.18 | 8.18 | 1.21 | 265 | 265 | 1800 |
 
-Volumes are in 10⁻²¹ m³ and densities in kg/m³. The share of sealed voids in the enclosed volume is $\varphi$, which we take as 0 for the soot.
+Volumes are in 10⁻²¹ m³ and densities in kg m⁻³. The share of sealed voids in the enclosed volume is $\varphi$, which we take as 0 for the soot.
 
 <a id="theory-10.17.2-p4"></a>
 The last two rows, shown on the right of Figure 10.17.2.1, are the central result of this section. The hollow sphere encloses 8.18/1.21 = 6.8 times as much volume as the soot, but both have the same $m$, $D_m$ and $\rho_\text{eff}$. Its wall is 6.5 nm thick, and 85% of its enclosed volume is a sealed void.
 
 <a id="theory-10.17.2-p5"></a>
-The name “effective density” has other meanings too. One is $\rho_0D_{va}/D_m$, with the [vacuum aerodynamic diameter](aerosol-mass-spectrometry.md#theory-10.15.1-p3) $D_{va}$ and the reference density $\rho_0$ = 1000 kg/m³ [[6]](#canagaratna-2007 "Canagaratna et al. (2007) · Eq. 8, p. 204 · Effective density from vacuum aerodynamic and mobility diameters."). It equals ours for a compact sphere and can differ for other shapes. In Particula, `ParticleData.effective_density` is the [mass divided by the material volume](../../guide/data-model/ownership.md), which is 1800 kg/m³ for our soot. So always give the definition with the number.
+The name “effective density” has other meanings too. One is $\rho_0D_{va}/D_m$, with the [vacuum aerodynamic diameter](aerosol-mass-spectrometry.md#theory-10.15.1-p3) $D_{va}$ and the reference density $\rho_0$ = 1000 kg m⁻³ [[6]](#canagaratna-2007 "Canagaratna et al. (2007) · Eq. 8, p. 204 · Effective density from vacuum aerodynamic and mobility diameters."). It equals ours for a compact sphere and can differ for other shapes. In Particula, `ParticleData.effective_density` is the [mass divided by the material volume](../../guide/data-model/ownership.md), which is 1800 kg m⁻³ for our soot. So always give the definition with the number.
 
 ### Can the density change without new material?
 
@@ -350,21 +350,21 @@ $$
 $$
 
 <a id="theory-10.17.2-p7"></a>
-The first factor describes sealed voids, and the second an open shape. For our soot they give 1800 × 1 × (132/250)³ = 265 kg/m³. For the hollow sphere they give 1800 × 0.147 × 1 = 265 kg/m³. One measured number cannot separate two factors.
+The first factor describes sealed voids, and the second an open shape. For our soot they give 1800 × 1 × (132/250)³ = 265 kg m⁻³. For the hollow sphere they give 1800 × 0.147 × 1 = 265 kg m⁻³. One measured number cannot separate two factors.
 
 <a id="theory-10.17.2-p8"></a>
-We can still set limits. The enclosed volume is at least the material volume, 1.2 × 10⁻²¹ m³ for 1800 kg/m³. If the material density is anywhere in the range 1860 ± 100 kg/m³, this lower limit lies between 1.1 and 1.2. The enclosed volume is at most the mobility volume, 8.2 × 10⁻²¹ m³, if the particle has at least as much drag as a sphere of the same enclosed volume. We assume this. It holds for ordinary irregular particles, averaged over all orientations. These limits take $m$ and $D_m$ as exact. An image can show whether the particle is open or a closed sphere. The tandem cannot.
+We can still set limits. The enclosed volume is at least the material volume, 1.2 × 10⁻²¹ m³ for 1800 kg m⁻³. If the material density is anywhere in the range 1860 ± 100 kg m⁻³, this lower limit lies between 1.1 and 1.2. The enclosed volume is at most the mobility volume, 8.2 × 10⁻²¹ m³, if the particle has at least as much drag as a sphere of the same enclosed volume. We assume this. It holds for ordinary irregular particles, averaged over all orientations. These limits take $m$ and $D_m$ as exact. An image can show whether the particle is open or a closed sphere. The tandem cannot.
 
 <a id="theory-10.17.2-p9"></a>
 The second factor can change in the air. In one study, water condensed on open soot and was then removed again. The particles collapsed into a more compact form. The fitted relations of that study give a mobility diameter of 186 nm for open soot of 1 fg, and 142 nm for collapsed soot of the same mass [[7]](#radney-2014 "Radney et al. (2014) · pp. 3170–3171 and Table 2, p. 3172 · Collapse of soot after water uptake, and diameters at 1 fg.").
 
 <a id="theory-10.17.2-p10"></a>
-The effective density rises from 297 to 667 kg/m³, by the factor (186/142)³ = 2.25. The mass is the same in both, so the whole factor comes from the mobility diameter. A higher effective density alone therefore does not prove that something condensed on a particle, and it does not prove a new material. Weigh the same particles before and after the change. Oil that fills the gaps of our soot raises both the density and the mass. Collapse raises only the density. Two samples at the same DMA setting cannot show this. There $D_m$ is fixed, so the denser particles are always the heavier ones, with or without oil.
+The effective density rises from 297 to 667 kg m⁻³, by the factor (186/142)³ = 2.25. The mass is the same in both, so the whole factor comes from the mobility diameter. A higher effective density alone therefore does not prove that something condensed on a particle, and it does not prove a new material. Weigh the same particles before and after the change. Oil that fills the gaps of our soot raises both the density and the mass. Collapse raises only the density. Two samples at the same DMA setting cannot show this. There $D_m$ is fixed, so the denser particles are always the heavier ones, with or without oil.
 
 ### Can the aerodynamic diameter find the volume?
 
 <a id="theory-10.17.2-p11"></a>
-No, but it is a good test of the measurement. The [aerodynamic diameter](../properties/equivalent-diameters.md#theory-3.4.2-p1) $D_a$ belongs to a sphere with the density $\rho_0$ = 1000 kg/m³ that settles as fast as the particle. An aerodynamic aerosol classifier (**AAC**) measures it without an electric field, so the particles need no known charge [[1]](#song-2022 "Song et al. (2022) · §2.1.3, p. 3516, and §3.1.2, p. 3518 · Classification by response time, without a neutralizer.").
+No, but it is a good test of the measurement. The [aerodynamic diameter](../properties/equivalent-diameters.md#theory-3.4.2-p1) $D_a$ belongs to a sphere with the density $\rho_0$ = 1000 kg m⁻³ that settles as fast as the particle. An aerodynamic aerosol classifier (**AAC**) measures it without an electric field, so the particles need no known charge [[1]](#song-2022 "Song et al. (2022) · §2.1.3, p. 3516, and §3.1.2, p. 3518 · Classification by response time, without a neutralizer."). See [how a flight time gives this diameter](aerodynamic-time-of-flight.md#theory-10.8.1).
 
 <a id="theory-10.17.2-p12"></a>
 We can predict $D_a$ from $m$ and $D_m$ alone. The settling speed is the acceleration of gravity times the [response time](../properties/drag-inertia-settling.md#theory-3.3.2-p2). The response time says how fast a particle follows a change of the air velocity. So two particles that settle equally fast have equal response times.
@@ -406,7 +406,7 @@ The last line follows when we set the first two equal and multiply by $18\mu$. P
 </details>
 
 <a id="theory-10.17.2-p17"></a>
-For our soot, $C(D_m)$ = 1.69. The right side is 265 × 250² × 1.69 = 2.80 × 10⁷ in units of kg/m³ × nm². The slip correction of the unknown $D_a$ is on the left, so we try values. At $D_a$ = 97.6 nm, $C$ = 2.94 and the left side is 1000 × 97.6² × 2.94 = 2.80 × 10⁷. The second program finds this value for all three particles.
+For our soot, $C(D_m)$ = 1.69. The right side is 265 × 250² × 1.69 = 2.80 × 10⁷ in units of kg m⁻³ × nm². The slip correction of the unknown $D_a$ is on the left, so we try values. At $D_a$ = 97.6 nm, $C$ = 2.94 and the left side is 1000 × 97.6² × 2.94 = 2.80 × 10⁷. The second program finds this value for all three particles.
 
 ```python
 """One mobility diameter, three particles: density, volume, settling match."""
@@ -484,18 +484,18 @@ An AAC can still count the charges if the DMA and the mass classifier stay fixed
 ### What can a latex sphere test?
 
 <a id="theory-10.17.2-p25"></a>
-It tests the DMA and the mass classifier together, for a compact sphere with one charge. The material density of latex is known, 1050 kg/m³. In a study by two laboratories, the DMA with an APM or a CPMA always gave a value within 10% of it. The diameter of the latex was itself uncertain by about 3% [[3]](#gysel-2011 "Gysel et al. (2011) · p. 2853 · Latex within 10% of 1050 kg/m³, and uncertainty of the latex diameter.").
+It tests the DMA and the mass classifier together, for a compact sphere with one charge. The material density of latex is known, 1050 kg m⁻³. In a study by two laboratories, the DMA with an APM or a CPMA always gave a value within 10% of it. The diameter of the latex was itself uncertain by about 3% [[3]](#gysel-2011 "Gysel et al. (2011) · p. 2853 · Latex within 10% of 1050 kg/m³, and uncertainty of the latex diameter.").
 
 <a id="theory-10.17.2-p26"></a>
 The diameter alone can explain most of the 10%. It enters as a cube, and 1.03³ = 1.09. So a 3% error in the diameter gives an error of 9% in the density. The [choice of the slip correction](../../guide/processes/psl-mobility.md) shifts the diameter as well, by about 1% near 100 nm.
 
 <a id="theory-10.17.2-p27"></a>
-A latex sphere of 250 nm weighs 1050 kg/m³ × 8.18 × 10⁻²¹ m³ = 8.59 fg. If the DMA shows 250 nm at its highest count and the mass peak stands at 8.59 fg, the ratio $m/D_m^3$ is right. This does not test the charge of the sample particles. It also does not show whether they collapse or evaporate on the way.
+A latex sphere of 250 nm weighs 1050 kg m⁻³ × 8.18 × 10⁻²¹ m³ = 8.59 fg. If the DMA shows 250 nm at its highest count and the mass peak stands at 8.59 fg, the ratio $m/D_m^3$ is right. This does not test the charge of the sample particles. It also does not show whether they collapse or evaporate on the way.
 
 ### What if mass and diameter are both uncertain?
 
 <a id="theory-10.17.2-p28"></a>
-Then calculate all combinations. The mass of our soot is 2.17 ± 0.16 fg, which is ±7.4% of the mass. This error is random. For the diameter we choose ±3%, as for the latex above. This error is shared by all sizes. The table gives $\rho_\text{eff}$ in kg/m³.
+Then calculate all combinations. The mass of our soot is 2.17 ± 0.16 fg, which is ±7.4% of the mass. This error is random. For the diameter we choose ±3%, as for the latex above. This error is shared by all sizes. The table gives $\rho_\text{eff}$ in kg m⁻³.
 
 | | $D_m$ = 242.5 nm (−3%) | $D_m$ = 250 nm | $D_m$ = 257.5 nm (+3%) |
 | --- | ---: | ---: | ---: |
@@ -509,10 +509,10 @@ The mass alone gives 246 to 285, and the diameter alone 243 to 291. Together the
 ### What does soot in air look like?
 
 <a id="theory-10.17.2-p30"></a>
-At one size there can be two groups with very different densities. In the winter of 2012, a DMA and an APM measured particles at a street in Copenhagen. At 250 nm, open soot had 390 ± 40 kg/m³ and dense particles had 1420 ± 110 kg/m³. The soot was 47 ± 35% of the number of particles at this size [[8]](#rissler-2014 "Rissler et al. (2014) · Table 1, p. 6304, and pp. 6301 and 6303 · Season, two groups of particles, and their densities at 250 nm."). No particles were seen between the groups. The ± values here are standard deviations over time.
+At one size there can be two groups with very different densities. In the winter of 2012, a DMA and an APM measured particles at a street in Copenhagen. At 250 nm, open soot had 390 ± 40 kg m⁻³ and dense particles had 1420 ± 110 kg m⁻³. The soot was 47 ± 35% of the number of particles at this size [[8]](#rissler-2014 "Rissler et al. (2014) · Table 1, p. 6304, and pp. 6301 and 6303 · Season, two groups of particles, and their densities at 250 nm."). No particles were seen between the groups. The ± values here are standard deviations over time.
 
 <a id="theory-10.17.2-p31"></a>
-One average hides both groups. The mean over all particles is 0.47 × 390 + 0.53 × 1420 = 936 kg/m³, and hardly any particle has this density. So keep each peak separate.
+One average hides both groups. The mean over all particles is 0.47 × 390 + 0.53 × 1420 = 936 kg m⁻³, and hardly any particle has this density. So keep each peak separate.
 
 <a id="theory-10.17.2-fig2"></a>
 <img src="../../images/particle-mass-classifiers/density.svg" width="510" alt="Effective density against mobility diameter on logarithmic axes, 50 to 400 nm. Laboratory soot, filled circles from a DMA with a mass classifier, falls from 597 kg/m³ at 80 nm to 265 at 250 nm. Open squares from a DMA with an AAC lie a little lower at every size. A gray line with a band of a factor of 1.2, one geometric standard deviation, shows typical fresh soot. In street air the soot group, triangles, falls from 780 at 75 nm to 310 at 350 nm. The dense group, diamonds, stays between 1300 and 1460. Dashed lines mark latex at 1050 and soot material at 1800, chosen." />
@@ -520,7 +520,7 @@ One average hides both groups. The mean over all particles is 0.47 × 390 + 0.53
 **Figure 10.17.2.2.** The effective density of soot falls with size, far below that of its material. The dense group shows no such fall. Error bars are standard deviations, of repeats for the laboratory soot and over time for the street air of Copenhagen. The open squares are moved to the right to be visible, and their error bars are smaller than the symbols. The street values at 50 nm are left out, because the two groups were not resolved there.
 
 <a id="theory-10.17.2-p32"></a>
-Fresh soot from many flames and engines follows $\rho_\text{eff}$ = 510 kg/m³ × $(D_m/100\text{ nm})^{-0.52}$, the gray line in Figure 10.17.2.2. The measurements scatter around this line by a factor of about 1.2, one geometric standard deviation [[9]](#olfert-2019 "Olfert and Rogak (2019) · Supplement, pp. 1–2 and Fig. S1 · Fit to fresh soot and scatter of the data."). At 250 nm it gives 317 kg/m³. Our soot, with 265, is about one standard deviation below the line, because 317/1.2 = 264. Soot does not have one effective density, so always give the mobility diameter with it.
+Fresh soot from many flames and engines follows $\rho_\text{eff}$ = 510 kg m⁻³ × $(D_m/100\text{ nm})^{-0.52}$, the gray line in Figure 10.17.2.2. The measurements scatter around this line by a factor of about 1.2, one geometric standard deviation [[9]](#olfert-2019 "Olfert and Rogak (2019) · Supplement, pp. 1–2 and Fig. S1 · Fit to fresh soot and scatter of the data."). At 250 nm it gives 317 kg m⁻³. Our soot, with 265, is about one standard deviation below the line, because 317/1.2 = 264. Soot does not have one effective density, so always give the mobility diameter with it.
 
 <a id="theory-10.17.2-p33"></a>
 The Copenhagen study did not remove particles with two charges, so its mobility diameters are those for one charge. It estimated their share as 13 ± 4% of the particles, and the effect on the mass as less than 5% [[8]](#rissler-2014 "Rissler et al. (2014) · p. 6302 · Estimated second charges.").
@@ -534,7 +534,7 @@ Work in three stages: test the instruments, find the charge of every peak, then 
 
 1. Take latex spheres with a certified diameter, close to the sizes of your sample. Step the DMA and find the count peak nearest to this diameter. Keep the DMA there. Let $D_1$ be the diameter that the DMA shows, and write down how far it is from the certificate.
 2. Step the voltage $U$ of the mass classifier at a fixed speed. Convert the voltage of the highest count to mass per charge, $m/z=eU/[\omega^2r_c^2\ln(r_o/r_i)]$, with the speed $\omega$ at the center of the gap.
-3. Calculate $6(m/z)/(\pi D_1^3)$ and compare it with 1050 kg/m³. If it is more than about 10% away, find the cause first.
+3. Calculate $6(m/z)/(\pi D_1^3)$ and compare it with 1050 kg m⁻³. If it is more than about 10% away, find the cause first.
 
 **Stage 2. Find the charge of every peak.**
 
@@ -563,7 +563,7 @@ Work in three stages: test the instruments, find the charge of every peak, then 
 15. Report $\rho_\text{eff}$ with its definition, $D_m$, the charge number and how you found it, $R$ and $\beta$, the latex results of steps 1 and 3, and the state and humidity of the gas.
 
 <a id="theory-10.17.2-p35"></a>
-The lightest peak needs step 10 if we do not know the sizes in the sample. Suppose that another sample holds only soot near 415 nm, and that this soot is more open than ours. A single peak at 2.17 fg per charge then belongs to particles of 4.34 fg with two charges, and their effective density is 116 kg/m³. We would report 265. The latex test and the AAC would both agree with us.
+The lightest peak needs step 10 if we do not know the sizes in the sample. Suppose that another sample holds only soot near 415 nm, and that this soot is more open than ours. A single peak at 2.17 fg per charge then belongs to particles of 4.34 fg with two charges, and their effective density is 116 kg m⁻³. We would report 265. The latex test and the AAC would both agree with us.
 
 <a id="theory-10.17.2-p36"></a>
 Step 10 has two limits. The new peak shows that particles with two charges are present, but denser particles with one charge can hide in the old peak. If the sample can contain them, report both readings. The other limit is a third charge. Our soot with three charges would be 573 nm in diameter and give a peak at 4.79 fg per charge. Such a particle can lose one charge or two, so its new peaks stand at 1.5 and 3 times this value. The first of them, at 7.18 fg per charge, is close to the 6.90 of our test. So look for a peak at 4.79 before you use step 10. If it is there, a new peak near 7 does not prove that the peak at 3.45 has two charges.
@@ -572,13 +572,13 @@ Step 10 has two limits. The new peak shows that particles with two charges are p
 Equation 10.17.1.2 is for a CPMA. By our own calculation without diffusion, an APM has nearly the same limits up to about $R$ = 15, but fewer particles between them pass. So step 6 works for both types.
 
 <a id="theory-10.17.2-p38"></a>
-Now run stage 3 on the measured soot. We cannot repeat stage 2, because the pages that we read do not give the turning speeds. The study reads its peak at 250 nm as one charge, and we do the same. Then $\rho_\text{eff}$ = 265 kg/m³. Step 13 gives 225 to 312 kg/m³, and step 14 compares the predicted 97.6 nm with the measured 95.9 nm.
+Now run stage 3 on the measured soot. We cannot repeat stage 2, because the pages that we read do not give the turning speeds. The study reads its peak at 250 nm as one charge, and we do the same. Then $\rho_\text{eff}$ = 265 kg m⁻³. Step 13 gives 225 to 312 kg m⁻³, and step 14 compares the predicted 97.6 nm with the measured 95.9 nm.
 
 <a id="theory-10.17.2-p39"></a>
-Our added second peak at 3.45 fg per charge has two readings. With $z$ = 2 it means 6.90 fg, 415 nm and 184 kg/m³. With $z$ = 1 it means 3.45 fg, 250 nm and 422 kg/m³. Add the errors of ±7.4% in mass and ±3% in diameter. The first reading becomes 156 to 217 kg/m³, and the second 357 to 496 kg/m³. The ranges do not overlap, so step 10 is worth the effort.
+Our added second peak at 3.45 fg per charge has two readings. With $z$ = 2 it means 6.90 fg, 415 nm and 184 kg m⁻³. With $z$ = 1 it means 3.45 fg, 250 nm and 422 kg m⁻³. Add the errors of ±7.4% in mass and ±3% in diameter. The first reading becomes 156 to 217 kg m⁻³, and the second 357 to 496 kg m⁻³. The ranges do not overlap, so step 10 is worth the effort.
 
 <a id="theory-10.17.2-p40"></a>
-A report for our soot can read: “The effective density, defined as mass divided by the volume of the mobility sphere, is 265 kg/m³ at a mobility diameter of 250 nm. The random error is ±20 kg/m³, one standard deviation of repeated scans. An assumed error of 3% in the diameter, shared by all sizes, changes the value to 243 or 291. Both together give 225 to 312. We read the peak as one charge and did not test this. The window of the DMA was about ±10%. The resolution $R$ at this size is not known to us. For latex, the mass deviated by 2.75%. The air was dry, below 20% relative humidity.” The study gives the latex deviation for the mass alone. Step 3 tests the mass and the diameter together, so report that value if you have it [[1]](#song-2022 "Song et al. (2022) · §2.2, p. 3516 · Flow ratio of the DMA, repeats, humidity and latex deviation.").
+A report for our soot can read: “The effective density, defined as mass divided by the volume of the mobility sphere, is 265 kg m⁻³ at a mobility diameter of 250 nm. The random error is ±20 kg m⁻³, one standard deviation of repeated scans. An assumed error of 3% in the diameter, shared by all sizes, changes the value to 243 or 291. Both together give 225 to 312. We read the peak as one charge and did not test this. The window of the DMA was about ±10%. The resolution $R$ at this size is not known to us. For latex, the mass deviated by 2.75%. The air was dry, below 20% relative humidity.” The study gives the latex deviation for the mass alone. Step 3 tests the mass and the diameter together, so report that value if you have it [[1]](#song-2022 "Song et al. (2022) · §2.2, p. 3516 · Flow ratio of the DMA, repeats, humidity and latex deviation.").
 
 ### Check your understanding
 
@@ -589,18 +589,20 @@ A report for our soot can read: “The effective density, defined as mass divide
 <details>
 <summary>Show the answers</summary>
 
-1. 6 × 2.17 × 10⁻¹⁸/[π × (200 × 10⁻⁹)³] = 518 kg/m³. The factor is (250/200)³ = 1.95. The material density did not change.
-2. The peak ratio of spheres at 100 nm is 1.75, and 1.75 × 0.55 = 0.96. So the second peak fits spheres with two charges. Their diameter is 152 nm and their mass 2 × 0.96 = 1.92 fg, which gives 1050 kg/m³, the same as the first peak. Read as one charge, they would seem to have about 1830 kg/m³.
+1. 6 × 2.17 × 10⁻¹⁸/[π × (200 × 10⁻⁹)³] = 518 kg m⁻³. The factor is (250/200)³ = 1.95. The material density did not change.
+2. The peak ratio of spheres at 100 nm is 1.75, and 1.75 × 0.55 = 0.96. So the second peak fits spheres with two charges. Their diameter is 152 nm and their mass 2 × 0.96 = 1.92 fg, which gives 1050 kg m⁻³, the same as the first peak. Read as one charge, they would seem to have about 1830 kg m⁻³.
 3. It does not prove that all particles had one charge, because $z$ cancels if each peak is compared with its own $D_a$. It does not give the enclosed volume, because no volume is in Equation 10.17.2.3. It also does not prove that the mobility diameter is right. If both laboratories use the same wrong slip correction, both densities can be wrong in the same direction.
 
 </details>
 
 ### So which volume defines the reported density?
 
-> The volume of the sphere that drifts through air like the particle. It describes how the particle moves, not how much material it has or how much space it encloses. Our 250 nm soot has an effective density of 265 kg/m³, although its material has about 1800. A hollow sphere can give the same number, and an aerodynamic diameter measured in the same air cannot tell the two apart. An image can. Sealed voids and an open shape lower the effective density. A missed second charge raises it, by a factor between 1.4 and 4. So report the definition, the mobility diameter and the charge with every value.
+> The volume of the sphere that drifts through air like the particle. It describes how the particle moves, not how much material it has or how much space it encloses. Our 250 nm soot has an effective density of 265 kg m⁻³, although its material has about 1800. A hollow sphere can give the same number, and an aerodynamic diameter measured in the same air cannot tell the two apart. An image can. Sealed voids and an open shape lower the effective density. A missed second charge raises it, by a factor between 1.4 and 4. So report the definition, the mobility diameter and the charge with every value.
 
 <a id="theory-10.17.2-p41"></a>
-This density is what we need to compare a DMA with a filter. It turns the sizes that the DMA counts into mass. With the density of the material, our soot would seem 6.8 times too heavy. But a mass classifier weighs the whole particle, not one material in it. The next section, on incandescence and refractory black carbon, heats each particle with a laser and measures only the mass that glows.
+This density is what we need to compare a DMA with a filter. It turns the sizes that the DMA counts into mass. For a population of spheres, compare the [volume summed over all sizes](../properties/modes-moments.md#theory-3.2.1-p4). With the density of the material, our soot would seem 6.8 times too heavy. But a mass classifier weighs the whole particle, not one material in it. The next section, on [incandescence and refractory black carbon](incandescence.md#theory-10.18-p1), heats each particle with a laser and measures only the mass that glows.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

@@ -12,6 +12,8 @@ those other effects have been fitted. Start with a candidate process, a
 reference process, and a difference large enough to change the physical
 interpretation. Then ask how often the planned measurements would reveal it.
 
+[Return to repeated errors in the chamber comparison in §I.9.6](../climate/chamber-budgets.md#theory-9.6.3-p20).
+
 ## From a simulated state to an observation
 
 Let $x_m(t;\theta)$ be an aerosol state produced by process model $m$ with

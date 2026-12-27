@@ -42,6 +42,7 @@ eggs/
 lib/
 lib64/
 parts/
+!/docs/theory/parts/
 sdist/
 var/
 wheels/

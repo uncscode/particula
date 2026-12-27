@@ -90,7 +90,7 @@ Here are two invented columns of air, each 600 m tall. Imagine sunlight at all w
 **Which half of each column warms?**
 
 <a id="theory-13.4.1-p6"></a>
-Compare the *net* flux $F_\text{net}$, down minus up, at the top and bottom of each half. In High, 500 enters the upper half and 470 leaves it below. The upper half keeps **30 W/m²** and the lower half keeps nothing. In Low the same 30 stays in the lower half. The two columns match at the top and at the ground, so instruments there could not tell them apart. Only the reading in the middle can.
+Compare the *net* flux $F_\text{net}$, [down minus up](../climate/aerosol-radiative-effects.md#theory-9.1.1-p1), at the top and bottom of each half. In High, 500 enters the upper half and 470 leaves it below. The upper half keeps **30 W/m²** and the lower half keeps nothing. In Low the same 30 stays in the lower half. The two columns match at the top and at the ground, so instruments there could not tell them apart. Only the reading in the middle can.
 
 <a id="theory-13.4.1-p7"></a>
 Look again at the lower half of High. The downward flux falls by 25 W/m² on the way through, yet the air gains no heat. The upward flux has grown by the same 25. The light was turned around.
@@ -349,7 +349,7 @@ With the same supply and only one way out, [after four hours](#theory-13.4.2-eq6
 <summary>Show full derivation · How long does smoke take to build up?</summary>
 
 <a id="theory-13.4.2-p16" tabindex="-1"></a>
-*What sets the burden?* Let smoke be supplied at a rate $E$ per square meter of ground, spread over a region of length $L$. Treat the whole region as one well-mixed box. Air enters clean and leaves carrying the box’s mean concentration. Use the speed $U$ that carries the whole smoke column downwind. Across each meter of the downwind edge, the flow carries out $U h$ cubic meters per second at concentration $m/h$. Divide the outgoing mass per second by the ground area $L$ times one meter. Ignoring settling, chemistry and exchange with the air above gives
+*What sets the burden?* Let smoke be supplied at a rate $E$ per square meter of ground, spread over a region of length $L$. Here the supply is per area and time. The [emission factor](fire-emissions.md#theory-13.1.1-p2) gives the amount per kilogram of dry fuel consumed. Treat the whole region as one well-mixed box. Air enters clean and leaves carrying the box’s mean concentration. Use the speed $U$ that carries the whole smoke column downwind. Across each meter of the downwind edge, the flow carries out $U h$ cubic meters per second at concentration $m/h$. Divide the outgoing mass per second by the ground area $L$ times one meter. Ignoring settling, chemistry and exchange with the air above gives
 
 <a id="theory-13.4.2-eq5" tabindex="-1"></a>
 [Equation 13.4.2.5](#theory-13.4.2-eq5) · Smoke supplied and carried away
@@ -435,7 +435,9 @@ The ridge has faded. Compare the same two beam paths at 550 nm with the Sun over
 > Ask three questions in order. Which air did the sunlight warm? Was the lid there before the smoke? Did the change in mixing alter heating in turn? A dim ridge under a strong lid answers none of them.
 
 <a id="theory-13.4.2-p27"></a>
-We chose how much light each gram of smoke removed. At the edge of a town, houses and cars can burn along with the trees. What is in the smoke then?
+We chose how much light each gram of smoke removed. At the edge of a town, houses and cars can burn along with the trees. [What is in the smoke then?](interface-fires.md#theory-13.5-p1)
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

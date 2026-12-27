@@ -418,6 +418,8 @@ This chapter followed one reading back to its causes. Pressure and the turning E
 <a id="theory-7.5.2-p23"></a>
 All of it began with sunlight that reached the ground. We never asked what the particles do to that light on its way down. Even a particle that absorbs nothing takes light out of a beam. How? [Chapter I.8](../optics/cross-sections.md) begins with a single sphere.
 
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
+
 ## Sources
 
 <a id="stull"></a>

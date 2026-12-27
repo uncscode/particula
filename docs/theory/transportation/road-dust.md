@@ -45,13 +45,13 @@ Even if we catch the particles, we still have to identify them. Take the fibers 
 ### How much goes straight into the air?
 
 <a id="theory-20.2.1-p1"></a>
-As a brake pad rubs against a disc or a tire rolls over pavement, either surface can lose material. **Direct wear emissions** are the part that becomes airborne at once. **Resuspension** is the lifting of particles already on the road. That store can include earlier wear and even particles deposited from exhaust [[1]](#wear "OECD (2020) · §2.1, pp. 18–19 and §2.1.4, p. 24 · Direct emissions and resuspension."). A particle that lands and rises again has entered the air twice, even though it wore off only once.
+As a brake pad rubs against a disc or a tire rolls over pavement, either surface can lose material. **Direct wear emissions** are the part that becomes airborne at once. **Resuspension** is the lifting of particles already on the road. That store can include earlier wear and even particles deposited from [exhaust](exhaust-particles.md#theory-20.1-p1) [[1]](#wear "OECD (2020) · §2.1, pp. 18–19 and §2.1.4, p. 24 · Direct emissions and resuspension."). A particle that lands and rises again has entered the air twice, even though it wore off only once.
 
 <a id="theory-20.2.1-p2"></a>
-For the next hour, count only particles in one fixed size range on two equal lengths of road. Imagine grains fine enough to be collected efficiently by a PM₁₀ inlet. The 10 refers to a nominal aerodynamic diameter of 10 µm. [Aerodynamic diameter](../properties/equivalent-diameters.md#theory-3.4.2) is the diameter of a unit-density sphere that settles at the same speed in still air. An [inlet](../measurements/impactors-cyclones-and-electrical-collection-stages.md) selects particles gradually around its nominal size. Our calculation leaves their sizes unchanged and counts mass entering air, before any dilution or sampling.
+For the next hour, count only particles in one fixed size range on two equal lengths of road. Imagine grains fine enough to be collected efficiently by a PM₁₀ inlet. The 10 refers to a nominal aerodynamic diameter of 10 µm. [Aerodynamic diameter](../properties/equivalent-diameters.md#theory-3.4.2-p1) is the diameter of a unit-density sphere that settles at the same speed in still air. An [inlet](../measurements/impactors-cyclones-and-electrical-collection-stages.md#theory-10.9.1-p4) selects particles gradually around its nominal size. Our calculation leaves their sizes unchanged and counts mass entering air, before any dilution or sampling.
 
 <a id="theory-20.2.1-p3"></a>
-Adapt the [surface balance](../dynamics/surface-reservoirs.md#theory-5.4.3) to a whole stretch of road. Use invented masses for one hour. Ignore runoff, outside deposits and any return of airborne dust.
+Adapt the [surface balance](../dynamics/surface-reservoirs.md#theory-5.4.3-eq1) to a whole stretch of road. Use invented masses for one hour. Ignore runoff, outside deposits and any return of airborne dust.
 
 The dusty road starts with a **mobile stock** $S$ of 40 mg, the loose material available for lifting. Passing traffic lifts a fraction $r=0.25$ of that starting stock. During the hour the brakes, tires and pavement produce $W=10$ mg of new wear in our size range. Of that, $D=2$ mg enters air directly. The rest joins the road at the end of the hour.
 
@@ -169,7 +169,7 @@ Try `entries([0.05] * 4 + [0.25], removal=0.5)`. This time a wash removes half t
 A roadside monitor sees passing traffic mixed with air from elsewhere. Subtract the concentration at a background site over the same time to estimate the **roadside increment**. This works best when both sites receive the same incoming air. Wind can change the increment even at fixed emissions.
 
 <a id="theory-20.2.1-p13"></a>
-In London, Hicks and colleagues measured elements in PM₁₀ every hour at Marylebone Road and at Honor Oak Park, about 12 km away. A sensor in the road recorded surface wetness. The team used excess silicon as a sign of lifted mineral dust, barium for brake wear and zinc for tire wear [[2]](#london "Hicks et al. (2021) · §§2.1–2.3 and Table 1 · Sites, surface sensor and element assignments."). A brake fragment lifted from the road can still carry barium. Silicon alone can miss it [[2]](#london "Hicks et al. (2021) · §4.3 · Limits of silicon and overlap between wear and resuspension."). This is a problem for [source attribution](../climate/receptor-models.md#theory-9.4.1). When two sources have the same signature, one marker cannot tell us how much came from each.
+In London, Hicks and colleagues measured elements in PM₁₀ every hour at Marylebone Road and at Honor Oak Park, about 12 km away. A sensor in the road recorded surface wetness. The team used excess silicon as a sign of lifted mineral dust, barium for brake wear and zinc for tire wear [[2]](#london "Hicks et al. (2021) · §§2.1–2.3 and Table 1 · Sites, surface sensor and element assignments."). A brake fragment lifted from the road can still carry barium. Silicon alone can miss it [[2]](#london "Hicks et al. (2021) · §4.3 · Limits of silicon and overlap between wear and resuspension."). This is a problem for [source attribution](../climate/receptor-models.md#theory-9.4.1-p3). When two sources have the same signature, one marker cannot tell us how much came from each.
 
 <a id="theory-20.2.1-p14"></a>
 The team used vehicle counts, speed and the roadside excess of carbon dioxide to estimate how much passing exhaust had diluted. They multiplied the silicon increment by 3.6 to estimate the concentration of resuspended dust. Applying the dilution estimate gave an **emission factor**, mass released per unit of travel. One vehicle traveling one kilometer supplies one vehicle-kilometer. At 15–20 km/h the estimated mean for resuspension was 6.8 mg per vehicle-kilometer on dry roads and 5.3 on wet roads [[2]](#london "Hicks et al. (2021) · §§2.4 and 3.2.2, Tables 1 and 4 · Carbon dioxide dilution and mean fleet factors by speed and wetness."). These are averages under different road conditions. The comparison did not isolate wetness.
@@ -271,6 +271,10 @@ Go back to the first dusty hour. Start with 40 mg and produce 10 mg of wear. Com
 Even the change on the road is identical. To split the two paths we need independent evidence, such as a measurement of direct airborne wear under matched braking and tire conditions on a surface cleared of loose dust. Subtract the direct mass from the total mass released during that hour, here 12 mg. A roadside concentration alone cannot supply that total without an estimate of dilution. The test depends on clearing the dust without changing the wear itself.
 
 > With the tailpipes off, wheels can still make new particles and lift old ones. To explain how much reaches a monitor, follow the dust on the surface as well as the air carrying it away. A material fingerprint can survive both journeys.
+
+Once the grain is airborne, will a monitor on the roof see what reaches the sidewalk? [Follow it into a street canyon in §20.3](street-canyons.md#theory-20.3.1-p1).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

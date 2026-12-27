@@ -74,7 +74,7 @@ The 80% belongs to this mixture. A deposit of mostly dust and organic matter wou
 ### How does a PILS put particles into water?
 
 <a id="theory-10.14.1-p5"></a>
-The **particle-into-liquid sampler** (PILS) needs no filter. We follow the handbook of the Atmospheric Radiation Measurement (ARM) program. Denuders first remove sulfur dioxide, nitric acid and ammonia, gases that would dissolve and be counted as particles. The sampler then mixes about 15 L min⁻¹ of air with steam at 100 °C. The mixture holds more vapour than it can keep, and the particles grow into droplets of about 1 µm or more. These hit a plate, and a small steady flow of water washes them off toward the analysis [[3]](#arm-pils "Watson (2016), DOE/SC-ARM-TR-162 · §9.0, PDF p. 13, and §14.4, PDF p. 19 · Steam growth, impaction and denuders.").
+The **particle-into-liquid sampler** (PILS) needs no filter. We follow the handbook of the Atmospheric Radiation Measurement (ARM) program. Denuders first remove sulfur dioxide, nitric acid and ammonia, gases that would [dissolve](../chemistry/aqueous-chemistry.md#theory-2.5.1-p2) and be counted as particles. The sampler then mixes about 15 L min⁻¹ of air with steam at 100 °C. The mixture holds more vapour than it can keep, and the particles grow into droplets of about 1 µm or more. These hit a plate, and a small steady flow of water washes them off toward the analysis [[3]](#arm-pils "Watson (2016), DOE/SC-ARM-TR-162 · §9.0, PDF p. 13, and §14.4, PDF p. 19 · Steam growth, impaction and denuders.").
 
 <a id="theory-10.14.1-p6"></a>
 The liquid is divided between two **ion chromatographs**, one for negative and one for positive ions. In each, a packed column holds some ions back longer than others, and each ion leaves as a peak in the electrical conductivity. Its area, compared with standards of known strength, gives the concentration in the liquid.
@@ -562,7 +562,9 @@ Work in this order.
 A sum near 100%, like a [balanced elemental budget](../thermodynamics/elemental-budgets.md#theory-1.3.3-p11), is a useful check and a weak proof. Sulfate is the firmest part, because a second method checks its sulfur, though not its form. Total carbon barely depends on the protocol, but it scatters between laboratories, and adsorbed vapour can raise it. The split is soft as a value of EC but barely moves the sum. The organic multiplier and the dust factors are the softest, because their errors are shared by similar filters. The table counts only a random error for dust, but the two IMPROVE rules differ by 15%, or 4.5 µg here.
 
 <a id="theory-10.14.3-p32"></a>
-Could an instrument evaporate the particles as they arrive and measure the oxygen and hydrogen along with the carbon? Aerosol mass spectrometry takes up that question next.
+Could an instrument evaporate the particles as they arrive and measure the oxygen and hydrogen along with the carbon? [Aerosol mass spectrometry](aerosol-mass-spectrometry.md#theory-10.15-p1) takes up that question next.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

@@ -44,7 +44,7 @@ Each cubic centimetre of entering air delivers 15 particles in A and 3 in B. The
 Return to the **exchange step** at 10 cm⁻³. The **penetration fraction** $P$ tells us what share of incoming particles cross the building boundary [[1]](#infiltration "National Academies (2024) · Ch. 4, p. 89 · Penetration through the building envelope."). If three in four get through, an outdoor concentration $O$ of 20 cm⁻³ at the intake delivers $PO=15$ cm⁻³. Compare this with the indoor concentration $N$ on the [same air-volume basis](../measurements/inlet-sampling.md#theory-10.1.3-eq2). The building and the measurement inlet each transmit a fraction of the particles. Here $P$ describes the building alone. Both experiments count particles in one fixed interval of dry geometric diameter, including the lower edge and excluding the upper. Each interval can have its own $P$ between zero and one.
 
 <a id="theory-19.1.1-p2"></a>
-As in the [flushed chamber in §9.6](../climate/chamber-budgets.md#theory-9.6.1-eq1), outdoor air enters and mixed air leaves at the same flow $Q$ in m³ h⁻¹. Dividing by the fixed room volume $V$ in m³ gives the air exchange rate $\lambda=Q/V$ in h⁻¹. Recirculating room air adds nothing to $Q$, though a filter in that loop can remove particles.
+As in the [flushed chamber in §9.6](../climate/chamber-budgets.md#theory-9.6.1-eq1), outdoor air enters and mixed air leaves at the same flow $Q$ in m³ h⁻¹. Dividing by the fixed room volume $V$ in m³ gives the air exchange rate $\lambda=Q/V$ in h⁻¹. Recirculating room air adds nothing to $Q$, though a filter in that loop can remove particles, as in the [cleanroom example](../industry/cleanrooms-and-surface-contamination.md#theory-18.5.2-p10).
 
 <a id="theory-19.1.1-p3"></a>
 Here $s$ measures indoor generation in cm⁻³ h⁻¹. In [§9.6.2](../climate/chamber-budgets.md#theory-9.6.2-p10) the same letter denotes a wall uptake rate in h⁻¹. Let $\beta$ cover all first-order losses apart from exhaust, including deposition and removal by a recirculating filter. Adding exhaust gives the total loss rate $k=\lambda+\beta$. Both rates are in h⁻¹.
@@ -300,7 +300,9 @@ For a single accessible entry path, take matched samples just upstream and downs
 > In the exchange step, both rooms started at 10 particles per cubic centimetre. At first, the extra air delivered 15 in A and only 3 in B for every 10 carried out. A rose and B fell. A falling count alone cannot tell us which source supplied more particles. In the pulse experiment, both rooms started empty. At fixed flow, either source could produce the same indoor record.
 
 <a id="theory-19.1.2-p20"></a>
-We counted particles reaching surfaces as lost. If the airborne concentration rebounds after the outdoor pulse ends, what surface measurements would show whether some material returned? Section 19.2 takes up indoor chemistry and surface reservoirs.
+We counted particles reaching surfaces as lost. If the airborne concentration rebounds after the outdoor pulse ends, what surface measurements would show whether some material returned? [§19.2 starts with vapor returning after a flush](indoor-chemistry-surface-reservoirs.md#theory-19.2-p1), then asks [how to trace individual dust grains](indoor-chemistry-surface-reservoirs.md#theory-19.2.1-p27).
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

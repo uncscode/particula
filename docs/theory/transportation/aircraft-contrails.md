@@ -46,10 +46,10 @@ In the small graph, follow the straight line down and left as the hot exhaust mi
 ## 20.5.1 Turbine particulate formation
 
 <a id="theory-20.5.1-p1"></a>
-Which particles should we count behind an aircraft? First come the exhaust particles. Water condenses on some of them to make droplets, and the droplets freeze into ice crystals. Later we count only the crystals that survive. Each count needs its own size limit and its own *plume age*, the time since the exhaust left the engine.
+Which particles should we count behind an aircraft? First come the exhaust particles. Water condenses on some of them to make droplets, and the droplets freeze into ice crystals. Later we count only the crystals that survive. Each count needs its own size limit and its own *plume age*, the time since the exhaust left the engine. Compare the [ship plume sampled at two ages](ship-plumes.md#theory-20.4.1-p10).
 
 <a id="theory-20.5.1-p2"></a>
-Soot leaves the engine as solid particles. Volatile particles form afterward, as sulfuric acid, water and organic vapors nucleate and condense in the cooling exhaust [[1]](#review "Zhu et al. (2026) · p. 18262 · Volatile particles distinguished from particles emitted at the engine exit."). Either kind can offer a place for water to condense, and so can particles already in the air. Whether a particle becomes a droplet depends on its size, its composition and how moist the plume gets, as in [cloud activation](../clouds/kohler-activation.md#theory-6.1).
+Soot leaves the engine as solid particles. Volatile particles form afterward, as sulfuric acid, water and organic vapors nucleate and condense in the cooling exhaust [[1]](#review "Zhu et al. (2026) · p. 18262 · Volatile particles distinguished from particles emitted at the engine exit."). Either kind can offer a place for water to condense, and so can particles already in the air. Whether a particle becomes a droplet depends on its size, its composition and how moist the plume gets, as in [cloud activation](../clouds/kohler-activation.md#theory-6.1.2-p1).
 
 <a id="theory-20.5.1-p3"></a>
 Why must the plume reach saturation over *liquid* if ice is the product? In the usual pathway, plume particles take up liquid water first and the droplets then freeze quickly. Aircraft soot showed little ability to start ice directly in laboratory tests, so growth of ice on dry soot should not be assumed to control a young contrail [[1]](#review "Zhu et al. (2026) · p. 18265 · Condensation followed by freezing, and the low ice activity of tested aviation soot.").
@@ -89,7 +89,7 @@ Let $T$ be temperature in K and $e$ the *vapor pressure*, the part of the air pr
 Relative humidity therefore needs a named surface. Let $h$ be the vapor pressure of the surrounding air divided by $e_\text{ice}$ at its temperature $T_\text{air}$. The figures and code use RHi for this same humidity expressed as a percentage. Our flights have $h=0.90$ and $h=1.10$, or 90% and 110% RHi. Over liquid, the same air is at only 55% and 67%.
 
 <a id="theory-20.5.2-p3"></a>
-Exhaust adds heat and water together. As cold air dilutes the plume at constant pressure, both excesses shrink in step, so the plume follows a straight line toward the surrounding air. Let $G$ be the slope of that line in Pa K⁻¹. To test whether condensation can begin, first calculate the line as if all the water stayed vapor. The Schmidt–Appleman criterion compares this line with liquid saturation.
+Exhaust adds heat and water together. As cold air dilutes the plume at constant pressure, both excesses shrink in step, so the plume follows a straight line toward the surrounding air. Let $G$ be the slope of that line in Pa K⁻¹. To test whether condensation can begin, first calculate the line as if all the water stayed vapor. The Schmidt–Appleman criterion compares this line with liquid saturation. In the [mixing example in §6.1](../clouds/kohler-activation.md#theory-6.1.4-p1), both air masses start saturated. Here we need the heat and water supplied by the engine.
 
 <a id="theory-20.5.2-eq1"></a>
 [Equation 20.5.2.1](#theory-20.5.2-eq1)
@@ -358,6 +358,8 @@ Neither. Its best liquid margin is −0.58 Pa and the surrounding air is 0.59 Pa
 
 <a id="theory-20.5.3-p10"></a>
 > To test whether the plume can supply liquid droplets, compare the mixing line with liquid saturation. To test whether existing ice will grow, compare the air around it with ice saturation. At 220 K the original 90% and 110% flights both clear the liquid threshold by more than 8 Pa, yet their surroundings fall 0.27 Pa below or above ice saturation. To establish persistence, look for ice at a stated later age. To establish warming or cooling, measure or model the radiation.
+
+Return to the [index for Part IV](../parts/part-iv/subject-index.md) or [choose another reading path](../parts/part-iv/index.md).
 
 ## Sources
 

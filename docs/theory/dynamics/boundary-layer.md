@@ -115,7 +115,7 @@ This is the *kinematic heat flux* $F$ in K m s⁻¹. With $\rho=1.2$ kg m⁻³ a
 ### How can heat rise when the air does not?
 
 <a id="theory-7.2.2-p1"></a>
-Over flat ground as much air goes up as comes down. Does that make the heat flux zero? Watch one eddy. Warm air goes up through your level and an equal amount of cooler air comes down. No air has been moved on balance, and yet heat has. The rising air carried more than its share up and the sinking air brought less than its share down.
+Over flat ground as much air goes up as comes down. Does that make the heat flux zero? Watch one eddy. Warm air goes up through your level and an equal amount of cooler air comes down. No air has been moved on balance, and yet heat has. The rising air carried more than its share up and the sinking air brought less than its share down. For a tracer, follow [a marker rising in a cloud eddy and the exchange across a grid face](stratocumulus-eddy.md).
 
 <a id="theory-7.2.2-p2"></a>
 Let $w$ be the vertical wind in m s⁻¹ and $\theta$ the [potential temperature](../thermodynamics/hydrostatic-balance.md#theory-1.4.4-p1) in K, the temperature the air would have if brought to a standard pressure with no heat added or lost on the way. A prime marks a departure from the average and an overbar the average itself. The heat flux $F$ that the ground’s budget gave us is, seen in the air, the average product of the two departures, their *covariance* [[1]](#stull "Stull (2017) · §18.6.6, pp. 711–712, Eqs. 18.36 and 18.38a, Fig. 18.25 · Turbulent heat flux as a covariance, positive upward.").
@@ -426,6 +426,8 @@ A clear sky and a light wind are not enough for the heat sum to work. The day at
 
 <a id="theory-7.2.3-p25"></a>
 We spread the smoke through the layer all at once. A real puff leaves one fire and needs time to fill the depth, and on the way it is much denser than any average. How does it spread? [Section 7.3](plume-dispersion.md) follows it.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

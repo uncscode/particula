@@ -61,7 +61,7 @@ Now follow the arrow left. The shadows of all the grains add up to 0.5% of the r
 A black particle absorbs every ray that strikes it. It also disturbs the wave passing just outside its edge, and that light spreads by *diffraction*. The [large-sphere limit of §8.2](../optics/sphere-limits.md#theory-8.2.3-p2) gives each effect the same share.
 
 <a id="theory-22.3.1-p2"></a>
-Write each share as a [cross section](../optics/cross-sections.md#theory-8.1.2-p1), the area of the beam that carries the same power. A sphere of radius $a$ has a shadow of area $\pi a^2$, where $\pi$ is the circle constant. The total removed from the direct beam is the extinction cross section $C_{\mathrm{ext}}$ [[1]](#bh "Bohren & Huffman (1983) · §4.4.3, p. 110, Eq. 4.72 and the following display · A large opaque obstacle absorbs the energy striking its area G and diffracts an equal amount, so extinction is 2G."):
+Write each share as a [cross section](../optics/cross-sections.md#theory-8.1.2-p1), the area of the beam that carries the same power. The [outline in a microscope](cosmic-dust.md#theory-22.1.1-p8) gives us one such area. A sphere of radius $a$ has a shadow of area $\pi a^2$, where $\pi$ is the circle constant. The total removed from the direct beam is the extinction cross section $C_{\mathrm{ext}}$ [[1]](#bh "Bohren & Huffman (1983) · §4.4.3, p. 110, Eq. 4.72 and the following display · A large opaque obstacle absorbs the energy striking its area G and diffracts an equal amount, so extinction is 2G."):
 
 <a id="theory-22.3.1-eq1"></a>
 [Equation 22.3.1.1](#theory-22.3.1-eq1)
@@ -187,7 +187,7 @@ The usual definition of normal extinction depth uses only directly transmitted l
 We widened the cone and more light came back. It did not come from the particles directly in front of the star. Light turned through an angle $\theta$ reaches us only from particles that lie $\theta$ away from the star on our sky. Let $D$ be the distance to the ring, here 100,000 km. The cone then takes in a circular patch of radius $D\alpha$ on the sky, 1, 10 or 100 km for our three angles. On the tilted ring each patch is an ellipse, twice as long as it is wide.
 
 <a id="theory-22.3.2-p6"></a>
-Double the distance and the patch doubles in radius. Yet a wide, uniform ring gives the same reading. Each particle sends us a quarter of the light, and four times as many particles contribute. The derivation below shows [how this light adds to the direct beam](#theory-22.3.2-eq3).
+Double the distance and the patch doubles in radius. Yet a wide, uniform ring gives the same reading. Each particle sends us a quarter of the light, and four times as many particles contribute. Near an edge the wider cone can take in empty sky. Compare a [station and a satellite pixel](../measurements/column-representativeness.md#theory-10.4.3-p6). Both comparisons turn on the area sampled, but the ring weights each direction by the light scattered into it. The derivation below shows [how this light adds to the direct beam](#theory-22.3.2-eq3).
 
 <details class="theory-proof">
 <summary>Show full derivation · One light budget for the whole patch</summary>
@@ -351,7 +351,9 @@ Both receivers in the opening were right. The ring took the same light out of th
 > A dimming tells us how much light the receiver failed to count. For a thin, uniform ring that fills the cone, correcting for the missed halo and the tilt gives projected grain area per unit ring area. Converting that area to mass also requires particle sizes and densities. Report the acceptance half-angle with the optical depth.
 
 <a id="theory-22.3.2-p24"></a>
-Keep the half-angle at 100 µrad and the grain radius at 1 mm. At wavelengths of 0.25, 0.50 and 1 µm the apparent depths are 0.0062, 0.0084 and 0.0095. Longer wavelengths spread the halo wider, so the receiver misses more light. The transmitted star would look slightly bluer. If a star behind interstellar dust looks redder instead, what can that tell us about the grains? That is the question for [§22.4, Interstellar extinction and emission](interstellar-extinction.md).
+Keep the half-angle at 100 µrad and the grain radius at 1 mm. At wavelengths of 0.25, 0.50 and 1 µm the apparent depths are 0.0062, 0.0084 and 0.0095. Longer wavelengths spread the halo wider, so the receiver misses more light. The transmitted star would look slightly bluer. If a star behind interstellar dust looks redder instead, what can that tell us about the grains? Compare [the light lost in two bands](interstellar-extinction.md#theory-22.4.1-p6).
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

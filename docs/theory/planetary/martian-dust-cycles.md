@@ -51,7 +51,7 @@ Now follow the direct sunlight. Only the air store dims it, through the optical 
 ## 21.2.1 Lifting, suspension and return
 
 <a id="theory-21.2.1-p1"></a>
-[Section 21.1](suspension.md#theory-21.1.2-p15) balanced mixing against settling with no net flux of dust. That balance leaves open how much dust the ground gives up, how much it gets back and what the wind carries sideways. High winds can strip loose, fine dust from the ground, and dust devils lift it as well. Dust devils also leave dark tracks where they remove a thin, light-colored coating [[1]](#openstax "Fraknoi, Morrison & Wolff (2022) · §10.4, PDF 357, Fig. 10.23 · Wind and dust devils strip light dust and expose darker ground."). A wind threshold measured for [sand on Earth](../dynamics/dust-emission.md#theory-12.2) does not carry over to Mars unchanged, so we do not predict one.
+[Section 21.1](suspension.md#theory-21.1.2-p6) balanced mixing against settling with no net flux of dust. That balance leaves open how much dust the ground gives up, how much it gets back and what the wind carries sideways. High winds can strip loose, fine dust from the ground, and dust devils lift it as well. Dust devils also leave dark tracks where they remove a thin, light-colored coating [[1]](#openstax "Fraknoi, Morrison & Wolff (2022) · §10.4, PDF 357, Fig. 10.23 · Wind and dust devils strip light dust and expose darker ground."). A wind threshold measured for [sand on Earth](../dynamics/wind-erosion.md#theory-12.1.1-p9) does not carry over to Mars unchanged, so we do not predict one.
 
 <a id="theory-21.2.1-p2"></a>
 Take one square metre of ground and the column of air above it. Let $m_\text{air}$ and $m_\text{ground}$ be the dust in each, in kg m⁻². Over some interval, $U$ is the mass lifted, $D$ the mass that falls back and $X$ the net mass that winds carry out of the column sideways, all in kg m⁻². With $\Delta$ for the change over the interval,
@@ -163,7 +163,7 @@ R=R_\text{dust}+\frac{A\,t_\downarrow t_\uparrow}{1-As}.
 $$
 
 <a id="theory-21.2.2-p4"></a>
-We calculated the four layer properties by scalar *adding-doubling*, which builds a thick layer from very thin ones, follows light scattered any number of times and ignores polarization. We used 32 angular nodes over each hemisphere. At each encounter the grains scatter 97.5% of the light they intercept and absorb the rest. This scattered fraction is the *single-scattering albedo*. Their *asymmetry parameter* $g$, the mean cosine of the scattering angle, is 0.673, so they scatter mostly forward. Both values come from work on Martian dust at 650 nm [[3]](#chen "Chen-Chen et al. (2019) · Accepted manuscript, PDF 1 and 6 · Asymmetry parameter 0.673, and the fixed single-scattering albedo 0.975 taken from Wolff et al. (2009)."), where the 97.5% was itself an assumed input. We add a smooth, single-peaked scattering pattern, the [Henyey–Greenstein form](../optics/phase-functions.md), and a uniform layer without gas or ice.
+We calculated the four layer properties by scalar *adding-doubling*, which builds a thick layer from very thin ones, follows light scattered any number of times and ignores polarization. We used 32 angular nodes over each hemisphere. At each encounter the grains scatter 97.5% of the light they intercept and absorb the rest. This scattered fraction is the *single-scattering albedo*. Their *asymmetry parameter* $g$, [the mean cosine of the scattering angle](../optics/phase-functions.md#theory-8.4.2-p2), is 0.673, so they scatter mostly forward. Both values come from work on Martian dust at 650 nm [[3]](#chen "Chen-Chen et al. (2019) · Accepted manuscript, PDF 1 and 6 · Asymmetry parameter 0.673, and the fixed single-scattering albedo 0.975 taken from Wolff et al. (2009)."), where the 97.5% was itself an assumed input. We add a smooth, single-peaked scattering pattern, the Henyey–Greenstein form, and a uniform layer without gas or ice.
 
 <details class="theory-proof">
 <summary>Show full derivation · Equation 21.2.2.3 · Bounce light between ground and dust</summary>
@@ -467,7 +467,9 @@ Dust can hang in the air, then settle and brighten the ground below. In that cas
 Our visible scenes assume uniform dust over flat, matte ground, without gas or ice. The infrared test adds blackbody ground and dust at one temperature that does not scatter. No measurement here gives a deposited mass. Our budget excludes new dust, burial and trapping in ice. Under those assumptions, if the airborne mass recovers and the ground’s dust mass does not, wind must have carried dust across the boundary. A recovered optical depth alone proves neither mass recovery nor transport.
 
 <a id="theory-21.2.2-p51"></a>
-Our Martian pulse began with dust lifted from the ground. On Venus and Titan, particles can form in the atmosphere itself. How much can a layer’s optical depth tell us about what formed it?
+Our Martian pulse began with dust lifted from the ground. On Venus and Titan, particles can form in the atmosphere itself. If [two layers match in two colors](venus-clouds-and-titan-haze.md#theory-21.3.1-p3), how much can we tell about what formed them?
+
+[Part V opening and symbols](../parts/part-v/index.md) · [Index for this part](../parts/part-v/subject-index.md)
 
 ## Sources
 

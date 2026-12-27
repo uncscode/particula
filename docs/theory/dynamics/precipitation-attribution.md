@@ -274,7 +274,7 @@ How much spread would change our conclusion? At 13:00 in panel B, $g=0.5$ predic
 ### Could the drops collect that many particles?
 
 <a id="theory-14.2.1-p22"></a>
-Could falling drops below cloud account for the **50%** missing in panel B with $g=1$? A falling drop of diameter $D$ sweeps out a cylinder. Its cross section is $\pi D^2/4$ and here $V$ denotes its fall speed. Many small particles follow the air around the drop. The *collection efficiency* $E$ compares what the drop collects with what lay in the swept volume. [[4]](#drops "Seinfeld and Pandis (2016) · §20.3 · collision kernel and Fig. 20.6")
+Could falling drops below cloud account for the **50%** missing in panel B with $g=1$? A falling drop of diameter $D$ [sweeps out a cylinder](../clouds/cloud-processing-wet-deposition.md#theory-6.4.3-p1). Its cross section is $\pi D^2/4$ and here $V$ denotes its fall speed. Many small particles follow the air around the drop. The *collection efficiency* $E$ compares what the drop collects with what lay in the swept volume. [[4]](#drops "Seinfeld and Pandis (2016) · §20.3 · collision kernel and Fig. 20.6")
 
 <a id="theory-14.2.1-p38"></a>
 Compare two showers at 1 mm/h, each with a single drop diameter. Assume spherical particles at water density and at their dry size. Neglect vertical air motion and the particle’s size and settling speed relative to the drop’s. We chose generous upper values of $E$ above the Slinn curves for particle radii of 0.05–0.075 µm, the radii in our band. [[4]](#drops "Seinfeld and Pandis (2016) · Fig. 20.6 · Slinn model efficiencies")
@@ -334,7 +334,7 @@ These limits apply to the two model rains. A gauge alone gives no drop spectrum,
 ### What reaches the ground?
 
 <a id="theory-14.2.1-p27"></a>
-The calculation follows particles caught below cloud. [Scavenging can also begin inside a cloud](air-mass-histories.md#theory-7.4.3-p1) when water condenses on a particle or a cloud drop captures it. Evaporation can return material to the air. [[4]](#drops "Seinfeld and Pandis (2016) · pp. 856 and 874 · evaporation and in-cloud collection")
+The calculation follows particles caught below cloud. [Scavenging can also begin inside a cloud](air-mass-histories.md#theory-7.4.3-p1) when water condenses on a particle or a cloud drop captures it. Evaporation can return material to the air. When does capture [count as deposition on snow](snow-impurities.md#theory-14.5.1-p16)? [[4]](#drops "Seinfeld and Pandis (2016) · pp. 856 and 874 · evaporation and in-cloud collection")
 
 <a id="theory-14.2.1-p32"></a>
 To check what reached the ground, multiply the concentration of a substance in collected rain by the water depth. If the concentration varies, weight each sample by its share of the collected water volume before taking the mean. A milligram per litre in 1 mm of rain gives 1 mg/m² because each square metre received one litre. That mass includes material carried down from the cloud. It cannot tell us how many particles the drops picked up below it.
@@ -354,7 +354,7 @@ In the plume that likely met precipitation, the larger cores appear to have been
 We could not choose which smoke plume met rain. In a trial, we can randomly assign eligible periods to seeding or no seeding. Suppose an aircraft releases silver iodide to encourage ice to form in a cloud. A town downwind gets rain. This time the outcome is **precipitation**. Fix the target area and time window in advance and measure the mean depth of water that reached the ground in millimetres. What would have fallen there had the aircraft made no release? That missing outcome is the *counterfactual*. We can never observe both versions of this storm.
 
 <a id="theory-14.2.2-p2"></a>
-We can choose comparable opportunities. Match storms on moisture, rising motion, stage of development, wind and terrain before any release. If crews pick the most promising clouds, an unmeasured difference can still favour seeding. A stronger design decides eligibility first, then uses chance to assign seeding or no seeding. Keep each period in its assigned group even if delivery fails. Count a measured zero as zero. Dropping dry periods would let the very outcome we want to explain choose the sample.
+We can choose comparable opportunities. Match storms on moisture, rising motion, stage of development, wind and terrain before any release. If crews pick the most promising clouds, an unmeasured difference can still favour seeding. A stronger design decides eligibility first, then [uses chance to assign seeding or no seeding](../clouds/cloud-modification-electrification.md#theory-6.6.1-p5). Keep each period in its assigned group even if delivery fails. Count a measured zero as zero. Dropping dry periods would let the very outcome we want to explain choose the sample.
 
 <a id="theory-14.2.2-p3"></a>
 The Israel 4 experiment randomized eligible periods across seven rainy seasons from 2013/14 through 2019/20. Forecast rain, cold cloud tops, winds that could carry the material toward the target and operational checks helped determine eligibility. Only then did staff open a concealed assignment envelope. Seeding could use aircraft or ground generators. The unit was a 24- or 48-hour period. Of **206 periods**, 103 were assigned to seeding and 103 to no seeding. The 206 periods covered 231 rain days. Counting each day or gauge as a separate assignment would inflate the sample. No individual storm had an exact twin. [[2]](#israel "Benjamini et al. (2023) · §§3a–g and 4a · Figs. 1–2 and Table 1 · eligibility and assignment")
@@ -409,7 +409,9 @@ Even a precise estimate for the target would leave a question about where the ra
 Back at Nanjing, how much of the fading band did rain remove? We would need upwind counts by size and CO at the right times, comparable dry passages, the extent of rain along the path and measurements of what reached the ground. For seeding, the question is how much extra water reached the target. [Israel 4’s weather-adjusted estimate](#theory-14.2.2-p5) was a **1.8% increase**, but its 95% interval ran from **−11% to +16%**. Even with random assignment, we cannot tell whether the target gained rain.
 
 <a id="theory-14.2.2-p12"></a>
-In [§14.3](storm-electricity.md) we follow another property that a storm can carry from place to place. When a sensor finds a layer of electric charge, where did the charges separate and how did they get there?
+In [§14.3](storm-electricity.md#theory-14.3-p1) we follow another property that a storm can carry from place to place. When a sensor finds a layer of electric charge, where did the charges separate and how did they get there?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

@@ -52,10 +52,10 @@ In [the rain study](precipitation-attribution.md#theory-14.2.2-p11), we needed t
 ### What leaves a collision?
 
 <a id="theory-14.3.1-p1"></a>
-In a mixed-phase cloud, ice crystals share the air with liquid droplets. The droplets can stay liquid below 0 °C. When these *supercooled* droplets strike ice and freeze onto it, the ice grows by *riming*. Graupel is heavily rimed ice. A small crystal can strike the growing pellet and bounce away. [[2]](#saunders "Saunders (2008) · §4.1, Figs. 4–5 · droplet capture and crystal rebound")
+In a mixed-phase cloud, ice crystals share the air with liquid droplets. The droplets can stay liquid below 0 °C. When these *supercooled* droplets strike ice and freeze onto it, the ice grows by *riming*. Graupel is heavily rimed ice. A small crystal can [strike the growing pellet and bounce away](../clouds/cloud-modification-electrification.md#theory-6.6.2-p14). [[2]](#saunders "Saunders (2008) · §4.1, Figs. 4–5 · droplet capture and crystal rebound")
 
 <a id="theory-14.3.1-p2"></a>
-Suppose the departing crystal gains positive charge and the pellet gains an equal amount of negative charge. The [charge on one particle](../properties/electrical-mobility.md#theory-3.6.1) can change while the pair’s total stays fixed. Temperature and liquid water content, the mass of liquid per volume of air, affect which particle gains positive charge. Reverse the exchange and the same motions can put the opposite sign on top. [[3]](#clouds "Lohmann and Mahrt (2026) · §11.4.4, Fig. 11.19 · polarity and differential motion")
+Suppose the departing crystal gains positive charge and the pellet gains an equal amount of negative charge. The [charge on one particle](../properties/electrical-mobility.md#theory-3.6.1-p1) can change while the pair’s total stays fixed. Temperature and liquid water content, the mass of liquid per volume of air, affect which particle gains positive charge. Reverse the exchange and the same motions can put the opposite sign on top. [[3]](#clouds "Lohmann and Mahrt (2026) · §11.4.4, Fig. 11.19 · polarity and differential motion")
 
 ### What enters the updraft?
 
@@ -142,7 +142,7 @@ Would a stronger updraft pull the layers farther apart? At 6 m/s both population
 ### Where is the downward field strongest?
 
 <a id="theory-14.3.2-p1"></a>
-Take the vertical electric field $E_z$ in V/m as positive when it pushes a positive test charge upward. Charges above and below the sensor both contribute. For broad, horizontally uniform layers at one instant, Gauss’s law relates the **change in field with height** to the net charge per volume of air $\rho$ in C/m³. Here $\rho$ measures charge rather than mass per unit volume. With just our two carriers, $\rho=c_i+c_g$. For this calculation approximate the permittivity of air by the rounded vacuum value $\varepsilon_0=8.854\times10^{-12}$ C/(V m). [[4]](#stock "Stock et al. (2026) · §5, Eq. 14 · vertical field difference and spatial limits") To find where the field stops falling, follow its change across each layer. For a layer with bottom $a$ and top $b$, the mean net charge density is
+Take the vertical electric field $E_z$ in V/m as [positive when it pushes a positive test charge upward](../clouds/cloud-modification-electrification.md#theory-6.6.2-p2). Charges above and below the sensor both contribute. For broad, horizontally uniform layers at one instant, Gauss’s law relates the **change in field with height** to the net charge per volume of air $\rho$ in C/m³. Here $\rho$ measures charge rather than mass per unit volume. With just our two carriers, $\rho=c_i+c_g$. For this calculation approximate the permittivity of air by the rounded vacuum value $\varepsilon_0=8.854\times10^{-12}$ C/(V m). [[4]](#stock "Stock et al. (2026) · §5, Eq. 14 · vertical field difference and spatial limits") To find where the field stops falling, follow its change across each layer. For a layer with bottom $a$ and top $b$, the mean net charge density is
 
 <a id="theory-14.3.2-eq1" tabindex="-1"></a>
 [Equation 14.3.2.1](#theory-14.3.2-eq1)
@@ -323,7 +323,9 @@ The Kansas reversal near strong radar echo tells us where to sample. Neither ins
 A real storm complicates that budget. As rising air expands, charge per cubic metre can fall without any loss of charge. As a crystal grows into graupel, its charge moves into a new category. Account for both effects, transport and other sources or losses before interpreting opposite changes beyond the uncertainty as evidence of local exchange. Incoming charge can still contribute. **If the paths cannot be matched, the origin remains open.**
 
 <a id="theory-14.3.2-p21"></a>
-In [§14.4 we follow salt over sea ice](arctic-haze.md). Did it come from a strip of open water or from blowing snow? Once again, what could we measure upwind to tell?
+In [§14.4 we follow salt over sea ice](arctic-haze.md#theory-14.4-p1). Did it come from a strip of open water or from blowing snow? Once again, what could we measure upwind to tell?
+
+[Part III opening and symbols](../parts/part-iii/index.md) · [Index for Part III](../parts/part-iii/subject-index.md)
 
 ## Sources
 

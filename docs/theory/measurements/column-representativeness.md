@@ -80,7 +80,7 @@ $$
 $$
 
 <a id="theory-10.4.1-p4"></a>
-C gives 0.18 × 0.25 + 0.02 × 0.75 + 0.14 × 1 = 0.20 as well. Swap the terms of a sum and nothing changes, so a [sun photometer](sun-photometers.md#theory-10.26.1) reads the same under all three. The air at the ground differs ninefold in extinction between A and B. More precise photometry will not help, because the two columns are truly equal in what it measures. From space, [light absorbed by oxygen](../optics/radiative-transfer.md#theory-8.5.3-p11) can in principle hint at the height of the haze.
+C gives 0.18 × 0.25 + 0.02 × 0.75 + 0.14 × 1 = 0.20 as well. Swap the terms of a sum and nothing changes, so a [sun photometer](sun-photometers.md#theory-10.26.1) reads the same under all three. The air at the ground differs ninefold in extinction between A and B. More precise photometry will not help, because the two columns are truly equal in what it measures. From space, [light absorbed by oxygen](../optics/radiative-transfer.md#theory-8.5.3-p11) can in principle hint at the height of the haze. For a smoke plume, ask [how much of the smoke reaches the mixed air below](../dynamics/plume-rise.md#theory-13.2.2-p27).
 
 <a id="theory-10.4.1-fig1"></a>
 <img src="../../images/column-representativeness/columns.svg" width="430" alt="Extinction against height for three synthetic columns, each with optical depth 0.20. In A it is 0.18 per kilometer below 1 km and 0.02 above. In B the order is reversed. In C it is 0.18 in the lowest 250 m, 0.02 up to 1 km and 0.14 above. Dry mass at the ground is 21.3, 2.4 and 21.3 micrograms per cubic meter. Below 0.5 km, shaded, the lidar is not trusted. A constant fill in C continues 0.02 down to the ground and misses the haze." />
@@ -123,7 +123,7 @@ Order is one reason for different ground air at equal optical depth. The other t
 The value of 1.97 belongs to smaller particles, with a median of 0.10 µm. They take up water in the same proportion, but their extinction rises more steeply with size, so $f=2.40$ at 74%. That brings the ratio in the last row down from 2.13 to 1.78, so do not treat the two factors as independent.
 
 <a id="theory-10.4.1-p11"></a>
-The ratios multiply, and they can work for or against each other. Put A at 40% humidity and B at 85%, and the ground masses differ by 9.0 × 2.47 = 22 times. Put A at 85% and B at 40%, and only 9.0/2.47 = 3.6 is left. Report the direction of each effect with its size.
+The ratios multiply, and they can work for or against each other. Put A at 40% humidity and B at 85%, and the ground masses differ by 9.0 × 2.47 = 22 times. Put A at 85% and B at 40%, and only 9.0/2.47 = 3.6 is left. Report the direction of each effect with its size. For a smoke layer with fixed extinction per unit mass, compare [two ways the average optical depth can fall](../dynamics/stratospheric-layers.md#theory-15.3.2-p7).
 
 ### A ratio that looks like a height
 
@@ -161,13 +161,13 @@ The data left out were a random fifth of the matches, from the same campaigns as
 ## 10.4.2 Vertical resolution and blind zones
 
 <a id="theory-10.4.2-p1"></a>
-How much of the order can a lidar give back? It would tell A from B at once, because it puts the haze at its height. What can it still hide? Two things: detail finer than its averaging length, and the air below its lowest trusted height.
+How much of the order can a lidar give back? It would tell A from B at once, because it puts the haze at its height. What can it still hide? Two things: detail finer than its averaging length, and the air below its lowest trusted height. Looking down from orbit, we face a different limit when [a cloud hides the lower haze](spaceborne-lidar.md#theory-10.32.2-p49).
 
 <a id="theory-10.4.2-p2"></a>
 Take averaging first. Suppose a bin of 500 m could reach down to the ground in column C. It would report the mean of 0.18 and 0.02, which is 0.10 km⁻¹. The optical depth of the bin, 0.05, is exact, and the haze at the ground looks 1.8 times weaker than it is.
 
 <a id="theory-10.4.2-p3"></a>
-In clean air a layer of thickness $d$ inside a longer bin of length $\Delta$ shows only the share $d/\Delta$ of its extinction, and less if a bin edge cuts through it. [Section 10.28](raman-hsrl-lidar.md#theory-10.28.2-p10) shows a similar loss for a lidar that fits a slope over 60 to 600 m. There the peak keeps more than $d/\Delta$, because a fitted slope gives most weight to the middle of its window.
+In clean air a layer of thickness $d$ inside a longer bin of length $\Delta$ shows only the share $d/\Delta$ of its extinction, and less if a bin edge cuts through it. [Section 10.28](raman-hsrl-lidar.md#theory-10.28.2-p10) shows a similar loss for a lidar that fits a slope over 60 to 600 m. There the peak keeps more than $d/\Delta$, because a fitted slope gives most weight to the middle of its window. For the same question about resolution in size, see [how one retrieved bin averages its neighbors](../climate/inverse-problems.md#theory-9.7.2-p12).
 
 ### The lowest air is the hardest to see
 
@@ -546,7 +546,9 @@ Set `humidity` to 0.85 and predict the first seven lines before you run it. For 
 Know the limits of our numbers. The three columns, the exponential correlation, its 50 km, the wind of 5 m s⁻¹, the spread of 30%, the blind height of 0.5 km and the lidar’s scale error of 10% are all chosen. The ways in which a column can mislead do not depend on them. The sizes do, and so does the ranking of the errors. We found no published pair of columns that tests our swap directly, and no measured correlation length for mass at the ground.
 
 <a id="theory-10.4.3-p27"></a>
-We now have a surface value, a profile and a column, each with its own error. When do they together count as a test of your understanding, and when do they only repeat a shared assumption? Independent tests of field closure (planned §II.6.5) takes up that question.
+We now have a surface value, a profile and a column, each with its own error. When do they together count as a test of your understanding, and when do they only repeat a shared assumption? [Independent tests of field closure](field-closure.md#theory-10.5-p1) takes up that question.
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 

@@ -47,7 +47,7 @@ The two clocks act on different things. Fusing changes the grain, on the left. M
 ### When does a particle begin?
 
 <a id="theory-18.2.1-p1"></a>
-A silicon-bearing vapor enters a hot tube and reacts. Three events follow. First, the reactions make *molecules* that can condense. Next, some of those molecules join into a particle that lasts, which is [*nucleation*](../dynamics/nucleation-survival.md#theory-5.1-p1). Later, that particle *meets* another. The gas may have been hot for some time before the third event.
+In the [dryer](industrial-sprays-and-drying.md#theory-18.1.2-p36), we could start by counting drops. Where should the count begin when the solid forms from vapor? A silicon-bearing vapor enters a hot tube and reacts. Three events follow. First, the reactions make *molecules* that can condense. Next, some of those molecules join into a particle that lasts, which is [*nucleation*](../dynamics/nucleation-survival.md#theory-5.1-p1). Later, that particle *meets* another. The gas may have been hot for some time before the third event.
 
 <a id="theory-18.2.1-p2"></a>
 The second event is partly a choice. The silica model we use below counts a pair of joined silicic acid molecules as its first particle [[1]](#shekar "Shekar et al. (2010) · §3.2, printed pp. 14–15, PDF pp. 16–17, Eqs. 17–18 · Inception from two silicic acid molecules, treated as a coagulation event."). We start later, with a cloud of separate 10 nm spheres whose size, concentration and composition we choose.
@@ -431,7 +431,9 @@ The second test asks whether *hot contact time* matters. Start with two samples 
 > Primary size is set by how much relaxation each contact gets along its temperature history, and by any solid that arrives from vapor. In our example two 10 nm spheres that touched a millisecond before the drop from 1500 to 1200 K keep 11% of their excess area after 10 ms in the cooler gas. Two that touched just after keep 99.98%. For 10 nm grains, later meetings there mostly build larger clusters, though smaller grains can still fuse. So a cluster’s width cannot tell us its grain size, and a final temperature cannot tell us when its grains first touched.
 
 <a id="theory-18.2.2-p31"></a>
-In [Section 18.1](industrial-sprays-and-drying.md#theory-18.1.2-p36) each particle began as a drop with its solids already inside. Here the solid came from vapor, and contact history helped decide whether the *product* is large grains or open clusters of small ones. Some of it ends as *deposits* and some may *escape*, so what we collect need not represent what the furnace made. [Section 18.3](mining-and-mineral-processing.md#theory-18.3) makes fine particles by breaking a large solid instead. [Section 18.4](industrial-collectors-and-emissions-accounting.md#theory-18.4) then asks how much a collector really stops.
+Here the solid came from vapor, and contact history helped decide whether the *product* is large grains or open clusters of small ones. Some of it ends as *deposits* and some may *escape*, so what we collect need not represent what the furnace made. [Section 18.3](mining-and-mineral-processing.md#theory-18.3) makes fine particles by breaking a large solid instead. [Section 18.4](industrial-collectors-and-emissions-accounting.md#theory-18.4) then asks how much a collector really stops.
+
+[Part IV opening and symbols](../parts/part-iv/index.md) · [Index for this part](../parts/part-iv/subject-index.md)
 
 ## Sources
 

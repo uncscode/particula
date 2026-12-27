@@ -115,7 +115,7 @@ Small crystals can [bounce off](../dynamics/storm-electricity.md#theory-14.3.1-p
 ### How much charge would hold it up?
 
 <a id="theory-6.6.2-p2"></a>
-Let $E$ be the vertical electric field in V m⁻¹, [positive when it pushes a positive charge up](../dynamics/storm-electricity.md#theory-14.3.2-p1). A particle with charge $q$, in coulombs, feels the upward force $qE$. Its weight is $mg$, with mass $m$ and gravitational acceleration $g=9.81$ m s⁻². For a sphere of diameter $D$ and material density $\rho$, $m=\rho\pi D^3/6$. The pull as a share of the weight, positive when the field pulls up, is
+Let $E$ be the vertical electric field in V m⁻¹, [positive when it pushes a positive charge up](../dynamics/storm-electricity.md#theory-14.3.2-p1). A particle with charge $q$, in coulombs, feels the upward force $qE$. Compare the [horizontal field in §I.3.6](../properties/electrical-mobility.md#theory-3.6.3-p2) for a different choice of axis. The particle’s weight is $mg$, with mass $m$ and gravitational acceleration $g=9.81$ m s⁻². For a sphere of diameter $D$ and material density $\rho$, $m=\rho\pi D^3/6$. The pull as a share of the weight, positive when the field pulls up, is
 
 <a id="theory-6.6.2-eq1"></a>
 [Equation 6.6.2.1](#theory-6.6.2-eq1)
@@ -387,6 +387,8 @@ So can seeding or a field change how rain cleans the air? They can act on drops 
 
 <a id="theory-6.6.2-p32"></a>
 Could a field pull a charged particle out of its path and catch it? [Section 6.7](particle-capture-filtration.md#theory-6.7), on particle capture and filtration, takes up that question.
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

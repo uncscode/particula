@@ -257,7 +257,7 @@ P_\text{total}(D)=(1-f)\,P_\text{mat}(D)+f\,P_\text{gap}(D) .
 $$
 
 <a id="theory-6.7.3-p7"></a>
-Here $P_\text{gap}$ is the penetration of the gap itself. The mat gets only the share $1-f$ of the air, so $P_\text{mat}$ is its penetration at that slower speed. Suppose both paths receive the same air, and we sample the mixture behind them. The mat's part cannot be negative. So wherever the gap lets particles through, $f$ is *at most* $P_\text{total}/P_\text{gap}$. The smallest such ratio over all sizes is the limit. If the gap passes everything, that is simply the lowest total penetration. This holds for true values. The lowest of many noisy readings may be low by luck, and a printed 0.0% does not prove a tight seal. So use a safe upper value for $P_\text{total}$ and a safe lower one for $P_\text{gap}$. Penetration alone never rules out zero, because the mat could account for everything that passed.
+Here $P_\text{gap}$ is the penetration of the gap itself. The mat gets only the share $1-f$ of the air, so $P_\text{mat}$ is its penetration at that slower speed. Suppose both paths receive the same air, and we sample the mixture behind them. The mat's part cannot be negative. So wherever the gap lets particles through, $f$ is *at most* $P_\text{total}/P_\text{gap}$. The smallest such ratio over all sizes is the limit. If the gap passes everything, that is simply the lowest total penetration. This holds for true values. The lowest of many noisy readings may be low by luck, and a printed 0.0% does not prove a tight seal. So use a safe upper value for $P_\text{total}$ and a safe lower one for $P_\text{gap}$. Penetration alone never rules out zero, because the mat could account for everything that passed. In the [room with a recirculating filter](../indoor/recirculation-connected-rooms.md#theory-19.3.1-p3), the same bypass fraction is called *b*. There *f* is the capture rate coefficient.
 
 <a id="theory-6.7.3-p8"></a>
 Try it on the steel mat at its last stage, 280 Pa. At 0.9 µm the table gives 0.1%, with a standard deviation of 0.1 percentage points. The graph shows less. For illustration, suppose that the true value is at most 0.2%. That is our choice, not a proven limit. Then at most 0.2% of the air went through a gap that passes all those particles, or 0.4% through one that passes half. Even that gap could supply at most 0.4 of the 6.2 percentage points seen at 0.1 µm, so the rest came through the mat. But a gap that stops nearly all the larger particles could carry much more air. The thesis says that gaskets prevented leaks at the edge, but gives no leak rate [[1]](#scurrah "Scurrah (1999), thesis · pp. 116–117 · Filter disc between gaskets, said to ensure no leakage around the edges during loading.").
@@ -371,6 +371,8 @@ This chapter began with a particle that became a cloud drop. It ends with a part
 
 <a id="theory-6.7.3-p21"></a>
 **2. Did it clog?** A filter takes 100 Pa at 1 m s⁻¹ when new and 120 Pa at 0.6 m s⁻¹ later. Did its resistance rise by only 20%? *No. If the loss is proportional to speed, 120 Pa at 0.6 m s⁻¹ is 200 Pa at 1 m s⁻¹. The resistance doubled.*
+
+[Part I opening and symbols](../parts/part-i/index.md) · [Index for Part I](../parts/part-i/subject-index.md)
 
 ## Sources
 

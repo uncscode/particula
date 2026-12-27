@@ -16,6 +16,8 @@ charges on each particle. Charge–neutral and opposite-sign cases carry one
 elementary charge on each indicated charged particle. The scalar material
 inputs are illustrative.
 
+[Return to the Brownian kernel for spheres in §I.5.2](coagulation-statistics.md#theory-5.2.1-p2).
+
 ## Sphere–sphere energy
 
 Let $R=a+b$ be the contact distance, $s>R$ the centre separation,

@@ -7,6 +7,8 @@ streamfunction predicts the marker's vertical speed and the dry mass that a
 fixed grid exchanges across each face. These offer independent tests of the
 trajectory and transport. [Worked crossing and tracer-patch example](../../studies/examples/gas-transport/stratocumulus_eddy.py)
 
+[Return to the upward and downward branches of an eddy in §I.7.2](boundary-layer.md#theory-7.2.2-p1).
+
 ## The paper-era wind field
 
 Let $x$ point east and $z$ upward, with domain width $L$ and depth $H$

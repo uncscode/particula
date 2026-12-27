@@ -330,7 +330,7 @@ We can now compare a model with each view in the same terms. But the surface is 
 ### Which change of haze could the surface hide?
 
 <a id="theory-10.31.2-p1"></a>
-We now have signed readings at several angles. To turn them into haze, we must fit the surface and the particles together. Before fitting, ask what could go wrong. Is there a change of haze that a change of surface would hide?
+We now have signed readings at several angles. To turn them into haze, we must fit the surface and the particles together. Before fitting, ask what could go wrong. Is there a change of haze that a change of surface would hide? Compare [how to choose a channel that separates two fits](../climate/inverse-problems.md#theory-9.7.2-p27) before taking another view.
 
 <a id="theory-10.31.2-p2"></a>
 Take a new invented scene, separate from scenes A and C and from the beam in the analyzer example. Thin haze lies over a dark ocean, seen at 865 nm with the Sun 60° from vertical. All five views lie in the vertical plane that contains the Sun. Four are used in the fit, at 45°, 30° and 15° from vertical on the Sun's side and straight down. The fifth looks 15° from vertical on the side away from the Sun ($\alpha=180^\circ$), toward the mirror reflection called glint. We set it aside for a later test. Use the plane containing the Sun and the vertical as the reference for all five views, including straight down. It is also the scattering plane. With unpolarized sunlight, spheres and single scattering, $U=0$, so each view gives two readings, $I$ and $Q$.
@@ -786,7 +786,9 @@ The scores therefore describe fairly steady air where both instruments returned 
 In our ocean example, polarization helped separate haze from the surface. With the wrong particles the fit gave a precise but biased optical depth. Even the right optical depth describes a whole column. The same layer could lie at 1 km or 4 km. Passive views carry some information about height. In Aryal's synthetic test the root-mean-square error in layer height was about 1 km, for a single layer whose shape and 2 km width were assumed [[8]](#aryal "Aryal et al. (2024), accepted manuscript · Eq. 3, PDF p. 4, and §3.2 with Fig. 7, PDF p. 17 · Assumed Gaussian layer of fixed width and layer height error."). Such a fit cannot reveal a second layer or show where the haze ends.
 
 <a id="theory-10.31.2-p50"></a>
-To measure the profile, we can send our own light and time its return. For a satellite looking straight down, the light scattered at 4 km travels 6 km less on the round trip than the light scattered at 1 km. At about 300 meters per microsecond it arrives 20 microseconds earlier. The next section takes that lidar into space.
+To measure the profile, we can send our own light and time its return. For a satellite looking straight down, the light scattered at 4 km travels 6 km less on the round trip than the light scattered at 1 km. At about 300 meters per microsecond it arrives 20 microseconds earlier. The next section [takes that lidar into space](spaceborne-lidar.md#theory-10.32-p1).
+
+[Part II opening and symbols](../parts/part-ii/index.md) · [Index for Part II](../parts/part-ii/subject-index.md)
 
 ## Sources
 
