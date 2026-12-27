@@ -14,7 +14,7 @@ theorySymbols:
   P: local-oxidized-sulfur@theory-11.4.2-p2
   τ: local-oxidation-lifetime@theory-11.4.2-p2
   t: local-elapsed-time@theory-11.4.2-p2
-  κ: local-hygroscopicity@theory-11.4.2-p11
+  κ: local-hygroscopicity-parameter@theory-11.4.2-p11
   s: local-supersaturation@theory-11.4.2-p11
   D: local-dry-diameter@theory-11.4.2-p11
 description: See how the same rise in cloud condensation nuclei can come from more particles or from easier activation, and what a marine field test must measure to tell sea spray from sulfur gas.
@@ -259,7 +259,7 @@ How much of that oxidized sulfur ends up as sulfate on particles? The budget tra
 ### Across the threshold
 
 <a id="theory-11.4.2-p11"></a>
-The sulfur budget tells us how much material could be available. To see whether it changes the count, return to the small bin whose active fraction rose from 20 to 30%. Could ten particles per cm³ cross the threshold without leaving the bin? Let $s$ be the supersaturation, $D$ the dry diameter and $\kappa$ the *hygroscopicity*, a pure number for how strongly the dry material holds water. In a [dilute drop](../clouds/kohler-activation.md#theory-6.1.2-eq1) the critical value $s_\text{c}$ follows from
+The sulfur budget tells us how much material could be available. To see whether it changes the count, return to the small bin whose active fraction rose from 20 to 30%. Could ten particles per cm³ cross the threshold without leaving the bin? Let $s$ be the supersaturation, $D$ the dry diameter and $\kappa$ the *hygroscopicity parameter*, a dimensionless measure of water uptake at activation. In a [dilute drop](../clouds/kohler-activation.md#theory-6.1.2-eq1) the critical value $s_\text{c}$ follows from
 
 <a id="theory-11.4.2-eq4"></a>
 [Equation 11.4.2.4](#theory-11.4.2-eq4)

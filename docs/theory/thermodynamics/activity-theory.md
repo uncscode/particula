@@ -32,7 +32,7 @@ $$a_{org} = \gamma_{org} \cdot x_{org}$$
 
 ## BAT and κ in a kinetic simulation
 
-The κ formulation parameterizes water uptake through hygroscopicity and dry volume. For one dry component, the usual volume relation is $a_w=V_w/(V_w+\kappa V_{dry})$. BAT supplies both water and organic activities from the same binary composition. Choose the activity model according to the known material properties and the species whose vapor flux is needed. [Petters and Kreidenweis (2007)](https://doi.org/10.5194/acp-7-1961-2007)
+The κ formulation relates water uptake to dry volume through the [hygroscopicity parameter](../clouds/kohler-activation.md#theory-6.1.1-p2) κ. For one dry component, the usual volume relation is $a_w=V_w/(V_w+\kappa V_{dry})$. BAT supplies both water and organic activities from the same binary composition. Choose the activity model according to the known material properties and the species whose vapor flux is needed. [Petters and Kreidenweis (2007)](https://doi.org/10.5194/acp-7-1961-2007)
 
 For an ideal vapor above a spherical liquid droplet, write the equilibrium **surface** partial pressure as
 

@@ -22,7 +22,7 @@ theorySymbols:
   S: local-salinity@theory-11.2.2-p8
   m: local-salt-mass@theory-11.2.2-p9
   π: local-circle-constant@theory-11.2.2-p9
-  κ: local-hygroscopicity@theory-11.2.2-p12
+  κ: local-hygroscopicity-parameter@theory-11.2.2-p12
   V: local-volume-in-one-drop@theory-11.2.2-p12
   N: local-cumulative-number-flux@theory-11.2.2-p17
   a: local-ratio-of-two-radii@theory-11.2.2-p17
@@ -416,7 +416,7 @@ With $S=0.035$, $\rho_\text{w}=1025$ kg m⁻³ and a density of 2160 kg m⁻³ f
 ### Is the radius at 80% humidity twice the dry radius?
 
 <a id="theory-11.2.2-p12"></a>
-The other half of the convention, $r_{80}=2r_\text{dry}$, depends on how strongly the salt holds water. One number, the *hygroscopicity* $\kappa$, describes this. Let $V_\text{salt}$ be the volume of dry salt in a drop and $V_\text{water}$ the volume of water it holds, both in m³. For drops large enough that surface tension does not matter,
+The other half of the convention, $r_{80}=2r_\text{dry}$, depends on how strongly the salt holds water. We describe uptake at this humidity with the *hygroscopicity parameter* $\kappa$. Let $V_\text{salt}$ be the volume of dry salt in a drop and $V_\text{water}$ the volume of water it holds, both in m³. For drops large enough that surface tension does not matter,
 
 <a id="theory-11.2.2-eq4"></a>
 [Equation 11.2.2.4](#theory-11.2.2-eq4)
@@ -429,7 +429,7 @@ $$
 $$
 
 <a id="theory-11.2.2-p13"></a>
-The second line follows from the first, because the volumes add and the radius goes as the cube root of volume. At $h=0.80$ the growth is $(1+4\kappa)^{1/3}$. A factor of exactly 2 needs $\kappa=1.75$. We use $\kappa=1.2$, an assumed value near the 1.1 that Zieger and colleagues propose for sea salt at 90% humidity. They also found that sea salt grows 8 to 15% less in diameter than pure sodium chloride [[16]](#zieger "Zieger et al. (2017) · abstract · Hygroscopicity of 1.1 proposed for sea salt at 90 percent relative humidity, and growth 8 to 15 percent below sodium chloride."). With $\kappa=1.2$ the growth is 1.80. The surface tension we left out lowers the wet radius by about 2% for a dry radius of 50 nm, by our calculation at 20 °C, and by less for larger particles. The rule of two is therefore a convention good to about 10%, so say which factor you used.
+The second line follows from the first, because the volumes add and the radius goes as the cube root of volume. At $h=0.80$ the growth is $(1+4\kappa)^{1/3}$. A factor of exactly 2 needs $\kappa=1.75$. We use $\kappa=1.2$, an assumed value near the 1.1 that Zieger and colleagues propose for sea salt at 90% humidity. They also found that sea salt grows 8 to 15% less in diameter than pure sodium chloride [[16]](#zieger "Zieger et al. (2017) · abstract · Hygroscopicity parameter of 1.1 proposed for sea salt at 90 percent relative humidity, and growth 8 to 15 percent below sodium chloride."). With $\kappa=1.2$ the growth is 1.80. The surface tension we left out lowers the wet radius by about 2% for a dry radius of 50 nm, by our calculation at 20 °C, and by less for larger particles. The rule of two is therefore a convention good to about 10%, so say which factor you used.
 
 <a id="theory-11.2.2-p14"></a>
 The next example takes the 66 µm drop through both steps. Salt conservation is plain Python. The water comes from Particula’s `get_water_volume_from_kappa`, which computes the first line of [Equation 11.2.2.4](#theory-11.2.2-eq4). The last column is $r_{80}/r_0$ with this $\kappa$, the product of Equations [11.2.2.2](#theory-11.2.2-eq2) and [11.2.2.4](#theory-11.2.2-eq4). The other rows put the same drop in fresher water, of 20 and 7 g kg⁻¹. Predict the dry radius at 7 g kg⁻¹ before you look. The salt falls by a factor of five, so by how much does the radius fall?

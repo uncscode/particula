@@ -4,7 +4,7 @@ theorySymbols:
   S: local-saturation-ratio@theory-6.1.1-p1
   s: local-supersaturation@theory-6.1.1-p1
   a: local-water-activity@theory-6.1.1-p2
-  κ: local-hygroscopicity@theory-6.1.1-p2
+  κ: local-hygroscopicity-parameter@theory-6.1.1-p2
   V: local-volume@theory-6.1.1-p2
   r: radius@theory-6.1.1-p3
   x: local-dry-to-wet-volume-ratio@theory-6.1.1-p8
@@ -62,7 +62,7 @@ The center compares each particle’s peak with the air, held at 0.30% on the le
 Why does the balance of a salty drop have a highest point? [Section 4.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-p20) held the water activity fixed. A real particle holds a fixed amount of salt, so its activity changes with every molecule of water it gains. As before, the saturation ratio $S$ is the vapor pressure divided by that over flat, pure water, and the *supersaturation* is $s=S-1$. The held air has $S=1.0030$, or $s=0.30\%$.
 
 <a id="theory-6.1.1-p2"></a>
-One rule links the activity $a$ to the amount of water. Let $V_\text{s}$ be the volume of the dry salt and $V_\text{w}$ the volume of water around it. Petters and Kreidenweis describe the salt’s pull on water with one pure number, the *hygroscopicity* $\kappa$ [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 · Definition of κ through water activity and the volumes of dry solute and water."). It has no connection with the exponent $\kappa$ in [§1.4](../thermodynamics/hydrostatic-balance.md#theory-1.4.2-p3).
+Hygroscopicity is a particle’s tendency to take up water from the air. Let $V_\text{s}$ be the volume of the dry salt and $V_\text{w}$ the volume of water around it. Petters and Kreidenweis relate these volumes to water activity $a$ through the dimensionless *hygroscopicity parameter* $\kappa$ [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 · Definition of κ through water activity and the volumes of dry solute and water."). It has no connection with the exponent $\kappa$ in [§1.4](../thermodynamics/hydrostatic-balance.md#theory-1.4.2-p3).
 
 <a id="theory-6.1.1-eq1"></a>
 [Equation 6.1.1.1](#theory-6.1.1-eq1)
@@ -71,8 +71,14 @@ $$
 \frac1a=1+\kappa\frac{V_\text{s}}{V_\text{w}} .
 $$
 
+<a id="theory-6.1.1-p12"></a>
+As the drop takes up water, the solution becomes more dilute. In a nonideal solution, $\kappa$ can change with dilution. For example, Gorkowski and colleagues used the Binary Activity Thermodynamics (BAT) model to show how $\kappa$ varies with water activity even when the amount of organic material stays fixed [[6]](#bat "Gorkowski et al. (2019) · §5.3, Fig. 9b · Growth-derived κ as a function of water activity, with activation values marked at the Köhler peaks.").
+
+<a id="theory-6.1.1-p13"></a>
+The subscript tells us how we inferred the parameter. A [hygroscopic growth factor](../measurements/hygroscopic-growth.md#theory-10.19.1-p14), the wet diameter divided by the dry diameter at a specified humidity below saturation, gives $\kappa_\text{HGF}$. The [critical supersaturation for a given dry diameter](../measurements/ccn-counters.md#theory-10.20.2-p16) gives $\kappa_\text{CCN}$ for activation as a cloud condensation nucleus.
+
 <a id="theory-6.1.1-p3"></a>
-We use $\kappa=0.61$ for ammonium sulfate, a value fitted for droplet activation [[1]](#pk "Petters & Kreidenweis (2007) · p. 1965, Table 1, (NH₄)₂SO₄, CCN-derived mean, with p. 1964 · Fitted value, for 0.072 J m⁻² and 298.15 K."). Let $r_\text{d}$ be the radius of the dry particle and $r$ the radius of the wet drop, both in m. Assume that the particle dissolves completely, that the volumes of salt and water add, and that $\kappa$ stays constant. The [drop diameter in §I.4.4](../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2) spans twice the wet radius. Multiply the activity by the Kelvin factor of [Equation 4.1.3.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1) to get $S_\text{eq}$, the saturation ratio that balances the drop [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eqs. 1 and 6 · Activity times the Kelvin factor at fixed dry size, written with diameters."). Drawn against $r$, $s_\text{eq}=S_\text{eq}-1$ is the particle’s *Köhler curve*.
+For ammonium sulfate, Petters and Kreidenweis report a mean $\kappa_\text{HGF}=0.53$ from measured growth and $\kappa_\text{CCN}=0.61$ from modeled activation [[1]](#pk "Petters & Kreidenweis (2007) · p. 1965, Table 1, (NH₄)₂SO₄, note 13 and p. 1964 · Growth measurements and a fit to modeled activation, for 0.072 J m⁻² and 298.15 K."). For this curve we assume $\kappa=0.61$ throughout growth. Let $r_\text{d}$ be the radius of the dry particle and $r$ the radius of the wet drop, both in m. Assume that the particle dissolves completely and that the volumes of salt and water add. The [drop diameter in §I.4.4](../thermodynamics/condensation-kinetics.md#theory-4.4.1-p2) spans twice the wet radius. Multiply the activity by the Kelvin factor of [Equation 4.1.3.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1) to get $S_\text{eq}$, the saturation ratio that balances the drop [[1]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eqs. 1 and 6 · Activity times the Kelvin factor at fixed dry size, written with diameters."). Drawn against $r$, $s_\text{eq}=S_\text{eq}-1$ is the particle’s *Köhler curve*.
 
 <a id="theory-6.1.1-eq2"></a>
 [Equation 6.1.1.2](#theory-6.1.1-eq2) · Köhler curve of one particle
@@ -1037,3 +1043,6 @@ In air held at 0.30%, the 50 nm particle becomes a droplet and the 20 nm particl
 
 <a id="nied"></a>
 [5] Dennis Niedermeier, Jens Voigtländer, Silvio Schmalfuß, Daniel Busch, Jörg Schumacher, Raymond A. Shaw and Frank Stratmann (2020). “Characterization and first results from LACIS-T: a moist-air wind tunnel to study aerosol–cloud–turbulence interactions.” *Atmospheric Measurement Techniques* 13, 2015–2033. [doi:10.5194/amt-13-2015-2020](https://doi.org/10.5194/amt-13-2015-2020). §2, p. 2017, and §5.2, pp. 2026–2028, Fig. 11. Return to [the tunnel, its particles and what the sizes can show](#theory-6.1.4-p17) or [the authors’ explanation](#theory-6.1.4-p12).
+
+<a id="bat"></a>
+[6] K. Gorkowski, T. C. Preston and A. Zuend (2019). “Relative-humidity-dependent organic aerosol thermodynamics via an efficient reduced-complexity model.” *Atmospheric Chemistry and Physics* 19, 13383–13407. [doi:10.5194/acp-19-13383-2019](https://doi.org/10.5194/acp-19-13383-2019). §5.3, Fig. 9b. [Return to the effect of dilution](#theory-6.1.1-p12).

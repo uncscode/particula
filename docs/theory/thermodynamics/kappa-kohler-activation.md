@@ -1,6 +1,6 @@
 # Which dry particles can activate at a given water supersaturation?
 
-At 0.2% water supersaturation, a spherical seed with hygroscopicity $\kappa=0.3$ and diameter-basis Kelvin length $A=2.1$ nm has a critical dry diameter of 104.54 nm. The water droplet at the top of its equilibrium Köhler curve is already about 702 nm across. Use the first diameter when selecting dry seeds from a population. The second describes the amount of growth needed to reach the peak.
+At 0.2% water supersaturation, a spherical seed with a hygroscopicity parameter of $\kappa=0.3$ and diameter-basis Kelvin length $A=2.1$ nm has a critical dry diameter of 104.54 nm. The water droplet at the top of its equilibrium Köhler curve is already about 702 nm across. Use the first diameter when selecting dry seeds from a population. The second describes the amount of growth needed to reach the peak.
 
 ## The equilibrium barrier
 

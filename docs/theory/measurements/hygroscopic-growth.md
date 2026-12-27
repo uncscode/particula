@@ -6,7 +6,7 @@ theorySymbols:
   S: local-saturation-ratio@theory-10.19.1-p4
   a: local-water-activity@theory-10.19.1-p4
   V: local-particle-volume@theory-10.19.1-p5
-  κ: local-hygroscopicity@theory-10.19.1-p5
+  κ: local-hygroscopicity-parameter@theory-10.19.1-p5
   A: local-kelvin-length@theory-10.19.1-p7
   σ: local-surface-tension@theory-10.19.1-p7
   M: local-molar-mass@theory-10.19.1-p7
@@ -45,7 +45,7 @@ description: Find out why two salt particles in the same humid air can differ in
 Two particles of ammonium sulfate each measured 100 nm across when dry. Now they sit in the same air, at 60% *relative humidity* (RH). That means the water vapor pressure is 60% of the value in balance with a flat surface of pure water. One came from dry air and is still a 100 nm crystal, because this salt does not dissolve until about 80% RH. The other came from 90% RH and is a solution drop, about 121 nm across by a first estimate. Does changing humidity reversibly change particle size? It does while the particle stays a solution, has time to respond and loses nothing but water. The crystal breaks the first condition, but air above 80% RH would dissolve it and make it match the drop again. A viscous particle read too soon breaks the second, and a longer wait repairs it. Heat can break the third by driving off material, more of it the higher the *volatility*, or readiness to evaporate. Humidity cannot put that back.
 
 <a id="theory-10.19-p2"></a>
-The 121 nm is an estimate for a *compact* sphere, one with no voids or irregular shape, that takes up water according to a single constant, κ. A measured loop will suggest about 5 nm more for such a sphere. Most humidified readings are taken near 90% RH, where they cannot tell our two particles apart. The same estimate makes both of them drops of 174 nm. The instruments infer size from the drag of the air, so an irregular dry crystal reads larger than its salt warrants and seems to grow less. This section measures the change on humidifying and on heating, corrects it for dry shape, and shows [how to tell which of the three conditions failed](#theory-10.19.2-p27).
+The 121 nm is an estimate for a *compact* sphere, one with no voids or irregular shape, for which we hold the hygroscopicity parameter κ fixed as humidity changes. A measured loop will suggest about 5 nm more for such a sphere. Most humidified readings are taken near 90% RH, where they cannot tell our two particles apart. The same estimate makes both of them drops of 174 nm. The instruments infer size from the drag of the air, so an irregular dry crystal reads larger than its salt warrants and seems to grow less. This section measures the change on humidifying and on heating, corrects it for dry shape, and shows [how to tell which of the three conditions failed](#theory-10.19.2-p27).
 
 ## Knowledge graph
 
@@ -82,7 +82,7 @@ We select 100 nm throughout. A real selection is a narrow band, and it also admi
 At 90% RH our salt crystal has dissolved, and the particle is a drop of solution. It stops growing when its water is in balance with the vapor. [Section 4.1](../thermodynamics/vapor-pressure.md#theory-4.1.3-eq1) split that balance in two. The [water activity](../thermodynamics/vapor-pressure.md#theory-4.1.2-eq1) $a$ describes the solution. It is the vapor pressure over a flat surface of that solution, divided by the value for pure water. The *Kelvin factor* describes curvature, which raises the vapor pressure a small drop needs. Their product must equal the [saturation ratio](../thermodynamics/vapor-pressure.md#theory-4.1.1-eq1) $S$ of the air, which is RH written as a fraction.
 
 <a id="theory-10.19.1-p5"></a>
-How far does the salt lower the activity? We need one number that says how much water a given dry volume holds at a given activity. Let $V_\text{s}$ be the volume of dry material and $V_\text{w}$ the volume of water taken up, both in m³. The *hygroscopicity* $\kappa$ is defined by $1/a=1+\kappa V_\text{s}/V_\text{w}$ [[4]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 · Definition of hygroscopicity from dry volume, water volume and water activity."). At a given activity, a material with twice the $\kappa$ holds twice the water. We use $\kappa=0.53$ for ammonium sulfate, the mean value derived from growth-factor measurements [[4]](#pk "Petters & Kreidenweis (2007) · Table 1, p. 1965 · Growth-factor-derived mean of 0.53, range 0.33–0.72.").
+How far does the salt lower the activity? We need one number that says how much water a given dry volume holds at a given activity. Let $V_\text{s}$ be the volume of dry material and $V_\text{w}$ the volume of water taken up, both in m³. The *hygroscopicity parameter* $\kappa$ is defined by $1/a=1+\kappa V_\text{s}/V_\text{w}$ [[4]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 2 · Definition of κ from dry volume, water volume and water activity."). At the same water activity and dry volume, twice the $\kappa$ means twice the water volume. A fit to growth below saturation can differ from a [fit to droplet activation](../clouds/kohler-activation.md#theory-6.1.1-p3). We use $\kappa=0.53$ for ammonium sulfate, the mean value derived from growth-factor measurements [[4]](#pk "Petters & Kreidenweis (2007) · Table 1, p. 1965 · Growth-factor-derived mean of 0.53, range 0.33–0.72.").
 
 <a id="theory-10.19.1-p6"></a>
 Suppose the dry and wet particles are both compact spheres. For such a sphere the mobility and geometric diameters agree, so the reading gives the volume. Suppose also that all the salt is dissolved and at equilibrium with the vapor, that the volumes of salt and water add, and that only water moves in or out. The water then occupies $g^3-1$ times the dry volume. A length $A$ sets the strength of the curvature effect [[4]](#pk "Petters & Kreidenweis (2007) · p. 1962, Eq. 6 · Saturation ratio over a drop from its wet and dry diameters. We rewrite it with the growth factor."). The balance becomes
@@ -177,7 +177,7 @@ print(f"100 nm growth factor: {growth_factor:.3f}")
 ### What κ does a measured size imply?
 
 <a id="theory-10.19.1-p14"></a>
-In an experiment we know $g$ and want $\kappa$. The wet diameter is measured, so the Kelvin factor is known and no root finder is needed.
+From the measured hygroscopic growth factor $g$ at a given relative humidity we infer the hygroscopicity parameter $\kappa_\text{HGF}$, written $\kappa$ below. The wet diameter is measured, so the Kelvin factor is known and no root finder is needed.
 
 <a id="theory-10.19.1-eq5"></a>
 [Equation 10.19.1.5](#theory-10.19.1-eq5)
@@ -258,7 +258,7 @@ With the first pair, improve the humidity first; with the second, the sizing. A 
 The reported $\kappa$ takes two steps, from RH to size and from size to $\kappa$. The first line below is the first step. Take the logarithm of [Equation 10.19.1.2](#theory-10.19.1-eq2), differentiate with respect to $g$ and invert, to find how fast the particle grows with humidity. The second line gives the range of true $\kappa$ in a single step. Take the logarithm of $\kappa$ in [Equation 10.19.1.5](#theory-10.19.1-eq5) and hold the measured $g$ fixed, so that $a$ is proportional to $S$.
 
 <a id="theory-10.19.1-eq6" tabindex="-1"></a>
-[Equation 10.19.1.6](#theory-10.19.1-eq6) · Sensitivity of size and of hygroscopicity
+[Equation 10.19.1.6](#theory-10.19.1-eq6) · Sensitivity of size and of the inferred hygroscopicity parameter
 
 $$
 \begin{aligned}
@@ -281,7 +281,7 @@ In the second line, $1-a=0.111$, so a 1% relative error in $S$ becomes a 9% erro
 A salt of known behavior tests the whole instrument at once, and our constant $\kappa$ gives a growth factor within 1% of the reference for this salt. In a comparison of HTDMAs, that reference, from a thermodynamic model, was 1.722 for 100 nm ammonium sulfate at 90% RH. The three instruments with data at that humidity reported 1.72, 1.69 and 1.67, each ± 0.03 [[5]](#duplissy "Duplissy et al. (2009) · §4.1.4 and Table 2, p. 373 · Modeled reference and measured growth factors for 100 nm ammonium sulfate at 90% RH."). Our 1.738 is 0.9% above the reference, as much as a third of a point of RH would add. Inverting 1.722 gives $\kappa=0.51$ rather than 0.53. Check a salt against a reference made for that salt, and keep the single $\kappa$ for comparing particles.
 
 <a id="theory-10.19.1-p27"></a>
-You may also meet $\kappa=0.61$ for ammonium sulfate, as in our [activity guide](../../guide/processes/activity/kappa.md). The table that gives 0.53 for growth factors lists 0.61 for cloud activation, calculated with a thermodynamic model [[4]](#pk "Petters & Kreidenweis (2007) · Table 1 and its note 13, p. 1965 · Activation-derived value of 0.61, calculated with an inorganic thermodynamic model."). The two come from different data and different dilutions.
+You may also meet $\kappa_\text{CCN}=0.61$ for ammonium sulfate, as in our [activity guide](../../guide/processes/activity/kappa.md). Petters and Kreidenweis inferred $\kappa_\text{HGF}=0.53$ from measured growth. They obtained 0.61 by fitting the activation of cloud condensation nuclei (CCN) predicted by a thermodynamic model [[4]](#pk "Petters & Kreidenweis (2007) · Table 1 and its note 13, p. 1965 · Activation-derived value of 0.61, calculated with an inorganic thermodynamic model."). The drop is more dilute at activation. [Section I.6.1](../clouds/kohler-activation.md#theory-6.1.1-p12) explains why the fitted values can differ.
 
 ### What if the dry particle is not a sphere?
 

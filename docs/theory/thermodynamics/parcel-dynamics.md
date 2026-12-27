@@ -35,7 +35,7 @@ At cloud base the excess is zero. A droplet can still grow there if its
 surface equilibrium ratio is below one. [Section 6.1](../clouds/kohler-activation.md#theory-6.1.3)
 explains why the supersaturation peaks and which particles can activate there.
 
-For a class with dry radius $a$ and wet radius $r$ (m), the continuum growth law advances squared radius. With constant hygroscopicity $\kappa$, water surface tension $\sigma$, and liquid density $\rho_w$, it takes the form
+For a class with dry radius $a$ and wet radius $r$ (m), the continuum growth law advances squared radius. With constant hygroscopicity parameter $\kappa$, water surface tension $\sigma$, and liquid density $\rho_w$, it takes the form
 
 $$
 \frac{d r^2}{dt}=\frac{2}{\mathcal R(T,p)}

@@ -64,7 +64,9 @@ Read the subscript and the units with the letter. A unit of 1 means the quantity
 | $\beta(\theta)$ | Angular scattering coefficient | m⁻¹ sr⁻¹ | Nephelometer [II.4.1](../../measurements/nephelometers.md#theory-10.23.1-p2) |
 | $\eta$ | Ratio of downstream to upstream concentration at one size | 1 | Sampling step [II.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p3) |
 | $\kappa$ | Particle diffusivity | m² s⁻¹ | Tube [II.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p17) |
-| $\kappa$ | Hygroscopicity | 1 | Growth [II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p5) |
+| $\kappa$ | Hygroscopicity parameter | 1 | Growth [II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p5) |
+| $\kappa_\text{HGF}$ | Hygroscopicity parameter inferred from growth below saturation | 1 | [Growth factor §II.3.1](../../measurements/hygroscopic-growth.md#theory-10.19.1-p14) |
+| $\kappa_\text{CCN}$ | Hygroscopicity parameter inferred from droplet activation | 1 | [Activation §II.3.2](../../measurements/ccn-counters.md#theory-10.20.2-p16) |
 | $\rho_\mathrm{eff}$ | Effective density | kg m⁻³ | Mass classifier [II.2.6](../../measurements/particle-mass-classifiers.md#theory-10.17.1-p19) |
 | $\rho$ | Similarity of two concentration records in a fit | 1 | Budget [II.2.8](../../measurements/mass-closure.md#theory-10.3.2-p29) |
 | $\tau$ | Particle relaxation time | s | Inlet [II.1.1](../../measurements/inlet-sampling.md#theory-10.1.1-p5) |
