@@ -1206,6 +1206,10 @@
           {
             "label": "20.4 Ship plumes and marine background",
             "slug": "theory/transportation/ship-plumes"
+          },
+          {
+            "label": "20.5 Aircraft particles and contrail persistence",
+            "slug": "theory/transportation/aircraft-contrails"
           }
         ]
       },

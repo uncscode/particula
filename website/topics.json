@@ -7750,6 +7750,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/transportation/aircraft-contrails.md",
+      "title": "20.5 Aircraft particles and contrail persistence",
+      "topic": "atmosphere",
+      "also": [
+        "parcels",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/disks/coupling-to-orbiting-gas.md",
       "title": "23.1 Coupling to orbiting gas",
       "topic": "transport",
