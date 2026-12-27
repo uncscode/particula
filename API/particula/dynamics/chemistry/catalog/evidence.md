@@ -99,7 +99,7 @@ def _input_evidence(record)
 
 Retain deck and SOAP inputs even without a simple rate model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L267-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L273-L289)
 
 ## particula.dynamics.chemistry.catalog.evidence._material
 
@@ -111,7 +111,7 @@ def _material(record, paired)
 
 Signed atoms per source extent, excluding photons, before closure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L238-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L238-L270)
 
 ## particula.dynamics.chemistry.catalog.evidence._paired_collider
 
@@ -135,7 +135,7 @@ def _rate_review(record, text, digest=None)
 
 Flag ambiguous source evidence without changing the pinned denial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L286-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L292-L337)
 
 ## particula.dynamics.chemistry.catalog.evidence._residual
 
@@ -159,4 +159,4 @@ def _screen(record, *, digest=None)
 
 Scan explicit dependencies without evaluating or repairing a rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L334-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/evidence.py#L340-L402)

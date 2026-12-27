@@ -121,7 +121,17 @@ class _ParcelStepper
 
 Shared physical rates and accepted-step reverse replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L280-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L280-L381)
+
+### particula.gpu.kernels.parcel_rk23._ParcelStepper._commands
+
+*attribute* · *instance attribute*
+
+```python
+_commands = {}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.device
 
@@ -131,7 +141,7 @@ Shared physical rates and accepted-step reverse replay.
 device = wp.get_device(device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.dry
 
@@ -141,7 +151,7 @@ device = wp.get_device(device)
 dry = self.array(initial.dry_radius)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L288-L288)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.initial_state
 
@@ -151,7 +161,7 @@ dry = self.array(initial.dry_radius)
 initial_state = self.array(np.r_[1.0, water])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.parcel
 
@@ -161,7 +171,7 @@ initial_state = self.array(np.r_[1.0, water])
 parcel = _Parcel()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L295-L295)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.seed
 
@@ -171,7 +181,7 @@ parcel = _Parcel()
 seed = self.array(np.r_[0.0, weights]) if gradient else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.speed
 
@@ -181,7 +191,7 @@ seed = self.array(np.r_[0.0, weights]) if gradient else None
 speed = self.array([speed], grad=gradient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.weights
 
@@ -191,7 +201,7 @@ speed = self.array([speed], grad=gradient)
 weights = self.array(weights)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L291-L291)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.width
 
@@ -201,7 +211,7 @@ weights = self.array(weights)
 width = len(wet) + 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.__init__
 
@@ -211,7 +221,17 @@ width = len(wet) + 1
 def __init__(initial, wet, speed, device, gradient, exchange)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L308)
+
+### particula.gpu.kernels.parcel_rk23._ParcelStepper._launch_direct
+
+*method*
+
+```python
+def _launch_direct(kernel, dim, args, out)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L345)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.advance
 
@@ -221,7 +241,7 @@ def __init__(initial, wet, speed, device, gradient, exchange)
 def advance(state, t, h, out, work)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L329-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L356-L357)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.array
 
@@ -231,7 +251,7 @@ def advance(state, t, h, out, work)
 def array(values, grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L309-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L310-L311)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.empty
 
@@ -241,7 +261,7 @@ def array(values, grad=False)
 def empty(shape, grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L312-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L313-L314)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.launch
 
@@ -251,7 +271,9 @@ def empty(shape, grad=False)
 def launch(kernel, dim, args, out)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L315-L318)
+Reuse packed CPU arguments only outside tape recording.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L316-L340)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.rate
 
@@ -261,7 +283,7 @@ def launch(kernel, dim, args, out)
 def rate(state, t, derivative, liquid)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L347-L354)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.record_step
 
@@ -273,7 +295,7 @@ def record_step(checkpoints, accepted, start, t, h)
 
 Keep one device checkpoint for each block of accepted intervals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L335-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L362-L367)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.reverse
 
@@ -285,7 +307,7 @@ def reverse(checkpoints)
 
 Bound tape storage by replaying at most 32 accepted steps at once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L369-L381)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.scratch
 
@@ -295,7 +317,7 @@ Bound tape storage by replaying at most 32 accepted steps at once.
 def scratch(grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L332-L333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L359-L360)
 
 ## particula.gpu.kernels.parcel_rk23._RK23Stepper
 
@@ -307,7 +329,7 @@ class _RK23Stepper(_ParcelStepper)
 
 Bases: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L357-L409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L384-L406)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper._commands
 
@@ -317,7 +339,9 @@ Bases: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 _commands = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L359-L359)
+Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.device
 
@@ -329,7 +353,7 @@ device = wp.get_device(device)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.dry
 
@@ -341,7 +365,7 @@ dry = self.array(initial.dry_radius)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L288-L288)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.initial_state
 
@@ -353,7 +377,7 @@ initial_state = self.array(np.r_[1.0, water])
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L292-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.parcel
 
@@ -365,7 +389,7 @@ parcel = _Parcel()
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L295-L295)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.seed
 
@@ -377,7 +401,7 @@ seed = self.array(np.r_[0.0, weights]) if gradient else None
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.speed
 
@@ -389,7 +413,7 @@ speed = self.array([speed], grad=gradient)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.weights
 
@@ -401,7 +425,7 @@ weights = self.array(weights)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L290-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L291-L291)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.width
 
@@ -413,17 +437,7 @@ width = len(wet) + 1
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
-
-### particula.gpu.kernels.parcel_rk23._RK23Stepper.__init__
-
-*method*
-
-```python
-def __init__(*args)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L358-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.advance
 
@@ -435,19 +449,7 @@ def advance(state, t, h, out, work, *, reuse_first=False)
 
 Write third-order result, retaining distinct stage values for AD.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L388-L403)
-
-### particula.gpu.kernels.parcel_rk23._RK23Stepper.launch
-
-*method*
-
-```python
-def launch(kernel, dim, args, out)
-```
-
-Reuse packed CPU arguments only outside tape recording.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L362-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L385-L400)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.scratch
 
@@ -457,7 +459,31 @@ Reuse packed CPU arguments only outside tape recording.
 def scratch(grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L405-L409)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L402-L406)
+
+### particula.gpu.kernels.parcel_rk23._RK23Stepper.__init__
+
+*method*
+
+```python
+def __init__(initial, wet, speed, device, gradient, exchange)
+```
+
+Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L308)
+
+### particula.gpu.kernels.parcel_rk23._RK23Stepper._launch_direct
+
+*method*
+
+```python
+def _launch_direct(kernel, dim, args, out)
+```
+
+Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L345)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.array
 
@@ -469,7 +495,7 @@ def array(values, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L309-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L310-L311)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.empty
 
@@ -481,7 +507,21 @@ def empty(shape, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L312-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L313-L314)
+
+### particula.gpu.kernels.parcel_rk23._RK23Stepper.launch
+
+*method*
+
+```python
+def launch(kernel, dim, args, out)
+```
+
+Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
+
+Reuse packed CPU arguments only outside tape recording.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L316-L340)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.rate
 
@@ -493,7 +533,7 @@ def rate(state, t, derivative, liquid)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L347-L354)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.record_step
 
@@ -507,7 +547,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Keep one device checkpoint for each block of accepted intervals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L335-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L362-L367)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.reverse
 
@@ -521,7 +561,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Bound tape storage by replaying at most 32 accepted steps at once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L369-L381)
 
 ## particula.gpu.kernels.parcel_rk23._RK23Trials
 
@@ -533,7 +573,7 @@ class _RK23Trials(_TrialBatch)
 
 Bases: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L467-L513)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L464-L510)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.atol
 
@@ -543,7 +583,7 @@ Bases: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 atol = solver.array(np.full(solver.width, tolerance * 1e-08))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L471-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L468-L468)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.k4
 
@@ -553,7 +593,7 @@ atol = solver.array(np.full(solver.width, tolerance * 1e-08))
 k4 = solver.empty(solver.width)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L473-L473)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L470-L470)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.ql
 
@@ -563,7 +603,7 @@ k4 = solver.empty(solver.width)
 ql = solver.empty(1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L474-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L471-L471)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.rtol
 
@@ -573,7 +613,7 @@ ql = solver.empty(1)
 rtol = solver.array(np.full(solver.width, tolerance))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L470-L470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L467-L467)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.work
 
@@ -583,7 +623,7 @@ rtol = solver.array(np.full(solver.width, tolerance))
 work = solver.scratch()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L472-L472)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L469-L469)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.capacity
 
@@ -595,7 +635,7 @@ capacity = _BATCH_CAPACITY
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L420-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L417-L417)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.error_rows
 
@@ -607,7 +647,7 @@ error_rows = [self.errors[j] for j in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L425-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L422-L422)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.errors
 
@@ -619,7 +659,7 @@ errors = solver.empty((self.capacity, 1))
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L422-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L419-L419)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.solver
 
@@ -631,7 +671,7 @@ solver = solver
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L416-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L413-L413)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.states
 
@@ -643,7 +683,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L421-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L418-L418)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.tolerance
 
@@ -655,7 +695,7 @@ tolerance = tolerance
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L417-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L414-L414)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.__init__
 
@@ -665,7 +705,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 def __init__(solver, tolerance)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L468-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L465-L471)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.reuse_endpoint
 
@@ -675,7 +715,7 @@ def __init__(solver, tolerance)
 def reuse_endpoint()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L509-L513)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L506-L510)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.start
 
@@ -685,7 +725,7 @@ def reuse_endpoint()
 def start(state, t)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L476-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L473-L474)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.trial
 
@@ -695,7 +735,7 @@ def start(state, t)
 def trial(state, t, h, out, error)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L479-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L476-L504)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.evaluate
 
@@ -707,7 +747,7 @@ def evaluate(initial, start, target, proposed, count)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L424-L452)
 
 ## particula.gpu.kernels.parcel_rk23._Stages
 
@@ -821,7 +861,7 @@ class _TrialBatch
 
 Stage speculative candidates in disjoint rows until the next decision.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L412-L464)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L409-L461)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.capacity
 
@@ -831,7 +871,7 @@ Stage speculative candidates in disjoint rows until the next decision.
 capacity = _BATCH_CAPACITY
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L420-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L417-L417)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.error_rows
 
@@ -841,7 +881,7 @@ capacity = _BATCH_CAPACITY
 error_rows = [self.errors[j] for j in range(self.capacity)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L425-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L422-L422)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.errors
 
@@ -851,7 +891,7 @@ error_rows = [self.errors[j] for j in range(self.capacity)]
 errors = solver.empty((self.capacity, 1))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L422-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L419-L419)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.solver
 
@@ -861,7 +901,7 @@ errors = solver.empty((self.capacity, 1))
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L416-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L413-L413)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.states
 
@@ -871,7 +911,7 @@ solver = solver
 states = [solver.empty(solver.width) for _ in range(self.capacity)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L421-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L418-L418)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.tolerance
 
@@ -881,7 +921,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 tolerance = tolerance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L417-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L414-L414)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.__init__
 
@@ -891,7 +931,7 @@ tolerance = tolerance
 def __init__(solver, tolerance)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L415-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L412-L422)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.evaluate
 
@@ -901,7 +941,7 @@ def __init__(solver, tolerance)
 def evaluate(initial, start, target, proposed, count)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L424-L452)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.reuse_endpoint
 
@@ -913,7 +953,7 @@ def reuse_endpoint()
 
 Carry endpoint derivatives into the next candidate if available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L463-L464)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L460-L461)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.start
 
@@ -925,7 +965,7 @@ def start(state, t)
 
 Prepare any reusable first-stage derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L457-L458)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L454-L455)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.trial
 
@@ -935,7 +975,7 @@ Prepare any reusable first-stage derivative.
 def trial(state, t, h, out, error)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L460-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L457-L458)
 
 ## particula.gpu.kernels.parcel_rk23._adaptive_method
 
@@ -947,7 +987,7 @@ def _adaptive_method(controls)
 
 Select the concrete Warp stepper and its error estimate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L516-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L513-L519)
 
 ## particula.gpu.kernels.parcel_rk23._rate
 
@@ -1031,4 +1071,4 @@ def run_adaptive_parcel(initial, wet, time, updraft, device, gradient, phase_exc
 
 Integrate to fixed observations with an embedded componentwise error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L525-L609)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L522-L606)
