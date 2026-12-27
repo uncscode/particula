@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Matching tracks near the Moon and Bennu</title>
+<desc id="toc-desc">Two imagined camera views, one above the other. The upper view shows a rock at four positions above the Moon's broad, cratered horizon. The lower view shows a rock at four positions beside Bennu, a small rubbly asteroid shaped like a spinning top. The four positions match exactly. Words between the views ask whether the cause was the same. These are drawings for a thought experiment, not spacecraft images, and nothing is to scale.</desc>
+<defs>
+<clipPath id="toc-frame"><rect width="272" height="112" rx="5"/></clipPath>
+<path id="toc-rock" d="M-6 -1L-3 -5.5L3 -5L6.2 -.5L4 4.5L-2 5.5L-5.5 3Z"/>
+<!-- One track, used unchanged in both views -->
+<g id="toc-track">
+<path d="M131 62Q178 28 243 19" fill="none" stroke="#EFD1A5" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/>
+<g fill="#FBF2E3" stroke="#243E43" stroke-width="1.5" stroke-linejoin="round"><use href="#toc-rock" x="131" y="62"/><use href="#toc-rock" x="164.3" y="42"/><use href="#toc-rock" x="201.7" y="27.6"/><use href="#toc-rock" x="243" y="19"/></g>
+</g>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#243E43">
+<text x="14" y="25">Moon</text><text x="14" y="172">Bennu</text><text x="286" y="172" text-anchor="end" fill="#A44D21">Same cause?</text>
+</g>
+<!-- Moon -->
+<g transform="translate(14 33)" clip-path="url(#toc-frame)">
+<rect width="272" height="112" fill="#243E43"/>
+<g fill="#CAD9D2"><circle cx="28" cy="24" r=".9"/><circle cx="83" cy="42" r=".7"/><circle cx="104" cy="14" r=".9"/><circle cx="257" cy="54" r=".8"/></g>
+<circle cx="118" cy="480" r="402" fill="#CAD9D2"/>
+<g fill="#617679" stroke="#FBF2E3" stroke-width="1.4"><ellipse cx="58" cy="95" rx="21" ry="4.6" transform="rotate(-8 58 95)"/><ellipse cx="163" cy="98" rx="27" ry="5.5" transform="rotate(5 163 98)"/><ellipse cx="112" cy="86" rx="9" ry="1.9"/><ellipse cx="224" cy="102" rx="10" ry="2.6" transform="rotate(14 224 102)"/><ellipse cx="104" cy="104" rx="8" ry="2"/></g>
+<use href="#toc-track"/>
+</g>
+<!-- Bennu -->
+<g transform="translate(14 180)" clip-path="url(#toc-frame)">
+<rect width="272" height="112" fill="#243E43"/>
+<g fill="#CAD9D2"><circle cx="14" cy="21" r=".9"/><circle cx="128" cy="20" r=".8"/><circle cx="226" cy="72" r=".9"/><circle cx="259" cy="93" r=".7"/></g>
+<!-- Whole body, so it does not read as a hill or vent -->
+<path id="toc-bennu" d="M58 17L66 15L73 17L81 16L90 21L96 29L104 36L109 45L116 51L119 58L117 65L110 71L106 80L97 86L91 94L82 97L74 101L65 98L56 98L48 91L40 87L35 78L27 72L21 65L19 57L24 50L30 45L34 35L43 29L48 21Z" fill="#617679" stroke="#CAD9D2" stroke-width="1.8" stroke-linejoin="round"/>
+<g fill="#CAD9D2" stroke="#243E43" stroke-width="1.1" stroke-linejoin="round"><path d="M42 47L50 40L60 42L62 51L53 56L43 54Z"/><path d="M76 31L83 28L89 32L86 38L78 38Z"/><path d="M82 60L91 54L101 57L102 65L92 69L83 66Z"/><path d="M56 76L63 71L71 74L69 81L58 82Z"/><path d="M33 64L38 60L43 63L41 68L35 68Z"/><path d="M61 27L65 24L69 27L67 31L62 31Z"/><path d="M80 82L84 79L89 81L87 86L81 86Z"/></g>
+<use href="#toc-track"/>
+</g>
+<svg x="263.5" y="9" width="22.5" height="17.1" viewBox="0 0 48.93 37.11" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></svg>
+</svg>
