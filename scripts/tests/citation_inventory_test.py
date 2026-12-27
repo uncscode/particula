@@ -336,6 +336,10 @@ def test_particle_knudsen_review_matches_exercised_paths():
             "mapped",
             "particle.transport.knudsen",
         ),
+        "array gas paths with a scalar radius": (
+            "mapped",
+            "particle.transport.knudsen",
+        ),
         "array paths and radii of equal size or with a singleton": (
             "mapped",
             "particle.transport.knudsen",

@@ -20,6 +20,7 @@
     "get_knudsen_number": {
       "decisions": [
         {"branch": "scalar gas path with scalar or array radii", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "Divide supplied molecular mean free path (m) by sphere radius (m). With diameter D = 2r the dimensionless result is 2λ/D."},
+        {"branch": "array gas paths with a scalar radius", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "Divide each supplied molecular mean free path by the same sphere radius to obtain one dimensionless ratio per path."},
         {"branch": "array paths and radii of equal size or with a singleton", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "Native division with aligned or broadcast operands applies the same convention."},
         {"branch": "array paths and radii of unequal nonsingleton sizes", "scope": "particle.transport.knudsen", "status": "mapped", "reason": "For vectors the Cartesian result indexes radius by row and gas path by column."},
         {"branch": "invalid inputs, incompatible broadcasting or failed division", "status": "no-independent-claim", "reason": "No successful quotient is available."},
@@ -27,7 +28,6 @@
       ],
       "calls": {
         "TypeError": {"status": "reviewed", "reason": "Input rejection."},
-        "ValueError": {"status": "reviewed", "reason": "Unsupported array path with scalar radius."},
         "_record_native_result": {"status": "reviewed", "reason": "Selects finite native results after division."},
         "isinstance": {"status": "reviewed", "reason": "Selects the existing scalar or array contract."},
         "logger.error": {"status": "reviewed", "reason": "Reports a rejected call."},
