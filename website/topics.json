@@ -7900,6 +7900,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/airless/apollo-surface-dust-observations.md",
+      "title": "24.2 Apollo surface dust observations",
+      "topic": "observation-uncertainty",
+      "also": [
+        "process-identifiability"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",

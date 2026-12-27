@@ -1282,6 +1282,10 @@
           {
             "label": "24.1 Regolith, adhesion and ballistic motion",
             "slug": "theory/airless/regolith-and-ballistic-motion"
+          },
+          {
+            "label": "24.2 Apollo surface dust observations",
+            "slug": "theory/airless/apollo-surface-dust-observations"
           }
         ]
       }
