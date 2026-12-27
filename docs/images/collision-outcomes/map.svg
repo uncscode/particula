@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 790" width="400" height="790" role="img" aria-labelledby="t d">
+<title id="t">The same count of collisions can go with different growth</title>
+<desc id="d">A map of four influences on dust growth. Aggregate structure sets the target area for encounters, changes gas drag and so impact speed, and may shift collision outcomes, a link drawn dashed because it was not isolated here. Impact speed affects both how often pairs meet and how hard they hit. Faster pairs sweep more volume and contribute more meetings at equal abundance and target area. Outcomes, which are sticking, bouncing or breaking, decide where the mass goes. Two hypothetical batches with the same starting structure each have 100 separate encounters and total mass 200 m. If all 100 bounce, 200 bodies of mass m remain and none of the mass is in larger bodies. If 60 stick, 30 bounce and 10 break into eight equal pieces, there are again 200 bodies, but they are 60 of mass 2m, 60 of mass m and 80 of mass m/4, and 60 percent of the mass is in larger bodies. If the products meet again, their new sizes and structure change the next encounters.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747}
+.n{font-size:17px;font-weight:bold;letter-spacing:-.3px}.l{font-size:14px}
+.w{font-size:14px;fill:#e6f1f4}.wb{font-size:14px;font-weight:bold;fill:#fff}.k{font-size:14px;font-weight:bold;fill:#17394a}
+.big{font-size:31px;font-weight:800;letter-spacing:-1px;fill:#fff}
+</style>
+<marker id="ab" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+<marker id="av" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#5b4a92"/></marker>
+<marker id="ag" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#246b52"/></marker>
+</defs>
+<rect width="400" height="790" rx="14" fill="#fcfbf6"/>
+<path d="M386 366Q395 366 395 357V26Q395 16 385 16H370Q360 16 360 26V41" fill="none" stroke="#246b52" stroke-width="3" data-from="outcomes" data-to="structure" marker-end="url(#ag)"/>
+<text class="l" x="61" y="21" text-anchor="start">In a cloud, products can meet again</text>
+<g id="structure" data-node="structure"><rect x="28" y="44" width="358" height="112" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="207" y="66" text-anchor="middle">Aggregate structure</text>
+<circle cx="76" cy="110" r="34.00" fill="#fff8f1" stroke="#a9481c" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="76.0" cy="110.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="77.3" cy="102.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="77.7" cy="95.3" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="80.4" cy="88.4" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="79.8" cy="81.1" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="85.1" cy="95.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="83.3" cy="109.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="90.7" cy="108.8" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="97.7" cy="106.4" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="105.1" cy="107.2" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="79.2" cy="116.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="83.3" cy="122.9" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="85.1" cy="130.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="89.9" cy="135.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="77.5" cy="127.5" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="70.7" cy="115.1" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="64.8" cy="119.6" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="60.6" cy="125.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="54.2" cy="129.4" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="58.6" cy="115.5" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="69.5" cy="106.5" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="62.6" cy="103.9" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="56.9" cy="99.2" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="49.7" cy="97.4" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="338" cy="110" r="26.99" fill="#fff8f1" stroke="#a9481c" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="338.0" cy="110.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="343.1" cy="104.6" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="332.2" cy="114.6" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="339.1" cy="117.3" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="332.8" cy="104.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="345.0" cy="112.3" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="338.1" cy="99.2" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="326.7" cy="108.9" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="350.3" cy="107.1" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="346.0" cy="119.8" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="332.8" cy="122.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="325.0" cy="116.3" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="330.9" cy="97.6" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="345.9" cy="97.8" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="339.8" cy="124.7" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="351.9" cy="115.1" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="324.6" cy="101.8" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="340.1" cy="92.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="353.8" cy="100.6" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="319.6" cy="111.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="325.7" cy="123.9" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="347.0" cy="127.2" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="357.3" cy="110.0" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<circle cx="333.4" cy="129.3" r="3.7" fill="#c8622d" stroke="#73300f" stroke-width=".7"/>
+<text class="l" x="207" y="93" text-anchor="middle">same solid mass</text>
+<text class="l" x="118" y="118" text-anchor="start">loose</text>
+<text class="l" x="303" y="118" text-anchor="end">dense</text>
+<text class="l" x="207" y="143" text-anchor="middle">different target areas</text>
+</g>
+<path d="M52 156V301" fill="none" stroke="#a9481c" stroke-width="3" data-from="structure" data-to="encounters" marker-end="url(#ao)"/>
+<text class="l" x="62" y="216" text-anchor="start">target</text>
+<text class="l" x="62" y="233" text-anchor="start">area</text>
+<path d="M362 156V301" fill="none" stroke="#a9481c" stroke-width="3" data-from="structure" data-to="outcomes" marker-end="url(#ao)" stroke-dasharray="7 5"/>
+<text class="l" x="352" y="216" text-anchor="end">may shift</text>
+<text class="l" x="352" y="233" text-anchor="end">odds?</text>
+<path d="M207 156V187" fill="none" stroke="#a9481c" stroke-width="3" data-from="structure" data-to="speed" marker-end="url(#ao)"/>
+<text class="l" x="217" y="177" text-anchor="start">drag</text>
+<g id="speed" data-node="speed"><rect x="132" y="190" width="150" height="62" rx="12" fill="#eeeaf7" stroke="#5b4a92" stroke-width="2"/>
+<text class="n" x="207" y="213" text-anchor="middle">Impact speed</text>
+<circle cx="163" cy="234" r="6.00" fill="#e2925c" stroke="#73300f" stroke-width="1.5"/>
+<circle cx="251" cy="234" r="6.00" fill="#e2925c" stroke="#73300f" stroke-width="1.5"/>
+<path d="M174 234H196" fill="none" stroke="#5b4a92" stroke-width="2.5" marker-end="url(#av)"/><path d="M240 234H218" fill="none" stroke="#5b4a92" stroke-width="2.5" marker-end="url(#av)"/>
+</g>
+<path d="M160 252V301" fill="none" stroke="#5b4a92" stroke-width="3" data-from="speed" data-to="encounters" marker-end="url(#av)"/>
+<text class="l" x="151" y="281" text-anchor="end">how often</text>
+<path d="M254 252V301" fill="none" stroke="#5b4a92" stroke-width="3" data-from="speed" data-to="outcomes" marker-end="url(#av)"/>
+<text class="l" x="263" y="281" text-anchor="start">how hard</text>
+<g id="encounters" data-node="encounters"><rect x="28" y="304" width="172" height="124" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="114" y="327" text-anchor="middle">Encounters</text>
+<circle cx="132" cy="368" r="28" fill="#cfe3ea" stroke="#33596b" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="132" cy="368" r="14.00" fill="#e2925c" stroke="#73300f" stroke-width="1.5"/>
+<circle cx="62" cy="354" r="14.00" fill="#e2925c" stroke="#73300f" stroke-width="1.5"/>
+<path d="M80 354H103" stroke="#33596b" stroke-width="2.5" marker-end="url(#ab)"/>
+<text class="l" x="114" y="418" text-anchor="middle">rate and speed mix</text>
+</g>
+<g id="outcomes" data-node="outcomes"><rect x="214" y="304" width="172" height="124" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="300" y="327" text-anchor="middle">Outcomes</text>
+<circle cx="243" cy="359.0" r="13.86" fill="#ffb74a" stroke="#73300f" stroke-width="1.5"/>
+<circle cx="286" cy="359.0" r="11.00" fill="#8fc3d4" stroke="#73300f" stroke-width="1.5"/>
+<circle cx="316" cy="359.0" r="11.00" fill="#8fc3d4" stroke="#73300f" stroke-width="1.5"/>
+<circle cx="374.5" cy="359.0" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="369.4" cy="371.4" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="357.0" cy="376.5" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="344.6" cy="371.4" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="339.5" cy="359.0" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="344.6" cy="346.6" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="357.0" cy="341.5" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<circle cx="369.4" cy="346.6" r="5.54" fill="#b9a7e6" stroke="#5b4a92" stroke-width="1.5"/>
+<text class="l" x="243" y="399" text-anchor="middle">stick</text>
+<text class="l" x="299" y="399" text-anchor="middle">bounce</text>
+<text class="l" x="358" y="399" text-anchor="middle">break</text>
+<text class="l" x="300" y="420" text-anchor="middle">sizes schematic</text>
+</g>
+<path d="M114 428V469" fill="none" stroke="#33596b" stroke-width="3" data-from="encounters" data-to="mass" marker-end="url(#ab)"/>
+<text class="l" x="124" y="453" text-anchor="start">fix 100 pairs</text>
+<path d="M250 428V469" fill="none" stroke="#33596b" stroke-width="3" data-from="outcomes" data-to="mass" marker-end="url(#ab)"/>
+<text class="l" x="260" y="453" text-anchor="start">assign outcomes</text>
+<g id="mass" data-node="mass"><rect x="28" y="472" width="358" height="304" rx="12" fill="#17394a"/>
+<text class="n" x="207" y="496" text-anchor="middle" style="fill:#fff">Two batches of 100 encounters</text>
+<text class="wb" x="39" y="522" text-anchor="start">100 bounce</text>
+<text class="w" x="375" y="522" text-anchor="end">200 bodies</text>
+<rect x="39" y="530" width="336" height="30" fill="#8fc3d4" data-mass="200"/>
+<text class="k" x="207" y="550" text-anchor="middle">200 × m</text>
+<text class="w" x="39" y="578" text-anchor="start">0% of mass in larger bodies</text>
+<text class="wb" x="39" y="610" text-anchor="start">60 stick, 30 bounce, 10 break</text>
+<text class="w" x="375" y="610" text-anchor="end">200 bodies</text>
+<rect x="39.0" y="618" width="201.6" height="30" fill="#ffb74a" stroke="#17394a" data-mass="120"/>
+<text class="k" x="139.8" y="638" text-anchor="middle">60 × 2m</text>
+<rect x="240.6" y="618" width="100.8" height="30" fill="#8fc3d4" stroke="#17394a" data-mass="60"/>
+<text class="k" x="291.0" y="638" text-anchor="middle">60 × m</text>
+<rect x="341.4" y="618" width="33.6" height="30" fill="#c6b7ee" stroke="#17394a" data-mass="20"/>
+<text class="w" x="39" y="666" text-anchor="start">60% in larger bodies</text>
+<text class="w" x="375" y="666" text-anchor="end">80 × m/4</text>
+<text class="w" x="207" y="691" text-anchor="middle">Width = mass. Labels give count × unit mass.</text>
+<text class="w" x="207" y="712" text-anchor="middle">Each body starts at m and meets one partner.</text>
+<text class="wb" x="207" y="741" text-anchor="middle">200 bodies in both batches</text>
+<text class="w" x="207" y="763" text-anchor="middle">Invented mixes, no repeat encounters</text>
+</g>
+</svg>

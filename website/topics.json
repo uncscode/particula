@@ -7760,6 +7760,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/disks/collision-outcomes.md",
+      "title": "23.2 Sticking, bouncing and fragmentation",
+      "topic": "collisions",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/planetary/suspension.md",
       "title": "21.1 Suspension in other atmospheres",
       "topic": "atmosphere",
