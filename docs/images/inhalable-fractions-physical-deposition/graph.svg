@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="646" viewBox="0 0 440 646" role="img" aria-labelledby="title desc">
+<title id="title">Which mass belongs in the denominator?</title>
+<desc id="desc">The inhalable target selects less mass than the model predicts will enter through the nose or mouth. The same deposited mass fills a larger share of entering mass than of room mass.</desc>
+<defs><pattern id="stripe" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 7L7 0M6 8L8 6" stroke="#075f69" stroke-width="3"/></pattern></defs>
+<rect width="440" height="646" fill="#fffdf6"/>
+<g font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle">
+<g id="room">
+<text x="220" y="29" fill="#172f3b" font-size="24" font-weight="700">One room aerosol</text>
+<circle cx="26" cy="59" r="3" fill="#172f3b"/>
+<circle cx="42" cy="49" r="4" fill="#172f3b"/>
+<circle cx="64" cy="52" r="2" fill="#172f3b"/>
+<circle cx="29" cy="82" r="4" fill="#172f3b"/>
+<circle cx="47" cy="89" r="2" fill="#172f3b"/>
+<circle cx="74" cy="85" r="3" fill="#172f3b"/>
+<circle cx="55" cy="69" r="11" fill="#903816"/>
+<path d="M55 53a16 16 0 1 1-.01 0M71 69h22" fill="none" stroke="#903816" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="257" y="61" fill="#172f3b" font-size="17" font-weight="400">The 10 µm class holds 0.1% of the count</text>
+<text x="257" y="84" fill="#172f3b" font-size="19" font-weight="700">and 98.78% of the mass.</text>
+<text x="220" y="121" fill="#172f3b" font-size="20" font-weight="700">Room mass per air volume   530.05 µg/m³</text>
+<path d="M104 156v-18h232v18" fill="none" stroke="#172f3b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="104" y="177" fill="#075f69" font-size="17" font-weight="700">Apply ISO 7708:1995</text>
+<path d="M104 185v17m-5 -6l5 6l5 -6" fill="none" stroke="#075f69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="336" y="177" fill="#903816" font-size="17" font-weight="700">Nose or mouth</text>
+<path d="M336 185v17m-5 -6l5 6l5 -6" fill="none" stroke="#903816" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g><g id="selection">
+<path d="M71 217h66v10l-20 12v7H91v-7l-20-12z" fill="#dbeee9" stroke="#075f69" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="77" cy="222" r="2" fill="#075f69"/>
+<circle cx="86" cy="222" r="2" fill="#075f69"/>
+<circle cx="95" cy="222" r="2" fill="#075f69"/>
+<circle cx="104" cy="222" r="2" fill="#075f69"/>
+<circle cx="113" cy="222" r="2" fill="#075f69"/>
+<circle cx="122" cy="222" r="2" fill="#075f69"/>
+<circle cx="131" cy="222" r="2" fill="#075f69"/>
+<text x="104" y="273" fill="#075f69" font-size="22" font-weight="700">Inhalable target</text>
+<text x="104" y="300" fill="#172f3b" font-size="20" font-weight="700">411.78 µg/m³</text>
+<rect x="19" y="314" width="132.06800" height="16" fill="url(#stripe)"/>
+<rect x="19" y="314" width="170.00000" height="16" fill="none" stroke="#172f3b" stroke-width="1.6"/>
+<text x="104" y="354" fill="#172f3b" font-size="17" font-weight="400">77.69% of room mass</text>
+</g><g id="entry">
+<path d="M299 213q14 11 30 11h42M299 249q14-11 30-11h42" fill="none" stroke="#903816" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M302 231h55m-6-4l6 4-6 4" fill="none" stroke="#903816" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="294" cy="231" r="3" fill="#903816"/>
+<text x="336" y="273" fill="#903816" font-size="22" font-weight="700">Modeled entry</text>
+<text x="336" y="300" fill="#172f3b" font-size="20" font-weight="700">445.20 µg/m³</text>
+<rect x="251" y="314" width="142.78574" height="16" fill="#903816"/>
+<rect x="251" y="314" width="170.00000" height="16" fill="none" stroke="#172f3b" stroke-width="1.6"/>
+<text x="336" y="354" fill="#172f3b" font-size="17" font-weight="400">83.99% of room mass</text>
+<path d="M206 259h28M206 270h28M229 250l-18 29" fill="none" stroke="#172f3b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g><g id="deposition">
+<text x="220" y="388" fill="#172f3b" font-size="18" font-weight="700">The target alone cannot give deposition.</text>
+<path d="M20 404H420" fill="none" stroke="#172f3b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23 115H8V510H29m-6-5l6 5-6 5" fill="none" stroke="#172f3b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M405 293H432V588q0 14-14 14H347.12862v-15m-5 6l5-6 5 6" fill="none" stroke="#903816" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="220" y="434" fill="#172f3b" font-size="23" font-weight="700">Deposited mass   440.06 µg/m³</text>
+<text x="220" y="460" fill="#172f3b" font-size="18" font-weight="400">The total fit already includes entry.</text>
+<text x="220" y="492" fill="#172f3b" font-size="18" font-weight="700">Divide by room mass   →   83.02%</text>
+<rect x="33" y="502" width="310.50329" height="16" fill="#172f3b"/>
+<rect x="33" y="502" width="374.00000" height="16" fill="none" stroke="#172f3b" stroke-width="1.6"/>
+<text x="220" y="555" fill="#172f3b" font-size="18" font-weight="700">Divide by entering mass   →   98.85%</text>
+<rect x="33" y="565" width="310.50329" height="16" fill="#172f3b"/>
+<rect x="33" y="565" width="314.12862" height="16" fill="none" stroke="#172f3b" stroke-width="1.6"/>
+<text x="220" y="630" fill="#172f3b" font-size="17" font-weight="400">By count, 23.90% of room particles deposit.</text>
+</g></g></svg>
