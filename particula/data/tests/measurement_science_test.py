@@ -113,22 +113,35 @@ def test_nearest_pulse_resolution(tmp_path):
 
     Subtract each trigger time from its nearest reference. Keeping the
     full tick difference matters even when the two share a microsecond.
+    At 6 and 8 s there are two candidates. The closer reference is
+    100 ns away versus 200 ns, first later and then earlier.
     """
     left = _rates(
         tmp_path / "trigger",
-        [(t, 10, 1) for t in (500, 2 * SECOND, 4 * SECOND)],
+        [
+            (t, 10, 1)
+            for t in (500, 2 * SECOND, 4 * SECOND, 6 * SECOND, 8 * SECOND)
+        ],
     )
     right = _rates(
         tmp_path / "reference",
-        [(250, 4, 1), (2 * SECOND + 250, 8, 1), (4 * SECOND + 251, 9, 1)],
+        [
+            (250, 4, 1),
+            (2 * SECOND + 250, 8, 1),
+            (4 * SECOND + 251, 9, 1),
+            (6 * SECOND - 200, 1e7, 1e-7),
+            (6 * SECOND + 100, 2e7, 1e-7),
+            (8 * SECOND - 100, 3e7, 1e-7),
+            (8 * SECOND + 200, 4e7, 1e-7),
+        ],
     )
     matches = (
         MeasurementCollection({"a": left, "b": right})
         .match_nearest("a", "b", tolerance="250ns")
         .collect()
     )
-    assert matches["time_offset_ns"].to_list() == [-250, 250, None]
-    assert matches["b.count_rate"].to_list() == [4, 8, None]
+    assert matches["time_offset_ns"].to_list() == [-250, 250, None, 100, -100]
+    assert matches["b.count_rate"].to_list() == [4, 8, None, 2e7, 3e7]
 
 
 def test_causal_voltage_at_gap_limit(tmp_path):
