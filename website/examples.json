@@ -2592,6 +2592,19 @@
       "website/public/study-data/helmos-activation/figure-data.zip": "figure-data.zip"
     }
   },
+  "wave-pool-transport": {
+    "title": "Does the airborne magnesium share change as spray settles?",
+    "source": "docs/studies/literature/wave-pool/transport.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/wave-pool/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/wave-pool/figure-data.zip": "figure-data.zip"
+    }
+  },
   "morocco-dust-bound": {
     "title": "How many drops could the largest dust grains freeze?",
     "source": "docs/studies/literature/morocco-dust/bound.py",

@@ -98,6 +98,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Does moving an absorbing layer change where sunlight is lost?](examples/coupled-populations/radiation/layer_altitude.py)
 - [Does neutral attraction survive averaging over MAM4xx modes?](literature/mam4xx-coagulation/mode_attraction.py)
 - [Does particle-number decay depend on representation?](tutorials/coagulation-populations/coagulation_5_time_evolution.py)
+- [Does the airborne magnesium share change as spray settles?](literature/wave-pool/transport.py)
 - [Does the same fresh dust increase freezing against both controls?](literature/lund-freezing/compare_baselines.py)
 - [Does update ordering change a condensation calculation?](examples/particle-processes/condensation/staggered_condensation_example.py)
 - [Dry and wet starts give Π Chamber model spectra within 1% by 32 seconds](literature/pi-chamber/haze-and-cloud/pi_chamber_spectra.py)

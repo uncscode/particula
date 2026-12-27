@@ -276,6 +276,9 @@ A 35% polarization effect for a charged 4 nm NaCl tracer shrinks to 0.06% in the
 
 <div class="study-figures">
 
+[![Simulated magnesium share after 10 km in a 50 m layer falls by 3.16% for enriched drops and stays constant for uniform spray.](../../images/wave-pool/toc.svg)\
+Settling can lower sea spray’s magnesium share by 3% over 10 km if faster-falling drops carry more magnesium](wave-pool/index.md)
+
 [![Wind-tunnel schematic with airflow, airborne dust and a floor tray. Across the four winds, the predicted median diameter of dust retained on the trays at three hours missed the measured median by an average of 4.48 µm when the 30-minute median was carried forward and 2.84 µm with Particula-based transport and retention. The largest improvement occurred at 6 m/s.](../../images/dust-tray-retention/analysis-toc.svg)\
 A Particula-based model reduces mean error in three-hour dust median diameter by 37%](dust-tray-retention/index.md)
 
@@ -373,6 +376,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [After a day in simulated polluted air, archived MAM4xx retains nearly three times the sub-100 nm count predicted by two models with attraction](mam4xx-coagulation/index.md)
   - [A 35% polarization effect for a charged 4 nm NaCl tracer shrinks to 0.06% in the modeled chamber scan](nacl-scavenging/index.md)
 - **Transport and deposition**
+  - [Settling can lower sea spray’s magnesium share by 3% over 10 km if faster-falling drops carry more magnesium](wave-pool/index.md)
   - [A Particula-based model reduces mean error in three-hour dust median diameter by 37%](dust-tray-retention/index.md)
   - [Particula sizes a 100.7 nm PSL standard at about 102 nm near atmospheric pressure](dry-psl-mobility/index.md)
   - [Adding settling and diffusion lowers predicted one-hour survival of 1 µm particles from 68% to 58% in a spherical chamber](../validation/wall-loss/index.md)
