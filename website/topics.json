@@ -7664,6 +7664,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/industry/high-temperature-particle-synthesis.md",
+      "title": "18.2 High-temperature particle synthesis",
+      "topic": "collisions",
+      "also": [
+        "size",
+        "brownian"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/industry/mining-and-mineral-processing.md",
       "title": "18.3 Mining and mineral processing",
       "topic": "emissions",
