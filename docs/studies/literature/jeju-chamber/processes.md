@@ -12,7 +12,11 @@ Adding Brownian collisions with van der Waals attraction, differential settling 
 
 Across 166 minutes common to the circulation comparison, the simulated mean width rose from 0.205 decades in one box to 0.395 in nine exchanging boxes, against 0.393 measured. The nine-box case held particle microphysics fixed and selected a circulation that favored agreement in width. Removing the temperature contrast between boxes erased most of the broadening. A separate fit that also constrained particle number improved the width error but increased the error in counts above 40 µm. Matching the width alone therefore leaves uncertainty at the large-particle end.
 
+To read those widths as a ratio of diameters, take 10 to the power of the mean width. The result is the geometric mean of the minute-by-minute ratios of the 90th percentile diameter to the 10th. The measured ratio was 2.47, compared with 1.60 in one box and 2.48 in nine. These ratios describe the spread of particle sizes and leave the position of the peak undetermined.
+
 The temperature probes constrain how different the boxes can be. After minute 18, the median difference between the measured wall and air means was 0.70 K, with the wall warmer. In a later comparison, we imposed the observed difference between the mean and coldest air readings in both 18-cell models. The refined mean spectral error was 0.659 decades in two dimensions and 0.654 in three. Only runs 3 and 6 favored the three-dimensional circulation. The six-run reconstruction uses the two-dimensional model.
+
+Figure 1 shows the temperature differences that circulating particles encounter in the nine-box model. At minute 30 in run 2, box 3 was 0.39 K above the air mean and box 8 was 0.64 K below it. The resulting 1.03 K difference between boxes is a model estimate. The [plot data](sources.md#values-behind-the-figures) give both departures in `chamber-temperatures.csv`.
 
 ![Nine-box circulation and local temperature differences at two stages of run 2, with the simulated heat budget](../../../images/jeju-chamber/chamber-processes.png)
 

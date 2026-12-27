@@ -1,6 +1,35 @@
 # Reproduce the Jeju spectrum comparison
 
-Start with the versioned chamber measurements and the archived parameters for the shared and individual fits. The simulations used Python 3.12.12, NumPy, SciPy, pandas, Matplotlib, Warp 1.11.1 and Particula revision `2db6a77323a7ac119f5acce0c180fe6b9e7b555e`. GPU runs used an NVIDIA GeForce RTX 5060. The standard calculation advances particles every 2 s. The refined calculation uses 1 s steps and twice as many size classes for cloud condensation nuclei, salt and ice. Both use the same 70 Welas bins. [Original chamber inputs and extracted measurements](sources.md)
+## Check a plotted total without running the model
+
+Download [the plotted data](../../../../website/public/study-data/jeju-chamber/figure-data.zip) as `figure-data.zip`. Run this Python 3 example in the download directory. It uses only the standard library. The run-2 spectrum at minute 20 has 70 heights in particles/cm³ per decade. Multiplying each by its width in log₁₀ diameter recovers the concentration in that bin.
+
+```python
+from csv import DictReader
+from math import log10
+from zipfile import ZipFile
+
+with ZipFile("figure-data.zip") as archive:
+    bins = DictReader(archive.read("welas-bins.csv").decode().splitlines())
+    widths = {
+        row["bin"]: log10(float(row["upper_um"]) / float(row["lower_um"]))
+        for row in bins
+    }
+    spectra = DictReader(archive.read("welas-spectra.csv").decode().splitlines())
+    rows = [r for r in spectra if r["run"] == "2" and r["minute"] == "20"]
+
+for column in ("measured", "shared", "individual"):
+    total = sum(float(r[column]) * widths[r["bin"]] for r in rows)
+    print(column, round(total, 1))
+```
+
+Expect 668.8 measured, 800.4 shared and 688.2 individual particles/cm³. The individual fit comes closest in total. [Check the 5–10 µm band](spectra.md) to see where its errors cancel.
+
+## Replay the chamber simulations
+
+To regenerate the spectra, start with the versioned chamber measurements and the archived parameters for the shared and individual fits. After running the [replay and plotting commands](../../../../studies/jeju-chamber/README.md), compare `total_cm3` in `window-counts.csv` with the three values above. The renderer calls the shared fit “Pooled fit”.
+
+The simulations used Python 3.12.12, NumPy, SciPy, pandas, Matplotlib, Warp 1.11.1 and Particula revision `2db6a77323a7ac119f5acce0c180fe6b9e7b555e`. GPU runs used an NVIDIA GeForce RTX 5060. The standard calculation advances particles every 2 s. The refined calculation uses 1 s steps and twice as many size classes for cloud condensation nuclei, salt and ice. Both use the same 70 Welas bins. [Original chamber inputs and extracted measurements](sources.md)
 
 | Product | What to reproduce |
 |---|---|

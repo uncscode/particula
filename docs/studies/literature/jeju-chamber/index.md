@@ -12,6 +12,10 @@ We reconstructed each expansion from its pre-cloud measurements, driving a two-d
 
 ## Which particle sizes did the six reconstructions recover?
 
+Run 5 shows why the choice of fitting window matters. Read across its row in Table 1. Fitting that run separately lowered the whole-record error by 0.018 decades (1.220 to 1.202). When we withheld the final ten minutes, the individual fit increased the error on those minutes by 0.349 decades (0.725 to 1.074). Compare the two fits within each column because the columns score different observations.
+
+In Figure 1, follow the blue band near 5–10 µm in the last panel of run 5. It shows where the individual fit still falls short even with all minutes available for fitting.
+
 ![Measured, pooled and individually fitted size–time spectra for six Jeju chamber runs, alongside signed residuals](../../../images/jeju-chamber/six-spectra.png)
 
 *Figure 1. Each row follows one expansion. The measured, shared-fit and individual-fit spectra use the same concentration scale, in particles/cm³ per decade of optical diameter. The last column shows the signed logarithmic difference between the individual fit and Welas. Red marks an excess of simulated particles and blue a deficit. Blank times fall outside the measured record.*
@@ -29,11 +33,15 @@ We reconstructed each expansion from its pre-cloud measurements, driving a two-d
 
 Fitting each run separately lowered the whole-record optical error in all six runs, by 0.003–0.034 decades. In runs 2–5 the gain exceeded the shift in the comparison under numerical refinement. In run 5, however, scoring only bins where Welas detected particles reversed the ranking of the two fits between resolutions. The advantage was less consistent when we withheld the last ten minutes. Individual fits then improved on the shared fit in runs 1–3 and worsened in runs 4–6. In every run, simply holding the last measured spectrum constant gave a smaller error over those ten minutes than continuing the individual simulation from the pre-cloud fill. [Fit design, errors and parameter transfer](fitting.md)
 
+Averaging over time helps separate errors in peak size from errors in the number of droplets. Compare runs 1 and 2 in Figure 2. Only the first has a shared-fit peak in the measured peak bin.
+
 ![Mean measured and simulated size distributions over all valid minutes for each chamber experiment](../../../images/jeju-chamber/mean-distributions.png)
 
 *Figure 2. Each panel averages the same valid minutes for the measurement and both fits in one run. Each step is an original Welas bin. Concentrations are per decade of optical diameter at chamber conditions.*
 
 In run 1 the shared fit located the droplet peak but underestimated the number of particles around it. The mean spectra peaked in the same 14.9 µm bin, while the fit gave 98.6 particles/cm³ across 10–20 µm and Welas measured 116. In run 2 the shared fit nearly recovered the total concentration (298 particles/cm³ compared with 300 measured), yet its peak lay at 10.4 µm, above the measured 8.36 µm. A total count alone would have hidden that shift.
+
+The central column of Figure 3 shows how much the averages hide during the salt pulse. Compare the 5–10 µm counts in runs 2 and 5 at minute 20.
 
 ![Measured and simulated one-minute size distributions at minutes 12, 20 and 30 of each expansion](../../../images/jeju-chamber/minute-distributions.png)
 

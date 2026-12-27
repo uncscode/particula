@@ -10,6 +10,10 @@ We started each parameter search from two separated points. Paired changes to th
 
 ## How much does the most recent spectrum tell us?
 
+Withholding the last ten minutes makes the run-5 shortfall at 5–10 µm even larger. Welas measured a mean of 292 particles/cm³ in that band during minutes 31–40. The individual fit gave 4.48 particles/cm³ when those minutes helped set the parameters and only 0.33 when we withheld them. Figure 1 shows the latter test.
+
+To check this comparison in the [plot data](sources.md#values-behind-the-figures), integrate the run-5 `individual` column over [the same ten size bins](sources.md#sum-the-bins-in-a-size-band) in both files. Average minutes 31–40 in `welas-spectra.csv`. In `final-ten-minutes.csv` the row for each bin already averages those minutes. The `individual_fill` column answers a separate question about changing the starting conditions while keeping the shared physics.
+
 ![Measured and simulated size distributions over the final ten valid minutes of six expansions](../../../images/jeju-chamber/forward-distributions.png)
 
 *Figure 1. Curves in each panel average the same ten withheld minutes. The simulations start at the pre-cloud fill and continue under measured forcing. The persistence comparison holds the last observed spectrum before that window constant.*
