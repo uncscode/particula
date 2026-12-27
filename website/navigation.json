@@ -1156,6 +1156,10 @@
           {
             "label": "19.1 Entry and air exchange",
             "slug": "theory/indoor/entry-air-exchange"
+          },
+          {
+            "label": "19.2 Indoor chemistry and surface reservoirs",
+            "slug": "theory/indoor/indoor-chemistry-surface-reservoirs"
           }
         ]
       }
