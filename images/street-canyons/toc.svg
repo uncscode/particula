@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="t d">
+<title id="t">Matching monitors at sidewalk and roof height in a street canyon</title>
+<desc id="d">Two identical air monitors stand on a sidewalk and on the roof directly above that side of a street lined by buildings. A pedestrian walks beside the lower monitor and two vehicles occupy the road. Long solid arrows show steady motion above the roofs. Short dashed arrows between the buildings point in different directions, and one leaves and one enters through the open top.</desc>
+<defs>
+<marker id="head-aloft" viewBox="-8 -6 10 12" markerWidth="13" markerHeight="15.6" refX="0" refY="0" orient="auto" markerUnits="userSpaceOnUse"><path d="M-6 -4.5L0 0L-6 4.5" fill="none" stroke="#135963" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="head-street" viewBox="-8 -6 10 12" markerWidth="12" markerHeight="14.4" refX="0" refY="0" orient="auto" markerUnits="userSpaceOnUse"><path d="M-5.5 -4.5L0 0L-5.5 4.5" fill="none" stroke="#A44D21" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<g id="monitor" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-9 -10L-12 0M9 -10L12 0" fill="none"/>
+<path d="M0 -34V-44" fill="none" stroke-width="3.2"/>
+<path d="M-8 -43Q0 -53 8 -43Z" fill="#A44D21"/>
+<rect x="-14" y="-35" width="28" height="26" rx="3" fill="#EFD1A5"/>
+<circle cx="-3.5" cy="-22" r="6.2" fill="#FBF2E3"/>
+<path d="M7 -28H9.5M7 -22H9.5M7 -16H9.5" fill="none"/>
+</g>
+<g id="window"><rect width="13" height="17" rx="1" fill="#CAD9D2" stroke="#243E43" stroke-width="1.6"/><path d="M0 8.5H13" stroke="#243E43" stroke-width="1.2"/></g>
+</defs>
+<rect id="canvas" width="300" height="300" fill="#FBF2E3"/>
+<g id="buildings" stroke="#243E43" stroke-width="2.6" stroke-linejoin="round">
+<path d="M-4 118H56V262H-4Z" fill="#617679"/><path d="M-4 112H60V120H-4Z" fill="#CAD9D2"/>
+<path d="M244 118H304V262H244Z" fill="#617679"/><path d="M240 112H304V120H240Z" fill="#CAD9D2"/>
+</g>
+<g id="windows">
+<use href="#window" x="9" y="133"/><use href="#window" x="33" y="133"/><use href="#window" x="9" y="166"/><use href="#window" x="33" y="166"/><use href="#window" x="9" y="199"/><use href="#window" x="33" y="199"/><use href="#window" x="9" y="232"/><use href="#window" x="33" y="232"/>
+<use href="#window" x="254" y="133"/><use href="#window" x="278" y="133"/><use href="#window" x="254" y="166"/><use href="#window" x="278" y="166"/><use href="#window" x="254" y="199"/><use href="#window" x="278" y="199"/><use href="#window" x="254" y="232"/><use href="#window" x="278" y="232"/>
+</g>
+<g id="ground" stroke="#243E43" stroke-width="2.6" stroke-linejoin="round">
+<path d="M-4 268H304V304H-4Z" fill="#243E43"/>
+<path d="M-4 260H76V274H-4ZM160 260H304V274H160Z" fill="#CAD9D2"/>
+</g>
+<g id="air-aloft" fill="none" stroke="#135963" stroke-width="4" stroke-linecap="round" marker-end="url(#head-aloft)">
+<path d="M12 43C78 38 160 46 236 42"/><path d="M34 62C104 57 186 65 284 50"/><path d="M12 82C76 77 150 85 222 80"/>
+</g>
+<g id="air-between-buildings" fill="none" stroke="#A44D21" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 5.5" marker-end="url(#head-street)">
+<path pathLength="57" d="M76 132C88 144 70 158 84 176"/>
+<path pathLength="69.5" d="M114 166C102 148 126 130 118 101"/>
+<path pathLength="57" d="M154 176C142 190 126 174 106 190"/>
+<path pathLength="57" d="M172 98C184 114 160 124 164 148"/>
+<path pathLength="57" d="M196 186C192 166 220 168 222 142"/>
+</g>
+<g id="traffic" stroke="#243E43" stroke-width="2.4" stroke-linejoin="round">
+<g id="van" transform="translate(-1 -12)"><path d="M82 270V280H90V270ZM110 270V280H118V270Z" fill="#243E43"/><path d="M80 226Q80 219 87 219H113Q120 219 120 226V272H80Z" fill="#617679"/><path d="M85 226H115V242H85Z" fill="#CAD9D2"/><path d="M83 252H90V259H83ZM110 252H117V259H110Z" fill="#EFD1A5"/><path d="M95 256H105M95 261H105" fill="none"/></g>
+<g id="car" transform="translate(-3 -12)"><path d="M126 270V280H133V270ZM151 270V280H158V270Z" fill="#243E43"/><path d="M128 250L133 236Q134 234 137 234H147Q150 234 151 236L156 250Q160 252 160 256V272H124V256Q124 252 128 250Z" fill="#135963"/><path d="M133 249L137 239H147L151 249Z" fill="#CAD9D2"/><path d="M127 256H134V262H127ZM150 256H157V262H150Z" fill="#EFD1A5"/><path d="M138 264H146" fill="none"/></g>
+</g>
+<g id="pedestrian" stroke="#243E43" stroke-linecap="round" stroke-linejoin="round">
+<path d="M181 241L175 259H171M184 241L190 251L192 259H196" fill="none" stroke-width="4.4"/>
+<path d="M178 223Q183 219 188 223L190 243H175Z" fill="#135963" stroke-width="2.2"/>
+<path d="M185 226L190 234L196 235" fill="none" stroke-width="3.4"/>
+<circle cx="184.500" cy="213" r="5.600" fill="#EFD1A5" stroke-width="2.200"/>
+<path d="M179 213Q178 206 185 206.500Q189 207 189.500 210Q183 209 182.500 215Z" fill="#243E43" stroke-width="1"/>
+</g>
+<use id="monitor-sidewalk" href="#monitor" x="219" y="259"/>
+<use id="monitor-roof" href="#monitor" x="268" y="111"/>
+<g id="particula-dots" transform="translate(264 13) scale(.46)" fill="#115f5a">
+<circle cx="4.59" cy="4.59" r="4.59"/>
+<circle cx="18.34" cy="4.59" r="4.59"/>
+<circle cx="4.59" cy="18.34" r="4.59"/>
+<circle cx="31.56" cy="32.53" r="4.59"/>
+<circle cx="44.28" cy="18.78" r="4.59"/>
+<circle cx="44.28" cy="5.02" r="4.59"/>
+<circle cx="4.59" cy="32.09" r="4.59"/>
+</g>
+</svg>
