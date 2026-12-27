@@ -66,7 +66,7 @@ const icon = (id) => `${base.replace(/\/$/, '')}/topic-icons/${id}.svg`;
     <StudyCarousel resources={resources} label={`Studies on ${topic.label}`} />
     <div class="topic-resource-groups">{groups.map((role) => {
       const entries = resources.filter((r) => r.role === role && (role !== 'Studies' || r.study));
-      return entries.length > 0 && <section><h4>{role}</h4><ul>{entries.map((r) => <li><a href={resourcePath(r.source, base)}>{r.title}</a></li>)}</ul></section>;
+      return entries.length > 0 && <section><h4>{role === 'Theory' ? 'Handbook' : role}</h4><ul>{entries.map((r) => <li><a href={resourcePath(r.source, base)}>{r.title}</a></li>)}</ul></section>;
     })}</div>
   </section>}
   {topic.aliases.length > 0 && <p class="topic-aliases">Also called: {topic.aliases.join(', ')}.</p>}

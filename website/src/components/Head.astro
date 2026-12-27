@@ -3,7 +3,7 @@ import DefaultHead from '@astrojs/starlight/components/Head.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const shareImage = new URL(base + '/images/particula-social.png', Astro.site);
 const directory = Astro.url.pathname.slice(base.length).split('/').filter(Boolean)[0]?.toLowerCase();
-const labels: Record<string, string> = { guide: 'Guide', studies: 'Studies', theory: 'Theory', api: 'API', contribute: 'Contribute' };
+const labels: Record<string, string> = { guide: 'Guide', studies: 'Studies', theory: 'Handbook', api: 'API', contribute: 'Contribute' };
 const section = labels[directory ?? ''] ?? 'Home';
 ---
 <DefaultHead><slot /></DefaultHead>
