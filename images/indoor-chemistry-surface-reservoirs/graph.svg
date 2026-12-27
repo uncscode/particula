@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="1044" viewBox="0 0 540 1044" role="img" aria-labelledby="title desc">
+<title id="title">A rise in air alone cannot identify the source</title>
+<desc id="desc">After a flush, a material can release stored vapor. With the same starting air concentration and losses, fresh input matching gross release before uptake at every instant gives the same vapor record. Stored mass falls with surface return and rises with one-way capture. Compare material inventories and independently measured emission rates. For particles, both disturbed grains and growth of existing particles into a dry size interval can increase its count. Growth raises the count when more particles cross the lower edge into the interval than leave across the upper edge. Seek tagged grains during disturbance, or track reactants and product in gas and particles alongside size spectra. In both cases measure intake vapor concentrations, particle counts and airflow to constrain outdoor supply.</desc>
+<rect width="540" height="1044" fill="white"/>
+<g font-family="Liberation Sans, Arial, sans-serif" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">
+<g id="vapor-tests" data-node="vapor-tests">
+<text x="270" y="29" fill="#152f45" font-size="24" font-weight="700">After the flush, compare timed records</text>
+<text x="135" y="64" fill="#006662" font-size="22" font-weight="700">Stored compound</text>
+<text x="135" y="91" fill="#152f45" font-size="21" font-weight="400">Track its mass.</text>
+<text x="405" y="64" fill="#913e22" font-size="22" font-weight="700">Source operation</text>
+<text x="405" y="91" fill="#152f45" font-size="21" font-weight="400">Track emission rate.</text>
+</g>
+<g data-from="vapor-tests" data-to="return" data-verb="tests">
+<path d="M92 106V143" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M86 141l6 10 6 -10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="135" y="135" fill="#465766" font-size="21" font-weight="400">tests</text>
+</g>
+<g data-from="vapor-tests" data-to="primary" data-verb="tests">
+<path d="M362 106V143" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M356 141l6 10 6 -10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="405" y="135" fill="#465766" font-size="21" font-weight="400">tests</text>
+</g>
+<g id="return" data-node="return">
+<path d="M85 185h100v20H85z M97 198l6-6m12 6 6-6m12 6 6-6m12 6 6-6m12 6 6-6" stroke="#006662" stroke-width="3" fill="none"/>
+<circle cx="117" cy="174" r="5" fill="#006662" stroke="#006662" stroke-width="3"/>
+<circle cx="126" cy="170" r="4" fill="white" stroke="#006662" stroke-width="3"/>
+<circle cx="151" cy="169" r="5" fill="#006662" stroke="#006662" stroke-width="3"/>
+<circle cx="160" cy="165" r="4" fill="white" stroke="#006662" stroke-width="3"/>
+<text x="135" y="237" fill="#006662" font-size="24" font-weight="700">Surface return</text>
+<text x="135" y="264" fill="#152f45" font-size="21" font-weight="400">Two-way exchange</text>
+<text x="135" y="290" fill="#152f45" font-size="21" font-weight="700">Stored mass falls</text>
+</g>
+<g id="primary" data-node="primary">
+<path d="M365 181h41v24h-41z M375 181v-13h19v13 M394 168h15 M376 194h19" stroke="#913e22" stroke-width="3" fill="none"/>
+<circle cx="422" cy="170" r="5" fill="#913e22" stroke="#913e22" stroke-width="3"/>
+<circle cx="431" cy="166" r="4" fill="white" stroke="#913e22" stroke-width="3"/>
+<circle cx="440" cy="186" r="5" fill="#913e22" stroke="#913e22" stroke-width="3"/>
+<circle cx="449" cy="182" r="4" fill="white" stroke="#913e22" stroke-width="3"/>
+<text x="405" y="237" fill="#913e22" font-size="24" font-weight="700">Fresh input</text>
+<text x="405" y="264" fill="#152f45" font-size="21" font-weight="400">One-way capture</text>
+<text x="405" y="290" fill="#152f45" font-size="21" font-weight="700">Stored mass rises</text>
+</g>
+<g data-from="return" data-to="air" data-verb="can give">
+<path d="M78 307V339" stroke="#152f45" stroke-width="3"/>
+<path d="M72 337l6 10 6 -10Z" stroke="#152f45" stroke-width="2" fill="#152f45"/>
+<text x="135" y="333" fill="#152f45" font-size="21" font-weight="400">can give</text>
+</g>
+<g data-from="primary" data-to="air" data-verb="can give">
+<path d="M348 307V339" stroke="#152f45" stroke-width="3"/>
+<path d="M342 337l6 10 6 -10Z" stroke="#152f45" stroke-width="2" fill="#152f45"/>
+<text x="405" y="333" fill="#152f45" font-size="21" font-weight="400">can give</text>
+</g>
+<g id="air" data-node="air">
+<rect x="8" y="356" width="524" height="125" rx="11" fill="#e6f2f2"/>
+<text x="270" y="391" fill="#152f45" font-size="32" font-weight="700">The same vapor rebound</text>
+<text x="270" y="419" fill="#152f45" font-size="21" font-weight="400">Match starting concentration and loss rates.</text>
+<text x="270" y="444" fill="#152f45" font-size="21" font-weight="700">Match gross supply to air at every instant</text>
+<text x="270" y="469" fill="#152f45" font-size="21" font-weight="400">before subtracting uptake.</text>
+</g>
+<g data-from="intake" data-to="air" data-verb="bounds outdoor vapor input">
+<path d="M130 526V498" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M124 500l6 -10 6 10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="293" y="515" fill="#465766" font-size="21" font-weight="400">bounds outdoor vapor input</text>
+</g>
+<g id="intake" data-node="intake">
+<text x="270" y="553" fill="#152f45" font-size="24" font-weight="700">Intake sampling with measured airflow</text>
+</g>
+<g data-from="intake" data-to="counts" data-verb="bounds outdoor particle input">
+<path d="M130 565V593" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M124 591l6 10 6 -10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="293" y="590" fill="#465766" font-size="21" font-weight="400">bounds outdoor particle input</text>
+</g>
+<g id="counts" data-node="counts">
+<text x="270" y="631" fill="#152f45" font-size="26" font-weight="700">More particles in one dry size interval</text>
+<text x="270" y="658" fill="#152f45" font-size="21" font-weight="400">Growth raises the count when more particles</text>
+<text x="270" y="684" fill="#152f45" font-size="21" font-weight="400">enter at the lower edge than leave at the upper.</text>
+</g>
+<g data-from="dust" data-to="counts" data-verb="can raise counts">
+<path d="M42 746V707" stroke="#152f45" stroke-width="3"/>
+<path d="M36 709l6 -10 6 10Z" stroke="#152f45" stroke-width="2" fill="#152f45"/>
+<text x="145" y="730" fill="#152f45" font-size="21" font-weight="400">can raise counts</text>
+</g>
+<g data-from="growth" data-to="counts" data-verb="can raise counts">
+<path d="M312 746V707" stroke="#152f45" stroke-width="3"/>
+<path d="M306 709l6 -10 6 10Z" stroke="#152f45" stroke-width="2" fill="#152f45"/>
+<text x="415" y="730" fill="#152f45" font-size="21" font-weight="400">can raise counts</text>
+</g>
+<g id="dust" data-node="dust">
+<text x="135" y="773" fill="#006662" font-size="24" font-weight="700">Disturbed dust</text>
+<text x="135" y="800" fill="#152f45" font-size="21" font-weight="400">Settled grains lift off</text>
+<path d="M85 863h100 M90 871h90" stroke="#006662" stroke-width="3" fill="none"/>
+<circle cx="111" cy="845" r="10" fill="white" stroke="#006662" stroke-width="3"/>
+<path d="M111 840l5 9h-10Z" stroke="#006662" stroke-width="2" fill="#006662"/>
+<circle cx="142" cy="826" r="10" fill="white" stroke="#006662" stroke-width="3"/>
+<path d="M142 821l5 9h-10Z" stroke="#006662" stroke-width="2" fill="#006662"/>
+<circle cx="168" cy="842" r="10" fill="white" stroke="#006662" stroke-width="3"/>
+<path d="M168 837l5 9h-10Z" stroke="#006662" stroke-width="2" fill="#006662"/>
+</g>
+<g id="growth" data-node="growth">
+<text x="405" y="773" fill="#913e22" font-size="24" font-weight="700">Reaction products</text>
+<text x="405" y="800" fill="#152f45" font-size="21" font-weight="400">Can coat existing particles</text>
+<circle cx="405" cy="843" r="28" fill="#f6e3d9" stroke="#913e22" stroke-width="3"/>
+<circle cx="405" cy="843" r="16" fill="white" stroke="#152f45" stroke-width="3"/>
+<path d="M363 823l6 6-6 6-6-6Z" stroke="#913e22" stroke-width="2" fill="#913e22"/>
+<path d="M445 850l6 6-6 6-6-6Z" stroke="#913e22" stroke-width="2" fill="#913e22"/>
+<path d="M451 817l6 6-6 6-6-6Z" stroke="#913e22" stroke-width="2" fill="#913e22"/>
+</g>
+<g data-from="particle-tests" data-to="dust" data-verb="tests">
+<path d="M92 928V891" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M86 893l6 -10 6 10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="135" y="914" fill="#465766" font-size="21" font-weight="400">tests</text>
+</g>
+<g data-from="particle-tests" data-to="growth" data-verb="tests">
+<path d="M362 928V891" stroke="#465766" stroke-width="3" stroke-dasharray="6 7"/>
+<path d="M356 893l6 -10 6 10Z" stroke="#465766" stroke-width="2" fill="#465766"/>
+<text x="405" y="914" fill="#465766" font-size="21" font-weight="400">tests</text>
+</g>
+<g id="particle-tests" data-node="particle-tests">
+<text x="135" y="953" fill="#006662" font-size="22" font-weight="700">Tagged floor dust</text>
+<text x="135" y="979" fill="#152f45" font-size="21" font-weight="400">More tagged grains in</text>
+<text x="135" y="1004" fill="#152f45" font-size="21" font-weight="400">air during activity?</text>
+<text x="405" y="953" fill="#913e22" font-size="22" font-weight="700">Precursor and oxidant</text>
+<text x="405" y="979" fill="#152f45" font-size="21" font-weight="400">Track product in gas</text>
+<text x="405" y="1004" fill="#152f45" font-size="21" font-weight="400">and particles.</text>
+<text x="405" y="1030" fill="#152f45" font-size="21" font-weight="400">Track the size spectrum.</text>
+</g>
+</g>
+</svg>
