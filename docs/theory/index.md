@@ -179,7 +179,7 @@ How do particles form, grow, move and interact with light?
 - [I.6.4 Cloud processing, scavenging and wet deposition](clouds/cloud-processing-wet-deposition.md)
 - [I.6.5 Dry deposition and surface resistance](clouds/dry-deposition.md)
 - [I.6.6 Cloud modification and electrification](clouds/cloud-modification-electrification.md)
-- I.6.7 Particle capture and filtration
+- [I.6.7 Particle capture and filtration](clouds/particle-capture-filtration.md)
 
 </details>
 

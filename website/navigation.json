@@ -641,6 +641,10 @@
           {
             "label": "6.6 Cloud modification and electrification",
             "slug": "theory/clouds/cloud-modification-electrification"
+          },
+          {
+            "label": "6.7 Particle capture and filtration",
+            "slug": "theory/clouds/particle-capture-filtration"
           }
         ]
       },

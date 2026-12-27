@@ -386,7 +386,7 @@ So can seeding or a field change how rain cleans the air? They can act on drops 
 **3. A test by reversal.** Someone releases positive charge into a cloud one day and negative charge the next, in the same field, and finds the same rain. Is charge ruled out? *No. In an upward field, positive drops fall slower than neutral drops of the same size, and negative ones faster. Either sign can bring drops together, and so can close attraction. There is no day without released charge to compare with.*
 
 <a id="theory-6.6.2-p32"></a>
-Could a field pull a charged particle out of its path and catch it? Section 6.7, on particle capture and filtration, takes up that question.
+Could a field pull a charged particle out of its path and catch it? [Section 6.7](particle-capture-filtration.md#theory-6.7), on particle capture and filtration, takes up that question.
 
 ## Sources
 
