@@ -1302,6 +1302,10 @@
           {
             "label": "24.3 LADEE impact measurements and optical limits",
             "slug": "theory/airless/ladee-impact-optical-limits"
+          },
+          {
+            "label": "24.4 From the lunar surface to cabin air",
+            "slug": "theory/airless/lunar-surface-to-cabin-air"
           }
         ]
       }
