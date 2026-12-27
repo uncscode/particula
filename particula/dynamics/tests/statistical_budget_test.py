@@ -27,7 +27,10 @@ from particula.dynamics.nucleation.statistical_source import (
 from particula.gas import EnvironmentData, GasData
 from particula.particles import ParticleData, StatisticalParticleData
 from particula.particles.exhaustion import ExhaustionControls
-from particula.util.constants import AVOGADRO_NUMBER
+
+# BIPM (2026), SI Brochure, definition of the mole (cited below). Keep this
+# measurement scale independent of the constant used by both production paths.
+_ENTITIES_PER_MOLE = 6.02214076e23
 
 # Allow roundoff from a few dozen fp64 operations, including packet rebuilds.
 # No absolute floor: dry, water and gas inventories can be far below 1e-15 kg.
@@ -54,7 +57,7 @@ def _parcels():
             molar_mass=masses,
             concentration=np.array([[128, 16, 7], [20, 32, 9]])
             * masses
-            / AVOGADRO_NUMBER,
+            / _ENTITIES_PER_MOLE,
             partitioning=np.array([True, True, False]),
         ),
         environment=EnvironmentData(
@@ -115,7 +118,7 @@ def test_kinetic_birth_switches_to_cospecies_limit_in_one_parcel():
         aerosol.particles.water_mass_inventory, [0, 0]
     )
     number = np.array([113 / 128, 20.0])
-    dry = number[:, None] * [0.04, 0.2] / AVOGADRO_NUMBER
+    dry = number[:, None] * [0.04, 0.2] / _ENTITIES_PER_MOLE
     ledger = process.last_statistical_source
     particles = aerosol.particles
     for actual in (particles.population.sum(1), ledger.number):
@@ -126,7 +129,7 @@ def test_kinetic_birth_switches_to_cospecies_limit_in_one_parcel():
         np.testing.assert_allclose(actual, -2 * number, rtol=_RTOL, atol=0)
     np.testing.assert_array_equal(ledger.water_mass, [0, 0])
     molecules = (
-        aerosol.gas.concentration * AVOGADRO_NUMBER / aerosol.gas.molar_mass
+        aerosol.gas.concentration * _ENTITIES_PER_MOLE / aerosol.gas.molar_mass
     )
     # Allow subtraction roundoff at exhaustion of the original 20 A/m³.
     np.testing.assert_allclose(
