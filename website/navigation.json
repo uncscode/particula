@@ -1281,6 +1281,10 @@
           {
             "label": "23.3 Growth barriers and radial drift",
             "slug": "theory/disks/growth-barriers-and-drift"
+          },
+          {
+            "label": "23.4 What disk images constrain",
+            "slug": "theory/disks/what-disk-images-constrain"
           }
         ]
       },

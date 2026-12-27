@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Two explanations for one bright dust ring</title>
+<desc id="toc-desc">A synthetic bright ring has the same brightness at 100 and 230 GHz under two explanations. One has twice the dust at 20 K, drawn as 20 filled grains. The other has warmer grains at 35 K with a different opacity, drawn as 10 open grains. At 345 GHz the models separate, at 43 and 52 GJy/sr. Count represents dust column. Fill distinguishes opacity laws, not grain structure.</desc>
+<style>
+text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;text-anchor:middle;fill:#243E43;font-size:16px}
+.lead{font-size:18px}.left{text-anchor:start}
+</style>
+<defs>
+  <circle id="cool" r="4.8" fill="#135963" stroke="#243E43" stroke-width="1"/>
+  <circle id="warm" r="4.3" fill="#FBF2E3" stroke="#A44D21" stroke-width="2.4"/>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<text class="lead" x="150" y="23">Synthetic bright ring</text>
+<text x="150" y="42">Matched at 100 and 230 GHz</text>
+<!-- Schematic face-on disk image, not an observation -->
+<g id="ring-image" transform="translate(150 91)" fill="none">
+  <circle r="40" fill="#243E43"/>
+  <circle r="25" stroke="#617679" stroke-width="17"/>
+  <circle r="25" stroke="#EFD1A5" stroke-width="10"/>
+  <circle r="25" stroke="#FBF2E3" stroke-width="5"/>
+  <circle r="3" fill="#FBF2E3"/>
+</g>
+<!-- One patch of the ring leads to both explanations -->
+<g fill="none" stroke-linejoin="round">
+  <path id="leaders" d="M143 118 L111 124 M157 118 L189 124" stroke="#FBF2E3" stroke-width="5"/>
+  <path d="M143 118 L111 124 M157 118 L189 124" stroke="#243E43" stroke-width="1.8"/>
+  <rect x="143" y="109" width="14" height="14" stroke="#FBF2E3" stroke-width="5"/>
+  <rect x="143" y="109" width="14" height="14" stroke="#243E43" stroke-width="2"/>
+</g>
+<!-- Equal dust per grain: 20 against 10 -->
+<g id="more-dust" transform="translate(72 130)">
+  <circle r="40" fill="#CAD9D2" stroke="#243E43" stroke-width="2"/>
+  <use xlink:href="#cool" x="5.2" y="0.0"/>
+  <use xlink:href="#cool" x="-6.7" y="6.1"/>
+  <use xlink:href="#cool" x="1.0" y="-11.7"/>
+  <use xlink:href="#cool" x="8.4" y="11.0"/>
+  <use xlink:href="#cool" x="-15.5" y="-2.7"/>
+  <use xlink:href="#cool" x="14.6" y="-9.3"/>
+  <use xlink:href="#cool" x="-4.9" y="18.2"/>
+  <use xlink:href="#cool" x="-9.3" y="-18.0"/>
+  <use xlink:href="#cool" x="20.3" y="7.4"/>
+  <use xlink:href="#cool" x="-21.1" y="8.7"/>
+  <use xlink:href="#cool" x="10.2" y="-21.7"/>
+  <use xlink:href="#cool" x="7.5" y="23.9"/>
+  <use xlink:href="#cool" x="-22.6" y="-13.1"/>
+  <use xlink:href="#cool" x="26.6" y="-5.8"/>
+  <use xlink:href="#cool" x="-16.2" y="23.1"/>
+  <use xlink:href="#cool" x="-3.7" y="-28.9"/>
+  <use xlink:href="#cool" x="23.0" y="19.4"/>
+  <use xlink:href="#cool" x="-30.9" y="1.3"/>
+  <use xlink:href="#cool" x="22.6" y="-22.5"/>
+  <use xlink:href="#cool" x="-1.5" y="32.6"/>
+</g>
+<g id="warmer-grains" transform="translate(228 130)">
+  <circle r="40" fill="#EFD1A5" stroke="#243E43" stroke-width="2"/>
+  <use xlink:href="#warm" x="7.2" y="0.0"/>
+  <use xlink:href="#warm" x="-9.2" y="8.4"/>
+  <use xlink:href="#warm" x="1.4" y="-16.1"/>
+  <use xlink:href="#warm" x="11.6" y="15.1"/>
+  <use xlink:href="#warm" x="-21.3" y="-3.8"/>
+  <use xlink:href="#warm" x="20.2" y="-12.8"/>
+  <use xlink:href="#warm" x="-6.8" y="25.1"/>
+  <use xlink:href="#warm" x="-12.9" y="-24.8"/>
+  <use xlink:href="#warm" x="27.9" y="10.2"/>
+  <use xlink:href="#warm" x="-29.1" y="12.0"/>
+</g>
+<text x="72" y="188">Twice the dust</text>
+<text x="72" y="206">20 K</text>
+<text x="228" y="188">Warmer, 35 K</text>
+<text x="228" y="206">Different opacity</text>
+<path d="M14 215H286" stroke="#617679" stroke-width="1"/>
+<!-- Common zero at x=58, 3.4 units per GJy/sr -->
+<text x="150" y="233">345 GHz intensity (GJy/sr)</text>
+<text class="left" x="14" y="254">20 K</text>
+<rect x="58" y="241" width="147.5" height="16" fill="#135963"/>
+<text class="left" x="211" y="254">43</text>
+<text class="left" x="14" y="277">35 K</text>
+<rect x="59" y="265" width="174.5" height="14" fill="#EFD1A5" stroke="#A44D21" stroke-width="2"/>
+<text class="left" x="240" y="277">52</text>
+<path d="M58 238V283" stroke="#243E43" stroke-width="1.8"/>
+<g id="particula-dots" transform="translate(267 273) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
