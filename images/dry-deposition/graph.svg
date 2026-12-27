@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 822" width="640" height="1461" role="img" aria-labelledby="title desc">
+<title id="title">What holds gases and particles back?</title>
+<desc id="desc">Map of a triangle on a white card headed "The waits add. The longest counts most." The corners are the open air at the top, the still skin of air at the lower left and the leaf at the lower right. The triangle is divided into three lands, each named for the wait that is longest there. A key under the headline reads: nearer a corner, more of the wait is there. Each substance stands where its share of the total wait puts it. Nitric acid, a round mark, stands on the left edge in the air land and moves down at 20 millimeters per second, or 40 in twice the wind. A particle 10 micrometers in diameter stands just below it on the same edge, at 19.6 and then 37.3, because it waits in the air and the skin too. A particle 0.1 micrometers in diameter stands almost at the skin corner, at 1.3 and then 2.6. A note says that the particles are placed by the revised fit, which also gives their speeds. Ozone, a square mark, stands near the leaf corner, at 4.0 and then only 4.5. Wind pushes on the whole left edge, drawn as one bar with two equal arrows, and shortens both waits there. Below, two levers point up to the corners. Particle diameter sets the skin wait: a particle of 0.01 micrometers wiggles through the skin and one of 0.1 stays in it. Open leaf pores shorten the wait at the leaf. The 10 micrometer particle is drawn again beside the triangle with a dashed path to the ground, because it also falls. Its speeds include that fall. Above, an eye on a tower looks at a box holding four things: taken up, stored, growth and given back. Stored is a tank whose level has risen above a dashed mark. Growth is an arrow from a small particle to a large one. The tower sees only the net. The speed sets what is taken up. A short arrow rises from the leaf corner, because a leaf can give back ammonia. That can turn the net upward. The speeds are calculated for grass in neutral air. Drawn sizes are schematic.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 20px "Liberation Serif",Georgia,serif}.topic{font:bold 18px "Liberation Serif",Georgia,serif}.focus{font:bold 26px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.link{fill:none;stroke:#1d3550;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.pm{fill:#5c2a0c;stroke:#1d3550;stroke-width:1.6}
+.hn{fill:#A94F18;stroke:#1d3550;stroke-width:2}.oz{fill:#8CC9CF;stroke:#1d3550;stroke-width:2}.pore{fill:#a9cf9d;stroke:#1d3550;stroke-width:1.5}
+</style><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker></defs>
+<rect width="360" height="822" fill="#e8f0f3"/>
+<text x="180" y="26" class="head mid">What holds gases and particles back?</text>
+
+<!-- the whole, seen from above -->
+<g id="tower"><rect x="3" y="40" width="354" height="150" rx="10" fill="#dcd9ee"/>
+<text x="14" y="64" class="topic">A tower sees only the net</text>
+<path class="thin" d="M18 182L28 108L38 182M20.5 164H35.5M22.5 148H33.5M24.5 132H31.5M20.5 164L33.5 148M22.5 148L31.5 132"/>
+<path d="M12 98Q28 82 44 98Q28 114 12 98Z" class="node"/><circle cx="29" cy="98" r="5" fill="#1d3550"/>
+<path d="M49 93L75 80M49 103L75 176" class="thin" stroke-dasharray="4 3"/>
+<rect x="80" y="77" width="272" height="103" rx="9" class="node"/>
+<path d="M114 88V124" stroke="#1d3550" stroke-width="9"/><path d="M102 122H126L114 138Z" fill="#1d3550"/>
+<path d="M303 138V104" stroke="#1d3550" stroke-width="5"/><path d="M295 106H311L303 92Z" fill="#1d3550"/>
+<path class="thin" d="M165 92V136H209V92" style="stroke-width:2.4"/><path d="M167 106H207V135H167Z" fill="#9cb8cf"/><path d="M167 106H207" class="thin"/><path d="M160 126H214" class="thin" stroke-dasharray="4 3"/>
+<circle cx="225" cy="116" r="4" class="pm"/><path d="M233 116H243" class="thin" marker-end="url(#tip)"/><circle cx="259" cy="116" r="9" class="pm"/>
+<text x="115" y="160" class="mid">taken up</text><text x="187" y="160" class="mid">stored</text><text x="309" y="160" class="mid">given back</text><text x="245" y="160" class="mid">growth</text>
+</g>
+
+<!-- focal claim -->
+<rect x="3" y="222" width="354" height="470" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="14" y="257" class="focus">The waits add.</text><text x="14" y="289" class="focus">The longest counts most.</text>
+<!-- how to read a position, met before the marks -->
+<g id="key"><text x="14" y="310" class=""><tspan class='bold'>Nearer a corner,</tspan> more of the wait is there.</text></g>
+<path data-from="speed" data-to="taken up" class="link" d="M114 222V187" marker-end="url(#tip)" /><text x="123" y="211" class="verb">sets</text>
+
+<!-- territory: each land is where that step is the longest wait -->
+<g id="territory" stroke="#1d3550" stroke-width="1.4" stroke-linejoin="round">
+<polygon points="152.0,338.0 84.0,488.0 153.3,538.0 222.0,488.0" fill="#cfe1ec"/><polygon points="16.0,638.0 84.0,488.0 153.3,538.0 154.0,638.0" fill="#f3d9b8"/><polygon points="292.0,638.0 222.0,488.0 153.3,538.0 154.0,638.0" fill="#c5dcb4"/>
+<polygon points="152.0,338.0 16.0,638.0 292.0,638.0" fill="none" stroke-width="3"/></g>
+<text x="152" y="331" class="topic mid">open air</text><text x="14" y="658" class="topic">still skin of air</text><text x="297" y="658" class="topic mid">leaf</text>
+<circle cx="103.0" cy="446.0" r="9" class="hn"/><text x="117.04" y="447" class="bold">nitric acid</text><text x="117.04" y="464" class="">20 → 40</text>
+<circle cx="88.5" cy="478.0" r="12" class="pm"/><text x="107" y="484" class="bold">10 µm particle</text><text x="107" y="501" class="">19.6 → 37.3</text>
+<circle cx="21.8" cy="625.3" r="5" class="pm"/><text x="34" y="611" class="bold">0.1 µm particle</text><text x="34" y="629" class="">1.3 → 2.6</text>
+<rect x="248.1" y="591.3" width="16" height="16" class="oz"/><text x="242" y="601" class="bold end">ozone</text><text x="242" y="619" class="end">4.0 → 4.5</text>
+
+<text x="152" y="412" class="mid">longest</text><text x="152" y="428" class="mid">in air</text><text x="100" y="548" class="mid">longest</text><text x="100" y="566" class="mid">in the skin</text><text x="204" y="548" class="mid">longest</text><text x="204" y="566" class="mid">at the leaf</text>
+<text x="180" y="682" class="mid">speeds in mm/s: <tspan class='bold'>this wind → twice the wind</tspan></text>
+
+<!-- levers -->
+<g id="wind"><text x="10" y="340" class="verb">wind shortens</text><text x="10" y="357" class="verb">both waits</text><text x="10" y="374" class="verb">on this side</text><path data-from="wind" data-to="air-skin edge" class="link" d="M80.9 400H114.9" marker-end="url(#tip)" /><path data-from="wind" data-to="air-skin edge" class="link" d="M17.4 540H51.4" marker-end="url(#tip)" /><path class="link" d="M80.9 400L17.4 540"/></g>
+<!-- short on purpose: a long line paired with the falling path; the shared words tie it to "given back" -->
+<path data-from="leaf" data-to="given back" class="link" d="M303 642V560" marker-end="url(#tip)" />
+<text x="289" y="511" class="verb mid">can give</text><text x="289" y="529" class="verb mid">back</text><text x="289" y="547" class="verb mid">ammonia</text>
+
+<!-- the particle marks depend on the fit; the gas marks do not -->
+<text x="318" y="434" class="end">particles placed</text><text x="318" y="452" class="end">by the revised fit</text>
+
+<!-- its own path -->
+<g id="falls"><text x="314" y="341" class="bold end">10 µm</text><text x="314" y="359" class="end">also falls</text><circle cx="334" cy="344" r="12" class="pm"/>
+<path d="M334 362V629" class="link" stroke-dasharray="9 7" marker-end="url(#tip)"/><path d="M317 638H351" stroke="#5b5346" stroke-width="6"/></g>
+
+<!-- below: the same skin (tan) and leaf (green) as the lands above -->
+<g id="size"><rect x="3" y="732" width="172" height="86" rx="9" class="node"/>
+<rect x="12" y="756" width="154" height="22" fill="#f3d9b8"/><rect x="12" y="778" width="154" height="7" fill="#3f7a4f"/>
+<path d="M30 743L38 752L28 758L40 764L30 771" class="thin"/><circle cx="31" cy="774" r="3" class="pm"/>
+<path d="M108 746L114 755L106 761" class="thin"/><circle cx="106" cy="764" r="5.5" class="pm"/>
+<text x="42" y="751" class="">0.01 µm</text><text x="119" y="751" class="">0.1 µm</text><text x="89" y="804" class="mid bold">particle diameter</text></g>
+<path data-from="size" data-to="skin" class="link" d="M36 732V695" marker-end="url(#tip)" /><text x="46" y="719" class="verb">sets the skin wait</text>
+<g id="pores"><rect x="185" y="732" width="172" height="86" rx="9" class="node"/>
+<path d="M200 767h23M229 767h23" stroke="#3f7a4f" stroke-width="9"/><ellipse cx="220" cy="767" rx="5" ry="10" class="pore"/><ellipse cx="232" cy="767" rx="5" ry="10" class="pore"/><path d="M286 767h13M325 767h13" stroke="#3f7a4f" stroke-width="9"/><ellipse cx="296" cy="767" rx="5" ry="10" class="pore"/><ellipse cx="328" cy="767" rx="5" ry="10" class="pore"/><path d="M259 767H276" class="thin" marker-end="url(#tip)"/>
+<rect x="219" y="739" width="13" height="13" class="oz"/><rect x="305.5" y="762" width="13" height="13" class="oz"/><path d="M312 741V755" class="thin" marker-end="url(#tip)"/>
+<text x="271" y="804" class="mid bold">open leaf pores</text></g>
+<path data-from="pores" data-to="leaf" class="link" d="M292 732V695" marker-end="url(#tip)" /><text x="284" y="719" class="verb end">shorten its wait</text>
+</svg>
