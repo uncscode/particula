@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Two model layers match in two wavelength bands and part in a third</title>
+<desc id="toc-desc">Light enters two model layers side by side, one of acid spheres and one of haze-analog spheres. Bars hanging below show the direct light transmitted vertically, in mirrored order. The outer bars match at 37% for 556 nm and the next pair match at 27% for 449 nm. At the center, the 408 nm bars end at different depths, 23% for acid and 26% for the analog. All values are calculated.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g id="toc-type" font-family="DejaVu Sans, Arial, sans-serif" fill="#243E43">
+<g font-size="11.5" font-weight="700" text-anchor="middle"><text x="80" y="22">Acid spheres</text><text x="220" y="22">Haze analog</text></g>
+</g>
+<g id="toc-light-in" stroke="#243E43" stroke-width="1.8" fill="none">
+<path d="M30 31V46M26 41.5L30 46L34 41.5"/>
+<path d="M80 31V46M76 41.5L80 46L84 41.5"/>
+<path d="M130 31V46M126 41.5L130 46L134 41.5"/>
+<path d="M170 31V46M166 41.5L170 46L174 41.5"/>
+<path d="M220 31V46M216 41.5L220 46L224 41.5"/>
+<path d="M270 31V46M266 41.5L270 46L274 41.5"/>
+</g>
+<rect x="12" y="50" width="136" height="50" fill="#CAD9D2"/>
+<g id="toc-acid" fill="#FBF2E3" stroke="#135963" stroke-width="1.8">
+<circle cx="50.0" cy="78.4" r="4.70"/>
+<circle cx="140.3" cy="78.0" r="4.70"/>
+<circle cx="96.0" cy="59.1" r="4.70"/>
+<circle cx="82.6" cy="90.8" r="4.70"/>
+<circle cx="21.7" cy="58.8" r="4.70"/>
+<circle cx="22.3" cy="90.9" r="4.70"/>
+<circle cx="111.4" cy="89.6" r="4.70"/>
+<circle cx="123.5" cy="59.1" r="4.70"/>
+<circle cx="65.9" cy="58.9" r="4.70"/>
+<circle cx="41.5" cy="59.8" r="4.70"/>
+<circle cx="31.4" cy="75.6" r="4.70"/>
+<circle cx="81.1" cy="70.3" r="4.70"/>
+<circle cx="63.1" cy="90.8" r="4.70"/>
+<circle cx="122.8" cy="76.5" r="4.70"/>
+<circle cx="97.3" cy="77.5" r="4.70"/>
+<circle cx="128.5" cy="91.1" r="4.70"/>
+<circle cx="40.0" cy="91.0" r="4.70"/>
+<circle cx="65.3" cy="74.8" r="4.70"/>
+<circle cx="139.3" cy="62.5" r="4.70"/>
+</g>
+<path d="M12 100H148" stroke="#243E43" stroke-width="2"/>
+<rect x="152" y="50" width="136" height="50" fill="#EFD1A5"/>
+<g id="toc-analog" fill="#A44D21">
+<circle cx="195.8" cy="59.4" r="5.05"/>
+<circle cx="279.0" cy="88.4" r="5.05"/>
+<circle cx="230.8" cy="90.9" r="5.05"/>
+<circle cx="160.9" cy="89.4" r="5.05"/>
+<circle cx="249.1" cy="59.1" r="5.05"/>
+<circle cx="163.1" cy="59.1" r="5.05"/>
+<circle cx="194.7" cy="90.2" r="5.05"/>
+<circle cx="276.4" cy="59.1" r="5.05"/>
+<circle cx="224.1" cy="61.2" r="5.05"/>
+<circle cx="255.1" cy="86.1" r="5.05"/>
+<circle cx="178.7" cy="73.8" r="5.05"/>
+<circle cx="210.3" cy="76.3" r="5.05"/>
+<circle cx="240.1" cy="75.4" r="5.05"/>
+<circle cx="261.4" cy="70.5" r="5.05"/>
+<circle cx="163.6" cy="74.9" r="5.05"/>
+<circle cx="195.1" cy="74.4" r="5.05"/>
+<circle cx="176.0" cy="88.6" r="5.05"/>
+<circle cx="277.8" cy="73.5" r="5.05"/>
+<circle cx="180.4" cy="59.4" r="5.05"/>
+<circle cx="214.3" cy="90.2" r="5.05"/>
+<circle cx="226.2" cy="77.3" r="5.05"/>
+<circle cx="210.0" cy="60.9" r="5.05"/>
+</g>
+<path d="M152 100H288" stroke="#243E43" stroke-width="2"/>
+<g id="toc-equal" stroke="#243E43" stroke-width="1.4" stroke-dasharray="4 3"><path d="M48 261.9H128M172 261.9H252"/><path d="M98 217.3H202"/></g>
+<g id="toc-bars">
+<rect x="12.8" y="101" width="34.4" height="160.07" fill="#CAD9D2" stroke="#243E43" stroke-width="1.6"/>
+<rect x="62.8" y="101" width="34.4" height="115.52" fill="#CAD9D2" stroke="#243E43" stroke-width="1.6"/>
+<rect x="112" y="101" width="36" height="100.86" fill="#135963"/>
+<rect x="252.8" y="101" width="34.4" height="160.07" fill="#EFD1A5" stroke="#243E43" stroke-width="1.6"/>
+<rect x="202.8" y="101" width="34.4" height="115.52" fill="#EFD1A5" stroke="#243E43" stroke-width="1.6"/>
+<rect x="152" y="101" width="36" height="113.37" fill="#A44D21"/>
+</g><g font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#243E43">
+<text x="30" y="117" font-size="12">556<tspan x="30" dy="12" font-size="10">nm</tspan></text>
+<text x="80" y="117" font-size="12">449<tspan x="80" dy="12" font-size="10">nm</tspan></text>
+<text x="130" y="117" font-size="12" fill="#FBF2E3">408<tspan x="130" dy="12" font-size="10">nm</tspan></text>
+<text x="270" y="117" font-size="12">556<tspan x="270" dy="12" font-size="10">nm</tspan></text>
+<text x="220" y="117" font-size="12">449<tspan x="220" dy="12" font-size="10">nm</tspan></text>
+<text x="170" y="117" font-size="12" fill="#FBF2E3">408<tspan x="170" dy="12" font-size="10">nm</tspan></text>
+<g font-size="14" fill="#FBF2E3"><text x="130" y="193.9">23%</text><text x="170" y="206.4">26%</text></g>
+<g font-size="14"><text x="150" y="233.3">27%</text><text x="150" y="266.9">37%</text></g></g>
+<text x="12" y="287" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#243E43">Model vertical direct transmission</text>
+<g id="toc-dots" transform="translate(265.5 274) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
