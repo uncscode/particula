@@ -7641,6 +7641,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/indoor/indoor-chemistry-surface-reservoirs.md",
+      "title": "19.2 Indoor chemistry and surface reservoirs",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty",
+        "partitioning"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
