@@ -62,6 +62,63 @@ def test_portable_profiles(tmp_path):
         assert result.frame["temperature"][0] == pytest.approx(290.25)
 
 
+@pytest.fixture
+def electrometer_profile():
+    """Adapt the two-column UTC logger layout to an electrometer."""
+    profile = describe_profile(
+        FIXTURES.parent / "measurement-processing/flow-profile.yaml"
+    )
+    profile.update(
+        profile_id="lab_electrometer",
+        instrument_family="electrometer",
+        measurement_principle="current_readout",
+        description="Synthetic electrometer log.",
+    )
+    profile["fields"][0].update(
+        name="signal",
+        description="Signed electrometer current.",
+        quantity="electric_current",
+        source_unit="fA",
+        output_unit="A",
+    )
+    return profile
+
+
+@pytest.mark.parametrize(
+    ("source_unit", "output_unit", "expected"),
+    [
+        ("fA", "A", [-2e-15, 0, 3e-15]),
+        ("A", "A", [-2, 0, 3]),
+        ("A", "fA", [-2e15, 0, 3e15]),
+    ],
+)
+def test_electric_current_import(
+    tmp_path, electrometer_profile, source_unit, output_unit, expected
+):
+    """Preserve polarity, measured zero and both units during import."""
+    field = electrometer_profile["fields"][0]
+    field.update(source_unit=source_unit, output_unit=output_unit)
+    source = tmp_path / "current.csv"
+    source.write_text(
+        "epoch,signal\n1700000000,-2\n1700000001,0\n1700000002,3\n"
+    )
+    validate_profile(electrometer_profile, source=source).raise_for_errors()
+    result = Instrument(electrometer_profile).read(source)
+    np.testing.assert_allclose(
+        result.frame["signal"].to_numpy(), expected, rtol=1e-15, atol=0
+    )
+    assert result.manifest["profile"]["fields"][0] == field
+
+
+@pytest.mark.parametrize("key", ["source_unit", "output_unit"])
+def test_electric_current_rejects_volts(electrometer_profile, key):
+    """Reject a voltage on either side of the current conversion."""
+    electrometer_profile["fields"][0][key] = "V"
+    error = validate_profile(electrometer_profile).errors[0]
+    assert error.code == "profile_schema"
+    assert error.path == f"/fields/0/{key}"
+
+
 @pytest.mark.parametrize(
     ("suffix", "text"),
     [
