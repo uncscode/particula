@@ -7772,6 +7772,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/transportation/street-canyons.md",
+      "title": "20.3 Street canyons and urban source mixtures",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/transportation/ship-plumes.md",
       "title": "20.4 Ship plumes and marine background",
       "topic": "atmosphere",

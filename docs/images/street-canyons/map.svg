@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 916" width="680" height="1832" role="img" aria-labelledby="canyon-map-title canyon-map-desc">
+<title id="canyon-map-title">What raised the street signal?</title>
+<desc id="canyon-map-desc">Recirculation moves air within a street, while roof exchange swaps street air for incoming air. Halving roof exchange or doubling product emissions produces the same product marker rise, from 3 to 5 micrograms per cubic meter. With steady traffic, the traffic marker rises from 6 to 10 when exchange halves but stays at 6 when product emissions double. Incoming air richer in product can look like greater product emissions. These links lead to one choice: measure both markers at the sidewalk, roof and inflow at the same time, with wind.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.title{font:bold 19px "Liberation Serif",Georgia,serif}.topic{font:bold 18px "Liberation Serif",Georgia,serif}.second{font:bold 21px "Liberation Serif",Georgia,serif}.focus{font:bold 31px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.link{fill:none;stroke:#1d3550;stroke-width:2.4}.open{fill:none;stroke:#1d3550;stroke-width:2.2;stroke-dasharray:5 4}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.wall{fill:#8795a5;stroke:#1d3550;stroke-width:1.2}
+.air{fill:none;stroke:#176b80;stroke-width:3}.base{stroke:#1d3550;stroke-width:1.4}
+.product{fill:#a94f18;stroke:#1d3550;stroke-width:1}.traffic{fill:#176b80;stroke:#1d3550;stroke-width:1}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<marker id="air-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#176b80"/></marker></defs>
+<rect width="340" height="916" fill="#f1ede3"/>
+<text x="170" y="25" class="title mid">What raised the street signal?</text>
+
+<g id="recirculation" data-node="recirculation"><rect x="6" y="38" width="150" height="132" rx="8" class="node"/>
+<path d="M16 121V65H51V121M111 121V65H146V121" class="wall"/><path d="M16 121H146" class="base"/>
+<path d="M65 76H92Q99 76 99 83V103Q99 110 92 110H70Q63 110 63 103V89" class="air" marker-end="url(#air-tip)"/>
+<text x="81" y="142" class="topic mid">recirculation</text><text x="81" y="161" class="mid">moves air within</text></g>
+<g id="exchange" data-node="exchange"><rect x="184" y="38" width="150" height="132" rx="8" class="node"/>
+<path d="M194 121V65H229V121M289 121V65H324V121" class="wall"/><path d="M194 121H324" class="base"/>
+<path d="M247 47V88" class="air" marker-end="url(#air-tip)"/><path d="M271 92V51" class="air" marker-end="url(#air-tip)"/>
+<text x="259" y="142" class="topic mid">roof exchange</text><text x="259" y="161" class="mid">trades with outside</text></g>
+<path data-from="recirculation" data-to="exchange" class="link" d="M156 104H184"/><circle cx="170" cy="104" r="11" fill="#f1ede3"/><text x="170" y="110" class="bold mid" style="font-size:20px">≠</text>
+
+<g id="product-use" data-node="product-use"><rect x="30" y="200" width="132" height="60" rx="8" class="node"/>
+<path d="M43 222H61V250H43ZM48 222V214H56V222M48 214H42" class="product"/><path d="M39 211L34 208M38 215H33" class="base"/>
+<text x="110" y="226" class="topic mid">product</text><text x="110" y="247" class="mid">vapor input</text></g>
+
+<g id="same-rise" data-node="same-rise"><rect x="28" y="306" width="284" height="172" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="170" y="341" class="focus mid">Same rise</text><text x="170" y="361" class="mid">product marker, µg/m³</text>
+<path d="M46 432H146M194 432H294" class="base"/>
+<rect x="60" y="408" width="28" height="24" class="product"/><rect x="104" y="392" width="28" height="40" class="product"/>
+<rect x="208" y="408" width="28" height="24" class="product"/><rect x="252" y="392" width="28" height="40" class="product"/>
+<text x="74" y="402" class="mid">3</text><text x="118" y="386" class="mid bold">5</text><text x="222" y="402" class="mid">3</text><text x="266" y="386" class="mid bold">5</text>
+<text x="72" y="448" class="mid">before</text><text x="120" y="448" class="mid">after</text><text x="220" y="448" class="mid">before</text><text x="268" y="448" class="mid">after</text>
+<text x="170" y="468" class="mid">invented mixed street, once steady</text></g>
+
+<g id="traffic-marker" data-node="traffic-marker"><rect x="28" y="520" width="284" height="172" rx="10" class="node"/>
+<text x="170" y="545" class="second mid">Traffic marker differs</text>
+<path d="M46 656H146M194 656H294" class="base"/>
+<rect x="60" y="608" width="28" height="48" class="traffic"/><rect x="104" y="608" width="28" height="48" class="traffic"/>
+<rect x="208" y="608" width="28" height="48" class="traffic"/><rect x="252" y="576" width="28" height="80" class="traffic"/>
+<text x="74" y="602" class="mid">6</text><text x="118" y="602" class="mid bold">6</text><text x="222" y="602" class="mid">6</text><text x="266" y="570" class="mid bold">10</text>
+<text x="150" y="567" class="mid">steady traffic, µg/m³</text><text x="96" y="678" class="mid">vapor input ×2</text><text x="244" y="678" class="mid">exchange halved</text></g>
+
+<g id="incoming" data-node="incoming"><rect x="30" y="732" width="190" height="34" rx="8" class="node"/><text x="125" y="755" class="topic mid">product-rich inflow</text></g>
+
+<g id="measure" data-node="measure"><rect x="6" y="812" width="328" height="98" rx="10" fill="#dfe6ee" stroke="#1d3550" stroke-width="2.6"/>
+<text x="170" y="836" class="second mid">Measure together</text>
+<text x="170" y="858" class="mid bold">sidewalk + roof + inflow</text><text x="170" y="878" class="mid">both markers and wind,</text><text x="170" y="897" class="mid">at the same time</text></g>
+
+<path data-from="product-use" data-to="same-rise" class="link" d="M96 260V302" marker-end="url(#tip)"/><text x="105" y="286" class="verb">doubled</text>
+<path data-from="exchange" data-to="same-rise" class="link" d="M244 170V302" marker-end="url(#tip)"/><text x="236" y="286" class="verb end">halved</text>
+<path data-from="exchange" data-to="traffic-marker" class="link" d="M326 170V616H316" marker-end="url(#tip)"/><text x="319" y="205" class="verb end">also</text><text x="319" y="223" class="verb end">raises</text><text x="319" y="241" class="verb end">traffic</text><text x="319" y="259" class="verb end">marker</text>
+<path data-from="same-rise" data-to="traffic-marker" class="link" d="M170 478V516" marker-end="url(#tip)"/><text x="179" y="504" class="verb">needs a second clue</text>
+<path data-from="incoming" data-to="traffic-marker" class="open" d="M74 732V696" marker-end="url(#tip)"/><text x="84" y="718" class="verb">vapor 5, traffic 6</text>
+<path data-from="recirculation" data-to="measure" class="link" d="M16 170V808" marker-end="url(#tip)"/><text x="24" y="786" class="verb">can make</text><text x="24" y="803" class="verb">places differ</text>
+<path data-from="incoming" data-to="measure" class="link" d="M146 766V808" marker-end="url(#tip)"/><text x="154" y="786" class="verb">needs its</text><text x="154" y="803" class="verb">own sample</text>
+<path data-from="traffic-marker" data-to="measure" class="link" d="M252 692V808" marker-end="url(#tip)"/><text x="260" y="752" class="verb">separates</text><text x="260" y="769" class="verb">these two</text>
+</svg>
