@@ -214,8 +214,9 @@ def test_reference_and_fixed_controls(parcel):
         run_parcel(parcel, **options, adaptive=True)
 
 
-def test_cpu_trial_commands_match_direct_launches(parcel, monkeypatch):
-    """Rotating slopes and changing dt must reproduce direct Warp launches."""
+@pytest.mark.parametrize("method", [ParcelRK23, ParcelROS3])
+def test_cpu_trial_commands_match_direct_launches(parcel, monkeypatch, method):
+    """Changing stage inputs and dt must reproduce direct Warp launches."""
     from particula.gpu.kernels import parcel_rk23
 
     options = dict(
@@ -224,11 +225,13 @@ def test_cpu_trial_commands_match_direct_launches(parcel, monkeypatch):
         steps=4,
         device="warp:cpu",
         gradient=True,
-        adaptive=ParcelRK23(rtol=1e-5),
+        adaptive=method(rtol=1e-5),
     )
     cached = run_parcel(parcel, **options)
     monkeypatch.setattr(
-        parcel_rk23._RK23Stepper, "launch", parcel_rk23._ParcelStepper.launch
+        parcel_rk23._ParcelStepper,
+        "launch",
+        parcel_rk23._ParcelStepper._launch_direct,
     )
     direct = run_parcel(parcel, **options)
     assert direct.statistics.rejected_steps > 0

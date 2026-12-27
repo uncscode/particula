@@ -438,6 +438,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "Test examples and integration",
             "examples-and-scripts",
             "examples",
+            "-n 2 --dist=loadfile --max-worker-restart=0 "
             f"examples_tests particula/integration_tests {common}",
         ),
         (

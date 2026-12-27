@@ -137,8 +137,15 @@ jobs:
 
     - name: Test examples and integration
       if: matrix.suite == 'examples-and-scripts'
+      # Keep each module's fixtures together and bound nested native work.
+      env:
+        OPENBLAS_NUM_THREADS: "1"
+        MKL_NUM_THREADS: "1"
+        OMP_NUM_THREADS: "1"
+        NUMEXPR_NUM_THREADS: "1"
       run: >-
-        python -m pytest -p scripts.ci_test_timings examples_tests particula/integration_tests
+        python -m pytest -p scripts.ci_test_timings
+        -n 2 --dist=loadfile --max-worker-restart=0 examples_tests particula/integration_tests
         -Werror -m "not slow and not performance" --durations=20
         --ci-timings="$RUNNER_TEMP/timings/examples.json" $COVERAGE_ARGS
 
