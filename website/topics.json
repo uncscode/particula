@@ -7965,6 +7965,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/airless/lunar-ejecta-and-asteroid-particles.md",
+      "title": "24.5 Comparing lunar ejecta with asteroid particles",
+      "topic": "observation-uncertainty",
+      "also": [
+        "optics",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",

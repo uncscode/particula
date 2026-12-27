@@ -1306,6 +1306,10 @@
           {
             "label": "24.4 From the lunar surface to cabin air",
             "slug": "theory/airless/lunar-surface-to-cabin-air"
+          },
+          {
+            "label": "24.5 Comparing lunar ejecta with asteroid particles",
+            "slug": "theory/airless/lunar-ejecta-and-asteroid-particles"
           }
         ]
       }

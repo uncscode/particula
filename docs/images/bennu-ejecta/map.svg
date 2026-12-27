@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 1161" width="720" height="2322" role="img" aria-labelledby="bennu-map-title bennu-map-desc">
+<title id="bennu-map-title">Same-looking track, same cause?</title>
+<desc id="bennu-map-desc">A map of two separate experiments, with distance as its largest idea. Experiment 1 asks what images give. Images supply directions and brightness, but with a fixed camera neither one sets the distance. Distance scales both speed and size. If every position is twice as far away at the same moment, the same directions and brightness imply twice the speed, twice the diameter and 32 times the kinetic energy. This holds for the same albedo, phase, scattering pattern, sunlight and density. Size also needs albedo and phase. At the same distance, brightness and phase, raising assumed albedo from 0.04 to 0.30 multiplies diameter by 0.37. The speed is relative to the camera. The release speed is not known, and no arrow leads from it to the next experiment. Experiment 2 starts from a throw we choose. Two pebbles leave the equator of a smooth-sphere model of Bennu at 0.15 meters per second and 45 degrees, both relative to the ground. The throw, gravity and spin together shape the fate. In a view that does not turn, the pebble thrown with the spin escapes along a low curve, and the one thrown against it goes almost straight up and returns. On the Moon both return. Two dashed arrows meet at one question, what launched it. One comes from the track in experiment 1 and passes outside experiment 2. The other comes from the fate in experiment 2. Neither tells the cause alone. For the Apollo landing film the cause is known, engine exhaust. At Bennu it is open, with impact and cracking both possible. Comparing marks at the source before and after a burst could help separate them.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 19.5px "Liberation Serif",Georgia,serif}.topic{font:bold 18px "Liberation Serif",Georgia,serif}.focus{font:bold 31px "Liberation Serif",Georgia,serif}.claim{font:bold 22px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}
+.link{fill:none;stroke:#1d3550;stroke-width:2.5;stroke-linecap:round}
+.open{fill:none;stroke:#1d3550;stroke-width:2.2;stroke-dasharray:5 5}
+.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.rock{fill:#a94f18;stroke:#1d3550;stroke-width:1.2}
+.track{fill:none;stroke:#a94f18;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.band{stroke:#1d3550;stroke-width:1.4}.label{font-size:15.5px;font-weight:bold}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<marker id="track-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a94f18"/></marker>
+<clipPath id="fate-clip"><rect x="168" y="690" width="173" height="102"/></clipPath></defs>
+<rect width="360" height="1161" fill="#f1ede3"/>
+<text x="180" y="26" class="head mid">Same-looking track, same cause?</text>
+
+<!-- Experiment 1. Only the track leaves this band, and only for the cause question. -->
+<rect x="4" y="38" width="352" height="538" rx="10" fill="#c6d6e8" class="band"/>
+<text x="180" y="56" class="label mid">Experiment 1 · What images give</text>
+<g id="directions" data-node="directions"><rect x="10" y="62" width="162" height="68" rx="8" class="node"/>
+<path d="M44 80L138 74" class="thin" stroke-dasharray="2 4"/><circle cx="44" cy="80" r="4" class="rock"/><circle cx="91" cy="77" r="4" class="rock"/><circle cx="138" cy="74" r="4" class="rock"/>
+<text x="91" y="102" class="topic mid">directions</text><text x="91" y="121" class="mid">which way and when</text></g>
+<g id="brightness" data-node="brightness"><rect x="188" y="62" width="162" height="68" rx="8" class="node"/>
+<circle cx="269" cy="77" r="4.5" fill="#f0bd3c" stroke="#1d3550" stroke-width="1.2"/><path d="M259 77H252M279 77H286M262 70L257 66M276 70L281 66M262 84L257 87M276 84L281 87" class="thin"/>
+<text x="269" y="102" class="topic mid">brightness</text><text x="269" y="121" class="mid">light received</text></g>
+
+<g id="distance" data-node="distance" transform="translate(0 -6)"><rect x="32" y="174" width="296" height="198" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="180" y="205" class="focus mid">Distance</text>
+<g transform="translate(0 -24)"><path d="M62 290L178 252M62 290L178 290M62 290L178 328" class="thin" stroke-dasharray="3 4"/>
+<path d="M120 271L120 290L120 309" class="track"/><path d="M178 252L178 290L178 328" class="track"/><circle cx="120" cy="271" r="4" class="rock"/><circle cx="120" cy="290" r="4" class="rock"/><circle cx="120" cy="309" r="4" class="rock"/><circle cx="178" cy="252" r="8" class="rock"/><circle cx="178" cy="290" r="8" class="rock"/><circle cx="178" cy="328" r="8" class="rock"/>
+<rect x="44" y="283" width="17" height="14" rx="2" fill="#5b7391" stroke="#1d3550" stroke-width="1.5"/>
+<text x="257" y="256" class="mid bold">At every moment,</text><text x="257" y="274" class="mid bold">twice as far</text><text x="257" y="295" class="mid">2× speed</text><text x="257" y="313" class="mid">2× diameter</text><text x="257" y="331" class="mid bold">32× kinetic energy</text>
+</g>
+<text x="180" y="329" class="mid">Fixed camera. Same brightness, albedo,</text><text x="180" y="346" class="mid">phase, scattering pattern,</text><text x="180" y="363" class="mid">sunlight and density.</text></g>
+
+<g id="speed" data-node="speed"><rect x="10" y="402" width="162" height="166" rx="8" class="node"/><text x="91" y="425" class="topic mid">speed</text>
+<text x="91" y="447" class="mid">relative to the camera</text>
+<rect x="46" y="467" width="17" height="14" rx="2" fill="#5b7391" stroke="#1d3550" stroke-width="1.5"/><path d="M63 474H98" class="thin" stroke-dasharray="3 4"/><path d="M102 474L126 463" class="track" marker-end="url(#track-tip)"/><circle cx="102" cy="474" r="4" class="rock"/>
+<path d="M36 499H146" stroke="#1d3550" stroke-dasharray="2 4"/>
+<text x="91" y="526" class="mid bold">Speed at release</text><text x="91" y="544" class="mid bold">is not known.</text></g>
+<g id="size" data-node="size"><rect x="188" y="402" width="162" height="34" rx="8" class="node"/><text x="269" y="425" class="topic mid">size</text></g>
+<g id="albedo" data-node="albedo"><rect x="188" y="466" width="162" height="102" rx="8" class="node"/>
+<text x="269" y="486" class="topic mid">albedo + phase</text><text x="269" y="505" class="mid">Same distance,</text><text x="269" y="522" class="mid">brightness and phase</text><text x="269" y="541" class="mid bold">albedo 0.04 → 0.30</text><text x="269" y="559" class="mid bold">diameter × 0.37</text></g>
+
+<!-- Experiment 2. No connector enters this band. -->
+<rect x="20" y="602" width="336" height="357" rx="10" fill="#ecdac4" class="band"/>
+<text x="188" y="620" class="label mid">Experiment 2 · A throw we choose</text>
+<g id="choice" data-node="choice"><rect x="26" y="628" width="156" height="68" rx="8" class="node"/>
+<text x="104" y="648" class="topic mid">chosen throw</text><text x="104" y="668" class="mid">0.15 m/s at 45°</text><text x="104" y="686" class="mid">from Bennu’s equator</text></g>
+<g id="gravity" data-node="gravity"><rect x="194" y="628" width="156" height="68" rx="8" class="node"/>
+<text x="272" y="648" class="topic mid">gravity + spin</text><text x="272" y="668" class="mid">escape speed and</text><text x="272" y="686" class="mid">moving ground</text></g>
+
+<g id="fate" data-node="fate"><rect x="26" y="728" width="324" height="223" rx="8" class="node"/>
+<text x="188" y="749" class="topic mid">fate</text>
+<g transform="translate(8 109)"><path d="M166 652V792" stroke="#1d3550" stroke-dasharray="2 4"/>
+<text x="90" y="664" class="mid bold">throw</text><text x="90" y="681" class="mid">from the ground</text>
+<text x="256" y="664" class="mid bold">path</text><text x="256" y="681" class="mid">in a non-turning view</text>
+<g id="throw"><path d="M22 770H158V792H22z" fill="#d6d1c5"/><path d="M22 770H158" class="thin"/>
+<path d="M90 770L121.1 738.9" class="track" marker-end="url(#track-tip)"/><path d="M90 770L58.9 738.9" class="track" marker-end="url(#track-tip)"/>
+<path d="M108 770A18 18 0 0 0 102.7 757.3M72 770A18 18 0 0 1 77.3 757.3" class="thin"/>
+<text x="128" y="765" class="mid">45°</text><text x="52" y="765" class="mid">45°</text>
+<text x="55" y="708" class="mid">against</text><text x="55" y="724" class="mid">spin</text><text x="125" y="708" class="mid">with</text><text x="125" y="724" class="mid">spin</text></g>
+<g id="paths" clip-path="url(#fate-clip)"><circle cx="238" cy="880" r="110" fill="#d6d1c5" stroke="#1d3550" stroke-width="1.6"/>
+<path d="M238.0 770.0L246.4 765.8L254.7 761.9L263.0 758.3L271.2 754.9L279.4 751.7L287.6 748.7L295.6 745.8L303.6 743.2L311.5 740.6L319.4 738.3L327.2 736.0" class="track" marker-end="url(#track-tip)"/><path d="M238.0 770.0L237.7 765.4L237.3 761.2L237.0 757.2L236.6 753.6L236.3 750.2L236.0 747.2L235.6 744.3L235.3 741.7L235.0 739.4L234.7 737.3L234.4 735.4L234.1 733.7L233.8 732.2L233.5 730.9L233.2 729.9L232.9 729.0L232.6 728.3L232.4 727.9L232.1 727.6L231.8 727.5L231.6 727.6L231.4 727.9L231.1 728.4L230.9 729.1L230.7 730.0L230.5 731.1L230.3 732.3L230.1 733.8L230.0 735.5L229.8 737.5L229.7 739.6L229.5 742.0L229.4 744.6L229.3 747.4L229.2 750.5L229.2 753.9L229.1 757.5L229.1 761.5L229.1 765.7L229.1 770.4" class="track" marker-end="url(#track-tip)"/></g>
+<text x="213" y="701" class="mid bold">returns</text><text x="213" y="717" class="mid">against spin</text><text x="306" y="701" class="mid bold">escapes</text><text x="306" y="717" class="mid">with spin</text>
+<text x="226" y="788" class="mid">spin</text><path d="M243 784H264" class="thin" marker-end="url(#tip)"/>
+<text x="75" y="787" class="mid">spin</text><path d="M92 783H113" class="thin" marker-end="url(#tip)"/>
+<text x="180" y="813" class="mid">Smooth sphere, gravity only.</text><text x="180" y="831" class="mid bold">On the Moon, both throws return.</text></g></g>
+
+<g id="cause" data-node="cause"><rect x="10" y="1003" width="340" height="150" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="2.6"/>
+<text x="180" y="1028" class="claim mid">What launched it?</text><path d="M180 1039V1096" stroke="#1d3550" stroke-dasharray="2 4"/>
+<text x="95" y="1053" class="topic mid">known</text><text x="95" y="1073" class="mid">Apollo landing film</text><text x="95" y="1092" class="mid bold">engine exhaust</text>
+<text x="265" y="1053" class="topic mid">open</text><text x="265" y="1073" class="mid">Bennu</text><text x="265" y="1092" class="mid bold">impact? cracking?</text>
+<path d="M26 1104H334" stroke="#1d3550" stroke-dasharray="2 4"/>
+<text x="180" y="1124" class="mid"><tspan class="topic">Look for marks at the source</tspan></text><text x="180" y="1143" class="mid">Compare before and after a burst.</text></g>
+
+<path data-from="directions" data-to="distance" class="open" d="M91 130V162" marker-end="url(#tip)"/>
+<path data-from="brightness" data-to="distance" class="open" d="M269 130V162" marker-end="url(#tip)"/><text x="180" y="154" class="verb mid">neither one sets</text>
+<path data-from="directions" data-to="speed" class="link" d="M20 130V396" marker-end="url(#tip)"/>
+<path data-from="brightness" data-to="size" class="link" d="M340 130V396" marker-end="url(#tip)"/>
+<path data-from="distance" data-to="speed" class="link" d="M91 366V396" marker-end="url(#tip)"/>
+<path data-from="distance" data-to="size" class="link" d="M269 366V396" marker-end="url(#tip)"/><text x="180" y="388" class="verb mid">scales both</text>
+<path data-from="albedo" data-to="size" class="link" d="M269 466V442" marker-end="url(#tip)"/><text x="280" y="456" class="verb">also set</text>
+<path data-from="choice" data-to="fate" class="link" d="M104 696V722" marker-end="url(#tip)"/>
+<path data-from="gravity" data-to="fate" class="link" d="M272 696V722" marker-end="url(#tip)"/><text x="188" y="717" class="verb mid">together shape</text>
+<!-- The track line starts at the Experiment 1 border, not at the speed box, and stays outside Experiment 2. -->
+<path data-from="experiment-1-track" data-to="cause" class="open" d="M12 576V961Q12 971 22 971H56Q66 971 66 981V997" marker-end="url(#tip)"/><text x="22" y="594" class="verb">track</text>
+<path data-from="fate" data-to="cause" class="open" d="M294 951V997" marker-end="url(#tip)"/>
+<text x="76" y="992" class="verb">track</text><text x="180" y="977" class="verb mid">neither one alone</text><text x="180" y="994" class="verb mid">can tell</text><text x="284" y="992" class="verb" text-anchor="end">fate</text>
+</svg>
