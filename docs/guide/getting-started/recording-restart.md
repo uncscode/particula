@@ -684,6 +684,11 @@ report = calculation.cite()
 print(report.explain("Mailler2023AerSett"))
 ```
 
+To compare gas conditions at a fixed particle size, pass the mean free
+paths as a NumPy array and the radius as a float, both in meters. For
+example, paths of 50 and 100 nm at a radius of 100 nm give Knudsen numbers
+of 0.5 and 1.0 in the same order.
+
 An explicitly collected direct `Coagulation.rate(aerosol)` on a native discrete
 Brownian process records default air viscosity, molecular mean free path,
 dry-air molar mass, Knudsen number, slip, mobility and mean thermal speed
