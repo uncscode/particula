@@ -412,7 +412,7 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 <details>
 <summary>V.1 · Planetary atmospheres, clouds and hazes</summary>
 
-- V.1.1 Suspension in other atmospheres
+- [V.1.1 Suspension in other atmospheres](planetary/suspension.md)
 - V.1.2 Martian dust cycles
 - V.1.3 Venus clouds and Titan haze
 - V.1.4 Retrieving layers on distant worlds

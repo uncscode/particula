@@ -7685,6 +7685,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/planetary/suspension.md",
+      "title": "21.1 Suspension in other atmospheres",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
