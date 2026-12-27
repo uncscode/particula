@@ -1,28 +1,29 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.6560335389804095,
-  "package_source_sha256": "d4b843acfe2503ae6e70e57cde4c5f3997fe1cd9a9d44d9a2461c94c6ad7c7b6",
-  "scientific_source_sha256": "050a5c9faf7a0c969f1e25c19b9bc8addfd096980903065269c7498f410be122",
+  "elapsed_seconds": 2.9898819010704756,
+  "package_source_sha256": "c351d965d0d8d12b2f76df7e4167061186efa86a856d6299fe73836370e61dbb",
+  "scientific_source_sha256": "d90e516e2f2bcbd76fb09e1ed8329a14a680ae89789d6047dd0e73653f9bd7c3",
   "input_sha256": {
     "scripts/measurement_flow_lab.py": "f3e2de3fa79f78ae7718e99a21b297c6b26478f0ed1ddc01c2dee1ec8454fce4",
     "docs/data/measurement-processing/counter.csv": "0442d6a947216baf6de5a6fcefec178fb4f16feff16358aa3f1256f514ebda1f",
     "docs/data/measurement-processing/flow.csv": "326df289379bba6f5ddb08f3f4eb37231b186789f9ab562acd1299aa7a307e5e",
     "docs/data/measurement-processing/flow-profile.yaml": "ad8c95237e92e6f6b6546d115d6bdad86210ca10eec87a6cf31ca65ea8d30aa9",
     "docs/data/measurement-processing/concentration.yaml": "a23bfb68405855b95c05af27727314dcbdf31fbb06568dacb0b5042a45812050",
-    "particula/data/profiles/profile.schema.json": "6ce83adc1f8aed42bef0d23e0ce4b1471e2c3ea70ffda5924639f5ce61866864"
+    "particula/data/profiles/profile.schema.json": "e92e0403f1bcff963f4af50cb74991dc1fb4b146a5f399820e3cdad0a305ae57"
   },
   "example": "calibrated-particle-count",
-  "fingerprint": "d5b48eb60d1b27cf250adff5acf9fbb1314cb01a3be3ec849234bfa8851b41f9",
+  "fingerprint": "897f7c1d2db7b94e52ae3163ec6e2faa3b23571e6de54534225657a7e8328b78",
   "source": "docs/studies/examples/calibrated_particle_count.py",
-  "revision": "f77add6455c41447a5c38c5b0156ea8a02b40f35",
-  "package_dirty": true,
-  "executed_at": "2026-11-29T02:46:45.520504+00:00",
+  "revision": "9083a98298638b6ceb9e266393a85dbc7dd23381",
+  "package_dirty": false,
+  "executed_at": "2026-12-27T21:08:16.058217+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -45,9 +46,9 @@
     ]
   ],
   "files": {
-    "source.py": "c2cb21f70c5a344464c1ab5b9b6f7a8847d2b5fb1d079c1566f3619fee337180",
+    "source.py": "13706143a5759918edf0107c089071a0b65ff4c84a61b3efa79a34bd70d7d1a6",
     "data.json": "a7c87723690e4f7e6a379e702a9eb16176f1e92704d844ba9efeee819cf06d80",
     "figure-5-1.png": "086796f15ff58861208207fd3386604f6affc3457b7ca7da56a7b49227aaedec"
   },
-  "simulation_fingerprint": "d2e3842dd51270e23dcc1e50dc0255e8d34840e22d5398306e1e8c933ddbb261"
+  "simulation_fingerprint": "f2ce78bf9ff6c6c2db1cbea75782fd82fec357c2be7185ca4057f38843af97e7"
 }
