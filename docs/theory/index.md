@@ -1,5 +1,5 @@
 ---
-description: Explore aerosol theory by question or chapter, from particle size distributions and growth to cloud activation, transport and optical measurements.
+description: A reference for students, researchers and engineers on how airborne particles form, move and change, how instruments measure them and how to interpret the results.
 ---
 
 # The Particula Handbook of Aerosol Science
@@ -8,114 +8,28 @@ description: Explore aerosol theory by question or chapter, from particle size d
 
 *A Universe in Suspension*
 
-[Preface](preface.md) · [Keywords by question](keywords.md) · [Subject index](subject-index.md)
+An aerosol is a suspension of solid particles or liquid droplets in a gas.
+Sea spray carried inland on a breeze, wildfire smoke and clouds are familiar examples.
+This handbook explains how those particles form and change, how we measure
+them and what we can learn from the measurements.
 
-Why can the peak of a size distribution move from 10 to 50 nm even when
-no particle grows? In [§I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md),
-follow the same particles across two plots and see how to recover their
-number concentration.
+The book is for students learning aerosol science, researchers interpreting
+observations and engineers designing experiments or models. Worked examples
+connect equations to quantities you can measure. Follow particles through
+[a sampling tube](measurements/inlet-sampling.md#theory-10.1.2-p4) to see why
+a counter might register only ten of the fifty particles you expected.
 
-Browse the [chapter outline](#chapter-outline), choose an [extended reading](extended-reading.md) or start with a question below.
-For implementation details, see the [Guide](../guide/index.md). For runnable
-comparisons, see the [Studies](../studies/index.md).
-
-## When do particles form, grow or activate?
-
-- To predict the appearance of new particles, start with the [nucleation rate](dynamics/nucleation-equations.md). To predict vapor uptake or evaporation by existing particles, use the [condensation equations](dynamics/condensation-equations.md).
-- To determine how composition changes the vapor pressure at a particle surface or how material partitions between phases, start with [activity and phase equilibrium](thermodynamics/index.md).
-- For a population exposed to a specified water supersaturation, calculate the [critical dry diameter and equilibrium CCN number](thermodynamics/kappa-kohler-activation.md). For a rising parcel whose supersaturation evolves with cooling and water uptake, follow the [parcel water and energy budgets](thermodynamics/parcel-dynamics.md).
-
-## How often do particles collide?
-
-- For thermal encounters between aerosol particles, derive the [Brownian kernel and distinct-pair count](dynamics/brownian-coagulation.md). When attraction, repulsion or polarization affects capture, continue to [interparticle forces](dynamics/interparticle-forces.md).
-- For ion attachment to a particle, use [ion–particle encounters](dynamics/ion-particle-encounters.md). For droplet collisions in turbulent clouds, use [cloud-droplet coagulation](dynamics/cloud-droplet-coagulation/index.md).
-- For gas properties used in drag and diffusion, see [air viscosity and molecular mean free path](properties/air-transport.md). The [viscosity](../studies/examples/gas-transport/dynamic-viscosity.py) and [mean free path](../studies/examples/gas-transport/mean-free-path.py) examples evaluate those quantities.
-
-## Where does the aerosol travel?
-
-Why might two layers of smoke move in different directions above the same station?
-[Read the wind from two pressure maps](dynamics/balanced-flow.md).
-
-Why can the same fire leave more smoke at dawn than in the afternoon?
-[Follow the depth of the stirred air](dynamics/boundary-layer.md).
-
-How far downwind can you still tell a short puff of smoke from a steady plume?
-[Follow both in the same wind](dynamics/plume-dispersion.md).
-
-Did the rain wash the smoke out, or is this different air?
-[Ask a second gas](dynamics/air-mass-histories.md).
-
-Can one monitor in a field speak for the forest beside it?
-[Follow sea air inland](dynamics/surface-contrasts.md).
-
-Why can a gust matter more than the mean wind?
-[Watch sand start and stop](dynamics/wind-erosion.md).
-
-How much dust does one landing grain of sand set free?
-[Follow a grain to the ground](dynamics/dust-emission.md).
-
-Can dust change on its way if not one grain does?
-[Travel with a dust layer](dynamics/dust-transport.md).
-
-Can the dust on a solar panel tell you how dusty the sky was?
-[Read the glass backwards](dynamics/dust-deposition.md).
-
-- Start with [emission from a finite dust bed](dynamics/surface-emission.md) for a wind-driven source. To follow the emitted material, use [prescribed transport](dynamics/prescribed-transport.md) for drift, turbulent dispersion and conservative replay.
-- For organized air motion, follow [tracer paths in a stratocumulus eddy](dynamics/stratocumulus-eddy.md) or [waves over a mountain ridge](dynamics/linear-mountain-waves.md). The [KiD-A cloud cases](dynamics/kid-cloud-forcing.md) and [storm-relative squall line](dynamics/kid-squall-line.md) supply prescribed winds for microphysics comparisons.
-- To connect the timing of uplift to particle activation, use [parcel displacement and pressure work](dynamics/parcel-wind-histories.md).
-
-## What would an instrument observe?
-
-Why can two mornings with 100% humidity look so different?
-[Compare the drops in two fogs](dynamics/fog-visibility.md).
-When particle counts fall during a shower, [what would have arrived without the rain](dynamics/precipitation-attribution.md)?
-When the electric field reverses inside a storm, [where did the ice acquire charge](dynamics/storm-electricity.md)?
-Over sea ice, [did the salt in the air come from open water or blowing snow](dynamics/arctic-haze.md)?
-When snow darkens, [can we tell how much carbon arrived](dynamics/snow-impurities.md)?
-
-How can a particle dim a beam without absorbing light? Use the
-[extinction cross section](optics/cross-sections.md) to account for the
-power that one sphere scatters and absorbs. Then [double its diameter](optics/sphere-limits.md)
-and see why scattered power can grow faster or slower than projected area.
-In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
-Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
-Can two particles of the same salt [differ in size at the same humidity](measurements/hygroscopic-growth.md)?
-Compare their humidity histories, then see what a heated size measurement leaves out.
-Can growth below saturation [predict how many particles will form cloud droplets](measurements/ccn-counters.md)?
-When only a few drops freeze, [what can you infer from the frozen fraction](measurements/ice-nucleating-particles.md)?
-How can [one large drop](measurements/airborne-cloud-probes.md) change the water estimate but barely change the number of drops?
-
-When a reading rises on a humid day, ask [whether the particles grew or multiplied](measurements/nephelometers.md).
-When a filter darkens, ask [how much of the missing light was absorbed](measurements/filter-absorption.md).
-
-When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
-Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md). Looking up from the ground instead, [which particles could be overhead](measurements/sun-photometers.md) when two columns dim the Sun equally?
-
-If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
-
-Does a vertical gradient reflect height or changing air?
-[Compare the climb with the descent](measurements/mobile-profiles.md) to separate a sampling delay from a real change in time.
-
-Can a concentration record establish a surface flux?
-[Pair the vertical wind with the concentration](measurements/turbulent-fluxes.md) to find the flux at one height, then account for the air below it.
-
-Does a calibration travel between sites?
-[Test a frozen correction where it was not fitted](measurements/sensor-calibration.md) to see which part of the error came along.
-
-Can two columns with equal optical depth hold different air at the ground?
-[Compare a ground sample, a lidar profile and a column](measurements/column-representativeness.md) to see what each one leaves open.
-
-When is agreement between two instruments evidence?
-[Predict extinction from particles and test it with a cavity](measurements/field-closure.md) to see which errors the comparison can reveal.
-
-Software architecture and acceleration material is under Contribute in the navigation.
+[Read the preface](preface.md) · [Browse the chapters](#chapter-outline) · [Look up a term](subject-index.md)
 
 ## Chapter outline
 
-Choose a part, then expand a chapter to see its sections.
-Chapter numbers restart in each part.
-For example, §I.3.1 is the first section of Chapter 3 in Part I. Its published
-page still uses the shorter number §3.1.
+The five parts cover 29 chapters. Start with [the foundations](parts/part-i/index.md)
+or open any part for its introduction, keywords, symbols and units.
+Expand a chapter below to see its sections. In §I.3.1, the Roman numeral
+identifies Part I, followed by Chapter 3 and Section 1.
+
+If you have a specific problem in mind, [start with a question](#start-with-a-question)
+or [browse keywords](keywords.md).
 
 <a id="part-i--fundamentals"></a>
 
@@ -123,7 +37,7 @@ page still uses the shorter number §3.1.
 
 *[The Life of a Particle](parts/part-i/index.md)* · [Index for this part](parts/part-i/subject-index.md)
 
-How do particles form, grow, move and interact with light?
+Follow a particle from formation through growth, transport and interaction with light.
 
 <details>
 <summary>I.1 · Atmospheric state, thermodynamics and Earth-system budgets</summary>
@@ -234,7 +148,7 @@ How do particles form, grow, move and interact with light?
 
 *[Making the Invisible Measurable](parts/part-ii/index.md)* · [Index for this part](parts/part-ii/subject-index.md)
 
-How does an instrument turn a particle count, a current or a light signal into a property of the aerosol?
+Trace a count, an electric current or a light signal back to the particle property it represents.
 
 <details>
 <summary>II.1 · Counting, sizing and particle shape</summary>
@@ -311,7 +225,7 @@ How does an instrument turn a particle count, a current or a light signal into a
 
 *[The Earth in Suspension](parts/part-iii/index.md)* · [Index for this part](parts/part-iii/subject-index.md)
 
-How do waves, wind, fires and living systems supply particles to the atmosphere, and where do those particles go?
+Track particles from breaking waves, windblown soil, fires and living systems through the atmosphere.
 
 <details>
 <summary>III.1 · Ocean waves and marine aerosol</summary>
@@ -381,7 +295,7 @@ How do waves, wind, fires and living systems supply particles to the atmosphere,
 
 *[The Air We Shape](parts/part-iv/index.md)* · [Index for this part](parts/part-iv/subject-index.md)
 
-How do farming, industry, buildings and transportation change the air people breathe?
+Examine how farming, industry, buildings and transportation change the air people breathe.
 
 <details>
 <summary>IV.1 · Agricultural aerosols, crops and canopy exchange</summary>
@@ -431,7 +345,7 @@ How do farming, industry, buildings and transportation change the air people bre
 
 *[The Dust That Builds Worlds](parts/part-v/index.md)* · [Index for this part](parts/part-v/subject-index.md)
 
-Which ideas carry over to other atmospheres, and how does dust move where there is little or no gas?
+Compare aerosols in other atmospheres with dust moving through space and above airless surfaces.
 
 <details>
 <summary>V.1 · Planetary atmospheres, clouds and hazes</summary>
@@ -473,3 +387,107 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 - [V.4.5 Comparing lunar ejecta with asteroid particles](airless/lunar-ejecta-and-asteroid-particles.md)
 
 </details>
+
+## Start with a question
+
+These examples lead directly to individual passages. For longer worked
+examples, explore the [extended reading](extended-reading.md). The
+[Guide](../guide/index.md) covers using Particula, and the
+[Studies](../studies/index.md) include runnable comparisons.
+
+### Can a size distribution shift without particle growth?
+
+In [§I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md),
+follow the same particles across two plots. The peak moves from 10 to 50 nm.
+Recover the number concentration from each plot to see what stayed the same.
+
+### When do particles form, grow or activate?
+
+- To predict the appearance of new particles, start with the [nucleation rate](dynamics/nucleation-equations.md). To predict vapor uptake or evaporation by existing particles, use the [condensation equations](dynamics/condensation-equations.md).
+- To determine how composition changes the vapor pressure at a particle surface or how material partitions between phases, start with [activity and phase equilibrium](thermodynamics/index.md).
+- For a population exposed to a specified water supersaturation, calculate the [critical dry diameter and equilibrium CCN number](thermodynamics/kappa-kohler-activation.md). For a rising parcel whose supersaturation evolves with cooling and water uptake, follow the [parcel water and energy budgets](thermodynamics/parcel-dynamics.md).
+
+### How often do particles collide?
+
+- For thermal encounters between aerosol particles, derive the [Brownian kernel and distinct-pair count](dynamics/brownian-coagulation.md). When attraction, repulsion or polarization affects capture, continue to [interparticle forces](dynamics/interparticle-forces.md).
+- For ion attachment to a particle, use [ion–particle encounters](dynamics/ion-particle-encounters.md). For droplet collisions in turbulent clouds, use [cloud-droplet coagulation](dynamics/cloud-droplet-coagulation/index.md).
+- For gas properties used in drag and diffusion, see [air viscosity and molecular mean free path](properties/air-transport.md). The [viscosity](../studies/examples/gas-transport/dynamic-viscosity.py) and [mean free path](../studies/examples/gas-transport/mean-free-path.py) examples evaluate those quantities.
+
+### Where does the aerosol travel?
+
+Why might two layers of smoke move in different directions above the same station?
+[Read the wind from two pressure maps](dynamics/balanced-flow.md).
+
+Why can the same fire leave more smoke at dawn than in the afternoon?
+[Follow the depth of the stirred air](dynamics/boundary-layer.md).
+
+How far downwind can you still tell a short puff of smoke from a steady plume?
+[Follow both in the same wind](dynamics/plume-dispersion.md).
+
+Did the rain wash the smoke out, or is this different air?
+[Ask a second gas](dynamics/air-mass-histories.md).
+
+Can one monitor in a field speak for the forest beside it?
+[Follow sea air inland](dynamics/surface-contrasts.md).
+
+Why can a gust matter more than the mean wind?
+[Watch sand start and stop](dynamics/wind-erosion.md).
+
+How much dust does one landing grain of sand set free?
+[Follow a grain to the ground](dynamics/dust-emission.md).
+
+Can dust change on its way if not one grain does?
+[Travel with a dust layer](dynamics/dust-transport.md).
+
+Can the dust on a solar panel tell you how dusty the sky was?
+[Read the glass backwards](dynamics/dust-deposition.md).
+
+- Start with [emission from a finite dust bed](dynamics/surface-emission.md) for a wind-driven source. To follow the emitted material, use [prescribed transport](dynamics/prescribed-transport.md) for drift, turbulent dispersion and conservative replay.
+- For organized air motion, follow [tracer paths in a stratocumulus eddy](dynamics/stratocumulus-eddy.md) or [waves over a mountain ridge](dynamics/linear-mountain-waves.md). The [KiD-A cloud cases](dynamics/kid-cloud-forcing.md) and [storm-relative squall line](dynamics/kid-squall-line.md) supply prescribed winds for microphysics comparisons.
+- To connect the timing of uplift to particle activation, use [parcel displacement and pressure work](dynamics/parcel-wind-histories.md).
+
+### What would an instrument observe?
+
+Why can two mornings with 100% humidity look so different?
+[Compare the drops in two fogs](dynamics/fog-visibility.md).
+When particle counts fall during a shower, [what would have arrived without the rain](dynamics/precipitation-attribution.md)?
+When the electric field reverses inside a storm, [where did the ice acquire charge](dynamics/storm-electricity.md)?
+Over sea ice, [did the salt in the air come from open water or blowing snow](dynamics/arctic-haze.md)?
+When snow darkens, [can we tell how much carbon arrived](dynamics/snow-impurities.md)?
+
+How can a particle dim a beam without absorbing light? Use the
+[extinction cross section](optics/cross-sections.md) to account for the
+power that one sphere scatters and absorbs. Then [double its diameter](optics/sphere-limits.md)
+and see why scattered power can grow faster or slower than projected area.
+In a haze of many sizes, [which particles hide a distant target](optics/population-extinction.md)?
+Follow the scattered light to see [how much enters a detector](optics/phase-functions.md).
+Can two particles of the same salt [differ in size at the same humidity](measurements/hygroscopic-growth.md)?
+Compare their humidity histories, then see what a heated size measurement leaves out.
+Can growth below saturation [predict how many particles will form cloud droplets](measurements/ccn-counters.md)?
+When only a few drops freeze, [what can you infer from the frozen fraction](measurements/ice-nucleating-particles.md)?
+How can [one large drop](measurements/airborne-cloud-probes.md) change the water estimate but barely change the number of drops?
+
+When a reading rises on a humid day, ask [whether the particles grew or multiplied](measurements/nephelometers.md).
+When a filter darkens, ask [how much of the missing light was absorbed](measurements/filter-absorption.md).
+
+When sunlight leaves the beam, [how much warms the air](optics/radiative-transfer.md)?
+Use [spectral transport](optics/spectral-transport.md) to calculate direct and diffuse light in an aerosol column. For a satellite viewing that column over a reflecting surface, continue to [directional radiance and sensor bands](optics/surface-and-sensor.md). Looking up from the ground instead, [which particles could be overhead](measurements/sun-photometers.md) when two columns dim the Sun equally?
+
+If different physical mechanisms predict similar observations, use [power, significance and process identifiability](methods/experimental-design.md) to ask whether the proposed measurements can distinguish them.
+
+Does a vertical gradient reflect height or changing air?
+[Compare the climb with the descent](measurements/mobile-profiles.md) to separate a sampling delay from a real change in time.
+
+Can a concentration record establish a surface flux?
+[Pair the vertical wind with the concentration](measurements/turbulent-fluxes.md) to find the flux at one height, then account for the air below it.
+
+Does a calibration travel between sites?
+[Test a frozen correction where it was not fitted](measurements/sensor-calibration.md) to see which part of the error came along.
+
+Can two columns with equal optical depth hold different air at the ground?
+[Compare a ground sample, a lidar profile and a column](measurements/column-representativeness.md) to see what each one leaves open.
+
+When is agreement between two instruments evidence?
+[Predict extinction from particles and test it with a cavity](measurements/field-closure.md) to see which errors the comparison can reveal.
+
+[Back to the chapter outline](#chapter-outline) · [Subject index](subject-index.md)
