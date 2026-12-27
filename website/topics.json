@@ -7685,6 +7685,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/transportation/exhaust-particles.md",
+      "title": "20.1 Exhaust particles and early dilution",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty",
+        "partitioning"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/planetary/suspension.md",
       "title": "21.1 Suspension in other atmospheres",
       "topic": "atmosphere",

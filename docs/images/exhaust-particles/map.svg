@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 712" width="400" height="712" role="img" aria-labelledby="t d">
+<title id="t">Dilution cancels in the ratio; growth across a cutoff does not</title>
+<desc id="d">Dilution spreads the same excess particles and carbon dioxide through more air, so both excesses fall by the same factor and their ratio is unchanged. Separately, a 6 nanometre increase in diameter carries four small particles past a 10 nanometre counting cutoff. The count rises from six to ten while carbon dioxide stays the same, so the ratio rises.</desc>
+<defs>
+<style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle}
+.big{font-size:33px;font-weight:800;letter-spacing:-1px;fill:#fff}
+.h{font-size:19px;font-weight:bold;letter-spacing:-.4px}
+.n{font-size:17px;font-weight:bold}
+.l{font-size:14px}
+.o{fill:#93401a}.g{fill:#45606d}
+</style>
+<marker id="ab" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" markerWidth="14" markerHeight="14" refX="12" refY="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L13 7 0 13Z" fill="#b14f1f"/></marker>
+<g id="co2" stroke="#203747" stroke-width="1"><circle cx="-9" r="5.5" fill="#b2c7f0"/><circle cx="9" r="5.5" fill="#b2c7f0"/><circle r="6" fill="#6679a5"/></g>
+<circle id="p" r="6" fill="#115f5a" stroke="#183f45" stroke-width="1"/>
+<!-- bottom panel scale: 1.2 units per nm of diameter; 6 nm growth adds 3.6 units of radius -->
+<g id="s8"><circle r="4.8" fill="#115f5a"/></g>
+<g id="s14"><circle r="8.4" fill="#f3bd65" stroke="#8a5a0a" stroke-width=".8"/><circle r="4.8" fill="#115f5a"/></g>
+<g id="s24"><circle r="14.4" fill="#f3bd65" stroke="#8a5a0a" stroke-width=".8"/><circle r="10.8" fill="#115f5a"/></g>
+<g id="s46"><circle r="27.6" fill="#f3bd65" stroke="#8a5a0a" stroke-width=".8"/><circle r="24" fill="#115f5a"/></g>
+</defs>
+<rect width="400" height="712" rx="14" fill="#fcfbf6"/>
+
+<g id="dilution" data-node="dilution">
+<rect x="14" y="14" width="372" height="152" rx="16" fill="#e2eff3"/>
+<circle cx="66" cy="90" r="36" fill="#b5d5df" stroke="#33596b" stroke-width="1.5"/>
+<use href="#co2" x="55" y="72"/><use href="#co2" x="75" y="90"/><use href="#co2" x="58" y="110"/>
+<use href="#p" x="83" y="73"/><use href="#p" x="44" y="90"/><use href="#p" x="84" y="108"/>
+<circle cx="310" cy="90" r="66" fill="#f4fafb" stroke="#33596b" stroke-width="1.5"/>
+<use href="#co2" x="284" y="52"/><use href="#co2" x="337" y="86"/><use href="#co2" x="290" y="126"/>
+<use href="#p" x="328" y="47"/><use href="#p" x="272" y="90"/><use href="#p" x="336" y="124"/>
+<text class="h" x="172" y="72">Dilution</text>
+<path d="M112 90H236" stroke="#33596b" stroke-width="3" fill="none" marker-end="url(#ab)"/>
+<text class="l" x="172" y="114">+ ambient air</text>
+</g>
+
+<g fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)">
+<path data-from="dilution" data-to="co2-excess" d="M200 166V172H92V213"/>
+<path data-from="dilution" data-to="particle-excess" d="M200 166V172H308V213"/>
+</g>
+<text class="l" x="200" y="187">both fall by the</text><text class="l" x="200" y="205">same factor</text>
+
+<g id="co2-excess" data-node="co2-excess">
+<rect x="14" y="216" width="156" height="62" rx="12" fill="#fff" stroke="#33596b" stroke-width="2"/>
+<use href="#co2" transform="translate(46 247) scale(1.25)"/>
+<text class="n" x="116" y="243">CO₂</text><text class="n" x="116" y="264">excess</text>
+</g>
+<g id="particle-excess" data-node="particle-excess">
+<rect x="230" y="216" width="156" height="62" rx="12" fill="#fff" stroke="#b14f1f" stroke-width="2"/>
+<use href="#p" transform="translate(256 247) scale(1.4)"/>
+<text class="n" x="325" y="243">Particle</text><text class="n" x="325" y="264">excess</text>
+</g>
+
+<g fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)">
+<path data-from="co2-excess" data-to="ratio" d="M120 280V321"/>
+<path data-from="particle-excess" data-to="ratio" d="M284 280V321"/>
+</g>
+<text class="l" x="58" y="304">denominator</text><text class="l" x="232" y="304">numerator</text>
+
+<g id="ratio" data-node="ratio">
+<rect x="58" y="324" width="284" height="112" rx="16" fill="#1f4558"/>
+<circle cx="104" cy="354" r="11" fill="#56d6bd"/>
+<path d="M80 380H128" stroke="#fff" stroke-width="3"/>
+<g transform="translate(104 405) scale(1.25)"><circle cx="-9" r="5.5" fill="#b2c7f0"/><circle cx="9" r="5.5" fill="#b2c7f0"/><circle r="6" fill="#fff"/></g>
+<text class="big" x="234" y="361">Mixing</text><text class="big" x="234" y="393">cancels</text><text class="n" x="234" y="422" style="fill:#ffc79f">growth does not</text>
+</g>
+
+<path data-from="cutoff" data-to="particle-excess" d="M364 494V282" fill="none" stroke="#b14f1f" stroke-width="5" marker-end="url(#ao)"/>
+<text class="l g" x="125" y="460">At fixed dilution,</text><text class="l g" x="125" y="478">CO₂ stays constant</text>
+<text class="l o" x="300" y="460">count rises</text><text class="n o" x="300" y="481">6 → 10</text>
+
+<g id="growth" data-node="growth">
+<rect x="14" y="496" width="372" height="202" rx="16" fill="#faecd6"/>
+<text class="h" x="200" y="523">Growth past 10 nm</text>
+<use href="#s8" x="44" y="592"/><use href="#s8" x="62" y="592"/><use href="#s8" x="44" y="612"/><use href="#s8" x="62" y="612"/>
+<use href="#s14" x="192" y="592"/><use href="#s14" x="213" y="592"/><use href="#s14" x="192" y="613"/><use href="#s14" x="213" y="613"/>
+<use href="#s24" x="246" y="570"/><use href="#s24" x="246" y="603"/><use href="#s24" x="246" y="636"/>
+<use href="#s46" x="294" y="573"/><use href="#s46" x="352" y="573"/><use href="#s46" x="323" y="629"/>
+<text class="l o" x="96" y="568">Diameter</text><text class="l o" x="96" y="586">+6 nm</text>
+<text class="l" x="63" y="684">missed before</text><text class="l o" x="202" y="563">+4</text><text class="l" x="69" y="641">Gold ring</text><text class="l" x="69" y="657">= coating</text><text class="l" x="303" y="682">6 already counted</text>
+</g>
+<g id="cutoff" data-node="cutoff"><path d="M148 540V662" stroke="#203747" stroke-width="3" stroke-dasharray="8 5"/><text class="l" x="150" y="682">10 nm</text></g>
+<path data-from="growth" data-to="cutoff" d="M80 602H178" stroke="#b14f1f" stroke-width="4" fill="none" marker-end="url(#ao)"/>
+</svg>
