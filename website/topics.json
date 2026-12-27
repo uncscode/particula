@@ -6127,6 +6127,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/dry-deposition.md",
+      "title": "6.5 Dry deposition and surface resistance",
+      "topic": "atmosphere",
+      "also": [
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",

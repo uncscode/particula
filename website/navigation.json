@@ -633,6 +633,10 @@
           {
             "label": "6.4 Cloud processing, scavenging and wet deposition",
             "slug": "theory/clouds/cloud-processing-wet-deposition"
+          },
+          {
+            "label": "6.5 Dry deposition and surface resistance",
+            "slug": "theory/clouds/dry-deposition"
           }
         ]
       },
