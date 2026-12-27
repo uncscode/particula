@@ -1267,6 +1267,15 @@
             "slug": "theory/disks/collision-outcomes"
           }
         ]
+      },
+      {
+        "label": "V.4 · Lunar dust and other airless surfaces",
+        "items": [
+          {
+            "label": "24.1 Regolith, adhesion and ballistic motion",
+            "slug": "theory/airless/regolith-and-ballistic-motion"
+          }
+        ]
       }
     ]
   },

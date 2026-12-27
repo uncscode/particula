@@ -442,7 +442,7 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 <details>
 <summary>V.4 · Lunar dust and other airless surfaces</summary>
 
-- V.4.1 Regolith, adhesion and ballistic motion
+- [V.4.1 Regolith, adhesion and ballistic motion](airless/regolith-and-ballistic-motion.md)
 - V.4.2 Apollo surface dust observations
 - V.4.3 LADEE impact measurements and optical limits
 - V.4.4 From the lunar surface to cabin air
