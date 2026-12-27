@@ -7868,6 +7868,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/grains/interstellar-extinction.md",
+      "title": "22.4 Interstellar extinction and emission",
+      "topic": "optics",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/airless/regolith-and-ballistic-motion.md",
       "title": "24.1 Regolith, adhesion and ballistic motion",
       "topic": "process-identifiability",

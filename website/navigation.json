@@ -1252,6 +1252,10 @@
           {
             "label": "22.3 Rings, scattered light and occultation",
             "slug": "theory/grains/ring-occultation"
+          },
+          {
+            "label": "22.4 Interstellar extinction and emission",
+            "slug": "theory/grains/interstellar-extinction"
           }
         ]
       },
