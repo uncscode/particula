@@ -1199,6 +1199,10 @@
           {
             "label": "21.1 Suspension in other atmospheres",
             "slug": "theory/planetary/suspension"
+          },
+          {
+            "label": "21.2 Martian dust cycles",
+            "slug": "theory/planetary/martian-dust-cycles"
           }
         ]
       },
