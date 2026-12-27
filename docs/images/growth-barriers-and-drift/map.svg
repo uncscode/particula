@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 730" width="400" height="730" role="img" aria-labelledby="t d">
+<title id="t">Growth, pressure slope and flow through both edges shape a ring’s dust inventory</title>
+<desc id="d">A causal map in three linked scenes. At the top, a curve shows drift speed against increasing Stokes number. Small grains are held by the gas and drift slowly, drift is fastest at intermediate coupling, and much larger grains are barely gripped and drift slowly again. Breakup can stop growth before the fastest drift. Below, a schematic pressure profile has a crest and a shallow trough near the inner edge of a ring. Grains climb toward higher pressure, so those outside the crest move inward, those between trough and crest move outward, and those inside the trough leave inward. A dashed profile without a bump sends every grain inward. Denser gas tightens its grip on a grain of the same size. At the bottom, inward drift supplies the ring across its outer edge and removes grains across its inner edge. The inventory combines grains that stayed with grains that arrived.</desc>
+<defs><style>text{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}.l{font-size:14px;fill:#203747}.b{font-size:14.5px;font-weight:bold}.n{font-size:17px;font-weight:bold;fill:#164b38}.h{font-size:26px;font-weight:800;letter-spacing:-.8px}.big{font-size:33px;font-weight:800;letter-spacing:-1px}.sg{font-size:32px;font-weight:800;fill:#246b52}</style><marker id="ao" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker><marker id="ab" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#1f5f86"/></marker><marker id="ag" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#246b52"/></marker></defs>
+<rect width="400" height="730" rx="14" fill="#fcfbf6"/>
+<text class="h" x="200" y="34" text-anchor="middle" fill="#a9481c">Growth shifts the pace.</text>
+<text class="h" x="200" y="64" text-anchor="middle" fill="#1f5f86">Slope picks the way.</text>
+<g id="grip" data-node="grip"><rect x="10" y="80" width="380" height="164" rx="14" fill="#fbeee3"/>
+<path d="M30.0 205.9L33.8 205.9L37.6 205.8L41.4 205.8L45.2 205.8L49.0 205.8L52.8 205.7L56.6 205.7L60.4 205.6L64.2 205.6L68.0 205.5L71.8 205.4L75.6 205.4L79.4 205.3L83.2 205.1L87.0 205.0L90.8 204.9L94.6 204.7L98.4 204.5L102.2 204.3L106.0 204.1L109.8 203.8L113.6 203.5L117.4 203.1L121.2 202.6L125.0 202.2L128.8 201.6L132.6 201.0L136.4 200.2L140.2 199.4L144.0 198.4L147.8 197.3L151.6 196.0L155.4 194.6L159.2 192.9L163.0 191.0L166.8 188.9L170.6 186.4L174.4 183.6L178.2 180.5L182.0 176.9L185.8 172.9L189.6 168.5L193.4 163.6L197.2 158.3L201.0 152.6L204.8 146.6L208.6 140.4L212.4 134.3L216.2 128.6L220.0 123.6L223.8 119.5L227.6 116.9L231.4 115.8L235.2 116.3L239.0 118.5L242.8 122.2L246.6 126.9L250.4 132.5L254.2 138.5L258.0 144.6L261.8 150.7L265.6 156.5L269.4 162.0L273.2 167.0L277.0 171.6L280.8 175.7L284.6 179.4L288.4 182.7L292.2 185.6L296.0 188.1L299.8 190.4L303.6 192.3L307.4 194.1L311.2 195.6L315.0 196.9L318.8 198.1L322.6 199.1L326.4 200.0L330.2 200.7L334.0 201.4L337.8 202.0L341.6 202.5L345.4 202.9L349.2 203.3L353.0 203.7L356.8 204.0L360.6 204.2L364.4 204.5L368.2 204.7L372.0 204.8" fill="none" stroke="#a9481c" stroke-width="3" />
+<path d="M184.6 92V206" fill="none" stroke="#73300f" stroke-width="1.6" stroke-dasharray="4 4"/>
+<text class="b" x="19" y="103" fill="#203747">Speed ↑</text>
+<text class="l" x="176.64" y="103" text-anchor="end">breakup can</text>
+<text class="l" x="176.64" y="120" text-anchor="end">stop growth</text>
+<text class="l" x="24" y="163" text-anchor="start">tighter grip</text>
+<text class="l" x="24" y="180" text-anchor="start">slow drift</text>
+<text class="b" x="256" y="106" text-anchor="start" fill="#203747">fastest drift</text>
+<text class="l" x="310" y="157" text-anchor="start">gas barely</text>
+<text class="l" x="310" y="174" text-anchor="start">grips it</text>
+<circle cx="59.2" cy="205.6" r="3" fill="#785c49" stroke="#73300f"/>
+<circle cx="110.4" cy="203.7" r="6.5" fill="#785c49" stroke="#73300f"/>
+<circle cx="161.6" cy="191.8" r="6.5" fill="#785c49" stroke="#73300f"/>
+<circle cx="232.0" cy="115.8" r="9.5" fill="#fff8f1" stroke="#594c45" stroke-width="1.7" stroke-dasharray="3 2.5"/>
+<circle cx="312.0" cy="195.9" r="14" fill="#fff8f1" stroke="#594c45" stroke-width="1.7" stroke-dasharray="3 2.5"/>
+<path d="M183 229H372" fill="none" stroke="#a9481c" stroke-width="2" marker-end="url(#ao)" />
+<text class="l" x="24" y="234" text-anchor="start">larger Stokes number</text>
+<path d="M158 181Q141 187 113 192" stroke="#1f5f86" fill="none" stroke-width="2.6" marker-end="url(#ab)"/>
+<text class="b" x="17" y="142" fill="#1f5f86">Denser gas, same size</text>
+</g>
+<g id="slope" data-node="slope">
+<path d="M10.0 350.1L14.2 351.4L18.4 352.8L22.7 354.1L26.9 355.5L31.1 356.8L35.3 358.2L39.6 359.5L43.8 360.9L48.0 362.2L52.2 363.6L56.4 364.9L60.7 366.3L64.9 367.6L69.1 368.9L73.3 370.3L77.6 371.6L81.8 372.8L86.0 374.1L90.2 375.2L94.4 376.3L98.7 377.3L102.9 378.2L107.1 378.9L111.3 379.3L115.6 379.5L119.8 379.3L124.0 378.7L128.2 377.7L132.4 376.1L136.7 373.9L140.9 371.0L145.1 367.5L149.3 363.4L153.6 358.6L157.8 353.4L162.0 347.8L166.2 342.1L170.4 336.3L174.7 330.8L178.9 325.8L183.1 321.5L187.3 318.2L191.6 316.1L195.8 315.3L200.0 315.9L204.2 318.0L208.4 321.5L212.7 326.3L216.9 332.3L221.1 339.3L225.3 347.0L229.6 355.2L233.8 363.7L238.0 372.2L242.2 380.5L246.4 388.4L250.7 395.8L254.9 402.6L259.1 408.8L263.3 414.4L267.6 419.3L271.8 423.6L276.0 427.4L280.2 430.7L284.4 433.6L288.7 436.1L292.9 438.3L297.1 440.3L301.3 442.2L305.6 443.9L309.8 445.5L314.0 447.0L318.2 448.5L322.4 449.9L326.7 451.3L330.9 452.7L335.1 454.1L339.3 455.4L343.6 456.8L347.8 458.2L352.0 459.5L356.2 460.9L360.4 462.2L364.7 463.6L368.9 464.9L373.1 466.3L377.3 467.6L381.6 469.0L385.8 470.3L390.0 471.7V480H10Z" fill="#e3eff5"/>
+<path d="M10.0 350.1L14.2 351.4L18.4 352.8L22.7 354.1L26.9 355.5L31.1 356.8L35.3 358.2L39.6 359.5L43.8 360.9L48.0 362.2L52.2 363.6L56.4 364.9L60.7 366.3L64.9 367.6L69.1 368.9L73.3 370.3L77.6 371.6L81.8 372.8L86.0 374.1L90.2 375.2L94.4 376.3L98.7 377.3L102.9 378.2L107.1 378.9L111.3 379.3L115.6 379.5L119.8 379.3L124.0 378.7L128.2 377.7L132.4 376.1L136.7 373.9L140.9 371.0L145.1 367.5L149.3 363.4L153.6 358.6L157.8 353.4L162.0 347.8L166.2 342.1L170.4 336.3L174.7 330.8L178.9 325.8L183.1 321.5L187.3 318.2L191.6 316.1L195.8 315.3L200.0 315.9L204.2 318.0L208.4 321.5L212.7 326.3L216.9 332.3L221.1 339.3L225.3 347.0L229.6 355.2L233.8 363.7L238.0 372.2L242.2 380.5L246.4 388.4L250.7 395.8L254.9 402.6L259.1 408.8L263.3 414.4L267.6 419.3L271.8 423.6L276.0 427.4L280.2 430.7L284.4 433.6L288.7 436.1L292.9 438.3L297.1 440.3L301.3 442.2L305.6 443.9L309.8 445.5L314.0 447.0L318.2 448.5L322.4 449.9L326.7 451.3L330.9 452.7L335.1 454.1L339.3 455.4L343.6 456.8L347.8 458.2L352.0 459.5L356.2 460.9L360.4 462.2L364.7 463.6L368.9 464.9L373.1 466.3L377.3 467.6L381.6 469.0L385.8 470.3L390.0 471.7" fill="none" stroke="#1f5f86" stroke-width="3.2" />
+<path d="M10.0 350.1L14.2 351.4L18.4 352.8L22.7 354.1L26.9 355.5L31.1 356.8L35.3 358.2L39.6 359.5L43.8 360.9L48.0 362.2L52.2 363.6L56.4 364.9L60.7 366.3L64.9 367.6L69.1 369.0L73.3 370.3L77.6 371.7L81.8 373.0L86.0 374.4L90.2 375.8L94.4 377.1L98.7 378.5L102.9 379.8L107.1 381.2L111.3 382.5L115.6 383.9L119.8 385.2L124.0 386.6L128.2 387.9L132.4 389.3L136.7 390.6L140.9 392.0L145.1 393.3L149.3 394.7L153.6 396.0L157.8 397.4L162.0 398.7L166.2 400.1L170.4 401.4L174.7 402.8L178.9 404.1L183.1 405.5L187.3 406.8L191.6 408.2L195.8 409.5L200.0 410.9L204.2 412.2L208.4 413.6L212.7 414.9L216.9 416.3L221.1 417.6L225.3 419.0L229.6 420.3L233.8 421.7L238.0 423.0L242.2 424.4L246.4 425.7L250.7 427.1L254.9 428.4L259.1 429.8L263.3 431.1L267.6 432.5L271.8 433.8L276.0 435.2L280.2 436.6L284.4 437.9L288.7 439.3L292.9 440.6L297.1 442.0L301.3 443.3L305.6 444.7L309.8 446.0L314.0 447.4L318.2 448.7L322.4 450.1L326.7 451.4L330.9 452.8L335.1 454.1L339.3 455.5L343.6 456.8L347.8 458.2L352.0 459.5L356.2 460.9L360.4 462.2L364.7 463.6L368.9 464.9L373.1 466.3L377.3 467.6L381.6 469.0L385.8 470.3L390.0 471.7" fill="none" stroke="#1f5f86" stroke-width="1.5" stroke-dasharray="5 5" opacity=".75"/>
+<text class="b" x="194" y="385" text-anchor="middle" fill="#1f5f86">pressure</text>
+<text class="l" x="94" y="440" text-anchor="start">no bump: all inward</text>
+</g>
+<path d="M84 339V634" fill="none" stroke="#33596b" stroke-width="1.6" stroke-dasharray="3 4"/>
+<path d="M316 414V634" fill="none" stroke="#33596b" stroke-width="1.6" stroke-dasharray="3 4"/>
+<g id="drift" data-node="drift">
+<path d="M102.0 365.0L99.7 364.6L97.4 364.0L95.1 363.5L92.8 362.9L90.5 362.3L88.2 361.7L85.9 361.0L83.6 360.4L81.3 359.7L79.0 359.0L76.7 358.3L74.4 357.6L72.1 356.9L69.8 356.2L67.5 355.4L65.2 354.7L62.9 354.0L60.6 353.3L58.3 352.5L56.0 351.8" fill="none" stroke="#1f5f86" stroke-width="3.2" marker-end="url(#ab)" />
+<circle cx="102.0" cy="377.0" r="7" fill="#125ba1" stroke="#143a5c"/>
+<path d="M138.0 360.0L139.5 359.0L141.0 357.9L142.5 356.7L144.0 355.5L145.5 354.2L147.0 352.7L148.5 351.2L150.0 349.7L151.5 348.0L153.0 346.3L154.5 344.5L156.0 342.7L157.5 340.8L159.0 338.8L160.5 336.9L162.0 334.8L163.5 332.8L165.0 330.8L166.5 328.7L168.0 326.6" fill="none" stroke="#1f5f86" stroke-width="3.2" marker-end="url(#ab)" />
+<circle cx="138.0" cy="372.0" r="7" fill="#125ba1" stroke="#143a5c"/>
+<path transform="translate(4 -3)" d="M288.0 422.7L286.0 421.5L284.0 420.3L282.0 418.9L280.0 417.5L278.0 416.0L276.0 414.4L274.0 412.7L272.0 410.8L270.0 408.9L268.0 406.8L266.0 404.6L264.0 402.2L262.0 399.7L260.0 397.1L258.0 394.3L256.0 391.3L254.0 388.2L252.0 385.0L250.0 381.7L248.0 378.2" fill="none" stroke="#1f5f86" stroke-width="3.2" marker-end="url(#ab)" />
+<circle cx="288.0" cy="434.7" r="7" fill="#125ba1" stroke="#143a5c"/>
+<path d="M364.0 450.4L362.1 449.8L360.2 449.1L358.3 448.5L356.4 447.9L354.5 447.3L352.6 446.7L350.7 446.1L348.8 445.5L346.9 444.9L345.0 444.3L343.1 443.7L341.2 443.0L339.3 442.4L337.4 441.8L335.5 441.2L333.6 440.6L331.7 440.0L329.8 439.4L327.9 438.7L326.0 438.1" fill="none" stroke="#1f5f86" stroke-width="3.2" marker-end="url(#ab)" />
+<circle cx="364.0" cy="462.4" r="7" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+</g>
+<text class="l" x="240" y="331" text-anchor="start">drift climbs</text>
+<text class="l" x="240" y="348" text-anchor="start">pressure</text>
+<path d="M200 247V262" stroke="#b34513" stroke-width="2" marker-end="url(#ao)" data-from="grip" data-to="drift"/>
+<text class="b" x="200" y="281" text-anchor="middle" fill="#b34513">Drift speed affects both loss and supply</text>
+<text class="l" x="200" y="302" text-anchor="middle">Farther from the star →</text>
+<g id="inventory" data-node="inventory"><rect x="84" y="496" width="232" height="122" rx="10" fill="#dcede4" stroke="#246b52" stroke-width="2.5"/>
+<text class="big" x="200" y="532" text-anchor="middle" fill="#164b38">Inventory</text>
+<text class="l" x="200" y="553" text-anchor="middle">originals + arrivals still here</text>
+<circle cx="128.0" cy="580.0" r="8" fill="#125ba1" stroke="#143a5c"/>
+<circle cx="152.0" cy="592.0" r="8" fill="#125ba1" stroke="#143a5c"/>
+<circle cx="176.0" cy="580.0" r="8" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+<circle cx="200.0" cy="592.0" r="8" fill="#125ba1" stroke="#143a5c"/>
+<circle cx="224.0" cy="580.0" r="8" fill="#125ba1" stroke="#143a5c"/>
+<circle cx="248.0" cy="592.0" r="8" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+<circle cx="272.0" cy="580.0" r="8" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+</g>
+<path d="M44 373V500" fill="none" stroke="#246b52" stroke-width="2.6" marker-end="url(#ag)" data-from="drift" data-to="loss"/>
+<path d="M356 474V500" fill="none" stroke="#246b52" stroke-width="2.6" marker-end="url(#ag)" data-from="drift" data-to="supply"/>
+<g id="loss" data-node="loss">
+<text class="sg" x="42" y="531" text-anchor="middle">−</text>
+<text class="n" x="42" y="556" text-anchor="middle">loss</text>
+<path d="M106 586H22" fill="none" stroke="#246b52" stroke-width="3.5" marker-end="url(#ag)" data-from="inventory" data-to="loss"/>
+<circle cx="56.0" cy="586.0" r="8" fill="#125ba1" stroke="#143a5c"/>
+</g>
+<g id="supply" data-node="supply">
+<text class="sg" x="356" y="531" text-anchor="middle">+</text>
+<text class="n" x="356" y="556" text-anchor="middle">supply</text>
+<path d="M386 586H296" fill="none" stroke="#246b52" stroke-width="3.5" marker-end="url(#ag)" data-from="supply" data-to="inventory"/>
+<circle cx="352.0" cy="586.0" r="8" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+</g>
+<text class="l" x="84" y="650" text-anchor="middle">inner edge</text>
+<text class="l" x="316" y="650" text-anchor="middle">outer edge</text>
+<circle cx="39.0" cy="678.0" r="7" fill="#125ba1" stroke="#143a5c"/>
+<text class="l" x="52" y="683" text-anchor="start">Started inside</text>
+<circle cx="200.0" cy="678.0" r="7" fill="#fff" stroke="#b34513" stroke-width="2.4"/>
+<text class="l" x="213" y="683" text-anchor="start">Started outside</text>
+<text class="b" x="200" y="714" text-anchor="middle" fill="#203747">Equal totals can hide different origins.</text>
+</svg>
