@@ -7943,6 +7943,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/airless/lunar-surface-to-cabin-air.md",
+      "title": "24.4 From the lunar surface to cabin air",
+      "topic": "losses-deposition",
+      "also": [
+        "transport",
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",

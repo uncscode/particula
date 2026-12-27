@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">A dust grain rides in on a suit, then a brushing glove frees it</title>
+<desc id="toc-desc">Two scenes. On the left, a suited astronaut steps through an open hatch from the lunar surface with dust stuck to both legs. One grain is dark and the rest are pale. On the right, the hatch is closed and a glove brushes the same leg. A dashed ring marks where the dark grain was, and a solid path leads to the grain in the cabin air. The pale grains are still on the suit. Grains are greatly enlarged and nothing is to scale.</desc>
+<defs>
+<clipPath id="toc-left"><rect x="14" y="44" width="112" height="242" rx="5"/></clipPath>
+<clipPath id="toc-right"><rect x="136" y="44" width="150" height="242" rx="5"/></clipPath>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g font-family="Liberation Sans,Arial,Helvetica,sans-serif" font-weight="bold" font-size="18" fill="#243E43"><text x="14" y="32">On the suit</text><text x="136" y="32">In the air</text></g>
+
+<!-- Scene 1: open hatch, no cabin air -->
+<g clip-path="url(#toc-left)">
+<rect x="14" y="44" width="112" height="242" fill="#243E43"/>
+<rect x="72" y="44" width="54" height="242" fill="#617679"/>
+<g fill="#FBF2E3"><circle cx="25" cy="62" r="1.2"/><circle cx="46" cy="78" r="1"/><circle cx="22" cy="104" r="1"/><circle cx="32" cy="136" r="1.2"/><circle cx="20" cy="172" r="1"/></g>
+<path d="M14 216Q30 204 44 212T72 214V258H14Z" fill="#EFD1A5"/>
+<path d="M14 256H66V286H14Z" fill="#EFD1A5"/>
+<ellipse cx="34" cy="274" rx="13" ry="3.5" fill="#617679"/>
+<rect x="66" y="258" width="60" height="28" fill="#CAD9D2"/>
+<path d="M72 258H126" stroke="#243E43" stroke-width="2.4"/>
+<!-- hatch frame in section -->
+<g fill="#CAD9D2" stroke="#243E43" stroke-width="2.4"><rect x="60" y="38" width="13" height="29"/><rect x="60" y="258" width="13" height="34"/></g>
+<g stroke="#243E43" stroke-width="2.4" stroke-linejoin="round"><rect x="73" y="54" width="47" height="13" rx="2.5" fill="#135963"/><path d="M90 54V48H106V54" fill="none"/></g>
+<!-- astronaut -->
+<g id="toc-astronaut" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M70 166L58 208L36 240" stroke="#243E43" stroke-width="24"/><path d="M70 166L58 208L36 240" stroke="#CAD9D2" stroke-width="19"/>
+<path d="M27 236L45 248L50 258H22Z" fill="#617679" stroke="#243E43" stroke-width="2.4"/>
+<rect x="37" y="104" width="25" height="55" rx="5" fill="#CAD9D2" stroke="#243E43" stroke-width="2.4"/>
+<path d="M74 166L95 202L96 240" stroke="#243E43" stroke-width="25"/><path d="M74 166L95 202L96 240" stroke="#FBF2E3" stroke-width="20"/>
+<path d="M84 240H108Q110 248 118 250Q121 252 121 258H84Z" fill="#617679" stroke="#243E43" stroke-width="2.4"/>
+<path d="M58 112Q74 102 88 112L88 160Q86 172 72 172Q60 172 58 160Z" fill="#FBF2E3" stroke="#243E43" stroke-width="2.4"/>
+<circle cx="75" cy="92" r="17" fill="#FBF2E3" stroke="#243E43" stroke-width="2.4"/>
+<path d="M78 80Q92 81 91 93Q90 104 78 103Q73 92 78 80Z" fill="#135963" stroke="#243E43" stroke-width="2"/>
+<path d="M72 122L82 146L105 142" stroke="#243E43" stroke-width="17"/><path d="M72 122L82 146L105 142" stroke="#FBF2E3" stroke-width="12"/>
+<path d="M104 135Q117 133 117 141Q116 149 105 149Z" fill="#617679" stroke="#243E43" stroke-width="2"/>
+</g>
+<g fill="#EFD1A5" stroke="#243E43" stroke-width="1.2"><circle cx="58" cy="198" r="2.8"/><circle cx="54" cy="215" r="3"/><circle cx="43" cy="222" r="2.6"/><circle cx="42" cy="235" r="3"/><circle cx="85" cy="194" r="2.6"/><circle cx="91" cy="211" r="3"/><circle cx="100" cy="221" r="2.6"/><circle cx="91" cy="230" r="3"/><circle cx="101" cy="235" r="2.4"/></g>
+<circle cx="98" cy="203" r="4.6" fill="#A44D21" stroke="#243E43" stroke-width="1.2"/>
+</g>
+<rect x="14" y="44" width="112" height="242" rx="5" fill="none" stroke="#243E43" stroke-width="2.4"/>
+
+<!-- Scene 2: hatch closed, cabin air, glove disturbs the suit -->
+<g clip-path="url(#toc-right)">
+<rect x="136" y="44" width="150" height="242" fill="#CAD9D2"/>
+<rect x="136" y="264" width="150" height="22" fill="#617679"/><path d="M136 264H286" stroke="#243E43" stroke-width="2.4"/>
+<rect x="130" y="38" width="18" height="254" fill="#617679" stroke="#243E43" stroke-width="2.4"/>
+<rect x="130" y="70" width="22" height="188" rx="3" fill="#135963" stroke="#243E43" stroke-width="2.4"/>
+<path d="M152 140H159V166H152" fill="none" stroke="#243E43" stroke-width="3.4" stroke-linejoin="round"/>
+<!-- leg -->
+<g stroke="#243E43" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M166 36H214L210 160Q213 176 209 190L207 242H169L168 190Q164 176 167 160Z" fill="#FBF2E3"/>
+<path d="M168 164Q180 170 191 167M168 190Q184 196 200 191" fill="none" stroke-width="1.6"/>
+<path d="M166 236H210Q212 248 226 251Q234 254 234 264H166Z" fill="#617679"/>
+</g>
+<g fill="#EFD1A5" stroke="#243E43" stroke-width="1.5"><circle cx="177" cy="150" r="4"/><circle cx="180" cy="180" r="4.6"/><circle cx="175" cy="205" r="3.8"/><circle cx="194" cy="208" r="4.8"/><circle cx="183" cy="224" r="4.4"/><circle cx="200" cy="227" r="3.8"/></g>
+<!-- arm and glove -->
+<g transform="translate(-11 8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M273 20L268 30L238 92" stroke="#243E43" stroke-width="38" stroke-linecap="butt"/><path d="M273 20L268 30L238 92" stroke="#FBF2E3" stroke-width="33" stroke-linecap="butt"/>
+<g transform="translate(238 92) rotate(120)">
+<path d="M12 14L30 20" stroke="#243E43" stroke-width="13"/><path d="M12 14L30 20" stroke="#617679" stroke-width="8.4"/>
+<path d="M0 -15H22Q30 -14 30 0Q30 13 20 15H0Z" fill="#617679" stroke="#243E43" stroke-width="2.6"/>
+<g stroke="#243E43" stroke-width="11.4"><path d="M24 -10H40"/><path d="M24 -2H46"/><path d="M24 7H44"/></g>
+<g stroke="#617679" stroke-width="7"><path d="M20 -10H40"/><path d="M20 -2H46"/><path d="M20 7H44"/></g>
+<rect x="-7" y="-20" width="11" height="40" rx="3" fill="#135963" stroke="#243E43" stroke-width="2.4"/>
+</g></g>
+<!-- brushing motion -->
+<g fill="none" stroke="#243E43" stroke-width="2.4" stroke-linecap="round"><path d="M230 134Q230 145 223 153"/><path d="M239 132Q240 149 229 161"/></g>
+<!-- freed grain -->
+<circle cx="199" cy="178" r="6.6" fill="#FBF2E3" stroke="#A44D21" stroke-width="2.2" stroke-dasharray="3 2.4"/>
+<path d="M208 180Q228 190 246 184" fill="none" stroke="#A44D21" stroke-width="2.4"/>
+<circle cx="258" cy="178" r="7.6" fill="#A44D21" stroke="#243E43" stroke-width="1.8"/>
+</g>
+<rect x="136" y="44" width="150" height="242" rx="5" fill="none" stroke="#243E43" stroke-width="2.4"/>
+<svg x="263.5" y="14" width="22.5" height="17.1" viewBox="0 0 48.93 37.11" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></svg>
+</svg>

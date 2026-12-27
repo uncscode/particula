@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 416" width="720" height="832" role="img" aria-labelledby="cabin-map-title cabin-map-desc">
+<title id="cabin-map-title">What has hold of the dust?</title>
+<desc id="cabin-map-desc">Two regions. Below, dust is attached to a suit, to cabin surfaces or to a filter, and a surface can hold it even in orbit. A start tag marks the suit. Above, dust is airborne, and drag and weight steer it. Two thick arrows lead up. Handling releases dust from the suit, and stirring lifts it from cabin surfaces. Three thin arrows lead down. Airborne dust can land on the suit or on cabin surfaces, by settling or airflow, and airflow can take it to the filter. A dashed arrow with a head at each end joins the suit and cabin surfaces inside the lower region, because touch can move dust either way without passing through the air. In still air under lunar gravity, the larger of two spheres of the same material settles faster. In ideal free fall, settling stops but airflow can still carry dust to a surface. If no dust enters or leaves, total dust mass stays fixed.</desc>
+<defs><style>
+text{font:14px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 19px "Liberation Serif",Georgia,serif}.state{font:bold 32px "Liberation Serif",Georgia,serif}
+.bold{font-weight:bold}.verb{font-style:italic}.mid{text-anchor:middle}.tag{font-weight:bold;fill:#fff}
+.up{fill:none;stroke:#a03f0c;stroke-width:3.6}.down{fill:none;stroke:#1d3550;stroke-width:2}
+.touch{fill:none;stroke:#1d3550;stroke-width:2.4;stroke-dasharray:6 4;stroke-linejoin:round}
+.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.6}.grain{fill:#a03f0c;stroke:#1d3550;stroke-width:.8}
+</style>
+<marker id="up-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a03f0c"/></marker>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker></defs>
+<rect width="360" height="416" fill="#f1ede3"/>
+<text x="180" y="23" class="head mid">What has hold of the dust?</text>
+
+<g id="airborne" data-node="airborne"><rect x="5" y="34" width="350" height="134" rx="10" fill="#dcebf5" stroke="#1d3550" stroke-width="2.4"/>
+<text x="18" y="70" class="state">Airborne</text><text x="18" y="93" class="bold">Drag and weight steer it.</text>
+<circle cx="236" cy="52" r="7" class="grain"/><path d="M236 62V80" class="thin" marker-end="url(#tip)"/><text x="236" y="97" class="mid">coarse</text><text x="236" y="112" class="mid">falls faster</text>
+<circle cx="310" cy="52" r="3" class="grain"/><path d="M310 58V64" class="thin" marker-end="url(#tip)"/><text x="310" y="97" class="mid">fine</text><text x="310" y="112" class="mid">slower</text>
+<path d="M18 121H342" stroke="#1d3550" stroke-dasharray="2 4"/>
+<text x="18" y="140">In free fall, settling stops.</text><text x="18" y="158">Airflow can still carry dust to a surface.</text></g>
+
+<rect x="5" y="238" width="350" height="150" rx="10" fill="#e2d3b4" stroke="#1d3550" stroke-width="2.4"/>
+<g id="suit" data-node="suit"><rect x="13" y="246" width="120" height="60" rx="7" class="node" style="stroke-width:3.2"/>
+<rect x="20" y="257" width="42" height="21" rx="10.5" fill="#1d3550"/><text x="41" y="272" class="tag mid">start</text>
+<path d="M84 253H102V270Q116 271 118 281H84Z" class="thin"/><path d="M84 277H118" class="thin"/><circle cx="81" cy="260" r="2.6" class="grain"/><circle cx="81" cy="269" r="2.6" class="grain"/><circle cx="105" cy="263" r="2.6" class="grain"/><circle cx="114" cy="269" r="2.6" class="grain"/>
+<text x="73" y="299" class="mid bold">suit</text></g>
+<g id="surfaces" data-node="surfaces"><rect x="141" y="246" width="136" height="60" rx="7" class="node"/>
+<path d="M184 254V281H234" class="thin"/><circle cx="188" cy="261" r="2.6" class="grain"/><circle cx="188" cy="270" r="2.6" class="grain"/><circle cx="198" cy="277" r="2.6" class="grain"/><circle cx="211" cy="277" r="2.6" class="grain"/><circle cx="224" cy="277" r="2.6" class="grain"/>
+<text x="209" y="299" class="mid bold">cabin surfaces</text></g>
+<g id="filter" data-node="filter"><rect x="285" y="246" width="62" height="60" rx="7" class="node"/>
+<path d="M295 281L302 259L309 281L316 259L323 281L330 259L337 281" class="thin"/><circle cx="309" cy="270" r="2.6" class="grain"/><circle cx="323" cy="270" r="2.6" class="grain"/>
+<text x="316" y="299" class="mid bold">filter</text></g>
+
+<path data-from="suit" data-to="airborne" class="up" d="M24 245V175" marker-end="url(#up-tip)"/><text x="33" y="199" class="verb">handling</text><text x="33" y="216" class="verb">releases</text>
+<path data-from="airborne" data-to="suit" class="down" d="M97 169V241" marker-end="url(#tip)"/><text x="104" y="208" class="verb">lands</text>
+<path data-from="surfaces" data-to="airborne" class="up" d="M155 246V175" marker-end="url(#up-tip)"/><text x="164" y="199" class="verb">stirring</text><text x="164" y="216" class="verb">lifts</text>
+<path data-from="airborne" data-to="surfaces" class="down" d="M222 169V242" marker-end="url(#tip)"/><text x="229" y="208" class="verb">lands</text>
+<path data-from="airborne" data-to="filter" class="down" d="M298 169V242" marker-end="url(#tip)"/><text x="305" y="208" class="verb">airflow</text>
+<path data-from="suit" data-to="surfaces" data-both="true" class="touch" d="M73 312V328H209V311" marker-start="url(#tip)" marker-end="url(#tip)"/>
+<text x="141" y="345" class="verb mid">touch, either way, skips the air</text>
+
+<text x="18" y="377" class="state">Attached</text><text x="178" y="363" class="bold">A surface can hold it,</text><text x="178" y="380" class="bold">even in orbit.</text>
+<text x="180" y="407" class="mid">No dust in or out? Total mass stays fixed.</text>
+</svg>
