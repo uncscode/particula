@@ -424,7 +424,7 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 
 - [V.2.1 Cosmic dust collections and inferred populations](grains/cosmic-dust.md)
 - [V.2.2 Radiation forces and charged grains](grains/radiation-forces.md)
-- V.2.3 Rings, scattered light and occultation
+- [V.2.3 Rings, scattered light and occultation](grains/ring-occultation.md)
 - V.2.4 Interstellar extinction and emission
 
 </details>

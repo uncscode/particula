@@ -7793,6 +7793,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/grains/ring-occultation.md",
+      "title": "22.3 Rings, scattered light and occultation",
+      "topic": "optics",
+      "also": [
+        "observation-uncertainty",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
