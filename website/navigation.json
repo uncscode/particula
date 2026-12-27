@@ -1294,6 +1294,10 @@
           {
             "label": "24.2 Apollo surface dust observations",
             "slug": "theory/airless/apollo-surface-dust-observations"
+          },
+          {
+            "label": "24.3 LADEE impact measurements and optical limits",
+            "slug": "theory/airless/ladee-impact-optical-limits"
           }
         ]
       }

@@ -7932,6 +7932,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/airless/ladee-impact-optical-limits.md",
+      "title": "24.3 LADEE impact measurements and optical limits",
+      "topic": "observation-uncertainty",
+      "also": [
+        "optics",
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
