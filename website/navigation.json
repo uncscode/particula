@@ -1049,6 +1049,10 @@
             "slug": "theory/dynamics/smoke-aging"
           },
           {
+            "label": "13.4 Smoke, visibility and boundary-layer feedback",
+            "slug": "theory/dynamics/smoke-visibility"
+          },
+          {
             "label": "13.5 Fires at the wildland–urban interface",
             "slug": "theory/dynamics/interface-fires"
           }
