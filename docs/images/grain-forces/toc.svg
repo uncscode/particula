@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Same place and light, opposite charge</title>
+<desc id="desc">Two dust grains near the Sun, seen edge-on to the orbital plane, have the same position, sunlight and idealized solar wind field but opposite charge. Radiation pressure accelerates both outward from the Sun. The electromagnetic acceleration points up, normal to the plane, for the positive grain and down for the negative grain. Arrows are separate acceleration components with schematic lengths, not net forces or paths. The wind velocity and magnetic field lie in the plane. Gravity and drag are omitted.</desc>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<path d="M4 160H141M156 160H296" stroke="#617679" stroke-width="1.6" stroke-dasharray="5 4"/>
+<g font-family="Arial, Liberation Sans, Helvetica, sans-serif">
+<text x="14" y="29" font-size="17.5" fill="#243e43" text-anchor="start" font-weight="bold">Same place, opposite charge</text>
+<text x="14" y="50" font-size="14" fill="#243e43" text-anchor="start">same light and solar wind field</text>
+<g transform="translate(0 160)">
+<g transform="translate(24)"><circle r="13" fill="#efd1a5" stroke="#a44d21" stroke-width="2"/>
+<g stroke="#a44d21" stroke-width="2" stroke-linecap="round"><path d="M0-16V-20" transform="rotate(0)"/><path d="M0-16V-20" transform="rotate(45)"/><path d="M0-16V-20" transform="rotate(90)"/><path d="M0-16V-20" transform="rotate(135)"/><path d="M0-16V-20" transform="rotate(180)"/><path d="M0-16V-20" transform="rotate(225)"/><path d="M0-16V-20" transform="rotate(270)"/><path d="M0-16V-20" transform="rotate(315)"/></g></g>
+<text x="24" y="-26" font-size="14" fill="#243e43" text-anchor="middle">Sun</text>
+<path class="pressure" d="M86 0H122" stroke="#a44d21" stroke-width="5"/><path d="M134 0l-14-8v16z" fill="#a44d21"/>
+<path class="em" d="M70 -16V-50" stroke="#135963" stroke-width="5"/><path d="M70 -62l-8 14h16z" fill="#135963"/>
+<path transform="translate(70)" d="M-13-5L-7-13L4-14L13-7L14 4L7 13L-5 13L-14 6Z" fill="#fbf2e3" stroke="#243e43" stroke-width="2.4" stroke-linejoin="round"/>
+<path transform="translate(70)" d="M-6 0H6M0-6V6" stroke="#243e43" stroke-width="3"/>
+<text x="110" y="-19" font-size="14" fill="#a44d21" text-anchor="middle" font-weight="bold">pressure</text>
+<text x="72" y="-69" font-size="14" fill="#135963" text-anchor="middle" font-weight="bold">electromagnetic</text>
+<text x="74" y="35" font-size="14" fill="#243e43" text-anchor="middle" font-weight="bold">positive grain</text>
+</g>
+<g transform="translate(154 160)">
+<g transform="translate(24)"><circle r="13" fill="#efd1a5" stroke="#a44d21" stroke-width="2"/>
+<g stroke="#a44d21" stroke-width="2" stroke-linecap="round"><path d="M0-16V-20" transform="rotate(0)"/><path d="M0-16V-20" transform="rotate(45)"/><path d="M0-16V-20" transform="rotate(90)"/><path d="M0-16V-20" transform="rotate(135)"/><path d="M0-16V-20" transform="rotate(180)"/><path d="M0-16V-20" transform="rotate(225)"/><path d="M0-16V-20" transform="rotate(270)"/><path d="M0-16V-20" transform="rotate(315)"/></g></g>
+<text x="24" y="35" font-size="14" fill="#243e43" text-anchor="middle">Sun</text>
+<path class="pressure" d="M86 0H122" stroke="#a44d21" stroke-width="5"/><path d="M134 0l-14-8v16z" fill="#a44d21"/>
+<path class="em" d="M70 16V50" stroke="#135963" stroke-width="5"/><path d="M70 62l-8 -14h16z" fill="#135963"/>
+<path transform="translate(70)" d="M-13-5L-7-13L4-14L13-7L14 4L7 13L-5 13L-14 6Z" fill="#fbf2e3" stroke="#243e43" stroke-width="2.4" stroke-linejoin="round"/>
+<path transform="translate(70)" d="M-6 0H6" stroke="#243e43" stroke-width="3"/>
+<text x="110" y="-19" font-size="14" fill="#a44d21" text-anchor="middle" font-weight="bold">pressure</text>
+<text x="72" y="80" font-size="14" fill="#135963" text-anchor="middle" font-weight="bold">electromagnetic</text>
+<text x="74" y="-54" font-size="14" fill="#243e43" text-anchor="middle" font-weight="bold">negative grain</text>
+</g>
+<path d="M139 164V218H133" fill="none" stroke="#617679" stroke-width="1.4"/>
+<path d="M148.5 72V248" stroke="#617679" stroke-width="1"/>
+<text x="129" y="223" font-size="14" fill="#243e43" text-anchor="end">orbital plane,</text><text x="129" y="239" font-size="14" fill="#243e43" text-anchor="end">edge-on</text>
+<text x="150" y="279" font-size="15" fill="#243e43" text-anchor="middle">Directions only. Gravity not shown.</text>
+</g>
+<g transform="translate(265 13)"><g fill="#115f5a" transform="scale(.46)">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</g></g>
+</svg>

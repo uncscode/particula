@@ -1220,6 +1220,10 @@
           {
             "label": "22.1 Cosmic dust collections and inferred populations",
             "slug": "theory/grains/cosmic-dust"
+          },
+          {
+            "label": "22.2 Radiation forces and charged grains",
+            "slug": "theory/grains/radiation-forces"
           }
         ]
       },
