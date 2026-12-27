@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 758" width="360" height="758" role="img" aria-labelledby="gt gd" font-family="Arial, Helvetica, sans-serif">
+<title id="gt">What a falling stack rate can and cannot say about dust made</title>
+<desc id="gd">Concentration times matched dry flow gives the stack particle rate, which fell from 10.3 to 5.7 g/h. The rate does not reveal the net mass of fines formed, because less dust or better filtration could each lower it. A weighed balance of fines around the whole circuit gives net formation over the interval.</desc>
+<defs><marker id="m1d6592" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1d6592"/></marker><marker id="m8a4b20" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#8a4b20"/></marker><marker id="m2c6e3f" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#2c6e3f"/></marker></defs>
+<rect width="360" height="758" fill="#fcfcf9"/>
+<text x="180" y="24" font-size="19" fill="#1f2d36" font-weight="800" text-anchor="middle">Less at the stack. Less dust made?</text>
+<text x="180" y="43" font-size="13.5" fill="#4d5d66" font-weight="400" text-anchor="middle">Limestone silo baghouse, runs 1 and 3 of three</text>
+<text x="180" y="66" font-size="13.5" fill="#1d6592" font-weight="400" text-anchor="middle">At fixed mass rate, more air dilutes dust</text>
+<path data-from="flow" data-to="conc" d="M270 90V75H90V88" fill="none" stroke="#1d6592" stroke-width="2" stroke-linejoin="round" marker-end="url(#m1d6592)"/>
+<rect id="conc" data-node="true" x="8" y="90" width="166" height="88" rx="9" fill="#e8f1f7" stroke="#1d6592" stroke-width="1.6" />
+<text x="18" y="109" font-size="15.5" fill="#1d6592" font-weight="700" text-anchor="start">concentration</text>
+<text x="18" y="128" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">run 1</text>
+<rect x="56" y="118" width="58.0" height="11" rx="1.5" fill="#1d6592" opacity="0.5"/>
+<text x="119.0" y="128" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">2.519</text>
+<text x="18" y="147" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">run 3</text>
+<rect x="56" y="137" width="31.5" height="11" rx="1.5" fill="#1d6592" opacity="1"/>
+<text x="92.5" y="147" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">1.370</text>
+<text x="18" y="171" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">mg per dry std m³</text>
+<rect id="flow" data-node="true" x="186" y="90" width="166" height="88" rx="9" fill="#e8f1f7" stroke="#1d6592" stroke-width="1.6" />
+<text x="196" y="109" font-size="15.5" fill="#1d6592" font-weight="700" text-anchor="start">dry flow</text>
+<text x="196" y="128" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">run 1</text>
+<rect x="234" y="118" width="56.8" height="11" rx="1.5" fill="#1d6592" opacity="0.5"/>
+<text x="295.8" y="128" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">2,416</text>
+<text x="196" y="147" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">run 3</text>
+<rect x="234" y="137" width="58.0" height="11" rx="1.5" fill="#1d6592" opacity="1"/>
+<text x="297.0" y="147" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">2,466</text>
+<text x="196" y="171" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">dry std ft³ per min</text>
+<path data-from="conc" data-to="rate" d="M60 178V212" fill="none" stroke="#1d6592" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m1d6592)"/>
+<path data-from="flow" data-to="rate" d="M300 178V212" fill="none" stroke="#1d6592" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m1d6592)"/>
+<text x="180" y="200" font-size="13.5" fill="#1d6592" font-weight="400" text-anchor="middle">multiply on a common dry basis</text>
+<rect id="rate" data-node="true" x="34" y="214" width="292" height="100" rx="9" fill="#d3e6f2" stroke="#1d6592" stroke-width="1.6" style="stroke-width:2.6"/>
+<text x="180" y="235" font-size="15.5" fill="#1d6592" font-weight="700" text-anchor="middle">stack mass rate</text>
+<text x="180" y="268" font-size="31" fill="#1f2d36" font-weight="800" text-anchor="middle">10.3 → 5.7 g/h</text>
+<rect x="80" y="281" width="200.0" height="9" rx="1.5" fill="#1d6592" opacity="0.5"/>
+<rect x="80" y="294" width="111.0" height="9" rx="1.5" fill="#1d6592" opacity="1"/>
+<path data-from="rate" data-to="new" d="M326 264H344V568H326" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M336 347L352 337M336 355L352 345" stroke="#b3261e" stroke-width="2.6"/>
+<text x="332" y="340" font-size="14" fill="#b3261e" font-weight="700" text-anchor="end">does not reveal</text>
+<path data-from="filter" data-to="rate" d="M70 366V317" fill="none" stroke="#8a4b20" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m8a4b20)"/>
+<text x="80" y="347" font-size="13.5" fill="#8a4b20" font-weight="400" text-anchor="start">what slips through</text>
+<rect id="filter" data-node="true" x="34" y="366" width="292" height="130" rx="9" fill="#f7ede2" stroke="#8a4b20" stroke-width="1.6" />
+<text x="46" y="386" font-size="15.5" fill="#8a4b20" font-weight="700" text-anchor="start">filter and hopper</text>
+<text x="314" y="386" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="end">catch not reported</text>
+<text x="152" y="405" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="end">in</text>
+<text x="252" y="405" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="end">caught</text>
+<text x="264" y="405" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">stack</text>
+<path d="M258 396V466" stroke="#8a4b20" stroke-width="2.4" stroke-dasharray="3 2"/>
+<text x="46" y="422" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">baseline</text>
+<text x="152" y="422" font-size="13.5" fill="#8a4b20" font-weight="700" text-anchor="end">12</text>
+<circle cx="251.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="242.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="233.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="224.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="215.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="206.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="197.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="188.0" cy="417" r="3.2" fill="#8a4b20"/>
+<circle cx="266.0" cy="417" r="3.2" fill="#1d6592"/>
+<circle cx="275.0" cy="417" r="3.2" fill="#1d6592"/>
+<circle cx="284.0" cy="417" r="3.2" fill="#1d6592"/>
+<circle cx="293.0" cy="417" r="3.2" fill="#1d6592"/>
+<text x="314" y="422" font-size="14" fill="#1d6592" font-weight="700" text-anchor="end">4</text>
+<text x="46" y="441" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">less entering</text>
+<text x="152" y="441" font-size="13.5" fill="#8a4b20" font-weight="700" text-anchor="end">6</text>
+<circle cx="251.0" cy="436" r="3.2" fill="#8a4b20"/>
+<circle cx="242.0" cy="436" r="3.2" fill="#8a4b20"/>
+<circle cx="233.0" cy="436" r="3.2" fill="#8a4b20"/>
+<circle cx="224.0" cy="436" r="3.2" fill="#8a4b20"/>
+<circle cx="266.0" cy="436" r="3.2" fill="#1d6592"/>
+<circle cx="275.0" cy="436" r="3.2" fill="#1d6592"/>
+<text x="314" y="441" font-size="14" fill="#1d6592" font-weight="700" text-anchor="end">2</text>
+<text x="46" y="460" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">more caught</text>
+<text x="152" y="460" font-size="13.5" fill="#8a4b20" font-weight="700" text-anchor="end">12</text>
+<circle cx="251.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="242.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="233.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="224.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="215.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="206.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="197.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="188.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="179.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="170.0" cy="455" r="3.2" fill="#8a4b20"/>
+<circle cx="266.0" cy="455" r="3.2" fill="#1d6592"/>
+<circle cx="275.0" cy="455" r="3.2" fill="#1d6592"/>
+<text x="314" y="460" font-size="14" fill="#1d6592" font-weight="700" text-anchor="end">2</text>
+<text x="180" y="487" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="middle">invented · both changes halve stack dust</text>
+<path data-from="old" data-to="filter" d="M110 532V499" fill="none" stroke="#8a4b20" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m8a4b20)"/>
+<text x="118" y="521" font-size="13.5" fill="#8a4b20" font-weight="400" text-anchor="start">stirred up</text>
+<path data-from="new" data-to="filter" d="M240 532V499" fill="none" stroke="#8a4b20" stroke-width="2.4" stroke-dasharray="4 3" stroke-linejoin="round" marker-end="url(#m8a4b20)"/>
+<text x="248" y="521" font-size="13.5" fill="#8a4b20" font-weight="400" text-anchor="start">if carried in</text>
+<rect id="old" data-node="true" x="34" y="532" width="138" height="84" rx="9" fill="#f4f1ea" stroke="#6b6257" stroke-width="1.6" />
+<text x="103" y="551" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">fines already there</text>
+<text x="103" y="608" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="middle">ground earlier</text>
+<circle cx="79" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="88" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="97" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="106" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="115" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="124" cy="588" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="84" cy="580" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="93" cy="580" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="102" cy="580" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="111" cy="580" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="120" cy="580" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="93" cy="572" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="102" cy="572" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="111" cy="572" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="102" cy="564" r="3.6" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<rect id="new" data-node="true" x="188" y="532" width="138" height="84" rx="9" fill="#fff" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="6 3"/>
+<text x="257" y="551" font-size="15.5" fill="#b3261e" font-weight="700" text-anchor="middle">new fines</text>
+<text x="257" y="608" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="middle">from breakage</text>
+<path d="M206 566L224 560 232 567 226 576 231 589 210 591 202 580Z" fill="#a39786" stroke="#6b6257"/><path d="M238 560L250 563 252 580 240 590 235 577 240 568Z" fill="#a39786" stroke="#6b6257"/>
+<circle cx="259" cy="566" r="3.2" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="262" cy="577" r="3.2" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="258" cy="587" r="3.2" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<text x="292" y="588" font-size="31" fill="#b3261e" font-weight="800" text-anchor="middle">?</text>
+<path data-from="filter" data-to="balance" d="M34 431H16V702H31" fill="none" stroke="#2c6e3f" stroke-width="2" stroke-linejoin="round" marker-end="url(#m2c6e3f)" stroke-dasharray="2 2"/>
+<text x="22" y="521" font-size="13.5" fill="#2c6e3f" font-weight="400" text-anchor="start">track exits</text>
+<path data-from="old" data-to="balance" d="M110 616V651" fill="none" stroke="#2c6e3f" stroke-width="2" stroke-linejoin="round" marker-end="url(#m2c6e3f)" stroke-dasharray="2 2"/>
+<text x="118" y="639" font-size="13.5" fill="#2c6e3f" font-weight="400" text-anchor="start">feed and stocks</text>
+<path data-from="balance" data-to="new" d="M240 654V619" fill="none" stroke="#2c6e3f" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#m2c6e3f)" stroke-dasharray="2 2"/>
+<text x="248" y="639" font-size="13.5" fill="#2c6e3f" font-weight="700" text-anchor="start">net gain only</text>
+<rect id="balance" data-node="true" x="34" y="654" width="292" height="94" rx="9" fill="#e8f3ea" stroke="#2c6e3f" stroke-width="1.6" />
+<text x="180" y="674" font-size="15" fill="#2c6e3f" font-weight="700" text-anchor="middle">balance fines across the circuit</text>
+<text x="180" y="697" font-size="17" fill="#1f2d36" font-weight="700" text-anchor="middle">net gain = out − in + buildup</text>
+<text x="180" y="717" font-size="12.8" fill="#1f2d36" font-weight="400" text-anchor="middle">out: product + exported catch + stack + escape</text>
+<text x="180" y="737" font-size="13.5" fill="#4d5d66" font-weight="400" text-anchor="middle">one size limit, same hours, signed buildup</text>
+</svg>
