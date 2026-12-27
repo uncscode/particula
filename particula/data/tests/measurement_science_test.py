@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 
-pl = pytest.importorskip("polars")
+pytest.importorskip("polars")
 pytest.importorskip("pint")
 pytest.importorskip("jsonschema")
 from particula.data import (  # noqa: E402
@@ -106,7 +106,7 @@ def test_fractional_epoch_and_adjacent_clock_resets(tmp_path):
 
 
 def test_nearest_pulse_resolution(tmp_path):
-    """Match synthetic pulses at ±250 ns and reject a 251 ns separation.
+    """Match synthetic pulses at ±250 ns and reject ±251 ns.
 
     Particula (2026), Match individual readings
     https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-collections.md#match-individual-readings
@@ -120,7 +120,14 @@ def test_nearest_pulse_resolution(tmp_path):
         tmp_path / "trigger",
         [
             (t, 10, 1)
-            for t in (500, 2 * SECOND, 4 * SECOND, 6 * SECOND, 8 * SECOND)
+            for t in (
+                500,
+                2 * SECOND,
+                4 * SECOND,
+                6 * SECOND,
+                8 * SECOND,
+                10 * SECOND,
+            )
         ],
     )
     right = _rates(
@@ -133,6 +140,7 @@ def test_nearest_pulse_resolution(tmp_path):
             (6 * SECOND + 100, 2e7, 1e-7),
             (8 * SECOND - 100, 3e7, 1e-7),
             (8 * SECOND + 200, 4e7, 1e-7),
+            (10 * SECOND - 251, 5, 1),
         ],
     )
     matches = (
@@ -140,8 +148,15 @@ def test_nearest_pulse_resolution(tmp_path):
         .match_nearest("a", "b", tolerance="250ns")
         .collect()
     )
-    assert matches["time_offset_ns"].to_list() == [-250, 250, None, 100, -100]
-    assert matches["b.count_rate"].to_list() == [4, 8, None, 2e7, 3e7]
+    assert matches["time_offset_ns"].to_list() == [
+        -250,
+        250,
+        None,
+        100,
+        -100,
+        None,
+    ]
+    assert matches["b.count_rate"].to_list() == [4, 8, None, 2e7, 3e7, None]
 
 
 def test_causal_voltage_at_gap_limit(tmp_path):
@@ -150,9 +165,13 @@ def test_causal_voltage_at_gap_limit(tmp_path):
     Particula (2026), Apply a causal filter across input batches
     https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-processing.md#apply-a-causal-filter-across-input-batches
 
+    Particula (2026), contributor history after a clock gap
+    https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-processing.md#prescribe-save-and-replay-the-calculation
+
     At 0.5 s the two samples still share weight equally, so (1+5)/2
     gives 3 V. After 0.500000001 s the old sample expires. The new
-    pair gives (2+6)/2 = 4 V, followed by (6+10)/2 = 8 V.
+    pair gives (2+6)/2 = 4 V, followed by (6+10)/2 = 8 V. Only the
+    first sample of each run lacks a second contributor.
     """
     raw = _logger(
         tmp_path / "sensor",
@@ -166,7 +185,22 @@ def test_causal_voltage_at_gap_limit(tmp_path):
     )
     mean = OperationRegistry().resolve("particula.signal.voltage_mean", "1")
     result = mean.configure(window=2, max_gap_seconds=0.5).execute(signal=raw)
-    assert result.frame["mean_voltage"].to_list() == [None, 3, None, 4, 8]
+    frame = result.frame
+    assert frame["mean_voltage"].to_list() == [None, 3, None, 4, 8]
+    assert frame["parent_signal_scan_ids"].to_list() == [
+        [1],
+        [1, 2],
+        [3],
+        [3, 4],
+        [4, 5],
+    ]
+    assert frame["quality_flags"].to_list() == [
+        ["incomplete_window"],
+        [],
+        ["incomplete_window"],
+        [],
+        [],
+    ]
 
 
 def test_flow_normalization_and_derived_flags(tmp_path):
@@ -200,11 +234,13 @@ def test_flow_normalization_and_derived_flags(tmp_path):
     )
     product = process.execute(rate=raw, sample_flow=raw)
     assert product.manifest["lineage"]["output"]["output_unit"] == "1/cm^3"
-    values = product.frame["number_concentration"]
+    frame = product.frame
+    values = frame["number_concentration"]
     np.testing.assert_allclose(
         values[:3].to_numpy() * [5, 20, 10], [15, 40, 0], rtol=RTOL, atol=0
     )
     assert values[3] is None
+    assert "nonpositive:sample_flow" in frame["quality_flags"][3]
     assert values[4] == pytest.approx(9, rel=RTOL, abs=0)
     clean = (
         MeasurementCollection({"air": product})
@@ -230,7 +266,8 @@ def test_nested_and_disjoint_outages(tmp_path):
     Particula (2026), Keep field warnings and campaign events distinct
     https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-collections.md#keep-field-warnings-and-campaign-events-distinct
 
-    Both channels lose [1,5) s. The nested [2,3) cannot shorten it.
+    Both channels lose [1,4) ∪ [3.5,5) = [1,5) s. The nested rate
+    outage [2,3) cannot shorten that union.
     Only the rate loses [6,7) and [8,9). Its four live seconds comprise
     three at 10 counts/s and one at 50 counts/s, giving 80 pulses.
     Flow retains four seconds at 0.3 and two at 1.2 L/min.
@@ -247,7 +284,8 @@ def test_nested_and_disjoint_outages(tmp_path):
         for a, b, field in [
             (6, 7, "count_rate"),
             (2, 3, "count_rate"),
-            (1, 5, None),
+            (3.5, 5, None),
+            (1, 4, None),
             (8, 9, "count_rate"),
         ]
     ]
@@ -313,10 +351,10 @@ def test_fractional_live_time_across_offset_windows(tmp_path):
 def test_independent_sample_and_live_time_budgets(tmp_path):
     """Keep synthetic counter means independent of other clocks and live time.
 
-    Particula (2026), Assign observations to minutes and Keep field warnings
-    and campaign events distinct
+    Particula (2026), Assign observations to minutes and the sample
+    weighting rules under Move and reopen the campaign
     https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-collections.md#assign-observations-to-minutes
-    https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-collections.md#keep-field-warnings-and-campaign-events-distinct
+    https://github.com/uncscode/particula/blob/0faf86f43374b9f7af22e5a2dce2cae02544e81a/docs/guide/data-model/measurement-collections.md#move-and-reopen-the-campaign
 
     In [0,2) s, A has two starts at 4 and 16 counts/s, with unequal
     live times. B has one valid start at 30. Its missing sample adds
