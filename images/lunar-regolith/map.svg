@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 822" width="640" height="1461" role="img" aria-labelledby="map-title map-desc">
+<title id="map-title">What does a grain carry into flight?</title>
+<desc id="map-desc">A map set across the lunar surface, for a grain launched by an impact. Below the surface, while touching, the impact adds speed until the grain clears the disturbed bed and loses its last contact. The grip, made of attraction, locking and friction, can resist the push. Gravity is separate from the grip. Its arrow points down onto the pushed grain. Across the surface, the largest words read: Velocity carries over. The grip does not. As the push ends the velocity is 10 meters per second at 60 or 30 degrees. Above, in free flight, velocity sets the path and gravity bends it. Two arcs drawn to one scale, a dashed one at 60 degrees lasting 10.7 seconds and a solid one at 30 degrees lasting 6.2 seconds, share both ends. Two routes lead back to the velocity. Distance alone, 53.5 meters, has a crossed arrow. Even with the speed known to be 10 meters per second, it can't tell 60 from 30 degrees. Distance with time, 53.5 meters in 10.7 seconds starting when the push ends, has an uncrossed arrow. It gives both 60 degrees and 10 meters per second. Both routes assume gravity only, a landing level with the starting point, and motion in one plane. Lunar gravity, 1.62 meters per second squared, is a tall band beside both regions. The grains and the surface are schematic.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 20px "Liberation Serif",Georgia,serif}.topic{font:bold 18px "Liberation Serif",Georgia,serif}.focus{font:bold 25px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.link{fill:none;stroke:#1d3550;stroke-width:2.6;stroke-linecap:round}.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.bed{fill:#c9bfab;stroke:#1d3550;stroke-width:1.5}.grain{fill:#A94F18;stroke:#1d3550;stroke-width:2}
+</style><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker></defs>
+<rect width="360" height="822" fill="#e3ebf2"/>
+<path id="surface" d="M0 518H360V822H0Z" fill="#ddd3c0" stroke="#1d3550" stroke-width="1.6"/>
+<text x="180" y="27" class="head mid">What does a grain carry into flight?</text>
+<text x="12" y="61" class="topic">In free flight</text>
+
+<g id="gravity" data-node="gravity"><rect x="284" y="72" width="68" height="712" rx="10" fill="#d3cde8" stroke="#1d3550" stroke-width="1.7"/>
+<text x="318" y="126" class="verb mid">bends</text><text x="318" y="144" class="verb mid">the path</text>
+<path d="M306 218L318 227L330 218M306 236L318 245L330 236M306 254L318 263L330 254M306 272L318 281L330 272" class="thin"/>
+<text x="318" y="392" class="topic mid">gravity</text><text x="318" y="414" class="mid">1.62</text><text x="318" y="432" class="mid">m/s²</text>
+<path d="M306 508L318 517L330 508M306 526L318 535L330 526M306 544L318 553L330 544M306 562L318 571L330 562" class="thin"/>
+<text x="318" y="606" class="verb mid">pulls</text><text x="318" y="624" class="verb mid">down</text></g>
+
+<g id="path" data-node="path"><rect x="10" y="72" width="250" height="160" rx="9" class="node"/>
+<path d="M14 202H256" class="thin"/>
+<path d="M22 202Q134.26 7.56 246.53 202" fill="none" stroke="#A94F18" stroke-dasharray="8 4" stroke-width="3"/><path d="M22 202Q134.26 137.19 246.53 202" fill="none" stroke="#13616b" stroke-width="3"/>
+<circle cx="22" cy="202" r="5" class="grain"/><circle cx="246.5" cy="202" r="5" class="grain"/>
+<text x="134" y="96" class="mid"><tspan class="bold">10.7 s</tspan> at 60°</text><text x="134" y="196" class="mid"><tspan class="bold">6.2 s</tspan> at 30°</text>
+<text x="135" y="222" class="mid">gravity only, level ends, one plane</text></g>
+
+<g id="distance" data-node="distance"><rect x="66" y="272" width="106" height="112" rx="9" class="node"/>
+<text x="119" y="293" class="topic mid">distance</text><text x="119" y="312" class="topic mid">alone</text><text x="119" y="334" class="mid">53.5 m</text><text x="119" y="353" class="mid">known 10 m/s</text><text x="119" y="372" class="mid">60° or 30°?</text></g>
+
+<g id="timed" data-node="timed"><rect x="180" y="272" width="80" height="112" rx="9" class="node"/>
+<text x="220" y="293" class="topic mid">distance</text><text x="220" y="312" class="topic mid">and time</text><text x="220" y="334" class="mid">53.5 m</text><text x="220" y="353" class="mid">in <tspan class="bold">10.7 s</tspan></text><text x="220" y="372" class="mid">after push</text></g>
+
+<g id="velocity" data-node="velocity"><rect x="10" y="446" width="250" height="142" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="22" y="476" class="focus">Velocity carries over.</text><text x="22" y="505" class="focus">The grip does not.</text>
+<path d="M40 570L63 530.2" stroke="#A94F18" stroke-dasharray="8 4" stroke-width="3.4" marker-end="url(#tip)"/><path d="M40 570L79.8 547" stroke="#13616b" stroke-width="3.4" marker-end="url(#tip)"/><circle cx="40" cy="570" r="8" class="grain"/>
+<text x="102" y="536">As the push ends</text><text x="102" y="556"><tspan class="bold">10 m/s</tspan></text><text x="102" y="575">at 60° or 30°</text></g>
+
+<g id="grip" data-node="grip"><rect x="10" y="636" width="108" height="148" rx="9" class="node"/>
+<circle cx="36" cy="694" r="14" class="bed"/><circle cx="64" cy="694" r="14" class="bed"/><circle cx="92" cy="694" r="14" class="bed"/><circle cx="50" cy="672.2" r="12" class="grain"/><circle cx="78" cy="669.8" r="14" class="bed"/>
+<text x="64" y="729" class="topic mid">grip</text><text x="64" y="749" class="mid">attraction,</text><text x="64" y="767" class="mid">locking, friction</text></g>
+
+<g id="push" data-node="push"><rect x="160" y="636" width="100" height="148" rx="9" class="node"/>
+<path d="M192 697L211 681" class="link" marker-end="url(#tip)"/><path d="M217 684H239" class="thin"/><circle id="pushed-grain" cx="228" cy="672" r="12" class="grain"/>
+<text x="210" y="719" class="topic mid">push</text><text x="210" y="738" class="mid">from impact</text><text x="210" y="756" class="mid">ends as grain</text><text x="210" y="774" class="mid">clears bed</text></g>
+
+<path data-from="gravity" data-to="path" class="link" d="M284 158H264" marker-end="url(#tip)"/>
+<path data-from="gravity" data-to="push" data-target="pushed-grain" class="link" d="M284 611H228V655" marker-end="url(#tip)"/>
+<path data-from="velocity" data-to="path" class="link" d="M24 444V236" marker-end="url(#tip)"/><text x="33" y="316" class="verb">sets</text><text x="33" y="334" class="verb">the</text><text x="33" y="352" class="verb">path</text>
+<path data-from="path" data-to="distance" class="link" d="M80 232V268" marker-end="url(#tip)"/><text x="90" y="257" class="verb">ends at</text>
+<path data-from="path" data-to="timed" class="link" d="M190 232V268" marker-end="url(#tip)"/><text x="200" y="257" class="verb">if timed</text>
+<path data-from="distance" data-to="velocity" data-status="not-sufficient-even-at-known-speed" class="link" d="M80 384V441" marker-end="url(#tip)"/><path d="M70 417L90 403" class="link"/><text x="96" y="410" class="verb">can't give</text><text x="96" y="428" class="verb">the angle</text>
+<path data-from="timed" data-to="velocity" data-status="sufficient-if-gravity-only-level-in-plane" class="link" d="M190 384V441" marker-end="url(#tip)"/><text x="200" y="410" class="verb">gives <tspan class="bold">60°</tspan></text><text x="200" y="428" class="verb">and 10 m/s</text>
+<path data-from="push" data-to="velocity" class="link" d="M178 636V593" marker-end="url(#tip)"/><text x="168" y="618" class="verb end">adds speed</text>
+<path data-from="grip" data-to="push" class="link" d="M118 708H156" marker-end="url(#tip)"/><text x="139" y="680" class="verb mid">can</text><text x="139" y="697" class="verb mid">resist</text>
+<text x="12" y="808" class="topic">While touching</text>
+</svg>
