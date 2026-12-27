@@ -10978,6 +10978,69 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/wave-pool/index.md",
+      "title": "Settling can lower sea spray’s magnesium share by 3% over 10 km if faster-falling drops carry more magnesium",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "wave-pool",
+        "runs": [
+          "wave-pool-transport"
+        ],
+        "companions": [
+          "docs/studies/literature/wave-pool/methods.md",
+          "docs/studies/literature/wave-pool/reproduction.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/properties/air-transport.md",
+            "fragment": "air-viscosity",
+            "label": "How air viscosity affects settling"
+          }
+        ]
+      },
+      "tocFigure": "wave-pool/toc.svg",
+      "tocSource": "studies/wave-pool/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/wave-pool/methods.md",
+      "title": "What the wave pool can tell us about selective loss",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wave-pool/reproduction.md",
+      "title": "Reproduce the sea spray transport comparison",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wave-pool/transport.py",
+      "title": "Does the airborne magnesium share change as spray settles?",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/morocco-dust/index.md",
       "title": "The central estimate for AIDA run 16 limits large dust grains to about 4.5% of primary ice",
       "topic": "transport",
