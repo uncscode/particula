@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 1170" width="440" height="1170" role="img" aria-labelledby="t d" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<title id="t">Smoke can slow its own dilution</title><desc id="d">Smoke can slow its own dilution. Scattering and absorption remove light from the direct beam. If less total sunlight reaches the surface and the ground warms the air less, daytime mixing can weaken. At the same surface solar fluxes, heating aloft can restrain mixing while heating low down can help it deepen. Weaker mixing can leave shallow smoke and a faint ridge. Wind can bring warm air above the mixed layer. Check whether a lid preceded low-level smoke. The dashed return on the left shows two possibilities. If weaker export lets incoming smoke accumulate, or particles take up water, more light can leave the direct beam. Feedback requires a change in heating that affects mixing again. Moving absorption can also shift which air warms without further surface dimming. Three snapshots at 550 nm hold dry mass per area and particle properties fixed, including extinction per dry gram. Deep A, shallow B and lifted B each have four dots in each vertical column, so the same direct beam reaches the ground. All three are dry. Humid C is omitted. The band toward the ridge contains four, eight and zero dots. The ridge looks faint, fainter and clear.</desc>
+<defs>
+<marker id="tip-36536a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto"><path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#36536a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="tip-a3421f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto"><path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#a3421f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="tip-17666c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto"><path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#17666c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="tip-4c404a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.8" markerHeight="4.8" orient="auto"><path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#4c404a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="440" height="1170" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="220" y="32" font-size="26" font-weight="700" fill="#142f45" text-anchor="middle">Smoke can slow its own dilution</text>
+<text x="220" y="56" font-size="17" fill="#142f45" text-anchor="middle">Feedback needs heating to change mixing again.</text>
+<g id="beam" data-node="beam">
+<rect x="34" y="72" width="398" height="108" rx="12" fill="#e8eff3" stroke="none" stroke-width="0"/>
+<text x="46" y="108" font-size="20" font-weight="700" fill="#142f45" text-anchor="start">Smoke cuts</text>
+<text x="46" y="132" font-size="20" font-weight="700" fill="#142f45" text-anchor="start">the direct beam</text>
+<rect x="196" y="166" width="156" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<circle cx="290" cy="86" r="9" fill="#f0b48c" stroke="#a3421f" stroke-width="2"/>
+<path d="M290 100V111" fill="none" stroke="#a3421f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="204" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="220" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="236" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="252" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="268" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="284" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="300" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="316" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="332" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="348" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="364" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="380" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="396" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="412" cy="119" r="3.6" fill="#4c404a"/>
+<circle cx="212" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="228" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="244" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="260" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="276" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="292" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="308" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="324" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="340" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="356" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="372" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="388" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="404" cy="131" r="3.6" fill="#4c404a"/>
+<circle cx="420" cy="131" r="3.6" fill="#4c404a"/>
+<path d="M290 140V157" fill="none" stroke="#a3421f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M272 111C262 105 256 95 254 83" fill="none" stroke="#a3421f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<text x="246" y="101" font-size="16" fill="#142f45" text-anchor="end">scattered</text>
+<text x="279" y="157" font-size="16" fill="#142f45" text-anchor="end">less direct</text>
+<text x="391" y="157" font-size="16" fill="#142f45" text-anchor="end">absorbed</text>
+</g>
+<g id="surface" data-node="surface">
+<path d="M206 176V195" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="beam" data-to="surface"/>
+<text x="194" y="213" font-size="17" font-weight="700" fill="#142f45" text-anchor="end">If the ground gets</text>
+<text x="194" y="233" font-size="17" font-weight="700" fill="#142f45" text-anchor="end">less sunlight and</text>
+<text x="194" y="253" font-size="17" font-weight="700" fill="#142f45" text-anchor="end">warms the air</text>
+<text x="194" y="273" font-size="17" font-weight="700" fill="#142f45" text-anchor="end">above it less,</text>
+<text x="194" y="296" font-size="16" fill="#142f45" text-anchor="end">mixing can weaken</text>
+<path d="M206 205V439" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="surface" data-to="mixing"/>
+</g>
+<g id="heating" data-node="heating">
+<path d="M400 138V170Q400 178 392 178H333Q325 178 325 186V193" fill="none" stroke="#a3421f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)" data-from="beam" data-to="heating"/>
+<text x="325" y="214" font-size="20" font-weight="700" fill="#142f45" text-anchor="middle">Which air warms?</text>
+<text x="325" y="236" font-size="17" fill="#142f45" text-anchor="middle">Equal ground sunlight</text>
+<rect x="226" y="248" width="84" height="88" rx="0" fill="#ffffff" stroke="#36536a" stroke-width="1.4"/>
+<rect x="226" y="336" width="84" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<rect x="342" y="248" width="84" height="88" rx="0" fill="#ffffff" stroke="#36536a" stroke-width="1.4"/>
+<rect x="342" y="336" width="84" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<rect x="227" y="258" width="82" height="29" rx="0" fill="#f0b48c" stroke="none" stroke-width="0"/>
+<path d="M236 267.667q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M236 277.333q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M281.5 299.9A27 14 0 1 1 252.5 300.5" fill="none" stroke="#17666c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-17666c)"/>
+<rect x="343" y="306" width="82" height="29" rx="0" fill="#f0b48c" stroke="none" stroke-width="0"/>
+<path d="M352 315.667q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M352 325.333q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M397.5 260.0A27 30 0 1 1 368.5 261.4" fill="none" stroke="#17666c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-17666c)"/>
+<text x="268" y="362" font-size="16" fill="#142f45" text-anchor="middle">can hold</text>
+<text x="268" y="381" font-size="16" fill="#142f45" text-anchor="middle">mixing down</text>
+<text x="384" y="362" font-size="16" fill="#142f45" text-anchor="middle">can deepen</text>
+<text x="384" y="381" font-size="16" fill="#142f45" text-anchor="middle">mixing</text>
+</g>
+<g id="return" data-node="return">
+<path d="M58 457H14V331" fill="none" stroke="#a3421f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" data-from="mixing" data-to="return"/>
+<text x="34" y="329" font-size="18" font-weight="700" fill="#a3421f" text-anchor="start">More beam loss?</text>
+<text x="34" y="352" font-size="16" fill="#a3421f" text-anchor="start">Possible if</text>
+<text x="34" y="373" font-size="16" fill="#142f45" text-anchor="start">weaker export lets</text>
+<text x="34" y="392" font-size="16" fill="#142f45" text-anchor="start">smoke build up</text>
+<text x="34" y="416" font-size="16" fill="#142f45" text-anchor="start">or particles take</text>
+<text x="34" y="435" font-size="16" fill="#142f45" text-anchor="start">up more water</text>
+<path d="M14 331V132Q14 116 29 116" fill="none" stroke="#a3421f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)" stroke-dasharray="7 6" data-from="return" data-to="beam"/>
+</g>
+<path d="M250 391L224 439" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="heating" data-to="mixing"/>
+<g transform="translate(0,50)">
+<g id="mixing" data-node="mixing">
+<text x="66" y="414" font-size="18" font-weight="700" fill="#142f45" text-anchor="start">Weaker mixing</text>
+<path d="M213 400V419" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="mixing" data-to="shallow"/>
+</g>
+<g id="shallow" data-node="shallow">
+<rect x="40" y="424" width="212" height="178" rx="12" fill="#e8eff3" stroke="none" stroke-width="0"/>
+<text x="146" y="451" font-size="23" font-weight="700" fill="#142f45" text-anchor="middle">Shallow smoke,</text>
+<text x="146" y="477" font-size="23" font-weight="700" fill="#142f45" text-anchor="middle">faint ridge</text>
+<rect x="50" y="486" width="192" height="100" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<path d="M130 586L172 541L192 562L212 548L242 570V586Z" fill="#bcc7ce" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="58" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="74" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="90" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="106" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="122" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="138" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="154" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="170" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="186" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="202" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="218" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="234" cy="543" r="3.6" fill="#4c404a"/>
+<circle cx="58" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="74" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="90" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="106" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="122" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="138" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="154" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="170" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="186" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="202" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="218" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="234" cy="554.5" r="3.6" fill="#4c404a"/>
+<circle cx="58" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="74" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="90" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="106" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="122" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="138" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="154" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="170" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="186" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="202" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="218" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="234" cy="566" r="3.6" fill="#4c404a"/>
+<circle cx="58" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="74" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="90" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="106" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="122" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="138" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="154" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="170" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="186" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="202" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="218" cy="577.5" r="3.6" fill="#4c404a"/>
+<circle cx="234" cy="577.5" r="3.6" fill="#4c404a"/>
+<path d="M50 535H242" fill="none" stroke="#17666c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="50" y="586" width="192" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+</g>
+<g id="weather" data-node="weather">
+<rect x="304" y="359" width="128" height="243" rx="12" fill="none" stroke="#36536a" stroke-width="1.6"/>
+<text x="368" y="378" font-size="16" fill="#142f45" text-anchor="middle">Wind can bring</text>
+<text x="368" y="397" font-size="16" fill="#142f45" text-anchor="middle">warm air above</text>
+<text x="368" y="416" font-size="16" fill="#142f45" text-anchor="middle">the mixed layer</text>
+<path d="M314 426H422" fill="none" stroke="#36536a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="368" y="449" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">Weather can</text>
+<text x="368" y="470" font-size="18" font-weight="700" fill="#142f45" text-anchor="middle">set a lid first</text>
+<rect x="314" y="482" width="108" height="104" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<rect x="314" y="504" width="108" height="29" rx="0" fill="#f0b48c" stroke="none" stroke-width="0"/>
+<path d="M320 513.667q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M320 523.333q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0q4 -5 8 0t8 0" fill="none" stroke="#a3421f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M330 484a7 7 0 1 0 8 9.5a7 7 0 0 1 -8 -9.5Z" fill="#142f45" stroke="#142f45" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="404" cy="547" r="3.6" fill="#4c404a"/>
+<circle cx="414" cy="555" r="3.6" fill="#4c404a"/>
+<circle cx="402" cy="562" r="3.6" fill="#4c404a"/>
+<circle cx="413" cy="570" r="3.6" fill="#4c404a"/>
+<circle cx="393" cy="554" r="3.6" fill="#4c404a"/>
+<circle cx="391" cy="570" r="3.6" fill="#4c404a"/>
+<path d="M382 560H352" fill="none" stroke="#4c404a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-4c404a)"/>
+<text x="320" y="578" font-size="16" fill="#142f45" text-anchor="start">later</text>
+<rect x="314" y="586" width="108" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+</g>
+<path d="M300 520H258" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="weather" data-to="shallow"/>
+<text x="278" y="508" font-size="16" fill="#142f45" text-anchor="middle">traps</text>
+<path d="M326 355V238Q326 223 314 223" fill="none" stroke="#36536a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="weather" data-to="heating"/>
+<path d="M120 606V672" fill="none" stroke="#36536a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-36536a)" data-from="shallow" data-to="paths"/>
+<text x="430" y="625" font-size="16" font-weight="700" fill="#142f45" text-anchor="end">Did the lid precede low-level smoke?</text>
+<text x="158" y="661" font-size="16" fill="#142f45" text-anchor="start">What does each path cross?</text>
+<g transform="translate(0,38)">
+<g id="paths" data-node="paths">
+<rect x="8" y="640" width="424" height="430" rx="12" fill="#e8eff3" stroke="none" stroke-width="0"/>
+<text x="220" y="667" font-size="19" font-weight="700" fill="#142f45" text-anchor="middle">Dry layers with the same mass per area</text>
+<text x="220" y="689" font-size="17" fill="#142f45" text-anchor="middle">Each dry gram dims light equally at 550 nm</text>
+<rect x="24" y="726" width="116" height="148" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<path d="M110 874L127 838L140 860V874Z" fill="#7b8b97" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 846H110M44 874H110" fill="none" stroke="#17666c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<circle cx="54" cy="860" r="4" fill="#4c404a"/>
+<circle cx="69" cy="860" r="4" fill="#4c404a"/>
+<circle cx="84" cy="860" r="4" fill="#4c404a"/>
+<circle cx="99" cy="860" r="4" fill="#4c404a"/>
+<circle cx="54" cy="832" r="4" fill="#4c404a"/>
+<circle cx="69" cy="832" r="4" fill="#4c404a"/>
+<circle cx="84" cy="832" r="4" fill="#4c404a"/>
+<circle cx="99" cy="832" r="4" fill="#4c404a"/>
+<circle cx="54" cy="804" r="4" fill="#4c404a"/>
+<circle cx="69" cy="804" r="4" fill="#4c404a"/>
+<circle cx="84" cy="804" r="4" fill="#4c404a"/>
+<circle cx="99" cy="804" r="4" fill="#4c404a"/>
+<circle cx="54" cy="776" r="4" fill="#4c404a"/>
+<circle cx="69" cy="776" r="4" fill="#4c404a"/>
+<circle cx="84" cy="776" r="4" fill="#4c404a"/>
+<circle cx="99" cy="776" r="4" fill="#4c404a"/>
+<path d="M54 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M99 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M27 860.0q7 -8 14 0q-7 8 -14 0Z" fill="#fff" stroke="#142f45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="34" cy="860.0" r="2.6" fill="#142f45"/>
+<rect x="24" y="874" width="116" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<text x="82" y="898" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">deep A</text>
+<text x="82" y="942" font-size="20" font-weight="700" fill="#17666c" text-anchor="middle">faint</text>
+<rect x="162" y="726" width="116" height="148" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<path d="M248 874L265 838L278 860V874Z" fill="#bcc7ce" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M182 846H248M182 874H248" fill="none" stroke="#17666c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<circle cx="192" cy="867" r="4" fill="#4c404a"/>
+<circle cx="207" cy="867" r="4" fill="#4c404a"/>
+<circle cx="222" cy="867" r="4" fill="#4c404a"/>
+<circle cx="237" cy="867" r="4" fill="#4c404a"/>
+<circle cx="192" cy="853" r="4" fill="#4c404a"/>
+<circle cx="207" cy="853" r="4" fill="#4c404a"/>
+<circle cx="222" cy="853" r="4" fill="#4c404a"/>
+<circle cx="237" cy="853" r="4" fill="#4c404a"/>
+<circle cx="192" cy="839" r="4" fill="#4c404a"/>
+<circle cx="207" cy="839" r="4" fill="#4c404a"/>
+<circle cx="222" cy="839" r="4" fill="#4c404a"/>
+<circle cx="237" cy="839" r="4" fill="#4c404a"/>
+<circle cx="192" cy="825" r="4" fill="#4c404a"/>
+<circle cx="207" cy="825" r="4" fill="#4c404a"/>
+<circle cx="222" cy="825" r="4" fill="#4c404a"/>
+<circle cx="237" cy="825" r="4" fill="#4c404a"/>
+<path d="M192 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M237 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M165 860.0q7 -8 14 0q-7 8 -14 0Z" fill="#fff" stroke="#142f45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="172" cy="860.0" r="2.6" fill="#142f45"/>
+<rect x="162" y="874" width="116" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<text x="220" y="898" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">shallow B</text>
+<text x="220" y="942" font-size="20" font-weight="700" fill="#17666c" text-anchor="middle">fainter</text>
+<rect x="300" y="726" width="116" height="148" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<path d="M386 874L403 838L416 860V874Z" fill="#22394a" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M320 846H386M320 874H386" fill="none" stroke="#17666c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<circle cx="330" cy="797" r="4" fill="#4c404a"/>
+<circle cx="345" cy="797" r="4" fill="#4c404a"/>
+<circle cx="360" cy="797" r="4" fill="#4c404a"/>
+<circle cx="375" cy="797" r="4" fill="#4c404a"/>
+<circle cx="330" cy="783" r="4" fill="#4c404a"/>
+<circle cx="345" cy="783" r="4" fill="#4c404a"/>
+<circle cx="360" cy="783" r="4" fill="#4c404a"/>
+<circle cx="375" cy="783" r="4" fill="#4c404a"/>
+<circle cx="330" cy="769" r="4" fill="#4c404a"/>
+<circle cx="345" cy="769" r="4" fill="#4c404a"/>
+<circle cx="360" cy="769" r="4" fill="#4c404a"/>
+<circle cx="375" cy="769" r="4" fill="#4c404a"/>
+<circle cx="330" cy="755" r="4" fill="#4c404a"/>
+<circle cx="345" cy="755" r="4" fill="#4c404a"/>
+<circle cx="360" cy="755" r="4" fill="#4c404a"/>
+<circle cx="375" cy="755" r="4" fill="#4c404a"/>
+<path d="M330 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M375 708V734" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-a3421f)"/>
+<path d="M303 860.0q7 -8 14 0q-7 8 -14 0Z" fill="#fff" stroke="#142f45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="310" cy="860.0" r="2.6" fill="#142f45"/>
+<rect x="300" y="874" width="116" height="5" rx="0" fill="#8a7f6d" stroke="none" stroke-width="0"/>
+<text x="358" y="898" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">lifted B</text>
+<text x="358" y="942" font-size="20" font-weight="700" fill="#17666c" text-anchor="middle">clear</text>
+<text x="24" y="921" font-size="16" fill="#17666c" text-anchor="start">Across to the ridge</text>
+<path d="M24 954H416" fill="none" stroke="#36536a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="980" font-size="18" font-weight="700" fill="#a3421f" text-anchor="middle">Straight down, the direct beam is unchanged</text>
+</g>
+<path d="M220 990V1007" fill="none" stroke="#a3421f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-from="paths" data-to="return"/>
+<path d="M207 1007H233" fill="none" stroke="#a3421f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="220" y="1032" font-size="17" font-weight="700" fill="#142f45" text-anchor="middle">Height alone needn’t cut this beam further.</text>
+<text x="220" y="1056" font-size="16" fill="#142f45" text-anchor="middle">Moving absorption can still shift which air warms.</text>
+</g>
+</g>
+</svg>
