@@ -80,7 +80,13 @@ deployment even when it uses the same processing code.</p>
 <p>For a new delimited instrument, pass its YAML or JSON profile to <code dir="auto">Instrument</code>.
 Declare the physical quantity, source unit and output unit for each channel.
 A logger that writes millivolts can declare <code dir="auto">mV</code> at the source and <code dir="auto">V</code> at the
-output. For a different file format, register the lab’s decoder once with
+output.</p>
+<p>For an electrometer, set <code dir="auto">quantity</code> to <code dir="auto">electric_current</code>. Both <code dir="auto">source_unit</code>
+and <code dir="auto">output_unit</code> accept amperes (<code dir="auto">A</code>) or femtoamperes (<code dir="auto">fA</code>). With <code dir="auto">fA</code> as
+the source and <code dir="auto">A</code> as the output, readings of −2, 0 and 3 fA become
+−2 × 10⁻¹⁵, 0 and 3 × 10⁻¹⁵ A. The import preserves polarity and measured
+zeros. The profile in the measurement manifest records both units.</p>
+<p>For a different file format, register the lab’s decoder once with
 <code dir="auto">registry.register_reader("lab.binary", read_binary)</code> and pass
 <code dir="auto">reader="lab.binary"</code> to <code dir="auto">Instrument</code>. The callable accepts
 <code dir="auto">source, *, profile, **limits</code> and returns a validated <code dir="auto">Measurement</code> carrying

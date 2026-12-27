@@ -263,6 +263,15 @@ if __name__ == "__main__":
 # concentration is zero. At second 3 the denominator is zero, and at second
 # 4 the flow record is absent. Neither timestamp supplies a concentration.
 #
+# ## Summarize the usable readings
+#
+# Three of the five counter timestamps have a usable concentration. Their
+# arithmetic mean is (10 + 0 + 5) / 3 = 5 cm⁻³. Dropping the measured
+# zero would raise it to 7.5 cm⁻³. Filling the two missing readings with
+# zeros would lower it to 3 cm⁻³. Report the mean with its denominator
+# and the two flow flags so a reader can reconstruct which scans contributed.
+# This sample mean describes the three valid timestamps.
+#
 # All three calculation paths recover the same values and flags, including
 # after reopening the JSON result. For a field deployment, a useful next
 # test is to compare the two flow predictions with an independent flow
