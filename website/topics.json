@@ -7707,6 +7707,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/grains/cosmic-dust.md",
+      "title": "22.1 Cosmic dust collections and inferred populations",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size",
+        "composition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
