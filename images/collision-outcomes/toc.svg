@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="toc-title toc-desc">
+<title id="toc-title">Two porous dust aggregates meet and may stick, bounce or break</title>
+<desc id="toc-desc">Schematic. Two porous aggregates of 14 equal grains each move toward one another. Three equal arrows lead to three possible outcomes. Sticking leaves one body, bouncing leaves two, and breaking leaves seven pieces of unequal size. All 28 grains appear in every outcome, so the solid mass is unchanged. Dark and pale grains show which aggregate each grain came from, not different materials. Piece sizes are illustrative, and the drawing gives no likelihood for any outcome.</desc>
+<style>text{font-family:"Liberation Sans",Arial,sans-serif;font-weight:bold;fill:#243E43}.label{font-size:18px}.note{font-size:16px;text-anchor:middle}.dark{fill:#135963;stroke:#243E43;stroke-width:1}.pale{fill:#EFD1A5;stroke:#243E43;stroke-width:1.3}.move{fill:none;stroke:#A44D21;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.path{fill:none;stroke:#617679;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}</style>
+<defs>
+<!-- Each piece is defined once. Both aggregates and every outcome reuse these same grains. -->
+<g id="a1" class="dark"><circle cx="-2.41" cy="5.54" r="4.9"/><circle cx="-11.18" cy="9.91" r="4.9"/></g>
+<g id="a2" class="dark"><circle cx="9.70" cy="20.72" r="4.9"/><circle cx="2.59" cy="13.96" r="4.9"/><circle cx="11.96" cy="11.09" r="4.9"/><circle cx="19.75" cy="5.14" r="4.9"/></g>
+<g id="a3" class="dark"><circle cx="-1.81" cy="-4.24" r="4.9"/><circle cx="5.00" cy="-11.30" r="4.9"/><circle cx="-4.51" cy="-13.66" r="4.9"/><circle cx="-10.58" cy="0.13" r="4.9"/><circle cx="2.31" cy="-20.72" r="4.9"/><circle cx="-19.75" cy="3.57" r="4.9"/><circle cx="12.16" cy="-17.98" r="4.9"/><circle cx="-13.29" cy="-9.29" r="4.9"/></g>
+<g id="aggregate-a"><use xlink:href="#a1"/><use xlink:href="#a2"/><use xlink:href="#a3"/></g>
+<g id="b1" class="pale"><circle cx="12.78" cy="-7.50" r="4.9"/></g>
+<g id="b2" class="pale"><circle cx="16.27" cy="1.66" r="4.9"/><circle cx="18.43" cy="11.21" r="4.9"/></g>
+<g id="b3" class="pale"><circle cx="-12.00" cy="-11.60" r="4.9"/><circle cx="-15.65" cy="-20.70" r="4.9"/><circle cx="-5.95" cy="-19.31" r="4.9"/><circle cx="-5.72" cy="-4.08" r="4.9"/><circle cx="-11.46" cy="3.86" r="4.9"/></g>
+<g id="b4" class="pale"><circle cx="-1.71" cy="4.86" r="4.9"/><circle cx="-6.64" cy="13.33" r="4.9"/><circle cx="7.90" cy="6.77" r="4.9"/><circle cx="-13.09" cy="20.70" r="4.9"/><circle cx="-18.43" cy="12.48" r="4.9"/><circle cx="4.03" cy="-3.09" r="4.9"/></g>
+<g id="aggregate-b"><use xlink:href="#b1"/><use xlink:href="#b2"/><use xlink:href="#b3"/><use xlink:href="#b4"/></g>
+</defs>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g id="before">
+<use xlink:href="#aggregate-a" x="42.0" y="82.0"/>
+<use xlink:href="#aggregate-b" x="42.0" y="190.0"/>
+<path class="move" d="M42.0 113.0L42.0 129.0M45.3 124.6L42.0 129.0L38.7 124.6"/>
+<path class="move" d="M42.0 159.0L42.0 143.0M38.7 147.4L42.0 143.0L45.3 147.4"/>
+</g>
+<g id="possible-outcomes">
+<path class="path" transform="translate(-7 0)" d="M80.0 115.0L101.0 93.6M95.6 94.4L101.0 93.6L100.3 99.1"/>
+<path class="path" transform="translate(-7 0)" d="M76.0 136.0L106.0 136.0M101.6 132.7L106.0 136.0L101.6 139.3"/>
+<path class="path" transform="translate(-7 0)" d="M80.0 157.0L101.0 178.4M100.3 172.9L101.0 178.4L95.6 177.6"/>
+</g>
+<g id="stick"><text class="label" x="116" y="24">stick</text>
+<use xlink:href="#aggregate-a" x="179.7" y="54.0"/>
+<use xlink:href="#aggregate-b" x="224.3" y="54.0"/>
+</g>
+<g id="bounce"><text class="label" x="116" y="106">bounce</text>
+<use xlink:href="#aggregate-a" x="164.0" y="138.0"/>
+<use xlink:href="#aggregate-b" x="240.0" y="138.0"/>
+<path class="move" d="M134.0 138.0L120.0 138.0M124.4 141.3L120.0 138.0L124.4 134.7"/>
+<path class="move" d="M270.0 138.0L284.0 138.0M279.6 134.7L284.0 138.0L279.6 141.3"/>
+</g>
+<g id="break"><text class="label" x="116" y="192">break</text>
+<use xlink:href="#a3" x="155.8" y="238.2"/>
+<use xlink:href="#a2" x="179.0" y="196.3"/>
+<use xlink:href="#a1" x="192.8" y="238.3"/>
+<use xlink:href="#b4" x="226.7" y="226.8"/>
+<use xlink:href="#b3" x="276.2" y="221.4"/>
+<use xlink:href="#b2" x="236.7" y="245.6"/>
+<use xlink:href="#b1" x="211.2" y="210.5"/>
+</g>
+<text class="note" x="138" y="286">the same 28 grains each time</text>
+<g id="particula-dots" transform="translate(267 273) scale(.4598)" fill="#115f5a"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>
