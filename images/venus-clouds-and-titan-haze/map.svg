@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 890" width="400" height="890" role="img" aria-labelledby="t d">
+<title id="t">The height where a layer removes most light need not mark its source</title>
+<desc id="d">Sunlight drives carbon chemistry that supplies haze seeds on Titan and sulfur chemistry that supplies acid vapor on Venus. Both supplies feed particle growth by condensing or sticking. Growth affects fall speed. On Venus, droplets fall into warmer air and evaporate. Mixing carries acid vapor upward. Growth alters light loss and motion moves the layer. On Titan a local haze peak at 491 kilometers lies below a slant gas clue at 815, and haze increases again toward the bottom of the plot. On Venus the strongest light loss, near 49 kilometers, lies below the acid production peaks predicted by different models at 62 and 66 kilometers. Integrating local extinction over height gives vertical optical depth, which cannot give back the peak height. Two Venus decks show why. A thick, weak deck at 56.5 to 70 kilometers and a thin, strong deck at 47.5 to 50.5 kilometers are drawn with equal areas, chosen to match.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle;font-size:14px}
+.big{font-size:28px;font-weight:bold;letter-spacing:-1px;fill:#fff}
+.n{font-size:18px;font-weight:bold;letter-spacing:-.3px}
+.s{text-anchor:start}.e{text-anchor:end}.b{font-weight:bold}
+.w{fill:#e6f1f4}.g{fill:#ffd9a0}
+</style>
+<marker id="ab" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="ao" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+</defs>
+<rect width="400" height="890" rx="14" fill="#fcfbf6"/>
+
+<g id="titan" data-node="titan"><rect x="14" y="14" width="150" height="116" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/>
+<text class="n" x="89" y="38">Titan</text>
+<g stroke="#73300f" stroke-width="2"><path d="M75 52L103 76M103 52L75 76"/><circle cx="89" cy="64" r="8" fill="#73300f"/><g fill="#fff"><circle cx="75" cy="52" r="4"/><circle cx="103" cy="52" r="4"/><circle cx="75" cy="76" r="4"/><circle cx="103" cy="76" r="4"/></g></g>
+<text x="89" y="97">carbon gases make</text><rect x="26" y="103" width="126" height="22" rx="7" fill="#fff"/><text class="b" x="89" y="119">haze seeds</text></g>
+
+<g id="venus" data-node="venus"><rect x="236" y="14" width="150" height="116" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="311" y="38">Venus</text>
+<g stroke="#33596b" stroke-width="2"><path d="M293 74L311 58L329 74" fill="none"/><circle cx="311" cy="58" r="8" fill="#f2b61d"/><circle cx="293" cy="74" r="6" fill="#fff"/><circle cx="329" cy="74" r="6" fill="#fff"/></g>
+<text x="311" y="97">sulfur gases make</text><rect x="248" y="103" width="126" height="22" rx="7" fill="#fff"/><text class="b" x="311" y="119">acid vapor</text></g>
+
+<path data-from="titan" data-to="venus" data-kind="shared driver" d="M165 60H235" stroke="#7a5a00" stroke-width="2"/>
+<path d="M200 43v34M183 60h34M188 48l24 24M212 48l-24 24" stroke="#7a5a00" stroke-width="2"/><circle cx="200" cy="60" r="10" fill="#f2b61d" stroke="#7a5a00" stroke-width="2"/>
+<text x="200" y="96">sunlight</text>
+
+<path data-from="titan" data-to="growth" d="M60 131V187" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#ao)"/><text class="s" x="69" y="164">feeds</text>
+<path data-from="venus" data-to="growth" d="M251 130L215 148V187" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="e" x="206" y="164">feeds</text>
+<path data-from="motion" data-to="venus" d="M356 190V133" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="e" x="347" y="155">drops evaporate</text><text class="e" x="347" y="174">vapor rises</text>
+
+<g id="growth" data-node="growth"><rect x="14" y="190" width="246" height="112" rx="12" fill="#eef0e2" stroke="#59662c" stroke-width="2"/>
+<text class="n" x="137" y="215">Growth</text>
+<g fill="#59662c"><circle cx="43" cy="237" r="2"/><circle cx="50" cy="249" r="2"/><circle cx="41" cy="261" r="2"/><circle cx="111" cy="238" r="2"/><circle cx="104" cy="250" r="2"/><circle cx="112" cy="262" r="2"/></g><circle cx="77" cy="250" r="15" fill="#c9d3a0" stroke="#59662c" stroke-width="2"/><circle cx="77" cy="250" r="5" fill="#59662c"/>
+<g fill="#c9d3a0" stroke="#59662c" stroke-width="2"><circle cx="180" cy="256" r="7"/><circle cx="193" cy="250" r="7"/><circle cx="205" cy="257" r="7"/><circle cx="200" cy="238" r="7"/><circle cx="218" cy="251" r="7"/></g>
+<text x="77" y="290">condensing</text><text x="198" y="290">sticking</text></g>
+
+<g id="motion" data-node="motion"><rect x="312" y="190" width="74" height="112" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/>
+<text class="n" x="349" y="215" style="font-size:16px;letter-spacing:-.6px">Motion</text>
+<text x="349" y="241">falling</text><text x="349" y="263">wind</text><text x="349" y="285">mixing</text></g>
+
+<path data-from="growth" data-to="motion" d="M261 246H309" fill="none" stroke="#59662c" stroke-width="3"/><path d="M299 241L310 246 299 251Z" fill="#59662c"/>
+<text x="286" y="219">alters</text><text x="286" y="235">fall</text><text x="286" y="266">speed</text>
+
+<path data-from="growth" data-to="loss" d="M60 303V351" fill="none" stroke="#59662c" stroke-width="3"/><path d="M55 341L60 352 65 341Z" fill="#59662c"/><text class="s" x="69" y="332">alters light loss</text>
+<path data-from="motion" data-to="loss" d="M356 303V351" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="e" x="347" y="332">moves layer</text>
+
+<g id="loss" data-node="loss"><rect x="14" y="354" width="372" height="288" rx="14" fill="#203747"/>
+<text class="w" x="200" y="378">Where is light lost, height by height?</text>
+<text class="big" x="200" y="409">A peak needn’t</text><text class="big" x="200" y="439">mark the source</text>
+<path d="M200 456V608" stroke="#6d8794"/>
+<text class="w b" x="107" y="466">Titan</text><text class="w b" x="293" y="466">Venus</text>
+<g fill="none" stroke="#e6f1f4" stroke-width="2"><path d="M30 476V606H92"/><path d="M216 476V606H278"/></g>
+<path d="M31 522C32 538 34 550 40 560C46 569 82 576 82 581.4C82 586 38 586 38 591C38 596 60 599 71 604.8H31Z" fill="#f09a5c"/>
+<path d="M31 493.6H90" stroke="#ffd9a0" stroke-width="4" stroke-dasharray="7 4"/>
+<text class="g s" x="96" y="491">slant gas clue</text><text class="g s b" x="96" y="508">815 km</text>
+<text class="w s" x="96" y="578">local haze</text><text class="w s b" x="96" y="595">491 km</text>
+<path d="M217 505.2H231C234 516 243 526 243 534C243 541 231 545 230 553C229 570 268 580 268 586.8C268 591 226 592 224 597C222 600 221 602 221 605H217Z" fill="#8fc6d6"/>
+<path d="M217 505.2H275M217 524.4H275" fill="none" stroke="#ffd9a0" stroke-width="3" stroke-dasharray="5 3"/>
+<text class="g s" x="281" y="506">model peaks</text><text class="g s b" x="281" y="523">62, 66 km</text>
+<text class="w s" x="281" y="580">cloud peak</text><text class="w s b" x="281" y="597">49 km</text>
+<text class="w" x="200" y="630">separate height scales, schematic widths</text></g>
+
+<path data-from="loss" data-to="column" d="M44 643V697" fill="none" stroke="#33596b" stroke-width="3" marker-end="url(#ab)"/><text class="s" x="53" y="666">add up</text><text class="s" x="53" y="683">all heights</text>
+<path data-from="column" data-to="loss" data-kind="not recoverable" d="M220 700V646" fill="none" stroke="#a9481c" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#ao)"/><path d="M211 667L229 683M229 667L211 683" stroke="#a9481c" stroke-width="4"/><text class="s" x="238" y="666">can’t give back</text><text class="s" x="238" y="683">the peak height</text>
+
+<g id="column" data-node="column"><rect x="14" y="700" width="372" height="176" rx="12" fill="#fff" stroke="#33596b" stroke-width="2"/>
+<text class="n s" x="28" y="726">Whole column</text>
+<text class="s" x="28" y="752">equal areas,</text><text class="s" x="28" y="770">equal vertical</text><text class="s" x="28" y="788">optical depth</text>
+<text class="s" x="28" y="814">two Venus decks,</text><text class="s" x="28" y="832">chosen to match</text>
+<rect id="upper" x="191" y="728" width="24.89" height="43.2" fill="#8fc6d6"/><rect id="lower" x="257" y="790.4" width="112" height="9.6" fill="#8fc6d6"/>
+<path d="M190 718V808H236M256 718V808H376" fill="none" stroke="#203747" stroke-width="2"/>
+<text transform="translate(181 763) rotate(-90)">height</text><text x="315" y="824">local extinction</text>
+<text x="206" y="846">thick, weak</text><text class="b" x="206" y="864">56.5–70 km</text><text x="320" y="846">thin, strong</text><text class="b" x="320" y="864">47.5–50.5 km</text></g>
+</svg>

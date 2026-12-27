@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 716" width="400" height="716" role="img" aria-labelledby="t d">
+<title id="t">One drop in a coastal particle mean can arise by three routes</title>
+<desc id="d">A station mean equals the marine background plus the fraction of time in ship plumes multiplied by the particle excess inside them. Wind can change all three through spray, plume direction, dilution and plume age. Matched excess CO₂ helps distinguish dilution from changes in the count per kilogram of fuel. Fuel sulfur can affect this count. In a constructed example, the mean falls from 1200 to 1100 per cubic centimeter through weaker plumes, less plume time or a lower background. The drop alone cannot show that fuel sulfur caused it.</desc>
+<defs><style>
+text{font-family:"DejaVu Sans",Verdana,sans-serif;fill:#203747;text-anchor:middle;font-size:14px}
+.n{font-size:16px;font-weight:bold}.b{font-weight:bold}.op{font-size:26px;font-weight:bold}
+.big{font-size:29px;font-weight:800;letter-spacing:-.8px;fill:#fff}
+.w{fill:#e6f1f4}.v{font-size:17px;font-weight:bold;fill:#ffd9a0}.s{text-anchor:start}.e{text-anchor:end}
+</style>
+<marker id="k" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#33596b"/></marker>
+<marker id="o" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker></defs>
+<rect width="400" height="716" rx="14" fill="#fcfbf6"/>
+<g id="wind"><rect x="14" y="14" width="372" height="48" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/></g>
+<text class="n" x="200" y="34">Wind</text>
+<text class="" x="200" y="53">speed and direction</text>
+<path data-from="wind" data-to="background" d="M70 62V78M70 99V121" fill="none" stroke="#33596b" stroke-width="3"  marker-end="url(#k)"/>
+<text class="b" x="70" y="93">lifts spray</text>
+<path data-from="wind" data-to="fraction" d="M200 62V78M200 99V121" fill="none" stroke="#33596b" stroke-width="3"  marker-end="url(#k)"/>
+<text class="b" x="200" y="93">steers plumes</text>
+<path data-from="wind" data-to="excess" d="M330 62V78M330 99V121" fill="none" stroke="#33596b" stroke-width="3"  marker-end="url(#k)"/>
+<text class="b" x="326" y="93">dilutes and ages</text>
+<g id="background"><rect x="14" y="124" width="112" height="76" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/></g>
+<text class="n" x="70" y="145">Marine</text>
+<text class="n" x="70" y="164">background</text>
+<text class="" x="70" y="187">with spray</text>
+<g id="fraction"><rect x="144" y="124" width="112" height="76" rx="12" fill="#e2eff3" stroke="#33596b" stroke-width="2"/></g>
+<text class="n" x="200" y="145">Time</text>
+<text class="n" x="200" y="164">in plumes</text>
+<text class="" x="200" y="187">fraction</text>
+<g id="excess"><rect x="274" y="124" width="112" height="76" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/></g>
+<text class="n" x="330" y="145">Excess</text>
+<text class="n" x="330" y="164">in plumes</text>
+<text class="" x="330" y="187">particles / cm³</text>
+<path data-from="background" data-to="mean" d="M70 200V240" fill="none" stroke="#33596b" stroke-width="3"  marker-end="url(#k)"/>
+<path data-from="fraction" data-to="mean" d="M200 200V240" fill="none" stroke="#33596b" stroke-width="3"  marker-end="url(#k)"/>
+<path data-from="excess" data-to="mean" d="M300 200V240" fill="none" stroke="#a9481c" stroke-width="3"  marker-end="url(#o)"/>
+<text class="op" x="135" y="230">+</text>
+<text class="op" x="250" y="230">×</text>
+<g id="mean"><rect x="14" y="243" width="312" height="350" rx="14" fill="#203747"/>
+<text class="w" x="170" y="266">Station mean</text>
+<text class="big" x="170" y="297">One drop,</text>
+<text class="big" x="170" y="327">three routes</text>
+<rect x="28" y="396.0" width="132" height="32.0" fill="#4f86a0"/><rect x="112" y="364.0" width="26.4" height="32.0" fill="#f0935f"/>
+<text class="v" x="62" y="384">1200</text>
+<text class="w b" x="94.0" y="446">before</text>
+<rect x="180" y="396.0" width="132" height="32.0" fill="#4f86a0"/><rect x="264" y="380.0" width="26.4" height="16.0" fill="#f0935f"/>
+<path d="M180 396H264V364H290.4V396H312" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text class="v" x="214" y="384">1100</text>
+<text class="w b" x="246.0" y="446">weaker plumes</text>
+<rect x="28" y="508.0" width="132" height="32.0" fill="#4f86a0"/><rect x="112" y="476.0" width="13.2" height="32.0" fill="#f0935f"/>
+<path d="M28 508H112V476H138.4V508H160" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text class="v" x="62" y="496">1100</text>
+<text class="w b" x="94.0" y="558">less plume time</text>
+<rect x="180" y="511.2" width="132" height="28.8" fill="#4f86a0"/><rect x="264" y="479.2" width="26.4" height="32.0" fill="#f0935f"/>
+<path d="M180 508H264V476H290.4V508H312" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text class="v" x="214" y="496">1100</text>
+<text class="w b" x="246.0" y="558">lower background</text>
+<text class="w" x="170" y="582">constructed, per cm³</text>
+</g>
+<g id="sulfur"><rect x="214" y="640" width="172" height="58" rx="12" fill="#fbeee3" stroke="#a9481c" stroke-width="2"/></g>
+<text class="n" x="300" y="664">Fuel sulfur</text>
+<text class="" x="300" y="685">one possible cause</text>
+<path data-from="sulfur" data-to="excess" d="M362 640V445M362 389V203" fill="none" stroke="#a9481c" stroke-width="3"  marker-end="url(#o)"/>
+<text class="b" x="362" y="405">can</text>
+<text class="b" x="362" y="421">change</text>
+<text class="b" x="362" y="437">yield</text>
+<path data-from="mean" data-to="sulfur" d="M240 593V637" fill="none" stroke="#7a5a00" stroke-width="3" stroke-dasharray="6 4"/>
+<path d="M231 624L249 606" stroke="#7a5a00" stroke-width="4"/>
+<text class="b e" x="222" y="612">the drop alone cannot</text>
+<text class="b e" x="222" y="630">name the cause</text>
+<text class="" x="108" y="664">Use matched excess CO₂</text>
+<text class="" x="108" y="682">to check yield.</text>
+</svg>
