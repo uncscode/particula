@@ -7760,6 +7760,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/planetary/venus-clouds-and-titan-haze.md",
+      "title": "21.3 Venus clouds and Titan haze",
+      "topic": "atmosphere",
+      "also": [
+        "optics",
+        "composition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/grains/cosmic-dust.md",
       "title": "22.1 Cosmic dust collections and inferred populations",
       "topic": "observation-uncertainty",
