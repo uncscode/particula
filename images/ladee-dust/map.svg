@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 806" width="640" height="1433" role="img" aria-labelledby="orbit-map-title orbit-map-desc">
+<title id="orbit-map-title">What can an orbital search rule out?</title>
+<desc id="orbit-map-desc">A map with its conclusion in the middle. For a typical five-minute sunrise crossing near 3 kilometers in the solar wind, the mean current rules out a uniform cloud of 1,000 grains per cubic meter along the full track for nearly stationary grains of radius 0.1 micrometer with the assumed charge yield. The sensitive intervals must represent the track. A shallow layer near the ground is still open. Above, grain radius affects three different signals. The archive selects hits above 0.3 micrometers in radius and gives 0.86 per 1000 cubic meters at 25 kilometers at lunar midnight. Dust and ions can both contribute to the summed current. Sunlit dust can scatter light toward a spectrometer. The scattered light showed no dust trend. Assigning all residual current at 3 kilometers in the solar wind to grains of radius 0.1 micrometer gives a typical five-minute mean upper limit of about 100 grains per cubic meter. Below, a sketch of the Moon at sunrise shows where each signal comes from. Hits happen only on the curved flight path, about 3 kilometers up at its lowest. The spectrometer looks along a straight sight line that passes close to dark ground and becomes sunlit farther on, above the ground. An imagined shallow layer lies below the flight path and is dark where the sight line meets it. No such layer was observed. The sketch is not to scale.</desc>
+<defs><style>
+text{font:14.5px "Liberation Sans",Arial,sans-serif;fill:#1d3550}
+.head{font:bold 19.5px "Liberation Serif",Georgia,serif}.topic{font:bold 17.5px "Liberation Serif",Georgia,serif}.focus{font:bold 27px "Liberation Serif",Georgia,serif}
+.verb{font-style:italic}.bold{font-weight:bold}.mid{text-anchor:middle}.end{text-anchor:end}
+.link{fill:none;stroke:#1d3550;stroke-width:2.5;stroke-linecap:round}
+.thin{fill:none;stroke:#1d3550;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.node{fill:#fffdf7;stroke:#1d3550;stroke-width:1.7}.grain{fill:#a94f18;stroke:#1d3550;stroke-width:1.2}
+.dot{fill:#a94f18}.ion{fill:#6b2f73}.plus{stroke:#fff;stroke-width:1.5}
+.light{fill:none;stroke:#8a6100;stroke-width:2.4;stroke-linecap:round}
+.layer{fill:none;stroke:#a94f18;stroke-width:4;stroke-linecap:round;stroke-dasharray:0 8}
+</style>
+<marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d3550"/></marker>
+<marker id="light-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.8" markerHeight="3.8" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8a6100"/></marker>
+<g id="ion-mark"><circle r="5" class="ion"/><path d="M-2.6 0H2.6M0-2.6V2.6" class="plus"/></g>
+<clipPath id="scene-clip"><rect y="522" width="360" height="284"/></clipPath></defs>
+<rect width="360" height="806" fill="#f1ede3"/>
+<text x="180" y="26" class="head mid">What can an orbital search rule out?</text>
+
+<g id="strikes" data-node="strikes"><rect x="4" y="96" width="238" height="224" rx="10" fill="#dfe6ee"/>
+<text x="24" y="272">These must</text><text x="24" y="290">strike the</text><text x="24" y="308">detector.</text></g>
+<rect x="248" y="96" width="108" height="224" rx="10" fill="#f5e6b8"/>
+<text x="338" y="272" class="end">Look for</text><text x="338" y="290" class="end">light from</text><text x="338" y="308" class="end">afar.</text>
+
+<g id="size" data-node="size"><rect x="10" y="40" width="340" height="36" rx="9" class="node"/>
+<circle cx="34" cy="58" r="10" class="grain"/><circle cx="54" cy="61" r="3.4" class="grain"/>
+<text x="194" y="64" class="topic mid">Grain radius affects the signal</text></g>
+
+<g id="hits" data-node="hits"><rect x="10" y="106" width="94" height="142" rx="8" class="node"/>
+<circle cx="39" cy="120" r="7" class="grain"/><circle cx="77" cy="120" r="7" class="grain"/>
+<path d="M18 145H35L39 130L43 145H73L77 130L81 145H96" class="thin" stroke-width="2"/>
+<text x="57" y="164" class="topic mid">archive hits</text><text x="57" y="182" class="mid">over 0.3 µm</text><text x="57" y="200" class="mid">25 km · 0 h</text><text x="57" y="219" class="mid bold">0.86 per</text><text x="57" y="237" class="mid bold">1000 m³</text></g>
+
+<g id="current" data-node="current"><rect x="112" y="106" width="124" height="142" rx="8" class="node"/>
+<g class="dot"><circle cx="126" cy="117" r="2.6"/><circle cx="139" cy="126" r="2.6"/><circle cx="153" cy="116" r="2.6"/><circle cx="164" cy="128" r="2.6"/><circle cx="181" cy="117" r="2.6"/><circle cx="207" cy="129" r="2.6"/><circle cx="222" cy="115" r="2.6"/></g>
+<use href="#ion-mark" x="193" y="126"/><use href="#ion-mark" x="220" y="129"/><use href="#ion-mark" x="150" y="129"/>
+<path d="M120 156V146L130 142L140 145L150 141L162 144L174 140L186 143L198 141L210 144L228 141V156Z" fill="#7d8894" stroke="#1d3550" stroke-width="1.4"/>
+<text x="174" y="176" class="topic mid">net current</text><text x="174" y="196" class="mid">0.1 µm assumed</text><text x="174" y="219" class="mid bold">dust + ions,</text><text x="174" y="237" class="mid bold">split unknown</text></g>
+
+<g id="light" data-node="light"><rect x="254" y="106" width="96" height="142" rx="8" class="node"/>
+<circle cx="302" cy="128" r="3.4" class="grain"/><path d="M341 128H311" class="light" marker-end="url(#light-tip)"/><path d="M296 130L278 142" class="light" marker-end="url(#light-tip)"/><path d="M296 126L280 117" class="light" stroke-opacity=".55"/>
+<path d="M262 141h9l5 4v8l-5 4h-9z" fill="#5b7391" stroke="#1d3550" stroke-width="1.4"/>
+<text x="302" y="176" class="topic mid">any glow</text><text x="302" y="196" class="mid">off sunlit dust</text><text x="302" y="219" class="mid bold">no dust</text><text x="302" y="237" class="mid bold">trend seen</text></g>
+
+<g id="ions" data-node="ions"><rect x="146" y="282" width="90" height="32" rx="8" class="node"/><use href="#ion-mark" x="161" y="298"/><text x="173" y="303"><tspan class="bold">ions</tspan></text></g>
+
+<g id="claim" data-node="claim"><rect x="26" y="358" width="308" height="168" rx="10" fill="#fffdf7" stroke="#1d3550" stroke-width="3.4"/>
+<text x="103" y="380" class="focus mid">Ruled out</text><text x="257" y="380" class="focus mid">Still open</text>
+<path d="M180 366V451" stroke="#1d3550" stroke-dasharray="2 4"/>
+<path d="M44 435H162M198 435H316" class="thin" stroke-width="2"/>
+<g transform="translate(0,-9)"><g id="tall-cloud" class="dot"><circle cx="70" cy="438" r="3"/><circle cx="83" cy="435" r="3"/><circle cx="96" cy="439" r="3"/><circle cx="110" cy="435" r="3"/><circle cx="123" cy="438" r="3"/><circle cx="136" cy="435" r="3"/><circle cx="75" cy="424" r="3"/><circle cx="89" cy="422" r="3"/><circle cx="103" cy="425" r="3"/><circle cx="117" cy="422" r="3"/><circle cx="131" cy="424" r="3"/><circle cx="70" cy="411" r="3"/><circle cx="83" cy="409" r="3"/><circle cx="97" cy="411" r="3"/><circle cx="110" cy="408" r="3"/><circle cx="124" cy="411" r="3"/><circle cx="136" cy="409" r="3"/><circle cx="76" cy="399" r="3"/><circle cx="103" cy="398" r="3"/><circle cx="130" cy="399" r="3"/></g>
+<path d="M58 442L148 397" stroke="#fffdf7" stroke-width="8"/><path d="M58 442L148 397" stroke="#1d3550" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M204 439H314" class="layer"/><text x="257" y="430" class="focus mid">?</text>
+<text x="103" y="461" class="mid bold">1,000/m³ all 5 min</text><text x="257" y="461" class="mid bold">shallow layer</text>
+</g><text x="180" y="469" class="mid">Nearly still grains · assumed charge yield</text><text x="180" y="485" class="mid">Sunrise · solar wind · ~3 km · 0.1 µm radius</text><text x="180" y="501" class="mid">Typical 5-min track mean limit ≈ 100/m³</text><text x="180" y="518" class="mid">Assume the sample represents the track.</text></g>
+
+<g transform="translate(0,18)"><g id="scene" clip-path="url(#scene-clip)"><rect y="522" width="360" height="284" fill="#c9d3e0"/>
+<!-- Shadow edge is tangent to the Moon at the terminator. Moon center 165 835, radius 200. -->
+<path d="M133.8366 522H360V746.8433Z" fill="#f8e8b4"/>
+<circle cx="165" cy="835" r="200" fill="#d6d1c5" stroke="#1d3550" stroke-width="2"/>
+<circle cx="165" cy="835" r="205" class="layer"/></g>
+<g id="path" data-node="path"><path d="M15 635A250 250 0 0 1 293.6 620.6" fill="none" stroke="#1d3550" stroke-width="3"/>
+<text x="24" y="566" class="topic">flight path</text><text x="24" y="584">down to ~3 km</text></g>
+<g id="ray" data-node="ray"><path d="M24 635H244" fill="none" stroke="#1d3550" stroke-width="2.2" stroke-dasharray="6 5"/><path d="M250 635H344" stroke="#8a6100" stroke-width="5" stroke-linecap="round"/>
+<text x="88" y="627"><tspan class="topic">sight line</tspan></text><text x="246" y="627" class="bold">sunlit</text></g>
+<g id="craft"><path d="M6 635H26" stroke="#1d3550" stroke-width="5"/><rect x="10" y="629" width="12" height="12" rx="2" fill="#5b7391" stroke="#1d3550" stroke-width="1.6"/></g>
+<circle cx="345" cy="699" r="9" fill="#f0bd3c" stroke="#1d3550" stroke-width="1.5"/><path d="M334 688L316 670.1051" class="light" marker-end="url(#light-tip)"/>
+<path d="M165 662V646" class="thin"/>
+<text x="165" y="680" class="topic mid">What if a layer were here?</text>
+<text x="165" y="703" class="mid">It lies below the flight path.</text><text x="165" y="721" class="mid">It is dark on the sight line.</text>
+<text x="165" y="751" class="mid bold">Imagined, not observed</text><text x="165" y="771" class="mid">Moon at sunrise, not to scale</text>
+
+</g><path data-from="size" data-to="hits" class="link" d="M57 76V101" marker-end="url(#tip)"/>
+<path data-from="size" data-to="current" class="link" d="M174 76V101" marker-end="url(#tip)"/>
+<path data-from="size" data-to="light" class="link" d="M302 76V101" marker-end="url(#tip)"/>
+<path data-from="ions" data-to="current" class="link" d="M180 282V253" marker-end="url(#tip)"/><text x="189" y="272" class="verb">add to</text>
+<path data-from="current" data-to="claim" class="link" d="M126 248V352" marker-end="url(#tip)"/><text x="135" y="343" class="verb">sets a ceiling</text>
+<path data-from="strikes" data-to="path" class="link" d="M14 320V641" marker-end="url(#tip)"/><text x="24" y="562" class="verb">happen only on</text>
+<path data-from="light" data-to="ray" class="link" d="M346 246V645" marker-end="url(#tip)"/><text x="338" y="335" class="verb end">gathered along</text>
+<path data-from="path" data-to="claim" class="link" d="M165 601V532" marker-end="url(#tip)"/><text x="174" y="562" class="verb">limits how low</text>
+<path data-from="ray" data-to="claim" class="link" d="M324 649V532" marker-end="url(#tip)"/><text x="315" y="592" class="verb end">limits what shows</text>
+</svg>
