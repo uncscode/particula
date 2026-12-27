@@ -614,6 +614,7 @@
             "relative_humidity",
             "ratio",
             "voltage",
+            "electric_current",
             "volumetric_flow",
             "duration",
             "count"
@@ -835,6 +836,31 @@
                 "enum": [
                   "V",
                   "mV"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "quantity": {
+                "const": "electric_current"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source_unit": {
+                "enum": [
+                  "A",
+                  "fA"
+                ]
+              },
+              "output_unit": {
+                "enum": [
+                  "A",
+                  "fA"
                 ]
               }
             }
