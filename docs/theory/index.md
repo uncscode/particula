@@ -61,7 +61,7 @@ Follow a particle from formation through growth, transport and interaction with 
 
 </details>
 
-<details open>
+<details>
 <summary>I.3 · Aerosol populations and single-particle mechanics</summary>
 
 - [I.3.1 Size distributions and coordinate transformations](properties/size-distributions.md)
