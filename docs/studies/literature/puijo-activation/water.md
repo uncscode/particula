@@ -41,7 +41,11 @@ The converted group gained 53–69 droplets cm⁻³. Some of the original high-g
 
 *The left panel compares one mean growth factor per group with two values per group. The right panel spans compatible ascent mixtures for the refined single-mean calculation. Each bar has its own extrema, which can occur for different mixtures.*
 
-We computed the fraction of the gain retained within each paired mixture. On the refined grid of 199 ascent speeds and eight subdivisions per dry-size bin, the coupled gain was 61–70% of the imposed-history gain. Counting particles that exceeded their critical wet radius instead of using the inlet cuts gave a similar net increase of 42–57 cm⁻³.
+For each mixture, we divided the net gain with water competition by the gain with that same mixture’s original vapor history. On the refined grid of 199 ascent speeds and eight subdivisions per dry-size bin, the cloud retained 61–70% of the gain.
+
+To check the bounds, open `constraints/spectrum_mechanism.csv` in the [study archive](replay.md). Select the `dense` scenario with `spectrum_allowance` of 0.05. The `N` row reports 60.9% and 70.0% in `min_pct_retained` and `max_pct_retained`. Dividing the minimum net gain (41.9 cm⁻³) by the minimum `replay_gain` (66.4 cm⁻³) gives 63.1%. That calculation pairs two separately minimized gains and misses the lower bound.
+
+Counting particles that exceeded their critical wet radius instead of using the inlet cuts gave a similar net increase of 42–57 cm⁻³.
 
 ## The size distribution of the low-growth group controls how many droplets can be gained
 

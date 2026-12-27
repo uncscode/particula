@@ -46,7 +46,7 @@ Mixing drier air into the cloud let droplets shrink, reducing their optical area
 
 A shared mixing law based on cloud depth and time in cloud matched at most 52 of 92 minute ranges within 10% while meeting the event criteria. Allowing mixing to vary with each measured range improved agreement on those same minutes. For the reference ascent with background lift, we selected the fits matching the most minutes, 92 for sulfate and 91 for glycol. For two histories we minimized the largest error across the four activation fractions. The selected glycol-rich fit matched 75 minutes.
 
-The sulfate-rich fit missed each high-growth fraction by less than five percentage points. The errors went in opposite directions, erasing the increase with size. The same happened in the glycol-rich fit with one ascent history. Allowing the tower to sample both histories with the glycol-rich composition brought back much of the rise. [Ascent, cloud-base timing and entrainment](ascent.md)
+Both single-history fits passed the separate high-growth checks while missing the entire rise with size. Read across each row and subtract activation at 120 nm from activation at 150 nm. Then compare that rise with the eight percentage points observed at the inlets. [Ascent, cloud-base timing and entrainment](ascent.md)
 
 | 11 October | Median range | Droplets cm⁻³ | High growth, 120 nm | High growth, 150 nm |
 | --- | ---: | ---: | ---: | ---: |
@@ -54,6 +54,8 @@ The sulfate-rich fit missed each high-growth fraction by less than five percenta
 | Sulfate-rich, one history | 120.8 m | 133.7 | 73.3% | 73.3% |
 | Glycol-rich, one history | 124.2 m | 114.9 | 73.9% | 73.9% |
 | Glycol-rich, two histories | 110.5 m | 114.8 | 71.1% | 76.6% |
+
+The sulfate-rich fit overshot the 120 nm estimate by 4.3 points and undershot the 150 nm estimate by 3.7 points. The mean signed error is just +0.3 points. Subtracting the 120 nm error from the 150 nm error exposes the full eight-point shortfall. The two-history glycol fit missed the rise by only 2.5 points, with errors of +2.1 and −0.4 points at the two sizes.
 
 The two-history fit assigned 12.5% of the sampled air to terrain-driven ascent alone and the rest to ascent with the background motion. We refitted mixing when adding the second history, so the change in activation reflects both adjustments. The droplet count barely met our 15% tolerance. Tightening that tolerance to 10% increased the smallest achievable worst error across the four activation fractions from 2.1 to 4.0 percentage points. The fit depends on how much weight we give the count and how freely we let ascent and mixing vary.
 

@@ -21,6 +21,8 @@ We held the sulfate composition and depth-dependent mixing law fixed. First we u
 | 19:55 | 107 m | 423 m | 159 m |
 | 19:56 | 127 m | 422 m | 160 m |
 
+The 19:55 UTC arrival falls halfway between the 19:50 and 20:00 ceiling reports. In the [study archive](replay.md), look up station minute `21:55` on the `reference` path in `ceiling-fit/lagged/histories.csv`. The air passed closest at 19:53:49 UTC, so the calculation used the 19:50 report. Its base was 180 m above the station, leaving 306 − 87 − 180 = 39 m of cloud below the inlet. For that same minute, `gap/forward/baseline.csv` records an arrival depth of 9 m. This corresponds to the later report, with a base 210 m above the station.
+
 Across the 13 affected minutes, median absolute error fell from 21.2 to 18.2 m. The other 79 predictions were unchanged to the saved precision. These runs already include mixing. The larger late errors in the [original optical comparison](visibility.md) precede that adjustment.
 
 ## Flexible mixing made all seven chemical mixtures plausible by the individual criteria

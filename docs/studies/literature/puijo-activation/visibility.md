@@ -23,7 +23,11 @@ The two mixtures reproduce the same growth at 90% relative humidity. We passed e
 
 *Ratios are geometric means of paired minutes with the original cloud-water inventory and cloud base assigned at tower arrival. The last two predictions reached 600–910 m as the assumed depth fell to 9 m. Puijo reported 107 and 127 m.*
 
-The gap exceeds the variability we could resolve within this cloud. The measured range averaged 122.5 m with a temporal standard deviation of 16.5 m. The instrument’s ±10% accuracy allowance amounts to about 12 m at the median. That allowance describes calibration accuracy. The observed spread includes changes in the cloud, and the correlation between adjacent reports was 0.73.
+The late reversal is particularly clear at 19:55 UTC (21:55 station time). In the [study archive](replay.md), the sulfate-rich reference in `gap/forward/baseline.csv` gives 719 m against 107 m measured. The simulated range was 6.7 times the measured range. Since extinction varies inversely with range, the modeled extinction was only about 15% of the observed value that minute.
+
+The [cloud-base timing test](ascent.md) starts from a different calculation. With mixing already included, `ceiling-fit/frozen_clock.csv` gives 423 m for the arrival-time ceiling and 159 m for the closest-pass ceiling. Compare those last two values to isolate the effect of timing.
+
+The measured range averaged 122.5 m with a temporal standard deviation of 16.5 m. The instrument’s ±10% accuracy allowance amounts to about 12 m at the median. That allowance describes calibration accuracy. The observed spread includes changes in the cloud, and the correlation between adjacent reports was 0.73.
 
 We tested a common upward shift in the observed-to-modeled range ratio by resampling centered log residuals in 5-, 10-, 20- and 30-minute blocks. We allowed one calibration factor between 0.9 and 1.1 for the event. At a one-sided 5% false-positive threshold, the increase detectable with 80% power was 46–60% under the least favorable calibration. The actual geometric-mean excess was 70–101%. Independent simulations detected an injected doubling in at least 99.15% of 40,000 trials per design. This test assumes the blocks represent the fluctuations of this evolving cloud. Extrapolation to other clouds requires independent events.
 
