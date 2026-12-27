@@ -63,6 +63,8 @@ def test_invalid_type_inputs():
     ("path_nm", "diameter_nm", "expected"),
     [
         (60.0, 120.0, 1.0),
+        ([50], 200.0, [0.5]),
+        ([50, 100], 200.0, [0.5, 1.0]),
         (60.0, [120, 240, 180], [1, 0.5, 2 / 3]),
         ([0, 60, 120], [120, 240, 240], [0, 0.5, 1]),
         ([60], [120, 240], [1, 0.5]),
@@ -85,6 +87,7 @@ def test_diameter_convention_and_attribution(path_nm, diameter_nm, expected):
         kn = get_knudsen_number(
             meters(path_nm, 1e-9), meters(diameter_nm, 0.5e-9)
         )
+    assert np.shape(kn) == np.shape(expected)
     np.testing.assert_allclose(kn, expected, rtol=2e-15, atol=0)
     report = run.cite()
     (snap,) = report.snapshots()
@@ -108,8 +111,6 @@ def test_unselected_or_unqualified_knudsen_calls():
             assert get_knudsen_number(1.0, 2.0) == 0.5
         with pytest.raises(ZeroDivisionError):
             get_knudsen_number(1.0, 0.0)
-        with pytest.raises(ValueError, match="same size"):
-            get_knudsen_number(np.array([1.0]), 2.0)
         with pytest.raises(ValueError, match="broadcast"):
             get_knudsen_number(np.ones((2, 3)), np.ones((3, 2)))
         assert not get_knudsen_number(1.0, np.array([])).size

@@ -38,8 +38,11 @@ def get_knudsen_number(
         particle_radius: Radius of the particle in meters (m).
 
     Returns:
-        The Knudsen number, which is the ratio of the mean free path to the
-            particle radius.
+        Dimensionless ratio of mean free path to radius. A float paired
+        with an array applies to every element. For two vectors, equal
+        lengths give elementwise ratios and a length-one vector broadcasts.
+        Other vector lengths give a matrix with one row per radius and
+        one column per mean free path.
 
     Examples:
         ``` py title="Example Usage"
@@ -57,10 +60,11 @@ def get_knudsen_number(
     ):
         result = mean_free_path / particle_radius
     elif isinstance(mean_free_path, np.ndarray) and isinstance(
-        particle_radius, np.ndarray
+        particle_radius, (float, np.ndarray)
     ):
         if (
-            mean_free_path.size == particle_radius.size
+            isinstance(particle_radius, float)
+            or mean_free_path.size == particle_radius.size
             or mean_free_path.size == 1
             or particle_radius.size == 1
         ):
@@ -70,15 +74,6 @@ def get_knudsen_number(
             radii = particle_radius[:, np.newaxis]
             result = mean_free_path[np.newaxis, :] / radii
     else:
-        if isinstance(mean_free_path, np.ndarray) and isinstance(
-            particle_radius, float
-        ):
-            message = (
-                "The input arrays must have the same size"
-                " or one of them must have size 1"
-            )
-            logger.error(message)
-            raise ValueError(message)
         message = "The input must be a float or a numpy array"
         logger.error(message)
         raise TypeError(message)
