@@ -15,7 +15,7 @@ import docs_studies
 import docs_topics
 import markdown
 
-SECTIONS = ("Guide", "Studies", "Theory", "API", "Contribute")
+SECTIONS = ("Guide", "Studies", "Handbook", "API", "Contribute")
 NAVIGATION = ("Explore topics", *SECTIONS)
 OWNERS = {"guide", "studies", "theory", "contribute", "API"}
 
@@ -238,13 +238,11 @@ def check_navigation(nav, docs, pages):
     for item in nav:
         title = next(iter(item))
         first = next(nav_targets([item]), None)
-        landing = (
-            "guide/topics/index.md"
-            if title == "Explore topics"
-            else "studies/scripts.md"
-            if title == "Studies"
-            else title.lower() + "/index.md"
-        )
+        landing = {
+            "Explore topics": "guide/topics/index.md",
+            "Studies": "studies/scripts.md",
+            "Handbook": "theory/index.md",
+        }.get(title, title.lower() + "/index.md")
         if title != "API" and first != landing:
             errors.append(f"section landing must be first: {title}")
     for target in nav_targets(nav):

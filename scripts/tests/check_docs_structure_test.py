@@ -51,12 +51,13 @@ def tree(tmp_path):
         elif title == "API":
             nav.append({"label": title})
         else:
-            path = f"{title.lower()}/index.md"
+            slug = "theory" if title == "Handbook" else title.lower()
+            path = f"{slug}/index.md"
             write(tmp_path, "docs/" + path, f"# {title}\n")
             nav.append(
                 {
                     "label": title,
-                    "items": [{"label": title, "slug": title.lower()}],
+                    "items": [{"label": title, "slug": slug}],
                 }
             )
     write(tmp_path, "website/navigation.json", json.dumps(nav))
@@ -156,6 +157,14 @@ def test_percent_source_prose_links_are_checked_independently(tree):
         "# %%\nresult = 1\n",
     )
     assert structure.check(tree) == []
+
+
+def test_handbook_menu_keeps_theory_route():
+    """The Handbook menu must preserve existing Theory bookmarks."""
+    root = Path(__file__).resolve().parents[2]
+    nav = json.loads((root / "website/navigation.json").read_text())
+    handbook = next(group for group in nav if group["label"] == "Handbook")
+    assert handbook["items"][0] == {"label": "Handbook", "slug": "theory"}
 
 
 def test_section_tabs_open_their_landing(tree):
