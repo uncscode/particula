@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 728" width="400" height="728" role="img" aria-labelledby="t d">
+<title id="t">Same material, hidden route</title>
+<desc id="d">Wear from a wheel enters air directly or settles on the road, where later traffic lifts it. Wear grains from both routes carry the same material fingerprint. For the same steady dust input, twice the airflow at steady state with no other loss halves the local contribution in an equal sample volume and leaves the fingerprint unchanged. The fingerprint alone cannot tell which route a grain took. Can a platform concentration reveal wear or a fiber shape identify a polymer?</desc>
+<defs>
+<style>text{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;fill:#203747}.l{font-size:14.5px}.b{font-size:15.5px;font-weight:bold}.n{font-size:18px;font-weight:bold}.h{font-size:32px;font-weight:800;letter-spacing:-.8px}.m{text-anchor:middle}.w{fill:#fff}.r{fill:#9a3f17}.g{fill:#17604f}</style>
+<marker id="ar" viewBox="0 0 12 12" markerWidth="14" markerHeight="14" refX="1.5" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#b04a1c"/></marker>
+<marker id="ag" viewBox="0 0 12 12" markerWidth="14" markerHeight="14" refX="1.5" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#1d7561"/></marker>
+<marker id="ab" viewBox="0 0 12 12" markerWidth="13" markerHeight="13" refX="1.5" refY="6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L11 6 0 11Z" fill="#335b70"/></marker>
+<!-- One grain symbol everywhere: same material, their fingerprint -->
+<g id="grain"><circle r="6.5" fill="#d9713a" stroke="#73300f" stroke-width="1"/><path d="M-4.4 1.8A4.7 4.7 0 1 1 4.4 1.8M-2.9 3.7Q-3.2 1.6-2.7-.5A2.8 2.8 0 0 1 2.7-.5Q3.2 1.6 2.9 3.7M-.9 4.6Q-1.1 2-.9 .3A.95 .95 0 0 1 .9 .3Q1.1 2 .9 4.6" fill="none" stroke="#fff4ea" stroke-width=".85" stroke-linecap="round"/></g>
+<g id="wheel"><circle r="40" fill="#2b3840"/><circle r="36.5" fill="none" stroke="#5c6b74" stroke-width="3" stroke-dasharray="5 4"/><circle r="26" fill="#cdd6da" stroke="#7d8c94" stroke-width="2"/><circle r="17" fill="none" stroke="#7d8c94" stroke-width="1.5" stroke-dasharray="2 4"/><circle r="7" fill="#5c6b74"/><path d="M14 -23A27 27 0 0 1 27 -2L15 -1A15 15 0 0 0 8 -13Z" fill="#b04a1c"/></g>
+</defs>
+<rect width="400" height="728" rx="14" fill="#fcfbf6"/>
+
+<g id="fingerprint" data-node="fingerprint">
+<rect x="12" y="12" width="376" height="128" rx="14" fill="#1f4356"/>
+<use href="#grain" transform="translate(66 72) scale(5.6)"/>
+<text class="h w" x="118" y="48">Same material,</text>
+<text class="h" x="118" y="82" style="fill:#ffc199">hidden route</text>
+<text class="l w" x="119" y="108">A fingerprint alone can’t tell</text>
+<text class="l w" x="119" y="126">which way a grain came.</text>
+</g>
+
+<g data-from="air" data-to="fingerprint"><path d="M105 196V155" stroke="#335b70" stroke-width="2.6" marker-end="url(#ab)"/></g>
+<g data-from="diluted" data-to="fingerprint"><path d="M315 196V155" stroke="#335b70" stroke-width="2.6" marker-end="url(#ab)"/></g>
+<text class="b m" x="210" y="167">wear grains keep</text><text class="b m" x="210" y="185">their fingerprint</text>
+
+<rect x="12" y="198" width="376" height="122" rx="14" fill="#e1eef4"/>
+<g id="air" data-node="air"><rect x="40" y="208" width="130" height="74" rx="8" fill="#fff" stroke="#335b70" stroke-width="2"/>
+<use href="#grain" x="60" y="226"/><use href="#grain" x="91" y="237"/><circle cx="121" cy="224" r="6" fill="#bacdd3" stroke="#335b70"/><use href="#grain" x="150" y="239"/><use href="#grain" x="63" y="263"/><circle cx="95" cy="267" r="6" fill="#bacdd3" stroke="#335b70"/><use href="#grain" x="124" y="254"/><use href="#grain" x="152" y="268"/></g>
+<g id="diluted" data-node="diluted"><rect x="250" y="208" width="130" height="74" rx="8" fill="#fff" stroke="#335b70" stroke-width="2"/>
+<use href="#grain" x="273" y="229"/><circle cx="340" cy="226" r="6" fill="#bacdd3" stroke="#335b70"/><use href="#grain" x="300" y="264"/><use href="#grain" x="358" y="263"/></g>
+<g data-from="air" data-to="diluted"><path d="M175 247H235" stroke="#335b70" stroke-width="3" marker-end="url(#ab)"/><text class="b m" x="209" y="222">2×</text><text class="b m" x="209" y="239">airflow</text><text class="l m" x="209" y="267">same</text><text class="l m" x="209" y="283">input</text></g>
+<text class="b" x="22" y="309">Local</text><text class="l m" x="315" y="305">half the excess</text>
+
+<g id="wear" data-node="wear"><use href="#wheel" x="60" y="466"/><use href="#grain" x="104" y="445"/><use href="#grain" x="22" y="419"/><use href="#grain" x="99" y="424"/></g>
+<g data-from="wear" data-to="air"><path d="M62 420C62 380 76 350 86 301" fill="none" stroke="#b04a1c" stroke-width="5" marker-end="url(#ar)"/><text class="n r" x="14" y="352">direct</text></g>
+<rect x="0" y="506" width="400" height="58" fill="#46545c"/>
+<g data-from="wear" data-to="store"><path d="M112 456Q130 460 140 471" fill="none" stroke="#1d7561" stroke-width="4" marker-end="url(#ag)"/><text class="b g" x="138" y="456">settles</text></g>
+<g id="store" data-node="store"><use href="#grain" x="138" y="499"/><circle cx="153" cy="499" r="6" fill="#bacdd3" stroke="#335b70"/><use href="#grain" x="168" y="499"/><use href="#grain" x="183" y="499"/><use href="#grain" x="198" y="499"/><circle cx="213" cy="499" r="6" fill="#bacdd3" stroke="#335b70"/><use href="#grain" x="228" y="499"/><use href="#grain" x="243" y="499"/><use href="#grain" x="175" y="487"/><use href="#grain" x="190" y="487"/><use href="#grain" x="205" y="487"/><use href="#grain" x="220" y="487"/>
+<text class="n w m" x="195" y="529">Surface store</text><text class="l w m" x="195" y="549">old dust + wear</text></g>
+<g data-from="store" data-to="air"><path d="M226 474C246 400 160 380 138 302" fill="none" stroke="#1d7561" stroke-width="5" marker-end="url(#ag)"/><text class="n g" x="212" y="366">lifted later</text><text class="l" x="212" y="385">by a passing vehicle</text></g>
+<use href="#wheel" x="334" y="466"/>
+<path d="M288 494Q268 490 266 474Q266 462 277 464M290 480Q280 478 280 472" fill="none" stroke="#335b70" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M312 414H350" stroke="#335b70" stroke-width="2.6" marker-end="url(#ab)"/>
+<text class="b w m" x="60" y="529">Fresh wear</text><text class="l w m" x="60" y="549">now</text>
+<text class="b w m" x="334" y="529">Next pass</text><text class="l w m" x="334" y="549">later</text>
+
+<text class="b m" x="200" y="588">What can a sample tell us?</text>
+<g id="rail"><rect x="12" y="598" width="183" height="118" rx="12" fill="#f1ece0"/>
+<circle cx="45" cy="646" r="22" fill="#87959c" stroke="#2b3840" stroke-width="3"/><circle cx="45" cy="646" r="6" fill="#2b3840"/>
+<path d="M20 671H186" stroke="#2b3840" stroke-width="5"/>
+<circle cx="110" cy="663" r="5" fill="#87959c" stroke="#2b3840" stroke-width="1.5"/><circle cx="122" cy="663" r="5" fill="#87959c" stroke="#2b3840" stroke-width="1.5"/><circle cx="134" cy="663" r="5" fill="#87959c" stroke="#2b3840" stroke-width="1.5"/>
+<path d="M72 635Q83 626 85 616" fill="none" stroke="#b04a1c" stroke-width="3" marker-end="url(#ar)"/><path d="M75 645Q91 644 97 650" fill="none" stroke="#1d7561" stroke-width="3" marker-end="url(#ag)"/><path d="M136 654Q148 638 150 618" fill="none" stroke="#1d7561" stroke-width="3" marker-end="url(#ag)"/>
+<text class="b m" x="103" y="691">Rail</text><text class="l m" x="103" y="708">How much wear?</text></g>
+<g id="fibers"><rect x="205" y="598" width="183" height="118" rx="12" fill="#f1ece0"/>
+<path d="M217 661H377M235 661V651H360V661" stroke="#545f68" fill="none" stroke-width="3"/>
+<g stroke="#694484" stroke-width="3" fill="none" stroke-linecap="round">
+<path d="M246 622q10-15 20 0t22 0M262 643q10-15 20 0t22 0M302 622q10-15 20 0t22 0"/></g>
+<text class="b m" x="296" y="691">Rooftop fibers</text><text class="l m" x="296" y="708">Which material?</text></g>
+</svg>
