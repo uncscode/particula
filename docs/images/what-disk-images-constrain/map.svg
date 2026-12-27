@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" width="400" height="800" role="img" aria-labelledby="t d">
+<title id="t">Dust light locates a ring, while gas rotation tests for the pressure crest a trap needs</title>
+<desc id="d">Two groups of evidence bear on one dust trap. At the top, warmth, absorption depth and scattering all shape a ring’s brightness. Depth is dust column times opacity, so eight single circles give the same absorption depth as four double circles with twice the opacity. Warmer dust with fitted opacity can match both bands. Scattering can alter the brightness even at fixed absorption. A bright ring shows where to test for a trap but cannot prove one. Below, the curve shows gas speed minus the circular speed set by gravity in the same layer. The dashed line marks zero. The sketch assumes circular balance. Gas moves faster on the inner flank of a pressure crest and slower on the outer flank, matching at the crest. With no radial gas flow, the tailwind and headwind along the orbit send grains toward the crest from both sides. Spreading works against this drift and widens the ring. A ripple in speed is not enough. The speed must cross the gravity line from faster to slower with distance from the star.</desc>
+<defs><style>text{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}.l{font-size:14px;fill:#203747}.b{font-size:14.5px;font-weight:bold}.n{font-size:17px;font-weight:bold}.h{font-size:26px;font-weight:800;letter-spacing:-.8px}.big{font-size:33px;font-weight:800;letter-spacing:-1px}</style>
+<marker id="o" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#a9481c"/></marker>
+<marker id="b" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#1f5f86"/></marker>
+<marker id="g" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="10" refY="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1L11 6 0 11Z" fill="#246b52"/></marker>
+</defs><rect width="400" height="800" rx="14" fill="#fcfbf6"/>
+<text class="h" x="200" y="34" text-anchor="middle" fill="#a9481c">Light finds the ring.</text>
+<text class="h" x="200" y="63" text-anchor="middle" fill="#1f5f86">Rotation tests the crest.</text>
+<rect x="10" y="76" width="380" height="244" rx="14" fill="#fbeee3"/>
+<g id="warmth" data-node="warmth"><rect x="16" y="104" width="66" height="28" rx="4" fill="#ee9a5f" stroke="#a9481c"/>
+<circle cx="26.0" cy="112.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="41.0" cy="123.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="57.0" cy="112.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="72.0" cy="123.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<path d="M31 101q-5 -4 0 -8t0 -8" fill="none" stroke="#a9481c" stroke-width="2" />
+<path d="M49 101q-5 -4 0 -8t0 -8" fill="none" stroke="#a9481c" stroke-width="2" />
+<path d="M67 101q-5 -4 0 -8t0 -8" fill="none" stroke="#a9481c" stroke-width="2" />
+<text class="n" x="49" y="152" text-anchor="middle" fill="#73300f">Warmth</text>
+</g>
+<g id="depth" data-node="depth"><rect x="148" y="92" width="45" height="40" rx="4" fill="#fff8f1" stroke="#a9481c"/><rect x="211" y="92" width="45" height="40" rx="4" fill="#fff8f1" stroke="#a9481c"/>
+<circle cx="155.0" cy="103.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="165.3" cy="103.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="175.6" cy="103.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="185.9" cy="103.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="155.0" cy="121.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="165.3" cy="121.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="175.6" cy="121.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="185.9" cy="121.0" r="4" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="222.0" cy="103.0" r="6" fill="#fff8f1" stroke="#73300f"/><circle cx="222.0" cy="103.0" r="3" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="245.0" cy="103.0" r="6" fill="#fff8f1" stroke="#73300f"/><circle cx="245.0" cy="103.0" r="3" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="222.0" cy="121.0" r="6" fill="#fff8f1" stroke="#73300f"/><circle cx="222.0" cy="121.0" r="3" fill="#e3bd98" stroke="#73300f"/>
+<circle cx="245.0" cy="121.0" r="6" fill="#fff8f1" stroke="#73300f"/><circle cx="245.0" cy="121.0" r="3" fill="#e3bd98" stroke="#73300f"/>
+<text class="n" x="202" y="118" text-anchor="middle" fill="#203747">=</text>
+<text class="n" x="202" y="152" text-anchor="middle" fill="#73300f">Absorption depth</text>
+<text class="l" x="202" y="169" text-anchor="middle">column × opacity</text>
+</g>
+<g id="scatter" data-node="scatter"><rect x="308" y="92" width="74" height="40" rx="4" fill="#fff8f1" stroke="#a9481c"/>
+<circle cx="322.0" cy="122.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="334.0" cy="103.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="352.0" cy="121.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="368.0" cy="104.0" r="4" fill="#c98d5e" stroke="#73300f"/>
+<path d="M312 129L326 108L346 114L360 98L374 84" fill="none" stroke="#a9481c" stroke-width="2" marker-end="url(#o)" />
+<text class="n" x="345" y="152" text-anchor="middle" fill="#73300f">Scattering</text>
+</g>
+<path d="M87 118H143" fill="none" stroke="#a9481c" stroke-width="2" marker-end="url(#o)" marker-start="url(#o)" data-from="warmth" data-to="depth"/>
+<text class="l" x="115" y="106" text-anchor="middle">match</text>
+<text class="l" x="115" y="133" text-anchor="middle">2 bands</text>
+<path d="M262 118H302" fill="none" stroke="#a9481c" stroke-width="2" marker-end="url(#o)" data-from="depth" data-to="scatter"/>
+<text class="l" x="281" y="106" text-anchor="middle">vary</text>
+<text class="l" x="284" y="133" text-anchor="middle">albedo</text>
+<g id="light" data-node="light">
+<path d="M57.4 259.3A18 18 0 0 1 57.4 268.7L219.7 312.1A186 186 0 0 0 219.7 215.9Z" fill="#e6cdb8" stroke="none"/>
+<path d="M183.0 225.7A148 148 0 0 1 183.0 302.3L206.1 308.5A172 172 0 0 0 206.1 219.5Z" fill="#ffb52e" stroke="#a9481c"/>
+<circle cx="40.0" cy="264.0" r="8" fill="#ffd45a" stroke="#a9481c"/>
+<text class="h" x="309" y="264" text-anchor="middle" fill="#a9481c">Bright ring</text>
+<text class="l" x="309" y="284" text-anchor="middle">not proof of a trap</text>
+</g>
+<path d="M66 160L176 218" fill="none" stroke="#a9481c" stroke-width="2.6" marker-end="url(#o)" data-from="warmth" data-to="light"/>
+<path d="M200 176V212" fill="none" stroke="#a9481c" stroke-width="2.6" marker-end="url(#o)" data-from="depth" data-to="light"/>
+<path d="M336 160L222 220" fill="none" stroke="#a9481c" stroke-width="2.6" marker-end="url(#o)" data-from="scatter" data-to="light"/>
+<text class="l" x="48" y="302" text-anchor="middle">star</text>
+<rect x="10" y="348" width="362" height="250" rx="14" fill="#e3eff5"/>
+<g id="rotation" data-node="rotation">
+<path d="M24 410H362" fill="none" stroke="#203747" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M60 409.7L63 409.1L66 408.6L69 407.9L72 407.2L75 406.4L78 405.5L81 404.6L84 403.5L87 402.4L90 401.2L93 400.0L96 398.7L99 397.3L102 395.8L105 394.3L108 392.7L111 391.2L114 389.5L117 387.9L120 386.3L123 384.8L126 383.2L129 381.8L132 380.4L135 379.2L138 378.1L141 377.1L144 376.3L147 375.7L150 375.4L153 375.3L156 375.4L159 375.8L162 376.5L165 377.4L168 378.6L171 380.2L174 382.0L177 384.1L180 386.4L183 389.0L186 391.8L189 394.9L192 398.1L195 401.4L198 404.9L201 408.5L204 412.1L207 415.7L210 419.3L213 422.8L216 426.2L219 429.5L222 432.7L225 435.6L228 438.4L231 440.9L234 443.2L237 445.2L240 446.9L243 448.3L246 449.5L249 450.3L252 450.9L255 451.2L258 451.2L261 451.0L264 450.6L267 450.0L270 449.1L273 448.1L276 446.9L279 445.6L282 444.3L285 442.8L288 441.2L291 439.7L294 438.0L297 436.4L300 434.8L303 433.3L306 431.7L309 430.2L312 428.8L315 427.4L318 426.1L321 424.9L324 423.7L327 422.6L330 421.6L333 420.7L336 419.9L339 419.1L342 418.4L345 417.8L348 417.2L351 416.7" fill="none" stroke="#1f5f86" stroke-width="3.4" />
+<text class="n" x="20" y="370" text-anchor="start" fill="#1f5f86">Gas speed minus gravity-only speed</text>
+<text class="b" x="155" y="400" text-anchor="middle" fill="#1f5f86">faster</text>
+<text class="b" x="256" y="427" text-anchor="middle" fill="#1f5f86">slower</text>
+<text class="l" x="364" y="402" text-anchor="end">zero</text>
+</g>
+<g id="crest" data-node="crest"><path d="M60 560.8L63 560.8L66 560.7L69 560.7L72 560.6L75 560.5L78 560.3L81 560.2L84 560.0L87 559.8L90 559.5L93 559.2L96 558.8L99 558.4L102 557.9L105 557.4L108 556.8L111 556.1L114 555.4L117 554.6L120 553.7L123 552.8L126 551.7L129 550.6L132 549.4L135 548.0L138 546.6L141 545.1L144 543.6L147 541.9L150 540.1L153 538.3L156 536.5L159 534.5L162 532.6L165 530.6L168 528.7L171 526.7L174 524.9L177 523.1L180 521.4L183 519.9L186 518.5L189 517.3L192 516.3L195 515.5L198 515.0L201 514.8L204 514.8L207 515.1L210 515.6L213 516.4L216 517.5L219 518.8L222 520.3L225 521.9L228 523.8L231 525.7L234 527.8L237 529.9L240 532.0L243 534.2L246 536.4L249 538.5L252 540.6L255 542.7L258 544.7L261 546.6L264 548.4L267 550.1L270 551.8L273 553.3L276 554.8L279 556.1L282 557.4L285 558.6L288 559.7L291 560.7L294 561.6L297 562.4L300 563.2L303 563.9L306 564.6L309 565.2L312 565.7L315 566.2L318 566.7L321 567.1L324 567.5L327 567.8L330 568.2L333 568.4L336 568.7L339 568.9L342 569.1L345 569.3L348 569.5L351 569.7V597H60Z" fill="#b5d3e2"/>
+<path d="M60 560.8L63 560.8L66 560.7L69 560.7L72 560.6L75 560.5L78 560.3L81 560.2L84 560.0L87 559.8L90 559.5L93 559.2L96 558.8L99 558.4L102 557.9L105 557.4L108 556.8L111 556.1L114 555.4L117 554.6L120 553.7L123 552.8L126 551.7L129 550.6L132 549.4L135 548.0L138 546.6L141 545.1L144 543.6L147 541.9L150 540.1L153 538.3L156 536.5L159 534.5L162 532.6L165 530.6L168 528.7L171 526.7L174 524.9L177 523.1L180 521.4L183 519.9L186 518.5L189 517.3L192 516.3L195 515.5L198 515.0L201 514.8L204 514.8L207 515.1L210 515.6L213 516.4L216 517.5L219 518.8L222 520.3L225 521.9L228 523.8L231 525.7L234 527.8L237 529.9L240 532.0L243 534.2L246 536.4L249 538.5L252 540.6L255 542.7L258 544.7L261 546.6L264 548.4L267 550.1L270 551.8L273 553.3L276 554.8L279 556.1L282 557.4L285 558.6L288 559.7L291 560.7L294 561.6L297 562.4L300 563.2L303 563.9L306 564.6L309 565.2L312 565.7L315 566.2L318 566.7L321 567.1L324 567.5L327 567.8L330 568.2L333 568.4L336 568.7L339 568.9L342 569.1L345 569.3L348 569.5L351 569.7" fill="none" stroke="#1f5f86" stroke-width="3" />
+<text class="n" x="202.3" y="566" text-anchor="middle" fill="#143a5c">Pressure</text>
+<text class="n" x="202.3" y="585" text-anchor="middle" fill="#143a5c">crest</text>
+</g>
+<path d="M202.3 414V511.7" fill="none" stroke="#203747" stroke-width="1.8" stroke-dasharray="3 4" data-from="crest" data-to="rotation"/>
+<rect x="147.3" y="452" width="110" height="20" fill="#e3eff5"/>
+<text class="l" x="202.3" y="467" text-anchor="middle">match at crest</text>
+<path d="M106 420V504" fill="none" stroke="#1f5f86" stroke-width="2.6" stroke-dasharray="2 4" data-from="rotation" data-to="drift"/>
+<path d="M294 444V500" fill="none" stroke="#1f5f86" stroke-width="2.6" stroke-dasharray="2 4" data-from="rotation" data-to="drift"/>
+<text class="l" x="98" y="470" text-anchor="end">tailwind</text>
+<text class="l" x="301" y="470" text-anchor="start">headwind</text>
+<g id="drift" data-node="drift">
+<circle cx="110.0" cy="546.4" r="7" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="298.0" cy="552.7" r="7" fill="#c98d5e" stroke="#73300f"/>
+<path d="M122.0 544.1L125.0 543.1L128.0 542.0L131.0 540.8L134.0 539.5L137.0 538.1L140.0 536.6L143.0 535.1L146.0 533.5L149.0 531.7L152.0 529.9L155.0 528.1L158.0 526.2" fill="none" stroke="#246b52" stroke-width="3.2" marker-end="url(#g)" />
+<path d="M286.0 549.9L283.0 548.8L280.0 547.6L277.0 546.2L274.0 544.8L271.0 543.3L268.0 541.7L265.0 540.0L262.0 538.2L259.0 536.3L256.0 534.4L253.0 532.3L250.0 530.2" fill="none" stroke="#246b52" stroke-width="3.2" marker-end="url(#g)" />
+<path d="M52 655H128" fill="none" stroke="#246b52" stroke-width="3.6" marker-end="url(#g)" data-from="drift" data-to="trap"/>
+<path d="M352 655H276" fill="none" stroke="#246b52" stroke-width="3.6" marker-end="url(#g)" data-from="drift" data-to="trap"/>
+<text class="n" x="84" y="645" text-anchor="middle" fill="#246b52">Drift</text>
+<text class="n" x="320" y="645" text-anchor="middle" fill="#246b52">Drift</text>
+</g>
+<text class="l" x="20" y="616" text-anchor="start">farther from star →</text>
+<path d="M202.3 600V630" fill="none" stroke="#203747" stroke-width="1.8" stroke-dasharray="3 4" data-from="crest" data-to="trap"/>
+<text class="l" x="211.3" y="619" text-anchor="start">drift meets here</text>
+<g id="trap" data-node="trap">
+<circle cx="187.3" cy="641.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="202.3" cy="641.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="217.3" cy="641.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="169.3" cy="654.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="185.8" cy="654.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="202.3" cy="654.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="218.8" cy="654.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="235.3" cy="654.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="148.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="166.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="184.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="202.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="220.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="238.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<circle cx="256.3" cy="667.0" r="5.5" fill="#c98d5e" stroke="#73300f"/>
+<text class="big" x="200" y="730" text-anchor="middle" fill="#164b38">Possible trap</text>
+</g>
+<g id="spreading" data-node="spreading">
+<text class="n" x="202.3" y="694" text-anchor="middle" fill="#73300f">Spreading</text>
+<path d="M152.3 688H78" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#o)" data-from="spreading" data-to="trap"/>
+<path d="M252.3 688H326" fill="none" stroke="#a9481c" stroke-width="3" marker-end="url(#o)" data-from="spreading" data-to="trap"/>
+</g>
+<path d="M312 295V312H382V362H346" fill="none" stroke="#a9481c" stroke-width="2" marker-end="url(#o)" stroke-dasharray="6 4" data-from="light" data-to="rotation"/>
+<text class="l" x="374" y="339" text-anchor="end">test at this radius</text>
+<text class="l" x="200" y="759" text-anchor="middle">At one height, going outward, look for a shift</text>
+<text class="b" x="200" y="778" text-anchor="middle" fill="#1f5f86">from faster to slower than gravity alone.</text>
+</svg>
