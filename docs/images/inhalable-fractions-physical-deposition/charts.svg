@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="350" height="754" viewBox="0 0 300 646" role="img" aria-labelledby="title desc">
+  <title id="title">Removing the 10 µm class raises each share but lowers selected mass</title>
+  <desc id="desc">For all three ideal sampling conventions, the fraction of ambient mass rises while selected mass per cubic metre falls. Equal labels reflect rounding.</desc>
+  <defs>
+    <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#a23609" />
+      <path d="M-1 1L1 -1 M-1 7L7 -1 M5 7L7 5" stroke="#fff1dc" stroke-width="2" />
+    </pattern>
+  </defs>
+  <rect width="300" height="646" fill="white" />
+  <g fill="#18322d" font-family="DejaVu Sans, Liberation Sans, sans-serif">
+    <rect x="12" y="11" width="21" height="12" fill="#00685e" />
+    <text x="39" y="22" font-size="12" font-weight="400" text-anchor="start">Full spectrum</text>
+    <rect x="145" y="11" width="21" height="12" fill="url(#stripe)" />
+    <text x="172" y="22" font-size="12" font-weight="400" text-anchor="start">Without 10 µm</text>
+    <text x="12" y="49" font-size="14" font-weight="700" text-anchor="start">1   Each share rises</text>
+    <text x="12" y="71" font-size="13" font-weight="400" text-anchor="start">Share of ambient mass (%)</text>
+    <path d="M12.0 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="12.0" y="313" font-size="12" font-weight="400" text-anchor="middle">0</text>
+    <path d="M55.2 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="55.2" y="313" font-size="12" font-weight="400" text-anchor="middle">20</text>
+    <path d="M98.4 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="98.4" y="313" font-size="12" font-weight="400" text-anchor="middle">40</text>
+    <path d="M141.6 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="141.6" y="313" font-size="12" font-weight="400" text-anchor="middle">60</text>
+    <path d="M184.8 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="184.8" y="313" font-size="12" font-weight="400" text-anchor="middle">80</text>
+    <path d="M228.0 104v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="228.0" y="313" font-size="12" font-weight="400" text-anchor="middle">100</text>
+    <text x="12" y="98" font-size="13" font-weight="700" text-anchor="start">Inhalable</text>
+    <rect id="fraction_ambient-full-inhalable" x="12" y="106" width="167.8040448393675" height="14" fill="#00685e" />
+    <text x="290" y="117" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-full-inhalable-label">77.69</text>
+    <rect id="fraction_ambient-without_10-inhalable" x="12" y="128" width="210.98232068791927" height="14" fill="url(#stripe)" />
+    <text x="290" y="139" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-without_10-inhalable-label">97.68</text>
+    <text x="12" y="170" font-size="13" font-weight="700" text-anchor="start">Thoracic</text>
+    <rect id="fraction_ambient-full-thoracic" x="12" y="178" width="109.3107976759698" height="14" fill="#00685e" />
+    <text x="290" y="189" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-full-thoracic-label">50.61</text>
+    <rect id="fraction_ambient-without_10-thoracic" x="12" y="200" width="210.9823205793831" height="14" fill="url(#stripe)" />
+    <text x="290" y="211" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-without_10-thoracic-label">97.68</text>
+    <text x="12" y="242" font-size="13" font-weight="700" text-anchor="start">Respirable</text>
+    <rect id="fraction_ambient-full-respirable" x="12" y="250" width="5.446927144371232" height="14" fill="#00685e" />
+    <text x="290" y="261" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-full-respirable-label">2.522</text>
+    <rect id="fraction_ambient-without_10-respirable" x="12" y="272" width="210.95484597850643" height="14" fill="url(#stripe)" />
+    <text x="290" y="283" font-size="12" font-weight="400" text-anchor="end" id="fraction_ambient-without_10-respirable-label">97.66</text>
+    <text x="12" y="345" font-size="14" font-weight="700" text-anchor="start">2   Less mass per air volume</text>
+    <text x="12" y="367" font-size="13" font-weight="400" text-anchor="start">Selected mass (µg/m³)</text>
+    <path d="M12.0 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="12.0" y="609" font-size="12" font-weight="400" text-anchor="middle">0</text>
+    <path d="M55.2 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="55.2" y="609" font-size="12" font-weight="400" text-anchor="middle">100</text>
+    <path d="M98.4 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="98.4" y="609" font-size="12" font-weight="400" text-anchor="middle">200</text>
+    <path d="M141.6 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="141.6" y="609" font-size="12" font-weight="400" text-anchor="middle">300</text>
+    <path d="M184.8 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="184.8" y="609" font-size="12" font-weight="400" text-anchor="middle">400</text>
+    <path d="M228.0 400v42 m0 30v42 m0 30v42 m0 0v10" stroke="#dce5e2" />
+    <text x="228.0" y="609" font-size="12" font-weight="400" text-anchor="middle">500</text>
+    <text x="12" y="394" font-size="13" font-weight="700" text-anchor="start">Inhalable</text>
+    <rect id="absolute-full-inhalable" x="12" y="402" width="177.89066156970588" height="14" fill="#00685e" />
+    <text x="290" y="413" font-size="12" font-weight="400" text-anchor="end" id="absolute-full-inhalable-label">411.78</text>
+    <rect id="absolute-without_10-inhalable" x="12" y="424" width="2.7241922908001266" height="14" fill="url(#stripe)" />
+    <text x="290" y="435" font-size="12" font-weight="400" text-anchor="end" id="absolute-without_10-inhalable-label">6.306</text>
+    <text x="12" y="466" font-size="13" font-weight="700" text-anchor="start">Thoracic</text>
+    <rect id="absolute-full-thoracic" x="12" y="474" width="115.88141474125284" height="14" fill="#00685e" />
+    <text x="290" y="485" font-size="12" font-weight="400" text-anchor="end" id="absolute-full-thoracic-label">268.24</text>
+    <rect id="absolute-without_10-thoracic" x="12" y="496" width="2.724192289398713" height="14" fill="url(#stripe)" />
+    <text x="290" y="507" font-size="12" font-weight="400" text-anchor="end" id="absolute-without_10-thoracic-label">6.306</text>
+    <text x="12" y="538" font-size="13" font-weight="700" text-anchor="start">Respirable</text>
+    <rect id="absolute-full-respirable" x="12" y="546" width="5.774339195230567" height="14" fill="#00685e" />
+    <text x="290" y="557" font-size="12" font-weight="400" text-anchor="end" id="absolute-full-respirable-label">13.37</text>
+    <rect id="absolute-without_10-respirable" x="12" y="568" width="2.7238375388411447" height="14" fill="url(#stripe)" />
+    <text x="290" y="579" font-size="12" font-weight="400" text-anchor="end" id="absolute-without_10-respirable-label">6.305</text>
+    <text x="12" y="637" font-size="12" font-weight="400" text-anchor="start">Matching labels reflect rounding.</text>
+  </g>
+</svg>

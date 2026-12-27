@@ -7652,6 +7652,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/indoor/inhalable-fractions-physical-deposition.md",
+      "title": "19.4 Inhalable fractions and physical deposition",
+      "topic": "observation-uncertainty",
+      "also": [
+        "size",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
