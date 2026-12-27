@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 686" width="400" height="686" role="img" aria-labelledby="census-title census-desc">
+<title id="census-title">Equal count and mass can hide different collision products</title>
+<desc id="census-desc">Two bar panels on the same 0 to 100 percent scale compare shares of bodies and mass by product mass. Both cases start with 200 bodies of mass m in 100 pairs and end with 200 bodies and total mass 200m. After 100 bounces, all 200 bodies have mass m. After 60 sticking, 30 bouncing and 10 breakup encounters with eight equal pieces each, 60 bodies of 2m are 30 percent of bodies and 60 percent of mass, 60 of m are 30 percent of both, and 80 of m/4 are 40 percent of bodies and 10 percent of mass. The outcome counts are constructed, not measured.</desc>
+<style>text{font-family:"DejaVu Sans",Verdana,sans-serif;font-size:14px;fill:#18322d}.h{font-size:19px;font-weight:bold}.p{font-size:17px;font-weight:bold}.b{font-weight:bold}</style>
+<rect width="400" height="686" fill="#fff"/>
+<text x="16" y="30" class="h" text-anchor="start">Same count, same mass,</text>
+<text x="16" y="52" class="h" text-anchor="start">different products</text>
+<text x="16" y="78" class="l" text-anchor="start">Each result: 200 bodies, total mass 200m</text>
+<rect x="16" y="92" width="14" height="14" rx="2" fill="#1f6fa8"/>
+<text x="36" y="104" class="l" text-anchor="start">Share of bodies</text>
+<rect x="196" y="92" width="14" height="14" rx="2" fill="#dd7230"/>
+<text x="216" y="104" class="l" text-anchor="start">Share of mass</text>
+<path d="M16 122H384" stroke="#dee7e3"/>
+<text x="16" y="146" class="p" text-anchor="start">100 bounces</text>
+<text x="16" y="167" class="l" text-anchor="start">Every pair leaves two bodies of mass m</text>
+<path d="M147.5 182V344" stroke="#dee7e3"/>
+<path d="M195 182V344" stroke="#dee7e3"/>
+<path d="M242.5 182V344" stroke="#dee7e3"/>
+<path d="M290 182V344" stroke="#dee7e3"/>
+<text x="16" y="214" class="b" text-anchor="start">2m</text>
+<circle cx="52" cy="203.5" r="4.5" fill="#667872"/>
+<circle cx="63" cy="203.5" r="4.5" fill="#667872"/>
+<circle cx="74" cy="203.5" r="4.5" fill="#667872"/>
+<circle cx="85" cy="203.5" r="4.5" fill="#667872"/>
+<circle cx="52" cy="214.5" r="4.5" fill="#667872"/>
+<circle cx="63" cy="214.5" r="4.5" fill="#667872"/>
+<circle cx="74" cy="214.5" r="4.5" fill="#667872"/>
+<circle cx="85" cy="214.5" r="4.5" fill="#667872"/>
+<text x="106" y="214" class="l" text-anchor="start">none</text>
+<text x="16" y="268" class="b" text-anchor="start">m</text>
+<circle cx="52" cy="263" r="4.5" fill="#667872"/>
+<circle cx="63" cy="263" r="4.5" fill="#667872"/>
+<circle cx="74" cy="263" r="4.5" fill="#667872"/>
+<circle cx="85" cy="263" r="4.5" fill="#667872"/>
+<path d="M100 242h187a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-187z" fill="#1f6fa8"/>
+<rect x="292" y="242" width="90" height="20" fill="#fff"/>
+<text x="295" y="257" class="l" text-anchor="start">200 (100%)</text>
+<path d="M100 264h187a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-187z" fill="#dd7230"/>
+<rect x="292" y="264" width="98.6" height="20" fill="#fff"/>
+<text x="295" y="279" class="l" text-anchor="start">200m (100%)</text>
+<text x="16" y="322" class="b" text-anchor="start">m/4</text>
+<circle cx="52" cy="317" r="4.5" fill="#667872"/>
+<text x="106" y="322" class="l" text-anchor="start">none</text>
+<path d="M100 182V344" stroke="#18322d" stroke-width="1.5"/>
+<text x="100" y="362" class="l" text-anchor="middle">0%</text>
+<text x="195" y="362" class="l" text-anchor="middle">50%</text>
+<text x="290" y="362" class="l" text-anchor="middle">100%</text>
+<path d="M16 384H384" stroke="#dee7e3"/>
+<text x="16" y="408" class="p" text-anchor="start">60 stick, 30 bounce, 10 break</text>
+<text x="16" y="429" class="l" text-anchor="start">Each breakup makes 8 equal pieces of m/4</text>
+<path d="M147.5 444V606" stroke="#dee7e3"/>
+<path d="M195 444V606" stroke="#dee7e3"/>
+<path d="M242.5 444V606" stroke="#dee7e3"/>
+<path d="M290 444V606" stroke="#dee7e3"/>
+<text x="16" y="476" class="b" text-anchor="start">2m</text>
+<circle cx="52" cy="465.5" r="4.5" fill="#667872"/>
+<circle cx="63" cy="465.5" r="4.5" fill="#667872"/>
+<circle cx="74" cy="465.5" r="4.5" fill="#667872"/>
+<circle cx="85" cy="465.5" r="4.5" fill="#667872"/>
+<circle cx="52" cy="476.5" r="4.5" fill="#667872"/>
+<circle cx="63" cy="476.5" r="4.5" fill="#667872"/>
+<circle cx="74" cy="476.5" r="4.5" fill="#667872"/>
+<circle cx="85" cy="476.5" r="4.5" fill="#667872"/>
+<path d="M100 450h54a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-54z" fill="#1f6fa8"/>
+<rect x="159" y="450" width="72.8" height="20" fill="#fff"/>
+<text x="162" y="465" class="l" text-anchor="start">60 (30%)</text>
+<path d="M100 472h111a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-111z" fill="#dd7230"/>
+<rect x="216" y="472" width="90" height="20" fill="#fff"/>
+<text x="219" y="487" class="l" text-anchor="start">120m (60%)</text>
+<text x="16" y="530" class="b" text-anchor="start">m</text>
+<circle cx="52" cy="525" r="4.5" fill="#667872"/>
+<circle cx="63" cy="525" r="4.5" fill="#667872"/>
+<circle cx="74" cy="525" r="4.5" fill="#667872"/>
+<circle cx="85" cy="525" r="4.5" fill="#667872"/>
+<path d="M100 504h54a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-54z" fill="#1f6fa8"/>
+<rect x="159" y="504" width="72.8" height="20" fill="#fff"/>
+<text x="162" y="519" class="l" text-anchor="start">60 (30%)</text>
+<path d="M100 526h54a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-54z" fill="#dd7230"/>
+<rect x="159" y="526" width="81.4" height="20" fill="#fff"/>
+<text x="162" y="541" class="l" text-anchor="start">60m (30%)</text>
+<text x="16" y="584" class="b" text-anchor="start">m/4</text>
+<circle cx="52" cy="579" r="4.5" fill="#667872"/>
+<path d="M100 558h73a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-73z" fill="#1f6fa8"/>
+<rect x="178" y="558" width="72.8" height="20" fill="#fff"/>
+<text x="181" y="573" class="l" text-anchor="start">80 (40%)</text>
+<path d="M100 580h16a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-16z" fill="#dd7230"/>
+<rect x="121" y="580" width="81.4" height="20" fill="#fff"/>
+<text x="124" y="595" class="l" text-anchor="start">20m (10%)</text>
+<path d="M100 444V606" stroke="#18322d" stroke-width="1.5"/>
+<text x="100" y="624" class="l" text-anchor="middle">0%</text>
+<text x="195" y="624" class="l" text-anchor="middle">50%</text>
+<text x="290" y="624" class="l" text-anchor="middle">100%</text>
+<text x="16" y="652" class="l" text-anchor="start">Rows: mass per body. Each gray dot is m/4.</text>
+<text x="16" y="672" class="l" text-anchor="start">Constructed budget, not measured outcomes.</text>
+</svg>

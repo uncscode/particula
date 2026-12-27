@@ -1237,6 +1237,10 @@
           {
             "label": "23.1 Coupling to orbiting gas",
             "slug": "theory/disks/coupling-to-orbiting-gas"
+          },
+          {
+            "label": "23.2 Sticking, bouncing and fragmentation",
+            "slug": "theory/disks/collision-outcomes"
           }
         ]
       }
