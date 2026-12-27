@@ -446,6 +446,6 @@ Which ideas carry over to other atmospheres, and how does dust move where there 
 - [V.4.2 Apollo surface dust observations](airless/apollo-surface-dust-observations.md)
 - [V.4.3 LADEE impact measurements and optical limits](airless/ladee-impact-optical-limits.md)
 - [V.4.4 From the lunar surface to cabin air](airless/lunar-surface-to-cabin-air.md)
-- V.4.5 Comparing lunar ejecta with asteroid particles
+- [V.4.5 Comparing lunar ejecta with asteroid particles](airless/lunar-ejecta-and-asteroid-particles.md)
 
 </details>
