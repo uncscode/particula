@@ -1155,6 +1155,15 @@
         ]
       },
       {
+        "label": "IV.2 · Industrial aerosols, particle manufacture and controls",
+        "items": [
+          {
+            "label": "18.3 Mining and mineral processing",
+            "slug": "theory/industry/mining-and-mineral-processing"
+          }
+        ]
+      },
+      {
         "label": "IV.3 · Indoor air, buildings and inhaled particles",
         "items": [
           {
