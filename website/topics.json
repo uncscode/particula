@@ -6159,6 +6159,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/clouds/particle-capture-filtration.md",
+      "title": "6.7 Particle capture and filtration",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "losses-deposition"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/properties/air-transport.md",
       "title": "Air viscosity and molecular mean free path",
       "topic": "transport",
