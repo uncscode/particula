@@ -2,6 +2,8 @@
 
 The run-5 reconstruction starts with too few coarse particles, even before cloud formation or salt injection. The Welas counter measured 90.6 particles/cm³ at 5–10 µm and 23.8 particles/cm³ at 10–20 µm. Combining Arizona Test Dust (A2) with the sulfate size distribution inferred from run 4 gave only 17.5 and 0.53 particles/cm³ in those bands. Allowing preferential loss of coarse powder during delivery widened the gap.
 
+We scaled the mixture to the measured total of 240.6 particles/cm³ across all 70 bins. The test in the right panel of Figure 1 is how those particles are distributed by size. In the 5–10 µm band the model assigns 4.86 particles/cm³ to dust and 12.60 to sulfate. Together they account for only about 19% of the measured count in that band. The split comes from the model. Welas measured the mixture. [Check the per-bin counts](sources.md#sum-the-bins-in-a-size-band)
+
 The manufacturer specifies how dry powder volume is distributed by physical diameter. To infer what Welas would see, we must also estimate the number of particles below the smallest tabulated diameter (0.97 µm), how many particles of each size reach the instrument, and how the counter sizes mineral particles. The supplier’s measurements alone cannot determine the airborne number distribution. [A2 grading limits](https://www.powdertechnologyinc.com/product/iso-12103-1-a2-fine-test-dust/) · [Jeju chamber data](https://doi.org/10.6084/m9.figshare.31744108.v1)
 
 ![Manufacturer grading, inferred airborne sulfate and dust, and the measured pre-cloud mixture](../../../images/jeju-chamber/source-fit.png)

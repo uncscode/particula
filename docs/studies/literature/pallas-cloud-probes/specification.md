@@ -31,6 +31,14 @@ The [worked example](pallas_cloud_probes.py) draws the three manuscript figures 
 | Figure 2, individual droplet sizing | The [conditional sizing table](https://github.com/uncscode/particula/blob/main/docs/data/pallas-cloud-probes/method-sizing.csv) supplies each modeled mean and 16th–84th percentiles at 633 nm. Both panels use the same known diameters, with the 11.97 µm example highlighted. |
 | Figure 3, imager calibration | The [method controls](https://github.com/uncscode/particula/blob/main/docs/data/pallas-cloud-probes/method-budget.csv) supply 15 September band counts for both wavelengths. The two ICEMET rows differ solely in the correction applied to the same modeled images at each wavelength. The comparison uses the nominal FSSP response and the same CDA input. |
 
+## How much of the count falls inside the band?
+
+Both probe models registered every simulated 11.97 µm droplet at 633 nm. Yet only 74.8% of the scattering probe’s count and 26.6% of the imager’s count contributed to the 6–13 µm band. The two mean sizes in the graphical abstract fall on opposite sides of 13 µm, but each probe can report sizes on either side.
+
+To recover these fractions from the [detection curves](https://github.com/uncscode/particula/blob/main/docs/data/pallas-cloud-probes/detection-efficiency.csv), select `true_um` = 11.96875 and `nm` = 633. Compare `detect` with `band13` for FSSP (`F`) and ICEMET (`I`). A channel that straddles a boundary contributes in proportion to its overlap in log diameter. That makes `band13` a fraction of the count after binning. Simply counting individual diameter estimates between 6 and 13 µm can give a different answer.
+
+To predict each field count, multiply the incoming concentration at each true size by `band13` at the deployed wavelength and sum over all sizes. Include droplets with true sizes outside the band because the probe can assign them to channels inside it.
+
 ![Modeled trigger, registration and 6–13 µm band assignment probabilities by true diameter for both probes at both wavelengths.](../../../images/pallas-cloud-probes/detection-efficiency.png)
 
-The [supplementary detection curves](https://github.com/uncscode/particula/blob/main/docs/data/pallas-cloud-probes/detection-efficiency.csv) give three probabilities by true wet diameter for each probe at each wavelength. They describe triggering, registration within the probe range, and assignment to the 6–13 µm band. The optical replay plots all three from the same trials.
+The [supplementary detection curves](https://github.com/uncscode/particula/blob/main/docs/data/pallas-cloud-probes/detection-efficiency.csv) show the trigger and registration probabilities and the fraction counted in the 6–13 µm band by true wet diameter. The optical replay plots all three from the same trials.

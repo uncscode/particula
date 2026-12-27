@@ -4,13 +4,17 @@ In unsalted ambient air (run 1), the measured mean spectrum and the simulation f
 
 ## Similar total counts can conceal a shift in particle size
 
+In run 2 the shared fit puts too many particles on the large side of the measured peak. Compare the positions of the peaks in the top middle panel before comparing the total number under each curve.
+
 ![Measured, pooled and individual mean size distributions for the six runs](../../../images/jeju-chamber/mean-distributions.png)
 
 *Figure 1. Each step is one Welas optical diameter bin. Black shows measured number per decade of diameter at chamber conditions. Orange dashes show the shared fit and solid blue the individual fit, averaged over the same valid minutes in each run. Integrating across a band gives its number concentration. The logarithmic vertical axis omits zero.*
 
-In run 2 the shared fit nearly recovered the measured total (298 versus 300 particles/cm³), yet placed the peak at 10.4 µm, above the measured 8.36 µm. At 5–10 µm, it gave only 126 particles/cm³ against 209 measured. The peak also shifted upward in run 5, from 7.78 µm measured to 9.65 µm in the shared fit and 11.15 µm in the individual fit.
+The shared fit in run 2 nearly recovered the measured total (298 versus 300 particles/cm³), yet placed the peak at 10.4 µm, above the measured 8.36 µm. At 5–10 µm, it gave only 126 particles/cm³ against 209 measured. The peak also shifted upward in run 5, from 7.78 µm measured to 9.65 µm in the shared fit and 11.15 µm in the individual fit.
 
 ## The deficit in run 5 persists across adjacent minutes
+
+A single minute shows where the counts differ. In the middle column, the individual fit overshoots the measured spectrum just above 10 µm in run 2. In run 5 the shortfall below 10 µm is so large that even the total falls well short.
 
 ![Six chamber runs at minutes 12, 20 and 30 with measured and two full-record fits](../../../images/jeju-chamber/minute-distributions.png)
 
@@ -23,6 +27,8 @@ In run 2 the shared fit nearly recovered the measured total (298 versus 300 part
 | 5, minute 30 | 795 | 111 | 599 | 47.5 | 17.1 |
 
 *Table 1. Total number and number at 5–10 µm in three of the one-minute distributions above. Even where the individual fit recovers the total in run 2, it undercounts particles in this band.*
+
+In run 2 the total differs by only 19 particles/cm³ because errors on opposite sides of the peak largely cancel. Subtract the 5–10 µm counts in Table 1. Welas measured 669 − 479 = 190 particles/cm³ outside the band, while the individual fit gave 688 − 198 = 490. That excess of 300 offsets a deficit of 281 inside the band. Most of the simulated particles outside the band lie at 10–20 µm, where the fit gave about 490 particles/cm³ against 88.5 measured. [Reconstruct the bands from the Welas bins](sources.md#read-one-welas-bin)
 
 Moving the comparison one minute either way leaves the run-5 deficit in both fits. During minutes 19–21 the individual fit gives 8.2–20.3 particles/cm³ at 5–10 µm, against 388–928 measured. At minutes 29–31 it gives 9.8–18.6, against 575–668 particles/cm³ measured. These ranges describe changes between minutes. They locate the discrepancy in time and size but leave the composition of the missing particles unresolved. [Material and restart tests](dust.md)
 

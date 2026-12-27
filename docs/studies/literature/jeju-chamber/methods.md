@@ -19,6 +19,12 @@ Park and colleagues followed six cloud expansions in the Korea Cloud Physics Exp
 
 *Table 1. Pressure and temperature are chamber measurements at the nominal injection minute. For runs 3–6 we inferred the time to the nearest minute from the chamber records. In run 5 we used the renewed warm pulse because coarse particles were already present. The dose for runs 5 and 6 could not be verified from the available records. [Experiment and phase observations](https://doi.org/10.1029/2026GL123395) · [Chamber data](https://doi.org/10.6084/m9.figshare.31744108.v1)*
 
+## Match a spectrum to an image
+
+Run 2 starts at 11:00 local time. Minute 20 covers 11:20 up to 11:21, so the [spectrum at minute 20](spectra.md) samples the cloud four minutes after salt addition. A valid Welas minute requires at least 55 readings and a full minute within the joint optical and temperature record.
+
+For the 61 µm plate, use the particle time in [the CPI annotations](sources.md#chamber-observations). The image sheet filename carries a separate timestamp. Adding nine hours to 02:35:02.594 UTC places the particle at 11:35:02.594 local time, in minute 35. The imager therefore saw the plate about 19 minutes after injection. Its appearance cannot identify the phase of the particles counted at minute 20.
+
 ## How the outdoor sample enters the model
 
 For each ambient fill we average the first 60 seconds of Welas counts in each optical size bin. All 18 simulated cells start with that run’s measured in-chamber distribution. We also fit the abundance and characteristic size of a smaller population that can form cloud droplets, and an effective abundance of ice-active particles. Injected salt enters separately at the time listed in Table 1.

@@ -22,6 +22,12 @@ individual fit falls below the measurement here. Using the `individual`
 column gives log₁₀((207.39 + 0.1) / (825.04 + 0.1)) ≈ −0.60. The offset
 keeps the calculation finite when either height is zero.
 
+### Sum the bins in a size band
+
+The [minute comparisons](spectra.md) assign each whole bin by its center. For 5–10 µm, take the geometric mean of the two edges and include centers from 5 µm up to, but excluding, 10 µm. This selects bins 27–36. Bin 27 starts at 4.87 µm but counts in full because its center is 5.05 µm.
+
+For run 2 at minute 20, multiply each selected `measured` value by its own log₁₀ width and sum the ten contributions. You should recover about 479 particles/cm³. The pre-cloud table `source-optical.csv` already gives concentrations per bin, so sum its rows directly when checking the [starting mixture](dust.md).
+
 ## Chamber observations
 
 The six-run size–time plots and measured size-distribution cuts use the original optical-counter bins in Park et al.’s Figshare version 1. Download the six `OPC_exp*.csv` files for the Welas spectra, the six chamber pressure and temperature tables for forcing, and the six CPI particle tables for projected sizes. Five LI-COR tables give water vapor. Run 6 has no deposited analyzer record. The manifest links all 29 files, including six CPI image archives, and records the publisher’s MD5 checksum for each. [Park et al., experiment](https://doi.org/10.1029/2026GL123395) · [Version 1 data and license](https://doi.org/10.6084/m9.figshare.31744108.v1) · [Versioned file catalog](https://api.figshare.com/v2/articles/31744108/versions/1)
