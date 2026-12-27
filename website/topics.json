@@ -7717,6 +7717,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/disks/coupling-to-orbiting-gas.md",
+      "title": "23.1 Coupling to orbiting gas",
+      "topic": "transport",
+      "also": [
+        "size"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/planetary/suspension.md",
       "title": "21.1 Suspension in other atmospheres",
       "topic": "atmosphere",

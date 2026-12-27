@@ -1214,6 +1214,15 @@
             "slug": "theory/grains/cosmic-dust"
           }
         ]
+      },
+      {
+        "label": "V.3 · Dust growth and drift in planet-forming disks",
+        "items": [
+          {
+            "label": "23.1 Coupling to orbiting gas",
+            "slug": "theory/disks/coupling-to-orbiting-gas"
+          }
+        ]
       }
     ]
   },
