@@ -7697,6 +7697,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/industry/cleanrooms-and-surface-contamination.md",
+      "title": "18.5 Cleanrooms and surface contamination",
+      "topic": "losses-deposition",
+      "also": [
+        "observation-uncertainty",
+        "losses-dilution"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/indoor/entry-air-exchange.md",
       "title": "19.1 Entry and air exchange",
       "topic": "atmosphere",

@@ -380,7 +380,7 @@ How do farming, industry, buildings and transportation change the air people bre
 - [IV.2.2 High-temperature particle synthesis](industry/high-temperature-particle-synthesis.md)
 - [IV.2.3 Mining and mineral processing](industry/mining-and-mineral-processing.md)
 - [IV.2.4 Industrial collectors and emissions accounting](industry/industrial-collectors-and-emissions-accounting.md)
-- IV.2.5 Cleanrooms and surface contamination
+- [IV.2.5 Cleanrooms and surface contamination](industry/cleanrooms-and-surface-contamination.md)
 
 </details>
 
