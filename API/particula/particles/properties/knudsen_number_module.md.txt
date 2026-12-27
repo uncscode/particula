@@ -36,7 +36,7 @@ def _native_quotient(path, radius, result)
 
 Whether the returned quotient represents finite native arithmetic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L102-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L97-L110)
 
 ## particula.particles.properties.knudsen_number_module._record_native_result
 
@@ -48,7 +48,7 @@ def _record_native_result(path, radius, result)
 
 Credit a nonempty finite native quotient, leaving overloads opaque.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L92-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L87-L94)
 
 ## particula.particles.properties.knudsen_number_module.get_knudsen_number
 
@@ -75,7 +75,11 @@ regime or the free molecular regime. It is computed by:
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The Knudsen number, which is the ratio of the mean free path to the particle radius.
+- (`Union[float, NDArray[np.float64]]`) — Dimensionless ratio of mean free path to radius. A float paired
+- (`Union[float, NDArray[np.float64]]`) — with an array applies to every element. For two vectors, equal
+- (`Union[float, NDArray[np.float64]]`) — lengths give elementwise ratios and a length-one vector broadcasts.
+- (`Union[float, NDArray[np.float64]]`) — Other vector lengths give a matrix with one row per radius and
+- (`Union[float, NDArray[np.float64]]`) — one column per mean free path.
 
 **Examples**
 
@@ -90,4 +94,4 @@ par.particles.get_knudsen_number(6.5e-8, 1.0e-7)
 > - Mailler et al. (2023), AerSett v1.0, Section 5, Eq. (19).
 >   https://doi.org/10.5194/gmd-16-1119-2023
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L16-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/knudsen_number_module.py#L16-L84)
