@@ -7664,6 +7664,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/industry/industrial-collectors-and-emissions-accounting.md",
+      "title": "18.4 Industrial collectors and emissions accounting",
+      "topic": "emissions",
+      "also": [
+        "observation-uncertainty",
+        "losses-dilution"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/indoor/entry-air-exchange.md",
       "title": "19.1 Entry and air exchange",
       "topic": "atmosphere",

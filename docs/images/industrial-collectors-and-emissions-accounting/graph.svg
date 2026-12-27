@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 664" width="360" height="664" role="img" aria-labelledby="gt gd" font-family="Arial, Helvetica, sans-serif">
+<title id="gt">Why 94.5% device collection can coexist with 29.6% total escape</title>
+<desc id="gd">In an invented example, a device catches 94.5% of the dust mass reaching it, but only 70.4% of all dust released is exported. Of the 29.6% that escapes, about 21.4% of the release ends in the room and 8.1% goes up the stack. Size mix helps set the device figure. Dust cake can raise fine capture yet weaken the hood if airflow falls.</desc>
+<defs><marker id="m1d6592" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1d6592"/></marker><marker id="m8a4b20" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#8a4b20"/></marker><marker id="m5b4a8a" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#5b4a8a"/></marker><marker id="m6b6257" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#6b6257"/></marker><pattern id="h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#f3d3b4"/><rect width="1.6" height="4" fill="#8a4b20"/></pattern></defs>
+<rect width="360" height="664" fill="#fcfcf9"/>
+<text x="180" y="24" font-size="19" fill="#1f2d36" font-weight="800" text-anchor="middle">Catches 94.5%. Loses 29.6%.</text>
+<text x="180" y="43" font-size="13.5" fill="#4d5d66" font-weight="400" text-anchor="middle">Invented example · dry mass unless marked count</text>
+<rect id="cake" data-node="true" x="22" y="58" width="152" height="112" rx="9" fill="#f4f1ea" stroke="#6b6257" stroke-width="1.6" />
+<text x="32" y="77" font-size="15.5" fill="#1f2d36" font-weight="700" text-anchor="start">dust cake</text>
+<circle cx="104.0" cy="115" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="97.5" cy="115" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="91.0" cy="115" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="104.0" cy="122" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="97.5" cy="122" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="104.0" cy="129" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="97.5" cy="129" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="91.0" cy="129" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="104.0" cy="136" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="97.5" cy="136" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<circle cx="91.0" cy="136" r="3" fill="#a39786" stroke="#6b6257" stroke-width=".8"/>
+<path d="M111 84V140" stroke="#6b6257" stroke-width="4" stroke-dasharray="5 2"/>
+<text x="32" y="99" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">clean</text>
+<path d="M74 95H106M116 95H148" stroke="#1d6592" stroke-width="5"/><path d="M147 89L157 95 147 101Z" fill="#1d6592"/>
+<text x="32" y="129" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">caked</text>
+<path d="M72 125H86M116 125H148" stroke="#1d6592" stroke-width="5"/><path d="M147 119L157 125 147 131Z" fill="#1d6592"/>
+<text x="32" y="151" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">on some fabric filters</text>
+<text x="32" y="165" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">adds flow resistance</text>
+<rect id="size" data-node="true" x="186" y="58" width="152" height="112" rx="9" fill="#efecf6" stroke="#5b4a8a" stroke-width="1.6" />
+<text x="196" y="77" font-size="15.5" fill="#5b4a8a" font-weight="700" text-anchor="start">size mix</text>
+<circle cx="270" cy="72" r="1" fill="#1f2d36"/><circle cx="286" cy="72" r="10" fill="#5b4a8a"/>
+<text x="328" y="77" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="end">1:10</text>
+<text x="196" y="97" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">large fraction</text>
+<text x="328" y="97" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="end">caught</text>
+<text x="196" y="116" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">count</text>
+<rect x="257.00" y="106.00" width="28.00" height="11" fill="#fff" stroke="#5b4a8a" stroke-width="1"/>
+<rect x="257.00" y="106.00" width="0.28" height="11" fill="#5b4a8a" stroke="none" />
+<text x="328" y="116" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">50.5%</text>
+<text x="196" y="136" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">mass</text>
+<rect x="257.00" y="126.00" width="28.00" height="11" fill="#fff" stroke="#5b4a8a" stroke-width="1"/>
+<rect x="257.00" y="126.00" width="25.45" height="11" fill="#5b4a8a" stroke="none" />
+<text x="328" y="136" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">94.5%</text>
+<text x="196" y="156" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">stage 2</text>
+<rect x="257.00" y="146.00" width="28.00" height="11" fill="#fff" stroke="#5b4a8a" stroke-width="1"/>
+<rect x="257.00" y="146.00" width="4.67" height="11" fill="#5b4a8a" stroke="none" />
+<text x="328" y="156" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">58.2%</text>
+<path data-from="cake" data-to="device" d="M121 170V203" fill="none" stroke="#6b6257" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 3" marker-end="url(#m6b6257)"/>
+<text x="113" y="191" font-size="13.5" fill="#6b6257" font-weight="400" text-anchor="end">can trap fines</text>
+<path data-from="size" data-to="device" d="M262 170V203" fill="none" stroke="#5b4a8a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m5b4a8a)"/>
+<text x="254" y="191" font-size="13.5" fill="#5b4a8a" font-weight="400" text-anchor="end">helps set</text>
+<rect id="device" data-node="true" x="22" y="206" width="316" height="88" rx="9" fill="#e4f0e7" stroke="#2c6e3f" stroke-width="2.6" />
+<text x="36" y="242" font-size="35" fill="#2c6e3f" font-weight="800" text-anchor="start">94.5%</text>
+<text x="166" y="226" font-size="14.5" fill="#1f2d36" font-weight="700" text-anchor="start">of the dust reaching</text>
+<text x="166" y="244" font-size="14.5" fill="#1f2d36" font-weight="700" text-anchor="start">the device is caught</text>
+<rect x="36.00" y="256.00" width="206.94" height="18" fill="#2c6e3f" stroke="none" />
+<rect x="242.94" y="256.00" width="11.94" height="18" fill="#9cc3dc" stroke="#1d6592" stroke-width="1"/>
+<text x="36" y="288" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="start">full bar = 76% of all dust released</text>
+<path d="M254.9 278V325" stroke="#4d5d66" stroke-width="1.3" stroke-dasharray="3 3"/>
+<path data-from="device" data-to="release" d="M60 294V326" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M52 313L68 305M52 319L68 311" stroke="#b3261e" stroke-width="2.4"/>
+<text x="76" y="315" font-size="14" fill="#b3261e" font-weight="700" text-anchor="start">does not tell you</text>
+<rect id="release" data-node="true" x="22" y="326" width="316" height="96" rx="9" fill="#fff" stroke="#1f2d36" stroke-width="2.6" />
+<text x="36" y="362" font-size="35" fill="#1f2d36" font-weight="800" text-anchor="start">70.4%</text>
+<text x="166" y="346" font-size="14.5" fill="#1f2d36" font-weight="700" text-anchor="start">of all dust released</text>
+<text x="166" y="364" font-size="14.5" fill="#1f2d36" font-weight="700" text-anchor="start">is exported</text>
+<rect x="36.00" y="376.00" width="202.80" height="18" fill="#2c6e3f" stroke="#2c6e3f" stroke-width="1"/>
+<rect x="238.80" y="376.00" width="4.14" height="18" fill="url(#h)" stroke="#8a4b20" stroke-width="1"/>
+<rect x="242.94" y="376.00" width="11.94" height="18" fill="#9cc3dc" stroke="#1d6592" stroke-width="1"/>
+<rect x="254.88" y="376.00" width="11.52" height="18" fill="#9cc3dc" stroke="#1d6592" stroke-width="1"/>
+<rect x="266.40" y="376.00" width="57.60" height="18" fill="url(#h)" stroke="#8a4b20" stroke-width="1"/>
+<path d="M254.9 369V400" stroke="#1f2d36" stroke-width="1.5"/>
+<text x="36" y="412" font-size="13" fill="#2c6e3f" font-weight="700" text-anchor="start">exported</text>
+<text x="112" y="412" font-size="13" fill="#8a4b20" font-weight="700" text-anchor="start">emptying</text>
+<text x="211" y="412" font-size="13" fill="#1d6592" font-weight="700" text-anchor="start">stack</text>
+<text x="324" y="412" font-size="13" fill="#8a4b20" font-weight="700" text-anchor="end">miss</text>
+<path d="M175 408L240.8 395" stroke="#8a4b20" stroke-width="1.2" fill="none"/>
+<path data-from="room" data-to="release" d="M154 478V425" fill="none" stroke="#8a4b20" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m8a4b20)"/>
+<path data-from="stack" data-to="release" d="M206 478V425" fill="none" stroke="#1d6592" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1d6592)"/>
+<text x="146" y="449" font-size="17" fill="#1f2d36" font-weight="700" text-anchor="end">−</text>
+<text x="214" y="449" font-size="17" fill="#1f2d36" font-weight="700" text-anchor="start">−</text>
+<path data-from="cake" data-to="room" d="M22 114H9V520H19" fill="none" stroke="#6b6257" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 3" marker-end="url(#m6b6257)"/>
+<text x="15" y="447" font-size="13.5" fill="#6b6257" font-weight="400" text-anchor="start">if airflow falls,</text>
+<text x="15" y="464" font-size="13.5" fill="#6b6257" font-weight="400" text-anchor="start">hood may miss more</text>
+<path data-from="stack" data-to="size" d="M338 566H351V151H341" fill="none" stroke="#5b4a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 3" marker-end="url(#m5b4a8a)"/>
+<text x="345" y="447" font-size="13.5" fill="#5b4a8a" font-weight="400" text-anchor="end">slip to stage 2,</text>
+<text x="345" y="464" font-size="13.5" fill="#5b4a8a" font-weight="400" text-anchor="end">no bypass</text>
+<rect id="room" data-node="true" x="22" y="480" width="152" height="140" rx="9" fill="#f7ede2" stroke="#8a4b20" stroke-width="1.6" />
+<text x="31" y="499" font-size="15" fill="#8a4b20" font-weight="700" text-anchor="start">to the room</text>
+<text x="166" y="499" font-size="15" fill="#1f2d36" font-weight="800" text-anchor="end">21.4%</text>
+<text x="31" y="519" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">missed the hood</text>
+<rect x="32.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="42.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="52.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="62.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="72.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="82.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="92.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="102.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="112.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="122.00" y="526.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="32.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="42.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="52.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="62.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="72.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="82.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="92.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="102.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="112.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="122.00" y="536.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<text x="166" y="540" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">20%</text>
+<text x="31" y="569" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">lost at emptying</text>
+<rect x="32.00" y="576.00" width="8.00" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<rect x="42.00" y="576.00" width="3.50" height="8" fill="url(#h)" stroke="#8a4b20" stroke-width=".9"/>
+<text x="166" y="585" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">1.4%</text>
+<text x="98" y="612" font-size="13.5" fill="#8a4b20" font-weight="700" text-anchor="middle">stack test misses it</text>
+<rect id="stack" data-node="true" x="186" y="480" width="152" height="140" rx="9" fill="#e8f1f7" stroke="#1d6592" stroke-width="1.6" />
+<text x="195" y="499" font-size="15" fill="#1d6592" font-weight="700" text-anchor="start">up the stack</text>
+<text x="330" y="499" font-size="15" fill="#1f2d36" font-weight="800" text-anchor="end">8.1%</text>
+<text x="195" y="519" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">went around device</text>
+<rect x="196.00" y="526.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="206.00" y="526.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="216.00" y="526.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="226.00" y="526.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<text x="330" y="535" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">4%</text>
+<text x="195" y="569" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">slipped through</text>
+<rect x="196.00" y="576.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="206.00" y="576.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="216.00" y="576.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="226.00" y="576.00" width="8.00" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<rect x="236.00" y="576.00" width="1.16" height="8" fill="#9cc3dc" stroke="#1d6592" stroke-width=".9"/>
+<text x="330" y="585" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">4.1%</text>
+<text x="262" y="612" font-size="13.5" fill="#1d6592" font-weight="700" text-anchor="middle">test sees the sum</text>
+<text x="180" y="639" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="middle">one square = 1% of all dust released</text>
+<text x="180" y="655" font-size="13" fill="#4d5d66" font-weight="400" text-anchor="middle">rounded parts may sum to 99.9%</text>
+</svg>

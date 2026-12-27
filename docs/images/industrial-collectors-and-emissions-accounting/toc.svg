@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">An empty stack while half the dust misses the hood</title>
+<desc id="desc">Twelve equal dust dots become airborne above a limestone heap. Six rise past the hood into the surrounding air. The other six enter the hood and are all caught by the filter. The stack holds none. Schematic counts assume no bypass, hopper loss or other loss.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g><path d="M8 254L10 239 24 235 33 243 31 254Z" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M31 254L34 240 49 236 59 244 57 254Z" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M57 254L60 241 74 237 84 245 82 254Z" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 235L23 222 37 218 46 226 43 237 33 242Z" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46 237L49 224 62 222 70 230 68 239 58 243Z" fill="#EFD1A5" stroke="#FBF2E3" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 208C40 186 40 164 45 140M36 149L45 137 53 150" fill="none" stroke="#FBF2E3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M106 130L126 152H140M106 198L126 176H140" fill="none" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M59 212C66 188 82 170 110 164M97 157L112 163.5 102 176" fill="none" stroke="#FBF2E3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M208 152H246V176H208Z" fill="#CAD9D2" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M162 199H186V210H162Z" fill="#FBF2E3" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M138 84H210V178L190 199H158L138 178Z" fill="#FBF2E3" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M153 97V168" fill="none" stroke="#FBF2E3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M167 97V168" fill="none" stroke="#FBF2E3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M181 97V168" fill="none" stroke="#FBF2E3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 97V168" fill="none" stroke="#FBF2E3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M140 210V254H208V210" fill="#FBF2E3" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M244 152V72M244 176V254H278V72" fill="none" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M262 97V88H284" fill="none" stroke="#FBF2E3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M5 254H293" fill="none" stroke="#FBF2E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path d="M8 254L10 239 24 235 33 243 31 254Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M31 254L34 240 49 236 59 244 57 254Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M57 254L60 241 74 237 84 245 82 254Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 235L23 222 37 218 46 226 43 237 33 242Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46 237L49 224 62 222 70 230 68 239 58 243Z" fill="#EFD1A5" stroke="#243E43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M41 208C40 186 40 164 45 140M36 149L45 137 53 150" fill="none" stroke="#A44D21" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M106 130L126 152H140V176H126L106 198Z" fill="#CAD9D2"/>
+<path d="M106 130L126 152H140M106 198L126 176H140" fill="none" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M59 212C66 188 82 170 110 164M97 157L112 163.5 102 176" fill="none" stroke="#A44D21" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M208 152H246V176H208Z" fill="#CAD9D2" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M162 199H186V210H162Z" fill="#FBF2E3" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M138 84H210V178L190 199H158L138 178Z" fill="#FBF2E3" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M153 97V168" fill="none" stroke="#617679" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M167 97V168" fill="none" stroke="#617679" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M181 97V168" fill="none" stroke="#617679" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 97V168" fill="none" stroke="#617679" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M140 210V254H208V210" fill="#FBF2E3" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M244 72H278V254H244Z" fill="#CAD9D2"/>
+<path d="M244 152V72M244 176V254H278V72" fill="none" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M262 97V88H284" fill="none" stroke="#135963" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="283" y="79" width="13" height="18" rx="3" fill="#135963"/>
+<path d="M5 254H293" fill="none" stroke="#243E43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="20" cy="116" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="43" cy="108" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="67" cy="117" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="30" cy="90" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="55" cy="84" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="80" cy="93" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="156" cy="239" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="174" cy="239" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="192" cy="239" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="156" cy="221" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="174" cy="221" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<circle cx="192" cy="221" r="7" fill="#A44D21" stroke="#FBF2E3" stroke-width="1.5"/>
+<g font-family="Liberation Sans,Arial,sans-serif" font-weight="bold" fill="#243E43" text-anchor="middle" stroke="#FBF2E3" stroke-width="4" stroke-linejoin="round" paint-order="stroke">
+<g font-size="34"><text x="50" y="35">6</text><text x="174" y="35" font-size="28">6 of 6</text><text x="261" y="35">0</text></g>
+<g font-size="18"><text x="50" y="56">miss hood</text><text x="174" y="56">caught</text><text x="261" y="56">in stack</text></g>
+<text x="130" y="281" font-size="17">12 equal dots become airborne</text>
+</g>
+<g transform="translate(266 270) scale(.46)" fill="#115f5a" stroke="#FBF2E3" stroke-width="3" paint-order="stroke"><circle cx="4.59" cy="4.59" r="4.59"/><circle cx="18.34" cy="4.59" r="4.59"/><circle cx="4.59" cy="18.34" r="4.59"/><circle cx="31.56" cy="32.53" r="4.59"/><circle cx="44.28" cy="18.78" r="4.59"/><circle cx="44.28" cy="5.02" r="4.59"/><circle cx="4.59" cy="32.09" r="4.59"/></g>
+</svg>

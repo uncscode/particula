@@ -1164,6 +1164,10 @@
           {
             "label": "18.3 Mining and mineral processing",
             "slug": "theory/industry/mining-and-mineral-processing"
+          },
+          {
+            "label": "18.4 Industrial collectors and emissions accounting",
+            "slug": "theory/industry/industrial-collectors-and-emissions-accounting"
           }
         ]
       },
