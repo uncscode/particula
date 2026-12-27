@@ -7739,6 +7739,17 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/transportation/ship-plumes.md",
+      "title": "20.4 Ship plumes and marine background",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty",
+        "emissions"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/disks/coupling-to-orbiting-gas.md",
       "title": "23.1 Coupling to orbiting gas",
       "topic": "transport",
