@@ -7674,6 +7674,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/indoor/recirculation-connected-rooms.md",
+      "title": "19.3 Recirculation and connected rooms",
+      "topic": "atmosphere",
+      "also": [
+        "observation-uncertainty"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/indoor/inhalable-fractions-physical-deposition.md",
       "title": "19.4 Inhalable fractions and physical deposition",
       "topic": "observation-uncertainty",

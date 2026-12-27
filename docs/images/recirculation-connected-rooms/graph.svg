@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="668"
+ viewBox="0 0 440 668" role="img" aria-labelledby="title desc">
+<title id="title">Why can dust in B peak after the release in A ends?</title>
+<desc id="desc">Over B’s rise, 675 µg enters on net. B keeps 450 µg and loses 225 µg locally. At the peak, equal untreated airflows carry 600 µg/h from A and 150 µg/h back. The difference balances B’s local loss of 450 µg/h. Each room’s filter captures 75% of dust in the treated stream. With 20% flow bypass, it captures 60% overall.</desc>
+<rect width="440" height="668" fill="white"/>
+<g font-family="Liberation Sans, Arial, sans-serif" text-anchor="middle"
+ stroke-linecap="round" stroke-linejoin="round">
+<g id="budget">
+<text x="220" y="23" fill="#172e40" font-size="19" font-weight="700">Excess dust after the release</text>
+<text x="220" y="46" fill="#172e40" font-size="19" font-weight="400">A starts at 90 µg/m³ and B at zero.</text>
+<text x="220" y="74" fill="#172e40" font-size="21" font-weight="700">Over B’s rise, 675 µg net in</text>
+<text x="220" y="99" fill="#913910" font-size="20" font-weight="700">= 450 µg retained + 225 µg lost locally</text>
+</g><g id="exchange">
+<text x="220" y="127" fill="#00645f" font-size="20" font-weight="700">At B’s peak</text>
+<g id="room-A">
+<path d="M18 154v-34h86v34m0 36v30h-86v-30" fill="none" stroke="#00645f" stroke-width="2.5"/>
+<text x="61" y="146" fill="#00645f" font-size="19" font-weight="700">A 30 m³</text>
+<circle cx="37" cy="172" r="3.5" fill="#00645f"/>
+<circle cx="53" cy="172" r="3.5" fill="#00645f"/>
+<circle cx="69" cy="172" r="3.5" fill="#00645f"/>
+<circle cx="85" cy="172" r="3.5" fill="#00645f"/>
+<text x="61" y="207" fill="#172e40" font-size="18" font-weight="700">30 µg/m³</text>
+</g>
+<g id="room-B">
+<path d="M336 154v-34h86v34m0 36v30h-86v-30" fill="none" stroke="#00645f" stroke-width="2.5"/>
+<text x="379" y="146" fill="#00645f" font-size="19" font-weight="700">B 60 m³</text>
+<circle cx="379" cy="172" r="3.5" fill="#00645f"/>
+<text x="379" y="207" fill="#172e40" font-size="18" font-weight="700">7.5 µg/m³</text>
+</g>
+<text x="220" y="152" fill="#172e40" font-size="19" font-weight="700">600 µg/h</text>
+<path d="M109 161H331m-9-6 9 6-9 6" fill="none" stroke="#00645f" stroke-width="3"/>
+<path d="M331 186H109m9-6-9 6 9 6" fill="none" stroke="#00645f" stroke-width="3"/>
+<text x="220" y="209" fill="#172e40" font-size="19" font-weight="700">150 µg/h</text>
+<text x="220" y="245" fill="#172e40" font-size="18" font-weight="400">Untreated air moves at 20 m³/h each way.</text>
+<path d="M220 254v22m-6-7 6 7 6-7" fill="none" stroke="#00645f" stroke-width="3"/>
+</g><g id="peak">
+<rect x="17" y="282" width="416" height="115" rx="14" fill="#e3f3f0"/>
+<text x="225" y="309" fill="#00645f" font-size="23" font-weight="700">B rises at once, peaks at 41.59 min</text>
+<text x="225" y="341" fill="#172e40" font-size="21" font-weight="700">Net inflow at peak = B’s loss rate</text>
+<text x="225" y="371" fill="#172e40" font-size="21" font-weight="700">600 − 150 = 450 µg/h</text>
+</g><g id="loss">
+<path d="M220 431V403m-6 7 6-7 6 7" fill="none" stroke="#913910" stroke-width="3"/>
+<path d="M130 445H7V92H29" stroke-dasharray="6 5" stroke-width="2" stroke="#913910" fill="none"/>
+<path d="M22 87l7 5-7 5" fill="none" stroke="#913910" stroke-width="2"/>
+<text x="220" y="452" fill="#913910" font-size="21" font-weight="700">B’s local losses</text>
+<text x="220" y="476" fill="#172e40" font-size="18" font-weight="400">0.6 filter + 0.3 exhaust + 0.1 other (h⁻¹)</text>
+<text x="220" y="500" fill="#172e40" font-size="19" font-weight="700">Total loss coefficient in each room = 1/h</text>
+<path d="M109 532v-21m-6 7 6-7 6 7 M331 532v-21m-6 7 6-7 6 7" fill="none" stroke="#913910" stroke-width="2.5"/>
+</g><g id="loop">
+<text x="109" y="555" fill="#913910" font-size="20" font-weight="700">Same-room return</text>
+<text x="109" y="581" fill="#172e40" font-size="18" font-weight="400">20% flow bypass</text>
+<text x="109" y="604" fill="#172e40" font-size="18" font-weight="400">75% media efficiency</text>
+<text x="109" y="632" fill="#913910" font-size="19" font-weight="700">80% × 75% = 60%</text>
+<text x="109" y="655" fill="#913910" font-size="18" font-weight="700">of loop dust captured</text>
+</g><g id="outdoor">
+<text x="331" y="555" fill="#913910" font-size="20" font-weight="700">Outdoor exchange</text>
+<text x="331" y="581" fill="#172e40" font-size="18" font-weight="400">Incoming air carries</text>
+<text x="331" y="604" fill="#172e40" font-size="18" font-weight="400">no excess dust.</text>
+<text x="331" y="632" fill="#913910" font-size="19" font-weight="700">Exhaust removes</text>
+<text x="331" y="655" fill="#913910" font-size="18" font-weight="700">room dust.</text>
+</g></g></svg>
