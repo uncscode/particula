@@ -1170,6 +1170,15 @@
             "slug": "theory/indoor/inhalable-fractions-physical-deposition"
           }
         ]
+      },
+      {
+        "label": "V.1 · Planetary atmospheres, clouds and hazes",
+        "items": [
+          {
+            "label": "21.1 Suspension in other atmospheres",
+            "slug": "theory/planetary/suspension"
+          }
+        ]
       }
     ]
   },
