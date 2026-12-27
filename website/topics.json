@@ -7847,6 +7847,16 @@
       "start_here": false
     },
     {
+      "source": "docs/theory/airless/regolith-and-ballistic-motion.md",
+      "title": "24.1 Regolith, adhesion and ballistic motion",
+      "topic": "process-identifiability",
+      "also": [
+        "interparticle-forces"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/dust-deposition.md",
       "title": "12.4 Fallout, optical depth and surface soiling",
       "topic": "atmosphere",
