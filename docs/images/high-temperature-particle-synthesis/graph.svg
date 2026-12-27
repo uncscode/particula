@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 774" width="360" height="774" role="img" aria-labelledby="gt gd" font-family="Arial, Helvetica, sans-serif">
+<title id="gt">Why cooling leaves small grains in growing clusters</title>
+<desc id="gd">For 10 nanometre silica grains at a fixed concentration, cooling from 1500 to 1200 kelvin raises the estimated excess area relaxation time from 0.45 milliseconds to 64 seconds, while the meeting time stays near 35 milliseconds. After 10 ms at 1200 K an early contact with 1 ms at 1500 K retains 11 percent of its initial excess area and is drawn as one rounded body. A contact made just after cooling retains nearly all of it. Once fusing stalls, grains stay near 10 nanometres while linked grains still join and widen the cluster. Eight touching 10 nanometre spheres and one 20 nanometre ball hold the same solid, but the eight have twice the area. Cluster width alone cannot tell the area.</desc>
+<defs><marker id="m1f2d36" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1f2d36"/></marker><marker id="m1f6b46" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1f6b46"/></marker><marker id="m993a0c" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#993a0c"/></marker></defs>
+<rect width="360" height="774" fill="#fcfcf9"/>
+<text x="180.0" y="25" font-size="19" fill="#1f2d36" font-weight="800" text-anchor="middle">Why small grains build big clusters</text>
+<text x="180.0" y="44" font-size="13.5" fill="#4d5d66" font-weight="400" text-anchor="middle">Silica estimates, no new vapor</text>
+<rect x="22.00" y="54.00" width="316.00" height="178.00" fill="#fff" stroke="#1f2d36" stroke-width="2.8" rx="9" id="clocks" data-node="true"/>
+<text x="180.0" y="80" font-size="24" fill="#1f2d36" font-weight="800" text-anchor="middle">Cooling slows fusion</text>
+<text x="180.0" y="105" font-size="23" fill="#1f2d36" font-weight="800" text-anchor="middle">more than collisions</text>
+<text x="205.0" y="132" font-size="15" fill="#993a0c" font-weight="700" text-anchor="middle">1500 K</text>
+<text x="293.0" y="132" font-size="15" fill="#1b4f72" font-weight="700" text-anchor="middle">1200 K</text>
+<text x="34.0" y="159" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">Contact relaxation</text>
+<text x="205.0" y="159" font-size="15" fill="#993a0c" font-weight="700" text-anchor="middle">0.45 ms</text>
+<text x="293.0" y="159" font-size="15" fill="#1b4f72" font-weight="700" text-anchor="middle">64,000 ms</text>
+<text x="34.0" y="188" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">Collision wait</text>
+<text x="205.0" y="188" font-size="15" fill="#993a0c" font-weight="700" text-anchor="middle">33 ms</text>
+<text x="293.0" y="188" font-size="15" fill="#1b4f72" font-weight="700" text-anchor="middle">37 ms</text>
+<path d="M33 139H327M33 199H327" fill="none" stroke="#4d5d66" stroke-width="1" />
+<text x="180.0" y="224" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="middle">Separate 10 nm spheres, 10¹⁶ per m³</text>
+<path data-from="clocks" data-to="grain" d="M31 232V280" fill="none" stroke="#1f2d36" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f2d36)"/>
+<text x="39" y="253" font-size="14" fill="#1f2d36" font-weight="700" data-link="clocks>grain">limits</text>
+<text x="39" y="270" font-size="14" fill="#1f2d36" font-weight="700" data-link="clocks>grain">grain growth</text>
+<path data-from="grain" data-to="clocks" d="M139 284V236" fill="none" stroke="#1f6b46" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f6b46)"/>
+<text x="148" y="253" font-size="14" fill="#1f6b46" font-weight="700" data-link="grain>clocks">size affects</text>
+<text x="148" y="270" font-size="14" fill="#1f6b46" font-weight="700" data-link="grain>clocks">times</text>
+<rect x="22.00" y="284.00" width="152.00" height="132.00" fill="#e9f3ec" stroke="#1f6b46" stroke-width="1.6" rx="9" id="grain" data-node="true"/>
+<text x="32.0" y="304" font-size="17" fill="#1f6b46" font-weight="700" text-anchor="start">grain size</text>
+<text x="30.0" y="331" font-size="13.5" fill="#993a0c" font-weight="700" text-anchor="start">hot</text>
+<circle cx="69.00" cy="326.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="83.00" cy="326.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<path d="M94 326H103" fill="none" stroke="#1f2d36" stroke-width="1.3" marker-end="url(#m1f2d36)"/>
+<text x="30.0" y="373" font-size="13.5" fill="#1b4f72" font-weight="700" text-anchor="start">cool</text>
+<circle cx="69.00" cy="368.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="83.00" cy="368.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<path d="M94 368H103" fill="none" stroke="#1f2d36" stroke-width="1.3" marker-end="url(#m1f2d36)"/>
+<path d="M120 322 A7 7 0 1 1 120 330 A7 7 0 1 1 120 322Z" fill="#a9d5d8" stroke="#1f2d36"/>
+<path d="M136 326H145" fill="none" stroke="#1f2d36" stroke-width="1.3" marker-end="url(#m1f2d36)"/>
+<circle cx="158.00" cy="326.00" r="8.82" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="134.00" cy="368.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="148.00" cy="368.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<path d="M127.0 384H141.0M127.0 380v8M141.0 380v8" fill="none" stroke="#1f6b46" stroke-width="1.5" />
+<text x="98.0" y="406" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">cool pair, 10 nm each</text>
+<path data-from="clocks" data-to="cluster" d="M243 232V280" fill="none" stroke="#1f2d36" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f2d36)"/>
+<text x="251" y="253" font-size="13.5" fill="#1f2d36" font-weight="700" data-link="clocks>cluster">still allows</text>
+<text x="251" y="270" font-size="13.5" fill="#1f2d36" font-weight="700" data-link="clocks>cluster">clusters to join</text>
+<rect x="186.00" y="284.00" width="152.00" height="132.00" fill="#efecf6" stroke="#5b4a8a" stroke-width="1.6" rx="9" id="cluster" data-node="true"/>
+<text x="196.0" y="304" font-size="17" fill="#5b4a8a" font-weight="700" text-anchor="start">whole cluster</text>
+<circle cx="205.00" cy="328.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="215.00" cy="328.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="220.00" cy="319.34" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="230.00" cy="319.34" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="235.00" cy="328.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="245.00" cy="328.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="250.00" cy="336.66" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="260.00" cy="336.66" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<path d="M200.0 345H265.0M200.0 341v8M265.0 341v8" fill="none" stroke="#5b4a8a" stroke-width="1.5" />
+<text x="275.0" y="333" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">8 grains</text>
+<circle cx="205.00" cy="370.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="215.00" cy="370.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="220.00" cy="361.34" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="230.00" cy="361.34" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="235.00" cy="370.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="245.00" cy="370.00" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="250.00" cy="378.66" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="260.00" cy="378.66" r="5.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="265.00" cy="370.00" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="275.00" cy="370.00" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="280.00" cy="361.34" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="290.00" cy="361.34" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="295.00" cy="370.00" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="305.00" cy="370.00" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="310.00" cy="378.66" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="320.00" cy="378.66" r="5.00" fill="#fff" stroke="#1f2d36" stroke-width="0.9"/>
+<path d="M200.0 387H325.0M200.0 383v8M325.0 383v8" fill="none" stroke="#5b4a8a" stroke-width="1.5" />
+<text x="262.0" y="406" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">16, white ones new</text>
+<path data-from="grain" data-to="area" d="M31 416V450" fill="none" stroke="#1f6b46" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f6b46)"/>
+<text x="39" y="440" font-size="14" fill="#1f6b46" font-weight="700" data-link="grain>area">size affects area</text>
+<path data-from="cluster" data-to="area" d="M212 416V454" fill="none" stroke="#b3261e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M204 438L220 430M204 444L220 436" fill="none" stroke="#b3261e" stroke-width="2.4" />
+<text x="228" y="431" font-size="13.5" fill="#b3261e" font-weight="700" data-link="cluster>area">width alone</text>
+<text x="228" y="448" font-size="13.5" fill="#b3261e" font-weight="700" data-link="cluster>area">can’t tell area</text>
+<rect x="22.00" y="454.00" width="316.00" height="116.00" fill="#f8f2e0" stroke="#7a5a12" stroke-width="1.6" rx="9" id="area" data-node="true"/>
+<text x="34.0" y="475" font-size="17" fill="#7a5a12" font-weight="700" text-anchor="start">Equal volume, geometric area</text>
+<circle cx="48.00" cy="502.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="62.00" cy="502.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="69.00" cy="489.88" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="83.00" cy="489.88" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="90.00" cy="502.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="104.00" cy="502.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="111.00" cy="514.12" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="125.00" cy="514.12" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="0.9"/>
+<circle cx="230.00" cy="502.00" r="14.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<text x="249.0" y="498" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">if fully fused</text>
+<text x="249.0" y="514" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">20 nm</text>
+<rect x="34.00" y="526.00" width="130.00" height="13.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<rect x="216.00" y="526.00" width="65.00" height="13.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<text x="34.0" y="558" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start">2,513 nm²</text>
+<text x="216.0" y="558" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start">1,257 nm²</text>
+<path data-from="contact" data-to="area" d="M216 624V574" fill="none" stroke="#993a0c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m993a0c)"/>
+<text x="225" y="594" font-size="14" fill="#993a0c" font-weight="700" data-link="contact>area">smoothing</text>
+<text x="225" y="611" font-size="14" fill="#993a0c" font-weight="700" data-link="contact>area">reduces area</text>
+<rect x="22.00" y="624.00" width="316.00" height="140.00" fill="#fbeee6" stroke="#993a0c" stroke-width="1.6" rx="9" id="contact" data-node="true"/>
+<text x="34.0" y="646" font-size="17" fill="#993a0c" font-weight="700" text-anchor="start">When did the grains touch?</text>
+<text x="34.0" y="671" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">1500 K to 1200 K, then 10 ms at 1200 K</text>
+<text x="34.0" y="694" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">Contact begins</text>
+<text x="323.0" y="694" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="end">Excess area left</text>
+<text x="34.0" y="717" font-size="14" fill="#993a0c" font-weight="700" text-anchor="start">1 ms before cooling</text>
+<ellipse cx="196" cy="712" rx="11.62" ry="7.68" fill="#a9d5d8" stroke="#1f2d36"/>
+<circle cx="189.00" cy="735.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="203.00" cy="735.00" r="7.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<text x="323.0" y="717" font-size="15" fill="#993a0c" font-weight="700" text-anchor="end">11%</text>
+<text x="34.0" y="740" font-size="14" fill="#1b4f72" font-weight="700" text-anchor="start">Just after cooling</text>
+<text x="323.0" y="740" font-size="15" fill="#1b4f72" font-weight="700" text-anchor="end">nearly 100%</text>
+<path data-from="clocks" data-to="contact" d="M22 160H9V694H18" fill="none" stroke="#1f2d36" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f2d36)"/>
+<text x="17" y="594" font-size="14" fill="#1f2d36" font-weight="700" data-link="clocks>contact">sets the pace</text>
+<text x="17" y="611" font-size="14" fill="#1f2d36" font-weight="700" data-link="clocks>contact">of smoothing</text>
+</svg>
