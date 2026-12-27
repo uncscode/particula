@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 766" width="360" height="766" role="img" aria-labelledby="gt gd" font-family="Arial, Helvetica, sans-serif">
+<title id="gt">Why zero on a counter can go with a hit on the wafer</title>
+<desc id="gd">A counter and a wafer sample the same steady air at 1000 particles per cubic meter. With independent Poisson samples, the 1 L counter reads zero in 37% of trials. Even in those trials a 1 cm² wafer has about a 5.8% chance of at least one arrival over 100 minutes. Its effective deposition speed of 0.1 mm/s gives equivalent air volumes of 6 mL in ten minutes and 60 mL in 100 minutes and a mean of 0.06 arrivals in 100 minutes. A landing need not cause a defect. In a separate ten-minute example doubling recirculation as exposure starts lowers mean air concentration by 43%. The dashed arrow marks a separate assumption. If effective deposition speed also doubles, expected arrivals rise by 14%. Temperature and charge can affect that speed.</desc>
+<defs><marker id="m1f2d36" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1f2d36"/></marker><marker id="m1f6b46" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1f6b46"/></marker><marker id="m993a0c" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#993a0c"/></marker><marker id="m1b4f72" markerWidth="10" markerHeight="10" refX="7" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 .5L9 5 0 9.5Z" fill="#1b4f72"/></marker></defs>
+<rect width="360" height="766" fill="#fcfcf9"/>
+<text x="180.0" y="30" font-size="27" fill="#1f2d36" font-weight="800" text-anchor="middle">Zero counted isn’t</text>
+<text x="180.0" y="58" font-size="27" fill="#1f2d36" font-weight="800" text-anchor="middle">zero landed</text>
+<text x="180.0" y="78" font-size="13.5" fill="#4d5d66" font-weight="400" text-anchor="middle">Illustrative case, one particle size band</text>
+<rect x="22.00" y="90.00" width="152.00" height="124.00" fill="#eaf1f6" stroke="#1b4f72" stroke-width="1.6" rx="9" id="air" data-node="true"/>
+<text x="32.0" y="111" font-size="17" fill="#1b4f72" font-weight="700" text-anchor="start">room air</text>
+<circle cx="37.00" cy="129.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="55.00" cy="141.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="72.00" cy="126.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="91.00" cy="138.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="108.00" cy="125.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="126.00" cy="141.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="143.00" cy="128.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="160.00" cy="139.00" r="3.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<text x="32.0" y="167" font-size="15" fill="#1f2d36" font-weight="700" text-anchor="start">1000 per m³</text>
+<text x="32.0" y="186" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">steady and even,</text>
+<text x="32.0" y="204" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">Poisson arrivals</text>
+<rect x="186.00" y="90.00" width="152.00" height="124.00" fill="#e9f3ec" stroke="#1f6b46" stroke-width="1.6" rx="9" id="drift" data-node="true"/>
+<text x="196.0" y="111" font-size="17" fill="#1f6b46" font-weight="700" text-anchor="start">air equivalent</text>
+<text x="196.0" y="130" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">at 0.1 mm/s</text>
+<text x="196.0" y="149" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">10 min</text>
+<rect x="250.00" y="139.00" width="3.40" height="10.00" fill="#7fb798" stroke="#1f2d36" stroke-width="1" />
+<text x="289.0" y="149" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">6 mL</text>
+<text x="196.0" y="167" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">100 min</text>
+<rect x="250.00" y="157.00" width="34.00" height="10.00" fill="#7fb798" stroke="#1f2d36" stroke-width="1" />
+<text x="289.0" y="167" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">60 mL</text>
+<text x="196.0" y="187" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">temperature and</text>
+<text x="196.0" y="204" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">charge can shift it</text>
+<path data-from="air" data-to="counter" d="M31 214V256" fill="none" stroke="#1b4f72" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1b4f72)"/>
+<text x="39" y="240" font-size="14" fill="#1b4f72" font-weight="700" text-anchor="start" data-link="air>counter">fills 1 L</text>
+<path data-from="air" data-to="wafer" d="M158 214V242H204V256" fill="none" stroke="#1b4f72" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1b4f72)"/>
+<text x="112" y="232" font-size="14" fill="#1b4f72" font-weight="700" text-anchor="start" data-link="air>wafer">feeds</text>
+<path data-from="drift" data-to="wafer" d="M262 214V256" fill="none" stroke="#1f6b46" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f6b46)"/>
+<text x="270" y="231" font-size="14" fill="#1f6b46" font-weight="700" text-anchor="start" data-link="drift>wafer">brings</text>
+<text x="270" y="248" font-size="14" fill="#1f6b46" font-weight="700" text-anchor="start" data-link="drift>wafer">them in</text>
+<rect x="22.00" y="260.00" width="152.00" height="146.00" fill="#efecf6" stroke="#5b4a8a" stroke-width="2.8" rx="9" id="counter" data-node="true"/>
+<rect x="186.00" y="260.00" width="152.00" height="146.00" fill="#fbeee6" stroke="#993a0c" stroke-width="2.8" rx="9" id="wafer" data-node="true"/>
+<text x="32.0" y="281" font-size="17" fill="#5b4a8a" font-weight="700" text-anchor="start">counter</text>
+<text x="196.0" y="281" font-size="17" fill="#993a0c" font-weight="700" text-anchor="start">wafer</text>
+<text x="32.0" y="313" font-size="25" fill="#5b4a8a" font-weight="800" text-anchor="start">reads 0</text>
+<text x="196.0" y="313" font-size="19" fill="#993a0c" font-weight="800" text-anchor="start">can get a hit</text>
+<text x="32.0" y="335" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start">1 L of air</text>
+<text x="196.0" y="335" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start">60 mL worth of air</text>
+<text x="32.0" y="353" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">1 expected</text>
+<text x="196.0" y="353" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">0.06 expected</text>
+<text x="32.0" y="371" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">0 in 37% of tries</text>
+<text x="196.0" y="371" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">a hit in 5.8% of tries</text>
+<text x="32.0" y="395" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">63% count at least 1</text>
+<text x="196.0" y="395" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">1 cm², 100 min</text>
+<path data-from="counter" data-to="wafer" d="M98 408V421H212V408" fill="none" stroke="#b3261e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M147 427L155 415M155 427L163 415" fill="none" stroke="#b3261e" stroke-width="2.4" />
+<text x="22" y="444" font-size="14" fill="#b3261e" font-weight="700" text-anchor="start" data-link="counter>wafer">zero can’t rule out a hit</text>
+<text x="22.0" y="462" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="start">Still 5.8% if independent</text>
+<path data-from="wafer" data-to="defect" d="M262 408V470" fill="none" stroke="#993a0c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m993a0c)"/>
+<text x="270" y="435" font-size="14" fill="#993a0c" font-weight="700" text-anchor="start" data-link="wafer>defect">may cause</text>
+<text x="270" y="452" font-size="14" fill="#993a0c" font-weight="700" text-anchor="start" data-link="wafer>defect">a defect</text>
+<rect x="22.00" y="474.00" width="316.00" height="104.00" fill="#f8f2e0" stroke="#7a5a12" stroke-width="1.6" rx="9" id="defect" data-node="true"/>
+<text x="34.0" y="495" font-size="17" fill="#7a5a12" font-weight="700" text-anchor="start">An arrival isn’t yet a defect</text>
+<rect x="38.00" y="547.00" width="80.00" height="6.00" fill="#d5dbde" stroke="#1f2d36" stroke-width="1" />
+<rect x="66.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<rect x="84.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<text x="78.0" y="570" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">later leaves</text>
+<rect x="140.00" y="547.00" width="80.00" height="6.00" fill="#d5dbde" stroke="#1f2d36" stroke-width="1" />
+<rect x="168.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<rect x="186.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<text x="180.0" y="570" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">sits clear</text>
+<rect x="242.00" y="547.00" width="80.00" height="6.00" fill="#d5dbde" stroke="#1f2d36" stroke-width="1" />
+<rect x="270.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<rect x="288.00" y="540.00" width="6.00" height="7.00" fill="#d9b65c" stroke="#1f2d36" stroke-width="1" />
+<text x="282.0" y="570" font-size="13.5" fill="#1f2d36" font-weight="700" text-anchor="middle">bridges lines</text>
+<circle cx="78.00" cy="516.00" r="6.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<path d="M86 533Q95 527 91 515" fill="none" stroke="#1f2d36" stroke-width="1.3" />
+<path d="M87 518L91 513 95 518" fill="none" stroke="#1f2d36" stroke-width="1.3" />
+<circle cx="153.00" cy="541.00" r="6.00" fill="#a9d5d8" stroke="#1f2d36" stroke-width="1"/>
+<circle cx="282.00" cy="534.00" r="6.10" fill="#c65a46" stroke="#1f2d36" stroke-width="1"/>
+<path d="M270 540H294" fill="none" stroke="#1f2d36" stroke-width="1" />
+<path data-from="fan" data-to="air" d="M22 660H9V152H18" fill="none" stroke="#1f2d36" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#m1f2d36)"/>
+<text x="17" y="597" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start" data-link="fan>air">cleans</text>
+<text x="17" y="614" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="start" data-link="fan>air">room air</text>
+<path data-from="fan" data-to="drift" d="M338 660H351V152H342" fill="none" stroke="#1f2d36" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m1f2d36)"/>
+<text x="343" y="597" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="end" data-link="fan>drift">assume a rise in</text>
+<text x="343" y="614" font-size="14" fill="#1f2d36" font-weight="700" text-anchor="end" data-link="fan>drift">deposition speed</text>
+<rect x="22.00" y="624.00" width="316.00" height="132.00" fill="#eef4f8" stroke="#1f2d36" stroke-width="1.6" rx="9" id="fan" data-node="true"/>
+<text x="34.0" y="645" font-size="17" fill="#1f2d36" font-weight="700" text-anchor="start">Separate 10-minute case</text>
+<text x="34.0" y="664" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">Recirculation and speed double at start</text>
+<text x="34.0" y="690" font-size="14" fill="#1b4f72" font-weight="700" text-anchor="start">mean per m³</text>
+<rect x="168.00" y="678.00" width="49.97" height="14.00" fill="#8fb3cc" stroke="none" stroke-width="1" />
+<rect x="168.00" y="678.00" width="88.00" height="14.00" fill="none" stroke="#1f2d36" stroke-width="1.3" />
+<text x="327.0" y="690" font-size="16" fill="#1b4f72" font-weight="800" text-anchor="end">−43%</text>
+<text x="34.0" y="718" font-size="14" fill="#993a0c" font-weight="700" text-anchor="start">mean arrivals</text>
+<rect x="168.00" y="706.00" width="99.94" height="14.00" fill="#e0a184" stroke="none" stroke-width="1" />
+<rect x="168.00" y="706.00" width="88.00" height="14.00" fill="none" stroke="#1f2d36" stroke-width="1.3" />
+<text x="327.0" y="718" font-size="16" fill="#993a0c" font-weight="800" text-anchor="end">+14%</text>
+<text x="34.0" y="744" font-size="13.5" fill="#1f2d36" font-weight="400" text-anchor="start">Outline shows both held fixed</text>
+</svg>
