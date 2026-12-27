@@ -1188,6 +1188,15 @@
             "slug": "theory/planetary/suspension"
           }
         ]
+      },
+      {
+        "label": "V.2 · Interplanetary and interstellar grains",
+        "items": [
+          {
+            "label": "22.1 Cosmic dust collections and inferred populations",
+            "slug": "theory/grains/cosmic-dust"
+          }
+        ]
       }
     ]
   },
