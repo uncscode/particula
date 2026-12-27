@@ -158,6 +158,7 @@ def test_vapor_debit_precision_is_relative_to_each_consumed_amount():
     remaining = get_depleted_source_gas(gas, removal)
     np.testing.assert_array_equal(remaining[:, 0], 2.0**-21)
     np.testing.assert_array_equal(remaining[:, 2], 2.0**-20)
+    assert remaining[0, 1] == 2.0**-20
     assert gas.concentration[1, 1] - remaining[1, 1] == 2500 * unit
     removal[1, 1] = 2499.25 * unit
     with pytest.raises(ValueError, match="representable inventory"):
@@ -280,7 +281,8 @@ def _wall():
     )
 
 
-def test_wall_receives_wet_geometry_and_local_forcing(monkeypatch):
+@pytest.mark.parametrize("operation", ["rate", "execute"])
+def test_wall_receives_wet_geometry_and_local_forcing(monkeypatch, operation):
     """Reconstruct wet spheres from synthetic partial volumes in m³.
 
     Dry densities 2000 and 1500 kg/m³ and water at 1000 give volumes
@@ -317,7 +319,10 @@ def test_wall_receives_wet_geometry_and_local_forcing(monkeypatch):
     monkeypatch.setattr(
         process.wall_loss_strategy, "compute_coefficient_from_arrays", observe
     )
-    process.rate(aerosol)
+    if operation == "rate":
+        process.rate(aerosol)
+    else:
+        process.execute(aerosol, 1)
     assert set(seen) == {290, 310}
     for temperature, pressure, charge, volume, density in (
         (290, 1e5, -2, 4e-24, 1500),
@@ -387,7 +392,9 @@ def test_retiring_middle_class_preserves_both_surviving_compositions():
 
     At depth 1000 the expected count rounds to zero in fp64. Halving
     four negative and quartering twelve positive members leaves two and
-    three, respectively. Their original compositions must survive retirement.
+    three, respectively. Their compositions and row IDs must survive.
+    The wall receives 2 negative, 8 neutral and 9 positive members, hence
+    (96, 105, 86) × 10⁻²¹ kg of B, A and water and 9×3 − 2×2 = 23 charges.
     Particula (2026), zero-count retirement and surviving member masses:
     https://github.com/uncscode/particula/blob/b6c5cb5a677f8eee5d28070e3bd378507da4cf27/docs/guide/processes/wall-loss.md#wall-deposition-of-statistical-particles
     """
@@ -396,11 +403,23 @@ def test_retiring_middle_class_preserves_both_surviving_compositions():
     emit_statistical_particles(particles, 4, [2e-21, 3e-21, 1e-21], charge=-2)
     emit_statistical_particles(particles, 8, [7e-21, 9e-21, 6e-21], charge=0)
     emit_statistical_particles(particles, 12, [4e-21, 3e-21, 4e-21], charge=3)
-    _wall().execute(aerosol, 1)
+    surviving_ids = [box.row_ids[[0, 2]] for box in particles.boxes]
+    process = _wall()
+    process.execute(aerosol, 1)
+    sink = process.last_statistical_sink
+    np.testing.assert_allclose(sink["number"], [19, 19], rtol=_RTOL, atol=0)
+    np.testing.assert_allclose(
+        sink["dry_species_mass"], [[96e-21, 105e-21]] * 2, rtol=_RTOL, atol=0
+    )
+    np.testing.assert_allclose(
+        sink["water_mass"], [86e-21] * 2, rtol=_RTOL, atol=0
+    )
+    np.testing.assert_allclose(sink["charge"], [23, 23], rtol=_RTOL, atol=0)
     np.testing.assert_allclose(
         particles.population, [[2, 3, 0, 0]] * 2, rtol=_RTOL, atol=0
     )
-    for box in particles.boxes:
+    for box, ids in zip(particles.boxes, surviving_ids, strict=True):
+        np.testing.assert_array_equal(box.row_ids, ids)
         np.testing.assert_allclose(
             box.get_row_inventory(),
             np.array([[4, 6], [12, 9]]) * 1e-21,
@@ -441,5 +460,10 @@ def test_dilution_exports_absolute_mass_of_every_gas_in_empty_parcels():
         rtol=_RTOL,
         atol=0,
     )
-    np.testing.assert_array_equal(sink["number"], [0, 0])
+    for field in ("number", "dry_species_mass", "water_mass", "charge"):
+        np.testing.assert_array_equal(sink[field], 0)
+    np.testing.assert_array_equal(aerosol.particles.population, 0)
+    np.testing.assert_array_equal(aerosol.particles.species_mass_inventory, 0)
+    np.testing.assert_array_equal(aerosol.particles.water_mass_inventory, 0)
+    np.testing.assert_array_equal(aerosol.particles.charge_inventory, 0)
     np.testing.assert_array_equal(aerosol.particles.volume, [0.25, 2])
