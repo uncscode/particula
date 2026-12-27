@@ -6,6 +6,8 @@ In the sulfate-rich fit, the high-growth activation fraction varied by about ten
 
 ## Longer cloud episodes widen the range of the modeled rise
 
+The glycol-rich rise came from minutes when the larger particles activated more often. At 20:25 station time the model activated 61.92% of the high-growth particles at 120 nm and 70.77% at 150 nm, a rise of 8.85 percentage points. At 21:56 both fractions were 99.16%, so that minute contributed zero to the rise. Resampling more minutes like the first increases the mean rise across sizes. Pairing different times could turn a change in cloud conditions into an apparent size effect.
+
 We resampled consecutive runs of minutes from the 92-minute event, wrapping at the end and truncating the last block to give exactly 92 minutes per draw. We kept the same times for both sizes, both growth groups and both fitted scenarios. Each of 40,000 draws estimates an event mean from a different mix of the simulated conditions. The left panel shows when the two sizes separated. The right shows the effect of allowing longer episodes of similar conditions to enter a draw together.
 
 ![The sulfate-rich difference stays at zero. In the glycol-rich fit the minute differences shift between near zero and about nine points. Longer blocks widen the interval around the event mean.](../../../images/puijo-activation/paired.webp)

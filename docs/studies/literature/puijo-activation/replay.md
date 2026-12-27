@@ -13,7 +13,13 @@ python -m pip install numpy polars matplotlib
 python replot.py
 ```
 
-The script writes `paired.png`. It uses NumPy’s random generator with seed components 20141011, block length in minutes and zero for unrestricted block placement. The two sizes and chemical scenarios share block starts. The stored fractions in `mode_replay.csv` are on a 0–1 scale. The summary table expresses fractions in percent and differences in percentage points. The simulation output represents the 92 minutes of a single cloud.
+The script writes `paired.png` and prints “Verified both event means and all eight paired intervals.” You can check the [paired activation figure](variability.md) directly from two tables.
+
+1. In `activation-variability/mode_replay.csv`, select `gain` equal to 1 for the nominal optical calibration. This leaves 184 rows, one per station minute for each of two fitted scenarios. The other gain values reuse the same cloud minutes.
+2. Within each row, subtract `high120` from `high150` and multiply by 100 to convert the difference in fractions to percentage points. Average the 92 differences for each `recipe`. Expect zero for sulfate and 5.5 points for glycol.
+3. In `activation-variability/monte_carlo.csv`, select `high150_minus_high120` under `metric`, `nominal` under `gain_model` and false under `halves_fixed`. For the 10-minute glycol row, `p025` and `p975` round to 2.9 and 7.9 points. These limits describe resampled event means.
+
+The script uses NumPy’s random generator with seed components 20141011, block length in minutes and zero for unrestricted block placement. Both sizes and both scenarios share block starts.
 
 ## Retrieve the original observations
 

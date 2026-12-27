@@ -35,6 +35,8 @@ The examples below also fit the 150 nm growth factor of 1.42. Within each exampl
 | Critical supersaturation at 120 nm | 0.2533% | 0.1715% | 0.1856% |
 | Critical supersaturation at 150 nm | 0.1804% | 0.1211% | 0.1305% |
 
+The sulfate percentages depend on which part of the particle you count. In the glycol-rich particle at 120 nm, the two solutes occupy 11.1% + 87.3% = 98.4% of the dry volume. Ammonium sulfate therefore accounts for about 11.3% of the soluble volume, consistent with the 11.25% input before rounding. In the sulfate–core particle the entire soluble fraction is ammonium sulfate, even though it occupies only 45.3% of the dry particle. The [mixing calculations](ascent.md) label these endpoints by the sulfate share of soluble material.
+
 Phase separation explains part of the inferred salt requirement. The pinic-rich example formed two liquids at 90% relative humidity and one dilute liquid near activation. Allowing the two liquids raised the minimum ammonium sulfate content at 120 nm from 30.5% to 40.8% by dry volume. The glycol family admitted about 11–45% at the same measured growth.
 
 ## The inferred species masses depend on extrapolating beyond two dry diameters
