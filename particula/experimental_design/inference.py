@@ -108,6 +108,8 @@ class _GaussianBlocks:
         """Undo correlation mixing before estimating finite-difference error."""
         jacobian = np.empty_like(result.jac)
         signal_scale = np.empty_like(result.fun)
+        step = np.sqrt(np.finfo(float).eps) * np.maximum(1.0, np.abs(result.x))
+        perturbation = np.max(np.abs(result.jac) * step, axis=1)
         offset = 0
         for block in self.blocks:
             end = offset + block.train.size
@@ -115,10 +117,12 @@ class _GaussianBlocks:
             # Rounding occurs in the original channels. A shared background
             # can cancel during whitening even as differences are amplified.
             jacobian[rows] = block.training_factor @ result.jac[rows]
-            residual = block.training_factor @ result.fun[rows]
+            # Propagate magnitudes without cancellation. Even at zero
+            # residual, undoing the mixing of a difference step can leave
+            # roundoff in a channel that is actually constant.
             signal_scale[rows] = np.abs(observed.ravel()[block.train]) + np.abs(
-                residual
-            )
+                block.training_factor
+            ) @ (np.abs(result.fun[rows]) + perturbation[rows])
             offset = end
         return jacobian, signal_scale
 
@@ -156,6 +160,8 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
         reference > 0, reference, np.max(np.abs(scaled), axis=1)
     )
     scaled /= np.where(reference > 0, reference, 1.0)[:, None]
+    # Repeating a row repeats its rounding error as well as its signal.
+    scaled /= np.sqrt(scaled.shape[0])
     # Limit the influence of parameter units without boosting weak columns.
     scaled /= np.maximum(1.0, np.hypot.reduce(scaled, axis=0))
     singular = np.linalg.svd(scaled, compute_uv=False)
@@ -242,8 +248,9 @@ def fit_observations(
     For p fitted parameters, the covariance check scales each training
     Jacobian column by max(1, abs(parameter)), following the nominal
     two-point difference steps. It normalizes each original channel
-    reading by its signal and local parameter contributions, then caps
-    column norms at one.
+    reading by its signal and local parameter contributions, then
+    divides by the square root of the training count and caps column
+    norms at one.
     The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
     times the larger of one and the maximum singular value. Weak but
     identifiable directions can fall below this cutoff. Parameter units,
