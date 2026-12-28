@@ -137,6 +137,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How many drops could the largest dust grains freeze?](literature/morocco-dust/bound.py)
 - [How many particles remain eligible to activate as a chamber is diluted?](examples/thermodynamics/activity/equilibrium_ccn_spectrum.py)
 - [How much ash can a falling particle collect at Sakurajima?](literature/sakurajima-ash/plot.py)
+- [How much could a fixed station offset change the activation shift?](literature/henning-sulfate/contrast.py)
 - [How much does ground elevation vary across Glendale?](examples/glendale_terrain.py)
 - [How much energy accompanies a condensation step?](examples/particle-processes/condensation/condensation_latent_heat.py)
 - [How much growth can the initial SO₂ supply in each CLOUD8 run?](literature/cloud8-sulfur/budget.py)

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Activation across a hill cloud at 0.20% supersaturation</title>
+  <desc id="desc">Measured dry diameter at half activation fell from 122.89 to 101.46 nm. With only sulfate added, the simulated downwind value was 101.47 nm.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="sans-serif" fill="#203b40">
+    <path d="M16 94 Q70 98 120 57 Q151 31 190 67 Q221 93 284 94Z" fill="#8bb6a6"/>
+    <path d="M94 66 C70 64 74 36 96 38 C100 10 139 10 150 30 C169 15 195 28 195 43 C225 37 230 66 207 66Z" fill="#d4e6df" stroke="#387673" stroke-width="2"/>
+    <path d="M40 51 H256 m-12 -8 12 8 -12 8" fill="none" stroke="#203b40" stroke-width="3"/>
+    <text x="19" y="84" font-size="14">Upwind</text>
+    <text x="207" y="84" font-size="14">Downwind</text>
+    <text x="18" y="120" font-size="17" font-weight="bold">Dry size at half activation</text>
+    <text x="18" y="140" font-size="14">0.20% supersaturation</text>
+    <g font-size="15">
+      <text x="18" y="165">Measured upwind</text>
+      <text x="18" y="207">Measured downwind</text>
+      <text x="18" y="249">Model adding sulfate only</text>
+      <path d="M18 178h184.335M18 220h152.19" stroke="#135963" stroke-width="11"/>
+      <path d="M18 262h152.21" stroke="#ad502e" stroke-width="11"/>
+      <text x="210" y="183">122.9 nm</text>
+      <text x="178" y="225">101.5 nm</text>
+      <text x="178" y="267">101.5 nm</text>
+    </g>
+  </g>
+  <g transform="translate(259 20)">$dots</g>
+</svg>

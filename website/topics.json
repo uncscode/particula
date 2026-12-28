@@ -8609,6 +8609,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/henning-sulfate/index.md",
+      "title": "Uneven sulfate uptake can explain easier activation downwind of a hill cloud",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "henning-sulfate",
+        "runs": [
+          "henning-sulfate-contrast"
+        ],
+        "companions": [
+          "docs/studies/literature/henning-sulfate/reproducibility.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow particles into a rising cloud parcel"
+          }
+        ]
+      },
+      "tocFigure": "henning-sulfate/toc.svg",
+      "tocSource": "docs/studies/literature/henning-sulfate/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/henning-sulfate/reproducibility.md",
+      "title": "Reconstruct the activation scans and sulfate limits",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/henning-sulfate/contrast.py",
+      "title": "How much could a fixed station offset change the activation shift?",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/xiong-coated-salt/index.md",
       "title": "One more carbon reverses the cloud activation trend in coated sulfate",
       "topic": "activity-kappa",

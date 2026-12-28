@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.171066617127508,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/henning-sulfate/source-data.zip": "e84b73dd4a30a6f539c5f55c5b8e03fb82a8a768b01e762c7622c0d02576b6dc"
+  },
+  "example": "henning-sulfate-contrast",
+  "fingerprint": "c0e2b254838328af63ee1a4c468418eb4c50d70433e4bc3bd60263f482294aec",
+  "source": "docs/studies/literature/henning-sulfate/contrast.py",
+  "revision": "b4f5420da155837965083e2ed409dd3f8899fb8b",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:16:36.408938+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.32.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Setting   Cloud (nm)   Clear (nm)   Sum (nm)\n0.07%        20.43        -1.83      18.60\n0.10%        12.60        -1.80      10.80\n0.20%        21.43        -7.01      14.42\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "854b2a06dcec1a4964ca72b7ac02ef10a5b05f3a9f6444b29d1c6642c5b78c17"
+  }
+}
