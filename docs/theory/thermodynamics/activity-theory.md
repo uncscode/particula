@@ -74,6 +74,12 @@ retains these aliases for existing scripts.
 | `biphasic_water_activity_point` | `get_bat_biphasic_water_activity` |
 | `fixed_water_activity` | `get_bat_phases_at_water_activity` |
 
+For `get_activity_phase_separation_indices`, supply a one-dimensional
+activity curve with at least four samples ordered by composition. For
+`get_binary_phase_separation`, sample water and organic activities on the
+same grid. Both detectors raise `ValueError` for scalars and shorter curves.
+Only interpret the binary boundary values when `phase_sep_check` is 1.
+
 Import the two water-activity functions from `particula.activity.water_activity`.
 Use `separation_activity=` with `get_bat_alpha_phase_fraction`. The old
 `q_alpha` still accepts `seperation_activity=` until its removal.

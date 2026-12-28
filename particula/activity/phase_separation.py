@@ -64,126 +64,95 @@ def get_organic_water_miscibility_threshold(
     )
 
 
-# pylint: disable=too-many-locals
 def get_activity_phase_separation_indices(
-    activity_data: Union[float, NDArray[np.float64]],
-) -> Dict[str, Union[int, float]]:
-    """Detect phase separation using activity monotonicity and limits.
+    activity_data: NDArray[np.float64],
+) -> dict[str, int]:
+    """Screen a sampled activity curve for possible phase separation.
 
-    Identifies potential phase separation by checking for activities above one
-    and curvature inflections in the activity curve. Physical systems should
-    have activity ≤ 1 and monotonic behavior; violations indicate LLPS.
+    The detector uses at least four samples to check for changes in the
+    sign of successive differences. A transition to or from a flat segment
+    counts as a sign change. The flags alone do not establish coexistence.
 
     Args:
-        activity_data: Activity values, scalars or arrays promoted to NumPy
-            arrays respecting the same dtype and shape.
+        activity_data: One-dimensional array of dimensionless activities
+            ordered by composition.
 
     Returns:
-        Dictionary with detection flags and indices:
+        Dictionary with detection flags and zero-based sample indices:
             phase_sep_activity: 1 if any activity exceeds 1, else 0.
-            phase_sep_curve: 1 if curvature changes sign, else 0.
-            index_phase_sep_starts: Index where separation starts.
-            index_phase_sep_end: Index where separation ends.
+            phase_sep_curve: 1 if the sign of the differences changes, else 0.
+            index_phase_sep_starts: Start index of the candidate region.
+            index_phase_sep_end: End index of the candidate region.
+        When phase_sep_curve is 0, both indices identify the sample closest
+        to unit activity.
+
+    Raises:
+        ValueError: If the input is not a one-dimensional curve with at least
+            four samples.
     """
     activity_data = np.asarray(activity_data, dtype=np.float64)
+    if activity_data.ndim != 1 or activity_data.size < 4:
+        raise ValueError(
+            "Expected a one-dimensional activity curve with at least 4 samples."
+        )
 
-    # Compute difference between consecutive elements in the array
-    activity_diff = np.diff(activity_data)
-    data_length = len(activity_data)
-
-    # Declare variables with Union types for type checking
-    index_phase_sep_starts: Union[int, float]
-    index_phase_sep_end: Union[int, float]
-    phase_sep_activity: int
-
-    # Check if the data length is more than 3
-    if data_length > 3:
-        min_value = np.min(activity_diff)
-        max_value = np.max(activity_diff)
-
-        # Check if the min and max differences have the same sign
-        if np.sign(min_value) == np.sign(max_value):
-            # If so, no phase separation via activity curvature
-            phase_sep_curve = 0
-            # find the index where the activity is closest to 1
-            index_phase_sep_starts = int(np.argmin(np.abs(activity_data - 1)))
-            index_phase_sep_end = index_phase_sep_starts
-        else:
-            # If signs differ, phase separation via activity curvature occurs
-            phase_sep_curve = 1
-            # Find indices where the sign of the second derivative changes
-            sign_changes = np.diff(np.sign(activity_diff))
-
-            # The first index where a sign change occurs
-            inflection_index = np.where(sign_changes)[0]  # all indices
-            index_start = int(
-                inflection_index[0]
-                if len(inflection_index) > 0
-                else data_length
-            )
-            # The last index where a sign change occurs
-            back_index = int(
-                inflection_index[-1]
-                if len(inflection_index) > 0
-                else data_length
-            )
-
-            # Check if first section of activity data is greater than 1
-            if np.any(activity_data[:index_start] > 1):
-                index_phase_sep_starts = int(
-                    np.argmin(np.abs(activity_data[:index_start] - 1))
-                )
-            else:
-                index_phase_sep_starts = index_start
-
-            # Check if second section of activity data is greater than 1
-            if np.any(activity_data[back_index:] > 1):
-                index_phase_sep_end = int(
-                    np.argmin(np.abs(activity_data[back_index:] - 1))
-                    + back_index
-                )
-            else:
-                index_phase_sep_end = back_index
+    slope_signs = np.sign(np.diff(activity_data))
+    sign_changes = np.flatnonzero(np.diff(slope_signs))
+    if sign_changes.size == 0:
+        index_phase_sep_starts = int(np.argmin(np.abs(activity_data - 1)))
+        index_phase_sep_end = index_phase_sep_starts
     else:
-        phase_sep_curve = 0
-        index_phase_sep_starts = float(data_length)
-        index_phase_sep_end = float(data_length)
+        index_phase_sep_starts = int(sign_changes[0])
+        index_phase_sep_end = int(sign_changes[-1])
 
-    # Assign phase separation via activity based on data being greater than 1
-    phase_sep_activity = 1 if sum(activity_data > 1) else 0
+        # Refine each boundary toward unit activity when its tail exceeds 1.
+        before = activity_data[:index_phase_sep_starts]
+        after = activity_data[index_phase_sep_end:]
+        if np.any(before > 1):
+            index_phase_sep_starts = int(np.argmin(np.abs(before - 1)))
+        if np.any(after > 1):
+            index_phase_sep_end += int(np.argmin(np.abs(after - 1)))
+
     return {
-        "phase_sep_activity": phase_sep_activity,
-        "phase_sep_curve": phase_sep_curve,
+        "phase_sep_activity": int(np.any(activity_data > 1)),
+        "phase_sep_curve": int(sign_changes.size > 0),
         "index_phase_sep_starts": index_phase_sep_starts,
         "index_phase_sep_end": index_phase_sep_end,
     }
 
 
 def get_binary_phase_separation(
-    activity_water: Union[float, NDArray[np.float64]],
-    activity_org: Union[float, NDArray[np.float64]],
+    activity_water: NDArray[np.float64],
+    activity_org: NDArray[np.float64],
 ) -> Dict[str, Union[int, float]]:
     """Check for phase separation across water and organic activity curves.
 
-    Applies :func:`get_activity_phase_separation_indices` to both curves and
-    combines their indices into a separation report.
+    The water curve determines the detection flag. When it is set, both
+    curves contribute candidate boundary indices. Otherwise, the three
+    indices retain the legacy value 2 and the activities report the third
+    water sample. Only interpret these fields as boundaries when
+    ``phase_sep_check`` is 1.
 
     Args:
-        activity_water: Water activity values. Scalars are promoted to NumPy
-            arrays.
-        activity_org: Organic activity values. Scalars are promoted to NumPy
-            arrays.
+        activity_water: One-dimensional array of dimensionless water
+            activities ordered by composition, with at least four samples.
+        activity_org: Dimensionless organic activities on the same grid.
 
     Returns:
         Dictionary containing:
-            phase_sep_check: 1 if any phase separation is detected, else 0.
+            phase_sep_check: The water curve's phase_sep_curve flag from
+                :func:`get_activity_phase_separation_indices`.
             lower_seperation_index: Lower separation index across both series.
             upper_seperation_index: Upper separation index across both series.
             matching_upper_seperation_index: Index where water activity crosses
-                the matched separation value.
+                the matched value, or the lower index if no crossing is found.
             lower_seperation: Water activity at lower separation index.
             upper_seperation: Water activity at upper separation index.
             matching_upper_seperation: Water activity at the matched index.
+
+    Raises:
+        ValueError: If either curve is not one-dimensional, has fewer than
+            four samples, or the curves differ in length.
     """
     activity_water_arr = np.asarray(activity_water, dtype=np.float64)
     activity_org_arr = np.asarray(activity_org, dtype=np.float64)
@@ -191,7 +160,10 @@ def get_binary_phase_separation(
     water_sep = get_activity_phase_separation_indices(activity_water_arr)
     organic_sep = get_activity_phase_separation_indices(activity_org_arr)
 
-    # gather all the indexes into a list for easier access
+    if activity_water_arr.size != activity_org_arr.size:
+        raise ValueError("Water and organic curves must have the same length.")
+
+    # Both sets of indices refer to the same composition grid.
     indexes = [
         water_sep["index_phase_sep_starts"],
         water_sep["index_phase_sep_end"],

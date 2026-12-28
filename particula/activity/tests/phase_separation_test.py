@@ -1,6 +1,7 @@
 """test for phase_separation.py."""
 
 import numpy as np
+import pytest
 from particula.activity.phase_separation import (
     get_activity_phase_separation_indices,
     get_bat_alpha_phase_fraction,
@@ -18,6 +19,64 @@ def test_organic_water_single_phase():
     assert np.all(
         get_organic_water_miscibility_threshold([1000, 2000, 3000]) >= 0
     )
+
+
+@pytest.mark.parametrize(
+    "activity",
+    [
+        0.25,
+        np.array(0.25),
+        np.array([]),
+        np.array([0.25]),
+        np.array([0.25, 0.5]),
+        np.array([0.25, 0.5, 0.25]),
+        np.ones((2, 2)),
+    ],
+)
+def test_insufficient_activity_curve(activity):
+    """Reject undersampled or non-vector data before reporting any flags."""
+    with pytest.raises(ValueError, match="one-dimensional.*at least 4"):
+        get_activity_phase_separation_indices(activity)
+    with pytest.raises(ValueError, match="one-dimensional.*at least 4"):
+        get_binary_phase_separation(activity, 1 - activity)
+
+
+def test_unpaired_activity_curves():
+    """Organic indices must refer to the same samples as water indices."""
+    water = np.array([0.1, 0.5, 0.4, 0.8])
+    with pytest.raises(ValueError, match="at least 4"):
+        get_binary_phase_separation(water, 0.5)
+    with pytest.raises(ValueError, match="same length"):
+        get_binary_phase_separation(water, np.linspace(0, 1, 5))
+
+
+@pytest.mark.parametrize(
+    ("water", "flag", "bounds", "binary_indices"),
+    [
+        (np.array([0.1, 0.3, 0.5, 0.8]), 0, (3, 3), (2, 2, 2)),
+        (np.array([0.1, 0.4, 0.4, 0.8]), 1, (0, 1), (0, 1, 3)),
+        (np.array([0.1, 0.5, 0.4, 0.8]), 1, (0, 1), (0, 1, 3)),
+        (np.array([0.8, 0.4, 0.5, 0.1]), 1, (0, 1), (1, 0, 1)),
+    ],
+)
+def test_four_sample_curves(water, flag, bounds, binary_indices):
+    """Check the minimum grid with and without changes in slope sign."""
+    assert get_activity_phase_separation_indices(water) == {
+        "phase_sep_activity": 0,
+        "phase_sep_curve": flag,
+        "index_phase_sep_starts": bounds[0],
+        "index_phase_sep_end": bounds[1],
+    }
+    result = get_binary_phase_separation(water, 1 - water)
+    assert result["phase_sep_check"] == flag
+    for key, expected in zip(
+        ("lower_seperation", "upper_seperation", "matching_upper_seperation"),
+        binary_indices,
+        strict=True,
+    ):
+        index = result[f"{key}_index"]
+        assert index == expected
+        assert result[key] == water[index]
 
 
 def test_find_phase_sep_index():
