@@ -109,6 +109,7 @@ class _GaussianBlocks:
         """Undo correlation mixing before estimating finite-difference error."""
         jacobian = np.empty_like(result.jac)
         signal_scale = np.empty_like(result.fun)
+        step_scale = np.maximum(1.0, np.abs(result.x))
         offset = 0
         for block in self.blocks:
             end = offset + block.train.size
@@ -124,13 +125,19 @@ class _GaussianBlocks:
                 absolute_factor @ np.abs(result.jac[rows])
             )
             jacobian[rows] = np.where(np.abs(raw) <= error, 0.0, raw)
+            # Even a nonzero derivative can lose significant digits when
+            # a high-gain channel cancels. Convert its rounding bound to
+            # the signal scale used by the sqrt(eps) rank tolerance.
+            mixing_scale = np.max(error * step_scale, axis=1) / np.sqrt(
+                np.finfo(float).eps
+            )
             # Use the marginal standard deviation as a floor so a blank
             # or stationary reading cannot normalize its own roundoff.
             # Cancellation in a reconstructed residual does not cancel
             # the rounding error in its whitened finite differences.
             residual_scale = absolute_factor @ np.abs(result.fun[rows])
             signal_scale[rows] = np.maximum(
-                block.training_sd,
+                np.maximum(block.training_sd, mixing_scale),
                 np.abs(observed.ravel()[block.train]) + residual_scale,
             )
             offset = end
@@ -185,6 +192,8 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
 
     # Keep the inverse information in the caller's parameter units.
     _, upper = np.linalg.qr(result.jac, mode="reduced")
+    if not np.isfinite(upper).all():
+        return None
     # Undoing whitening can itself lose precision at extreme channel gains.
     # Check the actual triangular factor at machine precision before solving.
     peaks = np.max(np.abs(upper), axis=0)
@@ -266,7 +275,8 @@ def fit_observations(
     Jacobian column by max(1, abs(parameter)), following the nominal
     two-point difference steps. Each row is scaled by the largest of
     the reading's marginal standard deviation, absolute observation plus
-    a bound on the residual, and largest absolute local parameter contribution.
+    a bound on the residual, largest absolute local parameter contribution,
+    and a rounding scale for reversing the whitening.
     Column peaks are capped at one. Pivoted QR on the transpose selects
     p rows for the numerical rank test.
 

@@ -197,8 +197,10 @@ def test_repeating_a_rounded_jacobian_does_not_create_information():
     assert _local_covariance(fit, signal_scale=1e6) is None
 
 
-@pytest.mark.parametrize("gain", [1e9, 1e11])
-def test_correlated_blank_survives_large_gain_in_another_channel(gain):
+@pytest.mark.parametrize(
+    ("gain", "factors"), [(1e9, [1]), (1e11, [1]), (1e11, [1, 1.5])]
+)
+def test_correlated_blank_survives_large_gain_in_another_channel(gain, factors):
     """Unmixing a high-gain counter must not create an independent reading."""
     response = np.array(
         [[1, 1, 1], [8 * gain, 5 * gain, 2 * gain], [0.2, 0.5, 0.8], [0, 0, 0]]
@@ -206,7 +208,10 @@ def test_correlated_blank_survives_large_gain_in_another_channel(gain):
 
     def counters(bins):
         return ed.Signals(
-            [0], ("total", "a", "b", "blank"), ("1",) * 4, [response @ bins]
+            np.arange(len(factors)),
+            ("total", "a", "b", "blank"),
+            ("1",) * 4,
+            np.outer(factors, response @ bins),
         )
 
     fit = ed.fit_observations(
@@ -425,6 +430,14 @@ def test_resolved_but_unrepresentable_covariance_is_unavailable():
         active_mask=np.zeros(2),
     )
     assert _local_covariance(fit) is None
+
+
+def test_unrepresentable_whitened_column_norm_withholds_covariance():
+    """Finite entries can have a column norm outside float64 range."""
+    fit = SimpleNamespace(
+        jac=np.full((4, 1), 1e308), x=np.zeros(1), active_mask=np.zeros(1)
+    )
+    assert _local_covariance(fit, rank_jacobian=np.ones((4, 1))) is None
 
 
 @pytest.mark.parametrize("contrast", [2.0**-16, 2.0**-30])
