@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.615336277987808,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/partridge-inversion/figure-data.zip": "d1febdd899869707bb9fa554f7cab46ca167e299e30df80fd2009871a1d3d238"
+  },
+  "example": "partridge-inversion",
+  "fingerprint": "7583cf5759e8180c05f0f9dc693c912c3765f352d66e4fa618fba123f8308758",
+  "source": "docs/studies/literature/partridge-inversion/intervals.py",
+  "revision": "5c0f1736b93735bb997ed4cf3eba86d7307ab5f4",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:13:25.727168+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.39.3",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "bulk: 144/192 covered, mean width 125.4 cm\u207b\u00b3\nsize: 79/192 covered, mean width 42.9 cm\u207b\u00b3\n"
+      }
+    ],
+    [
+      {
+        "image": "figure-3-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "4a3af08662ab394ec325e0a3733e13550179c178f1dd62075c1fd68c8b441400",
+    "figure-3-1.png": "34d4e524428889bcd25b2390a6911dae9f40b526e1cc33adb5ef0a46bba3afdc"
+  }
+}

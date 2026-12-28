@@ -2561,6 +2561,19 @@
     },
     "data_expression": "dict(wavelength_nm=wave_nm.tolist(), assigned_um2=assigned.tolist(), organic_um2=organic.tolist())"
   },
+  "partridge-inversion": {
+    "title": "How often does the droplet interval contain the answer?",
+    "source": "docs/studies/literature/partridge-inversion/intervals.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/partridge-inversion/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/partridge-inversion/figure-data.zip": "figure-data.zip"
+    }
+  },
   "reach-droplet-burst": {
     "title": "Recover the half-second large-droplet shortfall",
     "source": "docs/studies/literature/reach-droplets/burst.py",

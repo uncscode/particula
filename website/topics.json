@@ -8782,6 +8782,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/partridge-inversion/index.md",
+      "title": "A nitrate measurement can make a droplet prediction too confident",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "partridge-inversion",
+        "runs": [
+          "partridge-inversion"
+        ],
+        "companions": [
+          "docs/studies/literature/partridge-inversion/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water and particles through a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "partridge-inversion/toc.svg",
+      "tocSource": "docs/studies/literature/partridge-inversion/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/partridge-inversion/replay.md",
+      "title": "Reproduce the droplet inversions and coverage tests",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/partridge-inversion/intervals.py",
+      "title": "How often does the droplet interval contain the answer?",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/sellegri-recovery/index.md",
       "title": "Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events",
       "topic": "condensation",
