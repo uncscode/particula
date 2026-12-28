@@ -454,7 +454,8 @@ def test_publishable_boundary():
 
 
 @pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
-def test_decimal_steps_land_on_knots(method):
+@pytest.mark.parametrize("per_segment", [100, 500])
+def test_decimal_steps_land_on_knots(method, per_segment):
     """Accumulated roundoff must not generate an unresolvable extra trial."""
     batch, forcing = _chamber()
     batch.state.particles.population[:, 0] = 0
@@ -465,10 +466,12 @@ def test_decimal_steps_land_on_knots(method):
         forcing,
         process=_PROCESS,
         device="cpu",
-        controls=IntervalControls(end_s=0.02, max_step_s=0.0001, method=method),
+        controls=IntervalControls(
+            end_s=0.02, max_step_s=0.01 / per_segment, method=method
+        ),
     )
-    assert len(trial.steps) == 200
-    assert trial.steps[99].end_s == 0.01
+    assert len(trial.steps) == 2 * per_segment
+    assert trial.steps[per_segment - 1].end_s == 0.01
     assert trial.steps[-1].end_s == 0.02
 
 

@@ -315,7 +315,7 @@ def _attempt(step, h, end, attempts):
     return candidate if accepted else None, norm
 
 
-def _duration(start, target, proposed, controls, occupied):
+def _duration(start, target, proposed, controls, occupied, carry):
     """Bind each attempt to its actual elapsed time before evaluating rates."""
     remaining = target - start
     nominal = min(proposed, remaining)
@@ -327,7 +327,7 @@ def _duration(start, target, proposed, controls, occupied):
     end = (
         target
         if math.isclose(remaining, nominal, rel_tol=1e-12)
-        else start + nominal
+        else min(target, math.fsum((start, nominal, carry)))
     )
     h = end - start
     if not math.isclose(h, nominal, rel_tol=1e-9):
@@ -339,7 +339,8 @@ def _duration(start, target, proposed, controls, occupied):
                 stage - start, offset, rel_tol=1e-9
             ):
                 raise ValueError("unresolved RK23 stage clock")
-    return h, end
+    remainder = math.fsum((start, nominal, carry, -end))
+    return h, end, remainder
 
 
 def _check_capacity(records, controls):
@@ -364,14 +365,22 @@ def _walk(
     ceiling = controls.max_step_s
     proposed = ceiling
     for target in clocks[1:]:
+        # Start an exact schedule at each required clock. Carry forward
+        # only the rounding remainder of accepted time additions.
+        carry = 0.0
         if current.time_s == forcing.time_s[segment + 1]:
             segment += 1
             proposed = ceiling
         while current.time_s < target:
             if len(attempts) >= controls.max_trials:
                 raise ValueError("interval exhausted max_trials")
-            h, end = _duration(
-                current.time_s, target, proposed, controls, classes.ids.size
+            h, end, remainder = _duration(
+                current.time_s,
+                target,
+                proposed,
+                controls,
+                classes.ids.size,
+                carry,
             )
             _check_capacity(records + reservation + len(events), controls)
             step = step_type(
@@ -382,6 +391,7 @@ def _walk(
             if candidate is None:
                 proposed = h * _step_factor("rk23", norm)
                 continue
+            carry = remainder
             if controls.method == "rk23":
                 proposed = min(
                     ceiling,
