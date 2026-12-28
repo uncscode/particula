@@ -126,16 +126,23 @@ with finite entries and positive variances.
 The rank check uses the whitened training Jacobian. First it scales each
 column by `max(1, abs(parameter))`, matching the nominal scales of the
 solver's two-point finite differences. A small parameter can have a large
-derivative simply because of its units. To keep that column from dominating,
-the check divides each scaled column by the larger of its peak magnitude
-and the largest absolute product of an original Jacobian entry and its
-fitted parameter.
+derivative simply because of its units. To keep that column from dominating
+without magnifying rounding errors, the check divides each scaled column
+by the largest of three quantities.
 
-For `p` parameters the check withholds covariance
-when the smallest singular value is at most `sqrt(p * np.finfo(float).eps)`
-times the largest. This allows for rounding in the differences, but a weak
-signal can fall below the cutoff even when its effect is mathematically
-distinct. Large offsets or noisy model evaluations can also obscure rank.
+- The peak absolute value in that scaled column.
+- The largest absolute product of an original Jacobian entry and its
+  fitted parameter across all columns.
+- The sum of the Euclidean norms of the whitened training observations and
+  residuals. This accounts for backgrounds that cancel in the residuals
+  but affect the precision of the predictions.
+
+For `p` parameters the smallest singular value of this normalized matrix
+must exceed `sqrt(p * np.finfo(float).eps)` times the larger of one and
+the largest singular value. This allows for rounding in the differences,
+but a weak signal can fall below the cutoff even when its effect is
+mathematically distinct. Large offsets or noisy model evaluations can
+also obscure rank.
 
 Try fitting dimensionless parameters near one if the scales differ widely.
 Changing units can affect the decision, especially when fitted values cross

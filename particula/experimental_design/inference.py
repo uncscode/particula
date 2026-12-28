@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.linalg import cho_solve, solve_triangular
+from scipy.linalg import cho_solve, norm, solve_triangular
 from scipy.optimize import least_squares
 
 from particula.experimental_design.signals import Signals
@@ -115,7 +115,7 @@ class _GaussianBlocks:
         return sum(scores) if scores else None
 
 
-def _local_covariance(result):
+def _local_covariance(result, signal_scale=0.0):
     count = result.x.size
     if np.any(result.active_mask) or result.jac.shape[0] < count:
         return None
@@ -129,14 +129,18 @@ def _local_covariance(result):
     if np.any(peak == 0):
         return None
 
-    # A tiny parameter can have a huge derivative in its chosen units.
-    # Cap each column at the largest local contribution |J_ij * x_j|
-    # (with the same common divisor). Don't amplify small, noisy columns.
-    reference = np.max(peak * (magnitude / scale))
+    # Normalize large columns without amplifying differences that are
+    # tiny relative to the readings or individual contributions |J_ij x_j|.
+    reference = max(
+        signal_scale / scale.max(), np.max(peak * (magnitude / scale))
+    )
     scaled /= np.maximum(peak, reference)
     singular = np.linalg.svd(scaled, compute_uv=False)
-    # Allow sqrt(eps) relative error per column, combined in quadrature.
-    if singular[-1] <= np.sqrt(count * np.finfo(float).eps) * singular[0]:
+    # Allow sqrt(eps) per column, including when a fixed background
+    # dominates even the largest parameter-dependent change.
+    if singular[-1] <= np.sqrt(count * np.finfo(float).eps) * max(
+        1, singular[0]
+    ):
         return None
 
     # Keep the inverse information in the caller's parameter units.
@@ -170,7 +174,10 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
         if not solutions:
             raise RuntimeError("Candidate failed to converge from every start")
         best = min(solutions, key=lambda s: s.cost)
-        parameters, covariance = best.x, _local_covariance(best)
+        # The prediction is the observation plus the residual. Include both
+        # scales since subtracting a fixed background can lose precision.
+        signal_scale = norm(blocks.whiten(observed.values)) + norm(best.fun)
+        parameters, covariance = best.x, _local_covariance(best, signal_scale)
     else:
         parameters, covariance = np.empty(0), None
     values = predictor(parameters).aligned(observed)
@@ -212,13 +219,12 @@ def fit_observations(
 
     For p fitted parameters, the covariance check scales each whitened
     training Jacobian column by max(1, abs(parameter)), following the nominal
-    two-point difference steps. To limit sensitivity to units, it divides
-    each scaled column by the larger of its peak magnitude and the largest
-    absolute product of a Jacobian entry and its fitted parameter.
-    It returns no covariance if the smallest singular value is at most
-    sqrt(p * float64 epsilon) times the largest.
-    This numerical cutoff can exclude weak but identifiable directions.
-    Choose parameter units carefully, especially for values below one.
+    two-point difference steps. Columns are normalized relative to their
+    peak magnitudes, the readings and local parameter contributions.
+    The minimum singular value must exceed sqrt(p * float64 epsilon)
+    times the larger of one and the maximum singular value. Weak but
+    identifiable directions can fall below this cutoff. Parameter units,
+    large backgrounds and noise in model evaluations can affect the result.
     """
     starts = np.asarray(starts, dtype=float)
     if (
