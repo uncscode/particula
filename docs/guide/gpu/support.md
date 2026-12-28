@@ -347,10 +347,10 @@ device. Each completed step observes per-box budgets on the host.
 [Coupled wall laws](../processes/wall-loss.md#choosing-a-strategy-and-backend)
 use the same signed horizontal field configuration for resolved and statistical
 particles. Expected and binomial statistical survival support all three shapes.
-The original spherical chamber uses the native Debye-function approximation on each
-backend. In a spherical chamber qualification case, native CPU predicted
-0.079% fewer first-hour wall removals than Warp. The CUDA result agreed with
-independent quadrature for the same flank radii.
+Each backend evaluates the first Debye function for neutral spherical
+deposition. An earlier qualification run found 0.079% fewer first-hour
+wall removals on native CPU than on Warp. That comparison predates the
+correction to the CPU integral, which now includes the interval at zero.
 
 ```python
 from particula.dynamics import Dilution, DilutionStrategy

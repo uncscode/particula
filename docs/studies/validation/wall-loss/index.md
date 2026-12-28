@@ -64,10 +64,13 @@ This supports resolution of the central ten-point effect, not a zero timestep
 error claim for all cases or resolution of every small effect in the scan.
 
 Doubling the reference diameter grid from 121 to 241 points changed the largest
-survival difference by at most 0.009 percentage points. CPU Particula wall-loss
-coefficients differed from quadrature by at most 0.1001%, within the preset
-0.5% gate. This finite coefficient approximation is separate from Monte Carlo
-uncertainty. All retained mass states were finite/nonnegative; remaining mass
+survival difference by at most 0.009 percentage points. In the archived
+Particula 0.4.0 run, CPU wall-loss coefficients differed from surface
+quadrature by at most 0.1001%, within the preset 0.5% gate. That run
+predates the correction to the CPU Debye integral. The correction does
+not change the independent reference curves or CUDA removal law.
+
+All retained mass states were finite and nonnegative. Remaining mass
 fraction and particle survival fraction agreed within 3.34e-16. Wall deposition
 removes mass, so total airborne mass is not conserved.
 

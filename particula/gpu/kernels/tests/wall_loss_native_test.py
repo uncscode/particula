@@ -246,13 +246,8 @@ def test_weighted_survival_matches_independent_rate_and_binomial_variance(
                 * np.dot(selected_weights, selected_weights)
             )
             observed = after["population"][box, selected].sum()
-            # Existing coefficient parity has up to 1.002e-3 relative error
-            # for spherical charged transport. Bound that approximation as
-            # well as sampling variance; neither is a conservation tolerance.
-            assert (
-                abs(observed - expected)
-                <= 6 * sigma + 0.002 * selected_weights.sum()
-            )
+            # Deterministic rate parity is checked separately.
+            assert abs(observed - expected) <= 6 * sigma
 
 
 def _launch_retained_wall_loss_kernel(state, device):
