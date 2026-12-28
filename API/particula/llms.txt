@@ -198390,7 +198390,7 @@ Port of
 
 **Returns**
 
-- (`wp.float64`) — Aerodynamic mobility [m²/s].
+- (`wp.float64`) — Aerodynamic mobility [s/kg].
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/properties/particle_properties.py#L559-L581)
 
@@ -199583,7 +199583,7 @@ Port of
 
 **Returns**
 
-- (`wp.float64`) — Aerodynamic mobility [m²/s].
+- (`wp.float64`) — Aerodynamic mobility [s/kg].
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/properties/particle_properties.py#L559-L581)
 
