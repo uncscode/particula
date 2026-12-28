@@ -92,12 +92,11 @@ def get_kelvin_term(
         - rₖ is the Kelvin radius (m).
         - rₚ is the particle radius (m).
 
-    For very small particles (< 1 nm), the ratio rₖ / rₚ can become
-    extremely large, leading to numerical overflow. To prevent this, the
-    ratio is clipped to a maximum value of 100, corresponding to a Kelvin
-    term of ~2.7e43. This is physically unrealistic but ensures numerical
-    stability. Below ~0.1 nm, continuum mechanics breaks down anyway, so
-    the condensation equations become questionable.
+    The exponent is capped at 100 to prevent overflow. For positive rₖ,
+    a zero particle radius returns exp(100) as a numerical boundary.
+    Use positive particle radii for physical calculations. If both radii
+    are zero, the ratio is indeterminate. Python floats raise
+    ZeroDivisionError and NumPy division yields NaN.
 
     Args:
         particle_radius: Radius of the particle (m).
@@ -125,6 +124,15 @@ def get_kelvin_term(
           new-particle formation?" Faraday Discussions, 165, 91–104.
           https://doi.org/10.1039/C3FD00046J. [check]
     """
+    # Nonnegative validation permits -0.0. Use +0.0 for the upper cap.
+    if isinstance(particle_radius, np.ndarray):
+        particle_radius = np.abs(particle_radius)
+    elif particle_radius == 0 and (
+        isinstance(kelvin_radius_value, np.ndarray) or kelvin_radius_value > 0
+    ):
+        # Let NumPy divide before clipping, preserving Python's 0/0 error.
+        particle_radius = np.float64(0.0)
+
     if (
         isinstance(kelvin_radius_value, np.ndarray)
         and kelvin_radius_value.ndim == 2
