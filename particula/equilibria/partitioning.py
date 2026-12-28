@@ -472,8 +472,8 @@ def get_properties_for_liquid_vapor_partitioning(
     """Get activity and phase properties for liquid-vapor partitioning.
 
     Args:
-        water_activity_desired: Target water activity [-]; scalar or array of
-            length n for species broadcast.
+        water_activity_desired: Target water activity in [0, 1], scalar or
+            array of length n for species broadcast.
         molar_mass: Species molar masses [g/mol], shape (n,).
         oxygen2carbon: Oxygen-to-carbon ratios [-], shape (n,).
         density: Species densities [kg/m³], shape (n,).
@@ -481,11 +481,14 @@ def get_properties_for_liquid_vapor_partitioning(
     Returns:
         Tuple ``(gamma_organic_ab, mass_fraction_water_ab, q_ab)`` each shaped
         (n, 2). ``gamma_organic_ab[:, 1]`` and ``mass_fraction_water_ab[:, 1]``
-        are zero-filled when the beta phase is absent.
+        are zero-filled when the beta phase is absent. For a split curve,
+        a branch outside its sampled range has zero allocation and its
+        endpoint properties do not contribute to the liquid inventory.
 
     Raises:
-        ValueError: If input lengths are inconsistent or water activity cannot
-            be broadcast to the species dimension.
+        ValueError: If input lengths are inconsistent, water activity cannot
+            be broadcast to the species dimension, or a target is outside
+            [0, 1] or between disjoint BAT branch ranges.
     """
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=float)
     molar_mass = np.asarray(molar_mass, dtype=float)

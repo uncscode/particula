@@ -3,7 +3,73 @@
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
-from particula.equilibria import partitioning
+from particula.activity.water_activity import get_bat_phases_at_water_activity
+from particula.equilibria import LiquidVaporPartitioningStrategy, partitioning
+
+
+@pytest.mark.parametrize(
+    ("target", "oxygen", "occupied"),
+    [
+        (0.985, 0.25, [False, True]),
+        (0.993, 0.25, [True, True]),
+        (0.997, 0.25, [True, False]),
+        (0.997, 0.5, [True, False]),  # miscible
+    ],
+)
+def test_bat_water_and_organic_inventories_at_branch_limits(
+    target, oxygen, occupied
+):
+    """Check each liquid separately with a prescribed humidity reservoir."""
+    descriptors = {
+        "molar_mass": np.array([200.0]),
+        "oxygen2carbon": np.array([oxygen]),
+        "density": np.array([1072.0]),
+    }
+    phases = get_bat_phases_at_water_activity(
+        target, 18.015 / 200, oxygen, 1072.0
+    )
+    assert (phases.beta is None) == (oxygen == 0.5)
+    _, _, allocation = (
+        partitioning.get_properties_for_liquid_vapor_partitioning(
+            target, **descriptors
+        )
+    )
+    assert_array_equal(allocation[0] > 0, occupied)
+    assert np.all(allocation >= 0)
+    assert_allclose(allocation.sum(), 1, rtol=0, atol=2e-15)
+
+    inventory = 1.0  # µg/m³
+    result = LiquidVaporPartitioningStrategy(water_activity=target).solve(
+        c_star_j_dry=np.array([0.01]),
+        concentration_organic_matter=np.array([inventory]),
+        **descriptors,
+    )
+    assert result.error < 1e-8
+    assert result.beta_phase is not None
+    condensed = result.partition_coefficients[0] * inventory
+    assert 0 < condensed <= inventory
+    gas = inventory - condensed
+    liquids = (result.alpha_phase, result.beta_phase)
+    organic = np.array(
+        [p.total_concentration - p.water_concentration for p in liquids]
+    )
+    assert_allclose(gas + organic.sum(), inventory, rtol=0, atol=1e-13)
+    assert_allclose(organic, condensed * allocation[0], rtol=1e-13, atol=0)
+    for i, phase in enumerate((phases.alpha, phases.beta)):
+        if not occupied[i]:
+            assert (
+                liquids[i].total_concentration == result.water_content[i] == 0
+            )
+            continue
+        assert phase is not None
+        assert_allclose(phase[0], target, rtol=0, atol=3e-5)
+        # Water follows the branch composition, with no inventory cap.
+        assert_allclose(
+            result.water_content[i],
+            organic[i] * phase[2] / phase[3],
+            rtol=1e-13,
+            atol=0,
+        )
 
 
 def test_partitioning_properties_use_each_species_own_ideal_humidity(
