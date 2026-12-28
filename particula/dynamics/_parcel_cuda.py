@@ -51,6 +51,7 @@ class _Workspace:
         self.slot = io.send("slot", classes.slot, wp.int32)
         self.status = io.array(self.b)
         self.initial, self.counts, self.dry_r3, self.dry = self.vectors(4)
+        self.carrier = self.vectors(3)
         self.sums = io.array((3, self.n), zero=True)
         self.correction = io.array((3, self.n), zero=True)
         if self.n:
@@ -92,7 +93,7 @@ class _CudaStep(WarpStep):
         self.work = workspace
 
     def _call(self, kernel, dim, *args):
-        if kernel is air.air or kernel is air.error_norm:
+        if kernel in (air.air, air.check_growth, air.error_norm):
             # A stale success from the previous stage cannot authorize a step.
             self.work.status.fill_(float("nan"))
         self.work.io.launch(kernel, dim, *args)
@@ -102,7 +103,8 @@ class _CudaStep(WarpStep):
         w = self.work
         p = self.process
         temp, q, pressure, rh = (w.io.array(w.b) for _ in range(4))
-        wet, t_class, p_class, rh_class = w.vectors(4)
+        wet = w.io.array(w.n)
+        t_class, p_class, rh_class = w.carrier
         t0, q0 = background(self.forcing, self.segment, time)
         self._call(
             air.air,
@@ -153,7 +155,11 @@ class _CudaStep(WarpStep):
             float(fixed_h),
             *outputs,
         )
-        evaluations.append(_Probe(state, outputs, self))
+        self._call(air.check_growth, w.b, w.offsets, *outputs, w.status)
+        w.check()
+        # Updated water is checked above and consumed on device. Only
+        # the nine growth fields belong to the diagnostic record.
+        evaluations.append(_Probe(state, outputs[:-1], self))
         return outputs[-2:]
 
     def _stage(self, h, k1, k2, k3, a, b, c):
@@ -313,7 +319,7 @@ class _Reader:
         arrays = [self.io.read("growth", x) for x in data.outputs]
         if not np.isfinite(arrays).all():
             raise ValueError("nonfinite device growth")
-        es, diff, cond, aw, kelvin, eq, resistance, raw, rate, _ = arrays
+        es, diff, cond, aw, kelvin, eq, resistance, raw, rate = arrays
         growth = parcel._WaterGrowth(
             raw, eq, diff, resistance, cond, aw, kelvin
         )

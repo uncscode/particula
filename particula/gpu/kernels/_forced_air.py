@@ -39,7 +39,44 @@ ERRORS = {
     -5: "invalid vapor or temperature after exchange",
     -6: "nonphysical air state",
     -7: "invalid RK23 error norm",
+    -8: "nonfinite Warp growth or water proposal",
 }
+
+
+@wp.kernel
+def check_growth(
+    offsets: IntVector,
+    saturation: FloatVector,
+    diffusion: FloatVector,
+    conductivity: FloatVector,
+    activity: FloatVector,
+    kelvin: FloatVector,
+    equilibrium: FloatVector,
+    resistance: FloatVector,
+    dr2: FloatVector,
+    rate: FloatVector,
+    updated: FloatVector,
+    status: FloatVector,
+):
+    """Reject an invalid stage before recording it or using its rate."""
+    b = wp.tid()
+    status[b] = F(0.0)
+    for i in range(offsets[b], offsets[b + 1]):  # type: ignore[operator]
+        if (
+            not wp.isfinite(saturation[i])
+            or not wp.isfinite(diffusion[i])
+            or not wp.isfinite(conductivity[i])
+            or not wp.isfinite(activity[i])
+            or not wp.isfinite(kelvin[i])
+            or not wp.isfinite(equilibrium[i])
+            or not wp.isfinite(resistance[i])
+            or resistance[i] <= F(0.0)
+            or not wp.isfinite(dr2[i])
+            or not wp.isfinite(rate[i])
+            or not wp.isfinite(updated[i])
+        ):
+            status[b] = F(-8.0)
+            return
 
 
 @wp.kernel

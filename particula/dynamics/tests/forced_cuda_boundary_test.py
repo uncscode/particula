@@ -257,3 +257,31 @@ def test_cuda_rounded_depletion():
             device="cuda:0",
         )
         assert outputs[-1].numpy()[0] == expected
+
+
+def test_retry_nonfinite_growth():
+    """A rejected RK stage must not poison a successful CUDA readback."""
+    from particula.dynamics.tests.forced_interval_test import _one_class
+
+    # Stress the numerical boundary, not a physical droplet. The first
+    # midpoint approaches the core closely enough to overflow exp(K/r).
+    h = 3.1512295416095186e-9
+    batch, forcing = _one_class(
+        [0.0, h], 274.0, [0.0005, 0.04], 1.595e-12, 1e-9, 1e6
+    )
+    for device in ("cpu", "warp:cpu", "cuda:0"):
+        source = api.to_cuda_batch(batch) if device == "cuda:0" else batch
+        result = api.advance_forced_interval(
+            source,
+            forcing,
+            process=replace(_PROCESS, kappa=20.0),
+            device=device,
+            controls=api.IntervalControls(end_s=h, max_step_s=h, method="rk23"),
+        )
+        trial = result.readback() if device == "cuda:0" else result
+        assert isinstance(trial, api.IntervalTrial)
+        first = trial.attempts[0]
+        assert not first.accepted and len(first.evaluations) == 1
+        assert trial.steps[0].end_s == h / 2
+        assert trial.steps[-1].end_s == h
+        assert np.isfinite(trial.particles.masses).all()

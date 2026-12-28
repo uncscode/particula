@@ -187,7 +187,7 @@ def _observe(previous, state, classes, forcing, process):
     return tuple(histories), tuple(diagnostics), events
 
 
-def _accepted(step, end):
+def _accepted(step, end, *, publication_kg=0.0):
     c = step.classes
     delta = c.counts * (end.water_kg - step.start.water_kg)
     mass = step.forcing.dry_mass
@@ -198,6 +198,9 @@ def _accepted(step, end):
     scale = mass * (end.q + step.start.q + before + after) + c.totals(
         np.abs(delta)
     )
+    # Only the final recheck also includes rounding from publishing
+    # the signed interval ledger. The unmodified step is checked first.
+    scale += publication_kg
     if np.any(np.abs(residual) > 64 * np.finfo(float).eps * scale):
         raise ValueError("inconsistent step vapor budget")
     return AcceptedStep(
@@ -249,19 +252,21 @@ def _ledger(classes, steps, end):
     )
 
 
-def _published(step, end, vapor, heat):
+def _published(step, end, vapor, heat, gross_heat):
     """Observe exactly the boundary a caller obtains by applying the ledger."""
     f = step.forcing
     mass = f.dry_mass
     capacity = mass * step.process.cp
     t0, q0 = f.temperature[-1], f.q[-1]
     # Check the integrated air independently before rounding for publication.
+    # Opposing increments can be much larger than their net effect.
     tol = 64 * np.finfo(float).eps
     if np.any(
-        np.abs(mass * (end.q - q0) - vapor) > tol * mass * (end.q + q0)
+        np.abs(mass * (end.q - q0) - vapor)
+        > tol * (mass * (end.q + q0) + gross_heat / LATENT)
     ) or np.any(
         np.abs(capacity * (end.temperature - t0) - heat)
-        > tol * capacity * (end.temperature + t0)
+        > tol * (capacity * (end.temperature + t0) + gross_heat)
     ):
         raise ValueError("inconsistent integrated vapor or latent heat")
     return _air(
@@ -316,7 +321,7 @@ def _attempt(step, h, end, attempts):
     return candidate if accepted else None, norm
 
 
-def _duration(start, target, proposed, controls, occupied, carry):
+def _duration(start, target, proposed, controls, occupied, carry, origin):
     """Bind each attempt to its actual elapsed time before evaluating rates."""
     remaining = target - start
     nominal = min(proposed, remaining)
@@ -327,7 +332,7 @@ def _duration(start, target, proposed, controls, occupied, carry):
     # represented duration, including the correction, on every backend.
     # The rounded step size itself can leave a final spacing even
     # after compensated addition. Preserve the clock resolution limit.
-    slack = min(2 * math.ulp(target), nominal * 1e-9)
+    slack = min(2 * max(math.ulp(target), math.ulp(origin)), nominal * 1e-9)
     end = (
         target
         if math.isclose(remaining, nominal, rel_tol=1e-12, abs_tol=slack)
@@ -372,6 +377,7 @@ def _walk(
         # Start an exact schedule at each required clock. Carry forward
         # only the rounding remainder of accepted time additions.
         carry = 0.0
+        origin = current.time_s
         if current.time_s == forcing.time_s[segment + 1]:
             segment += 1
             proposed = ceiling
@@ -385,6 +391,7 @@ def _walk(
                 controls,
                 classes.ids.size,
                 carry,
+                origin,
             )
             _check_capacity(records + reservation + len(events), controls)
             step = step_type(
@@ -440,8 +447,13 @@ def _integrate(
         steps.append(_accepted(step, candidate))
         if candidate.time_s == controls.end_s:
             ledger = totals(classes, steps, candidate)
-            candidate = _published(step, candidate, ledger[0], ledger[3])
-            steps[-1] = _accepted(step, candidate)
+            gross_heat = ledger[1] - ledger[2]
+            candidate = _published(
+                step, candidate, ledger[0], ledger[3], gross_heat
+            )
+            steps[-1] = _accepted(
+                step, candidate, publication_kg=gross_heat / LATENT
+            )
         history, activation, crossings = _observe(
             history, candidate, classes, forcing, process
         )
@@ -501,6 +513,15 @@ def _backend(device: str) -> type[_Step]:
     return WarpStep
 
 
+def _cuda_backend():
+    """Load the optional Warp implementation only for explicit CUDA calls."""
+    try:
+        from particula.dynamics import _parcel_cuda
+    except ImportError as exc:
+        raise ValueError("device='cuda:0' requires Warp") from exc
+    return _parcel_cuda
+
+
 def to_cuda_batch(
     batch: ParcelBatch,
     *,
@@ -519,11 +540,7 @@ def to_cuda_batch(
         or device != "cuda:0"
     ):
         raise ValueError("expected a native ParcelBatch and device='cuda:0'")
-    try:
-        from particula.dynamics._parcel_cuda import upload
-    except ImportError as exc:
-        raise ValueError("device='cuda:0' requires Warp") from exc
-    return upload(batch, max_device_bytes)
+    return _cuda_backend().upload(batch, max_device_bytes)
 
 
 @overload
@@ -590,16 +607,15 @@ def advance_forced_interval(
         and device == "cuda:0"
         and not isinstance(batch, ParcelBatch)
     ):
-        from particula.dynamics._parcel_cuda import CudaParcelBatch, dispatch
-
-        if not isinstance(batch, CudaParcelBatch):
+        backend = _cuda_backend()
+        if not isinstance(batch, backend.CudaParcelBatch):
             raise ValueError("expected a CUDA batch")
         cuda = batch
         batch = cuda._native
     else:
         step_type = _backend(device)
-        if not isinstance(batch, ParcelBatch):
-            raise ValueError("expected a native batch for this device")
+    if not isinstance(batch, ParcelBatch):
+        raise ValueError("expected a native batch for this device")
     validate(batch, forcing, process, controls)
     if batch.event_state is not None and any(
         not isinstance(row, EventState) or row.time_s != batch.time_s
@@ -621,7 +637,7 @@ def advance_forced_interval(
         except ArithmeticError as exc:
             raise ValueError("initial state outside numerical range") from exc
         if cuda is not None:
-            return dispatch(
+            return backend.dispatch(
                 cuda,
                 forcing,
                 process,
