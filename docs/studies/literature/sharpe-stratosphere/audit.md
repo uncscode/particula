@@ -51,6 +51,8 @@ $$
 j_i=\max\left(0,\left\lceil\frac{(t-i)S}{L}\right\rceil-e\right).
 $$
 
+For the RF21 example above, a missed soot signal among small particles can matter even if every large label holds up. Keeping all three large positives requires six small positives to reach or exceed 3/74, since 5/135 falls short. That means finding four more among the 133 small negatives. If one large label fails, 4/135 already exceeds 2/74, so two missed signals suffice. These are the first two cases the sampling calculation must cover.
+
 Draw $x$ of the $t$ large positives and $y$ of the $S-e$ small negatives independently and uniformly without replacement. The greatest probability under the null of finding **zero disagreements** is
 
 $$

@@ -34,7 +34,9 @@ Suppose every measured $Z$ differs from its true value by at most $\eta$. Errors
 
 At $\eta=0.025$ the exact rates are $p_0=0.23260$ and $p_1=0.35330$. Independent simulations of 20,000 samples per hypothesis gave 686 false positives and 18,024 detections. The 95% Wilson interval for simulated power was 89.70–90.53%. Particula’s `calibrate_test`, using a separate simulated calibration set, selected the same count. These simulations check the calculation under its assumed placement laws.
 
-For a 400 nm host and 200 nm core, the free radius is 100 nm. The 0.025 bound corresponds to **2.5 nm in displacement** if both radii are exact. Uncertain radii consume some of that allowance. If only 27 independent placements are repeated five times each, applying the same count of 41 raises the false positive rate to 15.6% and lowers power to 65.6%. Allowing 5% independent arbitrary replacements under either model and recalibrating the count lowers guaranteed power to 48.2%.
+For a 400 nm host and 200 nm core, the free radius is 100 nm. With exact radii the 0.025 error allowance permits 2.5 nm of displacement error. The threshold in the second row is a different distance. A measured separation of 82 nm gives $Z=0.82$ and counts toward the required 41. A separation of 81 nm falls short. If particle sizes vary, divide each separation by its own free radius before counting. Uncertain radii consume some of the error allowance.
+
+Independence matters as much as the number of images. If only 27 independent placements are repeated five times each, applying the same count of 41 raises the false positive rate to 15.6% and lowers power to 65.6%. Allowing 5% independent arbitrary replacements under either model and recalibrating the count lowers guaranteed power to 48.2%.
 
 ### When would more images stop helping?
 

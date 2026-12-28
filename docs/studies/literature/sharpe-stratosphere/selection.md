@@ -24,7 +24,9 @@ The disk calculation treats the plotted diameter as a footprint width. The paper
 
 Dividing the number of positives in each size group by the sum of its estimated footprint areas gives a second comparison. Large divided by small gives 0.99, 0.61, 3.24, 1.21, 0.49 and 1.76 in flight order in the first reconstruction. The second gives 1.03, 0.44, 3.37, 1.14, 0.36 and 1.87. These ratios describe labeled hosts per unit area. They can fall below one even at a common event rate because a host with multiple hits counts only once.
 
-The pooled agreement hides differences between flights. With the dome exposure, RF17 has 28 observed against 31.0 expected in the first reconstruction and 21 against 27.8 in the second. RF23 has 19 against 15.5 or 15.2. The counts cannot distinguish real deposits arriving at a constant rate per area from a detection artifact with the same rate.
+The close total in Figure 7A hides errors in opposite directions. In the maximum-shaded reconstruction the dome model predicts 27.8 large positives on RF17, about seven more than the reconstructed 21. On RF19 it predicts 25.3, nearly five fewer than the reconstructed 30. The errors partly cancel when we pool the flights.
+
+To check the total in [`opportunities.csv`](data.md#download-the-tables), select `side=maximum` and `kind=cap`. Sum `expected` across the six flights to recover 82.5 against 85 reconstructed large positives. The row with `flight=0` already contains that total. The counts cannot distinguish real deposits arriving at a constant rate per area from a detection artifact with the same rate.
 
 ![Giving each particle the same chance of detection underpredicts the number of large positives. Weighting by footprint area brings the counts closer. Either set of example masks permits at least 69 isolated errors after excluding a 35 nm border.](../../../images/sharpe-stratosphere/footprint.webp)
 

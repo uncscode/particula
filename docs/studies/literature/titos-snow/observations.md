@@ -22,11 +22,15 @@ We also looked for simultaneous satellite views over Barrow. Of 37 [MISR cloud c
 
 The April test asked whether the March model could predict the change in reflected fraction as the Sun moved from 67–70° to 74–77° from vertical. We kept the March atmosphere and surface fixed. We scored the change between these bands, pairing readings on the same morning or afternoon. April measurements played no part in fitting the reflection law.
 
-At Barrow, the global sensor favored angular reflection. Estimating incoming sunlight by adding diffuse light to the horizontal component of the direct beam instead favored isotropic reflection. In the left panel, compare the mean error bars first under the global sensor and then under the component sum. At ARM C1, the small mean advantage of angular reflection under the component sum can reverse if one date is left out.
+At Barrow the preferred model changed with the measurement of incoming light. In the left panel, compare the two horizontal strokes for each method. The global sensor favors angular reflection. Adding diffuse light to the horizontal component of the direct beam favors isotropic reflection. At ARM C1 the small mean advantage of angular reflection under the component sum can reverse if one date is left out.
 
 ![For the Barrow global sensor the angular mean error is smaller, but for the direct plus diffuse estimate the isotropic mean error is smaller. ARM C1 shows greater scatter.](../../../../website/results/titos-snow/figure-6-3.png)
 
 *Each point is one local solar date. Horizontal strokes show the mean absolute error in the change in albedo for the 78° model and its control. The panels share weather on overlapping dates. The two angle limits give the same ranking at each tower.*
+
+On 3 April even the direction of the observed change reversed. In `figures/towers.csv` from the [analysis archive](methods.md#data-and-replay), select `BAR`, the 78° limit and `2013-04-03`. With the global sensor, albedo was 0.0352 higher in the lower-Sun band. The angular prediction (+0.0116) missed by 0.0236 and the isotropic prediction (−0.0012) by 0.0364.
+
+With the component sum (`sum`), the observed albedo fell by 0.0040. The angular prediction now missed by 0.0160 and the isotropic one by only 0.0028. To recover the five-day scores below, take the absolute error on each date before averaging so that overpredictions and underpredictions cannot cancel.
 
 The component sum deserves particular attention. At low Sun, an unshaded sensor can respond differently from the ideal projection of the beam onto the horizontal surface. [Cox et al. (2021)](https://amt.copernicus.org/articles/14/1205/2021/) investigated that problem at Utqiaġvik. In our comparison, even the sign of the apparent effect of diffuse light on 28 March changed with the denominator. At matched solar angles on opposite sides of noon, the diffuse-dominated albedo minus beam-rich albedo changed from −0.0062 to +0.0365 on exactly the same minutes.
 

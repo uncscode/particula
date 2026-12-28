@@ -34,7 +34,9 @@ The chemical label also matters. In a separate set of fitted spectra, several br
 
 ## The mean offset admits two geometries
 
-Imagine a spherical core of radius $r$ inside a spherical host of radius $R$. Its center can move at most $R-r$. For random viewing directions, the observed mean offset of 0.403 is consistent with centers distributed uniformly through the available volume if the average radius ratio $r/R$ is 0.316. It also fits centers at the outermost allowed radius if the average ratio is 0.487. This second model puts the soot against the **host** boundary. The distance to an internal inorganic boundary would require another map.
+The opening illustration shows why the core size matters even in a perfect image. Both centers lie 0.40 host radii from the middle in projection. The smaller core has radius 0.20 times the host radius, so its center can travel 0.80 host radii. Its projected offset covers half that distance. The larger core has half the host radius and covers 0.40 / 0.50 = 80% of its available distance. Either core could also be displaced along the line of sight.
+
+Across many particles, different placements can therefore give the same mean. For random viewing directions, the observed mean offset of 0.403 is consistent with centers distributed uniformly through the available volume if the average core-to-host radius ratio is 0.316. It also fits centers at the outermost allowed radius if the average ratio is 0.487. This second model puts the soot against the host boundary. The distance to an internal inorganic boundary would require another map.
 
 ![Nine offsets reach 0.7 or more. A single size ratio misses that tail. Changing how flight composition is averaged reverses which of two placement rules fits more closely.](../../../images/sharpe-stratosphere/location.webp)
 

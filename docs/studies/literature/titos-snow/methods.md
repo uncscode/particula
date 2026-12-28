@@ -20,6 +20,10 @@ $$
 
 The nine thresholds at 85% relative humidity spanned 0.688–0.857. The annual Arctic value of 0.65 fell below all nine. For a daily brightness proxy we used the ratio of summed upward to summed downward daylight shortwave flux from [Long’s Barrow record](https://doi.org/10.1594/PANGAEA.881395). The tower measures a broad wavelength range. This proxy explores the consequence of bright snow and cannot supply an observed green albedo.
 
+To reproduce 28 March, take the row dated `2013-03-28` in `figures/daily.csv` from the [analysis archive](#data-and-replay). Scattering and backscattering grow by different factors. Multiplying `BsG0` by `f85dry_G` gives 89.69 Mm⁻¹, while `BbsG0` times `fb85dry_G` gives 5.485 Mm⁻¹. Their ratio, backscattering divided by scattering, gives $b = 0.06115$ and hence $\beta = 0.1837$.
+
+The intermediate `wet_critical` in `extract.py` uses `BaG0` at 530 nm. For the published 550 nm comparison, apply the absorption exponent `expA_bg0` first. This gives $A = 0.2055(550/530)^{-1.2944} = 0.1959$ Mm⁻¹. Substituting in the root above gives $a_* = 0.8572$, just below the tower ratio of 0.8647.
+
 ## The two columns shared a spectrum before aerosol removal
 
 For the beam test we searched within one hour of 22:30 UTC for the nearest stable ten-minute interval with complete radiation data. The direct-normal beam had to vary by at most 1% relative to its mean, with within-minute standard deviations at most 7 W m⁻². Direct and global readings had to reach 100 W m⁻² and diffuse light had to contribute less than 40% of global irradiance. Only 21 and 28 March supplied the selected windows. Thin cloud remains possible.
