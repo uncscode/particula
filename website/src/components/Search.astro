@@ -145,12 +145,12 @@ const sections = ['Guide', 'Studies', 'Handbook', 'API', 'Contribute', 'Home'];
           pending = undefined;
         }
       };
-      let returnFocus: HTMLElement | SVGElement = trigger;
+      let returnFocus: HTMLElement | SVGElement | undefined;
       dialog.addEventListener('close', () => {
-        // A queued close event can arrive after the dialog has reopened.
-        if (dialog.open) return;
+        // Close events are queued. Restore the latest origin only once.
+        if (dialog.open || !returnFocus) return;
         const target = returnFocus;
-        returnFocus = trigger;
+        returnFocus = undefined;
         target.focus();
         if (document.activeElement !== target) trigger.focus();
       });

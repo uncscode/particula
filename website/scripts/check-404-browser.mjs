@@ -36,6 +36,19 @@ async function checkSearchFocus(page) {
     }
   }
 
+  // Queue both close events before the browser can deliver the first one.
+  await catalog.fill('clou');
+  await page.locator('particula-search dialog').evaluate(dialog => {
+    let closes = 0;
+    dialog.addEventListener('close', () => { dialog.dataset.closes = String(++closes); });
+    for (let i = 0; i < 4; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    }
+  });
+  await page.locator('particula-search dialog[data-closes="2"]').waitFor({ state: 'attached' });
+  await page.keyboard.press('d');
+  assert.equal(await catalog.inputValue(), 'cloud', 'two queued close events');
+
   await trigger.click();
   await dismissSearch(page, 'Escape');
   assert.ok(await trigger.evaluate(button => button.matches(':focus')));
