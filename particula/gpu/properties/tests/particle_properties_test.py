@@ -112,7 +112,7 @@ def _aerodynamic_mobility_kernel(
         particle_radii: Particle radii for each sample [m].
         slip_corrections: Slip correction factors (dimensionless).
         dynamic_viscosities: Dynamic viscosities for each sample [Pa·s].
-        result: Output array for aerodynamic mobility [m²/s].
+        result: Output array for aerodynamic mobility [s/kg].
     """
     tid = wp.tid()
     result[tid] = aerodynamic_mobility_wp(
