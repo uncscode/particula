@@ -46,7 +46,9 @@ derivation links, printing and citation previews. <code dir="auto">TheoryShowcas
 adds download and navigation controls only to the contributor example.
 In <code dir="auto">website/src/styles/</code>, <code dir="auto">theory.css</code> controls the opening figure and math.
 The site stylesheet <code dir="auto">custom.css</code> dims article images once on dark screens.
-Use Markdown images and keep captions separate.</p>
+Use Markdown images and keep captions separate. If a chart compares events
+within an hour, include the full times in its text alternative, for example
+<code dir="auto">![The station reading at 12:10 precedes the upwind change at 12:20](chart.svg)</code>.</p>
 <p>The build validates each numbered article and the template. Each display
 letter needs a <code dir="auto">theorySymbols</code> entry naming its meaning and defining paragraph.
 The simple symbol check treats d, e and Δ as operators or constants. Review
