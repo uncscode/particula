@@ -286,6 +286,8 @@ def test_clap_size_cut_survives_snapshot(tmp_path):
     with netcdf_file(path, "a") as ds:
         cut = ds.createVariable("impactor_setting", "f", ("time",))
         cut.units = "um"
+        cut.valid_min = 0
+        cut.valid_max = 10
         cut.flag_values = np.array([0, 1, 10], dtype=np.int32)
         cut.flag_meanings = "transition_between_particle_size 1um 10um"
         cut[:] = [1, 10, 0]
@@ -312,31 +314,45 @@ def test_clap_size_cut_survives_snapshot(tmp_path):
 
 
 @pytest.mark.parametrize("bad_code", [4, -9999])
-def test_context_quality_survives_snapshot(tmp_path, bad_code):
+@pytest.mark.parametrize("key", ["impactor_state", "impactor_setting"])
+def test_context_quality_survives_snapshot(tmp_path, bad_code, key):
     """A usable science value can have an unusable inlet selection."""
     path = tmp_path / "psap.nc"
     _write(path, "aospsap3w.b1")
     with netcdf_file(path, "a") as ds:
         ds.variables["qc_transmittance_blue"][:] = 0
-        state = ds.createVariable("impactor_state", "i", ("time",))
+        state = ds.createVariable(key, "i", ("time",))
         state.units = "1"
         state.flag_values = np.array([1, 10], dtype=np.int32)
         state.flag_meanings = "1um 10um"
         state[:] = [1, 10]
-        qc = ds.createVariable("qc_impactor_state", "i", ("time",))
+        qc = ds.createVariable(f"qc_{key}", "i", ("time",))
         qc.missing_value = -9999
         qc[:] = [0, bad_code]
     product = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
-    context = product.manifest["context_variables"]["impactor_state"]
+    context = product.manifest["context_variables"][key]
     assert context["source_unit"] == "1"
     assert context["flag_values"] == [1, 10]
     assert context["flag_meanings"] == "1um 10um"
-    assert product.frame["impactor_state"].to_list() == [1, None]
+    assert product.frame[key].to_list() == [1, None]
     assert product.frame[context["qc_variable"]].to_list() == [
         0,
         None if bad_code == -9999 else bad_code,
     ]
     assert product.frame["transmittance_blue"].null_count() == 0
+
+
+def test_context_text_flag_values_survive_snapshot(tmp_path):
+    """Retain a text attribute without guessing its numeric encoding."""
+    path = tmp_path / "psap.nc"
+    _write(path, "aospsap3w.b1")
+    with netcdf_file(path, "a") as ds:
+        state = ds.createVariable("impactor_state", "i", ("time",))
+        state.flag_values = "1, 10"
+        state[:] = [1, 10]
+    product = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    context = product.manifest["context_variables"]["impactor_state"]
+    assert context["flag_values"] == ["1, 10"]
 
 
 @pytest.mark.parametrize("storage", ["i4", "f8"])

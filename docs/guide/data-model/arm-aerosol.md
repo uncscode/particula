@@ -193,8 +193,8 @@ transmittance from the same scan remains available. QC columns retain
 the source codes for inspection. A missing time coordinate, including
 an unwritten NetCDF timestamp, causes the import to fail before UTC conversion.
 A field without source QC is identified by `qc_variable=None` in its
-profile. Use sampling-context columns such as `impactor_state` or
-`cloud_flag` when provided to select the conditions relevant to your study.
+profile. Use sampling-context columns such as `impactor_state`,
+`impactor_setting` or `cloud_flag` to select the conditions for your study.
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.

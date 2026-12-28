@@ -234,7 +234,12 @@ def _flag_metadata(variable):
     if hasattr(variable, "flag_meanings"):
         metadata["flag_meanings"] = _text(variable.flag_meanings)
     if hasattr(variable, "flag_values"):
-        metadata["flag_values"] = np.atleast_1d(variable.flag_values).tolist()
+        # Classic NetCDF returns text attributes as bytes, which JSON rejects.
+        values = np.atleast_1d(variable.flag_values).tolist()
+        metadata["flag_values"] = [
+            _text(value) if isinstance(value, bytes) else value
+            for value in values
+        ]
     return metadata
 
 
