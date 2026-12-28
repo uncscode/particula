@@ -30,7 +30,7 @@ def test_bounded_modal_cdf(seed, reverse, lower, upper, cut, weights):
     """Both orders must match the same conditional laws and exact quotas."""
     order = [1, 0] if reverse else [0, 1]
     scales = np.array([60.0, 600.0])[order]
-    gsd = np.array([1.5, 1.5])[order]
+    gsd = np.array([1.5, 1.5 if np.isinf(upper) else 1.8])[order]
     counts = np.array(weights, dtype=float)[order]
     quotas = counts.astype(int) * (40_000 // sum(weights))
     np.random.seed(seed)
@@ -152,10 +152,11 @@ def test_bounded_fractional_quotas():
     np.testing.assert_array_equal(np.digitize(sizes, [3, 30]), [0, 0, 1])
 
 
-def test_unresolvable_log_interval():
-    """Distinct floats can map to the same log size."""
+@pytest.mark.parametrize("steps", [2, 39])
+def test_unresolvable_log_interval(steps):
+    """Log rounding can collapse distinct sizes or severely bias their CDF."""
     lower = 1e-7
-    upper = np.nextafter(np.nextafter(lower, np.inf), np.inf)
+    upper = lower + steps * np.spacing(lower)
     with pytest.raises(ValueError, match="standardized log space"):
         get_lognormal_sample_distribution(
             np.array([lower]),
@@ -184,3 +185,46 @@ def test_invalid_bounded_parameters(gsd, weights, message):
             10,
             upper_bound=5.0,
         )
+
+
+def test_unbounded_underflow_replacements_stay_in_mode():
+    """Even a subnormal scale must yield positive sizes from its own mode."""
+    np.random.seed(1)
+    sizes = get_lognormal_sample_distribution(
+        np.array([np.nextafter(0.0, 1.0), 1.0]),
+        np.array([2.0, 1.1]),
+        np.ones(2),
+        1000,
+    )
+    assert np.all(sizes > 0)
+    assert np.all(sizes[:500] < np.finfo(float).tiny)
+    assert np.all(sizes[500:] > 0.1)
+
+
+def test_unrepresentable_bounded_draw():
+    """A lower cut can leave too little float64 range for sampled sizes."""
+    np.random.seed(2)
+    with pytest.raises(ValueError, match="finite"):
+        get_lognormal_sample_distribution(
+            np.array([1e308]),
+            np.array([2.0]),
+            np.ones(1),
+            100,
+            lower_bound=1e308,
+        )
+
+
+def test_unbounded_underflow_preserves_single_mode_rng():
+    """Positive replacements and the following draw match the original RNG."""
+    scale = np.nextafter(0.0, 1.0)
+    np.random.seed(1)
+    expected = lognorm.rvs(s=np.log(1.5), scale=scale, size=1000)
+    zeros = expected == 0
+    expected[zeros] = np.random.choice(expected[~zeros], size=zeros.sum())
+    following = np.random.random()
+    np.random.seed(1)
+    actual = get_lognormal_sample_distribution(
+        np.array([scale]), np.array([1.5]), np.ones(1), 1000
+    )
+    np.testing.assert_array_equal(actual, expected)
+    assert np.random.random() == following
