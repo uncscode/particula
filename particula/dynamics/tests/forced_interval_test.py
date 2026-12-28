@@ -454,6 +454,25 @@ def test_publishable_boundary():
 
 
 @pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_decimal_steps_land_on_knots(method):
+    """Accumulated roundoff must not generate an unresolvable extra trial."""
+    batch, forcing = _chamber()
+    batch.state.particles.population[:, 0] = 0
+    batch.occupied[:, 0] = False
+    forcing = replace(forcing, time_s=np.array([0.0, 0.01, 0.02]))
+    trial = advance_forced_interval(
+        batch,
+        forcing,
+        process=_PROCESS,
+        device="cpu",
+        controls=IntervalControls(end_s=0.02, max_step_s=0.0001, method=method),
+    )
+    assert len(trial.steps) == 200
+    assert trial.steps[99].end_s == 0.01
+    assert trial.steps[-1].end_s == 0.02
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
 def test_unresolved_clock(method):
     """A rounded advance must never integrate only part of the elapsed time."""
     batch, forcing = _chamber()

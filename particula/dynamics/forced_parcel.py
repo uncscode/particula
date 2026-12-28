@@ -321,13 +321,14 @@ def _duration(start, target, proposed, controls, occupied):
     nominal = min(proposed, remaining)
     if nominal < min(controls.min_step_s, remaining):
         raise ValueError("interval cannot advance within min_step_s")
-    end = target if nominal == remaining else start + nominal
-    # Integrate the represented clock difference. Snap a final
-    # rounding sliver only when it is negligible relative to the step.
-    if target - end <= 4 * math.ulp(target) and math.isclose(
-        remaining, nominal, rel_tol=1e-12
-    ):
-        end = target
+    # Repeated decimal steps can drift many spacings from a knot.
+    # Snap only within a tiny fraction of one step and integrate the
+    # represented duration, including the correction, on every backend.
+    end = (
+        target
+        if math.isclose(remaining, nominal, rel_tol=1e-12)
+        else start + nominal
+    )
     h = end - start
     if not math.isclose(h, nominal, rel_tol=1e-9):
         raise ValueError("unresolved integration clock")

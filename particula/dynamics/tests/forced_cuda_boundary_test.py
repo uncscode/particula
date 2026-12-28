@@ -134,6 +134,11 @@ def test_cuda_limits():
     with pytest.raises(ValueError, match="max_device_bytes"):
         api.to_cuda_batch(batch, max_device_bytes=1)
     b = api.to_cuda_batch(batch, max_device_bytes=4096)
+    # The mirrors fit exactly, but the validation flag needs four more bytes.
+    mirrors = sum(op.nbytes for op in b.operations)
+    exact = api.to_cuda_batch(batch, max_device_bytes=mirrors)
+    with pytest.raises(api.IntervalFailure, match="max_device_bytes"):
+        _call(exact, forcing)
     before = _mirror_snapshot(b)
     with pytest.raises(api.IntervalFailure, match="max_device_bytes"):
         _call(b, forcing)

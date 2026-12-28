@@ -47,7 +47,7 @@ class Storage:
 
     def reserve(self, size):
         if self.allocated + size > self.limit:
-            raise ValueError("exhausted max_device_bytes")
+            raise RuntimeError("exhausted max_device_bytes")
         self.allocated += size
 
     def array(self, size, dtype=wp.float64, *, zero=False):
