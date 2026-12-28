@@ -585,13 +585,10 @@ def test_complete_slot_rates_match_independent_cpu_oracle(
     runtime_wp.synchronize()
     npt.assert_array_equal(actual_mask.numpy().astype(bool), expected_mask)
     assert np.all(np.isfinite(rates.numpy()[expected_mask]))
-    # CPU Debye integration omits its zero-endpoint trapezoid interval. The
-    # rectangular path retains a tight bound for backend transcendental drift.
-    tolerance = 1.002e-3 if geometry == "spherical" else 5.0e-8
     npt.assert_allclose(
         rates.numpy()[expected_mask],
         expected_rates[expected_mask],
-        rtol=tolerance,
+        rtol=5.0e-8,
         atol=1.0e-20,
     )
     assert not np.any(expected_mask[:, 2:])
@@ -756,11 +753,10 @@ def test_charged_coefficients_match_independent_cpu_oracle(
         particles, temperature, pressure, config, device
     )
     npt.assert_array_equal(actual_mask, expected_mask)
-    tolerance = 1.002e-3 if geometry == "spherical" else 1.0e-6
     npt.assert_allclose(
         expected_rates[expected_mask],
         actual_rates[expected_mask],
-        rtol=tolerance,
+        rtol=1.0e-6,
         atol=1.0e-20 if geometry == "spherical" else 0.0,
     )
     for name, values in particle_before.items():

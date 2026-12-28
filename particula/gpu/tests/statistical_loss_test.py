@@ -49,15 +49,8 @@ def test_resident_survival_common_reference_and_checkpoint(
         process.execute(reference, 200.0)
         actual = owner.step(process, 290.0, 1e5, 200.0, gas_concentration=gas)
         snapshot = owner.to_cpu()
-        # The existing CPU spherical Debye trapezoid omits its first
-        # interval. Its coefficient differs from the native Warp evaluation
-        # by up to 1.002e-3. Compare the *loss*, which makes this tolerance
-        # meaningful even when almost the entire population survives.
-        spherical = strategy is not None and (
-            type(strategy).__name__ == "SphericalWallLossStrategy"
-            or getattr(strategy, "chamber_geometry", None) == "spherical"
-        )
-        tolerance = 1.01e-3 if spherical and mode == "expected" else 2e-11
+        # Compare losses so that high survival cannot hide a rate error.
+        tolerance = 2e-11
         initial_count = _population(integer=mode == "binomial").population
         np.testing.assert_allclose(
             initial_count - snapshot.population,

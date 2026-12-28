@@ -411,9 +411,9 @@ The two horizontal axes give identical totals in both curved geometries.
 The CPU calculation integrates the full surface using 32-point Gauss–Legendre
 quadrature after separating the projected drift. Warp uses the same angular
 rule for the cylinder and the equivalent first Debye function for the sphere.
-At zero field the coupled sphere evaluates the full neutral integral. The
-original CPU spherical strategy omits the first interval of its trapezoid
-rule, so its result can differ by about 0.1%. Its behavior is unchanged.
+At zero field the coupled sphere and the neutral spherical strategy
+evaluate the same surface integral. The neutral CPU strategy uses the
+first Debye function, which tends to one as settling vanishes.
 
 ### Choosing a strategy and backend
 
