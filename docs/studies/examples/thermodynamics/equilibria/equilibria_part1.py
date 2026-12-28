@@ -86,7 +86,8 @@ density = get_organic_density_array(
 # Inspect the second species (index 1, O:C = 0.3). Its alpha branch
 # returns water activity 1.0 for a target of 0.8. Check the allocation
 # before drawing a conclusion. At this humidity the branch receives
-# zero organic mass and contributes no water.
+# zero organic mass and contributes no water. The branches that do supply
+# water recover the target to within $1.2\times10^{-6}$.
 
 # %%
 # Calculate the properties needed for liquid-vapor partitioning
@@ -192,6 +193,10 @@ print("Calculation complete")
 # %% [markdown]
 # ## Locate the spike in the water calculation
 #
+# At all seven sampled activities from 0.87 through 0.99, a branch that
+# returns activity 1 contributes most of the water. Even at 0.87 the share
+# is 91%, though the point looks close to zero on this scale.
+#
 # The right panel peaks near $8.5\times10^{15}$ µg/m³ at water activity
 # 0.97. Repeat the single-point calculation above with that target.
 # Species 2 now contributes about 1.8 µg/m³ of organic material to alpha,
@@ -226,8 +231,9 @@ plt.show()
 # the water recovers the requested activity. Compare its returned water
 # activity with the target using the
 # [binary phase calculation](activity_part1.py) at the same molar mass,
-# O:C and density. At 0.97 the branch responsible for the spike fails
-# this check. Exclude that result from physical interpretations.
+# O:C and density. Check each species. At 0.99, species 1 supplies almost
+# all the water. Exclude all seven points that fail this check from
+# physical interpretations.
 
 # %%
 # Check finite, physically bounded condensed organic mass across the RH sweep.
