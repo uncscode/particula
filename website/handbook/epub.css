@@ -8,7 +8,7 @@
   clip-path: inset(50%);
 }
 span.formula { display: inline; }
-span.display-formula { text-align: center; margin: .75em auto; }
+span.display-formula { margin: .75em auto; }
 img.equation {
   display: inline;
   margin: 0;
@@ -16,4 +16,10 @@ img.equation {
   max-height: none;
   height: auto;
   background: white;
+}
+/* Center short displays and let long ones scroll from their first symbol. */
+.display-formula img.equation {
+  display: block;
+  margin: 0 auto;
+  max-width: none;
 }
