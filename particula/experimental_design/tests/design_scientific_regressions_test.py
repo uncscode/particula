@@ -197,10 +197,11 @@ def test_repeating_a_rounded_jacobian_does_not_create_information():
     assert _local_covariance(fit, signal_scale=1e6) is None
 
 
-def test_correlated_blank_survives_large_gain_in_another_channel():
+@pytest.mark.parametrize("gain", [1e9, 1e11])
+def test_correlated_blank_survives_large_gain_in_another_channel(gain):
     """Unmixing a high-gain counter must not create an independent reading."""
     response = np.array(
-        [[1, 1, 1], [8e9, 5e9, 2e9], [0.2, 0.5, 0.8], [0, 0, 0]]
+        [[1, 1, 1], [8 * gain, 5 * gain, 2 * gain], [0.2, 0.5, 0.8], [0, 0, 0]]
     )
 
     def counters(bins):

@@ -154,6 +154,11 @@ difference. A weak signal can fall below this cutoff even when its effect
 is mathematically distinct. Increasing the assumed measurement errors can
 also move a weak response below the cutoff.
 
+Undoing the whitening can itself lose precision when channels have very
+different gains. Before solving for the covariance, Particula also checks
+the triangular factor of the full whitened Jacobian at machine precision.
+It divides each column by its peak absolute entry for this check alone.
+
 Conversely, a finite covariance can miss exact redundancy. For example,
 consider two readings that depend only on the sum of two parameters.
 If one reading is the squared deviation of that sum from a target, its
