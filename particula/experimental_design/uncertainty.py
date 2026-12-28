@@ -7,6 +7,7 @@ from numbers import Integral
 import numpy as np
 
 from particula import _cpu_batch
+from particula.aerosol import Aerosol
 from particula.experimental_design.prediction import predict
 from particula.experimental_design.signals import Signals, covariance_factor
 from particula.particles.statistical_particle_data import (
@@ -202,8 +203,12 @@ def simulate_experiment(
             _stream(seed, 3, campaign_id, run_id),
         )
     physics_seed = int(_stream(seed, 4, campaign_id, run_id).integers(0, 2**31))
-    if device == "numpy" and isinstance(
-        getattr(state, "particles", None), StatisticalParticleData
+    # Detachment constructs a native Aerosol. Leave unsupported carriers
+    # intact for the CPU owner's exact-type validation.
+    if (
+        device == "numpy"
+        and type(state) is Aerosol
+        and isinstance(state.particles, StatisticalParticleData)
     ):
         # Particle samplers combine their own root with the physical box ID.
         # Even a custom realization can return a caller-owned population.

@@ -1,9 +1,12 @@
 """Separate physical survival, measurement noise and CPU continuation."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from numpy.testing import assert_array_equal
 from particula import experimental_design as ed
+from particula.aerosol import Aerosol
 from particula.dynamics import Dilution, DilutionStrategy
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.particles import ParticleData, StatisticalParticleData
@@ -95,17 +98,28 @@ def test_independent_survival_and_replay():
 
 
 def test_invalid_state_reaches_cpu_validation():
-    """Selecting particle streams preserves the native state error."""
-    with pytest.raises(TypeError, match="require a native Aerosol"):
-        ed.simulate_experiment(
-            None,
-            Dilution(DilutionStrategy(1.0)),
-            [1],
-            [ed.StateResponse("count", "1", ("particles",), lambda a: 1.0)],
-            ed.InstrumentUncertainty(["count"]),
-            time_step=1.0,
-            seed=0,
-        )
+    """Detachment must not turn an unsupported carrier into a native one."""
+
+    class DerivedAerosol(Aerosol):
+        """Statistical execution accepts only the exact native type."""
+
+    initial, process = _chamber()
+    derived = DerivedAerosol(
+        particles=initial.particles,
+        gas=initial.gas,
+        environment=initial.environment,
+    )
+    for state in (None, SimpleNamespace(particles=initial.particles), derived):
+        with pytest.raises(TypeError, match="a native Aerosol"):
+            ed.simulate_experiment(
+                state,
+                process,
+                [1],
+                [ed.StateResponse("count", "1", ("particles",), lambda a: 1.0)],
+                ed.InstrumentUncertainty(["count"]),
+                time_step=1.0,
+                seed=0,
+            )
 
 
 def test_cpu_checkpoint_continues_survival_stream():
