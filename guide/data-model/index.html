@@ -495,6 +495,12 @@ holds particles. For pre-binned data, <code dir="auto">get_bin_number_density</c
 number per decade on the same edges. <code dir="auto">get_rebinned_number_spectrum</code> maps
 integrated densities to a new grid under the assumption of constant dN/dlog₁₀D
 inside each source interval. Continuous radius PDFs require radius quadrature.</p>
+<p>If you have only diameter centers, check the instrument’s bin convention.
+<code dir="auto">get_distribution_in_dn</code> centers each forward spacing arithmetically on its
+diameter and extrapolates the last width. It raises <code dir="auto">ValueError</code> if any
+inferred edge is nonpositive. For contiguous geometric bins with centers
+that double, pass the explicit edges to <code dir="auto">get_bin_number_density</code> to integrate
+over log₁₀(2) decades per bin. The arithmetic convention gives log₁₀(3).</p>
 <p>For individual particles the inclusive final edge above retains a particle
 exactly on the upper limit. For continuous densities a single endpoint
 contributes zero. On a fixed grid the per-decade values are bin averages.

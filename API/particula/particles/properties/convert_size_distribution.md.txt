@@ -4,34 +4,47 @@
 
 Convert between different size distribution formats.
 
-This module defines conversion strategies as classes that implement
-the ConversionStrategy interface. The SizerConverter composes a
-ConversionStrategy instance to flexibly convert distribution data among
-scales.
+SizerConverter uses a conversion strategy to translate between number per
+decade, number per bin (PMF) and number per unit diameter (PDF). Conversions
+from number per decade infer arithmetic bin edges from the diameter centers.
+Use explicit edges when the instrument reports them or the bins are geometric.
 
 **Examples**
 
-``` py title="Example usage"
+For centers 100 nm apart, the first bin spans 50 to 150 nm. Multiply
+the number density per decade by log10(150 / 50) to obtain m⁻³.
+
+```py
 import numpy as np
-from particula.util.size_distribution_convert import (
-    get_conversion_strategy, SizerConverter
+from particula.particles import get_distribution_conversion_strategy
+from particula.particles.properties.convert_size_distribution import (
+    SizerConverter,
 )
 
-diameters = np.array([1e-7, 1e-6, 1e-5])
-concentration = np.array([1e6, 1e5, 1e4])
-
-strategy = get_conversion_strategy("dn/dlogdp", "PMF")
+diameters = np.array([1e-7, 2e-7, 3e-7])
+per_decade = np.array([1e6, 1e5, 1e4])
+strategy = get_distribution_conversion_strategy("dn/dlogdp", "pmf")
 converter = SizerConverter(strategy)
-converted_conc = converter.convert(diameters, concentration)
-print(converted_conc)
-# Output: [...]
+per_bin = converter.convert(diameters, per_decade)
+np.testing.assert_allclose(per_bin[0], 1e6 * np.log10(3))
+```
+
+For contiguous geometric bins centered at 0.1, 1 and 10 µm, each
+bin spans one decade. Supply all four diameter edges in metres.
+
+```py
+import numpy as np
+from particula.particles import get_bin_number_density
+
+edges = np.array([1e-7, 1e-6, 1e-5, 1e-4]) / np.sqrt(10)
+per_decade = np.array([1e6, 1e5, 1e4])
+per_bin = get_bin_number_density(per_decade, edges)
+np.testing.assert_allclose(per_bin, per_decade)
 ```
 
 > **References**
 >
 > - W. C. Hinds, "Aerosol Technology," 2nd ed., Wiley-Interscience, 1999.
-
-To be moved to particle.properties. -kyle
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L1-L1)
 
@@ -58,13 +71,17 @@ conversion logic.
 **Examples**
 
 ``` py title="Subclass Example"
+from particula.particles.properties.convert_size_distribution import (
+    ConversionStrategy,
+)
+
 class CustomStrategy(ConversionStrategy):
     def convert(self, diameters, concentration, inverse=False):
         # Custom conversion logic here
         return concentration
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L36-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L49-L95)
 
 ### particula.particles.properties.convert_size_distribution.ConversionStrategy.convert
 
@@ -90,7 +107,7 @@ Convert distribution data from one scale to another.
 
 - `NotImplementedError` — If not overridden by a subclass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L56-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L73-L95)
 
 ## particula.particles.properties.convert_size_distribution.DNdlogDPtoPDFConversionStrategy
 
@@ -110,12 +127,17 @@ reverse if inverse is True.
 **Examples**
 
 ``` py title="Example Usage"
+import numpy as np
+from particula.particles import DNdlogDPtoPDFConversionStrategy
+
+diameters = np.array([1e-7, 2e-7, 3e-7])
+dn_dlogdp_data = np.array([1e6, 1e5, 1e4])
 strategy = DNdlogDPtoPDFConversionStrategy()
 result_pdf = strategy.convert(diameters, dn_dlogdp_data)
 # result_pdf is now in PDF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L178-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L210-L262)
 
 ### particula.particles.properties.convert_size_distribution.DNdlogDPtoPDFConversionStrategy.convert
 
@@ -140,7 +162,7 @@ reverse if inverse is True.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L192-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L229-L262)
 
 ## particula.particles.properties.convert_size_distribution.DNdlogDPtoPMFConversionStrategy
 
@@ -157,12 +179,17 @@ Conversion strategy for converting between dn/dlogdp and PMF formats.
 **Examples**
 
 ``` py title="Example Usage"
+import numpy as np
+from particula.particles import DNdlogDPtoPMFConversionStrategy
+
+diameters = np.array([1e-7, 2e-7, 3e-7])
+dn_dlogdp_conc = np.array([1e6, 1e5, 1e4])
 strategy = DNdlogDPtoPMFConversionStrategy()
 result = strategy.convert(diameters, dn_dlogdp_conc)
 # result is now in PMF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L114-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L136-L169)
 
 ### particula.particles.properties.convert_size_distribution.DNdlogDPtoPMFConversionStrategy.convert
 
@@ -184,7 +211,7 @@ Perform the conversion between dn/dlogdp and PMF formats.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L125-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L152-L169)
 
 ## particula.particles.properties.convert_size_distribution.PMFtoPDFConversionStrategy
 
@@ -201,12 +228,17 @@ Conversion strategy for converting between PMF and PDF formats.
 **Examples**
 
 ``` py title="Example Usage"
+import numpy as np
+from particula.particles import PMFtoPDFConversionStrategy
+
+diameters = np.array([1e-7, 2e-7, 3e-7])
+PMF_data = np.array([1e6, 1e5, 1e4])
 strategy = PMFtoPDFConversionStrategy()
 result_pdf = strategy.convert(diameters, PMF_data, inverse=False)
 # result_pdf is now in PDF format
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L145-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L172-L207)
 
 ### particula.particles.properties.convert_size_distribution.PMFtoPDFConversionStrategy.convert
 
@@ -228,7 +260,7 @@ Perform the conversion between PMF and PDF formats.
 
 - (`np.ndarray`) — np.ndarray of the distribution in the target format.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L156-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L188-L207)
 
 ## particula.particles.properties.convert_size_distribution.SameScaleConversionStrategy
 
@@ -248,12 +280,17 @@ same.
 **Examples**
 
 ```py title="Example Usage"
+import numpy as np
+from particula.particles import SameScaleConversionStrategy
+
+diameters = np.array([1e-7, 2e-7, 3e-7])
+concentration = np.array([1e6, 1e5, 1e4])
 strategy = SameScaleConversionStrategy()
 result = strategy.convert(diameters, concentration)
 # result is identical to concentration
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L81-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L98-L133)
 
 ### particula.particles.properties.convert_size_distribution.SameScaleConversionStrategy.convert
 
@@ -275,7 +312,7 @@ Return the concentration unchanged, since no conversion is needed.
 
 - (`np.ndarray`) — np.ndarray identical to the input concentration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L95-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L117-L133)
 
 ## particula.particles.properties.convert_size_distribution.SizerConverter
 
@@ -287,23 +324,27 @@ class SizerConverter
 
 A converter that composes a ConversionStrategy.
 
-This class allows converting particle size distribution data between
-different formats using a specified conversion strategy.
-It provides a flexible interface to convert data without needing to
-know the details of the conversion logic.
+For conversions between number per decade and number per bin, see
+get_distribution_in_dn for the assumed bin widths.
 
 **Examples**
 
-``` py title="Example Usage"
-diameters = [1e-7, 1e-6, 1e-5]
-concentration = [1e6, 1e5, 1e4]
+```py
+import numpy as np
+from particula.particles.properties.convert_size_distribution import (
+    DNdlogDPtoPMFConversionStrategy,
+    SizerConverter,
+)
 
-strategy = DNdlogDPtoPMFConversionStrategy()
-converter = SizerConverter(strategy)
-new_conc = converter.convert(diameters, concentration)
+diameters = np.array([1e-7, 2e-7, 3e-7])
+per_decade = np.array([1e6, 1e5, 1e4])
+converter = SizerConverter(DNdlogDPtoPMFConversionStrategy())
+per_bin = converter.convert(diameters, per_decade)
+recovered = converter.convert(diameters, per_bin, inverse=True)
+np.testing.assert_allclose(recovered, per_decade)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L228-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L265-L313)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.strategy
 
@@ -313,7 +354,7 @@ new_conc = converter.convert(diameters, concentration)
 strategy = strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L253-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L294-L294)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.__init__
 
@@ -329,7 +370,7 @@ Initializes the converter with a conversion strategy.
 
 - `strategy` (`ConversionStrategy`) — The strategy to use for conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L247-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L288-L294)
 
 ### particula.particles.properties.convert_size_distribution.SizerConverter.convert
 
@@ -351,7 +392,7 @@ Convert the particle size distribution data.
 
 - (`np.ndarray`) — np.ndarray of the converted distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L255-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L296-L313)
 
 ## particula.particles.properties.convert_size_distribution.get_distribution_conversion_strategy
 
@@ -379,12 +420,16 @@ Factory function to obtain a conversion strategy.
 **Examples**
 
 ``` py title="Example Usage"
-strategy = get_distribution_conversion_strategy('dn/dlogdp', 'pdf')
-converter = SizerConverter(strategy)
-converted_data = converter.convert(diameters, concentration)
+import numpy as np
+from particula.particles import get_distribution_conversion_strategy
+
+diameters = np.array([1e-7, 2e-7, 3e-7])
+per_decade = np.array([1e6, 1e5, 1e4])
+strategy = get_distribution_conversion_strategy("dn/dlogdp", "pdf")
+converted_data = strategy.convert(diameters, per_decade)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L275-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L316-L377)
 
 ## particula.particles.properties.convert_size_distribution.get_distribution_in_dn
 
@@ -394,37 +439,55 @@ converted_data = converter.convert(diameters, concentration)
 def get_distribution_in_dn(diameter: np.ndarray, dn_dlogdp: np.ndarray, inverse: bool = False) -> np.ndarray
 ```
 
-Convert the sizer data between dn/dlogdp and d_num formats.
+Convert between number density per decade and per diameter bin.
 
-If inverse=False, this function applies:
-- d_num = dn_dlogdp × (log10(upper / lower))
-    - The bin width is determined by upper and lower diameter limits,
-      with log10 scaling.
+Centers alone do not determine bin edges. For compatibility, each
+diameter D uses the forward difference Δ to the next center as its
+width. The last width is the previous width squared divided by the
+preceding width. The inferred edges D ± Δ/2 are symmetric in linear
+diameter. Adjacent bins can overlap or leave gaps on irregular grids.
 
-If inverse=True, it reverts:
-- dn/dlogdp = d_num / (log10(upper / lower))
+Multiply by log10(upper / lower) to integrate a bin average, or divide
+by the same factor for the inverse. Use get_bin_number_density with
+explicit edges for contiguous geometric bins.
 
 **Parameters**
 
-- `diameter` (`np.ndarray`) — Array of particle diameters.
-- `dn_dlogdp` (`np.ndarray`) — Array representing either dn/dlogdp or d_num.
-- `inverse` (`bool`) (default: `False`) — If True, converts from d_num to dn/dlogdp; otherwise the opposite.
+- `diameter` (`np.ndarray`) — Supply a one-dimensional float64 array of at least three finite, positive, strictly increasing diameter centers in metres. Check these conditions before calling. Widths use the input dtype, so squaring a small spacing can underflow in float16.
+- `dn_dlogdp` (`np.ndarray`) — Number density per decade (m⁻³ per decade) or, for inverse conversion, per bin (m⁻³). The last axis indexes bins.
+- `inverse` (`bool`) (default: `False`) — If True, convert from per bin to per decade.
 
 **Returns**
 
-- (`np.ndarray`) — A np.ndarray of the converted distribution.
+- (`np.ndarray`) — Number density per bin (m⁻³) or per decade (m⁻³ per decade) with
+- (`np.ndarray`) — the input density shape.
+
+**Raises**
+
+- `TypeError` — Either input array is empty.
+- `ValueError` — The inferred diameter edges are nonpositive.
 
 **Examples**
 
+Doubling the centers gives arithmetic edges D/2 and 3D/2. For
+contiguous bins with the same geometric centers, the edges are
+D/√2 and D√2. The two widths differ even though both are finite.
+
 ```py
 import numpy as np
-from particula.util.size_distribution_convert import convert_sizer_dn
+from particula.particles import (
+    get_bin_number_density,
+    get_distribution_in_dn,
+)
 
-diam = np.array([1e-7, 2e-7, 4e-7])
-dn_logdp = np.array([1e6, 1e5, 1e4])
-result = convert_sizer_dn(diam, dn_logdp, inverse=False)
-print(result)
-# Output: d_num format for each diameter bin
+centers = np.array([1e-7, 2e-7, 4e-7])
+per_decade = np.ones(3)
+arithmetic = get_distribution_in_dn(centers, per_decade)
+np.testing.assert_allclose(arithmetic, np.log10(3))
+
+edges = np.array([1e-7, 2e-7, 4e-7, 8e-7]) / np.sqrt(2)
+geometric = get_bin_number_density(per_decade, edges)
+np.testing.assert_allclose(geometric, np.log10(2))
 ```
 
 > **References**
@@ -434,7 +497,7 @@ print(result)
 >     https://tsi.com/getmedia/1621329b-f410-4dce-992b-e21e1584481a/
 >     PR-001-RevA_Aerosol-Statistics-AppNote?ext=.pd)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L335-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L380-L461)
 
 ## particula.particles.properties.convert_size_distribution.get_pdf_distribution_in_pmf
 
@@ -465,12 +528,11 @@ The conversion uses:
 
 ```py
 import numpy as np
-import particula as par
+from particula.particles import get_pdf_distribution_in_pmf
 x_vals = np.array([1.0, 2.0, 3.0])
 PMF = np.array([10.0, 5.0, 2.5])
-pdf = par.get_pdf_distribution_in_pmf(x_vals, PMF, to_pdf=True)
-print(pdf)
-# Output: [10.  5.  2.5] / [1.0, 1.0, ...] = ...
+pdf = get_pdf_distribution_in_pmf(x_vals, PMF, to_pdf=True)
+np.testing.assert_allclose(pdf, PMF)  # Each bin has unit width.
 ```
 
 > **References**
@@ -478,4 +540,4 @@ print(pdf)
 > - Detailed bin width discussion in: TSI Application Note
 >   "Aerosol Statistics and Densities."
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L395-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_size_distribution.py#L464-L508)

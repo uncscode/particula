@@ -137,7 +137,7 @@ find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_ph
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L305-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L280-L282)
 
 ## particula.activity.find_phase_separation
 
@@ -149,7 +149,7 @@ find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_ph
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L308-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L283-L285)
 
 ## particula.activity.from_molar_mass_ratio
 
@@ -209,7 +209,7 @@ organic_water_single_phase = _deprecated_alias('organic_water_single_phase', get
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L302-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L277-L279)
 
 ## particula.activity.to_molar_mass_ratio
 
@@ -274,26 +274,33 @@ s: List[float]
 *function*
 
 ```python
-def get_activity_phase_separation_indices(activity_data: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+def get_activity_phase_separation_indices(activity_data: NDArray[np.float64]) -> dict[str, int]
 ```
 
 Re-exported from: `particula.activity.phase_separation`
 
-Detect phase separation using activity monotonicity and limits.
+Screen a sampled activity curve for possible phase separation.
 
-Identifies potential phase separation by checking for activities above one
-and curvature inflections in the activity curve. Physical systems should
-have activity ≤ 1 and monotonic behavior; violations indicate LLPS.
+The detector uses at least four samples to check for changes in the
+sign of successive differences. A transition to or from a flat segment
+counts as a sign change. The flags alone do not establish coexistence.
 
 **Parameters**
 
-- `activity_data` (`Union[float, NDArray[np.float64]]`) — Activity values, scalars or arrays promoted to NumPy arrays respecting the same dtype and shape.
+- `activity_data` (`NDArray[np.float64]`) — One-dimensional array of dimensionless activities ordered by composition.
 
 **Returns**
 
-- (`Dict[str, Union[int, float]]`) — Dictionary with detection flags and indices: phase_sep_activity: 1 if any activity exceeds 1, else 0. phase_sep_curve: 1 if curvature changes sign, else 0. index_phase_sep_starts: Index where separation starts. index_phase_sep_end: Index where separation ends.
+- (`dict[str, int]`) — Dictionary with detection flags and zero-based sample indices: phase_sep_activity: 1 if any activity exceeds 1, else 0. phase_sep_curve: 1 if the sign of the differences changes, else 0. index_phase_sep_starts: Start index of the candidate region. index_phase_sep_end: End index of the candidate region.
+- (`dict[str, int]`) — When phase_sep_curve is 0, both indices identify the sample closest
+- (`dict[str, int]`) — to unit activity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L68-L159)
+**Raises**
+
+- `ValueError` — If the input is not a one-dimensional curve with at least
+four samples.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L67-L121)
 
 ## particula.activity.get_bat_activity_coefficients
 
@@ -380,7 +387,7 @@ and sigmoid. A zero separation activity denotes complete miscibility.
 array(...)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L256-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L231-L273)
 
 ## particula.activity.get_bat_blending_weights
 
@@ -552,26 +559,34 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 *function*
 
 ```python
-def get_binary_phase_separation(activity_water: Union[float, NDArray[np.float64]], activity_org: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+def get_binary_phase_separation(activity_water: NDArray[np.float64], activity_org: NDArray[np.float64]) -> Dict[str, Union[int, float]]
 ```
 
 Re-exported from: `particula.activity.phase_separation`
 
 Check for phase separation across water and organic activity curves.
 
-Applies :func:`get_activity_phase_separation_indices` to both curves and
-combines their indices into a separation report.
+The water curve determines the detection flag. When it is set, both
+curves contribute candidate boundary indices. Otherwise, the three
+indices retain the legacy value 2 and the activities report the third
+water sample. Only interpret these fields as boundaries when
+``phase_sep_check`` is 1.
 
 **Parameters**
 
-- `activity_water` (`Union[float, NDArray[np.float64]]`) — Water activity values. Scalars are promoted to NumPy arrays.
-- `activity_org` (`Union[float, NDArray[np.float64]]`) — Organic activity values. Scalars are promoted to NumPy arrays.
+- `activity_water` (`NDArray[np.float64]`) — One-dimensional array of dimensionless water activities ordered by composition, with at least four samples.
+- `activity_org` (`NDArray[np.float64]`) — Dimensionless organic activities on the same grid.
 
 **Returns**
 
-- (`Dict[str, Union[int, float]]`) — Dictionary containing: phase_sep_check: 1 if any phase separation is detected, else 0. lower_seperation_index: Lower separation index across both series. upper_seperation_index: Upper separation index across both series. matching_upper_seperation_index: Index where water activity crosses     the matched separation value. lower_seperation: Water activity at lower separation index. upper_seperation: Water activity at upper separation index. matching_upper_seperation: Water activity at the matched index.
+- (`Dict[str, Union[int, float]]`) — Dictionary containing: phase_sep_check: The water curve's phase_sep_curve flag from     :func:`get_activity_phase_separation_indices`. lower_seperation_index: Lower separation index across both series. upper_seperation_index: Upper separation index across both series. matching_upper_seperation_index: If water activity ends higher     than it starts, the first sample at or after the lower index     above the upper activity. Otherwise, the first sample before     the lower index below the upper activity. Defaults to the     lower index if no sample qualifies. lower_seperation: Water activity at lower separation index. upper_seperation: Water activity at upper separation index. matching_upper_seperation: Water activity at the matched index.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L162-L253)
+**Raises**
+
+- `ValueError` — If either curve is not one-dimensional, has fewer than
+four samples, or the curves differ in length.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L124-L228)
 
 ## particula.activity.get_blended_bat_excess_gibbs_energy_and_derivative
 
@@ -798,7 +813,7 @@ Re-exported from: `particula.activity.phase_separation`
 
 Deprecated alias accepting the original misspelled keyword.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L313-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L288-L294)
 
 **Modules**
 

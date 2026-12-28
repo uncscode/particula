@@ -134,6 +134,11 @@ retains these aliases for existing scripts.</p>
 </tr>
 </tbody>
 </table>
+<p>For <code dir="auto">get_activity_phase_separation_indices</code>, supply a one-dimensional
+activity curve with at least four samples ordered by composition. For
+<code dir="auto">get_binary_phase_separation</code>, sample water and organic activities on the
+same grid. Both detectors raise <code dir="auto">ValueError</code> for scalars and shorter curves.
+Only interpret the binary boundary values when <code dir="auto">phase_sep_check</code> is 1.</p>
 <p>Import the two water-activity functions from <code dir="auto">particula.activity.water_activity</code>.
 Use <code dir="auto">separation_activity=</code> with <code dir="auto">get_bat_alpha_phase_fraction</code>. The old
 <code dir="auto">q_alpha</code> still accepts <code dir="auto">seperation_activity=</code> until its removal.</p>
