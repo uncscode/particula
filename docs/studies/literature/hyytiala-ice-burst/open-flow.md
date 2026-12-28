@@ -31,6 +31,15 @@ The primary patch fit required a peak inflow of 124,400 visible crystals per squ
 
 *Figure 1. Both panels show the initial 12 km calculation with eight settling speeds and measured parent supply. Left, observed and modeled five-minute downward number flux. The line at 16:40 UTC separates the fit from its later predictions (shaded). Right, the same late observations and predictions on a scale that is logarithmic above 1 crystal m⁻² s⁻¹. The shading here marks the 17:10–17:55 quiet period.* [Data behind both panels](../../../../website/public/study-data/hyytiala-ice-burst/open-flow-plot.zip)
 
+The local mean of 6.74 hides a change in the sign of the error. In `open-flow-flux.csv` from the [figure download](../../../../website/public/study-data/hyytiala-ice-burst/open-flow-plot.zip), separate the row starting at 17:10 (`start_utc_min` = 1030) from the remaining eight five-minute bins. Average each column over those eight rows.
+
+| Initial grid, crystals m⁻² s⁻¹ | Camera | Local pulse | Incoming patch |
+| --- | ---: | ---: | ---: |
+| 17:10–17:15 | 16.57 | 44.55 | 273.84 |
+| 17:15–17:55 | 4.16 | 2.02 | 52.45 |
+
+The local pulse delivered too much ice in the first five minutes and too little on average over the next forty. The incoming patch overpredicted both intervals. These curves use eight settling speeds. The [finest calculation](#which-source-predicts-the-quiet-period-with-only-earlier-parent-observations) uses sixteen.
+
 ## Where did the modeled ice go?
 
 Open boundaries allow ice to fall outside the modeled camera area or travel through the edge of the domain while still airborne. The first calculation accounted for the number assigned to each source. The patch deposited a larger fraction on the modeled ground, yet it still sent too much ice into the camera area after 17:10. These percentages describe the chosen inlet, domain and sampling area. Changing the domain changes which particles reach the model boundary before landing.

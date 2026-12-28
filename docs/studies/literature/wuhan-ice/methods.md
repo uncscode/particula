@@ -176,6 +176,10 @@ The two paths in the [Wuhan study](index.md) delivered the least and most ice am
 | 1,050 m | 94 | 10.54–26.98 µg | 131.3 m |
 | 1,200 m | 36 | 14.50–30.57 µg | 146.8 m |
 
+The paths delivering the least and most ice pass at minute 6 and miss by more than 150 m at minute 8. Take modeled descent minus the descent of the strongest peak. A positive error places the sphere below the peak.
+
+At minute 6 the peak had descended 690 m. The 8.84 and 30.57 µg paths were 23.0 and 42.5 m below it, both within two lidar bins. At minute 8 the peak had descended only 750 m. The same paths were now 152.1 m and 171.8 m below it. Minute 8 enters the full sequence but falls between the selected checks at minutes 6 and 10. The [figure tables](data.md#match-a-modeled-minute-to-a-lidar-peak) let you repeat this comparison.
+
 None of the 188 cases matched the full sequence within 60 m. Allowing final downdrafts up to 1.5 m/s reduced the smallest maximum error to 118.8 m. With this wider wind range and a 120 m tolerance, 18 cases matched every position. These counts depend on the chosen grid, peaks and tolerances. They do not estimate the probability of a path.
 
 ### The lidar ratio was higher above both example paths

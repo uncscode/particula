@@ -42,7 +42,11 @@ For a more demanding test we fitted the five-minute record from 14:50 to 17:10, 
 | Time-varying visible supply at release | 428 | 1.25 |
 | Constant yield, time-varying allocation among seven travel times | 379 | 518 |
 
-The travel-time fit gave the smallest error in the four withheld windows but delayed too many crystals into the quiet period. Including those 45 minutes in calibration lowered its predicted quiet-period flux to 132. It then predicted 1,336 during the 16:40–16:50 decline against 569 observed. The fitted source operates from 14:30 to 17:00 and conserves crystals assigned to the seven routes. Lateral export, longer storage and loss along the path could change the late arrivals. [Measured and fitted burst](index.md#the-period-after-the-peak-tests-what-fall-times-can-explain)
+The model with seven travel times sent far too many crystals to the camera after the burst. To count those arrivals, open `ground-flux.csv` in the [plot data](../../../../website/public/study-data/hyytiala-ice-burst/plot-data.zip). The `constant_yield` column gives the fit with seven travel times. The fixed speed distribution in the first model row is a separate calculation.
+
+Select the nine bins with `start_utc_min` from 1030 through 1070. The last starts at 17:50 and ends at 17:55. Multiply each flux by 300 seconds and sum each column. Per square metre, the camera record (`measured`) implies about 14,952 arrivals. The seven routes deliver 1,397,502 and the changing supply (`variable_supply`) delivers 3,388. Divide the unrounded totals by 2,700 seconds to recover the mean fluxes in the [worked check](check_burst.py).
+
+The travel-time fit gave the smallest error in the four withheld windows. Including the quiet period in calibration lowered its predicted flux during those 45 minutes to 132. It then predicted 1,336 during the 16:40–16:50 decline against 569 observed. The fitted source operates from 14:30 to 17:00 and conserves crystals assigned to the seven routes. Lateral export, longer storage and loss along the path could change the late arrivals. [Measured and fitted burst](index.md#the-period-after-the-peak-tests-what-fall-times-can-explain)
 
 ## Where could the extra visible crystals have come from?
 

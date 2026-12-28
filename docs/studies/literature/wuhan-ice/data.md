@@ -23,6 +23,14 @@ Rows follow the simulation or acquisition sequence within each series. In `timin
 
 Read `goal` as the constraint on each simulation. `launch` fixes the initial speed, `y60` fixes the first-minute descent and `avg60` fixes the difference between two mean heights. A number specifies the crossing time in seconds. The 720 and 840 s targets come from the duration and clock times in [He et al. (2022), figures 6–10](https://doi.org/10.1029/2021JD036094). We did not digitize any curves.
 
+### Match a modeled minute to a lidar peak
+
+The modeled paths and the lidar profiles use different clocks in the [figure tables](../../../../website/public/study-data/wuhan-ice/figure-data.zip). Add 25 to the elapsed minute in `track.csv` to find the minute past 21:00 in the June observations. Use `width` = 1 for the unsmoothed signal.
+
+1. For elapsed minute 13, look up 21:38 local time. In `lidar.csv`, select `date` = 20190601, `feature` = `ratio` and `minute` = 38. The strongest peak is at gate 221, down (257 − 221) × 30 = 1,080 m from release.
+2. For the [five-position test](methods.md#with-three-wind-layers-188-paths-matched-five-positions-within-60-m), use the lower peak at gate 208 in `peaks.csv` for that same clock minute. Its descent is 1,470 m.
+3. In `track.csv`, select `minute` = 13 and `offset` = 0. Of the three rows, take the smallest and largest `mass` values. Subtract each modeled descent from 1,470 m before rounding. The 8.84 and 30.57 µg paths descended 1,410.3 and 1,421.2 m. They lie 59.7 m and 48.8 m above the lower peak. Both pass the 60 m test there. Against gate 221 each would miss by more than 300 m.
+
 ## Inspect the source observations and weather
 
 The [source extracts (ZIP)](../../../../website/public/study-data/wuhan-ice/source-data.zip) supply the inputs for the full calculation. To trace those inputs to the original records, use the selections below.

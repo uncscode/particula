@@ -14,6 +14,8 @@ At 409 m the slow cross-polar excess strengthened 5.67-fold in linear power betw
 | Fast co-polar return, 4–8 m/s | 9.09 | 9.45 | 4.10 |
 | Fast co-polar return, 6–9 m/s | −4.15 | −1.07 | −20.33 |
 
+To recover the 5.67-fold increase, average the linear excess in the [plot archive](../../../../website/public/study-data/hyytiala-ice-burst/plot-data.zip) before converting to decibels. In `radar-echo.csv`, the five-minute bins starting at 915, 920 and 925 minutes after midnight UTC average 0.001052 mm⁶ m⁻³. The bins starting at 950 and 955 average 0.005967 mm⁶ m⁻³. Dividing peak by onset gives 5.67. In the table the same comparison is a difference of 7.54 dB, from −29.78 to −22.24. The 6.01 dB result also accounts for the fast return and uses only matched minutes.
+
 The choice of fast return changes what the late decline looks like. Relative to the 4–8 m/s return, the slow excess fell 4.73 dB from peak to decline. Relative to the rapidly fading 6–9 m/s tail it rose 9.18 dB. Neighboring gates at 383 and 434 m showed the same reversal. Neither fast band counts complete breakups. At 16:40–16:45, two fits to the camera predicted very different downward crystal fluxes at 409 m, 151 m⁻² s⁻¹ for a release pulse and at least 6,448 m⁻² s⁻¹ for persistent supply with declining visibility near the ground. The radar detected slow ice-like scattering in three of those five minutes. Converting that power into number flux would require independent particle counts by size and habit, together with a measurement of vertical air motion. [Model assumptions](burst-fit.md#where-could-the-extra-visible-crystals-have-come-from)
 
 ## Wind places the peak crystals farther upstream than the pellet halves
