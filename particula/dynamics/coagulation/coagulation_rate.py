@@ -125,8 +125,9 @@ def get_coagulation_gain_rate_discrete(
     Convert per-bin number to density per radius using forward spacings
     (repeat the last). For product radius r and smaller parent x, the other
     radius is y = (r³ − x³)^(1/3). Integrate the nonnegative part of the
-    cubic pair-density spline times r²/y² over 0 ≤ x ≤ r/∛2. Trapezoidal
-    integration uses n nodes per product. Restore the bin width afterward.
+    cubic pair-density spline times r²/y² over r_min ≤ x ≤ r/∛2 using
+    n trapezoidal nodes. Products at or below ∛2 times the first radius
+    have zero gain. Restore the bin width afterward.
 
     Args:
         radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
@@ -176,27 +177,43 @@ def get_coagulation_gain_rate_discrete(
     # Convert concentration to number density per unit radius
     concentration_pdf = concentration / delta_x_array
 
-    # Prepare interpolation for continuous distribution
+    gain = _gain_per_radius(radius, concentration_pdf, kernel)
+    return gain * delta_x_array
+
+
+def _gain_per_radius(
+    radius: NDArray[np.float64],
+    concentration: NDArray[np.float64],
+    kernel: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Integrate over represented parent pairs once, returning m⁻⁴ s⁻¹."""
     interp = RectBivariateSpline(
-        x=radius,
-        y=radius,
-        z=kernel * np.outer(concentration_pdf, concentration_pdf),
+        x=radius, y=radius, z=kernel * np.outer(concentration, concentration)
     )
 
-    # Define dpd and dpi for integration
-    # integration variable
-    dpd = np.linspace(0, radius / 2 ** (1 / 3), radius.size)
-    # adjusted for broadcasting
-    dpi = (np.transpose(radius) ** 3 - dpd**3) ** (1 / 3)
+    # Equal parents set the upper limit for the smaller parent. A product
+    # of two minimum-size parents has a zero-length integration interval.
+    minimum = radius[0]
+    equal_parent_ratio = 2 ** (1 / 3)
+    threshold = minimum * equal_parent_ratio
+    supported = radius > threshold
+    gain = np.zeros_like(radius, dtype=np.float64)
+    if not np.any(supported):
+        return gain
 
-    # Compute gain using numerical integration
-    # Cubic interpolation can undershoot in sparse tails. Collision event
-    # densities are nonnegative; project the interpolant, not the time update.
-    integrand = np.maximum(interp.ev(dpd, dpi), 0.0) / dpi**2
-    gain = radius**2 * np.trapezoid(integrand, dpd, axis=0)
+    product = radius[supported]
+    smaller = np.linspace(minimum, product / equal_parent_ratio, radius.size)
+    larger = np.cbrt(product**3 - smaller**3)
 
-    # Convert births per unit radius back to births per bin
-    return gain * delta_x_array
+    # Just above threshold, dividing first can round the upper limit back
+    # to the minimum. Compute the uniform panel width from the excess instead.
+    step = (product - threshold) / (equal_parent_ratio * (radius.size - 1))
+    # Project cubic undershoot in sparse tails, not the population update.
+    pairs = np.maximum(interp.ev(smaller, larger), 0.0)
+    gain[supported] = product**2 * np.trapezoid(
+        pairs / larger**2, dx=step, axis=0
+    )
+    return gain
 
 
 # Retain the original bindings for masked evaluation even when a caller
@@ -282,27 +299,26 @@ def get_coagulation_gain_rate_continuous(
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation gain rate via continuous integration.
 
-    This function converts the distribution to a continuous form, then
-    uses RectBivariateSpline to interpolate and integrate:
-
-    - gain_rate(r) = ∫ kernel(r, r') × concentration(r) × concentration(r') dr'
+    For product radius r, integrate K(x, y) n(x) n(y) r²/y² over the
+    smaller parent radius r_min ≤ x ≤ r/∛2, where y = (r³ − x³)^(1/3).
+    The gain is zero when this interval is empty or has zero length.
 
     Args:
-        radius: The particle radius array [m].
-        concentration: The particle distribution.
-        kernel: Coagulation kernel matrix.
+        radius: Increasing positive radius nodes [m], shape (n,), n ≥ 4.
+        concentration: Number density per radius [m⁻⁴], shape (n,).
+        kernel: Symmetric pair kernel [m³/s], shape (n, n).
 
     Returns:
-        The coagulation gain rate, in the shape of radius.
+        Approximate births per unit radius [m⁻⁴ s⁻¹], shape (n,).
 
     Examples:
         ```py
         import numpy as np
         import particula as par
 
-        r = np.array([1e-7, 2e-7, 3e-7])
-        conc = np.array([1.0, 0.5, 0.2])
-        kern = np.ones((3, 3)) * 1e-9
+        r = np.array([1e-7, 2e-7, 3e-7, 4e-7])
+        conc = np.array([1.0, 0.5, 0.2, 0.1])
+        kern = np.ones((4, 4)) * 1e-9
 
         gain_cont = par.dynamics.get_coagulation_gain_rate_continuous(
             r, conc, kern
@@ -314,18 +330,6 @@ def get_coagulation_gain_rate_continuous(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
           physics, Chapter 13, Equation 13.61.
     """
-    # continuous distribution, kernel (n,n)
-    # outer replaces, concentration * np.transpose([concentration])
-    interp = RectBivariateSpline(
-        x=radius, y=radius, z=kernel * np.outer(concentration, concentration)
-    )
-
-    dpd = np.linspace(0, radius / 2 ** (1 / 3), radius.size)  # type: ignore
-    dpi = (np.transpose(radius) ** 3 - dpd**3) ** (1 / 3)
-
-    return radius**2 * np.trapezoid(
-        # Prevent cubic undershoot from creating negative collision births.
-        np.maximum(interp.ev(dpd, dpi), 0.0) / dpi**2,  # type: ignore
-        dpd,
-        axis=0,  # type: ignore
+    return _gain_per_radius(
+        np.asarray(radius), np.asarray(concentration), kernel
     )

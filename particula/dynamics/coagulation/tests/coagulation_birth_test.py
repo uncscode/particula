@@ -3,7 +3,9 @@
 import math
 
 import numpy as np
+import pytest
 from particula.dynamics.coagulation import coagulation_rate
+from scipy.special import betainc
 
 
 def test_constant_radius_density_birth_rate():
@@ -12,8 +14,8 @@ def test_constant_radius_density_birth_rate():
     Shima et al. (2009), Appendix B, Eq. (26), https://doi.org/10.1002/qj.441.
     With v = r³, synthetic uniform dN/dr = A gives dN/dv = A v^(-2/3)/3.
     Convolving two such densities, multiplying by K/2 for unordered pairs
-    and converting back gives K A² r Beta(1/3, 1/3)/6 in m⁻⁴ s⁻¹.
-    The constant spectrum extends down to zero radius.
+    and converting back gives K A² r Beta(1/3, 1/3)/6 in m⁻⁴ s⁻¹ before
+    truncation. Exclude both tails where a parent has v < r_min³.
     """
     radius = np.linspace(1e-9, 200e-9, 65)
     density = 2e15  # m⁻⁴
@@ -23,8 +25,11 @@ def test_constant_radius_density_birth_rate():
     )
 
     beta = math.gamma(1 / 3) ** 2 / math.gamma(2 / 3)
-    expected = kernel * density**2 * radius * beta / 6
+    cutoff = np.minimum((radius[0] / radius) ** 3, 0.5)
+    fraction = np.where(cutoff < 0.5, 1 - 2 * betainc(1 / 3, 1 / 3, cutoff), 0)
+    expected = kernel * density**2 * radius * beta / 6 * fraction
     # In t = 2^(1/3) r_small/r, f=(1-t³/2)^(-2/3) >= 1.
+    # Truncation shortens the interval while preserving this bound.
     # max f'' = f''(1) < 23, so relative trapezoid error <= 23/(12 n²).
     np.testing.assert_allclose(gain, expected, rtol=23 / (12 * 64**2), atol=0)
 
@@ -33,10 +38,9 @@ def test_uniform_volume_density_yields_bin_integrated_births():
     """Recover the constant volume-density convolution on unequal bins.
 
     Shima et al. (2009), Appendix B, Eq. (26), https://doi.org/10.1002/qj.441.
-    Synthetic dN/d(r³) = B gives B² r³ possible parent combinations per
-    unit r³. Multiply by K/2 and 3 r² dr for births per bin [m⁻³ s⁻¹].
-    The radius integrand is quadratic in the smaller parent's radius,
-    so n trapezoids overestimate by exactly 1/(2 n²) in relative terms.
+    With dN/d(r³) = B, both parent volumes must be at least the minimum,
+    leaving a convolution of B² (r³ − 2 r_min³) above threshold.
+    Multiply by K/2 and 3 r² dr for births per bin [m⁻³ s⁻¹].
     """
     radius = 1e-9 * np.array([1, 30, 50, 90, 120, 205, 260, 300])
     width = 1e-9 * np.array([29, 20, 40, 30, 85, 55, 40, 40])
@@ -47,13 +51,37 @@ def test_uniform_volume_density_yields_bin_integrated_births():
         radius, counts, np.full((8, 8), kernel)
     )
 
-    # Above 90 nm all positive quadrature nodes are inside the table.
-    # At zero the spline extends the first tabulated density. The first
-    # half-weight adds (3/2n) * (r_min / r_small,max)² relative to the integral.
-    r = radius[3:]
-    n = radius.size - 1
-    endpoint = 3 / (2 * n) * (radius[0] * 2 ** (1 / 3) / r) ** 2
-    exact = 1.5 * kernel * density**2 * r**5 * width[3:]
-    np.testing.assert_allclose(
-        gain[3:], exact * (1 + 0.5 / n**2 + endpoint), rtol=1e-12, atol=0
+    available = np.maximum(radius**3 - 2 * radius[0] ** 3, 0)
+    # Integrating 9 K B² r² x² in smaller radius x adds the exact
+    # trapezoid excess 9 K B² r² (interval length)³ / (6 n²).
+    length = np.maximum(radius / 2 ** (1 / 3) - radius[0], 0)
+    expected = (
+        1.5
+        * kernel
+        * density**2
+        * radius**2
+        * width
+        * (available + length**3 / (radius.size - 1) ** 2)
     )
+    np.testing.assert_allclose(gain, expected, rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+def test_equal_minimum_parents_define_birth_threshold(kind):
+    """Only products strictly above the equal-parent limit have support."""
+    minimum = 23e-9
+    threshold = minimum * 2 ** (1 / 3)
+    radius = np.array(
+        [minimum, 25e-9, threshold, np.nextafter(threshold, np.inf)]
+    )
+    kernel = np.ones((4, 4))
+    if kind == "discrete":
+        gain = coagulation_rate.get_coagulation_gain_rate_discrete(
+            radius, np.diff(radius, append=2 * radius[-1] - radius[-2]), kernel
+        )
+    else:
+        gain = coagulation_rate.get_coagulation_gain_rate_continuous(
+            radius, np.ones(4), kernel
+        )
+    np.testing.assert_array_equal(gain[:3], 0)
+    assert gain[3] > 0

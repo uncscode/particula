@@ -293,6 +293,15 @@ shared container metadata does not supply a lower-order alternative. Zero-work
 rates remain zero. Supplied pair kernels must be real, finite, nonnegative
 square matrices matching the population width.
 
+For both discrete bins and radius PDFs, the CPU gain integral counts only
+parents on the represented radius interval. For a product of radius $r$,
+the smaller parent ranges from $r_{\min}$ to $r/\sqrt[3]{2}$. Gain is zero
+at and below $\sqrt[3]{2}\,r_{\min}$ because the interval has no width.
+Products larger than the last node leave the grid, so their parents contribute
+to loss without a corresponding gain. Check number and material mass separately
+as you refine the grid and extend the upper limit. The discrete conversion
+uses forward radius spacings and repeats the last spacing.
+
 Gain/loss/net-rate APIs remain discrete/PDF operations. Native resolved kernel
 support does not introduce deterministic resolved rate APIs. The examples below
 use native state. Independent native fixtures are in
