@@ -148,6 +148,35 @@ def binned_kernel_data(
     return result
 
 
+def _cover_active_radii(
+    radii: NDArray[np.float64],
+    kernel: NDArray[np.float64],
+    active_radii: NDArray[np.float64],
+    edges: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Extend each contiguous run of occupied bins to its active extrema."""
+    # A bin mean can exclude the very particles used to schedule trials.
+    # Treat empty bins as gaps so separated modes (e.g. ions and oppositely
+    # charged aerosol) do not interpolate each other's rates at their ends.
+    occupied, membership = np.unique(
+        np.digitize(active_radii, edges), return_inverse=True
+    )
+    gaps = np.flatnonzero(np.diff(occupied) > 1)
+    first = np.r_[0, gaps + 1]
+    last = np.r_[gaps, radii.size - 1]
+    lower, upper = radii.copy(), radii.copy()
+    np.minimum.at(lower, membership, active_radii)
+    np.maximum.at(upper, membership, active_radii)
+    first = first[lower[first] < radii[first]]
+    last = last[upper[last] > radii[last]]
+    if not first.size and not last.size:
+        return radii, kernel
+    grid = np.concatenate((radii, lower[first], upper[last]))
+    order = np.argsort(grid)
+    source = np.concatenate((np.arange(radii.size), first, last))[order]
+    return grid[order], kernel[np.ix_(source, source)]
+
+
 def _validate_storage(particle: ParticleData, resolved: bool) -> None:
     """Reject unwritable or overlapping destinations before draws."""
     fields = [
@@ -567,6 +596,9 @@ def step_native(  # noqa: C901
     )
     if time_step == 0:
         return particle
+    active_radii = material.radii[0]
+    if direct is None:
+        radii, kernel = _cover_active_radii(radii, kernel, active_radii, edges)
     point_kernel: Any = None
     if radii.size == 1 and direct is None:
         # The linear interpolator has no finite 2D single-point value. Define
@@ -579,7 +611,7 @@ def step_native(  # noqa: C901
         point_kernel = at_point
 
     pairs = step_fn(
-        particle_radius=material.radii[0],
+        particle_radius=active_radii,
         kernel=kernel,
         kernel_radius=radii,
         volume=float(particle.volume[0]),

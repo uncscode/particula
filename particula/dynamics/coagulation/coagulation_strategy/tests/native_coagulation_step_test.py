@@ -19,7 +19,7 @@ from particula.dynamics.coagulation.coagulation_strategy.tests.native_rates_test
 from particula.dynamics.coagulation.particle_resolved_step import (
     particle_resolved_method,
 )
-from particula.particles import ParticleData
+from particula.particles import ParticleData, create_resolved_particle_data
 
 
 def _state(particle):
@@ -359,6 +359,89 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     npt.assert_allclose(_inventory(particle)[0], inventory[0], rtol=2e-15)
     npt.assert_allclose(_inventory(particle)[1], inventory[1], rtol=2e-15)
     assert np.all(particle.population >= 0)
+
+
+def test_end_bins_preserve_suppressed_like_charge_rates():
+    """Extend an attractive cross rate without creating same-sign collisions."""
+    radii = np.array([5e-9, 50e-9])
+    cross = 2e-13
+    kernel = np.array([[0.0, cross], [cross, 0.0]])
+    grid, rates = _native_step._cover_active_radii(
+        radii,
+        kernel,
+        np.array([51e-9, 4e-9, 49e-9, 6e-9]),
+        np.array([1e-9, 10e-9, 40e-9, 60e-9]),
+    )
+    npt.assert_array_equal(grid, [4e-9, 5e-9, 6e-9, 49e-9, 50e-9, 51e-9])
+    npt.assert_array_equal(rates[:3, :3], 0.0)
+    npt.assert_array_equal(rates[3:, 3:], 0.0)
+    npt.assert_array_equal(rates[:3, 3:], cross)
+    npt.assert_array_equal(rates[3:, :3], cross)
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_separated_ions_do_not_induce_like_charge_mergers(mode):
+    """A narrow spread in each mode must not mix ion and aerosol rates."""
+    radius = np.repeat([50e-9, 5e-9], [100, 6])
+    radius *= np.exp(0.02 * np.random.default_rng(1).standard_normal(106))
+    initial = create_resolved_particle_data(
+        masses=(4 / 3 * np.pi * radius**3 * 1500.0)[:, None],
+        density=[1500.0],
+        volume=1e-12,
+    )
+    initial.charge[0, :100] = -6
+    initial.charge[0, 100:] = 1
+    strategy = _strategy("dyachkov", "particle_resolved")
+    # The unbinned rate predicts fewer than 3e-9 aerosol-aerosol
+    # encounters per step, but several ion captures.
+    captures = 0.0
+    for seed in range(10):
+        particle = deepcopy(initial)
+        strategy.random_generator = np.random.default_rng(seed)
+        strategy.step(particle, 298.15, 101325.0, 0.05, algorithm_mode=mode)
+        assert particle.population[0, :100].sum() == 100
+        captures += particle.charge[0, :100].sum() + 600
+        assert _inventory(particle)[1] == -594
+    assert captures > 0
+
+
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize("case", ["default", "one_bin", "bimodal"])
+def test_narrow_population_tracks_distinct_pair_rate(mode, case):
+    """Check the binned sampler against all unbinned Brownian pairs."""
+    radius = 1e-7 * np.exp(0.02 * np.random.default_rng(1).standard_normal(500))
+    if case == "bimodal":
+        radius[:250] *= 0.1
+        radius[250:] *= 2
+    volume = 1e-8
+    initial = create_resolved_particle_data(
+        masses=(4 / 3 * np.pi * radius**3 * 1500.0)[:, None],
+        density=[1500.0],
+        volume=volume,
+    )
+    strategy = _strategy("brownian", "particle_resolved")
+    if case == "one_bin":
+        strategy.particle_resolved_radius = np.array([5e-8, 2e-7])
+    kernel = strategy.kernel(
+        initial, 283.0, 83000.0, algorithm_mode="reference"
+    )
+    # Each unordered pair contributes K_ij / V per second. Keep the step
+    # short so reuse of a donor and population depletion are infrequent.
+    expected = 10
+    duration = expected * volume / np.triu(kernel, k=1).sum()
+    collisions = []
+    for seed in range(32):
+        particle = deepcopy(initial)
+        strategy.random_generator = np.random.default_rng(seed)
+        strategy.step(particle, 283.0, 83000.0, duration, algorithm_mode=mode)
+        collisions.append(radius.size - particle.population.sum())
+        npt.assert_allclose(
+            _inventory(particle)[0], _inventory(initial)[0], rtol=2e-15, atol=0
+        )
+    # Allow four Poisson standard errors across independent seeds.
+    assert abs(np.mean(collisions) - expected) < 4 * np.sqrt(
+        expected / len(collisions)
+    )
 
 
 @pytest.mark.parametrize("size", [4, 7, 10])
