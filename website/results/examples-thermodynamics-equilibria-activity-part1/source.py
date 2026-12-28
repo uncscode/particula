@@ -175,11 +175,12 @@ plt.show()
 # Curvature and finite equilibration rates would change that connection.
 #
 # At O:C = 0.25 the helper returns two branches. At index 59 the target
-# water activity is about 0.798. Almost all the organic material goes to
-# beta, where water makes up 8% of the mass. Check `beta[0, 59]` against
-# the target. Alpha reaches the pure-water endpoint at activity 1 and
-# receives only about four millionths of the organic material. Its water
-# fraction alone says little about the amount of water in the mixture.
+# water activity is about 0.798. Beta receives all of the organic material
+# and water makes up 8% of that liquid by mass. Compare `beta[0, 59]`
+# with the target. Alpha starts near 0.957 and has zero weight at this
+# point. The plot shows each water fraction only where its branch carries
+# organic mass. The abrupt rise in the alpha allocation marks the first
+# sampled target in the overlap. It does not establish phase stability.
 
 # %%
 # select the water activity desired
@@ -208,7 +209,7 @@ beta = (
 fig, ax = plotting.subplots()
 ax.plot(
     water_activity_desired,
-    alpha[2],
+    np.where(q_alpha > 0, alpha[2], np.nan),
     label="alpha phase mass fraction water",
 )
 ax.plot(
@@ -219,7 +220,7 @@ ax.plot(
 if beta is not None:
     ax.plot(
         water_activity_desired,
-        beta[2],
+        np.where(q_alpha < 1, beta[2], np.nan),
         label="beta phase mass fraction water",
     )
 ax.set_ylim()

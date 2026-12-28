@@ -16,9 +16,9 @@
 # # How does water uptake change organic aerosol partitioning?
 #
 # At water activity 0.8 the solver predicts about 4.83 µg/m³ of water
-# alongside 22.38 µg/m³ of condensed organics. At 0.97 the water mass
-# spikes to an implausible value, yet the organic mass checks still pass.
-# How can we tell when the calculated water uptake is credible?
+# alongside 22.38 µg/m³ of condensed organics. At 0.99 the water mass
+# exceeds the entire organic inventory. How can we check whether the
+# liquids carrying that water match the prescribed humidity?
 #
 # Use the [BAT phase-property walkthrough](activity_part1.py) to understand the
 # activity coefficients and phase weights. This functional calculation does not
@@ -83,11 +83,10 @@ density = get_organic_density_array(
 # volatility and total loading to allocate organic mass. The printed organic
 # and water concentrations describe the combined aerosol phases.
 #
-# Inspect the second species (index 1, O:C = 0.3). Its alpha branch
-# returns water activity 1.0 for a target of 0.8. Check the allocation
-# before drawing a conclusion. At this humidity the branch receives
-# zero organic mass and contributes no water. The branches that do supply
-# water recover the target to within $1.2\times10^{-6}$.
+# For species 2 (O:C = 0.3), the water-rich alpha branch starts near
+# 0.986. At a target of 0.8 the helper reports that endpoint and gives
+# alpha zero weight. Only the organic-rich beta branch receives organic
+# mass for this species. Compare its returned activity with the target.
 
 # %%
 # Calculate the properties needed for liquid-vapor partitioning
@@ -120,27 +119,28 @@ second = get_bat_phases_at_water_activity(
     density=density[1],
 )
 print(f"Target water activity: {water_activity_desired[0]:.3f}")
-print(f"Species 2 alpha water activity: {second.alpha[0][0]:.3f}")
+print(f"Species 2 alpha endpoint: {second.alpha[0][0]:.3f}")
+print(f"Species 2 beta water activity: {second.beta[0][0]:.6f}")
 print(f"mass in organic aerosol [ug/m3]: {system_opt[0]}")
 print(f"mass in water [ug/m3]: {system_opt[1]}")
 print(f"Optimizer success: {fit_result.success}")
 print(f"Species 2 alpha allocation: {q_ab[1, 0]:.3e}")
-print(f"Alpha water mass fraction: {mass_fraction_water_ab[1, 0]:.16f}")
 print(f"Species 2 alpha organic [ug/m3]: {alpha_opt[0][1]:.3e}")
 print(f"Species 2 alpha water [ug/m3]: {alpha_opt[1][1]:.3e}")
 
 # %% [markdown]
 # ## Check the water conversion before interpreting the sweep
 #
-# For water mass fraction $w$ below one, the solver multiplies the branch's
-# organic mass by $w/(1-w+10^{-16})$. For the second species in alpha,
-# $1-w$ is about $1.11\times10^{-16}$. The factor of $4.7\times10^{15}$
-# multiplies zero here. Watch what happens when the branch receives
-# organic material at higher humidity. A prescribed humidity supplies
-# water without an inventory limit, so the organic mass bound cannot
-# catch an error in the water conversion.
+# For a branch with organic mass $m_o$ and water mass fraction $w$,
+# the associated water mass is $m_o w/(1-w)$. A small error in $w$
+# matters most near one. An unavailable branch has zero organic mass,
+# so its endpoint composition contributes no water.
 #
-# Inspect the phase arrays now. The loop below replaces them at each step.
+# At each step, check the organic inventory species by species. Add the
+# gas remainder to the organic mass in both liquids. The prescribed
+# humidity supplies water from an open reservoir, so 41 µg/m³ limits the
+# condensed organics alone.
+#
 # The grid advances by 0.02 and samples 0.79 and 0.81 on either side of
 # the separate 0.80 calculation.
 #
@@ -184,26 +184,28 @@ for i, water_activity in enumerate(water_activity_curve):
         )
     )
 
+    gas = concentration_organic_matter * (1 - system_opt[2])
+    np.testing.assert_allclose(
+        gas + alpha_opt[0] + beta_opt[0],
+        concentration_organic_matter,
+        rtol=1e-12,
+    )
+
     # Record the total organic and water concentration
     total_oa_concentration[i] = system_opt[0]
     water_concentration[i] = system_opt[1]
 
-print("Calculation complete")
+print(f"Water at 0.97 and 0.99 [ug/m3]: {water_concentration[-2:, 0]}")
+print(f"Organics at 0.97 and 0.99 [ug/m3]: {total_oa_concentration[-2:, 0]}")
 
 # %% [markdown]
-# ## Locate the spike in the water calculation
+# ## Compare water and organic mass near saturation
 #
-# At all seven sampled activities from 0.87 through 0.99, a branch that
-# returns activity 1 contributes most of the water. Even at 0.87 the share
-# is 91%, though the point looks close to zero on this scale.
-#
-# The right panel peaks near $8.5\times10^{15}$ µg/m³ at water activity
-# 0.97. Repeat the single-point calculation above with that target.
-# Species 2 now contributes about 1.8 µg/m³ of organic material to alpha,
-# where the returned activity is still 1.0. The large conversion factor
-# explains almost the entire spike. The solver uses the liquid mass in
-# the partitioning calculation, so the apparent plateau near the 41 µg/m³
-# organic limit also needs scrutiny.
+# From 0.97 to 0.99, condensed organic mass rises from 26.55 to
+# 28.73 µg/m³. Water rises much faster, from 36.26 to 208.93 µg/m³.
+# At 0.99, species 3 and 4 alone account for about 174 µg/m³ of water
+# in alpha. Inspect `alpha_opt[1][2:4]` after the loop. Both species
+# have water mass fractions above 0.88 in that liquid.
 
 # %%
 fig, (organic_ax, water_ax) = plotting.subplots(1, 2)
@@ -225,15 +227,11 @@ plt.show()
 # %% [markdown]
 # ## Decide whether to use an equilibrium result
 #
-# The checks below rule out negative masses, nonfinite values and excess
-# condensed organics. They all pass here. Before using a point as a
-# reference for a growth calculation, also check that the branch carrying
-# the water recovers the requested activity. Compare its returned water
-# activity with the target using the
-# [binary phase calculation](activity_part1.py) at the same molar mass,
-# O:C and density. Check each species. At 0.99, species 1 supplies almost
-# all the water. Exclude all seven points that fail this check from
-# physical interpretations.
+# Check every branch with a positive allocation, including one that
+# carries only a small fraction of the organic mass. Repeat the
+# [binary inversion](activity_part1.py) for each species over the same
+# grid. The largest absolute activity error here is below $6\times10^{-6}$.
+# This tolerance describes these inputs and interpolation grid.
 
 # %%
 # Check finite, physically bounded condensed organic mass across the RH sweep.
@@ -242,3 +240,27 @@ assert np.all(total_oa_concentration >= 0)
 assert np.all(total_oa_concentration <= concentration_organic_matter.sum())
 assert np.all(np.isfinite(water_concentration))
 assert np.all(water_concentration >= 0)
+
+errors = []
+for ratio, oc, rho in zip(
+    molar_mass_ratio, oxygen2carbon, density, strict=True
+):
+    alpha, beta, q = get_bat_phases_at_water_activity(
+        water_activity_curve, ratio, oc, rho
+    )
+    for phase, weight in ((alpha, q), (beta, 1 - q)):
+        active = weight > 0
+        if np.any(active):
+            assert phase is not None
+            errors.extend(abs(phase[0][active] - water_activity_curve[active]))
+print(f"Maximum activity error on populated branches: {max(errors):.2e}")
+assert max(errors) < 6e-6
+
+# %% [markdown]
+# The high water content at 0.99 passes the activity and inventory checks.
+# These checks establish numerical consistency. They cannot identify a
+# stable phase or validate uptake against measurements. When only one
+# branch spans a target, it receives the full allocation. When neither
+# does, the calculation raises `ValueError`. To investigate a sharp change,
+# refine the humidity grid and track each species’ allocation alongside
+# its water mass fraction. See the [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md).
