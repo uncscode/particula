@@ -10,7 +10,8 @@ material before publication. File location alone cannot establish rights.
 
 ## Edition policy
 
-The initial preview is **v0.1.0**. The first stable edition is **v1.0.0**.
+The [v0.1.0 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.0)
+is available as PDF and EPUB. The first stable edition is planned for **v1.0.0**.
 The Handbook uses its own three-component version. The workflow marks
 all `v0.*` releases as prereleases. An edition tag such as `handbook-v0.1.0`
 does not change the Python package version. Publishing stays manual.
@@ -74,8 +75,8 @@ build, even when the edition and sources match.
    before retrying. Use a new edition for corrections.
 4. In a reviewed site change, set the default edition in
    [handbook-downloads.mjs](../src/components/handbook-downloads.mjs) to the
-   verified identifier. The empty default keeps links off the site until the
-   first successful publication. The stable landing address is
+   verified identifier. The empty default hides both links when no
+   verified edition is available. The stable landing address is
    [Handbook downloads](https://particula.science/theory/#downloads).
    Direct links use the edition tag and fixed `particula-handbook.pdf` and
    `particula-handbook.epub` filenames. To withdraw a link, restore the prior
