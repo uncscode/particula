@@ -107,6 +107,7 @@ def test_fractional_transfer_uses_available_parent_measure():
         ((-(2**30), -(2**30) - 1), np.int32),
         ((2**63 - 2, 1), np.int64),
         ((-(2**63) + 1, -1), np.int64),
+        ((1, 2**63 - 2), np.uint64),
     ],
 )
 def test_daughter_charge_preserves_signed_sum(parents, dtype):
@@ -139,6 +140,26 @@ def test_daughter_charge_overflow_rejects_substep(parents):
     assert aerosol.particles.boxes[0] is box
     np.testing.assert_array_equal(box.packet["charge"], parents)
     np.testing.assert_array_equal(aerosol.particles.population.sum(1), [2, 0])
+    assert box.clock == box.rng[1] == 0
+
+
+def test_unsigned_survivor_cannot_wrap_to_negative_charge():
+    """Reject an out-of-range spectator when another cohort self-collides."""
+
+    class _DiagonalKernel(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            return np.eye(particle.n_particles)
+
+    aerosol = _two_modes([2, 1])
+    box = aerosol.particles.boxes[0]
+    charges = np.array([1, 2**63 + 1], dtype=np.uint64)
+    box.packet["charge"] = charges.copy()
+    process = Coagulation(_DiagonalKernel("particle_resolved"))
+    with pytest.raises(OverflowError, match="cohort charge outside int64"):
+        process.execute(aerosol, 100)
+    assert aerosol.particles.boxes[0] is box
+    np.testing.assert_array_equal(box.packet["charge"], charges)
+    np.testing.assert_array_equal(aerosol.particles.population.sum(1), [3, 0])
     assert box.clock == box.rng[1] == 0
 
 
