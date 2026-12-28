@@ -5,6 +5,7 @@ import accessibleMath from './accessible-math.mjs';
 
 test('only advertise a published Handbook edition', () => {
   assert.deepEqual(downloads(''), []);
+  assert.deepEqual(downloads(), downloads('v0.1.0'));
   for (const invalid of ['2027.01.1', 'v01.0.0', 'v1', '1.0.0', 'v0.1.0-rc1']) {
     assert.throws(() => downloads(invalid));
   }

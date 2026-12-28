@@ -1,6 +1,6 @@
 // Set only after checking both public assets. Keep the previous edition live
 // during verification of a new release.
-export function downloads(edition = '') {
+export function downloads(edition = 'v0.1.0') {
   if (!edition) return [];
   if (!/^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$/.test(edition)) throw new Error('Invalid Handbook edition');
   return ['pdf', 'epub'].map(format => ({
