@@ -145,9 +145,19 @@ const sections = ['Guide', 'Studies', 'Handbook', 'API', 'Contribute', 'Home'];
           pending = undefined;
         }
       };
-      const open = async (returnFocus: HTMLElement = trigger) => {
+      let returnFocus: HTMLElement | SVGElement = trigger;
+      dialog.addEventListener('close', () => {
+        // A queued close event can arrive after the dialog has reopened.
         if (dialog.open) return;
-        dialog.addEventListener('close', () => returnFocus.focus(), { once: true });
+        const target = returnFocus;
+        returnFocus = trigger;
+        target.focus();
+        if (document.activeElement !== target) trigger.focus();
+      });
+      const open = async (origin: Element | null = trigger) => {
+        if (dialog.open) return;
+        returnFocus = origin !== document.body && (origin instanceof HTMLElement || origin instanceof SVGElement)
+          ? origin : trigger;
         dialog.showModal();
         input.focus();
         if (import.meta.env.DEV) {
@@ -190,7 +200,7 @@ const sections = ['Guide', 'Studies', 'Handbook', 'API', 'Contribute', 'Home'];
       window.addEventListener('keydown', (event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
           event.preventDefault();
-          dialog.open ? dialog.close() : open();
+          dialog.open ? dialog.close() : open(document.activeElement);
         }
       });
     }

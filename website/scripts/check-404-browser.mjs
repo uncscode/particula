@@ -4,11 +4,48 @@ import { access } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const origin = 'https://preview.test';
 const missing = '/old/guide/missing/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+
+// Native dialog focus restoration can precede the component's close handler.
+async function dismissSearch(page, key) {
+  const dialog = page.locator('particula-search dialog');
+  await dialog.locator('#documentation-query:focus').waitFor();
+  await dialog.evaluate(element => {
+    element.removeAttribute('data-closed');
+    element.addEventListener('close', () => element.setAttribute('data-closed', ''), { once: true });
+  });
+  await page.keyboard.press(key);
+  await page.locator('particula-search dialog[data-closed]').waitFor({ state: 'attached' });
+}
+
+async function checkSearchFocus(page) {
+  await page.goto(origin + '/studies/scripts/');
+  const catalog = page.getByRole('searchbox', { name: 'Find a script' });
+  const trigger = page.locator('.search-trigger');
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    for (const key of ['Escape', shortcut]) {
+      await catalog.fill('clou');
+      await page.keyboard.press(shortcut);
+      await dismissSearch(page, key);
+      await page.keyboard.press('d');
+      assert.equal(await catalog.inputValue(), 'cloud', shortcut + ' then ' + key);
+    }
+  }
+
+  await trigger.click();
+  await dismissSearch(page, 'Escape');
+  assert.ok(await trigger.evaluate(button => button.matches(':focus')));
+
+  await catalog.focus();
+  await page.keyboard.press('Control+k');
+  await page.locator('study-catalog input[name="q"]').evaluate(input => input.remove());
+  await dismissSearch(page, 'Escape');
+  assert.ok(await trigger.evaluate(button => button.matches(':focus')));
+}
 
 try {
   for (const [width, javaScriptEnabled] of [[1280, true], [393, true], [320, false]]) {
@@ -65,17 +102,19 @@ try {
     await dialog.locator('.topic-matches a').first().waitFor();
     await dialog.locator('.search-results a').first().waitFor();
     assert.equal(page.url(), origin + missing);
-    await page.keyboard.press('Escape');
-    await page.locator('main input:focus').waitFor();
+    await dismissSearch(page, 'Escape');
+    assert.ok(await query.evaluate(input => input.matches(':focus')));
+    await checkSearchFocus(page);
 
     await page.goto(origin + '/');
     assert.equal(await page.locator('main particle-cloud').count(), 1);
     assert.equal(await page.locator('#missing-page-search').count(), 0);
     await page.keyboard.press('Control+k');
-    await dialog.waitFor();
+    await dismissSearch(page, 'Escape');
+    assert.ok(await page.locator('.search-trigger:focus').count());
     await context.close();
   }
-  console.log('Verified 404 navigation, search and homepage at desktop and mobile widths.');
+  console.log('Verified 404 navigation, search focus and homepage at desktop and mobile widths.');
 } finally {
   await browser.close();
 }

@@ -99,11 +99,18 @@ npm --prefix website run build
 .venv/bin/python scripts/docs_report.py
 ```
 
-After building, run `node website/scripts/check-404-browser.mjs` with
-Playwright and Chromium to test a nested missing URL, search and navigation.
-The check serves the build from disk and blocks external requests. Set
-`PLAYWRIGHT_MODULE` and `CHROMIUM_EXECUTABLE` for existing installations
-outside the project.
+After building, run the search and 404 checks with the installed Playwright
+Core and Chromium. The check serves the build from disk and blocks external
+requests. Set `PLAYWRIGHT_MODULE` to use a different Playwright installation.
+
+```bash
+CHROMIUM_EXECUTABLE="$(command -v chromium)" node website/scripts/check-404-browser.mjs
+```
+
+In **Find a script**, type `clou`, open search with Ctrl+K or ⌘K, then
+press Escape or repeat the shortcut. Typing `d` should complete `cloud`.
+The header button and the 404 search form each restore focus to their own
+control. If the original field is gone, focus returns to the header button.
 
 CI validates every saved bundle and executes changed ordinary CPU examples
 without replacing published results. CUDA and long-running examples require an
