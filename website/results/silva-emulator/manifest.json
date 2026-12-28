@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.2512604920193553,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/silva-emulator/figure-data.zip": "079118c5aafb1d36ca7993f23497dc4ff3686d10964a7943fcb7b75cfecd5d22"
+  },
+  "example": "silva-emulator",
+  "fingerprint": "ddf75f77efaa10e85fca5c12436e6a3852cc7795111f5b71a18acbab64b5f35b",
+  "source": "docs/studies/literature/silva-emulator/screen.py",
+  "revision": "5c0f1736b93735bb997ed4cf3eba86d7307ab5f4",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:17:19.026893+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "At saturation, loss > 100/cm\u00b3 (212 cases)\n  ordinary missed 212, recheck   0\n  guided   missed  27, recheck 312\n  p65      missed   0, recheck 274\nAt saturation, loss > 50/cm\u00b3 (222 cases)\n  ordinary missed 222, recheck   0\n  guided   missed  33, recheck 312\n  p65      missed   0, recheck 274\nAt saturation, loss > 0/cm\u00b3 (257 cases)\n  ordinary missed 257, recheck   0\n  guided   missed  39, recheck 312\n  p65      missed   1, recheck 274\nDevelopment, loss > 100/cm\u00b3 (217 cases)\n  ordinary missed 217, recheck   0\n  guided   missed  27, recheck 321\n  p65      missed   0, recheck 284\nDevelopment, loss > 50/cm\u00b3 (227 cases)\n  ordinary missed 227, recheck   0\n  guided   missed  33, recheck 321\n  p65      missed   0, recheck 284\nDevelopment, loss > 0/cm\u00b3 (264 cases)\n  ordinary missed 264, recheck   0\n  guided   missed  40, recheck 321\n  p65      missed   1, recheck 284\nLater, loss > 100/cm\u00b3 (63 cases)\n  ordinary missed  63, recheck   0\n  guided   missed   0, recheck 120\n  p65      missed   0, recheck 118\nLater, loss > 50/cm\u00b3 (73 cases)\n  ordinary missed  73, recheck   0\n  guided   missed   1, recheck 120\n  p65      missed   0, recheck 118\nLater, loss > 0/cm\u00b3 (90 cases)\n  ordinary missed  90, recheck   0\n  guided   missed   6, recheck 120\n  p65      missed   0, recheck 118\n"
+      }
+    ],
+    [
+      {
+        "text": "shape: (4, 3)\n\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2510\n\u2502 large \u2506 large_later \u2506 len \u2502\n\u2502 ---   \u2506 ---         \u2506 --- \u2502\n\u2502 bool  \u2506 bool        \u2506 u32 \u2502\n\u255e\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2561\n\u2502 false \u2506 false       \u2506 192 \u2502\n\u2502 false \u2506 true        \u2506 5   \u2502\n\u2502 true  \u2506 false       \u2506 29  \u2502\n\u2502 true  \u2506 true        \u2506 58  \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2518\nMissed at onset: 6, still large: 0\n"
+      }
+    ],
+    [
+      {
+        "text": "Development, Full precision: recheck 284, miss 0 large losses\nDevelopment, Rounded: recheck 224, miss 2 large losses\nDevelopment, Rounded including ties: recheck 284, miss 0 large losses\nLater, Full precision: recheck 118, miss 0 large losses\nLater, Rounded: recheck 64, miss 6 large losses\nLater, Rounded including ties: recheck 119, miss 0 large losses\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "e9e880f6171f46cafcf7576a840c94b3f8f7b60db9f4c14c42c1da9a66011c5e"
+  }
+}

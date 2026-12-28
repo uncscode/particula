@@ -215,6 +215,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Where does the Hawaiian shower lift air as it intensifies?](examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py)
 - [Which coagulation processes matter in three atmospheric regimes?](literature/mam4xx-coagulation/regimes.py)
 - [Which composition rule controls equilibrium pressure?](examples/thermodynamics/particle-properties/activity_tutorial.py)
+- [Which droplet losses would a screen discard?](literature/silva-emulator/screen.py)
 - [Which of 1,000 drying droplets first separate into two liquids?](examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py)
 - [Which organic gases does PMCAMx-SR produce?](examples/custom-processes/soap_yields.py)
 - [Which Pallas dates require salt enrichment at 120 nm?](literature/pallas-activation/daily_salt.py)

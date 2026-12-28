@@ -192,9 +192,12 @@ At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean
 
 ### Droplet formation in simulated clouds
 
-How do organic aging and entrainment change the number of droplets in a rising parcel?
+What changes the number of droplets in a rising parcel, and when can a simpler model predict the change?
 
 <div class="study-figures">
+
+[![Of 212 large simulated losses at saturation onset, ordinary ridge missed all, guided ridge missed 27, and a 65-class parcel missed none.](../../images/silva-emulator/toc.svg)\
+A guided regression missed 27 large droplet losses in simulated clouds](silva-emulator/index.md)
 
 [![For the same clean summer parcel, sun-aged aerosol gives fewer, larger droplets and reduces reflected sunlight from 52.02 to 50.57 W/m² compared with dark aging.](../../images/bai-limonene/seasonal-toc.svg)\
 Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
@@ -363,6 +366,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
   - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
 - **Droplet formation in simulated clouds**
+  - [A guided regression missed 27 large droplet losses in simulated clouds](silva-emulator/index.md)
   - [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
   - [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 
