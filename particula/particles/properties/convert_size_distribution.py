@@ -393,8 +393,10 @@ def get_distribution_in_dn(
     explicit edges for contiguous geometric bins.
 
     Args:
-        diameter: One-dimensional floating-point array of at least three
-            increasing positive diameter centers in metres.
+        diameter: Supply a one-dimensional float64 array of at least three
+            finite, positive, strictly increasing diameter centers in metres.
+            Check these conditions before calling. Widths use the input
+            dtype, so squaring a small spacing can underflow in float16.
         dn_dlogdp: Number density per decade (m⁻³ per decade) or, for
             inverse conversion, per bin (m⁻³). The last axis indexes bins.
         inverse: If True, convert from per bin to per decade.
