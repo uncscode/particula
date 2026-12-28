@@ -104,17 +104,17 @@ def test_original_seed_fates(device):
     Synthetic box 0 products occupy 8, 9 and 7 volume units. At a cut of 8,
     two seeds reach equality, three meet background despite exceeding
     the cut, and four remain unresolved. Retain prior successes and captures.
-    In box 1 the first and last carriers instead occupy 6 and 9 units.
-    Only the last reaches the cut without meeting background.
+    In box 1 the first carrier meets background at 4 units, the second
+    stays below the cut at 6 and the last reaches 9 with two seeds.
     """
     from particula.gpu.kernels.cohort import observe_cohort
 
     masses = _mass(
-        [[[0, 5, 3], [4, 2, 3], [0, 1, 6]], [[0, 4, 2], [1, 2, 1], [0, 6, 3]]],
+        [[[0, 5, 3], [4, 2, 3], [0, 1, 6]], [[1, 2, 1], [0, 4, 2], [0, 6, 3]]],
         device,
     )
     pending = _array([[2, 3, 4], [1, 1, 2]], wp.int64, device)
-    background = _array([[0, 1, 0], [0, 1, 0]], wp.int32, device)
+    background = _array([[0, 1, 0], [1, 0, 0]], wp.int32, device)
     stats = _array([[12, 1, 2, 9], [4, 0, 0, 4]], wp.int64, device)
     for _ in range(2):
         _launch(
@@ -130,8 +130,8 @@ def test_original_seed_fates(device):
             device=device,
         )
         assert_array_equal(stats.numpy(), [[12, 3, 5, 4], [4, 2, 1, 1]])
-        assert_array_equal(pending.numpy(), [[0, 0, 4], [1, 0, 0]])
-        assert_array_equal(background.numpy(), [[0, 1, 0], [0, 1, 0]])
+        assert_array_equal(pending.numpy(), [[0, 0, 4], [0, 1, 0]])
+        assert_array_equal(background.numpy(), [[0, 1, 0], [1, 0, 0]])
 
 
 def test_missing_seed_lineage(device):
