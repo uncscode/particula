@@ -358,6 +358,16 @@ and charge inventories. Selection consumes the strategy's existing RNG;
 rejection after draws does not promise RNG rollback or cross-backend seeded
 equality.
 
+On the native CPU, the binned selector interpolates between representative
+radii in adjacent occupied bins. At either end of each occupied range,
+including next to an empty bin, it holds the nearest tabulated rate fixed
+out to the last active radius on that side. This avoids mixing rates across
+gaps between modes. If all particles occupy one bin, every pair uses that bin's
+rate. This keeps narrow populations eligible for collisions. A coarse grid
+can still miss variation within a bin, especially when charge varies with
+size. Check sensitivity to `particle_resolved_bins_per_decade` when that
+variation matters. Direct pair evaluation uses the original particle data.
+
 Focused native stepping checks:
 
 ```bash
