@@ -441,35 +441,44 @@ def test_tracer_redistribution(device):
 
     Particula (2026), Registered particle fields
     https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L618-L625
-    In size order the synthetic particles occupy slots 4, 1 and 3 with
-    counts 1, 5 and 2. Listing each particle separately gives ABBB and
+    In size order, synthetic box 0 uses slots 4, 1 and 3 with counts
+    1, 5 and 2. Listing each particle separately gives ABBB and
     BBCC. Their mean tracers are (5,10) and (7,9) fg per particle.
     Total inventories are 8+5×4+2×10 and 4+5×12+2×6 fg. Halving all
     counts in box 1 halves each inventory and preserves each mean. Its
-    channel order is reversed. Box 2 has no remap. The unused final
-    overlap in each row must transfer nothing.
+    tracer channels are reversed, and A is split across slots 2 and 3
+    (0.25 each), followed in size order by B in slot 4 and C in slot 0.
+    The fixture retains slots 1 and 3 in box 0 and 0 and 2 in box 1. Box 2
+    has no remap. Unused overlap entries must transfer nothing.
     """
     from particula.execution.particle_field_kernels import remap_fields
 
     first = [[0, 0], [4, 12], [0, 0], [10, 6], [8, 4]]
+    second = [[6, 10], [0, 0], [4, 8], [4, 8], [12, 4]]
     unchanged = [[2, 1], [0, 0], [3, 7], [0, 0], [0, 0]]
-    original = _array(
-        [first, [row[::-1] for row in first], unchanged], device=device
-    )
+    original = _array([first, second, unchanged], device=device)
     values = wp.clone(original)
     _launch(
         remap_fields,
         (3, 2),
         values,
         original,
-        _array([4, 4, 0], wp.int32, device),
-        _array([[0, 0, 1, 1, 0]] * 3, wp.int32, device),
-        _array([[4, 1, 1, 3, 1]] * 3, wp.int32, device),
+        _array([4, 5, 0], wp.int32, device),
         _array(
-            [[1, 3, 2, 2, 1], [0.5, 1.5, 1, 1, 1], [1, 1, 1, 1, 1]],
+            [[0, 0, 1, 1, 0], [0, 0, 0, 1, 1], [0, 0, 0, 0, 0]],
+            wp.int32,
+            device,
+        ),
+        _array(
+            [[4, 1, 1, 3, 1], [2, 3, 4, 4, 0], [0, 0, 0, 0, 0]],
+            wp.int32,
+            device,
+        ),
+        _array(
+            [[1, 3, 2, 2, 1], [0.25, 0.25, 1.5, 1, 1], [1, 1, 1, 1, 1]],
             device=device,
         ),
-        _array([[1, 3]] * 3, wp.int32, device),
+        _array([[1, 3], [0, 2], [0, 2]], wp.int32, device),
         _array([[4, 4], [2, 2], [1, 1]], device=device),
         device=device,
     )
@@ -478,7 +487,7 @@ def test_tracer_redistribution(device):
         tracers,
         [
             [[0, 0], [5, 10], [0, 0], [7, 9], [0, 0]],
-            [[0, 0], [10, 5], [0, 0], [9, 7], [0, 0]],
+            [[10, 5], [0, 0], [9, 7], [0, 0], [0, 0]],
             unchanged,
         ],
     )
