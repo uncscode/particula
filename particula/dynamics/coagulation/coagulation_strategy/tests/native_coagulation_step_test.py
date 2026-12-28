@@ -380,7 +380,8 @@ def test_end_bins_preserve_suppressed_like_charge_rates():
 
 
 @pytest.mark.parametrize("mode", ["reference", "optimized"])
-def test_separated_ions_do_not_induce_like_charge_mergers(mode):
+@pytest.mark.parametrize("adjacent", [False, True])
+def test_separated_ions_do_not_induce_like_charge_mergers(mode, adjacent):
     """A narrow spread in each mode must not mix ion and aerosol rates."""
     radius = np.repeat([50e-9, 5e-9], [100, 6])
     radius *= np.exp(0.02 * np.random.default_rng(1).standard_normal(106))
@@ -392,6 +393,8 @@ def test_separated_ions_do_not_induce_like_charge_mergers(mode):
     initial.charge[0, :100] = -6
     initial.charge[0, 100:] = 1
     strategy = _strategy("dyachkov", "particle_resolved")
+    if adjacent:
+        strategy.particle_resolved_radius = np.array([1e-9, 10e-9, 60e-9])
     # The unbinned rate predicts fewer than 3e-9 aerosol-aerosol
     # encounters per step, but several ion captures.
     captures = 0.0
