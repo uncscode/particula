@@ -830,7 +830,8 @@ def _collide_cohorts_with_delta(
     next_group = int(subgroup.max()) + 1
     mass = np.vstack((mass[live], daughter_mass))
     count = np.append(count[live], transferred)
-    charge = np.append(charge[live], daughter_charge)
+    # A daughter can exceed the int32 range of its fitted parents.
+    charge = np.concatenate((charge[live], [daughter_charge]), dtype=np.int64)
     subgroup = np.append(subgroup[live], next_group)
     origin = np.append(origin[live], -1)
     return (
