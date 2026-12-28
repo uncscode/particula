@@ -247,8 +247,9 @@ about 1.3% error. Its cause remains unresolved.
 
 At 102% initial saturation, liquid mass grows while vapor mass falls.
 Use the installed `condensation.isothermal` v1 fixture to check both
-changes. Run the following snippets together in a fresh directory with
-the base package. Inspect the parameters before using a different aerosol.
+changes. With the [editable source installation](installation/pip.md#develop-particula-from-source)
+active, run the following snippets together in a fresh directory.
+Inspect the parameters before using a different aerosol.
 
 ```python
 import json
