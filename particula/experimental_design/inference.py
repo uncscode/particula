@@ -15,8 +15,10 @@ class CandidateFit:
     """One converged model fit; scores are half squared whitened residuals.
 
     parameter_covariance is a local linear approximation conditional on the
-    specified measurement covariance. It is unavailable for active bounds or
-    a deficient Jacobian. Predictions and residuals follow the observed
+    specified measurement covariance. It is None for fixed predictions,
+    active bounds, a numerically rank-deficient training Jacobian or
+    unrepresentable covariance (see fit_observations).
+    Predictions and residuals follow the observed
     schedule, channel order and units. Residuals are predicted minus observed
     and are NaN wherever the observation is missing.
     """
@@ -114,17 +116,25 @@ class _GaussianBlocks:
 
 
 def _local_covariance(result):
-    singular = np.linalg.svd(result.jac, compute_uv=False)
     count = result.x.size
-    if (
-        np.any(result.active_mask)
-        or singular.size < count
-        or singular[-1]
-        <= np.finfo(float).eps * max(result.jac.shape) * singular[0]
-    ):
+    if np.any(result.active_mask) or result.jac.shape[0] < count:
         return None
+
+    # Compare changes on the scales of the solver's two-point steps.
+    # A common divisor keeps the scaling from overflowing the Jacobian.
+    scale = np.maximum(1.0, np.abs(result.x))
+    scaled = result.jac * (scale / scale.max())
+    singular = np.linalg.svd(scaled, compute_uv=False)
+    # Allow sqrt(eps) relative error per column, combined in quadrature.
+    if singular[-1] <= np.sqrt(count * np.finfo(float).eps) * singular[0]:
+        return None
+
+    # Keep the inverse information in the caller's parameter units.
     _, upper = np.linalg.qr(result.jac, mode="reduced")
-    return cho_solve((upper, False), np.eye(count))
+    covariance = cho_solve((upper, False), np.eye(count))
+    if not np.isfinite(covariance).all() or np.any(covariance.diagonal() <= 0):
+        return None
+    return covariance
 
 
 def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
@@ -189,6 +199,13 @@ def fit_observations(
     calibrate the entire missing-value rule in independent simulated campaigns.
     heldout marks observations scored conditionally on the training residuals
     with the same fixed covariance, without fitting to their values.
+
+    For p fitted parameters, the covariance check scales each whitened
+    training Jacobian column by max(1, abs(parameter)), following the nominal
+    two-point difference steps. It returns no covariance if the smallest
+    singular value is at most sqrt(p * float64 epsilon) times the largest.
+    This numerical cutoff can exclude weak but identifiable directions.
+    Choose parameter units carefully, especially for values below one.
     """
     starts = np.asarray(starts, dtype=float)
     if (
