@@ -10,7 +10,7 @@
 # 1,500 m through cloud formation, tracking water saturation and activation
 # of each nucleus class. Both ascents are controlled numerical experiments.
 # From the repository root, install both local projects with
-# `python -m pip install ./packages/particula-aiomfac ".[aiomfac,plot]"`, then run
+# `python -m pip install ./packages/particula-aiomfac ".[aiomfac,gpu,plot]"`, then run
 # `python docs/studies/examples/thermodynamics/parcel-experiments/aiomfac_multivapor_parcel.py`.
 # The full example runs on a CUDA device with conditional graph support.
 # [Pinned analytical mixture](https://github.com/andizuend/AIOMFAC/blob/24041a1b0db090de1285008814a5285b4b9b746b/Examples_Input/input_0008.txt)
@@ -688,11 +688,15 @@ def simulate(device="cuda:0"):
 # supersaturation, and radius of each class as the parcel gains altitude.
 # The water-only control keeps its initial organic vapor mixing ratio.
 #
-# The second figure follows the longer parcel. Its vertical dotted lines
-# mark saturation. The supersaturation panel zooms in near cloud base, and
-# filled markers on the radius panel show each class crossing its evolving
-# critical radius. Liquid water content counts condensed water per physical
-# parcel volume.
+# In the separate 1,500 m ascent, both classes activate after the peak
+# in supersaturation. Read the second figure from the dotted saturation
+# line at 400 m through the peak at 422 m to the filled markers on the
+# radius curves. At those markers, the smaller core has grown to a wet
+# radius of 7.66 µm and the larger to 13.73 µm. Compare these values
+# with `critical_radius_um` in the two printed class records. The air
+# can pass its peak supersaturation while the droplets are still growing
+# toward their critical sizes. Liquid water content counts condensed
+# water per physical parcel volume.
 
 
 # %%
