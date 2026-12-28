@@ -117,6 +117,15 @@ def verify_epub(file):
                     ?.matches('img.equation[aria-hidden="true"]')).length,
                 unpaired: all('img.equation').filter(i =>
                   !i.nextElementSibling?.querySelector('math')).length,
+                scaled: all('.display-formula img').filter(i => {
+                  const box = i.parentElement;
+                  const em = parseFloat(getComputedStyle(i).fontSize);
+                  const width = parseFloat(i.style.width) * em;
+                  return Math.abs(i.getBoundingClientRect().width - width) > 1
+                    || (width > box.clientWidth + 1 &&
+                        (box.scrollWidth < width - 1 ||
+                         getComputedStyle(box).overflowX !== 'auto'));
+                }).length,
                 invisible: all('img').filter(i =>
                   !i.getBoundingClientRect().height).length,
                 overflow: document.documentElement.scrollWidth-innerWidth
