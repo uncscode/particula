@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Which droplet changes fell inside the 90% interval?</title>
+<desc id="desc">In 192 simulated clouds the smooth model covered 75 percent of changes with bulk readings and only 41 percent after adding the nitrate share below 145 nm.</desc>
+<rect width="300" height="300" fill="#fbf2e3"/>
+<g font-family="sans-serif" fill="#203b40">
+<g transform="translate(258 17)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+<path d="M35 63 A15 15 0 0 1 33 33 A20 20 0 0 1 70 39 A12 12 0 1 1 73 63Z" fill="#d2e4dc" stroke="#205a5b" stroke-width="2"/>
+<path d="M40 68q-10 14 0 14t0-14M62 68q-10 14 0 14t0-14" fill="#226867"/>
+<text x="99" y="51" font-size="19" font-weight="bold">Droplet change</text>
+<text x="99" y="74" font-size="15">192 simulated clouds</text>
+<text x="21" y="111" font-size="17" font-weight="bold">Inside the 90% interval</text>
+<text x="21" y="140" font-size="15">Bulk readings</text>
+<path d="M22 158H278M22 220H278" stroke="#e3d9c7" stroke-width="22"/>
+<path d="M22 158H214" stroke="#246967" stroke-width="22"/>
+<text x="222" y="164" font-size="17" font-weight="bold">75%</text>
+<text x="21" y="202" font-size="15">+ nitrate share below 145 nm</text>
+<path d="M22 220H127.333" stroke="#b65330" stroke-width="22"/>
+<text x="136" y="226" font-size="17" font-weight="bold">41%</text>
+<text x="21" y="267" font-size="14">Fit assumes smooth salt allocation</text>
+</g></svg>
