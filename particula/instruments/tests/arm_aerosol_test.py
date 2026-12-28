@@ -410,3 +410,154 @@ def test_sp2_requires_qc_for_current_or_unknown_revision(tmp_path, revision):
         del ds.variables["qc_sp2_rbc_conc"]
     with pytest.raises(ValueError, match="Missing required quality flag"):
         read_arm_aerosol(path)
+
+
+@pytest.mark.parametrize("storage", ["classic", "netcdf4"])
+def test_acsm_indeterminate_mean_and_snapshot(tmp_path, storage):
+    """Four synthetic scans reproduce the selective loss of low ammonium."""
+    path = tmp_path / "acsm.nc"
+    writer = (
+        netcdf_file
+        if storage == "classic"
+        else pytest.importorskip("netCDF4").Dataset
+    )
+    with writer(path, "w") as ds:
+        ds.datastream = "sgpaosacsmtofspecE13.b1"
+        ds.dod_version = "aosacsmtofspec-b1-1.1"
+        ds.createDimension("time", 4)
+        time = ds.createVariable("time", "d", ("time",))
+        time.units = "seconds since 2024-01-01 00:00:00 0:00"
+        time[:] = [3600, 7200, 10800, 14400]
+        for name in (
+            "total_organics",
+            "sulfate",
+            "nitrate",
+            "ammonium",
+            "chloride",
+        ):
+            mass = ds.createVariable(name, "f", ("time",))
+            mass.units = "ug/m^3"
+            mass.valid_range = np.array([0, 100], dtype="f4")
+            mass[:] = [0.02, 0.05, 0.08, 0.60] if name == "ammonium" else 1
+            qc = ds.createVariable("qc_" + name, "i", ("time",))
+            qc.units = "1"
+            qc[:] = [8, 8, 8, 0] if name == "ammonium" else 0
+        flag = ds.variables["qc_ammonium"]
+        flag.warn_min = np.float32(0.1)
+        flag.warn_max = 50
+        flag.heater_temp_min = 590
+        flag.bit_4_description = "Value is less than warn_min"
+        flag.bit_4_assessment = "Indeterminate"
+
+    strict = read_arm_aerosol(path)
+    kept = read_arm_aerosol(path, keep_indeterminate=True)
+    assert kept.product_id != strict.product_id
+    assert kept.manifest["source_sha256"] == strict.manifest["source_sha256"]
+    assert kept.frame["scan_id"].equals(strict.frame["scan_id"])
+    for product, policy, count, mean in (
+        (strict, False, 1, 0.60),
+        (kept, True, 4, 0.1875),
+    ):
+        saved = save_measurement(product, tmp_path / str(policy))
+        assert saved.product_id == product.product_id
+        assert saved.frame.equals(product.frame)
+        assert saved.manifest == product.manifest
+        profile = saved.manifest["profile"]
+        assert profile["keep_indeterminate"] is policy
+        field = next(f for f in profile["fields"] if f["name"] == "ammonium")
+        assert field["source_unit"] == "ug/m^3"
+        assert field["output_unit"] == "kg/m^3"
+        assert field["source_limits"]["valid_range"] == [0, 100]
+        attrs = field["qc_attributes"]
+        assert attrs["bit_4_description"] == "Value is less than warn_min"
+        assert attrs["bit_4_assessment"] == "Indeterminate"
+        assert attrs["warn_min"] == pytest.approx(0.1)
+        assert attrs["warn_max"] == 50
+        assert attrs["heater_temp_min"] == 590
+        assert saved.frame["qc_ammonium"].to_list() == [8, 8, 8, 0]
+        summary = saved.quality_summary("ammonium").collect()
+        assert summary["retained"][0] == 4
+        assert summary["valid_samples"][0] == count
+        assert summary["mean"][0] * 1e9 == pytest.approx(mean)
+    np.testing.assert_allclose(
+        kept.frame["ammonium"] * 1e9, [0.02, 0.05, 0.08, 0.60]
+    )
+
+
+@pytest.mark.parametrize("stream", ["aosacsmtofspec.b1", "aosacsm.b1"])
+def test_acsm_assessments_are_local_to_each_species(tmp_path, stream):
+    """Only explicit Indeterminate assessments can allow a set bit."""
+    path = tmp_path / "acsm.nc"
+    _write(path, stream)
+    with netcdf_file(path, "a") as ds:
+        ammonium = ds.variables["qc_ammonium"]
+        ammonium.flag_method = "bit"
+        ammonium.bit_4_assessment = "Bad"
+        ammonium.fail_min = 0.5
+        ammonium.bit_13_assessment = "Indeterminate"
+        ammonium[:] = [8, 4096]
+        nitrate = ds.variables["qc_nitrate"]
+        nitrate.bit_4_assessment = "Indeterminate"
+        nitrate.bit_5_assessment = "Indeterminate"
+        nitrate.bit_6_assessment = "Bad"
+        nitrate[:] = [24, 40]
+        sulfate = ds.variables["qc_sulfate"]
+        sulfate.bit_4_assessment = "Indeterminate"
+        sulfate.bit_5_assessment = "Unknown"
+        sulfate[:] = [24, 72]
+        ds.variables["qc_chloride"][:] = [8, 0]
+        organics = ds.variables["qc_total_organics"]
+        organics.flag_method = "integer"
+        organics.bit_4_assessment = "Indeterminate"
+        organics[:] = [8, -1]
+
+    instrument = next(p for p in ARM_AEROSOL_INSTRUMENTS if p.stream == stream)
+    kept = instrument.read(path, keep_indeterminate=True)
+    frame = kept.frame
+    assert frame["ammonium"].to_list() == [None, 2e-9]
+    assert frame["nitrate"].to_list() == [2e-9, None]
+    assert frame["qc_nitrate"].to_list() == [24, 40]
+    assert frame["sulfate"].null_count() == 2
+    assert frame["chloride"].to_list() == [None, 2e-9]
+    assert frame["total_organics"].null_count() == 2
+    fields = {f["name"]: f for f in kept.manifest["profile"]["fields"]}
+    assert fields["ammonium"]["qc_attributes"]["fail_min"] == 0.5
+    assert fields["ammonium"]["qc_attributes"]["bit_4_assessment"] == "Bad"
+
+
+def test_acsm_indeterminate_does_not_override_invalid_data(tmp_path):
+    """Source masks and ancillary context QC still take precedence."""
+    path = tmp_path / "acsm.nc"
+    _write(path, "aosacsmtofspec.b1")
+    with netcdf_file(path, "a") as ds:
+        mass = ds.variables["ammonium"]
+        mass.missing_value = -9999
+        mass.valid_max = 10
+        mass[:] = [-9999, 11]
+        qc = ds.variables["qc_ammonium"]
+        qc.bit_4_assessment = "Indeterminate"
+        qc[:] = 8
+        flag = ds.variables["qc_sulfate"]
+        flag.bit_4_assessment = "Indeterminate"
+        flag._FillValue = -9999
+        flag[:] = [-9999, -1]
+        ds.createVariable("stack_purge_state", "i", ("time",))[:] = 1
+        state = ds.createVariable("qc_stack_purge_state", "i", ("time",))
+        state.bit_4_assessment = "Indeterminate"
+        state[:] = 8
+    frame = read_arm_aerosol(path, keep_indeterminate=True).frame
+    assert frame["ammonium"].null_count() == 2
+    assert frame["qc_ammonium"].to_list() == [8, 8]
+    assert frame["sulfate"].null_count() == 2
+    assert frame["qc_sulfate"].to_list() == [None, -1]
+    assert frame["stack_purge_state"].null_count() == 2
+
+
+def test_acsm_option_requires_explicit_boolean_and_matching_stream(tmp_path):
+    """An unrelated stream or truthy string cannot relax screening."""
+    path = tmp_path / "cpc.nc"
+    _write(path, "aoscpcf.b1")
+    with pytest.raises(ValueError, match="ACSM"):
+        read_arm_aerosol(path, keep_indeterminate=True)
+    with pytest.raises(TypeError, match="keep_indeterminate"):
+        read_arm_aerosol(path, keep_indeterminate="False")

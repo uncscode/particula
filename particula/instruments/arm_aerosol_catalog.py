@@ -38,11 +38,15 @@ class ArmAerosolInstrument:
     axis: str = ""
     basis: str = ""
 
-    def read(self, path: str | Path) -> "Measurement":
-        """Process the matching local ARM data product from this instrument."""
+    def read(
+        self, path: str | Path, *, keep_indeterminate: bool = False
+    ) -> "Measurement":
+        """Read the matching file, optionally keeping ACSM-only warnings."""
         from particula.instruments.arm_aerosol import read_arm_aerosol
 
-        return read_arm_aerosol(path, stream=self.stream)
+        return read_arm_aerosol(
+            path, stream=self.stream, keep_indeterminate=keep_indeterminate
+        )
 
 
 _TOTAL = Channel("total_N_conc", "number_concentration", "1/cm^3")
