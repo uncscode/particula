@@ -228,3 +228,12 @@ follows the deterministic dilution law. After a native step, use
 and full-gas species. The analogous `dry_species_mass` ledger uses particle
 species order. Divide either by its box volume for kg/m³.
 [Survival modes and particle budgets](wall-loss.md#wall-deposition-of-statistical-particles)
+
+To measure the variability of binomial survival, start each NumPy
+[`simulate_experiment` run](../experimental-design.md#draw-preparations-and-measurements)
+from the same fitted population and vary `run_id`. Compare the survivor counts
+in `run.expected` before instrument noise enters `run.observed`. For example,
+after one half-life, 336 initial members give a mean of 168 survivors and a
+variance of 84 particles² across independent runs. Repeating the seed,
+campaign ID and run ID replays the draws. To continue a saved trajectory,
+use `CPUSimulation.resume` with its checkpoint.
