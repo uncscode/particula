@@ -128,7 +128,7 @@ class _GaussianBlocks:
             error = (block.train.size * np.finfo(float).eps) * (
                 absolute_factor @ np.abs(result.jac[rows])
             )
-            jacobian[rows] = np.where(np.abs(raw) <= error, 0.0, raw)
+            raw[np.abs(raw) <= error] = 0.0
             # Even a nonzero derivative can lose significant digits when
             # a high-gain channel cancels. Convert its rounding bound to
             # the signal scale used by the sqrt(eps) rank tolerance.
@@ -140,10 +140,19 @@ class _GaussianBlocks:
             # Cancellation in a reconstructed residual does not cancel
             # the rounding error in its whitened finite differences.
             residual_scale = absolute_factor @ np.abs(result.fun[rows])
+            measured = np.abs(observed.ravel()[block.train])
+            # Add before dividing to preserve subnormal sums. Halve both
+            # sides of the comparison only for rows that risk overflow.
+            weight = np.where(
+                np.maximum(measured, residual_scale) > np.finfo(float).max / 2,
+                0.5,
+                1.0,
+            )
+            jacobian[rows] = raw * weight[:, None]
             relative_signal[rows] = np.maximum(
-                np.maximum(block.training_sd / largest_step, mixing_scale),
-                (np.abs(observed.ravel()[block.train]) + residual_scale)
-                / largest_step,
+                np.maximum(block.training_sd / largest_step, mixing_scale)
+                * weight,
+                (measured * weight + residual_scale * weight) / largest_step,
             )
             offset = end
         return jacobian, relative_signal
