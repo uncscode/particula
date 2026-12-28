@@ -54,6 +54,7 @@ class _CovarianceBlock:
         self.test += offset
         cut = self.train.size
         self.training_factor = factor[:cut, :cut]
+        self.training_sd = np.sqrt(selected.diagonal()[:cut])
         self.cross_factor = factor[cut:, :cut]
         self.heldout_factor = factor[cut:, cut:]
 
@@ -108,8 +109,6 @@ class _GaussianBlocks:
         """Undo correlation mixing before estimating finite-difference error."""
         jacobian = np.empty_like(result.jac)
         signal_scale = np.empty_like(result.fun)
-        step = np.sqrt(np.finfo(float).eps) * np.maximum(1.0, np.abs(result.x))
-        perturbation = np.max(np.abs(result.jac) * step, axis=1)
         offset = 0
         for block in self.blocks:
             end = offset + block.train.size
@@ -117,12 +116,13 @@ class _GaussianBlocks:
             # Rounding occurs in the original channels. A shared background
             # can cancel during whitening even as differences are amplified.
             jacobian[rows] = block.training_factor @ result.jac[rows]
-            # Propagate magnitudes without cancellation. Even at zero
-            # residual, undoing the mixing of a difference step can leave
-            # roundoff in a channel that is actually constant.
-            signal_scale[rows] = np.abs(observed.ravel()[block.train]) + np.abs(
-                block.training_factor
-            ) @ (np.abs(result.fun[rows]) + perturbation[rows])
+            # Use the marginal standard deviation as a floor so a blank
+            # or stationary reading cannot normalize its own roundoff.
+            residual = block.training_factor @ result.fun[rows]
+            signal_scale[rows] = np.maximum(
+                block.training_sd,
+                np.abs(observed.ravel()[block.train]) + np.abs(residual),
+            )
             offset = end
         return jacobian, signal_scale
 
@@ -155,16 +155,15 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
     scaled = rank_jacobian * (scale / scale.max())
     contribution = np.max(np.abs(scaled) * (magnitude / scale), axis=1)
     reference = np.maximum(signal_scale / scale.max(), contribution)
-    # At zero signal and zero contributions use the row's peak response.
-    reference = np.where(
-        reference > 0, reference, np.max(np.abs(scaled), axis=1)
-    )
     scaled /= np.where(reference > 0, reference, 1.0)[:, None]
-    # Repeating a row repeats its rounding error as well as its signal.
-    scaled /= np.sqrt(scaled.shape[0])
-    # Limit the influence of parameter units without boosting weak columns.
-    scaled /= np.maximum(1.0, np.hypot.reduce(scaled, axis=0))
-    singular = np.linalg.svd(scaled, compute_uv=False)
+    # Use the best resolved reading per parameter. Repeating a reading
+    # doesn't improve difference precision or dilute a sparse response.
+    resolution = np.minimum(1.0, np.max(np.abs(scaled), axis=0))
+    lengths = np.hypot.reduce(scaled, axis=0)
+    if np.any(lengths == 0):
+        return None
+    directions = scaled / lengths
+    singular = np.linalg.svd(directions * resolution, compute_uv=False)
     # Reserve five guard bits beyond the nominal sqrt(eps) error per
     # column for cancellation and first-order truncation in curved models.
     tolerance = 32 * np.sqrt(count * np.finfo(float).eps)
@@ -247,10 +246,12 @@ def fit_observations(
 
     For p fitted parameters, the covariance check scales each training
     Jacobian column by max(1, abs(parameter)), following the nominal
-    two-point difference steps. It normalizes each original channel
-    reading by its signal and local parameter contributions, then
-    divides by the square root of the training count and caps column
-    norms at one.
+    two-point difference steps. Each row is scaled by the largest of
+    the reading's marginal standard deviation, absolute observation plus
+    absolute residual, and largest absolute local parameter contribution.
+    Each column is then given a Euclidean length equal to its peak
+    absolute entry capped at one.
+
     The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
     times the larger of one and the maximum singular value. Weak but
     identifiable directions can fall below this cutoff. Parameter units,

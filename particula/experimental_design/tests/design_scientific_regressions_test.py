@@ -186,8 +186,9 @@ def test_repeating_a_rounded_jacobian_does_not_create_information():
 
 @pytest.mark.parametrize("scale", [1e-9, 1.0, 1e9])
 @pytest.mark.parametrize("background", [0.0, 500.0])
+@pytest.mark.parametrize("correlation", [0.0, 0.9])
 def test_independent_middle_bin_resolves_covariance_in_parameter_units(
-    scale, background
+    scale, background, correlation
 ):
     """Replacing the total with a middle-bin counter resolves all three bins."""
     response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [0.0, 1.0, 0.0]])
@@ -205,12 +206,18 @@ def test_independent_middle_bin_resolves_covariance_in_parameter_units(
     fit = ed.fit_observations(
         counters(truth),
         {"bins": counters},
-        covariance=4 * np.eye(3),
+        covariance=4 * ((1 - correlation) * np.eye(3) + correlation),
         starts=[truth],
     )["bins"]
     # The first bin is 4a/3 - b/3 - middle/2. Swap a and b for the last.
     # Propagate independent variances of 4 cm^-6 through these combinations.
     expected = np.array([[77, -18, -23], [-18, 36, -18], [-23, -18, 77]]) / 9
+    # A common calibration shift moves the bins by (1/2, 1, 1/2) times
+    # that shift. Split the variance into independent and shared parts.
+    common = np.array([0.5, 1.0, 0.5])
+    expected = (1 - correlation) * expected + 4 * correlation * np.outer(
+        common, common
+    )
     assert_allclose(
         fit.parameter_covariance,
         expected * np.outer(units, units),
@@ -240,6 +247,45 @@ def test_independent_channels_with_different_signal_scales(gain):
     assert_allclose(
         fit.parameter_covariance, np.diag([gain**-2, 1]), rtol=1e-7, atol=0
     )
+
+
+def test_sparse_channel_keeps_information_when_other_readings_repeat():
+    """A single independent measurement still determines the first bin."""
+    times = np.arange(1001)
+
+    def readings(parameters):
+        values = np.zeros((times.size, 2))
+        values[0, 0] = 1e5 + parameters[0]
+        values[1:, 1] = parameters[1]
+        return ed.Signals(times, ("a", "b"), ("cm^-3",) * 2, values)
+
+    fit = ed.fit_observations(
+        readings([1, 1]),
+        {"bins": readings},
+        covariance=np.eye(2),
+        starts=[[1, 1]],
+    )["bins"]
+    assert_allclose(
+        fit.parameter_covariance, np.diag([1, 1e-3]), rtol=1e-8, atol=0
+    )
+
+
+def test_stationary_response_does_not_resolve_two_offsets():
+    """The square of the total deviation adds no independent direction."""
+
+    def readings(parameters):
+        total = sum(parameters)
+        return ed.Signals(
+            [0], ("total", "square"), ("1", "1"), [[total, (total - 5) ** 2]]
+        )
+
+    fit = ed.fit_observations(
+        readings([2, 3]),
+        {"model": readings},
+        covariance=np.eye(2),
+        starts=[[2, 3]],
+    )["model"]
+    assert fit.parameter_covariance is None
 
 
 def test_bounded_fit_cannot_separate_factors_of_a_product():

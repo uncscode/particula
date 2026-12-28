@@ -131,26 +131,24 @@ of an independent channel.
 
 1. Scale each Jacobian column by `max(1, abs(parameter))` to match the
    nominal scales of the solver's two-point finite differences.
-2. Divide each row by the larger of two quantities for that reading.
-   One is the absolute observation plus an estimate of the residual
-   magnitude. To include rounding in a blank channel, propagate the
-   absolute whitened residual and its largest estimated change over a
-   difference step through the absolute entries of the Cholesky factor.
-   The other is the largest absolute product of an unscaled derivative
-   and its fitted parameter. When both vanish, use the largest absolute
-   entry of the scaled row, leaving an all-zero row unchanged.
-3. Divide by the square root of the number of training readings so
-   repeating rows cannot amplify rounding into a new direction. Reduce
-   column lengths above one to unit Euclidean length to limit the effect
-   of parameter units.
+2. Divide each row by the largest of the reading's marginal standard
+   deviation, the sum of its absolute observation and absolute residual,
+   and the largest absolute product of an unscaled derivative and its
+   fitted parameter. The standard deviation sets a floor so a blank
+   reading cannot amplify roundoff by dividing by a near-zero signal.
+3. Set each column's Euclidean length to its largest absolute entry
+   capped at one. This uses the most sensitive reading for each parameter.
+   Repeating every reading leaves the rank decision unchanged, and adding
+   blank readings does not dilute the response of a single informative row.
 
 For `p` parameters the smallest singular value of this normalized matrix
 must exceed `32 * sqrt(p * np.finfo(float).eps)` times the larger of one and
 the largest singular value. The factor of 32 is a conservative margin for
 rounding and the error of approximating a curved response with a two-point
 difference. A weak signal can fall below this cutoff even when its effect
-is mathematically distinct. Conversely, strong curvature, cancellation
-inside a model or noisy evaluations can make an exactly redundant model
+is mathematically distinct. Increasing the assumed measurement errors can
+also move a weak response below the cutoff. Conversely, strong curvature,
+cancellation inside a model or noisy evaluations can make a redundant model
 appear to have finite covariance. Check known parameter dependencies
 directly before interpreting an uncertainty estimate.
 
