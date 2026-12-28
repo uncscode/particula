@@ -1,0 +1,101 @@
+name: Handbook editions
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Handbook version (vMAJOR.MINOR.PATCH)'
+        default: 'v0.1.0'
+        required: true
+        type: string
+      publish:
+        description: Publish the verified files as a Handbook release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: handbook-${{ inputs.edition }}
+  cancel-in-progress: false
+
+env:
+  EDITION: ${{ inputs.edition }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Validate edition
+        run: '[[ "$EDITION" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install site and book tools
+        run: |
+          python -m pip install -e '.[data,thermo,gpu]' -e ./packages/particula-aiomfac -r website/requirements.txt -r website/handbook/requirements.txt
+          npm --prefix website ci
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils fonts-liberation
+          curl -fsSL https://github.com/w3c/epubcheck/releases/download/v5.3.0/epubcheck-5.3.0.zip -o epubcheck.zip
+          echo '6c07e68584b2e2ce2f89fe06e1246dfead3eb36b46b340e7d93524f29dcff6c5  epubcheck.zip' | sha256sum -c -
+          unzip -q epubcheck.zip
+      - name: Test and build both formats
+        run: |
+          node --test website/scripts/handbook.test.mjs
+          python -m unittest discover -s website/handbook
+          npm --prefix website run build
+          export CHROMIUM_EXECUTABLE="$(command -v google-chrome)"
+          python website/handbook/build.py "$EDITION" --output editions
+          python website/handbook/verify.py editions
+          java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar editions/particula-handbook.epub --failonwarnings
+          cd editions
+          sha256sum particula-handbook.{epub,pdf} cover.png > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: handbook-${{ inputs.edition }}
+          path: editions/
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: inputs.publish && github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: handbook-${{ inputs.edition }}
+          path: editions
+      - name: Create a separate edition without changing the latest package release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd editions
+          sha256sum --check SHA256SUMS
+          tag="handbook-$EDITION"
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+            echo "Edition already tagged" >&2
+            exit 1
+          fi
+          flags=()
+          if [[ "$EDITION" == v0.* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$tag" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "The Particula Handbook of Aerosol Science · $EDITION" --latest=false \
+            --notes "Complete offline edition from $GITHUB_SHA. Use a MathML-capable EPUB reader." \
+            particula-handbook.epub particula-handbook.pdf cover.png SHA256SUMS

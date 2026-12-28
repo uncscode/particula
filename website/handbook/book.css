@@ -1,0 +1,33 @@
+body { font: 1em/1.48 serif; overflow-wrap: anywhere; margin: 0 4%; }
+h1, h2, h3, h4, h5, .summary {
+  font-family: sans-serif;
+  line-height: 1.2;
+  break-after: avoid;
+  margin: 1.4em 0 .55em;
+}
+h1 { font-size: 1.8em; }
+h2 { font-size: 1.4em; }
+h3 { font-size: 1.16em; }
+.summary { font-weight: bold; border-top: 1px solid; padding-top: .6em; }
+img { display: block; max-width: 100%; max-height: 75vh; margin: 1em auto; height: auto; }
+pre { font-size: .82em; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { border-collapse: collapse; margin: 1em auto; max-width: 100%; font-size: .88em; }
+td, th { border-bottom: 1px solid #999; padding: .32em; text-align: left; }
+tr, img, math { break-inside: avoid; }
+math[display="block"] { margin: .75em auto; max-width: 100%; overflow-x: auto; }
+nav ol { list-style: none; padding-left: 1em; }
+nav li { margin: .4em 0; }
+/* Keep long unbreakable expressions reachable on a phone. */
+.formula { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
+.display-formula { display: block; max-width: 100%; overflow-x: auto; }
+.display-formula math { width: max-content; max-width: none; }
+.cover img { width: 100%; max-height: none; margin: 0 auto; }
+.titlepage { text-align: center; padding: 12% 0 6%; }
+.titlepage h1 { font: 2.3em/1.12 serif; }
+.titlepage .subtitle { font: italic 1.45em serif; }
+.titlepage .byline { margin-top: 4em; font: bold 1.1em sans-serif; }
+.copyright .license { font-size: .9em; }
+.titlepage h1 { text-wrap: balance; }
+.titlepage .project { margin-top: 3em; font: .92em/1.45 sans-serif; }
+.titlepage .project img { width: 11em; background: white; padding: .55em; }
+.titlepage .project p { margin: .3em 0; }

@@ -1,0 +1,121 @@
+"""Exercise the generated editions without network access or publication."""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+import pikepdf
+from build import NAME, outline, require
+from front import FRONT, TITLE
+from lxml import etree
+from playwright.sync_api import sync_playwright
+
+PROJECT_LINKS = {
+    "https://particula.science/",
+    "https://github.com/uncscode/particula",
+}
+
+
+def verify_pdf(file):
+    """Check the running footer and sequence on every physical page."""
+    with pikepdf.open(file) as doc:
+        links = {
+            str(a.get("/A", {}).get("/URI", ""))
+            for a in doc.pages[1].get("/Annots", [])
+        }
+        require(PROJECT_LINKS <= links, "Missing PDF project links")
+    text = subprocess.check_output(  # noqa: S603 - local PDF, no shell
+        [shutil.which("pdftotext"), "-layout", file, "-"], text=True
+    )
+    pages = text.rstrip("\f").split("\f")
+    require(TITLE in " ".join(pages[1].split()), "Missing title page")
+    notice = " ".join(Path("license").read_text().split())
+    require(notice in " ".join(pages[2].split()), "Missing license text")
+    require("Contents" in pages[3], "Missing contents")
+    for number, page in enumerate(pages[1:], 2):
+        lines = page.strip().splitlines()
+        require(len(lines) > 1, f"Empty PDF page {number}")
+        require(lines[-1].split()[-1] == str(number), f"Footer {number}")
+    print(f"Checked {len(pages)} pages including the unnumbered cover")
+
+
+def verify_epub(file):
+    """Render every spine document in a narrow, offline MathML browser."""
+    _, ids = outline()
+    with TemporaryDirectory() as temp, sync_playwright() as pw:
+        folder = Path(temp)
+        with ZipFile(file) as book:
+            package = etree.fromstring(book.read("book.opf"))
+            spine = [item.get("idref") for item in package.find("{*}spine")]
+            require(
+                spine == [*FRONT, "nav", *ids.values()],
+                "Unexpected EPUB reading order",
+            )
+            art = package.find(".//{*}item[@properties='cover-image']")
+            require(
+                art is not None and art.get("href") == "cover.png",
+                "Missing catalog cover",
+            )
+            require(
+                book.read("cover.png")
+                == file.with_name("cover.png").read_bytes(),
+                "Catalog cover differs from the embedded cover",
+            )
+            title = etree.fromstring(book.read("titlepage.xhtml"))
+            links = {a.get("href") for a in title.iter("{*}a")}
+            require(PROJECT_LINKS <= links, "Missing EPUB project links")
+            require(
+                book.read("particula.svg")
+                == etree.tostring(
+                    etree.parse("brand/logos/horizontal-light.svg")
+                ),
+                "Missing or altered Particula wordmark",
+            )
+            book.extractall(folder)
+        browser = pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_EXECUTABLE")
+        )
+        page = browser.new_page(
+            viewport={"width": 390, "height": 820}, java_script_enabled=False
+        )
+        page.route(
+            "**/*",
+            lambda r: r.continue_()
+            if r.request.url.startswith(folder.as_uri() + "/")
+            else r.abort(),
+        )
+        page.goto((folder / "nav.xhtml").as_uri())
+        routes = page.locator("nav a").evaluate_all(
+            "links => [...new Set(links.map(link => link.href))]"
+        )
+        expected = [
+            (folder / f"{key}.xhtml").as_uri()
+            for key in [*FRONT, *ids.values()]
+        ]
+        require(routes == expected, "Incomplete or reordered reader navigation")
+        for url in routes:
+            page.goto(url)
+            errors = page.evaluate("""async () => {
+              await document.fonts.ready;
+              const all = s => Array.from(document.querySelectorAll(s));
+              return {
+                badMarkup: all('parsererror,merror,script,details').length,
+                missing: all('img').filter(i=>!i.naturalWidth||!i.alt).length,
+                invisible: all('math').filter(
+                  m=>!m.getBoundingClientRect().height).length,
+                overflow: document.documentElement.scrollWidth-innerWidth
+              };
+            }""")
+            require(not any(errors.values()), (url, errors))
+        browser.close()
+    print(f"Rendered {len(routes)} offline EPUB documents")
+
+
+if __name__ == "__main__":
+    output = Path(sys.argv[1])
+    verify_pdf(output / (NAME + ".pdf"))
+    verify_epub(output / (NAME + ".epub"))

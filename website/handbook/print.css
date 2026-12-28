@@ -1,0 +1,35 @@
+@page {
+  size: A4;
+  margin: 17mm 17mm 19mm;
+  @bottom-left { content: "PARTICULA   /   HANDBOOK OF AEROSOL SCIENCE"; font: 8pt sans-serif; color: #365957; }
+  @bottom-right { content: counter(page); font: 9pt sans-serif; }
+}
+body { margin: 0; color: #172725; font: 10.5pt/1.43 "Liberation Serif", serif; }
+article { break-before: page; }
+h1, h2, h3, h4, .summary, a { color: #125d56; }
+h1 { border-top: 3pt solid; padding-top: 10pt; margin-top: 0; }
+.sl-heading-wrapper, p:has(+ mjx-container), p:has(> a[id]:only-child:empty) { break-after: avoid; }
+img { max-height: 155mm; max-width: 100%; object-fit: contain; }
+pre { background: #f3f6f5; padding: .65em; font: 8.4pt/1.35 "Liberation Mono", monospace; }
+table { width: 100%; font: 8.8pt/1.32 sans-serif; }
+th { background: #edf4f2; }
+mjx-container[display] { display: block; text-align: center; break-inside: avoid; margin: .7em 0; }
+mjx-container > svg { max-width: 100%; height: auto; }
+nav { font: 10pt/1.25 sans-serif; }
+nav a { text-decoration: none; }
+nav li:has(> ol) > a { font-weight: bold; }
+@page :first {
+  margin: 0;
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+.cover { break-before: auto; }
+.cover img { height: 296.9mm; max-height: none; object-fit: cover; }
+.titlepage { padding-top: 45mm; }
+.titlepage h1 { font-size: 35pt; margin: 0 auto; padding: 12mm 0 0; }
+.titlepage .subtitle { font-size: 23pt; color: #975222; }
+.titlepage .byline { margin-top: 34mm; font-size: 14pt; }
+.copyright h2 { margin-top: 1.3em; font-size: 13pt; }
+.copyright .license { font-size: 9.5pt; }
+.titlepage .project { margin-top: 30mm; font-size: 10pt; }
+.titlepage .project img { width: 49mm; }

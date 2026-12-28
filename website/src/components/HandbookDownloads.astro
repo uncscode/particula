@@ -1,0 +1,27 @@
+---
+import { downloads } from './handbook-downloads.mjs';
+const files = downloads();
+---
+<aside id="downloads" aria-label="Offline editions">
+  {files.length ? files.map(({ label, url }) => <a href={url}>{label}</a>) :
+    <p>PDF and EPUB downloads will appear here after the first Handbook release.</p>}
+</aside>
+<style>
+  aside { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; }
+  a { font-weight: 600; }
+  @media print { aside { display: none; } }
+</style>
+<script>
+  // Print the full outline while preserving the reader's open chapters.
+  const opened = new Set<HTMLDetailsElement>();
+  window.addEventListener('beforeprint', () => {
+    document.querySelectorAll<HTMLDetailsElement>('main #downloads ~ details:not([open])').forEach(item => {
+      opened.add(item);
+      item.open = true;
+    });
+  });
+  window.addEventListener('afterprint', () => {
+    opened.forEach(item => item.open = false);
+    opened.clear();
+  });
+</script>
