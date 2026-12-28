@@ -125,6 +125,25 @@ def test_zero_kernel_still_computes_both_rates():
     ]
 
 
+@pytest.mark.parametrize("invalid", ["kernel", "concentration"])
+def test_empty_intervals_do_not_hide_nonfinite_inputs(invalid):
+    """An invalid pair table cannot supply a successful zero-rate citation."""
+    radius = np.linspace(50e-9, 60e-9, 4)
+    concentration = np.ones(4)
+    kernel = np.ones((4, 4))
+    if invalid == "kernel":
+        kernel[0, 0] = np.nan
+    else:
+        concentration[0] = np.nan
+    with citations.collect() as run:
+        for gain in (
+            dynamics.get_coagulation_gain_rate_discrete,
+            dynamics.get_coagulation_gain_rate_continuous,
+        ):
+            assert np.isnan(gain(radius, concentration, kernel)).all()
+    assert not run.cite().snapshots()
+
+
 def test_scalar_loss_fallback_and_rejected_gain():
     """A failed spline fit cannot add gain to a completed one-bin loss."""
     with citations.collect() as run:

@@ -187,9 +187,8 @@ def _gain_per_radius(
     kernel: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """Integrate over represented parent pairs once, returning m⁻⁴ s⁻¹."""
-    interp = RectBivariateSpline(
-        x=radius, y=radius, z=kernel * np.outer(concentration, concentration)
-    )
+    pair_density = kernel * np.outer(concentration, concentration)
+    interp = RectBivariateSpline(x=radius, y=radius, z=pair_density)
 
     # Equal parents set the upper limit for the smaller parent. A product
     # of two minimum-size parents has a zero-length integration interval.
@@ -199,8 +198,13 @@ def _gain_per_radius(
     supported = radius > threshold
     gain = np.zeros_like(radius, dtype=np.float64)
     if not np.any(supported):
+        # A direct call can supply nonfinite data. Skipping spline evaluation
+        # must not turn an invalid fit into a successful zero-rate observation.
+        if not np.all(np.isfinite(pair_density)):
+            gain[:] = np.nan
         return gain
 
+    del pair_density  # Free the table before allocating quadrature grids.
     product = radius[supported]
     smaller = np.linspace(minimum, product / equal_parent_ratio, radius.size)
     larger = np.cbrt(product**3 - smaller**3)
