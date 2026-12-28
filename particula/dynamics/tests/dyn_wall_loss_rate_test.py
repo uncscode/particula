@@ -8,7 +8,12 @@ from particula.dynamics.wall_loss import (
 
 
 def test_spherical_wall_loss_rate():
-    """Test the spherical wall loss rate function."""
+    """Check rates against independent surface averages over the sphere.
+
+    The references integrate vμ / (2 tanh(vμ / (2u))) over 0 ≤ μ ≤ 1
+    and multiply by −3N/R. Here v is the settling speed and u = 2√(kₑD)/π.
+    Splitting at min(1, 40u/v) resolves the diffusive region near μ = 0.
+    """
     # Test case 1
     wall_eddy_diffusivity = 0.1
     particle_radius = 1e-6
@@ -28,8 +33,8 @@ def test_spherical_wall_loss_rate():
         chamber_radius,
     )
 
-    expected_loss_rate = -964.512508874514
-    assert np.isclose(result, expected_loss_rate)
+    expected_loss_rate = -964.533105451202
+    np.testing.assert_allclose(result, expected_loss_rate, rtol=1e-10, atol=0)
 
     # Test case 2
     wall_eddy_diffusivity = 0.05
@@ -50,9 +55,9 @@ def test_spherical_wall_loss_rate():
         chamber_radius,
     )
     expected_loss_rate = np.array(
-        [-9.22955735e03, -3.16327419e04, -1.54304331e11]
+        [-9238.805400146317, -31632.76095317641, -154304330595.65005]
     )
-    assert np.allclose(result, expected_loss_rate)
+    np.testing.assert_allclose(result, expected_loss_rate, rtol=1e-10, atol=0)
 
 
 def test_rectangle_wall_loss_rate():
