@@ -201,8 +201,9 @@ print(f"Organics at 0.97 and 0.99 [ug/m3]: {total_oa_concentration[-2:, 0]}")
 # %% [markdown]
 # ## Compare water and organic mass near saturation
 #
-# From 0.97 to 0.99, condensed organic mass rises from 26.55 to
-# 28.73 µg/m³. Water rises much faster, from 36.26 to 208.93 µg/m³.
+# Near saturation, aerosol water rises much faster than condensed organic
+# mass. From 0.97 to 0.99, water rises from 36.26 to 208.93 µg/m³ while
+# condensed organic mass rises from 26.55 to 28.73 µg/m³.
 # At 0.99, species 3 and 4 alone account for about 174 µg/m³ of water
 # in alpha. Inspect `alpha_opt[1][2:4]` after the loop. Both species
 # have water mass fractions above 0.88 in that liquid.
@@ -260,7 +261,10 @@ assert max(errors) < 6e-6
 # The high water content at 0.99 passes the activity and inventory checks.
 # These checks establish numerical consistency. They cannot identify a
 # stable phase or validate uptake against measurements. When only one
-# branch spans a target, it receives the full allocation. When neither
-# does, the calculation raises `ValueError`. To investigate a sharp change,
-# refine the humidity grid and track each species’ allocation alongside
-# its water mass fraction. See the [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md).
+# selected interpolation range includes a target, that branch receives
+# the full allocation. A target between disjoint ranges raises `ValueError`
+# even if the full activity curve crosses it elsewhere.
+#
+# To investigate a sharp change, refine the humidity grid and track each
+# species’ allocation alongside its water mass fraction. See the
+# [equilibrium equations](../../../../theory/thermodynamics/equilibria-theory.md).

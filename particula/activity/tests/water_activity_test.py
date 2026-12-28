@@ -55,9 +55,10 @@ def test_bat_branch_limits_are_inclusive_in_both_sweep_directions():
         np.testing.assert_array_equal(values[..., ::-1], reversed_values)
 
 
-def test_bat_rejects_a_target_in_a_gap_between_branch_ranges():
-    """Beta ends near 0.99467 and alpha starts near 0.99814."""
-    with pytest.raises(ValueError, match="neither BAT branch"):
+def test_bat_rejects_a_gap_between_selected_interpolation_ranges():
+    """The selected ranges exclude roots elsewhere on the forward curve."""
+    # The beta window ends near 0.99467 and alpha starts near 0.99814.
+    with pytest.raises(ValueError, match="selected BAT interpolation ranges"):
         get_bat_phases_at_water_activity(
             np.array([0.99, 0.996, 0.999]), 18.015 / 200, 0.2, 1000.0
         )

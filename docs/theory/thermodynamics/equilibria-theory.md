@@ -90,7 +90,7 @@ The **phase fraction** $q_{\alpha}$ describes the distribution between phases:
 
 $$q_{\alpha} + q_{\beta} = 1$$
 
-Where both sampled BAT branches span the requested water activity, a
+Where both selected BAT interpolation ranges span the water activity, a
 sigmoid sets the organic allocation. Where only one does, that branch
 receives all the condensed organic mass for that species. The allocation
 can jump at the edge of the overlap. This numerical rule alone cannot
@@ -301,11 +301,11 @@ dominate the water budget even for a branch with little organic mass.
 
 The [five-species sweep](../../studies/examples/thermodynamics/equilibria/equilibria_part1.py)
 checks the returned activity on every branch with positive allocation.
-Outside a branch's range, the binary helper returns its nearest endpoint
-with zero allocation. If neither branch spans a target, the helper raises
-`ValueError` for the calculation, including when that target is part of a
-sweep. A gap in sampled coverage does not establish a gap in physical
-equilibria.
+Outside a branch's selected interpolation range, the binary helper returns
+its nearest endpoint with zero allocation. A target between disjoint ranges
+raises `ValueError` for the whole calculation, including a sweep. The full
+BAT curve can still cross the target outside those ranges. Neither finding
+establishes which liquid is stable.
 
 ## Key Equations Summary
 
