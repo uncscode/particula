@@ -358,8 +358,10 @@ def test_environment_data_rejection_preserves_caller_arrays(
     saturation_ratio = np.array([[1.0]], dtype=np.float64)
     candidate = {"temperature": temperature, "pressure": pressure}
     candidate[field][0] = value
-    originals = [(array, array.copy()) for array in candidate.values()]
-    originals.append((saturation_ratio, saturation_ratio.copy()))
+    originals = [
+        (array, array.copy())
+        for array in (temperature, pressure, saturation_ratio)
+    ]
     message = "finite values" if not np.isfinite(value) else "strictly positive"
     with pytest.raises(ValueError, match=f"{field} must .*{message}"):
         EnvironmentData(temperature, pressure, saturation_ratio)

@@ -845,18 +845,16 @@ def _build_box_remap(  # noqa: C901
         np.sum(source.masses, axis=1, dtype=np.float64), dtype=np.float64
     )
     fractions = source.masses / totals[:, None]
-    order = np.array(
-        sorted(
-            range(active_count),
-            key=lambda index: (
-                float(source.radii[index]),
-                *(float(value) for value in fractions[index]),
-                float(source.charges[index]),
-                int(source.active_indices[index]),
-            ),
+    sorted_indices = sorted(
+        range(active_count),
+        key=lambda index: (
+            float(source.radii[index]),
+            *(float(value) for value in fractions[index]),
+            float(source.charges[index]),
+            int(source.active_indices[index]),
         ),
-        dtype=np.intp,
     )
+    order = np.array(sorted_indices, dtype=np.intp)
     concentrations = source.concentrations[order]
     masses = source.masses[order]
     charges = source.charges[order]

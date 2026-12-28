@@ -436,16 +436,16 @@ def test_get_binned_kernel_data_from_particle_data_aggregates_bins() -> None:
     new_concentration = np.where(
         np.isnan(concentration_sum), 0, concentration_sum
     )
-    mask_nan_zeros = np.isnan(new_masses) | (new_masses == 0)
-    mask_nan_zeros = ~np.any(mask_nan_zeros, axis=1)
+    invalid_mass = np.isnan(new_masses) | (new_masses == 0)
+    valid_bins = ~np.any(invalid_mass, axis=1)
     np.testing.assert_allclose(
-        binned.masses[0], new_masses[mask_nan_zeros], rtol=1e-12
+        binned.masses[0], new_masses[valid_bins], rtol=1e-12
     )
     np.testing.assert_allclose(
-        binned.concentration[0], new_concentration[mask_nan_zeros], rtol=1e-12
+        binned.concentration[0], new_concentration[valid_bins], rtol=1e-12
     )
     np.testing.assert_allclose(
-        binned.charge[0], new_charge[mask_nan_zeros], rtol=1e-12
+        binned.charge[0], new_charge[valid_bins], rtol=1e-12
     )
 
 

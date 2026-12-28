@@ -27,7 +27,7 @@ class TestGibbsMixing(unittest.TestCase):
         self.molar_mass_ratio_array = np.array([18.016 / 250, 18.016 / 200])
         self.organic_mole_fraction_array = np.array([0.1, 0.2])
         self.oxygen2carbon_array = np.array([0.3, 0.4])
-        self.density_array = np.array([2500, 2600])
+        self.density_array = np.array([2500.0, 2600.0])
 
     def test_gibbs_of_mixing(self) -> None:
         """Test for get_bat_excess_gibbs_energy_and_derivative function."""

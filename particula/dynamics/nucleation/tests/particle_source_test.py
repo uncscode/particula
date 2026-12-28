@@ -348,7 +348,10 @@ def test_records_defensively_copy_payloads_and_are_frozen() -> None:
     per_event = np.array([1.0])
     demand = SourceDemandData(per_event, np.array([[2.0]]))
     diagnostics = SourceDiagnostics(
-        np.array([2.0]), np.array([1.0]), np.array([1.0]), np.array([0])
+        np.array([2.0]),
+        np.array([1.0]),
+        np.array([1.0]),
+        np.array([0], dtype=np.int32),
     )
     rate[0] = 3.0
     per_event[0] = 4.0
