@@ -2,10 +2,88 @@
 
 import numpy as np
 import pytest
+from particula.activity.activity_coefficients import (
+    get_bat_activity_coefficients,
+)
+from particula.activity.bat_coefficients import (
+    INTERPOLATE_WATER_FIT,
+    LOWEST_ORGANIC_MOLE_FRACTION,
+)
 from particula.activity.water_activity import (
     get_bat_biphasic_water_activity,
     get_bat_phases_at_water_activity,
 )
+
+
+def test_bat_branch_limits_are_inclusive_in_both_sweep_directions():
+    """Only branches bracketing the requested activity receive organics."""
+    args = (18.015 / 200, 0.25, 1072.0)
+    grid = np.linspace(1, LOWEST_ORGANIC_MOLE_FRACTION, INTERPOLATE_WATER_FIT)
+    # For this binary the alpha slice starts at sample 491 and the beta
+    # slice stops just before 294. Use forward activities for exact endpoints.
+    water = np.asarray(
+        get_bat_activity_coefficients(args[0], grid, *args[1:])[0]
+    )
+    low, high = water[491], water[293]
+    targets = np.array(
+        [
+            0,
+            0.985,
+            np.nextafter(low, 0),
+            low,
+            0.993,
+            high,
+            np.nextafter(high, 1),
+            0.997,
+            1,
+        ]
+    )
+    alpha, beta, q = get_bat_phases_at_water_activity(targets, *args)
+    assert beta is not None
+    np.testing.assert_array_equal(q[:3], 0)
+    np.testing.assert_array_equal(q[6:], 1)
+    assert np.all((q[3:6] > 0) & (q[3:6] < 1))
+    assert q[3] == pytest.approx(0.99)
+    assert q[4] == pytest.approx(0.99729710554)
+    for phase, occupied in ((alpha, q > 0), (beta, q < 1)):
+        # The largest interpolation residual here is 2.31e-5 on alpha.
+        np.testing.assert_allclose(
+            phase[0][occupied], targets[occupied], rtol=0, atol=3e-5
+        )
+    reverse = get_bat_phases_at_water_activity(targets[::-1], *args)
+    for values, reversed_values in zip((alpha, beta, q), reverse, strict=True):
+        np.testing.assert_array_equal(values[..., ::-1], reversed_values)
+
+
+def test_bat_rejects_a_target_in_a_gap_between_branch_ranges():
+    """Beta ends near 0.99467 and alpha starts near 0.99814."""
+    with pytest.raises(ValueError, match="neither BAT branch"):
+        get_bat_phases_at_water_activity(
+            np.array([0.99, 0.996, 0.999]), 18.015 / 200, 0.2, 1000.0
+        )
+
+
+@pytest.mark.parametrize("target", [-0.01, 1.01, np.nan])
+def test_bat_rejects_invalid_activity_in_a_sweep(target):
+    """An invalid target cannot be replaced by a pure endpoint."""
+    with pytest.raises(ValueError, match="water_activity"):
+        get_bat_phases_at_water_activity(
+            np.array([0.8, target]), 18.015 / 200, 0.25, 1072.0
+        )
+
+
+def test_bat_alpha_includes_sampled_minimum_after_separation_index():
+    """The candidate alpha slice starts one sample before its minimum."""
+    ratio = 18.015 / 200
+    grid = np.linspace(1, LOWEST_ORGANIC_MOLE_FRACTION, INTERPOLATE_WATER_FIT)
+    water = np.asarray(get_bat_activity_coefficients(ratio, grid, 0.3, 1200)[0])
+    assert water[479] < min(water[478], water[480])
+    low = water[479]
+    alpha, _, q = get_bat_phases_at_water_activity(
+        np.array([np.nextafter(low, 0), low]), ratio, 0.3, 1200
+    )
+    assert q[0] == 0 < q[1]
+    np.testing.assert_allclose(alpha[0], low, rtol=0, atol=2e-15)
 
 
 def test_fixed_water_activity():

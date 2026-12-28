@@ -125,7 +125,7 @@ def get_bat_phases_at_water_activity(
     """Evaluate binary BAT liquid branches at prescribed water activities.
 
     Args:
-        water_activity: Dimensionless target activity, scalar or 1-D sweep.
+        water_activity: Dimensionless target in [0, 1], scalar or 1-D sweep.
         molar_mass_ratio: Water molar mass divided by organic molar mass.
         oxygen2carbon: Organic atomic O:C ratio.
         density: Organic liquid density in kg/m³.
@@ -134,11 +134,21 @@ def get_bat_phases_at_water_activity(
         Phase properties and the model's alpha-phase allocation fraction.
         The result supports tuple unpacking as (alpha, beta, q_alpha).
         A homogeneous solution has beta equal to None and q_alpha equal to 1.
+        In a split curve, only branches spanning the target receive mass.
+        An unavailable branch reports its nearest endpoint with zero weight.
+        At saturation the water-rich limit uses the grid's minimum organic
+        mole fraction. These interpolation rules do not determine stability.
+
+    Raises:
+        ValueError: If a target lies outside [0, 1] or in a gap between
+            the sampled branch ranges.
     """
     # pylint: disable=too-many-locals
 
     # check types
     water_activity = np.asarray(water_activity, dtype=np.float64)
+    if not np.all((water_activity >= 0) & (water_activity <= 1)):
+        raise ValueError("water_activity must be in [0, 1]")
     molar_mass_ratio = np.asarray(molar_mass_ratio, dtype=np.float64)
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=np.float64)
     density = np.asarray(density, dtype=np.float64)
@@ -201,30 +211,41 @@ def get_bat_phases_at_water_activity(
     upper_index = int(phase_check["upper_seperation_index"])
     matching_upper_index = int(phase_check["matching_upper_seperation_index"])
 
-    # alpha water rich phase
+    # A separation index can fall just before a turning point. Interpolate
+    # only on the increasing tails connected to the water and organic ends.
+    upper_index += int(np.argmin(activities_water[upper_index:]))
+    # Keep the dry endpoint even if the matching index is zero.
+    beta_candidates = activities_water[: max(1, matching_upper_index)]
+    beta_stop = int(np.argmax(beta_candidates)) + 1
     alpha_water_activity = activities_water[upper_index:]
     alpha_organic_mole_fraction = organic_mole_fraction_array[upper_index:]
-    # beta organic rich phase
-    beta_water_activity = activities_water[:matching_upper_index]
-    beta_organic_mole_fraction = organic_mole_fraction_array[
-        :matching_upper_index
-    ]
+    beta_water_activity = activities_water[:beta_stop]
+    beta_organic_mole_fraction = organic_mole_fraction_array[:beta_stop]
+
+    # The dry end is zero and the dilute grid limit represents saturation.
+    # Keep endpoint properties finite for callers, but never assign mass
+    # to a clamped composition outside the branch's interpolation range.
+    has_alpha = water_activity >= alpha_water_activity[0]
+    has_beta = water_activity <= beta_water_activity[-1]
+    missing = ~(has_alpha | has_beta)
+    if np.any(missing):
+        raise ValueError(
+            f"Water activity {water_activity[missing][0]} is covered by "
+            f"neither BAT branch (beta ends at {beta_water_activity[-1]}, "
+            f"alpha starts at {alpha_water_activity[0]})."
+        )
 
     # find the water activity of the alpha phase
     alpha_organic_mole_fraction_interp = np.interp(
         xp=alpha_water_activity,
         fp=alpha_organic_mole_fraction,
         x=water_activity,
-        left=0.0,
-        right=LOWEST_ORGANIC_MOLE_FRACTION,
     )
     # find the water activity of the beta phase
     beta_organic_mole_fraction_interp = np.interp(
         xp=beta_water_activity,
         fp=beta_organic_mole_fraction,
         x=water_activity,
-        left=1,
-        right=0.0,
     )
     # calculate the activity coefficients for the alpha phase
     activities_alpha = get_bat_activity_coefficients(
@@ -244,6 +265,7 @@ def get_bat_phases_at_water_activity(
         separation_activity=phase_check["upper_seperation"],
         activities=water_activity,
     )
+    q_alpha = np.where(has_alpha, np.where(has_beta, q_alpha, 1.0), 0.0)
     # change back to original order
     if flip:
         activities_alpha = np.flip(activities_alpha, axis=-1)
