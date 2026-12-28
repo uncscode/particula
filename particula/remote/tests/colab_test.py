@@ -1672,6 +1672,21 @@ def _interrupt_journal(client, script, provider, monkeypatch, *, before):
     return file, status
 
 
+@pytest.fixture(scope="module")
+def journaled_session(tmp_path_factory):
+    """Save the staged copy journal before publishing its status."""
+
+    def launch(client, script, provider, monkeypatch):
+        _, status = _interrupt_journal(
+            client, script, provider, monkeypatch, before=False
+        )
+        # A fresh profile's deadline would make the retry a different plan.
+        shutil.copyfile(provider, client.root.parent / "profile.json")
+        return status
+
+    return _session_snapshot(tmp_path_factory, launch)
+
+
 @pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case",
@@ -1686,16 +1701,23 @@ def _interrupt_journal(client, script, provider, monkeypatch, *, before):
         "reuse",
     ],
 )
-def test_journal_before_status(client, script, provider, monkeypatch, case):
+def test_journal_before_status(
+    journaled_session, script, provider, monkeypatch, case
+):
     """Interrupt after the atomic journal but before publishing status."""
-    file, status = _interrupt_journal(
-        client, script, provider, monkeypatch, before=False
-    )
+    root, status = journaled_session(script, provider, monkeypatch)
+    shutil.copyfile(root.parent / "profile.json", provider)
+    (file,) = (root / "colab").glob("*/attempts/*/status.json")
+    assert json.loads(file.read_bytes()) == status
+    assert status["phase"] == "running" and status["transport_status"] == 0
     ids = _ids(status)
     attempt = file.parent
     staged = attempt / "copies.pending.json"
     final = attempt.parents[1] / "copies.json"
     output = attempt / "work/result.txt"
+    assert (attempt / "receipt.json").is_file()
+    assert staged.is_file() and not final.exists()
+    assert output.read_bytes() == b"10.0"  # scale.py multiplies 4 by 2.5.
     _journal_fault(case, provider, monkeypatch, status, attempt)
     damaged = case in ("output", "completion", "journal", "missing")
 
@@ -1706,31 +1728,49 @@ def test_journal_before_status(client, script, provider, monkeypatch, case):
         )
 
     saved = snapshot()
+    events = provider.parent / "events"
+    events.touch()  # A restored session starts with a fresh CLI.
+    before = events.read_bytes()
     calls = {
         op: _events(provider, op) for op in ("new", "ssh", "upload", "download")
     }
-    restarted = ComputeClient(client.root)
+    restarted = ComputeClient(root)
     for op in ("status", "outputs"):
-        assert not _call(restarted, op, **ids)["ok"]
-    _submit(restarted, script, provider, keep_session=True)
+        reply = _call(restarted, op, **ids)
+        assert not reply["ok"] and reply["error"]["code"] == "integrity"
+    retry = _submit(restarted, script, provider, keep_session=True)
+    assert not retry["ok"] and retry["error"]["code"] == "integrity"
+    assert _ids(retry["result"]) == ids
+    assert retry["result"]["cleanup"] == "pending"
+    assert events.read_bytes() == before and not _events(provider, "stop")
     assert json.loads(file.read_bytes()) == status and not final.exists()
     assert snapshot() == saved
+    stops = [] if case in ("active", "gone", "reuse") else ["stop -s original"]
     for _ in range(2):
         reply = _call(restarted, "reconcile", **ids)
         result = reply["result"]
         assert _ids(result) == ids
         assert result["cleanup"] == ("kept" if case == "active" else "released")
+        assert result["possible_charges"] == (case == "active")
         if damaged:
-            assert reply["error"]["code"] == "integrity"
+            assert not reply["ok"] and reply["error"]["code"] == "integrity"
+            assert result["phase"] == (
+                "unpublished"
+                if case in ("completion", "missing")
+                else "publishing"
+            )
             assert result["retention"] == "unverified" and not final.exists()
             assert snapshot() == saved
         else:
             assert reply["ok"] and result["retention"] == "verified_local"
+            assert result["state"] == "succeeded"
             assert _call(restarted, "outputs", **ids)["ok"]
             assert final.read_bytes() == saved[0] and not staged.exists()
-    assert _events(provider, "stop") == (
-        [] if case in ("active", "gone", "reuse") else ["stop -s original"]
-    )
+            assert output.read_bytes() == saved[1]
+        assert _events(provider, "stop") == stops
+    if case != "reserve":
+        cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
+        assert time.time() < status["deadline"] - cleanup_s
     assert all(_events(provider, op) == log for op, log in calls.items())
 
 
