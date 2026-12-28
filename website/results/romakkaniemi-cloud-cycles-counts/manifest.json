@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.7558793399948627,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/romakkaniemi-cloud-cycles/figure-data.zip": "f7c9e821d733fffbef06612f8d07d1ce4ea65b33026b4bfbba05983f57f00825"
+  },
+  "example": "romakkaniemi-cloud-cycles-counts",
+  "fingerprint": "a728560f87f69bf42de9ec8604fdf2763afe763b8dd86d9df920c25c73063506",
+  "source": "docs/studies/literature/romakkaniemi-cloud-cycles/compare.py",
+  "revision": "5c0f1736b93735bb997ed4cf3eba86d7307ab5f4",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:25:44.879160+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Loss over 0% in 512 pairs\n  Droplet concentration   71\n  Fraction of survivors   84\n  Largest speed ratio for a count loss   0.518\nLoss over 3% in 512 pairs\n  Droplet concentration   66\n  Fraction of survivors   79\n  Largest speed ratio for a count loss   0.466\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "d07288a906c991fdd6e1d2ec9210fbabe3b244f85f72b3a7e71c2f1e8b46fe89"
+  }
+}

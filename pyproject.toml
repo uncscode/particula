@@ -196,6 +196,8 @@ include = [
     "studies/helmos-activation/",
     "studies/morocco-dust/",
     "studies/svalbard-inp/",
+    "studies/romakkaniemi-cloud-cycles/",
+    "website/public/study-data/romakkaniemi-cloud-cycles/*.zip",
     "studies/ragweed-ccn/",
     "studies/limonene-ice/",
     "studies/sharpe-graphitization/",
