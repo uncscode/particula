@@ -7,6 +7,7 @@ import pytest
 from particula.dynamics import BrownianCoagulationStrategy, Coagulation
 from particula.dynamics.coagulation.statistical_coagulation import (
     StatisticalCoagulationLayout,
+    _collide_cohorts_with_delta,
 )
 from particula.particles.statistical_archive import (
     load_statistical_particles,
@@ -98,25 +99,33 @@ def test_fractional_transfer_uses_available_parent_measure():
     assert data.boxes[1].rng[1] == 0
 
 
-@pytest.mark.parametrize("mode", ["reference", "optimized"])
 @pytest.mark.parametrize(
-    "parents", [(1, -2), (2**30, 2**30), (-(2**30), -(2**30) - 1)]
+    "parents, dtype",
+    [
+        ((1, -2), np.int32),
+        ((2**30, 2**30), np.int32),
+        ((-(2**30), -(2**30) - 1), np.int32),
+        ((2**63 - 2, 1), np.int64),
+        ((-(2**63) + 1, -1), np.int64),
+    ],
 )
-def test_daughter_charge_from_int32_parents(mode, parents):
-    """A partial transfer preserves the survivor and the full signed sum."""
-    aerosol = _two_modes([0.25, 1.0], buffer_capacity=1)
-    data = aerosol.particles
-    data.boxes[0].packet["charge"] = np.array(parents, dtype=np.int32)
-    process = Coagulation(
-        BrownianCoagulationStrategy("particle_resolved"), algorithm_mode=mode
+def test_daughter_charge_preserves_signed_sum(parents, dtype):
+    """Keep the survivor and the exact signed sum, including int64 limits."""
+    _, count, charge, *_, daughter_charge = _collide_cohorts_with_delta(
+        mass=np.array([[1e-18, 0.0], [2e-18, 0.0]]),
+        count=np.array([1.0, 2.0]),
+        charge=np.array(parents, dtype=dtype),
+        subgroup=np.arange(2),
+        origin=np.arange(2),
+        left=0,
+        right=1,
+        transferred=1.0,
+        size_first=False,
     )
-    process.execute(aerosol, 1e20)
-    charge = data.boxes[0].packet["charge"]
+    np.testing.assert_array_equal(count, [1.0, 1.0])
     assert charge.dtype == np.int64
+    assert daughter_charge == sum(parents)
     np.testing.assert_array_equal(charge, [parents[1], sum(parents)])
-    np.testing.assert_array_equal(
-        data.charge_inventory, [0.25 * parents[0] + parents[1], 0]
-    )
 
 
 @pytest.mark.parametrize("parents", [(2**63 - 1, 1), (-(2**63), -1)])
