@@ -139,7 +139,7 @@ def test_redundant_total_leaves_three_bins_unresolved(start):
     assert fit.parameter_covariance is None
 
 
-@pytest.mark.parametrize("scale", [1.0, 1e9])
+@pytest.mark.parametrize("scale", [1e-9, 1.0, 1e9])
 def test_independent_middle_bin_resolves_covariance_in_parameter_units(scale):
     """Replacing the total with a middle-bin counter resolves all three bins."""
     response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [0.0, 1.0, 0.0]])
@@ -169,6 +169,27 @@ def test_independent_middle_bin_resolves_covariance_in_parameter_units(scale):
         rtol=1e-7,
         atol=0,
     )
+
+
+def test_bounded_fit_cannot_separate_factors_of_a_product():
+    """Two nonlinear readings of the same product leave its factors free."""
+
+    def readings(factors):
+        product = factors[0] * factors[1]
+        return ed.Signals(
+            [0], ("product", "square"), ("1", "1"), [[product, product**2]]
+        )
+
+    fit = ed.fit_observations(
+        readings([2, 3]),
+        {"product": readings},
+        covariance=np.eye(2),
+        starts=[[1, 2]],
+        bounds=([0, 0], [10, 10]),
+    )["product"]
+    assert np.all((fit.parameters > 0.1) & (fit.parameters < 9.9))
+    assert_allclose(fit.predicted.values, [[6, 36]], rtol=1e-7, atol=0)
+    assert fit.parameter_covariance is None
 
 
 def test_resolved_but_unrepresentable_covariance_is_unavailable():

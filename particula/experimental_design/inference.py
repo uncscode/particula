@@ -18,9 +18,9 @@ class CandidateFit:
     specified measurement covariance. It is None for fixed predictions,
     active bounds, a numerically rank-deficient training Jacobian or
     unrepresentable covariance (see fit_observations).
-    Predictions and residuals follow the observed
-    schedule, channel order and units. Residuals are predicted minus observed
-    and are NaN wherever the observation is missing.
+    Predictions and residuals follow the observed schedule, channel order
+    and units. Residuals are predicted minus observed and are NaN wherever
+    the observation is missing.
     """
 
     parameters: np.ndarray
@@ -122,8 +122,18 @@ def _local_covariance(result):
 
     # Compare changes on the scales of the solver's two-point steps.
     # A common divisor keeps the scaling from overflowing the Jacobian.
-    scale = np.maximum(1.0, np.abs(result.x))
+    magnitude = np.abs(result.x)
+    scale = np.maximum(1.0, magnitude)
     scaled = result.jac * (scale / scale.max())
+    peak = np.max(np.abs(scaled), axis=0)
+    if np.any(peak == 0):
+        return None
+
+    # A tiny parameter can have a huge derivative in its chosen units.
+    # Cap each column at the largest local contribution |J_ij * x_j|
+    # (with the same common divisor). Don't amplify small, noisy columns.
+    reference = np.max(peak * (magnitude / scale))
+    scaled /= np.maximum(peak, reference)
     singular = np.linalg.svd(scaled, compute_uv=False)
     # Allow sqrt(eps) relative error per column, combined in quadrature.
     if singular[-1] <= np.sqrt(count * np.finfo(float).eps) * singular[0]:
@@ -202,8 +212,11 @@ def fit_observations(
 
     For p fitted parameters, the covariance check scales each whitened
     training Jacobian column by max(1, abs(parameter)), following the nominal
-    two-point difference steps. It returns no covariance if the smallest
-    singular value is at most sqrt(p * float64 epsilon) times the largest.
+    two-point difference steps. To limit sensitivity to units, it divides
+    each scaled column by the larger of its peak magnitude and the largest
+    absolute product of a Jacobian entry and its fitted parameter.
+    It returns no covariance if the smallest singular value is at most
+    sqrt(p * float64 epsilon) times the largest.
     This numerical cutoff can exclude weak but identifiable directions.
     Choose parameter units carefully, especially for values below one.
     """
