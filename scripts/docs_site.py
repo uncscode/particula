@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -89,10 +90,8 @@ def rewrite_links(text, source):
             )
         elif target.startswith("docs/"):
             page = route(target)
-            if page in local_routes() or page.startswith("API/particula"):
-                destination = BASE + (page + "/" if page else "")
-            else:
-                destination = BASE + page + "/"
+            # Rendered link verification checks the destination after build.
+            destination = BASE + (page + "/" if page else "")
         else:
             destination = (
                 "https://github.com/uncscode/particula/blob/main/" + target
@@ -662,6 +661,7 @@ def redirects(dist):
     )
     destinations = {}
     fragments = {}
+    routes = local_routes()
     for old, new in records["moves"].items():
         if (
             old == new
@@ -670,7 +670,7 @@ def redirects(dist):
         ):
             continue
         target = route(new)
-        if target not in local_routes():
+        if target not in routes:
             continue
         alias = route(old)
         if alias == target:
@@ -709,11 +709,25 @@ def redirects(dist):
     return 1 + len(destinations)
 
 
+def _link_target(dist, page, path):
+    """Resolve a local URL path against the site root or its referring page."""
+    if path.startswith("/"):
+        target = dist / unquote(path.removeprefix(BASE))
+    elif path:
+        target = (page.parent / unquote(path)).resolve()
+    else:
+        return page
+    return target / "index.html" if target.is_dir() else target
+
+
 def check_rendered_links(dist, pages):
     """Check local link targets, assets, and fragments in built HTML."""
     errors = []
+    verified = set()
     for page, parsed in pages.items():
         for href in parsed.links:
+            if href in verified:
+                continue
             url = urlsplit(href)
             if url.scheme or url.netloc:
                 if url.netloc == "uncscode.github.io" and (
@@ -725,16 +739,7 @@ def check_rendered_links(dist, pages):
                     )
                 if url.netloc != urlsplit(PUBLISHED).netloc:
                     continue
-            if url.path.startswith("/"):
-                target = dist / unquote(url.path.removeprefix(BASE))
-            else:
-                target = (
-                    (page.parent / unquote(url.path)).resolve()
-                    if url.path
-                    else page
-                )
-            if target.is_dir():
-                target /= "index.html"
+            target = _link_target(dist, page, url.path)
             if not target.exists():
                 errors.append(
                     f"Missing target {href} in {page.relative_to(dist)}"
@@ -747,6 +752,10 @@ def check_rendered_links(dist, pages):
                 errors.append(
                     f"Missing anchor {href} in {page.relative_to(dist)}"
                 )
+            elif url.path.startswith("/"):
+                # Shared navigation repeats on every page. Only successful
+                # root-relative targets (including the fragment) are reusable.
+                verified.add(href)
     return errors
 
 
@@ -1008,6 +1017,33 @@ def prepare_not_found(dist):
     not_found.write_text(head + end + body)
 
 
+def _parse_page(path):
+    """Read rendered HTML in the worker and return its link inventory."""
+    return path, Links(path.read_text())
+
+
+def theory_inputs(dist, pages, sections):
+    """Index source pages and local figures for the browser checks."""
+    routes = set(sections.values())
+    inputs = {}
+    for page in PAGES:
+        if page.startswith("theory/"):
+            path = f"/{route(page)}/"
+            inputs[f"docs/{page}"] = [path] if path in routes else []
+    for path in sorted(routes):
+        article = pages.get(dist / path.strip("/") / "index.html")
+        if article is None:
+            continue  # The full site inventory reports missing pages.
+        figures = {
+            unquote(urlsplit(link).path)
+            for link in article.links
+            if link.startswith("/images/")
+        }
+        for figure in sorted(figures):
+            inputs.setdefault("docs" + figure, []).append(path)
+    return inputs
+
+
 def verify():
     """Verify routes, links, API coverage, and generated assets."""
     dist = SITE / "dist"
@@ -1016,7 +1052,16 @@ def verify():
     api_anchors = legacy_api_pages()
     api_errors = preserve_api_anchors(dist, api_anchors)
     redirected = redirects(dist)
-    pages = {p: Links(p.read_text()) for p in dist.rglob("*.html")}
+    # All HTML rewrites must finish before workers read the site. Reuse the
+    # same bounded pool for both passes and preserve source order.
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        pages = dict(pool.map(_parse_page, dist.rglob("*.html"), chunksize=8))
+        theory, issues = docs_theory.verify(
+            ROOT,
+            dist,
+            {page: route(page) for page in PAGES},
+            map_pages=pool.map,
+        )
     errors = check_rendered_links(dist, pages)
     cname = dist / "CNAME"
     if (
@@ -1026,9 +1071,6 @@ def verify():
         errors.append("Published CNAME does not match the website domain")
     errors.extend(api_errors)
     errors.extend(check_inventory(dist, pages))
-    theory, issues = docs_theory.verify(
-        ROOT, dist, {page: route(page) for page in PAGES}
-    )
     errors.extend(issues)
     studies = (
         route(r["source"])
@@ -1055,6 +1097,7 @@ def verify():
     report = {
         "html_pages": len(pages),
         "theory_sections": theory,
+        "theory_inputs": theory_inputs(dist, pages, theory),
         "api_modules": len(modules),
         "legacy_api_anchors": sum(map(len, api_anchors.values())),
         "redirects": redirected,
@@ -1065,7 +1108,7 @@ def verify():
     )
     if errors:
         raise ValueError("\n".join(sorted(set(errors))[:60]))
-    print(json.dumps(report))
+    print(json.dumps({k: v for k, v in report.items() if k != "theory_inputs"}))
 
 
 if __name__ == "__main__":

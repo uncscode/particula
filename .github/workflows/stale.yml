@@ -2,7 +2,8 @@ name: stalebot
 
 on:
   schedule:
-  - cron: '00 00 * * *'
+    - cron: '0 23 * * *'
+      timezone: America/Denver
 
 jobs:
   stale:

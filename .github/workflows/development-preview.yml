@@ -2,7 +2,8 @@ name: Development wheel dry run
 
 on:
   schedule:
-    - cron: '37 8 * * *'
+    - cron: '0 23 * * *'
+      timezone: America/Denver
   workflow_dispatch:
 
 permissions:

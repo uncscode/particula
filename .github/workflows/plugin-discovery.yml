@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '17 7 * * *'
+    - cron: '0 23 * * *'
+      timezone: America/Denver
   workflow_dispatch:
 
 permissions:

@@ -15,7 +15,7 @@ from zipfile import ZIP_STORED, ZipFile
 from packaging.requirements import Requirement
 from packaging.version import Version
 from scripts import development_nightly as nightly
-from scripts import release
+from scripts import queue_ci, release
 from scripts.development_release import DevelopmentBuild, plan
 
 FLOW = f".github/workflows/{nightly.WORKFLOW}"
@@ -168,6 +168,7 @@ def _jobs(root: Path, run: dict, name: str) -> dict[str, dict]:
 
 def _ci(root: Path, commit: str, repo_id: int, cutoff: datetime) -> dict:
     ci: dict[str, int] = {}
+    reused = False
     for run in _rows(root, "push.json", "workflow_runs"):
         workflow = run["path"].split("/")[-1]
         _run(run, commit, repo_id, "push", f".github/workflows/{workflow}")
@@ -182,7 +183,11 @@ def _ci(root: Path, commit: str, repo_id: int, cutoff: datetime) -> dict:
         ci[workflow] = run_id
         if workflow in nightly.REQUIRED:
             jobs = _jobs(root, run, f"push-{run_id}-jobs.json")
-            for name in nightly.REQUIRED[workflow]:
+            required, marker = queue_ci.push_requirements(
+                workflow, list(jobs.values())
+            )
+            reused |= marker
+            for name in required:
                 require(jobs[name], **SUCCESS)
                 if not (
                     created
@@ -193,6 +198,19 @@ def _ci(root: Path, commit: str, repo_id: int, cutoff: datetime) -> dict:
                     raise ValueError("Inconsistent CI job timing")
     if nightly.REQUIRED.keys() - ci.keys():
         raise ValueError("Incomplete push CI")
+    if reused:
+        queue = queue_ci.verified_queue(
+            commit,
+            read_json((root / "queue.json").read_bytes()),
+            lambda run_id: read_json(
+                (root / f"queue-{run_id}-jobs.json").read_bytes()
+            ),
+            repo_id=repo_id,
+            cutoff=cutoff,
+        )
+        if set(queue.values()) & set(ci.values()):
+            raise ValueError("Duplicate CI run ID")
+        ci.update(queue)
     return ci
 
 

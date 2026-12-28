@@ -7,17 +7,32 @@ on:
     branches: [main]
   merge_group:
     branches: [main]
+  schedule:
+    - cron: '0 23 * * *'
+      timezone: America/Denver
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: documentation-${{ github.event.pull_request.number || github.ref }}
+  group: documentation-${{ github.event_name == 'schedule' && 'nightly' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  queue:
+    if: github.event_name == 'push' && github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/queue-check.yml
+
   study-tables:
+    needs: queue
+    if: >-
+      !cancelled() && (needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,6 +61,8 @@ jobs:
           python -m scripts.render_literature_tocs
 
   build:
+    needs: queue
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -68,10 +85,12 @@ jobs:
           python -m pip install -e '.[data,thermo,gpu]' -e ./packages/particula-aiomfac -r website/requirements.txt pytest
           npm --prefix website ci
       - name: Test publishing infrastructure
+        if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
         run: |
           npm --prefix website run test:js
           python scripts/check_docs_structure.py
       - name: Check saved results and changed examples
+        if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
         env:
           DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
@@ -90,6 +109,11 @@ jobs:
           PUBLIC_GA4_MEASUREMENT_ID: ${{ github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PUBLIC_GA4_MEASUREMENT_ID || '' }}
         run: npm --prefix website run build
       - name: Check Theory sections in Chrome
+        if: needs.queue.result != 'success' || needs.queue.outputs.reuse != 'true'
+        env:
+          # Compare the actual checked-out merge result with its base. Nightly,
+          # release and manual runs leave the base empty for full coverage.
+          THEORY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npm --prefix website run test:theory
       - name: Generate execution inventory
         run: python scripts/docs_report.py
@@ -134,7 +158,9 @@ jobs:
 
   deploy:
     needs: build
-    if: github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
