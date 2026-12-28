@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.060994751285762,
-  "package_source_sha256": "547de36f71aa52b9d2de77e86a8bb6730a9922cb59d3df347f680bcd987ea3e5",
-  "scientific_source_sha256": "986f5a251fdc18a165e8a2eed87832824ea7882edbe83a008ca0f5dd70f78795",
+  "elapsed_seconds": 2.901789302006364,
+  "package_source_sha256": "846d91825c81c217465f805638822bd3ad4db1902319594797ab25db1d32e4f6",
+  "scientific_source_sha256": "7188316828636661c9fe2508bd14bfd17df6fe5a3632d7283beb54605afb124f",
   "input_sha256": {},
   "example": "examples-thermodynamics-equilibria-activity-part1",
   "fingerprint": "a9442c5c7785ee9c3e9bd16f2653b4d93e12807480685ed2654d24360994262f",
   "source": "docs/studies/examples/thermodynamics/equilibria/activity_part1.py",
-  "revision": "cdd5115fd9003ab76924c0ef509cca4422507f2f",
-  "package_dirty": true,
-  "executed_at": "2026-12-05T13:14:33.846810+00:00",
+  "revision": "c69e90ebcc4b979d898254908451572d9d09d3ea",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T14:01:42.527419+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -51,11 +51,11 @@
     ]
   ],
   "files": {
-    "figure-6-1.png": "ee147dd404f26e106a4a4f4892bd8ddeaa20939bd22ecb8590d93030ff4f9644",
-    "figure-5-1.png": "b0066b488a086aeaae46bec90107afae772bc5bc5e8d39ab65f27585c46d44d5",
-    "figure-4-1.png": "6f0ce6f4042aaf26e24ab539ac064d873f85ee1224167084e01bfcd986ff4817",
-    "figure-3-2.png": "49b0b9e90546a59417226ff6c0ccd41d157af89ecc1550ccd5e5c88f1b0da3d8",
-    "figure-3-1.png": "616c245763ecc8f44c89a8a7cfc5979dc55d65d43ef605f80acb15b9258b6c95",
-    "source.py": "283dc14cbcde41b6870f767d51ee54ee2d7ab541946b81fba41cc579a8f942a1"
+    "source.py": "03f257f2a8d0db65b11793fea3db1c25e9f1d6e47e07da41f77c04d72c99b64d",
+    "figure-3-1.png": "1526780bdfa749c15675a48c42dac3019daac1a69943b53953610ba7f0480c63",
+    "figure-3-2.png": "7131f1bd7b0884e9c27818c5c9b56c053ed2494ed260b916f7d45b3788dd64ed",
+    "figure-4-1.png": "ce63d046470677c49efe2bfd3b59f081bcd315cfa11ea8d6db329655af37edc8",
+    "figure-5-1.png": "8a2194c2974ef61f610d6c3259bb073e013faa2c7e7a6d2698ca35d46a5e3cfc",
+    "figure-6-1.png": "6dae9c71d6a57767780bdb371f441b6bca3f0e13921e0a13af524280cad49699"
   }
 }

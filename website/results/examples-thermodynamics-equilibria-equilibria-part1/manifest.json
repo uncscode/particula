@@ -1,34 +1,34 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.328494242974557,
-  "package_source_sha256": "81af0c83c534d268fa3bb767458e9ea9c1d4bb35ac80059073fe619127e11d18",
-  "scientific_source_sha256": "6ba6535a1e0febc57a53dd52999b97e42719fae07749b0b2fa0de3b8f0dcec3a",
+  "elapsed_seconds": 2.4536038860678673,
+  "package_source_sha256": "846d91825c81c217465f805638822bd3ad4db1902319594797ab25db1d32e4f6",
+  "scientific_source_sha256": "7188316828636661c9fe2508bd14bfd17df6fe5a3632d7283beb54605afb124f",
   "input_sha256": {},
   "example": "examples-thermodynamics-equilibria-equilibria-part1",
   "fingerprint": "26de9b97c3be7899ffa527bbf1f15d74a4153e6c6cef920e42a6dae5312546de",
   "source": "docs/studies/examples/thermodynamics/equilibria/equilibria_part1.py",
-  "revision": "6bd442ada143256dc4fee640c2a6343a71462c25",
+  "revision": "c69e90ebcc4b979d898254908451572d9d09d3ea",
   "package_dirty": false,
-  "executed_at": "2026-12-20T20:07:02.904384+00:00",
+  "executed_at": "2026-12-28T14:01:46.400820+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
     "particula": "0.5.0",
     "numpy": "2.3.4",
-    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1"
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
   },
   "outputs": [
     [],
     [],
     [
       {
-        "text": "Target water activity: 0.800\nSpecies 2 alpha water activity: 1.000\nmass in organic aerosol [ug/m3]: 40.9999565068432\nmass in water [ug/m3]: 18063184577.6364\nOptimizer success: True\nSpecies 2 alpha allocation: 7.624e-07\nAlpha water mass fraction: 0.9999999999999999\nSpecies 2 alpha organic [ug/m3]: 3.812e-06\nSpecies 2 alpha water [ug/m3]: 1.806e+10\n"
+        "text": "Target water activity: 0.800\nSpecies 2 alpha water activity: 1.000\nmass in organic aerosol [ug/m3]: 22.37729634078662\nmass in water [ug/m3]: 4.826984810655127\nOptimizer success: True\nSpecies 2 alpha allocation: 0.000e+00\nAlpha water mass fraction: 0.9999999999999999\nSpecies 2 alpha organic [ug/m3]: 0.000e+00\nSpecies 2 alpha water [ug/m3]: 0.000e+00\n"
       }
     ],
     [
@@ -44,7 +44,7 @@
     []
   ],
   "files": {
-    "source.py": "afea314be8a8df6f726086b06b4b89df1a3c8e58b9773470283c6a3737a71a80",
-    "figure-5-1.png": "79a230c7b08b9f185d09f0722ba156e69283f040b416f5ab2c8c7f6eca0c3158"
+    "source.py": "1506cb7d273053af142af821f1801d0dc0406e4e87159033ba29cbfaf77ad6f7",
+    "figure-5-1.png": "e55d76517bb858d628a0a0b4ea9a4a8cad1e23d76f8fb85ff839751826affe80"
   }
 }
