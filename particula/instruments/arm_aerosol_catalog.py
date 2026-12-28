@@ -41,7 +41,11 @@ class ArmAerosolInstrument:
     def read(
         self, path: str | Path, *, keep_indeterminate: bool = False
     ) -> "Measurement":
-        """Read the matching file, optionally keeping ACSM-only warnings."""
+        """Read the matching file with optional ACSM screening.
+
+        Set keep_indeterminate=True for ACSM to retain flagged readings
+        when every set QC bit is assessed as Indeterminate.
+        """
         from particula.instruments.arm_aerosol import read_arm_aerosol
 
         return read_arm_aerosol(

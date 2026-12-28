@@ -210,7 +210,8 @@ The effect at a site depends on which readings were flagged.
 
 Check each species in the file. For ammonium, the
 [time-of-flight definition 1.1](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1)
-marks bit 4 below `warn_min` as Indeterminate. The
+marks bit 4 below `warn_min` and bit 5 above `warn_max` as Indeterminate.
+Keeping high readings can also change the mean. The
 [quadrupole definition 3.5](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1)
 marks bit 4 below `fail_min` as **Bad**. To compare the two screening
 choices, read the same local ACSM file twice. Masked values cannot be
