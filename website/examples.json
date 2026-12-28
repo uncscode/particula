@@ -2616,6 +2616,16 @@
       "website/public/study-data/limonene-ice/figure-data.zip": "figure-data.zip"
     }
   },
+  "yao-activation-counts": {
+    "title": "How does the droplet definition change the nitrate comparison?",
+    "source": "docs/studies/literature/yao-activation/compare.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/yao-activation/figure-data.zip"
+    ]
+  },
   "cloud8-sulfur-budget": {
     "title": "How much growth can the initial SO₂ supply in each CLOUD8 run?",
     "source": "docs/studies/literature/cloud8-sulfur/budget.py",

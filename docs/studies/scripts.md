@@ -132,6 +132,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How does a tracer patch follow a stratocumulus eddy?](examples/gas-transport/stratocumulus_eddy.py)
 - [How does attraction change a Brownian collision rate?](validation/coagulation/dispersion/van_der_waals.py)
 - [How does the denominator change the count of reversals?](literature/romakkaniemi-cloud-cycles/compare.py)
+- [How does the droplet definition change the nitrate comparison?](literature/yao-activation/compare.py)
 - [How does the ground change the sunlight reflected by an aerosol layer?](examples/coupled-populations/radiation/parcel_surfaces.py)
 - [How does water uptake change organic aerosol partitioning?](examples/thermodynamics/equilibria/equilibria_part1.py)
 - [How illumination warms and evaporates a wet aerosol](validation/material-properties/optical-heating/illuminated_evaporation.py)

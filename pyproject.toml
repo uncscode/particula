@@ -204,6 +204,7 @@ include = [
     "studies/sharpe-stratosphere/",
     "studies/sharpe-soot/",
     "studies/wuhan-ice/",
+    "studies/yao-activation/",
     "studies/zhu-drizzle/",
     "studies/walser-saharan-sulfate/",
     "studies/graciosa-tfa/",
@@ -251,6 +252,7 @@ include = [
     "website/public/study-data/henning-sulfate/source-data.zip",
     "website/public/study-data/sellegri-recovery/figure-data.zip",
     "website/public/study-data/xiong-coated-salt/plot-data.zip",
+    "website/public/study-data/yao-activation/figure-data.zip",
     "website/examples.json", "scripts/", "examples_tests/", "conda/", "conftest.py",
 ]
 exclude = [
