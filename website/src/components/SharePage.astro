@@ -21,8 +21,9 @@
       const url = new URL(location.href);
       url.search = '';
       // Only the catalog's public options can enter the shared query.
+      const catalog = document.querySelector('study-catalog');
       for (const name of ['device', 'category', 'topic']) {
-        const filter = document.querySelector<HTMLSelectElement>(`study-catalog select[name="${name}"]`);
+        const filter = catalog?.querySelector<HTMLSelectElement>(`select[name="${name}"]`);
         if (filter?.value) url.searchParams.set(name, filter.value);
       }
       const nativeShare = typeof navigator.share === 'function';
@@ -34,9 +35,13 @@
           status.textContent = 'Link copied';
         }
       } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) {
-          status.textContent = 'Use the address bar to copy this link.';
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (catalog) {
+          // The address bar may still contain the reader's search text.
+          window.prompt('Copy this catalog link', url.href);
+          return;
         }
+        status.textContent = 'Use the address bar to copy this link.';
         clearStatus = window.setTimeout(() => { status.textContent = ''; }, 5000);
         return;
       }
