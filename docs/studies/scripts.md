@@ -200,6 +200,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Water uptake from a maintained vapor reservoir](tutorials/condensation/condensation_2_massbin.py)
 - [What crosses a shared parcel face?](examples/thermodynamics/parcel-experiments/parcel_cluster.py)
 - [What does the second gust lift from a partly depleted dune?](examples/particle-processes/gust_dust_emission.py)
+- [What survives a common counter calibration?](literature/romakkaniemi-counter/contrast.py)
 - [What survives a data transfer?](tutorials/building-an-aerosol/containers/data_containers.py)
 - [When 100 counts per second means 10 or 5 particles per cubic centimetre](examples/calibrated_particle_count.py)
 - [When a size-distribution plot hides a composition error](examples/coupled-populations/emissions/organic_partitioning_and_coagulation.py)
