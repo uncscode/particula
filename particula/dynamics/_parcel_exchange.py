@@ -202,19 +202,30 @@ class _Step:
     device: ClassVar[str] = "cpu"
     launches: int = 0
 
-    def propose(self, time, water):
-        """Reject excess gross condensation before crediting evaporation."""
+    def check_donors(self, water):
+        """Require remaining donors in kg and in the carrier mixing ratio."""
         c = self.classes
         delta = c.counts * (water - self.start.water_kg)
         gross = c.totals(np.maximum(delta, 0))
-        available = self.forcing.dry_mass * self.start.q
+        mass = self.forcing.dry_mass
+        available = mass * self.start.q
         if np.any(gross > available):
             raise TrialDomainError("gross demand exceeds starting vapor")
-        if np.any((gross > 0) & (gross == available)) or np.any(
+        # Dividing by dry mass can consume the last spacing of vapor
+        # even when the extensive comparison leaves a positive remainder.
+        depleted = (gross == available) | (gross / mass >= self.start.q)
+        if np.any((gross > 0) & depleted) or np.any(
             (self.start.water_kg > 0) & (water == 0)
         ):
             raise TrialDomainError("unresolved donor depletion")
-        state = _state(c, self.process, self.forcing, self.segment, time, water)
+        return delta, gross
+
+    def propose(self, time, water):
+        """Reject excess gross condensation before crediting evaporation."""
+        delta, gross = self.check_donors(water)
+        state = _state(
+            self.classes, self.process, self.forcing, self.segment, time, water
+        )
         return state, delta, gross
 
     def evaluate(self, time, water):

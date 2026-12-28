@@ -317,12 +317,7 @@ class _Reader:
         growth = parcel._WaterGrowth(
             raw, eq, diff, resistance, cond, aw, kelvin
         )
-        delta = self.classes.counts * (state.water_kg - step.start.water_kg)
-        gross = self.classes.totals(np.maximum(delta, 0))
-        if np.any(
-            (gross > 0) & (gross >= step.forcing.dry_mass * step.start.q)
-        ):
-            raise ValueError("inconsistent CUDA donor check")
+        delta, gross = step.check_donors(state.water_kg)
         saturation = parcel._saturation_pressure(state.temperature)
         saturation[self.classes.box] = es
         return step.record(state, delta, gross, saturation, growth, rate)
@@ -340,15 +335,7 @@ class _Reader:
             ):
                 raise ValueError("inconsistent device wet radius")
             host_step = self.step(step)
-            gross = self.classes.totals(
-                self.classes.counts
-                * np.maximum(state.water_kg - host_step.start.water_kg, 0)
-            )
-            if np.any(
-                (gross > 0)
-                & (gross >= step.forcing.dry_mass * host_step.start.q)
-            ):
-                raise ValueError("inconsistent CUDA donor check")
+            host_step.check_donors(state.water_kg)
             yield host_step, replace(state, wet_radius=wet), records
 
 
