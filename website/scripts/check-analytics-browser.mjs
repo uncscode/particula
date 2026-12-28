@@ -59,7 +59,26 @@ try {
     Object.defineProperty(navigator, 'clipboard', { configurable: true,
       value: { writeText: async url => { window.copiedURL = url; } } });
   });
-  if (process.argv.includes('--disabled')) {
+  const share = page.getByRole('button', { name: 'Share this page' });
+  async function shareBothWays() {
+    await page.evaluate(() => { navigator.share = undefined; });
+    await share.click();
+    const copied = await page.evaluate(() => window.copiedURL);
+    await page.evaluate(() => { navigator.share = async ({ url }) => { window.sharedURL = url; }; });
+    await share.click();
+    assert.equal(await page.evaluate(() => window.sharedURL), copied);
+    return copied;
+  }
+  const actions = () => page.evaluate(() => (document.querySelector('iframe[hidden]')?.contentWindow.dataLayer || [])
+    .filter(item => item[0] === 'event').map(item => [item[1], item[2]]));
+
+  if (process.argv.includes('--catalog')) {
+    await verifyCatalogSharing('https://preview.test');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(tags, []);
+    assert.deepEqual(hits, []);
+    console.log('Verified catalog filters, sharing and manual copy in Chromium.');
+  } else if (process.argv.includes('--disabled')) {
     await context.addInitScript(() => { localStorage.setItem('particula.analytics.consent', 'allow'); });
     await page.goto(site + base + study);
     await page.getByRole('button', { name: 'Share this page' }).click();
@@ -76,21 +95,57 @@ try {
     await verifyConfigured();
   }
 
-  async function verifyConfigured() {
-    const share = page.getByRole('button', { name: 'Share this page' });
-    async function shareBothWays() {
-      await page.evaluate(() => { navigator.share = undefined; });
-      await share.click();
-      const copied = await page.evaluate(() => window.copiedURL);
-      await page.evaluate(() => { navigator.share = async ({ url }) => { window.sharedURL = url; }; });
-      await share.click();
-      assert.equal(await page.evaluate(() => window.sharedURL), copied);
-      return copied;
+  async function verifyCatalogSharing(origin) {
+    // Share the current public selections, even when the address contains private data.
+    const catalogURL = origin + base + 'studies/scripts/';
+    const filters = { device: 'cuda', category: 'examples', topic: 'gpu-prepared' };
+    const field = name => page.locator(`study-catalog select[name="${name}"]`);
+    await page.goto(catalogURL + '?utm_source=PRIVATE&q=PRIVATE_CATALOG');
+    for (const [name, value] of Object.entries(filters)) await field(name).selectOption(value);
+    const copied = await shareBothWays();
+    assert.deepEqual([...new URL(copied).searchParams].sort(), Object.entries(filters).sort());
+    // Denials offer the same sanitized link for manual copying. Cancellation stays silent.
+    const prompts = [];
+    const dismiss = dialog => {
+      prompts.push([dialog.type(), dialog.defaultValue()]);
+      return dialog.dismiss();
+    };
+    page.on('dialog', dismiss);
+    await page.evaluate(() => {
+      navigator.share = navigator.clipboard.writeText = async () => { throw new DOMException('', 'NotAllowedError'); };
+    });
+    await share.click();
+    await page.evaluate(() => { navigator.share = undefined; });
+    await share.click();
+    assert.deepEqual(prompts, [['prompt', copied], ['prompt', copied]]);
+    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('', 'AbortError'); }; });
+    await share.click();
+    const shares = await actions();
+    page.off('dialog', dismiss);
+    assert.equal(prompts.length, 2);
+    assert.equal(shares.length, origin === site ? 2 : 0);
+    for (const [name, data] of shares) {
+      assert.equal(name, 'share');
+      assert.equal(data.page_location, catalogURL);
+      assert.equal(data.item_id, '/studies/scripts/');
     }
+    await page.goto(copied);
+    await page.locator('study-catalog form').waitFor();
+    for (const [name, value] of Object.entries(filters)) assert.equal(await field(name).inputValue(), value);
+    assert.equal(await page.getByRole('searchbox', { name: 'Find a script' }).inputValue(), '');
+    assert.ok(await page.locator('[data-execution="gpu-prepared-lifecycle"]').isVisible());
+    assert.ok(await page.locator('study-catalog li[data-device="cpu"]').first().evaluate(row => row.hidden));
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    assert.equal(await shareBothWays(), catalogURL);
+    await page.goto(catalogURL + '?device=cpu&device=PRIVATE&category=PRIVATE&topic=PRIVATE&q=PRIVATE&utm_source=PRIVATE');
+    assert.equal(await shareBothWays(), catalogURL + '?device=cpu');
+    await page.goto(catalogURL + '?device=PRIVATE&topic=gpu-prepared');
+    assert.equal(await shareBothWays(), catalogURL + '?topic=gpu-prepared');
+  }
+
+  async function verifyConfigured() {
     const toggle = page.getByRole('switch', { name: 'Visit analytics' });
     const frame = page.locator('iframe[title="Documentation analytics"]');
-    const actions = () => page.evaluate(() => (document.querySelector('iframe[hidden]')?.contentWindow.dataLayer || [])
-      .filter(item => item[0] === 'event').map(item => [item[1], item[2]]));
     await page.goto('https://preview.test' + base);
     await share.waitFor();
     assert.equal(await frame.count(), 0);
@@ -110,6 +165,7 @@ try {
       navigator.clipboard.writeText = async () => { throw new DOMException('', 'NotAllowedError'); };
     });
     await share.click();
+    assert.equal(await page.locator('.share-page [role="status"]').textContent(), 'Use the address bar to copy this link.');
     const python = page.locator('a[download][data-example-format="py"]').first();
     assert.equal(await python.getAttribute('href'), '/downloads/first-cpu-workflow.py');
     await python.focus();
@@ -165,48 +221,7 @@ try {
         h.get('dl') === site + base + catalog).length, 1);
       assert.ok(hits.every(h => [...h.values()].every(v => !v.includes('PRIVATE'))));
     }
-    // Share the current public selections, even when the address contains private data.
-    const catalogURL = site + base + catalog;
-    const filters = { device: 'cuda', category: 'examples', topic: 'gpu-prepared' };
-    const field = name => page.locator(`study-catalog select[name="${name}"]`);
-    await page.goto(catalogURL + '?utm_source=PRIVATE&q=PRIVATE_CATALOG');
-    for (const [name, value] of Object.entries(filters)) await field(name).selectOption(value);
-    const copied = await shareBothWays();
-    assert.deepEqual([...new URL(copied).searchParams].sort(), Object.entries(filters).sort());
-    // Denials offer the same sanitized link for manual copying. Cancellation stays silent.
-    const prompts = [];
-    const dismiss = dialog => {
-      prompts.push([dialog.type(), dialog.defaultValue()]);
-      return dialog.dismiss();
-    };
-    page.on('dialog', dismiss);
-    await page.evaluate(() => {
-      navigator.share = navigator.clipboard.writeText = async () => { throw new DOMException('', 'NotAllowedError'); };
-    });
-    await share.click();
-    await page.evaluate(() => { navigator.share = undefined; });
-    await share.click();
-    assert.deepEqual(prompts, [['prompt', copied], ['prompt', copied]]);
-    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('', 'AbortError'); }; });
-    await share.click();
-    page.off('dialog', dismiss);
-    assert.equal(prompts.length, 2);
-    const shares = await actions();
-    assert.equal(shares.length, 2);
-    for (const [name, data] of shares) {
-      assert.equal(name, 'share');
-      assert.equal(data.page_location, catalogURL);
-      assert.equal(data.item_id, '/studies/scripts/');
-    }
-    await page.goto(copied);
-    await page.locator('study-catalog form').waitFor();
-    for (const [name, value] of Object.entries(filters)) assert.equal(await field(name).inputValue(), value);
-    assert.equal(await page.getByRole('searchbox', { name: 'Find a script' }).inputValue(), '');
-    assert.ok(await page.locator('[data-execution="gpu-prepared-lifecycle"]').isVisible());
-    await page.goto(catalogURL + '?device=cpu&device=PRIVATE&category=PRIVATE&topic=PRIVATE&q=PRIVATE&utm_source=PRIVATE');
-    assert.equal(await shareBothWays(), catalogURL + '?device=cpu');
-    await page.goto(catalogURL + '?device=PRIVATE&topic=gpu-prepared');
-    assert.equal(await shareBothWays(), catalogURL + '?topic=gpu-prepared');
+    await verifyCatalogSharing(site);
     // The explorer swaps topic content in the same document, including on Back/Forward.
     const topics = site + base + 'guide/topics/';
     await page.goto(topics + '?q=PRIVATE#topic');
