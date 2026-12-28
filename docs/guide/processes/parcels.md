@@ -250,7 +250,11 @@ directions. An equality can need the next strict sample to resolve it.
   Gross condensation can use only vapor present at the start of the step.
   Neither method clips an excessive transfer or credits simultaneous
   evaporation toward demand. Exact depletion of a positive donor
-  requires refinement. Use elapsed seconds from a nearby origin. Policy
+  requires refinement. If a cell starts with bare cores and zero vapor,
+  RK23 can exhaust its retries as the blank humidity rises. The first
+  step cannot spend vapor added during that step, even on a finer mesh.
+  The whole proposal then fails and the initial state stays unchanged.
+  Use elapsed seconds from a nearby origin. Policy
   version 1 rejects steps or RK23 stage offsets whose recorded duration
   differs from the requested duration by more than one part in a billion.
 - `trial.steps` records actual changes in kg by packed class. The carrier
