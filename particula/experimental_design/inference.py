@@ -119,16 +119,19 @@ class _GaussianBlocks:
             raw = factor @ result.jac[rows]
             # Discard entries indistinguishable from cancellation in this
             # dot product, especially in correlated blank channels.
+            absolute_factor = np.abs(factor)
             error = (block.train.size * np.finfo(float).eps) * (
-                np.abs(factor) @ np.abs(result.jac[rows])
+                absolute_factor @ np.abs(result.jac[rows])
             )
             jacobian[rows] = np.where(np.abs(raw) <= error, 0.0, raw)
             # Use the marginal standard deviation as a floor so a blank
             # or stationary reading cannot normalize its own roundoff.
-            residual = block.training_factor @ result.fun[rows]
+            # Cancellation in a reconstructed residual does not cancel
+            # the rounding error in its whitened finite differences.
+            residual_scale = absolute_factor @ np.abs(result.fun[rows])
             signal_scale[rows] = np.maximum(
                 block.training_sd,
-                np.abs(observed.ravel()[block.train]) + np.abs(residual),
+                np.abs(observed.ravel()[block.train]) + residual_scale,
             )
             offset = end
         return jacobian, signal_scale
@@ -252,7 +255,7 @@ def fit_observations(
     Jacobian column by max(1, abs(parameter)), following the nominal
     two-point difference steps. Each row is scaled by the largest of
     the reading's marginal standard deviation, absolute observation plus
-    absolute residual, and largest absolute local parameter contribution.
+    a bound on the residual, and largest absolute local parameter contribution.
     Column peaks are capped at one. Pivoted QR on the transpose selects
     p rows for the numerical rank test.
 
