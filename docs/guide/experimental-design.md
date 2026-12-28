@@ -132,10 +132,13 @@ as zero. It then estimates precision separately for each reading.
 1. Scale each Jacobian column by `max(1, abs(parameter))` to match the
    nominal scales of the solver's two-point finite differences.
 2. Divide each row by the largest of the reading's marginal standard
-   deviation, the sum of its absolute observation and absolute residual,
+   deviation, the sum of its absolute observation and a residual bound,
    and the largest absolute product of an unscaled derivative and its
    fitted parameter. The standard deviation sets a floor so a blank
    reading cannot amplify roundoff by dividing by a near-zero signal.
+   For the bound, multiply the absolute entries of the Cholesky factor
+   by the absolute whitened residuals. This keeps correlated components
+   from cancelling out of the precision estimate.
 3. Rescale columns with a peak absolute entry above one to a peak of one.
    Use pivoted QR on the transpose to select one row per parameter, each
    time favoring the reading with the largest remaining independent

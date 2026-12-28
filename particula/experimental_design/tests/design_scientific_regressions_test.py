@@ -154,21 +154,34 @@ def test_redundant_total_leaves_three_bins_unresolved(
     assert fit.parameter_covariance is None
 
 
-@pytest.mark.parametrize("start", [[30, 30, 30], [20, 60, 20]])
-def test_correlated_zero_reference_does_not_resolve_redundancy(start):
+@pytest.mark.parametrize(
+    ("start", "total", "order"),
+    [
+        ([30, 30, 30], 100, [0, 1, 2, 3]),
+        ([20, 60, 20], 100, [0, 1, 2, 3]),
+        ([30, 30, 30], 1100, [0, 1, 2, 3]),
+        ([30, 30, 30], 1100, [3, 0, 1, 2]),
+    ],
+)
+def test_correlated_zero_reference_does_not_resolve_redundancy(
+    start, total, order
+):
     """Undoing the whitening must not invent sensitivity in a blank channel."""
     response = np.array(
         [[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [1, 1, 1], [0, 0, 0]]
     )
 
-    def counters(bins):
+    def readings(values):
+        names = ("a", "b", "total", "blank")
         return ed.Signals(
-            [0], ("a", "b", "total", "blank"), ("cm^-3",) * 4, [response @ bins]
+            [0], tuple(names[i] for i in order), ("cm^-3",) * 4, [values[order]]
         )
 
+    # An inconsistent total leaves nonzero residuals but the blank
+    # is still insensitive to every bin, whatever its channel position.
     fit = ed.fit_observations(
-        counters([20, 60, 20]),
-        {"bins": counters},
+        readings(np.array([50, 50, total, 0])),
+        {"bins": lambda bins: readings(response @ bins)},
         covariance=2 * (np.eye(4) + 1),
         starts=[start],
     )["bins"]
