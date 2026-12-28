@@ -2453,6 +2453,16 @@
       "website/public/study-data/henning-sulfate/source-data.zip"
     ]
   },
+  "sellegri-recovery-budget": {
+    "title": "How much nitrate and ammonium did the residue recover?",
+    "source": "docs/studies/literature/sellegri-recovery/budget.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/sellegri-recovery/figure-data.zip"
+    ]
+  },
   "xiong-coated-salt-chains": {
     "title": "Does a close C8 prediction recover the change from C7?",
     "source": "docs/studies/literature/xiong-coated-salt/compare_chains.py",

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Nitrate recovery at Puy de Dôme</title>
+<desc id="desc">Relative to cloud water at 100 percent, the residue held 31 percent of nitrate in event 2 and 33 percent in event 5.</desc>
+<rect width="300" height="300" fill="#f1f7f8"/>
+<path fill="#c3dfe5" d="M0 69 Q42 55 72 64 Q127 84 150 49 Q157 40 166 40 H187 Q196 40 206 54 Q229 82 300 61 V98 H0Z"/>
+<path fill="#387180" d="M0 87 Q84 95 148 58 Q175 43 202 61 Q241 82 300 77 V98 H0Z"/>
+<path stroke="#15334c" stroke-width="3" d="M177 52V12 M170 25H184 M173 18H181"/>
+<path fill="white" d="M200 44a14 14 0 0 1 12-19 22 22 0 0 1 41 3 12 12 0 0 1 6 23h-53Z"/>
+<g font-family="sans-serif" fill="#15334c" font-size="16">
+<text x="19" y="30" font-weight="bold" font-size="18">Puy de Dôme</text>
+<text x="20" y="125" font-weight="bold" font-size="20">Nitrate recovery</text>
+<path stroke="#006887" stroke-width="16" d="M21 150H221"/>
+<text x="229" y="156">100%</text>
+<text x="21" y="179">Cloud water</text>
+<path stroke="#ab431b" stroke-width="16" d="M21 203h62M21 236h66"/>
+<text x="96" y="209">31%  ·  Event 2</text>
+<text x="96" y="242">33%  ·  Event 5</text>
+<text x="57" y="277" font-weight="bold">Dried residue</text>
+</g>
+<g transform="translate(20 264)">$dots</g>
+</svg>
