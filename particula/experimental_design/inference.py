@@ -108,8 +108,12 @@ class _GaussianBlocks:
     def rank_inputs(self, result, observed):
         """Undo correlation mixing before estimating finite-difference error."""
         jacobian = np.empty_like(result.jac)
-        signal_scale = np.empty_like(result.fun)
+        relative_signal = np.empty_like(result.fun)
         step_scale = np.maximum(1.0, np.abs(result.x))
+        # Normalize both sides of the rank comparison before multiplying
+        # large sensitivities by large parameter scales.
+        largest_step = step_scale.max()
+        step_scale /= largest_step
         offset = 0
         for block in self.blocks:
             end = offset + block.train.size
@@ -136,12 +140,13 @@ class _GaussianBlocks:
             # Cancellation in a reconstructed residual does not cancel
             # the rounding error in its whitened finite differences.
             residual_scale = absolute_factor @ np.abs(result.fun[rows])
-            signal_scale[rows] = np.maximum(
-                np.maximum(block.training_sd, mixing_scale),
-                np.abs(observed.ravel()[block.train]) + residual_scale,
+            relative_signal[rows] = np.maximum(
+                np.maximum(block.training_sd / largest_step, mixing_scale),
+                np.abs(observed.ravel()[block.train]) / largest_step
+                + residual_scale / largest_step,
             )
             offset = end
-        return jacobian, signal_scale
+        return jacobian, relative_signal
 
     def score_test(self, residual, white):
         offset, scores = 0, []
@@ -154,7 +159,7 @@ class _GaussianBlocks:
         return sum(scores) if scores else None
 
 
-def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
+def _local_covariance(result, rank_jacobian=None, relative_signal=0.0):
     count = result.x.size
     if np.any(result.active_mask) or result.jac.shape[0] < count:
         return None
@@ -171,7 +176,7 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
     # elsewhere need not limit the resolution of an independent channel.
     scaled = rank_jacobian * (scale / scale.max())
     contribution = np.max(np.abs(scaled) * (magnitude / scale), axis=1)
-    reference = np.maximum(signal_scale / scale.max(), contribution)
+    reference = np.maximum(relative_signal, contribution)
     scaled /= np.where(reference > 0, reference, 1.0)[:, None]
     # Cap the peak change in each column, then pivot on readings so many
     # copies of one response cannot swamp a single independent contrast.
