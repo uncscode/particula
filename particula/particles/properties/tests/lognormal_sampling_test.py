@@ -23,6 +23,7 @@ def _restore_random_state():
     [
         (100, np.inf, 300, [9, 1]),
         (0, 400, 200, [1, 9]),
+        (-1, 400, 200, [1, 9]),
         (80, 450, 150, [3, 2]),
     ],
 )
@@ -42,13 +43,16 @@ def test_bounded_modal_cdf(seed, reverse, lower, upper, cut, weights):
 
     modes = lognorm(s=np.log(gsd), scale=scales)
     baseline = modes.cdf(lower)
-    probability = (modes.cdf(cut) - baseline) / (modes.cdf(upper) - baseline)
-    observed = np.array(
-        [
-            np.count_nonzero(block <= cut)
-            for block in np.split(sizes, quotas[:1])
-        ]
-    )
+    retained = modes.cdf(upper) - baseline
+    blocks = np.split(sizes, quotas[:1])
+    # A shared cut may lie deep in one tail. Also probe each mode's center.
+    medians = modes.ppf(baseline + retained / 2)
+    for block, median in zip(blocks, medians, strict=True):
+        below = np.count_nonzero(block <= median)
+        assert abs(below - block.size / 2) <= 6 * np.sqrt(block.size / 4)
+
+    probability = (modes.cdf(cut) - baseline) / retained
+    observed = np.array([np.count_nonzero(block <= cut) for block in blocks])
     # Independent binomial counts within fixed modal blocks.
     expected = quotas * probability
     variance = expected * (1 - probability)
@@ -76,10 +80,11 @@ def test_unbounded_samples_and_rng_match_original_draw_order():
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-def test_extreme_tail(sign):
+@pytest.mark.parametrize("end", [41.0, np.inf])
+def test_extreme_tail(sign, end):
     """Conditional draws still vary where ordinary tail probabilities vanish."""
     np.random.seed(7)
-    lower, upper = sorted(np.exp(sign * np.array([40.0, 41.0])))
+    lower, upper = sorted(np.exp(sign * np.array([40.0, end])))
     sizes = get_lognormal_sample_distribution(
         np.ones(1),
         np.array([np.e]),
@@ -94,7 +99,7 @@ def test_extreme_tail(sign):
     def density(z):
         return np.exp((40**2 - z**2) / 2)
 
-    expected = quad(density, 40, 40.02)[0] / quad(density, 40, 41)[0]
+    expected = quad(density, 40, 40.02)[0] / quad(density, 40, end)[0]
     assert abs(np.mean(sign * np.log(sizes) <= 40.02) - expected) < 0.03
 
 
@@ -177,6 +182,7 @@ def test_unresolvable_log_interval(steps):
 )
 def test_invalid_bounded_parameters(gsd, weights, message):
     """Invalid widths and unallocatable quotas reject before drawing."""
+    np.random.seed(93)
     with pytest.raises(ValueError, match=message):
         get_lognormal_sample_distribution(
             np.ones(2),
@@ -185,6 +191,7 @@ def test_invalid_bounded_parameters(gsd, weights, message):
             10,
             upper_bound=5.0,
         )
+    assert np.random.random() == np.random.RandomState(93).random()
 
 
 def test_unbounded_underflow_replacements_stay_in_mode():
