@@ -260,10 +260,11 @@ assert max(errors) < 6e-6
 # %% [markdown]
 # The high water content at 0.99 passes the activity and inventory checks.
 # These checks establish numerical consistency. They cannot identify a
-# stable phase or validate uptake against measurements. When only one
-# selected interpolation range includes a target, that branch receives
-# the full allocation. A target between disjoint ranges raises `ValueError`
-# even if the full activity curve crosses it elsewhere.
+# stable phase or validate uptake against measurements. Below the selected
+# alpha range, all condensed organic mass for that species goes to beta.
+# If the two interpolation ranges leave a gap, the helper checks whether
+# the next beta sample brackets the target and solves for its composition
+# there. An unresolved target raises `ValueError`.
 #
 # To investigate a sharp change, refine the humidity grid and track each
 # species’ allocation alongside its water mass fraction. See the

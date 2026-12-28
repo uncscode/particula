@@ -488,7 +488,7 @@ def get_properties_for_liquid_vapor_partitioning(
     Raises:
         ValueError: If input lengths are inconsistent, water activity cannot
             be broadcast to the species dimension, or a target is outside
-            [0, 1] or in a gap between selected BAT interpolation ranges.
+            [0, 1] or cannot be resolved between BAT interpolation ranges.
     """
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=float)
     molar_mass = np.asarray(molar_mass, dtype=float)

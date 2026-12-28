@@ -116,6 +116,42 @@ class FixedWaterActivityResult(NamedTuple):
     q_alpha: float | NDArray[np.float64]
 
 
+def _resolve_beta_boundary(
+    targets: NDArray[np.float64],
+    lower: float,
+    upper: float,
+    molar_mass_ratio: NDArray[np.float64],
+    oxygen2carbon: NDArray[np.float64],
+    density: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Invert the last bracket on the organic-rich side by bisection.
+
+    Water activity decreases with organic mole fraction here. For strongly
+    hydrophobic species even the first wet grid sample can exceed unit
+    activity, making linear interpolation across this cell inaccurate.
+    """
+    left = np.full_like(targets, lower)
+    right = np.full_like(targets, upper)
+    # Halve one grid cell down to float64 composition resolution.
+    for _ in range(np.finfo(np.float64).nmant):
+        mid = (left + right) / 2
+        water = np.asarray(
+            get_bat_activity_coefficients(
+                molar_mass_ratio, mid, oxygen2carbon, density
+            )[0]
+        )
+        error = np.abs(water - targets)
+        # On steep curves, adjacent float64 compositions can differ in
+        # activity by several 1e-8. Accept at most 1e-7 at that limit.
+        stalled = (mid == left) | (mid == right)
+        done = (error <= 1e-10) | (stalled & (error <= 1e-7))
+        if np.all(done):
+            return mid
+        left = np.where(done | (water > targets), mid, left)
+        right = np.where(done | (water < targets), mid, right)
+    raise ValueError("Cannot resolve water activity at the BAT beta boundary")
+
+
 def get_bat_phases_at_water_activity(
     water_activity: Union[float, NDArray[np.float64]],
     molar_mass_ratio: Union[float, NDArray[np.float64]],
@@ -134,15 +170,16 @@ def get_bat_phases_at_water_activity(
         Phase properties and the model's alpha-phase allocation fraction.
         The result supports tuple unpacking as (alpha, beta, q_alpha).
         A homogeneous solution has beta equal to None and q_alpha equal to 1.
-        In a split curve, a branch receives mass only if its selected
-        interpolation range includes the target.
+        In a split curve, the sigmoid applies within the selected overlap.
+        Below the alpha range, beta receives all organics. If necessary,
+        the last beta interval is solved directly up to the alpha range.
         An unavailable branch reports its nearest endpoint with zero weight.
         At saturation the water-rich limit uses the grid's minimum organic
         mole fraction. These interpolation rules do not determine stability.
 
     Raises:
-        ValueError: If a target lies outside [0, 1] or in a gap between
-            the selected BAT interpolation ranges.
+        ValueError: If a target lies outside [0, 1] or cannot be bracketed
+            and resolved between the selected BAT interpolation ranges.
     """
     # pylint: disable=too-many-locals
 
@@ -214,10 +251,9 @@ def get_bat_phases_at_water_activity(
 
     # A separation index can fall just before a turning point. Interpolate
     # only on the increasing tails connected to the water and organic ends.
-    upper_index += int(np.argmin(activities_water[upper_index:]))
-    # Keep the dry endpoint even if the matching index is zero.
-    beta_candidates = activities_water[: max(1, matching_upper_index)]
-    beta_stop = int(np.argmax(beta_candidates)) + 1
+    turns = np.flatnonzero(np.diff(activities_water) <= 0)
+    upper_index = max(upper_index, int(turns[-1]) + 1)
+    beta_stop = min(max(1, matching_upper_index), int(turns[0]) + 1)
     alpha_water_activity = activities_water[upper_index:]
     alpha_organic_mole_fraction = organic_mole_fraction_array[upper_index:]
     beta_water_activity = activities_water[:beta_stop]
@@ -228,14 +264,6 @@ def get_bat_phases_at_water_activity(
     # to a clamped composition outside the branch's interpolation range.
     has_alpha = water_activity >= alpha_water_activity[0]
     has_beta = water_activity <= beta_water_activity[-1]
-    missing = ~(has_alpha | has_beta)
-    if np.any(missing):
-        raise ValueError(
-            f"Water activity {water_activity[missing][0]} falls between "
-            f"the selected BAT interpolation ranges "
-            f"(beta ends at {beta_water_activity[-1]}, "
-            f"alpha starts at {alpha_water_activity[0]})."
-        )
 
     # find the water activity of the alpha phase
     alpha_organic_mole_fraction_interp = np.interp(
@@ -249,6 +277,30 @@ def get_bat_phases_at_water_activity(
         fp=beta_organic_mole_fraction,
         x=water_activity,
     )
+    # The beta slice excludes the matching sample. When the preceding
+    # sample falls short of alpha's lower limit, use the matching point
+    # to bracket that last interval without widening the sigmoid overlap.
+    gap = ~(has_alpha | has_beta)
+    if np.any(gap):
+        targets = water_activity[gap]
+        if beta_stop != matching_upper_index or np.any(
+            targets > activities_water[beta_stop]
+        ):
+            raise ValueError(
+                "Cannot bracket water activity between the selected BAT "
+                "interpolation ranges"
+            )
+        beta_organic_mole_fraction_interp = np.asarray(
+            beta_organic_mole_fraction_interp
+        )
+        beta_organic_mole_fraction_interp[gap] = _resolve_beta_boundary(
+            targets,
+            organic_mole_fraction_array[beta_stop],
+            organic_mole_fraction_array[beta_stop - 1],
+            molar_mass_ratio,
+            oxygen2carbon,
+            density,
+        )
     # calculate the activity coefficients for the alpha phase
     activities_alpha = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
