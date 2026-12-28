@@ -6,7 +6,7 @@ import { pluginCollapsibleSections } from '@expressive-code/plugin-collapsible-s
 import remarkMath from 'remark-math';
 import remarkMkdocs from './scripts/remark-mkdocs.mjs';
 import remarkDocLinks from './scripts/remark-doc-links.mjs';
-import rehypeMathjax from 'rehype-mathjax';
+import rehypeMathjax from './scripts/accessible-math.mjs';
 import remarkMermaid from './scripts/remark-mermaid.mjs';
 import watchSources from './scripts/watch-sources.mjs';
 import navigation from './navigation.json';

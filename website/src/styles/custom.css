@@ -229,3 +229,12 @@ mobile-starlight-toc > nav { translate: 0 var(--toc-offset, 0px); }
 }
 .study-figures > p { margin-block: 0; max-width: 3in; }
 .study-figures img { width: 100%; height: auto; }
+
+@media print {
+  /* Paper has no horizontal scrollbar. Preserve code indentation and wrap
+     long expressions in the Handbook's expanded worked examples. */
+  .theory-section .expressive-code pre .ec-line .code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,115 @@
+"""Regression checks for the offline publication boundary."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from build import leaves, link, media, outline, valid_edition, validate_links
+from front import FRONT, TITLE, edition_label, front_pages
+from lxml import html
+from print_book import print_section
+
+
+class EditionTests(unittest.TestCase):
+    """Check public inputs, reader navigation and failure cases."""
+
+    def test_edition(self):
+        """Keep the release tag separate from Python package versions."""
+        for version in ("v0.1.0", "v1.0.0", "v12.11.10"):
+            self.assertTrue(valid_edition(version))
+        for version in ("v1", "v01.0.0", "1.0.0", "2027.01.1", "v0.1.0-rc1"):
+            self.assertFalse(valid_edition(version))
+        self.assertEqual(edition_label("v1.0.0"), "Edition v1.0.0")
+
+    def test_front_matter(self):
+        """Preserve attribution and the complete license in the preview."""
+        pages = front_pages("v0.1.0")
+        self.assertEqual(list(pages), list(FRONT))
+        self.assertIn(TITLE, pages["titlepage"].text_content())
+        self.assertIn(
+            "Preview edition v0.1.0", pages["titlepage"].text_content()
+        )
+        self.assertIn(TITLE, pages["cover"].find("img").get("alt"))
+        notice = pages["copyright"].find('div[@class="license"]')
+        self.assertEqual(
+            "\n\n".join(p.text for p in notice),
+            Path("license").read_text().strip(),
+        )
+
+    def test_project_links(self):
+        """Keep the project URLs visible in print and the wordmark linked."""
+        title = front_pages("v0.1.0")["titlepage"]
+        logo = title.find(".//img")
+        self.assertEqual(logo.get("src"), "particula.svg")
+        self.assertEqual(logo.get("alt"), "Particula")
+        self.assertEqual(
+            logo.getparent().get("href"), "https://particula.science/"
+        )
+        links = {
+            a.get("href"): a.text_content().strip()
+            for a in title.iter("a")
+            if a.text_content().strip()
+        }
+        self.assertEqual(
+            links,
+            {
+                "https://particula.science/": "particula.science",
+                "https://github.com/uncscode/particula": (
+                    "github.com/uncscode/particula"
+                ),
+            },
+        )
+
+    def test_inventory(self):
+        """Every published page gets exactly one spine entry."""
+        nav, ids = outline()
+        self.assertEqual(len(ids), 183)
+        self.assertEqual(list(leaves(nav)), list(ids))
+        self.assertEqual(sum(k.endswith("/subject-index") for k in ids), 6)
+        self.assertEqual(len([i for i in nav["items"] if "items" in i]), 5)
+
+    def test_links(self):
+        """A local fragment cannot quietly become an online link."""
+        ids = {"theory": "s000", "theory/preface": "s001"}
+        self.assertEqual(link("theory", "preface/#why", ids), "s001.xhtml#why")
+        self.assertEqual(link("theory", "#outline", ids), "s000.xhtml#outline")
+        with self.assertRaises(ValueError):
+            link("theory", "missing/", ids)
+        with self.assertRaises(ValueError):
+            link("theory", "file:///private", ids)
+        with self.assertRaises(ValueError):
+            validate_links(
+                {
+                    "s000": html.fromstring(
+                        '<div><a href="s000.xhtml#missing">bad</a></div>'
+                    )
+                }
+            )
+
+    def test_print_links(self):
+        """Keep identical local names distinct across sections."""
+        root = html.fromstring(
+            '<div><p id="x"><a href="s002.xhtml#x">there</a></p></div>'
+        )
+        result = print_section(root, "s001")
+        self.assertIn('href="#s002-x"', result)
+        self.assertIn('id="s001-x"', result)
+
+    def test_external_assets(self):
+        """Reject executable and remote figure content."""
+        with TemporaryDirectory() as temp:
+            asset = Path(temp) / "test.svg"
+            for body in ("<script/>", '<image href="https://example.org/a"/>'):
+                asset.write_text(f"<svg>{body}</svg>")
+                with self.assertRaises(ValueError):
+                    media(asset)
+
+    def test_release_isolation(self):
+        """The Python release planner must ignore Handbook tags."""
+        workflow = Path(".github/workflows/pypi.yml").read_text()
+        for job in ("source-tests", "release-plan", "validate"):
+            condition = workflow.split(f"\n  {job}:\n")[1].split("runs-on:")[0]
+            self.assertIn(
+                "!startsWith(github.event.release.tag_name, 'handbook-')",
+                condition,
+            )

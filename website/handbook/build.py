@@ -1,0 +1,410 @@
+"""Make offline editions from the verified public site. Run at repo root."""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+from collections import Counter
+from datetime import datetime, timezone
+from html import escape
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+
+from front import FRONT, TITLE, front_pages, render_cover
+from lxml import etree, html
+from print_book import print_book
+
+HERE = Path(__file__).resolve().parent
+SITE = Path("website/dist")
+BASE = "https://particula.science/"
+NAME = "particula-handbook"
+
+
+def require(value, reason):
+    """Reject invalid input even when assertions are disabled."""
+    if not value:
+        raise ValueError(reason)
+
+
+def leaves(group):
+    """Yield page slugs in the order used by the site drawer."""
+    if "slug" in group:
+        yield group["slug"]
+    else:
+        for child in group["items"]:
+            yield from leaves(child)
+
+
+def outline():
+    """Check complete coverage before assigning spine identifiers."""
+    nav = json.loads(Path("website/navigation.json").read_text())
+    book = next(item for item in nav if item["label"] == "Handbook")
+    routes = list(leaves(book))
+    sources = {
+        str(p.relative_to("docs")).removesuffix(".md").removesuffix("/index")
+        for p in Path("docs/theory").rglob("*.md")
+    }
+    require(
+        len(routes) == len(sources) and set(routes) == sources,
+        "Handbook navigation drift",
+    )
+    return book, {route: f"s{i:03}" for i, route in enumerate(routes)}
+
+
+def link(route, href, ids):
+    """Resolve book destinations offline and keep external references online."""
+    url = urlsplit(urljoin(BASE + route + "/", href))
+    require(url.scheme in ("http", "https", "mailto"), href)
+    if url.hostname == "particula.science" and url.path.startswith("/theory/"):
+        target = unquote(url.path.strip("/"))
+        require(target in ids, (route, href))
+        return (
+            ids[target]
+            + ".xhtml"
+            + ("#" + unquote(url.fragment) if url.fragment else "")
+        )
+    return url.geturl()
+
+
+def replace(old, new):
+    """Preserve prose immediately following the replaced inline element."""
+    new.tail = old.tail
+    old.getparent().replace(old, new)
+
+
+def _images(root, route, assets):
+    """Require local, described assets and assign archive names."""
+    for img in root.iter("img"):
+        src = unquote(img.get("src"))
+        path = Path("docs" + src)
+        require(
+            src.startswith("/images/")
+            and ".." not in path.parts
+            and path.suffix in (".svg", ".png"),
+            src,
+        )
+        require(img.get("alt", "").strip(), (route, src))
+        require(
+            path.resolve().is_relative_to(Path("docs/images").resolve()), src
+        )
+        img.set(
+            "src", assets.setdefault(path, f"image{len(assets)}{path.suffix}")
+        )
+
+
+def _tables(root):
+    """Translate legacy cell alignment and expose column headers."""
+    for el in root.xpath(".//*[@markdown or @align]"):
+        el.attrib.pop("markdown", None)
+        align = el.attrib.pop("align", None)
+        if align in ("left", "right", "center"):
+            el.set("style", f"text-align: {align}")
+    for row in root.iter("th"):
+        row.set("scope", "col")
+
+
+def article(route, ids, assets, counts):
+    """Extract one article without site controls or executable content."""
+    page = html.parse(
+        str(SITE / route / "index.html"), html.HTMLParser(encoding="utf-8")
+    )
+    (root,) = page.xpath('//main//div[@class="sl-markdown-content"]')
+    root.insert(0, page.xpath("//main//h1")[0])
+    for node in root.xpath(
+        './/script|.//link|.//style|.//a[@class="sl-anchor-link"]|.//*[@id="downloads"]'
+    ):
+        node.drop_tree()
+    for block in root.xpath('.//div[@class="expressive-code"]'):
+        code = etree.Element("pre")
+        lines = block.xpath('.//div[@class="ec-line"]')
+        require(lines, route)
+        code.text = "\n".join(line.text_content() for line in lines)
+        replace(block, code)
+    for detail in root.iter("details"):
+        detail.tag = "div"
+        summary = detail.find("summary")
+        summary.tag = "p"
+        summary.set("class", "summary")
+        counts["expanded"] += 1
+    for a in root.xpath(".//a[@href]"):
+        a.set("href", link(route, a.get("href"), ids))
+    _images(root, route, assets)
+    _tables(root)
+    for el in root.iter():
+        if el.tag == "svg" and el.getparent().tag == "mjx-container":
+            require(el.get("aria-label"), (route, el.attrib))
+        if el.tag in ("mjx-container", "table", "img", "pre", "h1"):
+            counts[el.tag] += 1
+    require(
+        not root.xpath(
+            './/*[@data-mml-node="merror" or @class="mathjax-error"]'
+        ),
+        route,
+    )
+    return root
+
+
+def math_key(node):
+    """Distinguish inline and display renderings of the same input."""
+    return node.find("svg").get("aria-label"), node.get("display") == "true"
+
+
+def compile_math(articles):
+    """Compile each distinct formula once with the site’s MathJax version."""
+    keys = list(
+        dict.fromkeys(
+            math_key(el)
+            for root in articles.values()
+            for el in root.iter("mjx-container")
+        )
+    )
+    result = subprocess.run(  # noqa: S603 - fixed script, TeX via stdin
+        [shutil.which("node"), "website/scripts/handbook-math.mjs"],
+        input=json.dumps(keys),
+        text=True,
+        stdout=subprocess.PIPE,
+        check=True,
+    )
+    return dict(
+        zip(keys, map(json.loads, result.stdout.splitlines()), strict=True)
+    )
+
+
+def validate_links(articles):
+    """Check every internal fragment, including cross-part references."""
+    targets = set()
+    links = set()
+    for key, root in articles.items():
+        name = key + ".xhtml"
+        targets.add(name)
+        for el in root.xpath(".//*[@id and not(ancestor::svg)]"):
+            addr = name + "#" + el.get("id")
+            require(addr not in targets, addr)
+            targets.add(addr)
+        links.update(
+            a.get("href")
+            for a in root.xpath(".//a[@href]")
+            if not urlsplit(a.get("href")).scheme
+        )
+    require(not links - targets, sorted(links - targets)[:20])
+    print(len(links), "distinct internal targets", flush=True)
+
+
+def prepare():
+    """Collect articles and their referenced public figures."""
+    nav, ids = outline()
+    assets = {}
+    counts = Counter()
+    articles = {
+        key: article(route, ids, assets, counts) for route, key in ids.items()
+    }
+    print(counts, flush=True)
+    validate_links(articles)
+    return nav, ids, assets, articles
+
+
+def contents(group, ids):
+    """Keep the nested part and chapter navigation in both editions."""
+    items = []
+    for item in group["items"]:
+        dest = ids[next(leaves(item))]
+        nested = contents(item, ids) if "items" in item else ""
+        items.append(
+            f'<li><a href="{dest}.xhtml">{escape(item["label"])}</a>'
+            f"{nested}</li>"
+        )
+    return "<ol>" + "".join(items) + "</ol>"
+
+
+def xhtml(title, body):
+    """Wrap a chapter in a standalone English XHTML document."""
+    return f"""<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+ xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">
+<head><title>{escape(title)}</title>
+<link rel="stylesheet" href="book.css" type="text/css"/></head>
+<body>{body}</body></html>"""
+
+
+def media(path):
+    """Validate local assets and remove unused invalid SVG identifiers."""
+    data = path.read_bytes()
+    if path.suffix == ".svg":
+        root = etree.fromstring(
+            data, etree.XMLParser(resolve_entities=False, no_network=True)
+        )
+        # Matplotlib uses non-unique artist labels on some unreferenced groups.
+        seen = set()
+        for el in root.iter(etree.Element):
+            label = el.get("id")
+            if label and (
+                label in seen or not re.match(r"^[a-zA-Z_][\w.-]*$", label)
+            ):
+                require(
+                    ("#" + label + '"').encode() not in data
+                    and ("#" + label + ")").encode() not in data,
+                    path,
+                )
+                del el.attrib["id"]
+            seen.add(label)
+            require(
+                etree.QName(el).localname not in ("script", "foreignObject"),
+                path,
+            )
+            for attr, value in el.items():
+                require(not attr.lower().startswith("on"), path)
+                if etree.QName(attr).localname == "href":
+                    require(
+                        value.startswith(("#", "data:image/png;base64,")), path
+                    )
+        data = etree.tostring(root)
+    return data
+
+
+def _native_math(root, math):
+    """Replace the site SVG formulas with accessible, reflowable MathML."""
+    nodes = list(root.iter("mjx-container"))
+    for node in nodes:
+        formula = etree.fromstring(math[math_key(node)].encode())
+        for el in formula.iter():
+            for attr in list(el.attrib):
+                if attr.startswith("data-"):
+                    del el.attrib[attr]
+        wrapper = etree.Element("span")
+        wrapper.set(
+            "class",
+            "display-formula" if math_key(node)[1] else "formula",
+        )
+        wrapper.append(formula)
+        replace(node, wrapper)
+    return bool(nodes)
+
+
+def epub(out, edition, nav, ids, articles, images):
+    """Write a reflowable EPUB 3 archive with semantic math."""
+    math = compile_math(articles)
+    manifest = []
+    spine = []
+    with ZipFile(out, "w", compression=ZIP_DEFLATED) as z:
+        z.writestr("mimetype", "application/epub+zip", compress_type=ZIP_STORED)
+        z.writestr(
+            "META-INF/container.xml",
+            """<container version="1.0"
+ xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+<rootfiles><rootfile full-path="book.opf"
+ media-type="application/oebps-package+xml"/></rootfiles></container>""",
+        )
+
+        def add(name, data, mime, prop=""):
+            key = "art" if prop == "cover-image" else name.split(".")[0]
+            attrs = f' properties="{prop}"' if prop else ""
+            manifest.append(
+                f'<item id="{key}" href="{name}" media-type="{mime}"{attrs}/>'
+            )
+            if name.endswith(".xhtml"):
+                etree.fromstring(data.encode())
+                spine.append(f'<itemref idref="{key}"/>')
+            z.writestr(name, data)
+
+        add("book.css", (HERE / "book.css").read_bytes(), "text/css")
+        for name, data in images.items():
+            add(
+                name,
+                data,
+                "image/svg+xml" if name.endswith("svg") else "image/png",
+                "cover-image" if name == "cover.png" else "",
+            )
+        toc = (
+            f'<nav epub:type="toc"><h1>Contents</h1>{contents(nav, ids)}</nav>'
+        )
+        for key, root in articles.items():
+            if key in FRONT:
+                role = "copyright-page" if key == "copyright" else key
+                root.set("{http://www.idpf.org/2007/ops}type", role)
+            has_math = _native_math(root, math)
+            add(
+                key + ".xhtml",
+                xhtml(
+                    FRONT.get(key, root[0].text_content()),
+                    etree.tostring(root, encoding="unicode", with_tail=False),
+                ),
+                "application/xhtml+xml",
+                "mathml" if has_math else "",
+            )
+            if key == "copyright":
+                add(
+                    "nav.xhtml",
+                    xhtml(TITLE, toc),
+                    "application/xhtml+xml",
+                    "nav",
+                )
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        z.writestr(
+            "book.opf",
+            f"""<package xmlns="http://www.idpf.org/2007/opf" version="3.0"
+ unique-identifier="uid">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="uid">{BASE}theory/editions/{edition}</dc:identifier>
+<dc:title>{TITLE} · {edition}</dc:title><dc:language>en</dc:language>
+<dc:creator>Particula contributors</dc:creator>
+<dc:rights>MIT License</dc:rights>
+<meta property="dcterms:modified">{stamp}</meta>
+<meta property="schema:accessMode">textual</meta>
+<meta property="schema:accessMode">visual</meta>
+<meta property="schema:accessibilityFeature">MathML</meta>
+<meta property="schema:accessibilityFeature">alternativeText</meta>
+<meta property="schema:accessibilityFeature">tableOfContents</meta>
+<meta property="schema:accessibilityHazard">none</meta>
+<meta property="schema:accessibilitySummary">
+Figures include text alternatives. Use a MathML reader for equations.
+Wide tables may require landscape view.</meta>
+</metadata><manifest>{"".join(manifest)}</manifest><spine>{"".join(spine)}</spine></package>""",
+        )
+
+
+def valid_edition(value):
+    """Require vMAJOR.MINOR.PATCH with canonical decimal components."""
+    return bool(re.fullmatch(r"v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", value))
+
+
+def main():
+    """Build and validate the selected edition."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("edition")
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    require(valid_edition(args.edition), "Expected vMAJOR.MINOR.PATCH")
+    args.output.mkdir(parents=True, exist_ok=True)
+    nav, ids, assets, articles = prepare()
+    tracked = set(
+        subprocess.check_output(  # noqa: S603 - fixed Git arguments
+            [shutil.which("git"), "ls-files", "docs/images"], text=True
+        ).splitlines()
+    )
+    require(all(str(path) in tracked for path in assets), "Untracked image")
+    images = {name: media(path) for path, name in assets.items()}
+    cover = args.output / "cover.png"
+    render_cover(args.edition, cover)
+    images["cover.png"] = cover.read_bytes()
+    images["particula.svg"] = media(Path("brand/logos/horizontal-light.svg"))
+    articles = {**front_pages(args.edition), **articles}
+    ids = {**{key: key for key in FRONT}, **ids}
+    nav["items"][:0] = [
+        {"label": label, "slug": key} for key, label in FRONT.items()
+    ]
+    print_book(
+        args.output / (NAME + ".pdf"),
+        TITLE + " · " + args.edition,
+        contents(nav, ids),
+        articles,
+        images,
+    )
+    epub(
+        args.output / (NAME + ".epub"), args.edition, nav, ids, articles, images
+    )
+
+
+if __name__ == "__main__":
+    main()
