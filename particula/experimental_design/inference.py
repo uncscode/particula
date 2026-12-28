@@ -54,6 +54,7 @@ class _CovarianceBlock:
         self.test += offset
         cut = self.train.size
         self.training_factor = factor[:cut, :cut]
+        self.training_sd = np.sqrt(selected.diagonal()[:cut])
         self.cross_factor = factor[cut:, :cut]
         self.heldout_factor = factor[cut:, cut:]
 
@@ -104,6 +105,24 @@ class _GaussianBlocks:
     def whiten(self, residual):
         return np.concatenate([block.whiten(residual) for block in self.blocks])
 
+    def rank_inputs(self, result, observed):
+        """Undo correlation mixing before estimating finite-difference error."""
+        jacobian = np.empty_like(result.jac)
+        readings = np.empty_like(result.fun)
+        residuals = np.empty_like(result.fun)
+        offset = 0
+        for block in self.blocks:
+            end = offset + block.train.size
+            rows = slice(offset, end)
+            # Rounding occurs in the original channels. Express them in
+            # marginal standard deviations so different units are comparable.
+            transform = block.training_factor / block.training_sd[:, None]
+            jacobian[rows] = transform @ result.jac[rows]
+            residuals[rows] = transform @ result.fun[rows]
+            readings[rows] = observed.ravel()[block.train] / block.training_sd
+            offset = end
+        return jacobian, norm(readings) + norm(residuals)
+
     def score_test(self, residual, white):
         offset, scores = 0, []
         for block in self.blocks:
@@ -115,7 +134,7 @@ class _GaussianBlocks:
         return sum(scores) if scores else None
 
 
-def _local_covariance(result, signal_scale=0.0):
+def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
     count = result.x.size
     if np.any(result.active_mask) or result.jac.shape[0] < count:
         return None
@@ -124,7 +143,9 @@ def _local_covariance(result, signal_scale=0.0):
     # A common divisor keeps the scaling from overflowing the Jacobian.
     magnitude = np.abs(result.x)
     scale = np.maximum(1.0, magnitude)
-    scaled = result.jac * (scale / scale.max())
+    if rank_jacobian is None:
+        rank_jacobian = result.jac
+    scaled = rank_jacobian * (scale / scale.max())
     peak = np.max(np.abs(scaled), axis=0)
     if np.any(peak == 0):
         return None
@@ -136,11 +157,10 @@ def _local_covariance(result, signal_scale=0.0):
     )
     scaled /= np.maximum(peak, reference)
     singular = np.linalg.svd(scaled, compute_uv=False)
-    # Allow sqrt(eps) per column, including when a fixed background
-    # dominates even the largest parameter-dependent change.
-    if singular[-1] <= np.sqrt(count * np.finfo(float).eps) * max(
-        1, singular[0]
-    ):
+    # Reserve five guard bits beyond the nominal sqrt(eps) error per
+    # column for cancellation and first-order truncation in curved models.
+    tolerance = 32 * np.sqrt(count * np.finfo(float).eps)
+    if singular[-1] <= tolerance * max(1, singular[0]):
         return None
 
     # Keep the inverse information in the caller's parameter units.
@@ -174,10 +194,10 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
         if not solutions:
             raise RuntimeError("Candidate failed to converge from every start")
         best = min(solutions, key=lambda s: s.cost)
-        # The prediction is the observation plus the residual. Include both
-        # scales since subtracting a fixed background can lose precision.
-        signal_scale = norm(blocks.whiten(observed.values)) + norm(best.fun)
-        parameters, covariance = best.x, _local_covariance(best, signal_scale)
+        parameters = best.x
+        covariance = _local_covariance(
+            best, *blocks.rank_inputs(best, observed.values)
+        )
     else:
         parameters, covariance = np.empty(0), None
     values = predictor(parameters).aligned(observed)
@@ -217,14 +237,16 @@ def fit_observations(
     heldout marks observations scored conditionally on the training residuals
     with the same fixed covariance, without fitting to their values.
 
-    For p fitted parameters, the covariance check scales each whitened
-    training Jacobian column by max(1, abs(parameter)), following the nominal
+    For p fitted parameters, the covariance check expresses training rows
+    in marginal standard deviations, then scales each Jacobian column
+    by max(1, abs(parameter)), following the nominal
     two-point difference steps. Columns are normalized relative to their
     peak magnitudes, the readings and local parameter contributions.
-    The minimum singular value must exceed sqrt(p * float64 epsilon)
+    The minimum singular value must exceed 32 * sqrt(p * float64 epsilon)
     times the larger of one and the maximum singular value. Weak but
     identifiable directions can fall below this cutoff. Parameter units,
-    large backgrounds and noise in model evaluations can affect the result.
+    curvature, backgrounds and model noise can affect the result.
+    The fit and covariance calculation retain the full measurement covariance.
     """
     starts = np.asarray(starts, dtype=float)
     if (

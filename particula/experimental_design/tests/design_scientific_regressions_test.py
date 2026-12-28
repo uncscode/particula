@@ -119,9 +119,18 @@ def test_fit_observations_uses_known_variances_on_training_rows():
     assert_allclose(model.heldout_score, (386 / 9) ** 2 / 2, rtol=1e-7)
 
 
-@pytest.mark.parametrize("start", [[30, 30, 30], [20, 60, 20]])
-@pytest.mark.parametrize("background", [0.0, 500.0])
-def test_redundant_total_leaves_three_bins_unresolved(start, background):
+@pytest.mark.parametrize(
+    ("start", "background", "correlation"),
+    [
+        ([30, 30, 30], 0.0, 0.0),
+        ([20, 60, 20], 0.0, 0.0),
+        ([30, 30, 30], 500.0, 0.0),
+        ([90, 30, 90], 500.0, 0.9),
+    ],
+)
+def test_redundant_total_leaves_three_bins_unresolved(
+    start, background, correlation
+):
     """Shifting bins by (1, -2, 1) leaves both counters and the total fixed."""
     response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [1.0, 1.0, 1.0]])
 
@@ -136,7 +145,7 @@ def test_redundant_total_leaves_three_bins_unresolved(start, background):
     fit = ed.fit_observations(
         counters([20, 60, 20]),
         {"bins": counters},
-        covariance=4 * np.eye(3),
+        covariance=4 * ((1 - correlation) * np.eye(3) + correlation),
         starts=[start],
     )["bins"]
     assert_allclose(
@@ -146,7 +155,10 @@ def test_redundant_total_leaves_three_bins_unresolved(start, background):
 
 
 @pytest.mark.parametrize("scale", [1e-9, 1.0, 1e9])
-def test_independent_middle_bin_resolves_covariance_in_parameter_units(scale):
+@pytest.mark.parametrize("background", [0.0, 500.0])
+def test_independent_middle_bin_resolves_covariance_in_parameter_units(
+    scale, background
+):
     """Replacing the total with a middle-bin counter resolves all three bins."""
     response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [0.0, 1.0, 0.0]])
     units = np.array([1.0, scale, 1.0])
@@ -156,7 +168,7 @@ def test_independent_middle_bin_resolves_covariance_in_parameter_units(scale):
             [0],
             ("a", "b", "middle"),
             ("cm^-3",) * 3,
-            [response @ (parameters / units)],
+            [background + response @ (parameters / units)],
         )
 
     truth = np.array([20, 60, 20]) * units
@@ -195,6 +207,23 @@ def test_bounded_fit_cannot_separate_factors_of_a_product():
     )["product"]
     assert np.all((fit.parameters > 0.1) & (fit.parameters < 9.9))
     assert_allclose(fit.predicted.values, [[6, 36]], rtol=1e-7, atol=0)
+    assert fit.parameter_covariance is None
+
+
+def test_exponential_decay_cannot_resolve_two_additive_rates():
+    """Only the net rate affects the decay, even for opposing contributions."""
+    times = np.array([0.0, 1.0, 2.0, 5.0])
+
+    def decay(rates):
+        return ed.Signals(
+            times, ("fraction",), ("1",), np.exp(-sum(rates) * times[:, None])
+        )
+
+    observed = decay([0.1, 0.2])
+    fit = ed.fit_observations(
+        observed, {"decay": decay}, covariance=[[1e-4]], starts=[[1.0, 0.0]]
+    )["decay"]
+    assert_allclose(fit.predicted.values, observed.values, rtol=1e-7, atol=0)
     assert fit.parameter_covariance is None
 
 

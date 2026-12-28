@@ -123,8 +123,14 @@ the prediction was fixed, a bound was active, the training data did not
 resolve all directions numerically or the covariance could not be represented
 with finite entries and positive variances.
 
-The rank check uses the whitened training Jacobian. First it scales each
-column by `max(1, abs(parameter))`, matching the nominal scales of the
+The fit and covariance calculation use the full training covariance.
+For the rank check alone, Particula expresses each training reading and
+its derivatives in units of that reading's standard deviation. Checking
+the original channels keeps correlated errors from hiding a shared
+background when the solver whitens the residuals.
+
+The rank check scales each Jacobian column by
+`max(1, abs(parameter))`, matching the nominal scales of the
 solver's two-point finite differences. A small parameter can have a large
 derivative simply because of its units. To keep that column from dominating
 without magnifying rounding errors, the check divides each scaled column
@@ -133,16 +139,19 @@ by the largest of three quantities.
 - The peak absolute value in that scaled column.
 - The largest absolute product of an original Jacobian entry and its
   fitted parameter across all columns.
-- The sum of the Euclidean norms of the whitened training observations and
+- The sum of the Euclidean norms of the standardized training observations and
   residuals. This accounts for backgrounds that cancel in the residuals
   but affect the precision of the predictions.
 
 For `p` parameters the smallest singular value of this normalized matrix
-must exceed `sqrt(p * np.finfo(float).eps)` times the larger of one and
-the largest singular value. This allows for rounding in the differences,
-but a weak signal can fall below the cutoff even when its effect is
-mathematically distinct. Large offsets or noisy model evaluations can
-also obscure rank.
+must exceed `32 * sqrt(p * np.finfo(float).eps)` times the larger of one and
+the largest singular value. The factor of 32 is a conservative margin for
+rounding and the error of approximating a curved response with a two-point
+difference. A weak signal can fall below this cutoff even when its effect
+is mathematically distinct. Conversely, strong curvature, cancellation
+inside a model or noisy evaluations can make an exactly redundant model
+appear to have finite covariance. Check known parameter dependencies
+directly before interpreting an uncertainty estimate.
 
 Try fitting dimensionless parameters near one if the scales differ widely.
 Changing units can affect the decision, especially when fitted values cross
