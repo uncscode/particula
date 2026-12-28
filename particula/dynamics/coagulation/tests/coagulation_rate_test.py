@@ -144,6 +144,17 @@ def test_empty_intervals_do_not_hide_nonfinite_inputs(invalid):
     assert not run.cite().snapshots()
 
 
+def test_empty_intervals_with_numeric_object_kernel():
+    """Inspect the fitted coefficients using the spline's numeric dtype."""
+    radius = np.linspace(50e-9, 60e-9, 4)
+    kernel = np.ones((4, 4), dtype=object)
+    for gain in (
+        dynamics.get_coagulation_gain_rate_discrete,
+        dynamics.get_coagulation_gain_rate_continuous,
+    ):
+        np.testing.assert_array_equal(gain(radius, np.ones(4), kernel), 0)
+
+
 def test_scalar_loss_fallback_and_rejected_gain():
     """A failed spline fit cannot add gain to a completed one-bin loss."""
     with citations.collect() as run:

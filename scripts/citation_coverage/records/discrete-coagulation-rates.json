@@ -30,10 +30,11 @@
       "calls": {
         "RectBivariateSpline": {"status": "reviewed", "reason": "Fit the kernel times the pair of radius densities on the radius grid with the default interpolating bicubic spline."},
         "interp.ev": {"status": "reviewed", "reason": "Evaluate complementary parents within the represented radius range."},
-        "np.all": {"status": "reviewed", "reason": "Require a finite pair table before returning all-zero gain on a narrow grid."},
+        "interp.get_coeffs": {"status": "reviewed", "reason": "Inspect the fitted spline when the entire grid has zero gain support."},
+        "np.all": {"status": "reviewed", "reason": "Require finite coefficients before returning all-zero gain on a narrow grid."},
         "np.any": {"status": "reviewed", "reason": "Return zero gain if no product radius lies above the threshold."},
         "np.cbrt": {"status": "reviewed", "reason": "Recover the other parent radius from the difference of cubed radii."},
-        "np.isfinite": {"status": "reviewed", "reason": "Preserve invalid pair densities when no product needs spline evaluation."},
+        "np.isfinite": {"status": "reviewed", "reason": "Detect a nonfinite fit when no product needs spline evaluation."},
         "np.linspace": {"status": "reviewed", "reason": "Sample n smaller-parent radii per supported product from the first node through r/∛2."},
         "np.maximum": {"status": "reviewed", "reason": "Clip negative interpolated collision densities to zero before applying the Jacobian."},
         "np.outer": {"status": "reviewed", "reason": "Construct ordered pair products from the input concentrations."},
