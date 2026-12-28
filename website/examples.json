@@ -2453,6 +2453,16 @@
       "website/public/study-data/romakkaniemi-counter/counter.zip"
     ]
   },
+  "romakkaniemi-cloud-cycles-counts": {
+    "title": "How does the denominator change the count of reversals?",
+    "source": "docs/studies/literature/romakkaniemi-cloud-cycles/compare.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/romakkaniemi-cloud-cycles/figure-data.zip"
+    ]
+  },
   "henning-sulfate-contrast": {
     "title": "How much could a fixed station offset change the activation shift?",
     "source": "docs/studies/literature/henning-sulfate/contrast.py",

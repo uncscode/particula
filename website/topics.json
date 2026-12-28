@@ -8656,6 +8656,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/romakkaniemi-cloud-cycles/index.md",
+      "title": "Nitric acid added droplets until a much weaker updraft reversed the gain in some parcels",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "romakkaniemi-cloud-cycles",
+        "runs": [
+          "romakkaniemi-cloud-cycles-counts"
+        ],
+        "companions": [
+          "docs/studies/literature/romakkaniemi-cloud-cycles/reproducibility.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water and particles through a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "romakkaniemi-cloud-cycles/toc.svg",
+      "tocSource": "studies/romakkaniemi-cloud-cycles/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/romakkaniemi-cloud-cycles/reproducibility.md",
+      "title": "Reproduce the cloud cycles and check the droplet counts",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/romakkaniemi-cloud-cycles/compare.py",
+      "title": "How does the denominator change the count of reversals?",
+      "topic": "parcels",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/henning-sulfate/index.md",
       "title": "Uneven sulfate uptake can explain easier activation downwind of a hill cloud",
       "topic": "activity-kappa",
