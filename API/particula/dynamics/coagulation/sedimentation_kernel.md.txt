@@ -86,20 +86,30 @@ Equation:
 
 - `particle_radius` (`NDArray[np.float64]`) — Array of particle radii [m].
 - `settling_velocities` (`NDArray[np.float64]`) — Array of particle settling velocities [m/s].
-- `calculate_collision_efficiency` (`bool`) (default: `True`) — Whether to calculate collision efficiency or use 1. Defaults to True.
+- `calculate_collision_efficiency` (`bool`) (default: `True`) — Set to False to assume unit collision efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
 
 **Returns**
 
 - (`NDArray[np.float64]`) — Sedimentation kernel matrix [m³/s], shape (n, n).
 
+**Raises**
+
+- `NotImplementedError` — The default (True) requests a collision
+efficiency calculation that is not yet implemented.
+
 **Examples**
 
 ```py title="Example"
 import numpy as np
+from particula.dynamics.coagulation.sedimentation_kernel import (
+    get_sedimentation_kernel_sp2016,
+)
 
 rads = np.array([1e-7, 2e-7])
 vels = np.array([5e-3, 1e-2])
-kernel = get_sedimentation_kernel_sp2016(rads, vels)
+kernel = get_sedimentation_kernel_sp2016(
+    rads, vels, calculate_collision_efficiency=False
+)
 print(kernel)
 ```
 
@@ -108,7 +118,7 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L61-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L61-L131)
 
 ## particula.dynamics.coagulation.sedimentation_kernel.get_sedimentation_kernel_sp2016_via_system_state
 
@@ -130,23 +140,33 @@ get_sedimentation_kernel_sp2016.
 - `particle_density` (`NDArray[np.float64]`) — Array of particle densities [kg/m³].
 - `temperature` (`float`) — Temperature [K].
 - `pressure` (`float`) — Pressure [Pa].
-- `calculate_collision_efficiency` (`bool`) (default: `True`) — Whether to calculate collision efficiency or use 1. Defaults to True.
+- `calculate_collision_efficiency` (`bool`) (default: `True`) — Set to False to assume unit collision efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
 
 **Returns**
 
 - (`NDArray[np.float64]`) — Sedimentation kernel matrix [m³/s], shape (n, n).
 
+**Raises**
+
+- `NotImplementedError` — The default (True) requests a collision
+efficiency calculation that is not yet implemented.
+
 **Examples**
 
 ```py title="Example"
 import numpy as np
+from particula.dynamics.coagulation.sedimentation_kernel import (
+    get_sedimentation_kernel_sp2016_via_system_state,
+)
+
 rads = np.array([1e-7, 2e-7])
 dens = np.array([1000, 1200])
 kernel = get_sedimentation_kernel_sp2016_via_system_state(
     particle_radius=rads,
     particle_density=dens,
     temperature=298,
-    pressure=101325
+    pressure=101325,
+    calculate_collision_efficiency=False,
 )
 print(kernel)
 ```
@@ -156,4 +176,4 @@ print(kernel)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry
 >   and physics (3rd ed.). John Wiley & Sons. Chapter 13, Equation 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L125-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/sedimentation_kernel.py#L134-L197)
