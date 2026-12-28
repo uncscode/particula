@@ -301,11 +301,13 @@ dominate the water budget even for a branch with little organic mass.
 
 The [five-species sweep](../../studies/examples/thermodynamics/equilibria/equilibria_part1.py)
 checks the returned activity on every branch with positive allocation.
-Outside a branch's selected interpolation range, the binary helper returns
-its nearest endpoint with zero allocation. A target between disjoint ranges
-raises `ValueError` for the whole calculation, including a sweep. The full
-BAT curve can still cross the target outside those ranges. Neither finding
-establishes which liquid is stable.
+An unavailable branch reports its nearest endpoint with zero allocation.
+The selected interpolation ranges can leave a gap even when the full BAT
+curve crosses the target. Below the alpha range, the helper uses the next
+beta sample to bracket such a target and bisects that interval in organic
+mole fraction. This preserves the selected overlap for the sigmoid.
+If the target cannot be bracketed or resolved, the calculation raises
+`ValueError` for the whole sweep.
 
 ## Key Equations Summary
 

@@ -55,13 +55,40 @@ def test_bat_branch_limits_are_inclusive_in_both_sweep_directions():
         np.testing.assert_array_equal(values[..., ::-1], reversed_values)
 
 
-def test_bat_rejects_a_gap_between_selected_interpolation_ranges():
-    """The selected ranges exclude roots elsewhere on the forward curve."""
-    # The beta window ends near 0.99467 and alpha starts near 0.99814.
-    with pytest.raises(ValueError, match="selected BAT interpolation ranges"):
-        get_bat_phases_at_water_activity(
-            np.array([0.99, 0.996, 0.999]), 18.015 / 200, 0.2, 1000.0
-        )
+def test_bat_resolves_targets_between_selected_interpolation_ranges():
+    """The last beta interval brackets the gap from 0.99467 to 0.99814."""
+    targets = np.array([0.999, 0.997, 0.996, 0.995, 0.99])
+    alpha, beta, q = get_bat_phases_at_water_activity(
+        targets, 18.015 / 200, 0.2, 1000.0
+    )
+    assert beta is not None
+    np.testing.assert_array_equal(q, [1, 0, 0, 0, 0])
+    np.testing.assert_allclose(alpha[0][0], targets[0], rtol=0, atol=4e-5)
+    np.testing.assert_allclose(beta[0][1:4], targets[1:4], rtol=0, atol=1e-9)
+    np.testing.assert_allclose(beta[0][-1], targets[-1], rtol=0, atol=3e-5)
+    # Check the organic-rich root independently of the allocation.
+    np.testing.assert_allclose(
+        beta[1][2] / beta[5][2], 0.520364546, rtol=0, atol=1e-9
+    )
+
+
+def test_bat_rejects_inversion_across_an_interior_turn():
+    """A later rise past 0.5 is disconnected from the dry increasing tail."""
+    # Stress the interpolation logic with a multi-turn curve. The first
+    # maximum is near 0.425 and the selected alpha window is near 1.
+    with pytest.raises(ValueError, match="Cannot bracket"):
+        get_bat_phases_at_water_activity(0.5, 18.015 / 1200, 0.35, 700.0)
+
+
+def test_steep_beta_boundary_preserves_unordered_targets():
+    """Adjacent float64 mole fractions differ by about 3e-8 in activity."""
+    targets = np.array([0.1, 0.9, 0.5, 0.1])
+    _, beta, q = get_bat_phases_at_water_activity(
+        targets, 18.015 / 60, 0.0, 1500.0
+    )
+    assert beta is not None
+    np.testing.assert_array_equal(q, 0)
+    np.testing.assert_allclose(beta[0], targets, rtol=0, atol=1e-7)
 
 
 @pytest.mark.parametrize("target", [-0.01, 1.01, np.nan])

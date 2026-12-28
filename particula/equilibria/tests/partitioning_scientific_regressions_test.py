@@ -72,6 +72,39 @@ def test_bat_water_and_organic_inventories_at_branch_limits(
         )
 
 
+def test_hydrophobic_organic_shares_a_solve_with_a_miscible_species():
+    """The first wet sample exceeds unit activity for the second species."""
+    target = 0.6
+    descriptors = {
+        "molar_mass": np.array([200.0, 150.0]),
+        "oxygen2carbon": np.array([0.5, 0.0]),
+        "density": np.array([1400.0, 1400.0]),
+    }
+    _, beta, q = get_bat_phases_at_water_activity(
+        target, 18.015 / 150, 0.0, 1400.0
+    )
+    assert beta is not None and q == 0
+    assert_allclose(beta[0], target, rtol=0, atol=1e-9)
+    inventory = np.array([1.0, 2.0])
+    result = LiquidVaporPartitioningStrategy(water_activity=target).solve(
+        c_star_j_dry=np.array([0.01, 0.01]),
+        concentration_organic_matter=inventory,
+        **descriptors,
+    )
+    assert result.beta_phase is not None
+    assert result.alpha_phase.species_concentrations[1] == 0
+    assert result.beta_phase.species_concentrations[0] == 0
+    gas = (1 - result.partition_coefficients) * inventory
+    organic = np.array(
+        [
+            p.total_concentration - p.water_concentration
+            for p in (result.alpha_phase, result.beta_phase)
+        ]
+    )
+    assert np.all(organic > 0)
+    assert_allclose(gas + organic, inventory, rtol=0, atol=1e-13)
+
+
 def test_partitioning_properties_use_each_species_own_ideal_humidity(
     monkeypatch,
 ):
