@@ -40,7 +40,7 @@ jobs:
             base=HEAD^
           fi
           python scripts/check_study_dependencies.py "$base"
-          python -m pip install -e '.[data,gpu]' -e ./packages/particula-aiomfac pytest defusedxml
+          python -m pip install -c .github/ci-constraints.txt -e '.[data,gpu]' -e ./packages/particula-aiomfac pytest defusedxml
           python -c 'from importlib.util import find_spec; assert all(find_spec(m) is None for m in ("pandas", "thermo", "chemicals"))'
           python -m pytest -Werror scripts/tests/{study_tables,antarctic_ccn}_test.py examples_tests/{bai,pallas}_number_spectrum_test.py particula/util/chemical/tests
           python -m scripts.render_literature_tocs

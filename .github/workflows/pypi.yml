@@ -64,24 +64,24 @@ jobs:
 
     - name: Install Compute test dependencies
       if: matrix.suite == 'remote'
-      run: python -m pip install -e . pytest pytest-xdist
+      run: python -m pip install -c .github/ci-constraints.txt -e . pytest pytest-xdist
 
     - name: Install dependencies
       if: matrix.suite != 'remote'
       run: |
-        python -m pip install pytest tqdm PyYAML Markdown pymdown-extensions jupytext build 'flit_core>=3.12,<4'
+        python -m pip install -c .github/ci-constraints.txt pytest tqdm PyYAML Markdown pymdown-extensions jupytext build 'flit_core>=3.12,<4'
         # Native examples exercise plotting, unit conversion, and chemistry.
         extras=data,terrain,gpu
         if [[ "${{ matrix.suite }}" != execution ]]; then extras+=,thermo; fi
         if [[ "${{ matrix.suite }}" == examples-and-scripts ]]; then
-          python -m pip install nbclient nbconvert ipykernel pytest-xdist
+          python -m pip install -c .github/ci-constraints.txt nbclient nbconvert ipykernel pytest-xdist
         fi
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr,ebas,earthcare; fi
         # The source suites import the checkout. The scripts shard also
         # exercises installed tools and keeps the regular packaged wheel.
         install_args=()
         if [[ "${{ matrix.suite }}" != examples-and-scripts ]]; then install_args+=(-e); fi
-        python -m pip install "${install_args[@]}" ".[$extras]"
+        python -m pip install -c .github/ci-constraints.txt "${install_args[@]}" ".[$extras]"
 
     # Warp validates individual modules by content hash. Keep native objects
     # specific to the runner image, CPU features and Warp build. Prefer the
@@ -112,7 +112,7 @@ jobs:
 
     - name: Install coverage measurement
       if: matrix.python-version == '3.14'
-      run: python -m pip install pytest-cov
+      run: python -m pip install -c .github/ci-constraints.txt pytest-cov
 
     - name: Test remaining package
       if: matrix.suite == 'package'
@@ -232,7 +232,7 @@ jobs:
         env:
           COVERAGE_FILE: coverage-data
         run: |
-          python -m pip install coverage
+          python -m pip install -c .github/ci-constraints.txt coverage
           python -m coverage combine "$RUNNER_TEMP/source-coverage"/coverage-data.{package,execution,examples-and-scripts,remote}
           python -m coverage json -o "$RUNNER_TEMP/coverage-summary.json"
           python - <<'PYTHON'

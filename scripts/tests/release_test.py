@@ -361,7 +361,9 @@ def test_remote_suite_uses_core_install_and_contributes_coverage():
     }
     install = steps["Install Compute test dependencies"]
     assert install["if"] == "matrix.suite == 'remote'"
-    assert install["run"] == "python -m pip install -e . pytest pytest-xdist"
+    assert install["run"] == (
+        "python -m pip install -c .github/ci-constraints.txt -e . pytest pytest-xdist"
+    )
     for name in (
         "Install dependencies",
         "Identify Warp CPU compiler and target",
