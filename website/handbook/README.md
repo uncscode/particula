@@ -10,7 +10,7 @@ material before publication. File location alone cannot establish rights.
 
 ## Edition policy
 
-The [v0.1.0 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.0)
+The [v0.1.1 preview](https://github.com/uncscode/particula/releases/tag/handbook-v0.1.1)
 is available as PDF and EPUB. The first stable edition is planned for **v1.0.0**.
 The Handbook uses its own three-component version. The workflow marks
 all `v0.*` releases as prereleases. An edition tag such as `handbook-v0.1.0`

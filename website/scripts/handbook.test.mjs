@@ -5,14 +5,14 @@ import accessibleMath from './accessible-math.mjs';
 
 test('only advertise a published Handbook edition', () => {
   assert.deepEqual(downloads(''), []);
-  assert.deepEqual(downloads(), downloads('v0.1.0'));
+  assert.deepEqual(downloads(), downloads('v0.1.1'));
   for (const invalid of ['2027.01.1', 'v01.0.0', 'v1', '1.0.0', 'v0.1.0-rc1']) {
     assert.throws(() => downloads(invalid));
   }
   assert.equal(downloads('v1.0.0').length, 2);
   assert.throws(() => downloads('../latest'));
-  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.1.0/';
-  assert.deepEqual(downloads('v0.1.0').map(file => file.url),
+  const base = 'https://github.com/uncscode/particula/releases/download/handbook-v0.1.1/';
+  assert.deepEqual(downloads('v0.1.1').map(file => file.url),
     [base + 'particula-handbook.pdf', base + 'particula-handbook.epub']);
 });
 
