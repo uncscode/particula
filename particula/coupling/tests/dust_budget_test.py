@@ -92,6 +92,8 @@ def test_turning_wind_with_and_without_threshold_crossings():
     from 4 gives (4L² + L³/3) / 500 for lengths L = 4 and 8 m/s.
     Rotating both endpoints by cos θ = 3/5, sin θ = 4/5 preserves
     the speed at every instant while changing both components.
+    During continuous erosion, reversing time preserves the integral
+    but introduces a linear term in 36 + 36(1 − t)² for 0 ≤ t ≤ 1.
     """
     mean = _excess_integral(
         np.array([-8.0, 3.0]), np.array([12.0, 3.0]), 0.5, 0.01
@@ -104,10 +106,11 @@ def test_turning_wind_with_and_without_threshold_crossings():
 
     # At 6 m/s north and 0 to 6 m/s east, mean squared speed is
     # 36 + 36/3. The entire path exceeds the 5 m/s speed threshold.
-    continuous = _excess_integral(
-        np.array([0.0, 6.0]), np.array([6.0, 6.0]), 0.5, 0.01
-    )
-    assert_allclose(continuous, 23 / 25, rtol=RTOL, atol=0)
+    north = np.array([0.0, 6.0])
+    northeast = np.array([6.0, 6.0])
+    for start, end in ((north, northeast), (northeast, north)):
+        continuous = _excess_integral(start, end, 0.5, 0.01)
+        assert_allclose(continuous, 23 / 25, rtol=RTOL, atol=0)
 
 
 def test_patch_heights_and_horizontal_friction_speed():
