@@ -19,7 +19,11 @@ from particula.dynamics.coagulation.coagulation_strategy.tests.native_rates_test
 from particula.dynamics.coagulation.particle_resolved_step import (
     particle_resolved_method,
 )
-from particula.particles import ParticleData, create_resolved_particle_data
+from particula.particles import (
+    ParticleData,
+    create_lognormal_binned_particle_data,
+    create_resolved_particle_data,
+)
 
 
 def _state(particle):
@@ -606,6 +610,60 @@ def test_uniform_composition_inventory_error_converges_with_grid(kind):
     reduction = 0.55 if kind == "discrete" else 0.3
     assert np.all(errors[1:] < reduction * errors[:-1])
     assert np.all(errors[-1] < (0.007 if kind == "discrete" else 3e-5))
+
+
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+@pytest.mark.parametrize("upper, volume", [(500e-9, 0.25), (60e-9, 4.0)])
+def test_brownian_balance_near_minimum_radius(kind, upper, volume):
+    """Check one second against initial pair counts and additive volumes."""
+    strategy = _strategy("brownian", kind)
+    all_escape = upper == 60e-9
+    for count in (64,) if all_escape else (64, 128, 256, 512):
+        radius = np.geomspace(50e-9, upper, count)
+        particle = create_lognormal_binned_particle_data(
+            distribution_type=kind,
+            radius_bins=radius,
+            mode=[60e-9],
+            geometric_standard_deviation=[1.25],
+            number_concentration=[1e8],
+            density=1000.0,
+            volume=volume,
+        )
+        kernel = strategy.kernel(particle, 298.15, 101325.0)
+        weights = particle.population[0] / volume
+        if kind == "continuous_pdf":
+            midpoints = (radius[1:] + radius[:-1]) / 2
+            weights *= np.diff(np.r_[radius[0], midpoints, radius[-1]])
+        pairs = 0.5 * kernel * np.outer(weights, weights)
+        material = 4 * np.pi / 3 * radius**3
+        products = material[:, None] + material
+        escaped = products > material[-1]
+        # Every collision costs one particle. An unrepresented product
+        # costs another and takes both parents' material out of the box.
+        expected_number = -pairs.sum() - pairs[escaped].sum()
+        gross_mass = pairs * products * 1000.0 * volume
+        expected_mass = -gross_mass[escaped].sum()
+        number = particle.number_density[0]
+        mass = particle.species_mass_inventory[0, 0]
+        strategy.step(particle, 298.15, 101325.0, 1.0)
+        delta_number = particle.number_density[0] - number
+        delta_mass = particle.species_mass_inventory[0, 0] - mass
+
+        if all_escape:
+            assert escaped.all()
+            npt.assert_array_equal(strategy.gain_rate(particle, kernel), 0)
+            tolerance = 1e-8  # Subtraction of nearly equal inventories.
+        else:
+            assert gross_mass[escaped].sum() < 1e-16 * gross_mass.sum()
+            # Fixture-specific error bounds shrink with refinement. The
+            # forward PMF widths retain a first-order discretization error.
+            tolerance = (
+                0.085 * (64 / count)
+                if kind == "discrete"
+                else 0.0005 * (64 / count) ** 2
+            )
+        assert abs(delta_number / expected_number - 1) < tolerance
+        assert abs(delta_mass - expected_mass) < tolerance * gross_mass.sum()
 
 
 @pytest.mark.parametrize("species", [1, 2])

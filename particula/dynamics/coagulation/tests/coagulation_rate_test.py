@@ -31,25 +31,26 @@ def test_discrete_loss():
     np.testing.assert_almost_equal(result, expected, decimal=6)
 
 
-def test_discrete_gain():
-    """Test the discrete_gain function with predefined concentration and kernel
-    values.
-    """
-    result = coagulation_rate.get_coagulation_gain_rate_discrete(
-        RADIUS, CONCENTRATION, KERNEL
-    )
-    expected = np.array(
-        [
-            8.88984299e-02,
-            8.07430616e-01,
-            4.71791309e00,
-            1.83365875e01,
-            5.45636475e01,
-            1.33885983e02,
-            2.86922649e02,
-        ]
-    )
-    np.testing.assert_almost_equal(result, expected, decimal=6)
+@pytest.mark.parametrize("kind", ["discrete", "continuous_pdf"])
+def test_polynomial_gain(kind):
+    """The tabulated K(x,y) = 10xy and n(x) = 10x cancel the y² divisor."""
+    # Integrate 1000 r² x² from a to b. The composite trapezoid rule
+    # adds exactly (b-a)³/(6 N²) to the integral of x² over N panels.
+    a = RADIUS[0]
+    b = np.maximum(a, RADIUS / 2 ** (1 / 3))
+    integral = (b**3 - a**3) / 3 + (b - a) ** 3 / (6 * (RADIUS.size - 1) ** 2)
+    expected = 1000 * RADIUS**2 * integral
+    if kind == "discrete":
+        result = coagulation_rate.get_coagulation_gain_rate_discrete(
+            RADIUS, CONCENTRATION, KERNEL
+        )
+        # Dividing both parents by 0.1 and restoring one width scales by 10.
+        expected *= 10
+    else:
+        result = coagulation_rate.get_coagulation_gain_rate_continuous(
+            RADIUS, CONCENTRATION, KERNEL
+        )
+    np.testing.assert_allclose(result, expected, rtol=1e-13, atol=0)
 
 
 def test_continuous_loss():
@@ -60,27 +61,6 @@ def test_continuous_loss():
         RADIUS, CONCENTRATION, KERNEL
     )
     expected = np.array([1.15, 4.6, 10.35, 18.4, 28.75, 41.4, 56.35])
-    np.testing.assert_almost_equal(result, expected, decimal=6)
-
-
-def test_continuous_gain():
-    """Test the continuous_gain function with predefined radius, concentration,
-    and kernel values.
-    """
-    result = coagulation_rate.get_coagulation_gain_rate_continuous(
-        RADIUS, CONCENTRATION, KERNEL
-    )
-    expected = np.array(
-        [
-            8.88984299e-03,
-            8.07430616e-02,
-            4.71791309e-01,
-            1.83365875e00,
-            5.45636475e00,
-            1.33885983e01,
-            2.86922649e01,
-        ]
-    )
     np.testing.assert_almost_equal(result, expected, decimal=6)
 
 
@@ -116,9 +96,10 @@ def test_supplied_kernel_gain():
             radius, density * width, np.full((4, 4), kernel)
         )
     # t = r_small / r. Integrate (1 - t³)^(-2/3) in three panels.
-    step = 2 ** (-1 / 3) / 3
+    start = np.minimum(radius[0] / radius, 2 ** (-1 / 3))
+    step = (2 ** (-1 / 3) - start) / 3
     integral = step * sum(
-        weight * (1 - (i * step) ** 3) ** (-2 / 3)
+        weight * (1 - (start + i * step) ** 3) ** (-2 / 3)
         for i, weight in enumerate([0.5, 1, 1, 0.5])
     )
     expected = kernel * density**2 * radius * width * integral

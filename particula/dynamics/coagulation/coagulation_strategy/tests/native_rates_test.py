@@ -295,7 +295,10 @@ def test_rate_measures_and_gain_quadrature_have_independent_expected_values(
         )
     expected_gain = []
     for target in radius:
-        integration = np.linspace(0.0, target / 2 ** (1 / 3), 4)
+        if target**3 <= 2 * radius[0] ** 3:
+            expected_gain.append(0.0)
+            continue
+        integration = np.linspace(radius[0], target / 2 ** (1 / 3), 4)
         partner = (target**3 - integration**3) ** (1 / 3)
         values = kernel_value * pdf**2 / partner**2
         expected_gain.append(
