@@ -23,6 +23,22 @@
       ],
       "calls": {}
     },
+    "_gain_per_radius": {
+      "decisions": [
+        {"branch": "represented parent interval", "status": "no-independent-claim", "reason": "The discrete wrapper owns the spline observation after restoring bin widths. This shared calculation adds no marker for a continuous PDF. Only products above ∛2 times the first radius have a positive-width smaller-parent interval."}
+      ],
+      "calls": {
+        "RectBivariateSpline": {"status": "reviewed", "reason": "Fit the kernel times the pair of radius densities on the radius grid with the default interpolating bicubic spline."},
+        "interp.ev": {"status": "reviewed", "reason": "Evaluate complementary parents within the represented radius range."},
+        "np.any": {"status": "reviewed", "reason": "Return zero gain if no product radius lies above the threshold."},
+        "np.cbrt": {"status": "reviewed", "reason": "Recover the other parent radius from the difference of cubed radii."},
+        "np.linspace": {"status": "reviewed", "reason": "Sample n smaller-parent radii per supported product from the first node through r/∛2."},
+        "np.maximum": {"status": "reviewed", "reason": "Clip negative interpolated collision densities to zero before applying the Jacobian."},
+        "np.outer": {"status": "reviewed", "reason": "Construct ordered pair products from the input concentrations."},
+        "np.trapezoid": {"status": "reviewed", "reason": "Integrate along the smaller-parent axis with uniform panel width computed from the excess above threshold."},
+        "np.zeros_like": {"status": "reviewed", "reason": "Keep zero gain at and below the equal-parent threshold."}
+      }
+    },
     "_record_rate": {
       "decisions": [
         {"branch": "direct evidence", "status": "no-independent-claim", "reason": "A nonempty finite native bin vector qualifies even for a zero kernel. The collector retains distinct uses, without a bibliography lookup."}
@@ -43,13 +59,8 @@
         {"branch": "continuous PDF gain", "status": "outside-scope", "reason": "This separate API operates directly on a radius density and has no discrete method marker."}
       ],
       "calls": {
-        "RectBivariateSpline": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "interp.ev": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "np.linspace": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "np.maximum": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "np.outer": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "np.transpose": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."},
-        "np.trapezoid": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."}
+        "_gain_per_radius": {"status": "unindexed", "reason": "The shared integral returns births per radius directly without a discrete observation."},
+        "np.asarray": {"status": "unindexed", "reason": "Continuous PDF evaluation is outside the discrete rate review."}
       }
     },
     "get_coagulation_gain_rate_discrete": {
@@ -58,20 +69,14 @@
         {"branch": "bin conversion, spline and quadrature", "status": "pending", "scope": "coagulation.discrete.gain.spline", "reason": "Divide number per bin (m⁻³) by forward width (m) to form dN/dr (m⁻⁴). Interpolate K times both densities, project to nonnegative values, apply the Jacobian and integrate in x. Multiply by output width to approximate births per bin (m⁻³ s⁻¹). No verified source for this discretization or claim of exact discrete conservation."}
       ],
       "calls": {
-        "RectBivariateSpline": {"status": "reviewed", "reason": "Fit the kernel times the pair of radius densities on the radius grid with the default interpolating bicubic spline."},
         "_current": {"status": "reviewed", "reason": "Skip masked or foreign calls and read the current accepted uses."},
+        "_gain_per_radius": {"status": "reviewed", "reason": "Integrate the pair density over represented parents before restoring the product bin width."},
         "_native_gain": {"status": "reviewed", "reason": "Evaluate the original gain under suppression, including conversions and spline evaluation."},
         "_record_rate": {"status": "reviewed", "reason": "Check the returned per-bin rate before marking its implementation."},
-        "interp.ev": {"status": "reviewed", "reason": "Evaluate complementary parents, including the spline boundary value for coordinates below the first node."},
         "isinstance": {"status": "reviewed", "reason": "Keep the original scalar wrapping for non-array arguments."},
         "native_real": {"status": "reviewed", "reason": "Restrict observations to ordinary real operands and results."},
         "np.asarray": {"status": "reviewed", "reason": "Use the existing array conversion and dtype conventions."},
         "np.diff": {"status": "reviewed", "reason": "Use forward radius spacings in metres and repeat the final spacing."},
-        "np.linspace": {"status": "reviewed", "reason": "Use n uniformly spaced smaller-parent radii per product from zero through r/∛2."},
-        "np.maximum": {"status": "reviewed", "reason": "Clip negative interpolated collision densities to zero before applying the Jacobian."},
-        "np.outer": {"status": "reviewed", "reason": "Construct ordered pair products from the input concentrations."},
-        "np.transpose": {"status": "reviewed", "reason": "Align the product radius with the integration grid."},
-        "np.trapezoid": {"status": "reviewed", "reason": "Integrate along the smaller-parent axis with half weight at each endpoint."},
         "seen_marks": {"status": "reviewed", "reason": "Bypass collection work when inactive."},
         "suppress": {"status": "reviewed", "reason": "Keep callbacks and failed calculations isolated."}
       }
