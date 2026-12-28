@@ -183,21 +183,30 @@ def get_lognormal_sample_distribution(
     # pylint: disable=too-many-arguments, too-many-positional-arguments
     """Generate random samples from a lognormal distribution for given modes.
 
-    This function uses scipy.stats.lognorm.rvs() to draw samples for each mode,
-    with a specified scale (mode) and shape (GSD). The total samples are then
-    combined according to the relative number of particles in each mode.
+    Each mode keeps its share of the sample even when bounds exclude most
+    of that mode. Draws within a mode follow its lognormal law conditioned
+    on `lower_bound < size <= upper_bound`. All sizes use the same units.
+
     After assigning the whole part of each mode's sample quota, the largest
     fractional remainders receive the remaining slots. Ties follow input
     order.
 
     Args:
-        mode: Array of lognormal mode (scale) values for each mode.
-        geometric_standard_deviation: Array of GSD values for each mode.
-        number_of_particles: Number of particles for each mode.
+        mode: Positive lognormal scales (medians), one per mode.
+        geometric_standard_deviation: Dimensionless GSD above one per mode.
+        number_of_particles: Positive relative particle counts per mode.
         number_of_samples: Total number of random samples to generate.
+        upper_bound: Inclusive upper size limit, positive or infinity.
+        lower_bound: Exclusive lower size limit. Nonpositive values leave
+            the lower tail unrestricted.
 
     Returns:
-        1D array of sampled particle sizes, combining all modes.
+        Array of shape `(number_of_samples,)` in input mode order.
+
+    Raises:
+        ValueError: If the bounds admit no positive finite size, the interval
+            cannot be resolved in log space, a GSD is at most one, or the
+            modal counts have no finite positive total.
 
     Examples:
         ```py title="Example"
@@ -217,32 +226,29 @@ def get_lognormal_sample_distribution(
         - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
         - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
     """
-    from scipy.stats import lognorm
+    from scipy.stats import lognorm, truncnorm
 
-    distribution = lognorm.rvs(
-        s=np.log(geometric_standard_deviation),
-        scale=mode,
-        size=(number_of_samples, number_of_particles.size),
-    )
-
-    # Truncate samples to the specified bounds
-    distribution = np.where(
-        (distribution > lower_bound) & (distribution <= upper_bound),
-        distribution,
-        np.nan,
-    )
-    # replace nan with random values in the distribution
-    nan_mask = np.isnan(distribution)
-    valid_values = distribution[~nan_mask]
-    replacement_indices = np.random.choice(
-        valid_values.size, size=nan_mask.sum(), replace=True
-    )
-    replacements = valid_values[replacement_indices]
-    distribution[nan_mask] = replacements
+    lower_bound = float(lower_bound)
+    upper_bound = float(upper_bound)
+    if not (
+        lower_bound < upper_bound
+        and upper_bound > 0
+        and lower_bound < np.finfo(float).max
+    ):
+        raise ValueError(
+            "The interval (lower_bound, upper_bound] must contain a "
+            "positive finite size."
+        )
 
     # Allocate whole slots, then give the remaining slots to the modes
     # closest to their next whole slot. This preserves the sample budget.
-    weights = number_of_particles / number_of_particles.sum()
+    with np.errstate(over="ignore"):
+        total = number_of_particles.sum()
+    if not np.isfinite(total) or total <= 0:
+        raise ValueError(
+            "The total particle count must be finite and positive."
+        )
+    weights = number_of_particles / total
     quotas = number_of_samples * weights
     sample_counts = np.floor(quotas).astype(int)
     remaining = number_of_samples - int(sample_counts.sum())
@@ -250,6 +256,56 @@ def get_lognormal_sample_distribution(
         remainders = quotas - sample_counts
         order = np.argsort(-remainders, kind="stable")
         sample_counts[order[:remaining]] += 1
-    return np.concatenate(
-        [distribution[:count, i] for i, count in enumerate(sample_counts)]
+
+    if lower_bound <= 0 and upper_bound == np.inf:
+        # Keep the original draw shape and seeded sequence for resolved data.
+        distribution = lognorm.rvs(
+            s=np.log(geometric_standard_deviation),
+            scale=mode,
+            size=(number_of_samples, number_of_particles.size),
+        )
+        return np.concatenate(
+            [distribution[:count, i] for i, count in enumerate(sample_counts)]
+        )
+
+    # In log space each mode is normal. SciPy's truncated normal samples
+    # even far tails where subtracting ordinary CDF values would give zero.
+    means = np.log(np.broadcast_to(mode, sample_counts.shape), dtype=float)
+    widths = np.log(
+        np.broadcast_to(geometric_standard_deviation, sample_counts.shape),
+        dtype=float,
     )
+    if np.any(widths <= 0):
+        raise ValueError("geometric_standard_deviation must exceed one.")
+    minimum = np.nextafter(max(0.0, lower_bound), np.inf)
+    if minimum == upper_bound:
+        return np.full(number_of_samples, upper_bound, dtype=np.float64)
+
+    log_lower = np.log(lower_bound) if lower_bound > 0 else -np.inf
+    log_upper = np.log(upper_bound)
+    a = (log_lower - means) / widths
+    b = (log_upper - means) / widths
+    active = sample_counts > 0
+    if np.any(a[active] >= b[active]):
+        raise ValueError(
+            "lower_bound and upper_bound are indistinguishable in "
+            "standardized log space."
+        )
+
+    sizes = np.concatenate(
+        [
+            np.exp(
+                truncnorm.rvs(
+                    a[i],
+                    b[i],
+                    loc=means[i],
+                    scale=widths[i],
+                    size=sample_counts[i],
+                )
+            )
+            for i in np.flatnonzero(active)
+        ]
+    )
+
+    # Exponentiation can round a draw onto the excluded lower endpoint.
+    return np.clip(sizes, minimum, upper_bound)

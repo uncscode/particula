@@ -124,6 +124,14 @@ and distributes the rest to the modes with the largest fractional remainders.
 Each sampled slot represents one particle, so the final number density is
 the sample count divided by the represented volume.
 
+The resolved factory samples the full size range. When you call
+`par.particles.get_lognormal_sample_distribution` directly, you can restrict
+sizes to `lower_bound < size <= upper_bound` in the same units as the modal
+scales. Each mode draws its allotted samples from its own distribution within
+that interval. For example, with relative counts 9 and 1 and 1,000 samples,
+the first mode supplies 900 sizes even if most of its particles would fall
+below the lower limit.
+
 Direct mass/species construction also remains available through
 `ParticleDataBuilder`; there is no need for a facade or strategy selection.
 
