@@ -305,11 +305,12 @@ def get_lognormal_sample_distribution(
                 for i in np.flatnonzero(active)
             ]
         )
+    # Roundoff can hit the excluded lower endpoint or overshoot a finite
+    # upper endpoint, including overflow just above the largest float.
+    np.clip(sizes, minimum, upper_bound, out=sizes)
     if not np.all(np.isfinite(sizes)):
         raise ValueError("A bounded size exceeds the finite float64 range.")
-
-    # Exponentiation can round a draw onto the excluded lower endpoint.
-    return np.clip(sizes, minimum, upper_bound)
+    return sizes
 
 
 def _log_ratio(value: float, scale: float) -> float:
@@ -334,18 +335,19 @@ def _sample_bounded_mode(
     a = _log_ratio(lower_bound, scale) / width
     b = _log_ratio(upper_bound, scale) / width
     tail = max(a, -b)
-    if tail < 8:
+    if tail < 8 and b - a >= 0.1:
         reference = scale
         offset = width * truncnorm.rvs(a, b, size=count)
     else:
-        reference = lower_bound if a > 0 else upper_bound
+        from_lower = a >= -b
+        reference = lower_bound if from_lower else upper_bound
         span = (
             _log_ratio(upper_bound, lower_bound) / width
             if lower_bound > 0
             else np.inf
         )
-        distance = _sample_normal_tail(tail, span, count)
-        offset = distance * (width if a > 0 else -width)
+        distance = _sample_normal_offsets(tail, span, count)
+        offset = distance * (width if from_lower else -width)
 
     # Preserve offsets smaller than one rounding step in log(reference).
     sizes = np.exp(np.log(reference) + offset)
@@ -354,21 +356,30 @@ def _sample_bounded_mode(
     return sizes
 
 
-def _sample_normal_tail(
+def _sample_normal_offsets(
     tail: float, span: float, count: int
 ) -> NDArray[np.float64]:
-    """Sample distances from a standard normal cutoff at least 8 sigma out."""
-    # Far in either tail, inverse-normal rounding can exceed the entire
-    # spread of the draws. Work in distance y from the nearer endpoint.
-    # The normal density there is proportional to exp(-tail*y) exp(-y²/2).
-    # Propose from the first factor truncated to [0, span], then accept
-    # with the second. Beyond eight sigma, acceptance exceeds 98%.
-    mass = -np.expm1(-tail * span)
+    """Draw inward distances from the endpoint nearest the normal mean."""
+    # In distant tails and narrow intervals, inverse-normal rounding can
+    # exceed the spread of the draws. Work in distance y from the cutoff.
     distance = np.empty(count)
     pending = np.arange(count)
     while pending.size:
-        y = -np.log1p(-mass * np.random.random(pending.size)) / tail
-        accept = np.random.random(pending.size) < np.exp(-0.5 * y**2)
+        uniform = np.random.random(pending.size)
+        if tail >= 8:
+            # The density factors as exp(-tail*y) exp(-y²/2). Propose
+            # from the truncated exponential and accept with the second
+            # factor. Beyond eight sigma, acceptance exceeds 98%.
+            mass = -np.expm1(-tail * span)
+            y = -np.log1p(-mass * uniform) / tail
+            probability = np.exp(-0.5 * y**2)
+        else:
+            # For spans below 0.1 sigma a uniform proposal is efficient.
+            # Normalize by the peak density, at zero if the cut straddles it.
+            y = span * uniform
+            peak = max(tail, 0.0)
+            probability = np.exp(0.5 * (peak**2 - (tail + y) ** 2))
+        accept = np.random.random(pending.size) < probability
         distance[pending[accept]] = y[accept]
         pending = pending[~accept]
 
