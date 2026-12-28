@@ -817,7 +817,7 @@ budget, 4,005 had only oxygen in the listed atom difference and no other
 review flags in `gaps`. Products minus reactants counts atoms per event.
 Neither sign identifies a molecule or establishes a rate law.
 
-| Listed oxygen difference | Entries | Reviewed O₂ options | Still blocked |
+| Listed oxygen difference | Entries | Reviewed O₂ options | No reservoir option |
 | --- | ---: | ---: | ---: |
 | Negative | 2,420 | 2,369 producing O₂ | 51 |
 | Positive | 1,585 | 1,464 consuming O₂ | 121 |
@@ -928,7 +928,7 @@ H + O₂ and CH₃ + O₂ also need a third body, so at low pressure they slow
 with pressure squared. In air at 1 Pa, H capture takes about 30 minutes.
 Check that every capture step stays much shorter than the run.
 
-**E3SM `uci5` stays blocked.** The [host routine](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L166-L173)
+**E3SM `uci5` requires a separate [water-dependent binding](#water-dependent-ho2-loss).** The [host routine](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L166-L173)
 multiplies HO₂ + HO₂ by $1 + 1.4 \times 10^{-21}[\mathrm{H_2O}]\exp(2200/T)$
 with water in molecules cm⁻³. At 298 K and 50% relative humidity the
 factor is 1.86, so the listed law alone would be 46% too slow.
@@ -1710,6 +1710,35 @@ including [Jenkin et al. (1997)](https://doi.org/10.1016/S1352-2310(96)00105-7)
 and Saunders et al. for non-aromatic schemes. Check
 [York's reuse terms](https://www.york.ac.uk/about/legal-statements/)
 and obtain permission before redistributing source material.
+
+### Water-dependent HO2 loss
+
+The [CPU box](../../../guide/processes/gas-chemistry.md#run-the-e3sm-ho2-self-reaction)
+uses the **catalog 1.0.0** selection of `uci4`, `uci5` or both. It leaves
+the generic export and reservoir audits unchanged. The EAM v3.0.0
+[generated rates](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_setrxt.F90#L87-L89)
+are reactions 41 and 42. The [air-density multipliers](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_adjrxt.F90#L47-L85)
+apply one factor of M to both terms for mixing-ratio tendencies and one
+extra factor to reaction 41 for the collider. The [water adjustment](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/mozart/llnl_O1D_to_2OH_adj.F90#L166-L173)
+acts on both rates in the full mechanism. Isolating one term keeps that
+adjustment. With T in K and M and water in molecules/cm³, define
+F = 1 + 1.4 × 10⁻²¹ [H₂O] exp(2200/T). The effective coefficients in
+cm³ molecule⁻¹ s⁻¹ are
+
+- `uci4` gives 2.1 × 10⁻³³ exp(920/T) M F, with M = 10⁻⁶ P/(kᵦ T)
+  for P in Pa and the host value kᵦ = 1.38065 × 10⁻²³ J/K.
+- `uci5` gives 3.0 × 10⁻¹³ exp(460/T) F.
+
+The [generated tendencies](https://github.com/E3SM-Project/E3SM/blob/v3.0.0/components/eam/src/chemistry/pp_chemuci_linozv3_mam5_vbs/mo_prod_loss.F90#L163-L175)
+consume two HO₂ per H₂O₂ formed. Particula also tracks one evolving O₂
+per event to close the oxygen budget. At constant conditions the HO₂
+number density is $n_0/(1+2 k n_0 t)$ for the sum of the selected
+coefficients. Each term contributes its share of k to the total extent.
+
+Run `python -m pytest scripts/tests/catalog_ho2_self_test.py` to compare
+individual and paired CPU RK23 trajectories with that solution and check
+the channel budgets. The temperature and pressure limits are numerical
+test bounds. The comparison does not establish atmospheric accuracy.
 
 ### E3SM forward association
 

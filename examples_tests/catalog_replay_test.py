@@ -459,3 +459,19 @@ def test_study_lookup(matches, mismatch, error, tmp_path, monkeypatch, capsys):
             "inputs": inputs,
             "singleton": result,
         }
+
+
+def test_ho2_self_example(offline_catalog):
+    """Replay both EAM terms and check the reported HO2 loss."""
+    section = GUIDE.read_text().split("## Run the E3SM HO2 self-reaction")[1]
+    code = section.split("```python")[1].split("```")[0]
+    scope = {}
+    exec(compile(code, str(GUIDE), "exec"), scope)  # noqa: S102
+    channels = scope["report"]["channels"]
+    assert len(channels) == 2
+    total = sum(row["extent_mol_m3"] for row in channels.values())
+    air = 101325 / (1.38065e-17 * 298)
+    factor = 1 + 1.4e-21 * 3.8e17 * exp(2200 / 298)
+    k = factor * (2.1e-33 * air * exp(920 / 298) + 3e-13 * exp(460 / 298))
+    expected = (1e9 - 1e9 / (1 + 2 * k * 1e9 * 100)) / 2
+    assert total * 6.02214076e17 == pytest.approx(expected, rel=2e-8)

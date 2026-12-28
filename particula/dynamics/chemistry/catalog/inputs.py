@@ -772,9 +772,8 @@ def photolysis_inputs(reaction):
     )
 
 
-def falloff_inputs(reaction):
-    """Describe the opt-in isolated EAM box separately from generic export."""
-    yield from _inventory({"native_reaction": reaction.to_dict()}, ())
+def _eam_conditions(evidence):
+    """Share the domain of the two EAM box comparisons."""
     for quantity, units, basis, domain in (
         ("temperature", "K", "absolute", "220 to 320"),
         ("pressure", "Pa", "total air", "100 to 1e7"),
@@ -789,8 +788,41 @@ def falloff_inputs(reaction):
             range=domain,
             dimensions="scalar" if quantity == "elapsed time" else "box",
             time_support="interval",
-            evidence="inputs.falloff=e3sm_ho2no2",
+            evidence=evidence,
         )
+
+
+def ho2_self_inputs(reaction):
+    """Describe the isolated water-enhanced channel, including O2."""
+    yield from _inventory({"native_reaction": reaction.to_dict()}, ())
+    yield from _eam_conditions("inputs.ho2_self")
+    yield Input(
+        "water_molecules_cm3",
+        "molecule/cm^3",
+        "water vapor",
+        "user",
+        "prescribed",
+        species="H2O",
+        time_support=STATIC,
+        range="0 to total air number density",
+        evidence="inputs.ho2_self",
+    )
+    yield Input(
+        "oxygen",
+        None,
+        "explicit O2 production",
+        "user",
+        "assumption",
+        range="evolving",
+        time_support=STATIC,
+        evidence="inputs.ho2_self",
+    )
+
+
+def falloff_inputs(reaction):
+    """Describe the opt-in isolated EAM box separately from generic export."""
+    yield from _inventory({"native_reaction": reaction.to_dict()}, ())
+    yield from _eam_conditions("inputs.falloff=e3sm_ho2no2")
     for quantity, units, basis in (
         ("air number density", "molecule/cm^3", "P/(kB T), host kB"),
         ("effective coefficient", "m^3/mol/s", "includes collider once"),

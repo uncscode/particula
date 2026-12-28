@@ -241,7 +241,7 @@ class GasChemistry(BoxProcess):
     """Advance bound gas concentrations in kg/m³ with staged box updates.
 
     Temperature is prescribed and constant within each process interval.
-    E3SM falloff uses total pressure (Pa) at each interval and requires
+    E3SM host rates use total pressure (Pa) at each interval and require
     freely evolving gases. Falloff, supplied photolysis and prescribed gases
     enable the closed budget fields automatically. All budget modes use
     scalar-atol CPU RK23. Photolysis requires an isolated, evolving channel.
@@ -302,9 +302,11 @@ class GasChemistry(BoxProcess):
             if maintained:
                 raise ValueError("photolysis requires freely evolving gases")
             track_budget = True
-        if bound.requires_falloff:
+        if bound.requires_pressure:
             if maintained:
-                raise ValueError("falloff requires freely evolving gases")
+                raise ValueError(
+                    "E3SM host rates require freely evolving gases"
+                )
             track_budget = True
         if (
             track_budget
@@ -326,7 +328,7 @@ class GasChemistry(BoxProcess):
             name=name,
             extension_id="particula.gas_chemistry",
             reads=("gas.concentration", "environment.temperature")
-            + (("environment.pressure",) if bound.requires_falloff else ())
+            + (("environment.pressure",) if bound.requires_pressure else ())
             + (("particles.volume", *fields) if fields else ()),
             writes=("gas.concentration", *fields),
             parameters=self.configuration(),
@@ -340,9 +342,9 @@ class GasChemistry(BoxProcess):
     @bound.setter
     def bound(self, value):
         if hasattr(self, "_bound") and (
-            self._bound.requires_falloff or value.requires_falloff
+            self._bound.requires_pressure or value.requires_pressure
         ):
-            raise ValueError("rebuild the process to change falloff binding")
+            raise ValueError("rebuild the process to change E3SM binding")
         if hasattr(self, "_bound") and (
             self._bound.requires_photolysis or value.requires_photolysis
         ):
@@ -452,19 +454,12 @@ class GasChemistry(BoxProcess):
         if self._budget is None:
             state = state[:, self.bound.indices]
         temp = aerosol.environment.temperature
-        if self.bound.requires_falloff:
+        if self.bound.requires_pressure:
             from particula.dynamics.chemistry.catalog.closed_box import (
-                IncompatibleBoxInputError,
+                _validate_eam_bath,
             )
-            from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
 
-            for t, p in zip(temp, aerosol.environment.pressure, strict=True):
-                try:
-                    ho2no2_rate(temperature_k=float(t), pressure_pa=float(p))
-                except ValueError as exc:
-                    raise IncompatibleBoxInputError(
-                        "falloff", str(exc)
-                    ) from exc
+            _validate_eam_bath(self.bound, aerosol.gas, aerosol.environment)
         if not np.all(np.isfinite(state) & (state >= 0)):
             raise ValueError(
                 "chemistry needs finite nonnegative concentrations"

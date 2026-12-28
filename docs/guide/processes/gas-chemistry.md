@@ -1322,8 +1322,8 @@ equation without correcting its branching.
 
 The same opt-in covers [32 rows](../../studies/validation/condensation/gas-chemistry.md#oxygen-in-host-model-reactions)
 from CAMx, PMCAMx, CMAQ, WACCM, E3SM and WRF-Chem. Read `applicability`
-before selecting one. E3SM `uci5` stays blocked because its rate also
-depends on water vapor.
+before selecting one. For E3SM `uci5`, use the separate
+[water-dependent binding](#run-the-e3sm-ho2-self-reaction).
 
 ### Supply oxygen when OH returns in MCM 16373
 
@@ -2787,6 +2787,65 @@ nor its products. Check identities, oxygen fate and signed exchanges
 before constructing material tendencies. The diagnostic returns the
 listed atom difference and material blockers even at zero progress.
 Native export and box binding remain unavailable for this selection.
+
+## Run the E3SM HO2 self-reaction
+
+How fast does a pulse of HO₂ decay in humid air? E3SM v3.0.0 adds two
+contributions to the same reaction, 2 HO₂ → H₂O₂ + O₂. Select both
+`uci4` and `uci5` for the sum. To isolate one contribution, keep just
+its ID in the selection. The box never adds the other term implicitly.
+
+After the [offline setup](#replay-catalog-100-offline), save an ordinary
+catalog 1.0.0 lock. Generic native export remains unavailable. Inspect
+`ho2_self_inputs` for this CPU binding. Set water vapor explicitly in
+molecules/cm³, even for a dry run (zero). Water stays fixed. Total air
+density comes from pressure and temperature and enters only `uci4`.
+Use 220–320 K and 100–10⁷ Pa. For mixing ratios use `air_basis="wet"`.
+
+```python
+import json
+from pathlib import Path
+from particula.dynamics.chemistry.catalog import ChemistryCatalog
+from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
+from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
+from particula.execution.cpu_simulation import CPUSimulation
+
+catalog = ChemistryCatalog(read_only=True)
+release = json.loads(Path("release.json").read_text())
+base = release["snapshots"]["e3sm"]["id"]
+lock = "ho2-self.lock"
+catalog.export([base + "/uci4", base + "/uci5"], lock, target="lock")
+print(catalog.requirements(lock_path=lock)["ho2_self_inputs"])
+inputs = dict(
+    format="particula.closed-gas-inputs/1", provenance="Synthetic HO2 pulse",
+    temperature_K=298, pressure_Pa=101325, duration_s=100,
+    units="molecule/cm^3",
+    ho2_self=dict(oxygen="evolving", water_molecules_cm3=3.8e17),
+    columns=[
+        dict(name=name, initial=dose, molar_mass_kg_per_mol=mass,
+             saturation_ratio=0)
+        for name, dose, mass in [
+            ("HO2", 1e9, 0.033006), ("H2O2", 0, 0.034014),
+            ("O2", 0, 0.031998),
+        ]
+    ],
+)
+box = bind_closed_box(lock_path=lock, inputs=inputs)
+process = GasChemistry(box.bound, ChemistrySolver(rtol=1e-10, atol=1e-25))
+state = box.aerosol(1)
+process.initialize_budget(state)
+run = CPUSimulation(state, process, time_step=box.duration_s)
+run.step(box.duration_s)
+report = process.report(run.snapshot())
+for rid, channel in report["channels"].items():
+    print(rid.split("/")[-1], channel["extent_mol_m3"] * 6.02214076e17)
+```
+
+The two printed extents sum to about 2.425 × 10⁸ events/cm³. Each product
+gains that many molecules/cm³ and HO₂ loses twice as many. Starting O₂
+at zero isolates newly formed oxygen in this synthetic box. The three
+columns evolve freely. Do not add M or water to them. See the
+[rate and budget checks](../../studies/validation/condensation/gas-chemistry.md#water-dependent-ho2-loss).
 
 ## Check E3SM peroxynitric acid formation
 

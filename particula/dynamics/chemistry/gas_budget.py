@@ -582,7 +582,7 @@ class _GasBudget:
                 min(absolute, relative or absolute, reference),
                 self.photolysis.times[-1],
             )
-        elif bound.requires_falloff:
+        elif bound.requires_pressure:
             air = aerosol.environment
             kinetics = bound._kinetics(
                 float(air.temperature[0]), pressure=float(air.pressure[0])

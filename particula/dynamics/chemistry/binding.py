@@ -137,13 +137,23 @@ class BoundMechanism:
 
     @property
     def requires_falloff(self):
-        """Whether this binding needs total air pressure as well as kelvin."""
+        """Whether this binding uses EAM HO2NO2 falloff."""
         return self.mechanism.reactions[0].law == "e3sm_ho2no2"
+
+    @property
+    def requires_pressure(self):
+        """Whether an EAM rate needs the current total air bath."""
+        return (
+            self.requires_falloff
+            or self.mechanism.reactions[0].law == "e3sm_ho2_self"
+        )
 
     @classmethod
     def from_gas(cls, mechanism, gas, overrides):
         """Compile layout indices, balance checks and rate parameters."""
         bound = cls._from_gas(mechanism, gas, overrides)
+        if mechanism.reactions[0].law == "e3sm_ho2_self":
+            raise ValueError("use bind_closed_box with a uci4 or uci5 lock")
         if bound.requires_excess_oxygen:
             raise ValueError("use bind_closed_box with the excess O2 lock")
         if bound.requires_species_lock:
@@ -191,6 +201,13 @@ class BoundMechanism:
 
             _check_locked_binding(self)
             return
+        if self.mechanism.reactions[0].law == "e3sm_ho2_self":
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                _check_ho2_self_binding,
+            )
+
+            _check_ho2_self_binding(self)
+            return
         if self.catalog_record is None and not self.requires_falloff:
             if (
                 self.catalog_channels
@@ -210,12 +227,33 @@ class BoundMechanism:
             _check_standard_binding(self)
 
     def kinetics(self, temperature, *, pressure=None):
-        """Evaluate at fixed K and, for E3SM falloff, total pressure in Pa."""
+        """Evaluate at fixed K and, for E3SM, total pressure in Pa."""
         self._check_catalog_binding()
         return self._kinetics(temperature, pressure=pressure)
 
     def _kinetics(self, temperature, *, pressure=None):
         """Use current conditions after checking the binding at setup."""
+        if self.mechanism.reactions[0].law == "e3sm_ho2_self":
+            from particula.dynamics.chemistry.catalog.closed_box import (
+                _binding_record,
+            )
+            from particula.dynamics.chemistry.catalog.e3sm import ho2_self_rates
+            from particula.util.constants import AVOGADRO_NUMBER
+
+            option = _binding_record(self.catalog_record)["inputs"]["ho2_self"]
+            rates = ho2_self_rates(
+                temperature_k=temperature,
+                pressure_pa=pressure,
+                water_molecules_cm3=option["water_molecules_cm3"],
+            )
+            return MolarKinetics(
+                np.array(self.stoichiometry).T,
+                np.array(self.orders),
+                np.array(
+                    [rates[r.rsplit("/", 1)[1]] for r in self.catalog_channels]
+                )
+                * (AVOGADRO_NUMBER * 1e-6),
+            )
         if self.requires_falloff:
             from particula.dynamics.chemistry.catalog.e3sm import ho2no2_rate
 

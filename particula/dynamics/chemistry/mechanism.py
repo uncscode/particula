@@ -119,7 +119,7 @@ class Reaction:
         law = rate.get("type") if isinstance(rate, dict) else None
         exponent, energy, reference = 0.0, 0.0, 1.0
         coefficient: float | None
-        if law in ("photolysis", "e3sm_ho2no2"):
+        if law in ("photolysis", "e3sm_ho2no2", "e3sm_ho2_self"):
             _fields(rate, ("type", "units"))
             coefficient = None
         elif law == "constant":
@@ -202,6 +202,23 @@ class Reaction:
             "orders": dict(self.orders),
             "rate": rate,
         }
+
+
+def _check_ho2_self(reactions, version):
+    """Disallow mixing host-only rates with portable rate laws."""
+    if any(r.law == "e3sm_ho2_self" for r in reactions):
+        if (
+            version != 1
+            or len(reactions) > 2
+            or any(
+                r.law != "e3sm_ho2_self"
+                or r.orders != r.reactants
+                or dict(r.reactants) != {"gas:HO2": 2}
+                or dict(r.products) != {"gas:H2O2": 1, "gas:O2": 1}
+                for r in reactions
+            )
+        ):
+            raise ValueError("expected isolated E3SM HO2 self-reaction")
 
 
 def _check_isolated(reaction, version, count):
@@ -356,6 +373,7 @@ class ReactionMechanism:
                 raise ValueError(f"reaction {label!r}: {exc}") from exc
             seen.add(reaction.name)
             reactions.append(reaction)
+        _check_ho2_self(reactions, version)
         object.__setattr__(self, "species", tuple(sorted(species)))
         object.__setattr__(self, "reactions", tuple(reactions))
 
@@ -427,6 +445,8 @@ class ReactionMechanism:
             raise ValueError("use bind_resolved for a version 2 mechanism")
         if self.reactions[0].law == "photolysis":
             raise ValueError("use bind_closed_box with the lock and supplied J")
+        if self.reactions[0].law == "e3sm_ho2_self":
+            raise ValueError("use bind_closed_box with a uci4 or uci5 lock")
         if self.reactions[0].law == "e3sm_ho2no2":
             raise ValueError("use bind_closed_box with the HO2NO2f lock")
         return BoundMechanism.from_gas(self, gas, overrides)
