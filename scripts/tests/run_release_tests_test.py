@@ -14,6 +14,9 @@ from types import SimpleNamespace
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
+BROWNIAN_TUTORIAL = (
+    "studies/tutorials/coagulation-populations/brownian_recipe.py"
+)
 EXAMPLE_SCRIPTS = (
     "docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py",
     "docs/studies/examples/particle-processes/sources-and-dilution/cpu_nucleation.py",
@@ -462,7 +465,7 @@ def test_smoke_rejects_skips_even_when_pytest_succeeds(
 
 @pytest.fixture
 def cpu_package(release, tmp_path, monkeypatch):
-    """Provide just the data, metadata and scripts path used by CPU smoke."""
+    """Provide installed data and stub the guide imports without SciPy."""
     (tmp_path / "pyproject.toml").write_bytes(
         (SCRIPTS.parent / "pyproject.toml").read_bytes()
     )
@@ -477,9 +480,51 @@ def cpu_package(release, tmp_path, monkeypatch):
     guide = package / "docs/guide/index.md"
     guide.parent.mkdir(parents=True)
     guide.touch()
+    tutorial = package / "docs" / BROWNIAN_TUTORIAL
+    tutorial.parent.mkdir(parents=True)
+    tutorial.touch()
+    monkeypatch.setitem(
+        sys.modules, "particula.recipes", SimpleNamespace(save_aerosol=object)
+    )
+    monkeypatch.setitem(
+        sys.modules, "particula.remote", SimpleNamespace(ComputeClient=object)
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "particula_docs",
+        SimpleNamespace(documentation_path=lambda: package / "docs"),
+    )
     monkeypatch.setattr(importlib.util, "find_spec", lambda _: None)
     monkeypatch.setattr(release.sysconfig, "get_path", lambda _: str(tmp_path))
     return package
+
+
+@pytest.mark.parametrize("module", ["particula.recipes", "particula.remote"])
+def test_cpu_smoke_requires_compute_imports(
+    release, cpu_package, tmp_path, monkeypatch, module
+):
+    """A working launcher alone cannot supply the guide's Python API."""
+    monkeypatch.setitem(sys.modules, module, None)
+    with pytest.raises(ModuleNotFoundError, match=module):
+        release.check_cpu_install(cpu_package, tmp_path, "1")
+
+
+@pytest.mark.parametrize("outside", [False, True])
+def test_cpu_smoke_requires_bundled_tutorial(
+    release, cpu_package, tmp_path, monkeypatch, outside
+):
+    """Reject a missing tutorial even when a checkout has a copy."""
+    tutorial = cpu_package / "docs" / BROWNIAN_TUTORIAL
+    tutorial.unlink()
+    if outside:
+        docs = tmp_path / "checkout/docs"
+        (docs / BROWNIAN_TUTORIAL).parent.mkdir(parents=True)
+        (docs / BROWNIAN_TUTORIAL).touch()
+        monkeypatch.setattr(
+            sys.modules["particula_docs"], "documentation_path", lambda: docs
+        )
+    with pytest.raises(RuntimeError, match="Brownian tutorial"):
+        release.check_cpu_install(cpu_package, tmp_path, "1")
 
 
 def test_cpu_smoke_checks_data_and_launchers(

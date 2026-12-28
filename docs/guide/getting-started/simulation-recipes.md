@@ -4,7 +4,13 @@ Use a simulation recipe to repeat a fixed-step calculation from two files.
 The JSON specifies the process, solver and observation times. A separate
 aerosol archive supplies the initial conditions. The
 [two-volume tutorial](../../studies/tutorials/coagulation-populations/brownian_recipe.py)
-creates both files and checks the reopened history with the base package.
+creates both files and checks the reopened history.
+
+**Install from source first.** Follow the
+[editable installation instructions](installation/pip.md#develop-particula-from-source)
+for the current `main` branch. The PyPI 0.5.0 wheel lacks `particula.recipes`
+and `brownian_recipe.py`. A checkout can also report 0.5.0, so check the
+imports as shown there. The base dependencies suffice for these calculations.
 
 Choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs
@@ -18,9 +24,8 @@ even if the supplied aerosol would also be incompatible.
 
 ## Run the example offline
 
-In a checkout with Particula installed, run the following command from
-the repository root. You can also download the tutorial and run its Python
-file directly. Matplotlib is optional.
+With that environment active, run the following command from the checkout
+root. Matplotlib is optional.
 
 ```bash
 python docs/studies/tutorials/coagulation-populations/brownian_recipe.py

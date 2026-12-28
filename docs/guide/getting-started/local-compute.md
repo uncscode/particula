@@ -2,13 +2,18 @@
 
 Use Local Compute to run one [Brownian recipe](simulation-recipes.md) in a
 fresh Python process, then recover the same result if you lose the response.
-The base Particula installation supplies both the Python client and
-`particula-compute`. Start in an empty directory on a private local filesystem.
-Keep the same working directory throughout this example.
 
-Use a virtual environment with Particula and all four base dependencies
-installed. Select its Python for the API and its matching CLI. Before
-reserving a new attempt, Compute starts the same interpreter with `-I` and
+**Install from source first.** Follow the
+[editable installation instructions](installation/pip.md#develop-particula-from-source)
+for the current `main` branch. The PyPI 0.5.0 wheel lacks `particula.recipes`,
+`particula.remote`, `brownian_recipe.py` and `particula-compute`. A checkout
+can also report 0.5.0, so check the imports and CLI as shown there.
+
+Keep that environment active and switch to an empty directory outside the
+checkout on a private local filesystem. Stay there throughout this example.
+Use the environment's Python and matching CLI.
+
+Before reserving a new attempt, Compute starts the same interpreter with `-I` and
 checks the OS account, host, resolved store, base imports and runtime
 fingerprint. On Windows the account comes from the OS domain and username.
 On systems with an effective user ID, Compute uses that ID.
@@ -23,8 +28,9 @@ in that environment. Plan again after correcting the mismatch.
 
 ## Prepare two declared files
 
-Use the installed tutorial to prepare the 0.25 m³ box. Each bin holds a
-count in that sample. The recipe requests both raw counts and number density
+Use `documentation_path()` to find the tutorial in your editable checkout
+and prepare the 0.25 m³ box. Each bin holds a count in that sample.
+The recipe requests both raw counts and number density
 in m⁻³. Keep the original recipe bytes so Particula can check its JSON before
 rounding any numbers.
 
