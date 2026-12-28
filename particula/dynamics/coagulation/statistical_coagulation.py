@@ -806,6 +806,9 @@ def _collide_cohorts_with_delta(
     daughter_charge = int(charge[left]) + int(charge[right])
     if not np.iinfo(np.int64).min <= daughter_charge <= np.iinfo(np.int64).max:
         raise OverflowError("statistical daughter charge outside int64")
+    # Packets also admit unsigned integers. Never wrap a surviving charge.
+    if charge.dtype.kind == "u" and int(charge.max()) > np.iinfo(np.int64).max:
+        raise OverflowError("statistical cohort charge outside int64")
     for parent in (left, right):
         old_count = count[parent]
         updated_count = old_count - transferred

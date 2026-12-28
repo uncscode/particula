@@ -227,6 +227,11 @@ the number of rows. Distinct daughter cohorts can still increase both storage
 and pair work. Inspect the number decrease alongside each species inventory,
 water and charge when choosing a timestep and work limits.
 
+After a CPU collision, each surviving member's charge and the daughter's
+charge must fit in a signed 64-bit integer measured in elementary charges.
+If either falls outside that range, the process raises `OverflowError`
+and leaves the current substep uncommitted.
+
 For `size_first`, `statistical_max_pair_evaluations` caps candidate trials per
 box and substep, including rejections. An exhausted budget rejects the substep.
 The public `rate()` diagnostic evaluates the exact weighted physical number
