@@ -1053,24 +1053,24 @@ print(gain - loss)
 print(report.explain("Norris1999Coagulation"))
 ```
 
-In the first bin, the gain is about 0.01085483 m⁻³ s⁻¹ and the loss
-magnitude is 0.108 m⁻³ s⁻¹. The first printed value is their difference,
-the net rate of about −0.09714517 m⁻³ s⁻¹. For each target bin $j$, loss is
+Two particles of radius 10 nm produce a particle of radius about 12.6 nm,
+so the 10 nm node has zero gain. The first printed value, −0.108 m⁻³ s⁻¹, comes
+entirely from loss. For each target bin $j$, loss is
 $N_j\sum_i N_i K_{ij}$. Each self-collision removes two particles.
 The optimized contraction and reference outer product have separate
 implementation IDs and share the same theory.
 
 For gain, assume additive spherical volume and a symmetric kernel. A
 product of radius $r$ has parents $x$ and $y=(r^3-x^3)^{1/3}$.
-Integrating over the smaller parent from zero to $r/\sqrt[3]{2}$ counts
-each pair once. Converting the other parent's density to product radius
-introduces $dy/dr=r^2/y^2$.
+Integrating over the smaller parent from the first radius $r_{\min}$
+to $r/\sqrt[3]{2}$ counts each represented pair once. Gain is zero when
+the upper limit is at or below $r_{\min}$. Converting the other parent's
+density to product radius introduces $dy/dr=r^2/y^2$.
 
 Particula divides the bin concentrations by forward radius spacings,
 repeating the final spacing. It fits a bicubic spline to the kernel times
-both radius densities. Values below the first radius use the spline's
-boundary value. The calculation clips negative interpolated values to zero,
-uses trapezoidal quadrature and multiplies by the product bin width.
+both radius densities. The calculation clips negative interpolated values
+to zero, uses trapezoidal quadrature and multiplies by the product bin width.
 These choices approximate the continuum gain. Their publication and
 the two loss implementations' publications remain unverified.
 
