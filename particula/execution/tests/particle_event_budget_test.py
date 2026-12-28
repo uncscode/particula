@@ -162,7 +162,7 @@ def test_growth_substeps():
 
     Particula (2026), Count products reaching a diameter
     https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L488-L519
-    Synthetic unit-count paths 6→8→9 and 5→7→8 each cross 8 once.
+    Synthetic unit-count paths 6→8→9 and 5→7→9 each cross 8 once.
     A third particle starts at 8. It contributes nothing even as it grows.
     No merger occurred, so its cumulative channel stays fixed.
     """
@@ -170,7 +170,7 @@ def test_growth_substeps():
 
     previous = _array(np.array([[6, 5, 8]]) * _VOLUME)
     counts = _array([[4, 7]], wp.int64)
-    for volumes, events in [([8, 7, 9], 5), ([9, 8, 10], 6)]:
+    for volumes, events in [([8, 7, 9], 5), ([9, 9, 10], 6)]:
         masses = _mass([[[2, v - 3, 1] for v in volumes]])
         _launch(
             observe_growth,
@@ -359,28 +359,29 @@ def test_tracer_redistribution(device):
     In size order the synthetic particles occupy slots 4, 1 and 3 with
     counts 1, 5 and 2. Listing each particle separately gives ABBB and
     BBCC. Their mean tracers are (5,10) and (7,9) fg per particle.
-    Total inventories are 8+5×4+2×10 and 4+5×12+2×6 fg.
+    Total inventories are 8+5×4+2×10 and 4+5×12+2×6 fg. Halving all
+    counts in box 1 halves those inventories but leaves both means fixed.
     """
     from particula.execution.particle_field_kernels import remap_fields
 
     original = _array(
-        [[[0, 0], [4, 12], [0, 0], [10, 6], [8, 4]]], device=device
+        [[[0, 0], [4, 12], [0, 0], [10, 6], [8, 4]]] * 2, device=device
     )
     values = wp.clone(original)
     _launch(
         remap_fields,
-        (1, 2),
+        (2, 2),
         values,
         original,
-        _array([4], wp.int32, device),
-        _array([[0, 0, 1, 1]], wp.int32, device),
-        _array([[4, 1, 1, 3]], wp.int32, device),
-        _array([[1, 3, 2, 2]], device=device),
-        _array([[1, 3]], wp.int32, device),
-        _array([[4, 4]], device=device),
+        _array([4, 4], wp.int32, device),
+        _array([[0, 0, 1, 1]] * 2, wp.int32, device),
+        _array([[4, 1, 1, 3]] * 2, wp.int32, device),
+        _array([[1, 3, 2, 2], [0.5, 1.5, 1, 1]], device=device),
+        _array([[1, 3]] * 2, wp.int32, device),
+        _array([[4, 4], [2, 2]], device=device),
         device=device,
     )
-    assert_array_equal(
-        values.numpy(), [[[0, 0], [5, 10], [0, 0], [7, 9], [0, 0]]]
-    )
-    assert_array_equal(4 * values.numpy().sum(axis=1), [[48, 76]])
+    tracers = values.numpy()
+    assert_array_equal(tracers, [[[0, 0], [5, 10], [0, 0], [7, 9], [0, 0]]] * 2)
+    inventory = np.array([[4], [2]]) * tracers.sum(axis=1)
+    assert_array_equal(inventory, [[48, 76], [24, 38]])
