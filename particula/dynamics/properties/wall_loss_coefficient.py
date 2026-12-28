@@ -76,8 +76,8 @@ def get_spherical_wall_loss_coefficient(
         settling_velocity=1e-4,
         chamber_radius=0.5
     )
-    print(k_value)
-    # Example output: 0.0012
+    print(f"{k_value:.9f}")
+    # Example output: 0.000865766
     ```
 
     References:
@@ -233,8 +233,8 @@ def get_rectangle_wall_loss_coefficient(
         settling_velocity=2e-4,
         chamber_dimensions=(1.0, 0.5, 0.5)
     )
-    print(beta_0)
-    # Example output: 0.0009
+    print(f"{beta_0:.9f}")
+    # Example output: 0.000818104
     ```
 
     References:
@@ -317,8 +317,8 @@ def get_spherical_wall_loss_coefficient_via_system_state(
         pressure=101325,
         chamber_radius=0.5
     )
-    print(k_value)
-    # Example output: 0.0018
+    print(f"{k_value:.9g}")
+    # Example output: 6.55028115e-06
     ```
 
     References:

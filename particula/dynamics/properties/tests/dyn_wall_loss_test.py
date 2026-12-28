@@ -2,6 +2,7 @@
 # pylint: disable=R0801
 
 import numpy as np
+import pytest
 from particula.dynamics.properties.wall_loss_coefficient import (
     get_cylindrical_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient,
@@ -9,28 +10,26 @@ from particula.dynamics.properties.wall_loss_coefficient import (
     get_spherical_wall_loss_coefficient,
     get_spherical_wall_loss_coefficient_via_system_state,
 )
+from scipy.integrate import quad
 
 
-def test_spherical_wall_loss_coefficient():
-    """Test the spherical wall loss coefficient function."""
-    # Test case with hypothetical values
-    _ktp_value = 1.5  # Example value
-    _diffusion_coefficient_value = 0.01  # Example value
-    _settling_velocity_value = 0.05  # Example value
-    _chamber_radius = 2.0  # Example value
+@pytest.mark.parametrize(
+    "eddy, diffusion, settling, radius",
+    [(1.5, 0.01, 0.05, 2.0), (1e-2, 5e-6, 1e-4, 0.5)],
+)
+def test_spherical_wall_loss_coefficient(eddy, diffusion, settling, radius):
+    """Average opposing surface fluxes over the sphere's direction cosine."""
+    speed = 2 * np.sqrt(eddy * diffusion) / np.pi
 
-    expected_output = 0.11816  # This is a hypothetical value.
+    def mean_flux(mu):
+        normal = settling * mu
+        return normal / (2 * np.tanh(normal / (2 * speed)))
 
-    # Call the function with the test case
-    calculated_output = get_spherical_wall_loss_coefficient(
-        _ktp_value,
-        _diffusion_coefficient_value,
-        _settling_velocity_value,
-        _chamber_radius,
+    expected = 3 / radius * quad(mean_flux, 0, 1)[0]
+    actual = get_spherical_wall_loss_coefficient(
+        eddy, diffusion, settling, radius
     )
-
-    # Assertion to check if the calculated output matches the expected output
-    assert np.isclose(calculated_output, expected_output, rtol=1e-4)
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
 
 
 def test_rectangle_wall_loss():
@@ -74,8 +73,9 @@ def test_spherical_system_state():
         chamber_radius=chamber_radius,
     )
 
-    expected_output = np.array([1.34039497e-03, 4.83464971e-05, 4.44868085e01])
-    assert np.allclose(result, expected_output, rtol=1e-4)
+    # Independent surface averages using the same diffusion and settling.
+    expected_output = np.array([1.34173805e-03, 4.83506427e-05, 4.44868085e01])
+    np.testing.assert_allclose(result, expected_output, rtol=1e-8, atol=0)
 
 
 def test_rectangle_system_state():

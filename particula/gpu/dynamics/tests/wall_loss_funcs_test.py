@@ -591,9 +591,7 @@ def test_spherical_wall_loss_matches_cpu_vector_states(device: str) -> None:
     actual = result.numpy()
     assert actual.shape == (len(expected),)
     assert np.all(np.isfinite(actual))
-    # CPU get_debye_function omits the zero-endpoint trapezoid interval. Its
-    # measured geometry-factor discrepancy for these lanes is 0.001001995.
-    npt.assert_allclose(actual, expected, rtol=1.002e-3, atol=1e-20)
+    npt.assert_allclose(actual, expected, rtol=1e-10, atol=1e-20)
 
 
 @pytest.mark.gpu_parity
@@ -770,9 +768,7 @@ def test_wall_loss_helpers_match_cpu_scalar_regimes(
     assert rectangle_actual.shape == (1,)
     assert np.all(np.isfinite(sphere_actual))
     assert np.all(np.isfinite(rectangle_actual))
-    # CPU get_debye_function omits the zero-endpoint trapezoid interval. Its
-    # measured geometry-factor discrepancy for these lanes is 0.001001995.
-    npt.assert_allclose(sphere_actual[0], sphere_expected, rtol=1.002e-3)
+    npt.assert_allclose(sphere_actual[0], sphere_expected, rtol=1e-10)
     npt.assert_allclose(rectangle_actual[0], rectangle_expected, rtol=1e-10)
 
 
