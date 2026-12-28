@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from particula.remote import _queue, _worker_plan
-from particula.remote._records import ComputeError, read, write
+from particula.remote._records import VERSION, ComputeError, read, write
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux worker")
 GPU = "GPU-abcdef01-0123-4567-89ab-0123456789ab"
@@ -142,6 +142,28 @@ def test_transient_dispatch_contention(worker, monkeypatch):
             "quarantined": 0,
         }
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_concurrent_immutable_record(tmp_path, monkeypatch, same):
+    """A competing publisher wins between the presence check and link."""
+    path = tmp_path / "plans" / "record.json"
+    winner = {"schema_version": VERSION, "revision": 1}
+    link = _worker_plan.os.link
+
+    def publish_first(pending, destination):
+        assert destination == path
+        write(path, winner)
+        link(pending, destination)
+
+    monkeypatch.setattr(_worker_plan.os, "link", publish_first)
+    if same:
+        _worker_plan.immutable(path, winner.copy())
+    else:
+        with pytest.raises(ComputeError, match="Changed immutable record"):
+            _worker_plan.immutable(path, {**winner, "revision": 2})
+    assert read(path) == winner
+    assert list(path.parent.iterdir()) == [path]
 
 
 def test_durable_reuse(worker, script, monkeypatch):

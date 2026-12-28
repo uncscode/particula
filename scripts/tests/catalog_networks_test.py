@@ -14,17 +14,14 @@ from particula.dynamics.chemistry.catalog import (
 from particula.dynamics.chemistry.catalog.closed_box import bind_closed_box
 from particula.dynamics.chemistry.process import GasChemistry
 from scripts import assess_catalog_networks as study
-from scripts import audit_chemistry_catalog as audit
 from scripts import catalog_network_checks as checks
 from scripts import catalog_pair_screen as pairs
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Read the same offline bytes as the full assessment."""
-    work = tmp_path_factory.mktemp("network")
-    catalog = ChemistryCatalog(work / "catalog")
-    sources = audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    catalog, sources = offline_catalog()
     return catalog, {key: s["id"] for key, s in sources.items()}
 
 

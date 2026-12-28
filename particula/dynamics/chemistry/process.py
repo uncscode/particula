@@ -234,7 +234,7 @@ def _extent_problem(kinetics, net, width, targets, frequency):
             flux = kinetics.extent_rates(concentrations, frequency(time))
         return np.concatenate((net @ flux, flux))
 
-    return ODEProblem(rate, lambda y: bool(np.all(y >= 0)))
+    return ODEProblem(rate, lambda y: bool((y >= 0).all()))
 
 
 class GasChemistry(BoxProcess):
@@ -479,7 +479,7 @@ class GasChemistry(BoxProcess):
         settings = self.solver
         problem = ODEProblem(
             kinetics.rate,
-            lambda y: bool(np.all(y >= 0)),
+            lambda y: bool((y >= 0).all()),
             kinetics.jacobian,
             lambda t, y: np.zeros_like(y),
         )

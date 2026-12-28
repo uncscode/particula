@@ -13,11 +13,9 @@ from scripts import audit_chemistry_catalog as audit
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Use the offline release, including its exact singleton lock digests."""
-    work = tmp_path_factory.mktemp("release")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 def _case(release, work, key, label):

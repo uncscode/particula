@@ -8,7 +8,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
@@ -26,7 +25,6 @@ from particula.execution.cpu_restart import (
 )
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.runnable import RunnableSequence
-from scripts import audit_chemistry_catalog as audit
 from scripts.tests import _photolysis_checks as checks
 
 _TIGHT = ChemistrySolver(rtol=1e-9, atol=1e-20, first_step=100, max_step=120)
@@ -34,11 +32,9 @@ _INITIAL = 20e-9 * 101325 / (8.31446261815324 * 298)
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install the checksum-pinned release without network access."""
-    work = tmp_path_factory.mktemp("catalog")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 @pytest.fixture

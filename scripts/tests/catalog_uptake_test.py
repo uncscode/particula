@@ -11,7 +11,6 @@ from particula.dynamics import Dilution, DilutionStrategy
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.dynamics.chemistry.catalog import (
-    ChemistryCatalog,
     reservoir,
     store,
 )
@@ -27,7 +26,6 @@ from particula.execution.cpu_restart import (
     save_cpu_checkpoint,
 )
 from particula.execution.cpu_simulation import CPUSimulation
-from scripts import audit_chemistry_catalog as audit
 from scripts.tests._catalog_sweep import run_sweep
 
 _CONSTANTS = {
@@ -47,11 +45,9 @@ _WEIGHTS = {
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install the offline decks and keep their separate snapshot IDs."""
-    work = tmp_path_factory.mktemp("uptake")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 def _rate(row, temperature):

@@ -6,7 +6,7 @@ import math
 import pytest
 from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.binding import BoundMechanism
-from particula.dynamics.chemistry.catalog import ChemistryCatalog, reservoir
+from particula.dynamics.chemistry.catalog import reservoir
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
     MissingBoxInputError,
@@ -14,7 +14,6 @@ from particula.dynamics.chemistry.catalog.closed_box import (
 )
 from particula.dynamics.chemistry.process import ChemistrySolver
 from particula.dynamics.chemistry.tests.budget_cases import budget_report
-from scripts import audit_chemistry_catalog as audit
 
 # Transcribed from the pinned decks. Each entry gives reactants, products,
 # A and C in A exp(C/T) as evaluated by the host, and signed O2 per event.
@@ -87,11 +86,9 @@ _IDS = ["-".join(case) for case in _CASES]
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install the offline release with separate source snapshots."""
-    work = tmp_path_factory.mktemp("hosts")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 def _rid(release, case):
