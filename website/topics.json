@@ -9327,6 +9327,44 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/explorations/drizzle-memory/index.md",
+      "title": "When does remembering a collection rate help a drizzle forecast?",
+      "topic": "collisions",
+      "also": [
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "tocFigure": "drizzle-memory/toc.svg",
+      "tocSource": "studies/drizzle-memory/figures.py",
+      "study": {
+        "id": "drizzle-memory",
+        "companions": [
+          "docs/studies/explorations/drizzle-memory/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/zhu-drizzle/index.md",
+            "label": "See how transport resolution changes collection"
+          },
+          {
+            "target": "docs/studies/literature/drizzle-settling/index.md",
+            "label": "Check modeled drop speeds against measurements"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/studies/explorations/drizzle-memory/methods.md",
+      "title": "How the drizzle forecasts were trained and tested",
+      "topic": "collisions",
+      "also": [
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/explorations/parcel-composition/index.md",
       "title": "Regenerating a particle-resolved aerosol from a compact checkpoint",
       "tocFigure": "parcel-checkpoint-toc.svg",
