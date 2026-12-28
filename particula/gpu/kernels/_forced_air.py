@@ -115,7 +115,10 @@ def air(
     ):
         status[b] = F(-1.0)
         return
-    if depleted or (required > F(0.0) and required == available):
+    if depleted or (
+        required > F(0.0)
+        and (required == available or required / mass[b] >= q_start[b])
+    ):
         status[b] = F(-2.0)
         return
 

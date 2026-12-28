@@ -579,6 +579,45 @@ def test_activation_across_knot(method):
     )
 
 
+def test_rounded_vapor_depletion(monkeypatch):
+    """A positive mass remainder can vanish in the carrier mixing ratio."""
+    from particula.dynamics import _parcel_exchange
+
+    batch, forcing = _chamber()
+    mass, q = 1.2934676995076249, 0.00031962533796482467
+    particles = batch.state.particles
+    particles.population[0, 0] = 2**48
+    forcing.dry_mass[0] = mass
+    forcing.density[:, 0] = mass / forcing.volume[0]
+    forcing.q[:, 0] = q
+    forcing.pressure[:] = _pressure(
+        forcing.temperature, forcing.q, forcing.density
+    )
+    batch = replace(
+        batch,
+        state=_native(
+            particles, forcing.temperature[0], forcing.q[0], forcing.density[0]
+        ),
+    )
+    demand = math.nextafter(mass * q, 0.0)
+    assert demand < mass * q and demand / mass == q
+
+    def deplete(evaluation, classes, process, h):
+        water = evaluation.state.water_kg.copy()
+        water[1] = demand / classes.counts[1]
+        return water
+
+    monkeypatch.setattr(_parcel_exchange, "_relaxed", deplete)
+    before = _snapshot(batch, forcing)
+    with pytest.raises(IntervalFailure, match="unresolved donor"):
+        _advance(batch, forcing, "fixed_relaxed")
+    assert _snapshot(batch, forcing) == before
+    demand = math.nextafter(demand, 0.0)
+    assert demand / mass < q
+    trial = _advance(batch, forcing, "fixed_relaxed")
+    assert trial.samples[-1].q[0] > 0
+
+
 def test_reject_evaporation_credit(monkeypatch):
     """A net release cannot fund same-step uptake beyond starting vapor."""
     from particula.dynamics import _parcel_exchange

@@ -219,3 +219,41 @@ def test_cuda_growth_is_consumed(method, monkeypatch):
     )
     for key in ("vapor_kg", "heat_pos_J", "heat_neg_J", "heat_net_J"):
         np.testing.assert_array_equal(getattr(trial, key), np.zeros(3))
+
+
+def test_cuda_rounded_depletion():
+    """Check the actual CUDA donor decision on adjacent binary64 masses."""
+    from particula.gpu.kernels import _forced_air
+
+    mass, q = 1.2934676995076249, 0.00031962533796482467
+    demand = np.nextafter(mass * q, 0.0)
+    assert demand / mass == q
+
+    def vector(value):
+        return wp.array([value], dtype=wp.float64, device="cuda:0")
+
+    for required, expected in ((demand, -2), (np.nextafter(demand, 0.0), 0)):
+        outputs = [vector(np.nan) for _ in range(9)]
+        wp.launch(
+            _forced_air.air,
+            dim=1,
+            inputs=[
+                wp.array([0, 1], dtype=wp.int32, device="cuda:0"),
+                vector(2**48),
+                vector(1e-20),
+                vector(0),
+                vector(0),
+                vector(required / 2**48),
+                vector(mass),
+                vector(1),
+                vector(292),
+                vector(q),
+                vector(q),
+                _PROCESS.rd,
+                _PROCESS.rv,
+                _PROCESS.cp,
+            ],
+            outputs=outputs,
+            device="cuda:0",
+        )
+        assert outputs[-1].numpy()[0] == expected
