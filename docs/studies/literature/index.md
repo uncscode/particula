@@ -202,6 +202,9 @@ Two surfactants lower surface tension yet scarcely change droplet counts at a si
 
 <div class="study-figures">
 
+[![Nitrate in dried residue reached 31% of cloud-water nitrate in event 2 and 33% in event 5.](../../images/sellegri-recovery/toc.svg)\
+Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
+
 [![In CARMA, drizzle starting inside and above a cloud collected 35.3 and 34.6 mg/m² on the coarse grid. On the finer grid with shorter steps it collected 16.1 and 34.0 mg/m².](../../images/zhu-drizzle/toc.svg)\
 With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
 
@@ -357,6 +360,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events](sellegri-recovery/index.md)
 - [With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it](zhu-drizzle/index.md)
 - [Why did the limonene chamber count fall while Particula predicted a rise?](limonene-ice/index.md)
 - [The central estimate for AIDA run 16 limits large dust grains to about 4.5% of primary ice](morocco-dust/index.md)

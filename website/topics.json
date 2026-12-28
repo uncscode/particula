@@ -8656,6 +8656,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/sellegri-recovery/index.md",
+      "title": "Dried residue held a third of the cloud-water nitrate in two Puy de Dôme events",
+      "topic": "condensation",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "sellegri-recovery",
+        "runs": [
+          "sellegri-recovery-budget"
+        ],
+        "companions": [
+          "docs/studies/literature/sellegri-recovery/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water and particles through a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "sellegri-recovery/toc.svg",
+      "tocSource": "docs/studies/literature/sellegri-recovery/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/sellegri-recovery/methods.md",
+      "title": "Can drying account for both ions?",
+      "topic": "condensation",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sellegri-recovery/budget.py",
+      "title": "How much nitrate and ammonium did the residue recover?",
+      "topic": "condensation",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/xiong-coated-salt/index.md",
       "title": "One more carbon reverses the cloud activation trend in coated sulfate",
       "topic": "activity-kappa",
