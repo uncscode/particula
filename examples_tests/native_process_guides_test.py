@@ -76,6 +76,26 @@ def test_wall_loss_quick_start_discrete_decay():
     assert final.number_density.item() < initial.number_density.item()
 
 
+def test_custom_wall_loss_strategy(monkeypatch):
+    """The FAQ runs alone and native neutral loss uses the array method."""
+    page, blocks = snippets("wall_loss")
+    (block,) = [b for b in blocks if "class ConstantWallLoss(" in b]
+    namespace = {}
+    exec(compile(block, str(page), "exec"), namespace)  # noqa: S102
+    strategy = namespace["strategy"]
+    particle = namespace["particle"]
+    np.testing.assert_array_equal(particle.population, [[90.0, 180.0]])
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("Native neutral loss called the ParticleData method")
+
+    monkeypatch.setattr(strategy, "loss_coefficient", unexpected_call)
+    rate = strategy.rate(particle, 298.15, 101325.0)
+    np.testing.assert_allclose(rate, [-1.8, -3.6], rtol=1e-12)
+    strategy.step(particle, 298.15, 101325.0, time_step=10.0)
+    np.testing.assert_allclose(particle.population, [[81.0, 162.0]], rtol=1e-12)
+
+
 def test_brownian_quick_start_number_loss():
     """The published single-material PMF evolves number without changing bins."""
     page, blocks = snippets("coagulation")
