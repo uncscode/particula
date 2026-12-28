@@ -144,8 +144,11 @@ def get_binary_phase_separation(
                 :func:`get_activity_phase_separation_indices`.
             lower_seperation_index: Lower separation index across both series.
             upper_seperation_index: Upper separation index across both series.
-            matching_upper_seperation_index: Index where water activity crosses
-                the matched value, or the lower index if no crossing is found.
+            matching_upper_seperation_index: If water activity ends higher
+                than it starts, the first sample at or after the lower index
+                above the upper activity. Otherwise, the first sample before
+                the lower index below the upper activity. Defaults to the
+                lower index if no sample qualifies.
             lower_seperation: Water activity at lower separation index.
             upper_seperation: Water activity at upper separation index.
             matching_upper_seperation: Water activity at the matched index.
