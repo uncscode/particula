@@ -529,9 +529,8 @@ def test_constant_carrier():
         np.testing.assert_array_equal(step.background_change_kg, np.zeros(3))
 
 
-@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
-def test_activation_across_knot(method):
-    """A cooling and warming cycle crosses in opposite directions by ID."""
+def _crossing_case(method):
+    """Place a wet class between its warm and cold activation barriers."""
     batch, forcing = _chamber()
     # A carried wet class straddles the barrier as temperature changes.
     blank = _advance(batch, forcing, method, phase_exchange=False)
@@ -544,6 +543,28 @@ def test_activation_across_knot(method):
     )
     p = batch.state.particles
     p.masses[0, 2, 0] = 4 * math.pi / 3 * 1000 * (r**3 - (0.2e-6) ** 3)
+    return batch, forcing
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_tied_crossings_are_atomic(method):
+    """Distinct class IDs cannot resolve coincident crossing clocks."""
+    batch, forcing = _crossing_case(method)
+    particles = batch.state.particles
+    particles.masses[0, 1] = particles.masses[0, 2]
+    particles.population[0, 1] = particles.population[0, 2]
+    batch.occupied[0, 1] = True
+    batch.class_id[0, 1] = 12
+    before = _snapshot(batch, forcing)
+    with pytest.raises(IntervalFailure, match="simultaneous activation"):
+        _advance(batch, forcing, method)
+    assert _snapshot(batch, forcing) == before
+
+
+@pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
+def test_activation_across_knot(method):
+    """A cooling and warming cycle crosses in opposite directions by ID."""
+    batch, forcing = _crossing_case(method)
     trial = _advance(batch, forcing, method)
     # Start below the *warm* barrier and activate on cooling.
     events = [e for e in trial.events if (e.cell_id, e.class_id) == (9, 11)]
@@ -558,7 +579,10 @@ def test_activation_across_knot(method):
         < events[1].time_s
         < trial.end_s
     )
-    assert events[0].count_per_kg == p.population[0, 2] / forcing.dry_mass[0]
+    assert (
+        events[0].count_per_kg
+        == batch.state.particles.population[0, 2] / forcing.dry_mass[0]
+    )
     first = _advance(batch, _segment(forcing, 0, batch.epoch), method)
     next_blank = _segment(
         forcing, 1, batch.epoch + 1, first.heat_net_J, first.vapor_kg
