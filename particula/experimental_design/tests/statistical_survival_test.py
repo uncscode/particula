@@ -1,6 +1,7 @@
 """Separate physical survival, measurement noise and CPU continuation."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_array_equal
 from particula import experimental_design as ed
 from particula.dynamics import Dilution, DilutionStrategy
@@ -91,6 +92,20 @@ def test_independent_survival_and_replay():
     assert_array_equal(initial.gas.concentration, [[1.0]])
     initial.particles.boxes[0].rng[:] = (89, 42)
     assert_array_equal(run(7).expected.values, runs[7].expected.values)
+
+
+def test_invalid_state_reaches_cpu_validation():
+    """Selecting particle streams preserves the native state error."""
+    with pytest.raises(TypeError, match="require a native Aerosol"):
+        ed.simulate_experiment(
+            None,
+            Dilution(DilutionStrategy(1.0)),
+            [1],
+            [ed.StateResponse("count", "1", ("particles",), lambda a: 1.0)],
+            ed.InstrumentUncertainty(["count"]),
+            time_step=1.0,
+            seed=0,
+        )
 
 
 def test_cpu_checkpoint_continues_survival_stream():

@@ -188,8 +188,9 @@ def simulate_experiment(
     noise. Repeating (seed, campaign_id, run_id) replays it in any batch order.
 
     On NumPy, a fresh run starts statistical particle draws at counter zero
-    on a detached copy of the realized state. Use CPUSimulation.resume for
-    exact continuation of a checkpoint's particle streams.
+    on a detached copy of the realized state. Direct NumPy predict calls
+    retain the supplied particle streams. Use CPUSimulation.resume for exact
+    continuation of a checkpoint.
     """
     seed = _identity(seed, "seed")
     campaign_id = _identity(campaign_id, "campaign_id")
@@ -202,7 +203,7 @@ def simulate_experiment(
         )
     physics_seed = int(_stream(seed, 4, campaign_id, run_id).integers(0, 2**31))
     if device == "numpy" and isinstance(
-        state.particles, StatisticalParticleData
+        getattr(state, "particles", None), StatisticalParticleData
     ):
         # Particle samplers combine their own root with the physical box ID.
         # Even a custom realization can return a caller-owned population.
