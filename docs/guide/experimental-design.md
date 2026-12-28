@@ -140,7 +140,8 @@ as zero. It then estimates precision separately for each reading.
    by the absolute whitened residuals. This keeps correlated components
    from cancelling out of the precision estimate.
 3. Rescale columns with a peak absolute entry above one to a peak of one.
-   Order candidate rows by their scaled entries to break exact ties.
+   To break exact ties, orient each nonzero row so its first nonzero
+   entry is positive and sort the rows by their scaled entries.
    Use pivoted QR on the transpose to select one row per parameter, each
    time favoring the reading with the largest remaining independent
    response. Repeated totals then cannot overwhelm a single reading that
@@ -155,12 +156,15 @@ difference. A weak signal can fall below this cutoff even when its effect
 is mathematically distinct. Increasing the assumed measurement errors can
 also move a weak response below the cutoff. For correlated readings,
 reordering channels changes the Cholesky factor and can change the residual
-bound. A weak direction near the cutoff can therefore change classification.
+bound. Parameter order can also affect how ties are broken. A weak
+direction near the cutoff can therefore change classification.
 
 Undoing the whitening can itself lose precision when channels have very
 different gains. Before solving for the covariance, Particula also checks
 the triangular factor of the full whitened Jacobian at machine precision.
 It divides each column by its peak absolute entry for this check alone.
+Even independent readings can fail this check when their precisions
+differ by a factor approaching the limits of float64 arithmetic.
 
 Conversely, a finite covariance can miss exact redundancy. For example,
 consider two readings that depend only on the sum of two parameters.

@@ -169,9 +169,11 @@ def _local_covariance(result, rank_jacobian=None, signal_scale=0.0):
     # Cap the peak change in each column, then pivot on readings so many
     # copies of one response cannot swamp a single independent contrast.
     scaled /= np.maximum(1.0, np.max(np.abs(scaled), axis=0))
-    # QR breaks ties by input position. Give equal-length candidates a
-    # reproducible order independent of the labels or measurement order.
+    # QR breaks ties by input position. Orient each row by its first
+    # nonzero entry so reversing a reading cannot change the tie-break.
     if scaled.shape[0] > count > 1:
+        first = np.argmax(scaled != 0, axis=1)
+        scaled[scaled[np.arange(len(scaled)), first] < 0] *= -1
         scaled = scaled[np.lexsort(scaled.T)]
     _, pivots = qr(scaled.T, mode="r", pivoting=True)
     singular = np.linalg.svd(scaled[pivots[:count]], compute_uv=False)

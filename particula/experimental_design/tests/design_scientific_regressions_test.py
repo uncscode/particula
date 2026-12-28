@@ -330,11 +330,15 @@ def test_repeated_total_cannot_swamp_a_single_independent_reading():
 
 
 @pytest.mark.parametrize("order", [[0, 1, 2], [1, 0, 2], [2, 1, 0]])
-def test_tied_pivots_preserve_a_weak_contrast_across_channel_orders(order):
+@pytest.mark.parametrize("sign", [1, -1])
+def test_tied_pivots_preserve_a_weak_contrast_across_channel_orders(
+    order, sign
+):
     """Three unit-length responses tie, but only two sense the contrast."""
     contrast = 2.0**-20
     common = np.sqrt(1 - contrast**2)
     response = np.array([[1, 0], [common, contrast], [common, -contrast]])
+    response[2] *= sign
 
     def readings(parameters):
         names = ("center", "plus", "minus")
