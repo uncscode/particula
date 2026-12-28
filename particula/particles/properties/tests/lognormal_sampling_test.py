@@ -80,11 +80,13 @@ def test_unbounded_samples_and_rng_match_original_draw_order():
 
 
 @pytest.mark.parametrize("sign", [-1, 1])
-@pytest.mark.parametrize("end", [41.0, np.inf])
-def test_extreme_tail(sign, end):
-    """Conditional draws still vary where ordinary tail probabilities vanish."""
+@pytest.mark.parametrize(
+    "start, end", [(7.5, 7.59), (40.0, 41.0), (40.0, np.inf)]
+)
+def test_extreme_tail(sign, start, end):
+    """Both narrow and distant tails follow the integrated normal density."""
     np.random.seed(7)
-    lower, upper = sorted(np.exp(sign * np.array([40.0, end])))
+    lower, upper = sorted(np.exp(sign * np.array([start, end])))
     sizes = get_lognormal_sample_distribution(
         np.ones(1),
         np.array([np.e]),
@@ -94,13 +96,13 @@ def test_extreme_tail(sign, end):
         upper_bound=upper,
     )
     assert np.all((max(0, lower) < sizes) & (sizes <= upper))
-    # Integrate the standard normal density relative to its value at 40.
 
     def density(z):
-        return np.exp((40**2 - z**2) / 2)
+        return np.exp((start**2 - z**2) / 2)
 
-    expected = quad(density, 40, 40.02)[0] / quad(density, 40, end)[0]
-    assert abs(np.mean(sign * np.log(sizes) <= 40.02) - expected) < 0.03
+    cut = start + 0.02
+    expected = quad(density, start, cut)[0] / quad(density, start, end)[0]
+    assert abs(np.mean(sign * np.log(sizes) <= cut) - expected) < 0.03
 
 
 def test_only_representable_size_is_upper_bound():
@@ -265,14 +267,15 @@ def test_concentrated_tail_has_correct_first_float_probability():
     assert abs(observed - expected) < 0.015
 
 
-def test_finite_interval_at_float_maximum():
+@pytest.mark.parametrize("gsd", [1.5, 1e40, 1e300])
+def test_finite_interval_at_float_maximum(gsd):
     """An almost uniform, very distant interval must stay finite."""
     upper = np.finfo(float).max
     lower = upper * (1 - 2.5e-11)
     np.random.seed(2)
     sizes = get_lognormal_sample_distribution(
         np.ones(1),
-        np.array([1.5]),
+        np.array([gsd]),
         np.ones(1),
         10_000,
         lower_bound=lower,
