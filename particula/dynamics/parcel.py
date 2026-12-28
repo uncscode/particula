@@ -199,10 +199,20 @@ def _saturation_pressure(temperature):
     return 611.2 * np.exp(LATENT / RV * (1 / 273.15 - 1 / temperature))
 
 
-def _equilibrium(radius, dry_radius, temperature, kappa):
-    water_volume = (radius - dry_radius) * (
-        radius**2 + radius * dry_radius + dry_radius**2
-    )
+def _equilibrium(
+    radius,
+    dry_radius,
+    temperature,
+    kappa,
+    *,
+    water_r3: FloatArray | None = None,
+):
+    """Use carried liquid volume divided by 4π/3 (m³) when available."""
+    water_volume = water_r3
+    if water_volume is None:
+        water_volume = (radius - dry_radius) * (
+            radius**2 + radius * dry_radius + dry_radius**2
+        )
     activity = water_volume / (water_volume + kappa * dry_radius**3)
     return activity * np.exp(2 * SIGMA / (RV * RHO_W * temperature * radius))
 
@@ -264,6 +274,49 @@ def _initial_radii(initial):
     )
 
 
+@dataclass(frozen=True)
+class _WaterGrowth:
+    """Raw class rates (m²/s) and the factors used to compute them."""
+
+    dr2: FloatArray
+    equilibrium: FloatArray  # dimensionless saturation ratio per class
+    diffusion: float  # m²/s
+    resistance: float  # s/m²
+
+
+def _water_growth(
+    radius: FloatArray,
+    dry: FloatArray,
+    kappa: float,
+    temperature: float,
+    pressure: float,
+    rh: float,
+    saturation: float,
+    *,
+    water_r3: FloatArray | None = None,
+) -> _WaterGrowth:
+    """Evaluate squared-radius growth before phase switching or scaling.
+
+    Wet and dry radii (m) share a class axis and a dimensionless κ. Air
+    temperature (K), pressure (Pa), relative humidity RH and saturation vapor
+    pressure (Pa) are common to all classes. Positive rates mean condensation.
+    Optional per-class water_r3 (liquid volume divided by 4π/3, m³) preserves
+    thin films when the wet radius rounds to the dry radius.
+    """
+    diffusion = 2.11e-5 * (temperature / 273.15) ** 1.94 * (101325 / pressure)
+    resistance = RHO_W * (
+        RV * temperature / (diffusion * saturation)
+        + LATENT
+        / (get_thermal_conductivity(temperature) * temperature)
+        * (LATENT / (RV * temperature) - 1)
+    )
+    equilibrium = _equilibrium(
+        radius, dry, temperature, kappa, water_r3=water_r3
+    )
+    dr2 = 2 * (rh - equilibrium) / resistance
+    return _WaterGrowth(dr2, equilibrium, diffusion, resistance)
+
+
 def _cpu_reference(initial, wet, time, updraft, phase_exchange):
     """Integrate pressure, temperature, vapor and squared radii."""
     dry = np.asarray(initial.dry_radius)
@@ -277,20 +330,9 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange):
         radius = wet * np.sqrt(state[3:])
         saturation = _saturation_pressure(temperature)
         rh = pressure * qv / (RD / RV + qv) / saturation
-        diffusion = (
-            2.11e-5 * (temperature / 273.15) ** 1.94 * (101325 / pressure)
-        )
-        resistance = RHO_W * (
-            RV * temperature / (diffusion * saturation)
-            + LATENT
-            / (get_thermal_conductivity(temperature) * temperature)
-            * (LATENT / (RV * temperature) - 1)
-        )
-        dr2 = (
-            2
-            * (rh - _equilibrium(radius, dry, temperature, initial.kappa))
-            / resistance
-        )
+        dr2 = _water_growth(
+            radius, dry, initial.kappa, temperature, pressure, rh, saturation
+        ).dr2
         if not phase_exchange:
             dr2 = np.zeros_like(radius)
         dliquid = weights @ (1.5 * radius * dr2)
