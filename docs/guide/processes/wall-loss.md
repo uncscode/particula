@@ -671,7 +671,62 @@ Use `SphericalWallLossStrategy` whenever you are already working with native `Pa
 
 ### How do I add a new wall loss model or geometry?
 
-Subclass `WallLossStrategy` in your own code or contribute a new strategy to particula that implements `loss_coefficient` using the appropriate wall loss physics, then expose it through `particula.dynamics`.
+Subclass `WallLossStrategy` and implement **both** abstract methods. Python
+cannot instantiate the subclass if either method is missing.
+
+- `loss_coefficient` takes a single box of `ParticleData` for direct queries.
+- `loss_coefficient_for_particles` takes arrays of radii (m) and effective
+  densities (kg/m³). Return one finite, nonnegative coefficient (s⁻¹) per
+  supplied radius, with the same shape as the radius array.
+
+For a neutral strategy, the native CPU calculation behind `rate` and `step`
+calls `loss_coefficient_for_particles` even for discrete bins. Put the loss
+law there and reuse it in `loss_coefficient`.
+
+This single-box example uses a constant 0.01 s⁻¹ for two positive-radius
+bins. The base class requires `wall_eddy_diffusivity`, but this illustrative
+law ignores it. Replace the constant with your chamber model.
+
+```python
+import numpy as np
+import particula as par
+
+
+class ConstantWallLoss(par.dynamics.WallLossStrategy):
+    def loss_coefficient(self, particle, temperature, pressure):
+        return self.loss_coefficient_for_particles(
+            particle.radii[0], particle.effective_density[0],
+            temperature, pressure,
+        )
+
+    def loss_coefficient_for_particles(
+        self, particle_radius, particle_density, temperature, pressure
+    ):
+        return np.full(particle_radius.shape, 0.01)
+
+
+strategy = ConstantWallLoss(
+    wall_eddy_diffusivity=1e-3, distribution_type="discrete"
+)
+particle = par.particles.ParticleData(
+    masses=np.array([[[1e-18], [2e-18]]]),  # kg per particle
+    density=np.array([1000.0]),  # kg/m³
+    charge=np.zeros((1, 2)),
+    population=np.array([[100.0, 200.0]]),  # counts per bin
+    volume=np.array([0.5]),  # m³
+    distribution_type="discrete",
+)
+T, P = 298.15, 101325.0  # K, Pa
+k = strategy.loss_coefficient(particle, T, P)
+np.testing.assert_allclose(k, [0.01, 0.01])
+np.testing.assert_allclose(strategy.rate(particle, T, P), [-2.0, -4.0])
+strategy.step(particle, T, P, time_step=10.0)
+np.testing.assert_allclose(particle.population, [[90.0, 180.0]])
+```
+
+The 0.5 m³ sample starts at 200 and 400 particles per m³. Multiplying each
+number density by −0.01 s⁻¹ gives rates of −2 and −4 m⁻³ s⁻¹. One 10 s
+forward Euler step removes 10% of each bin's count in place.
 
 ## See Also
 
