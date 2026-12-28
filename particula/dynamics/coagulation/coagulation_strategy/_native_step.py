@@ -606,24 +606,27 @@ def step_native(  # noqa: C901
         ),
     )
     radii = binned.radii[0]
-    order = np.argsort(radii)
-    radii, kernel = radii[order], kernel[np.ix_(order, order)]
-    if np.any(np.diff(radii) <= 0):
-        raise ValueError("binned kernel radii must be strictly increasing")
     direct = _direct_kernel(
         strategy, material, temperature, pressure, algorithm_mode=mode
     )
-    if time_step == 0:
-        return particle
     active_radii = material.radii[0]
     if direct is None:
+        # Rows are already in occupied-bin order. Rounded means can tie
+        # or reverse, so sorting them would detach rates from their bins.
         radii, kernel = _cover_active_radii(
             radii,
             kernel,
             active_radii,
             edges,
-            binned.charge[0, order] if _has_charged_kernel(strategy) else None,
+            binned.charge[0] if _has_charged_kernel(strategy) else None,
         )
+    else:
+        order = np.argsort(radii)
+        radii, kernel = radii[order], kernel[np.ix_(order, order)]
+    if np.any(np.diff(radii) <= 0):
+        raise ValueError("binned kernel radii must be strictly increasing")
+    if time_step == 0:
+        return particle
     point_kernel: Any = None
     if radii.size == 1 and direct is None:
         # The linear interpolator has no finite 2D single-point value. Define

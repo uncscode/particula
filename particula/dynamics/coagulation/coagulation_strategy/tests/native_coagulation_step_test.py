@@ -361,6 +361,42 @@ def test_real_selector_conserves_species_and_charge(name, volume):
     assert np.all(particle.population >= 0)
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_rounded_means_keep_their_charge_bin_rates(monkeypatch, reverse):
+    """Tied or reversed mean radii must not reject or swap kernel rows."""
+    particle = create_resolved_particle_data(
+        masses=np.array([[1e-18], [1e-18 * (1 + 1e-14)]]),
+        density=[1500.0],
+        volume=1e-12,
+    )
+    particle.charge[0] = [-6.0, 1.0]
+    strategy = _strategy("dyachkov", "particle_resolved")
+    active = particle.radii[0]
+    strategy.particle_resolved_radius = np.array([1e-9, active[1], 1e-6])
+    original = _native_step.binned_kernel_data
+
+    def rounded(material, edges):
+        # Simulate roundoff in a multispecies mean without depending on
+        # platform-specific cube root rounding at the shared edge.
+        binned = original(material, edges)
+        binned.masses[0] = material.masses[0, [1, 0 if reverse else 1]]
+        return binned
+
+    def select(**kwargs):
+        npt.assert_array_equal(kwargs["kernel_radius"], active)
+        rates = kwargs["kernel"]
+        assert rates[0, 0] < 1e-6 * rates[1, 1]
+        return np.empty((0, 2), dtype=np.int64)
+
+    monkeypatch.setattr(_native_step, "binned_kernel_data", rounded)
+    monkeypatch.setattr(
+        particle_resolved_method,
+        "get_particle_resolved_coagulation_step",
+        select,
+    )
+    strategy.step(particle, 298.15, 101325.0, 10.0)
+
+
 def test_rounded_representative_cannot_duplicate_adjacent_charge_boundary():
     """A mean rounded up to the next bin must stay on its own side."""
     edge = 50e-9
