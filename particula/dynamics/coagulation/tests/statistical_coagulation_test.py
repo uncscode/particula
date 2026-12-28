@@ -98,6 +98,41 @@ def test_fractional_transfer_uses_available_parent_measure():
     assert data.boxes[1].rng[1] == 0
 
 
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+@pytest.mark.parametrize(
+    "parents", [(1, -2), (2**30, 2**30), (-(2**30), -(2**30) - 1)]
+)
+def test_daughter_charge_from_int32_parents(mode, parents):
+    """A partial transfer preserves the survivor and the full signed sum."""
+    aerosol = _two_modes([0.25, 1.0], buffer_capacity=1)
+    data = aerosol.particles
+    data.boxes[0].packet["charge"] = np.array(parents, dtype=np.int32)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"), algorithm_mode=mode
+    )
+    process.execute(aerosol, 1e20)
+    charge = data.boxes[0].packet["charge"]
+    assert charge.dtype == np.int64
+    np.testing.assert_array_equal(charge, [parents[1], sum(parents)])
+    np.testing.assert_array_equal(
+        data.charge_inventory, [0.25 * parents[0] + parents[1], 0]
+    )
+
+
+@pytest.mark.parametrize("parents", [(2**63 - 1, 1), (-(2**63), -1)])
+def test_daughter_charge_overflow_rejects_substep(parents):
+    """An unrepresentable signed sum leaves both parents and RNG intact."""
+    aerosol = _two_modes([1, 1])
+    box = aerosol.particles.boxes[0]
+    box.packet["charge"] = np.array(parents, dtype=np.int64)
+    with pytest.raises(OverflowError, match="daughter charge outside int64"):
+        _process().execute(aerosol, 100)
+    assert aerosol.particles.boxes[0] is box
+    np.testing.assert_array_equal(box.packet["charge"], parents)
+    np.testing.assert_array_equal(aerosol.particles.population.sum(1), [2, 0])
+    assert box.clock == box.rng[1] == 0
+
+
 def test_daughter_generations_close_all_material_and_charge_without_buffer():
     """Four events reduce five original members to one mixed descendant."""
     aerosol = _two_modes([3, 2], buffer_capacity=0)
