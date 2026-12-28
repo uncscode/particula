@@ -186,8 +186,8 @@ filename and SHA-256. SP2 revisions 1.0 and 1.1 can supply
 for the 1.2 profile and for unrecognized revisions.
 
 The reader masks fill values and values outside declared valid ranges before
-applying scale and offset. Any nonzero or missing field-level QC code masks
-that observation or bin. This also applies to sampling conditions such as
+applying scale and offset. By default, any nonzero or missing field-level
+QC code masks that observation or bin. This also applies to conditions such as
 `impactor_state`. A flagged inlet selection becomes null while a valid
 transmittance from the same scan remains available. QC columns retain
 the source codes for inspection. A missing time coordinate, including
@@ -198,6 +198,55 @@ profile. Use sampling-context columns such as `impactor_state`,
 Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
+
+### Check which ACSM readings enter a mean or sum
+
+Consider four synthetic ammonium readings of 0.02, 0.05, 0.08 and
+0.60 µg/m³. Suppose the first three carry code 8 (bit 4) and the last
+has code 0. The default mean is 0.60 µg/m³ from one valid scan. If bit 4
+is **Indeterminate**, keeping those readings gives 0.1875 µg/m³ from four
+scans. Removing just the low readings raises the mean in this example.
+The effect at a site depends on which readings were flagged.
+
+Check each species in the file. For ammonium, the
+[time-of-flight definition 1.1](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1)
+marks bit 4 below `warn_min` as Indeterminate. The
+[quadrupole definition 3.5](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1)
+marks bit 4 below `fail_min` as **Bad**. To compare the two screening
+choices, read the same local ACSM file twice. Masked values cannot be
+recovered from a saved measurement alone.
+
+```python
+from particula.instruments import read_arm_aerosol
+
+for keep in (False, True):
+    acsm = read_arm_aerosol("data/acsm.nc", keep_indeterminate=keep)
+    fields = {f["name"]: f for f in acsm.manifest["profile"]["fields"]}
+    print(fields["ammonium"]["qc_attributes"])
+    summary = acsm.quality_summary("ammonium").collect()
+    print(keep, summary.select("retained", "valid_samples", "mean"))
+```
+
+For `aosacsm.b1` and `aosacsmtofspec.b1`, `keep_indeterminate=True`
+retains a flagged species only when its own QC variable identifies
+**every** set bit as `Indeterminate`. A Bad or unrecognized bit, a missing
+assessment or code, a fill value or a failed range check still leaves a
+gap. The reader uses ARM's one-based bit numbers when `flag_method` is
+`bit` or absent. Other methods keep the default screening.
+Sampling conditions retain their usual screening. The original
+`qc_ammonium` codes remain available under either policy.
+
+The mean is in kg/m³. Multiply by 10⁹ for µg/m³. The field's
+`qc_attributes` preserve supplied bit descriptions, assessments and
+limits such as `warn_min` in their original units. `source_limits` records
+the mass variable's stored limits and packing. The profile records
+`keep_indeterminate`, so the two imports have distinct product IDs.
+Reimporting ACSM files with this additional metadata also changes the
+product ID compared with older imports.
+
+For a five-species sum, leave a gap on any scan missing even one species.
+Average complete sums over the common scans and report their count.
+Adding five separate means can combine different sets of scans.
 
 ### Count the observations behind a CPC mean
 

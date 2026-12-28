@@ -22,6 +22,7 @@ from particula.instruments.arm_aerosol_catalog import (
 )
 
 _PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
+_ACSM_STREAMS = {"aosacsm.b1", "aosacsmtofspec.b1"}
 # ARM uses both spellings of inverse megametre and ng per cubic metre.
 _UNITS = {
     "1/cm^3": ("1/m^3", 1e6),
@@ -154,7 +155,60 @@ def _quality_flags(variables, name, dims, index):
     raise ValueError(f"Unexpected dimensions for {name}")
 
 
-def _screened_values(variables, name, dims, index, *, require_qc=False):
+def _attribute_value(value):
+    """Convert classic and NetCDF-4 attributes to portable manifest values."""
+    if isinstance(value, (np.ndarray, np.generic)):
+        value = value.tolist()
+    if isinstance(value, list):
+        return [_attribute_value(item) for item in value]
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    if isinstance(value, float) and not np.isfinite(value):
+        return str(value)
+    return value
+
+
+def _acsm_metadata(mass, flag):
+    """Keep the file's QC definitions and corresponding stored mass limits."""
+    attributes = (
+        {name: flag.getncattr(name) for name in flag.ncattrs()}
+        if hasattr(flag, "ncattrs")
+        else flag._attributes
+    )
+    return {
+        "qc_attributes": {
+            key: _attribute_value(value) for key, value in attributes.items()
+        },
+        "source_limits": {
+            key: _attribute_value(getattr(mass, key))
+            for key in (
+                "_FillValue",
+                "missing_value",
+                "valid_min",
+                "valid_max",
+                "valid_range",
+                "scale_factor",
+                "add_offset",
+            )
+            if hasattr(mass, key)
+        },
+    }
+
+
+def _indeterminate_bits(attributes):
+    """ARM numbers the bits of an ACSM integer flag from one."""
+    if attributes.get("flag_method", "bit") != "bit":
+        return 0
+    return sum(
+        1 << (bit - 1)
+        for bit in range(1, 33)
+        if attributes.get(f"bit_{bit}_assessment") == "Indeterminate"
+    )
+
+
+def _screened_values(
+    variables, name, dims, index, *, require_qc=False, allowed_bits=0
+):
     """Mask a field using its own QC and retain the source codes."""
     values = _decoded(variables[name], index)
     qc_name = f"qc_{name}"
@@ -162,6 +216,11 @@ def _screened_values(variables, name, dims, index, *, require_qc=False):
         return values, {}
     qc = _quality_flags(variables, qc_name, dims, index)
     bad = qc != 0
+    if allowed_bits:
+        # Compare the full code with its allowed subset. Missing, negative
+        # and fractional codes cannot match a nonnegative integer subset.
+        codes = np.where((qc >= 0) & (qc <= allowed_bits), qc, 0)
+        bad = qc != (codes.astype(np.int64) & allowed_bits)
     if bad.ndim < values.ndim:
         bad = bad[:, None]
     return np.where(bad, np.nan, values), {
@@ -188,7 +247,12 @@ def _revision_channels(instrument, dod_version, variables):
 
 
 def _read_channel(
-    variables, instrument: ArmAerosolInstrument, channel: Channel, grid
+    variables,
+    instrument: ArmAerosolInstrument,
+    channel: Channel,
+    grid,
+    *,
+    keep_indeterminate,
 ):
     name = channel.variable
     if name not in variables:
@@ -201,11 +265,22 @@ def _read_channel(
             f"Unexpected units or dimensions for {name}: {unit}, {v.dimensions}"
         )
     target, factor = _UNITS[unit]
+    qc_name = f"qc_{name}"
+    metadata = {}
+    allowed_bits = 0
+    if instrument.stream in _ACSM_STREAMS and qc_name in variables:
+        metadata = _acsm_metadata(v, variables[qc_name])
+        if keep_indeterminate:
+            allowed_bits = _indeterminate_bits(metadata["qc_attributes"])
     values, columns = _screened_values(
-        variables, name, dims, index, require_qc=channel.qc
+        variables,
+        name,
+        dims,
+        index,
+        require_qc=channel.qc,
+        allowed_bits=allowed_bits,
     )
     values *= factor
-    qc_name = f"qc_{name}"
     if channel.quantity == "number_per_bin":
         bounds = np.asarray(grid["bounds_m"])
         if np.any(bounds[:, 0] <= 0) or np.any(bounds[:, 1] <= bounds[:, 0]):
@@ -219,6 +294,7 @@ def _read_channel(
         "output_unit": target,
         "dtype": "float64",
         "qc_variable": qc_name if qc_name in columns else None,
+        **metadata,
     }
     if qc_name in columns:
         field["qc_per_bin"] = isinstance(columns[qc_name].dtype, pl.Array)
@@ -255,16 +331,41 @@ def _channel_metadata(variable, channel):
     return metadata
 
 
+def _profile(stream, keep_indeterminate):
+    """Include stream-specific screening in the measurement identity."""
+    if not isinstance(keep_indeterminate, bool):
+        raise TypeError("keep_indeterminate must be a boolean")
+    profile = {"id": stream, "fields": []}
+    if stream in _ACSM_STREAMS:
+        profile["keep_indeterminate"] = keep_indeterminate
+    elif keep_indeterminate:
+        raise ValueError("keep_indeterminate requires an ACSM stream")
+    if stream == "csphotaodfiltqav3.a1":
+        profile["screening_level"] = "AERONET V3 Level 2.0"
+    return profile
+
+
 def read_arm_aerosol(
-    path: str | Path, *, stream: str | None = None
+    path: str | Path,
+    *,
+    stream: str | None = None,
+    keep_indeterminate: bool = False,
 ) -> Measurement:
     """Process one local NetCDF file from a supported ARM aerosol stream.
 
-    Select the profile from the declared datastream or archive filename. Use
-    stream (e.g. "aosaps.b1") for a renamed file without an identifier.
-    Source fill values and nonzero/missing QC become null per channel. UTC
-    scan rows, original QC codes, measured diameter bounds and the SHA-256
-    remain available on the returned Measurement. Reads one file into memory.
+    Source fill values, invalid ranges and missing QC become null per
+    channel. By default any nonzero QC code also masks the observation.
+
+    Args:
+        path: Local file to read into memory.
+        stream: Catalog ID for a renamed file without a datastream identifier.
+        keep_indeterminate: For ACSM species only, retain a flagged reading
+            if its QC variable assesses every set bit as Indeterminate.
+
+    Returns:
+        Measurement with UTC scans, source QC codes, file SHA-256 and
+        measured diameter bounds where applicable. ACSM mass concentrations
+        are in kg/m³ and the profile retains the source QC attributes.
     """
     path = Path(path)
     with path.open("rb") as f:
@@ -272,6 +373,7 @@ def read_arm_aerosol(
         checksum = hashlib.file_digest(f, "sha256").hexdigest()
     with _open(path) as dataset:
         name, instrument = _stream(dataset, path, stream)
+        profile = _profile(instrument.stream, keep_indeterminate)
         variables = dataset.variables
         times = _file_times(variables["time"])
         n = len(times)
@@ -282,9 +384,6 @@ def read_arm_aerosol(
             "source_line_start": pl.lit(None, dtype=pl.UInt64),
             "source_line_end": pl.lit(None, dtype=pl.UInt64),
         }
-        profile = {"id": instrument.stream, "fields": []}
-        if instrument.stream == "csphotaodfiltqav3.a1":
-            profile["screening_level"] = "AERONET V3 Level 2.0"
         grid = {}
         grids = {}
         if instrument.axis:
@@ -294,7 +393,13 @@ def read_arm_aerosol(
             columns["grid_id"] = pl.lit(grid_id)
         dod_version = _text(getattr(dataset, "dod_version", ""))
         for channel in _revision_channels(instrument, dod_version, variables):
-            field, data = _read_channel(variables, instrument, channel, grid)
+            field, data = _read_channel(
+                variables,
+                instrument,
+                channel,
+                grid,
+                keep_indeterminate=keep_indeterminate,
+            )
             columns.update(data)
             if channel.is_spectrum:
                 profile["spectrum"] = {
