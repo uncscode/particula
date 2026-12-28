@@ -45,8 +45,8 @@ def get_organic_density_estimate(
             ``mass_ratio_convert`` is ``True`` this is interpreted as a mass
             ratio and is internally converted to molar mass.
         oxygen2carbon: Atomic O:C ratio.
-        hydrogen2carbon: Atomic H:C ratio.  Supply a *negative* value (or
-            ``None``) to assume H:C = 2 − O:C as suggested by Girolami.
+        hydrogen2carbon: Atomic H:C ratio. If omitted, ``None``, or below
+            0.1, the estimate assumes H:C = 2 − O:C.
         nitrogen2carbon: Atomic N:C ratio.  ``None`` defaults to 0.
         mass_ratio_convert: If ``True`` convert ``molar_mass`` from a mass
             ratio to molar mass using
@@ -61,10 +61,11 @@ def get_organic_density_estimate(
             get_organic_density_estimate,
         )
 
-        # Succinic acid (M = 118.09, O:C = 1, H:C = 1.333)
-        rho = get_organic_density_estimate(118.09, oxygen2carbon=1.0,
-                                           hydrogen2carbon=1.333)
-        print(round(rho, 0))  # 1560
+        # Succinic acid (C4H6O4)
+        rho = get_organic_density_estimate(
+            118.09, oxygen2carbon=1.0, hydrogen2carbon=1.5
+        )
+        print(round(rho))  # 1396
         ```
 
     References:
@@ -74,29 +75,21 @@ def get_organic_density_estimate(
     """
     if nitrogen2carbon is None:
         nitrogen2carbon = 0
-    if hydrogen2carbon is None:
-        hydrogen2carbon = 0.1
+    if hydrogen2carbon is None or hydrogen2carbon < 0.1:
+        hydrogen2carbon = 2.0 - oxygen2carbon
     if mass_ratio_convert:
         molar_mass = get_molar_mass_from_ratio(molar_mass)
 
-    hydrogen2carbon_est = (
-        2.0 - oxygen2carbon if hydrogen2carbon < 0.1 else hydrogen2carbon
-    )
     number_carbons = molar_mass / (
         MASS_C
-        + hydrogen2carbon_est * MASS_H
+        + hydrogen2carbon * MASS_H
         + oxygen2carbon * MASS_O
         + nitrogen2carbon * MASS_N
     )
     rho1 = molar_mass / (
         5.0
         * number_carbons
-        * (
-            2.0
-            + hydrogen2carbon_est
-            + oxygen2carbon * 2.0
-            + nitrogen2carbon * 2.0
-        )
+        * (2.0 + hydrogen2carbon + oxygen2carbon * 2.0 + nitrogen2carbon * 2.0)
     )
     density_g_per_cm3 = rho1 * (
         1.0
@@ -122,11 +115,12 @@ def get_organic_density_array(
     arrays or lists of molecular properties.
 
     Args:
-        molar_mass: Sequence of molar masses (or mass ratios if
-            ``mass_ratio_convert`` is ``True``) in g mol⁻¹.
+        molar_mass: Molar masses in g mol⁻¹ or dimensionless water-to-organic
+            molar mass ratios if ``mass_ratio_convert`` is ``True``.
         oxygen2carbon: Sequence of atomic O:C ratios.
-        hydrogen2carbon: Sequence of atomic H:C ratios (may be ``None`` or
-            negative to trigger estimation inside the helper function).
+        hydrogen2carbon: Atomic H:C ratios. If omitted or ``None``, each
+            compound uses H:C = 2 − O:C. Individual ratios below 0.1 also
+            use this estimate.
         nitrogen2carbon: Sequence of atomic N:C ratios (optional).
         mass_ratio_convert: Propagate conversion flag to the scalar helper.
 
@@ -141,12 +135,12 @@ def get_organic_density_array(
             get_organic_density_array,
         )
 
-        mm  = np.array([118.09, 204.23])
-        oc  = np.array([1.0, 0.5])
-        hc  = np.array([1.333, 1.714])
+        mm = np.array([118.09, 200.0])
+        oc = np.array([1.0, 0.5])
+        hc = np.array([1.5, -1.0])  # Estimate H:C for the second compound.
 
         rho = get_organic_density_array(mm, oc, hc)
-        print(np.round(rho, 0))  # array([1560., 1210.])
+        print(np.round(rho, 0))  # [1396. 1243.]
         ```
 
     References:
