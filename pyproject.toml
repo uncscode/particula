@@ -243,6 +243,7 @@ include = [
     "website/public/study-data/graciosa-tfa/*.zip",
     "website/public/study-data/wave-pool/*.zip",
     "website/public/study-data/williams-flats-smoke/replay.zip",
+    "website/public/study-data/romakkaniemi-counter/counter.zip",
     "website/public/study-data/henning-sulfate/source-data.zip",
     "website/public/study-data/sellegri-recovery/figure-data.zip",
     "website/public/study-data/xiong-coated-salt/plot-data.zip",

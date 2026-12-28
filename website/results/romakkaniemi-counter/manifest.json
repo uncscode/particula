@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.949585895985365,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/romakkaniemi-counter/counter.zip": "5e5404c2569298e0954a3bf2ffcc08c446a05a8ba154ef3931d7a9a30e3b2a99"
+  },
+  "example": "romakkaniemi-counter",
+  "fingerprint": "4dcf920e5758455abaa279cd2ffec8a41525baf2c3fa4f2e3810843ea9af1936",
+  "source": "docs/studies/literature/romakkaniemi-counter/contrast.py",
+  "revision": "b4f5420da155837965083e2ed409dd3f8899fb8b",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T13:41:07.990090+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.39.3",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [
+      {
+        "text": "Evaporation model minus measurement, mean +1.88 nm\n"
+      }
+    ],
+    [
+      {
+        "text": "Sample only: median 0.23 nm, range 0.11\u20130.49 nm, 0 of 35 cases above 2 nm\nSample and sheath: median 1.61 nm, range 0.82\u20132.87 nm, 10 of 35 cases above 2 nm\n"
+      }
+    ],
+    [
+      {
+        "text": "Either: paired increase (nm) min 0.70, median 1.38, max 2.45. Two-stream gap above 2 nm in 10 of 35.\nMeasurements only: paired increase (nm) min 0.70, median 1.30, max 2.38. Two-stream gap above 2 nm in 4 of 16.\nModel only: paired increase (nm) min 0.73, median 1.51, max 2.28. Two-stream gap above 2 nm in 5 of 11.\nBoth: paired increase (nm) min 1.00, median 1.44, max 2.45. Two-stream gap above 2 nm in 1 of 8.\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "69984f11520ab8f3b9180cb8bc0fd4f06cf5eb66d3ab0799e7302cb0f00ebe20"
+  }
+}

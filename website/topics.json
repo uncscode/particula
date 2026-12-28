@@ -8609,6 +8609,53 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/romakkaniemi-counter/index.md",
+      "title": "Sheath vapor magnifies the dry size shift in a simulated CCN counter",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "romakkaniemi-counter",
+        "runs": [
+          "romakkaniemi-counter"
+        ],
+        "companions": [
+          "docs/studies/literature/romakkaniemi-counter/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/particle-water-uptake/mt-soledad/index.md",
+            "label": "Compare alternating denuder and bypass measurements at Mt. Soledad"
+          }
+        ]
+      },
+      "tocFigure": "romakkaniemi-counter/toc.svg",
+      "tocSource": "studies/romakkaniemi-counter/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/romakkaniemi-counter/methods.md",
+      "title": "How the counter thresholds were calculated",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/romakkaniemi-counter/contrast.py",
+      "title": "What survives a common counter calibration?",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/henning-sulfate/index.md",
       "title": "Uneven sulfate uptake can explain easier activation downwind of a hill cloud",
       "topic": "activity-kappa",

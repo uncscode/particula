@@ -131,6 +131,9 @@ What does the supersaturation needed to activate a particle reveal about its com
 [![At 80% humidity, aged NaCl reached 71 nm versus 88 nm predicted by the OH reaction. The bicarbonate fit requires 30.6 chlorides lost per 100 sodium ions. The reaction supplies 0.28.](../../images/rosati-salt/toc.svg)\
 Aged salt takes up less water than the modeled OH reaction predicts](rosati-salt/index.md)
 
+[![The simulated median dry diameter shift rises from 0.23 nm for sample vapor alone to 1.61 nm when sheath vapor changes too.](../../images/romakkaniemi-counter/toc.svg)\
+Sheath vapor magnifies the dry size shift in a simulated CCN counter](romakkaniemi-counter/index.md)
+
 [![At 0.20% supersaturation the measured midpoint fell from 122.9 to 101.5 nm. The sulfate-only fit also gave 101.5 nm to this precision.](../../images/henning-sulfate/toc.svg)\
 Uneven sulfate uptake can explain easier activation downwind of a hill cloud](henning-sulfate/index.md)
 
@@ -341,6 +344,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling](titos-snow/index.md)
 - **Activation thresholds and hygroscopicity**
   - [Aged salt takes up less water than the modeled OH reaction predicts](rosati-salt/index.md)
+  - [Sheath vapor magnifies the dry size shift in a simulated CCN counter](romakkaniemi-counter/index.md)
   - [Uneven sulfate uptake can explain easier activation downwind of a hill cloud](henning-sulfate/index.md)
   - [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
