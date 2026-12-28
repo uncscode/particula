@@ -9,6 +9,9 @@ import numpy as np
 from particula import _cpu_batch
 from particula.experimental_design.prediction import predict
 from particula.experimental_design.signals import Signals, covariance_factor
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 
 
 def _identity(value, key):
@@ -182,8 +185,11 @@ def simulate_experiment(
     realize(detached_state, detached_process, rng) returns a state/process pair,
     for example after drawing initial size and a kinetic coefficient. Each run
     has separate streams for these inputs, process dynamics, and instrument
-    noise. Repeating (seed,campaign_id,run_id) replays it. Batch runs by their
-    IDs in any order; experiment independence does not depend on batch size.
+    noise. Repeating (seed, campaign_id, run_id) replays it in any batch order.
+
+    On NumPy, a fresh run starts statistical particle draws at counter zero
+    on a detached copy of the realized state. Use CPUSimulation.resume for
+    exact continuation of a checkpoint's particle streams.
     """
     seed = _identity(seed, "seed")
     campaign_id = _identity(campaign_id, "campaign_id")
@@ -195,6 +201,17 @@ def simulate_experiment(
             _stream(seed, 3, campaign_id, run_id),
         )
     physics_seed = int(_stream(seed, 4, campaign_id, run_id).integers(0, 2**31))
+    if device == "numpy" and isinstance(
+        state.particles, StatisticalParticleData
+    ):
+        # Particle samplers combine their own root with the physical box ID.
+        # Even a custom realization can return a caller-owned population.
+        state = _cpu_batch.detached(state)
+        particle_seed = _stream(seed, 6, campaign_id, run_id).integers(
+            0, 2**64, dtype=np.uint64
+        )
+        for box in state.particles.boxes:
+            box.rng[:] = (particle_seed, 0)
     expected = predict(
         state,
         process,
