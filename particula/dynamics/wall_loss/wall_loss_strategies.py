@@ -1255,8 +1255,8 @@ class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
 
     The uniform field is projected onto the local outward normal. Rotational
     symmetry permits the same surface average for either horizontal axis.
-    The full surface integral also applies at zero charge. It can differ
-    slightly from the neutral strategy's numerical Debye approximation.
+    At zero charge, this surface integral is equivalent to the neutral
+    strategy's first Debye function formulation.
     Image forces and wall potential are excluded.
     """
 

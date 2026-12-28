@@ -11,10 +11,18 @@ def _reference(x, n):
     """Integrate in the original coordinate without exponential overflow."""
     if x == 0:
         return 1.0
+
+    def integrand(t):
+        if t < 0:
+            return t**n / np.expm1(t)
+        return t**n * np.exp(-t) / -np.expm1(-t)
+
     integral, _ = quad(
-        lambda t: t**n * np.exp(-t) / -np.expm1(-t),
+        integrand,
         0,
         x,
+        # Resolve the near-zero contribution beside the large polynomial tail.
+        points=[-32] if x < -32 else None,
         epsabs=0,
         epsrel=1e-12,
     )
@@ -22,7 +30,9 @@ def _reference(x, n):
 
 
 @pytest.mark.parametrize("n", [1, 2, 3])
-@pytest.mark.parametrize("x", [-2.0, 0.0, 1e-10, 1.0, 10.0, 100.0, 1000.0])
+@pytest.mark.parametrize(
+    "x", [-1000.0, -2.0, 0.0, 1e-10, 1.0, 10.0, 100.0, 1000.0]
+)
 def test_debye_scalar(x, n):
     """Resolve the first interval and the tail for scalar arguments."""
     with np.errstate(divide="raise", invalid="raise", over="raise"):
@@ -64,8 +74,23 @@ def test_debye_integration_points(n, x, points):
     np.testing.assert_allclose(result, _reference(x, n), rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("n, points", [(0, 1000), (1, 0)])
+@pytest.mark.parametrize("n, points", [(0, 1000), (-1, 1000), (1, 0), (1, -1)])
 def test_debye_invalid_parameters(n, points):
     """A nonpositive order or empty quadrature cannot define the integral."""
     with pytest.raises(ValueError, match="positive"):
         get_debye_function(1.0, integration_points=points, n=n)
+
+
+@pytest.mark.parametrize("x", [np.nan, np.inf, -np.inf])
+def test_debye_nonfinite(x):
+    """Reject nonfinite values before computing the tail cutoff."""
+    with pytest.raises(ValueError, match="finite"):
+        get_debye_function(x)
+
+
+@pytest.mark.parametrize("values", [np.array(0.0), np.empty((2, 0))])
+def test_debye_array_shape(values):
+    """Zero-dimensional and empty arrays retain all axes."""
+    result = get_debye_function(values)
+    assert isinstance(result, np.ndarray)
+    np.testing.assert_array_equal(result, np.ones_like(values))

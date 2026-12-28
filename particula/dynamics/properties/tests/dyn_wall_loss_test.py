@@ -54,6 +54,19 @@ def test_rectangle_wall_loss():
     assert np.isclose(calculated_output, expected_output, rtol=1e-4)
 
 
+def test_rectangle_example():
+    """Check the example using the separate floor and ceiling fluxes."""
+    speed = 2 * np.sqrt(1e-3 * 1e-5) / np.pi
+    settling = 2e-4
+    floor = -settling / np.expm1(-settling / speed)
+    ceiling = settling / np.expm1(settling / speed)
+    expected = 2 * speed * (1 / 1.0 + 1 / 0.5) + (floor + ceiling) / 0.5
+    actual = get_rectangle_wall_loss_coefficient(
+        1e-3, 1e-5, settling, (1.0, 0.5, 0.5)
+    )
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
+
+
 def test_spherical_system_state():
     """Test the spherical wall loss coefficient function via system state."""
     # inpust
