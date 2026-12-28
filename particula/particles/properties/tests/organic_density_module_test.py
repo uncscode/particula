@@ -7,6 +7,39 @@ from particula.particles.properties.organic_density_module import (
 )
 
 
+def test_missing_hydrogen_uses_oxygen_ratio():
+    """Use H:C = 2 − O:C unless an explicit ratio reaches the cutoff."""
+    # At H:C = 1.5 the mass per carbon is 21.522 g/mol and the
+    # polar correction reaches its 30% cap.
+    expected = 1000 * 1.3 * 21.522 / (5 * 4.5)
+    for args in [(), (None,), (-1.0,), (0.0,), (1.5,)]:
+        np.testing.assert_allclose(
+            get_organic_density_estimate(200.0, 0.5, *args),
+            expected,
+            rtol=1e-12,
+        )
+    np.testing.assert_allclose(
+        get_organic_density_estimate(200.0, 0.5, 0.1),
+        1686.712258064516,
+        rtol=1e-12,
+    )
+
+
+def test_missing_hydrogen_array_uses_each_oxygen_ratio():
+    """Check capped and uncapped corrections for H:C = 1.5 and 1.775."""
+    masses = [200.0, 100.0]
+    oxygen = [0.5, 0.225]
+    expected = [1243.4933333333333, 930.1396449704142]
+    np.testing.assert_allclose(
+        get_organic_density_array(masses, oxygen), expected, rtol=1e-12
+    )
+    np.testing.assert_allclose(
+        get_organic_density_array(masses, oxygen, [0.1, -1.0]),
+        [1686.712258064516, expected[1]],
+        rtol=1e-12,
+    )
+
+
 def test_organic_density_estimate():
     """Test the organic_density_estimate function."""
     # Test case 1: Known values
@@ -27,9 +60,12 @@ def test_organic_density_estimate():
     oxygen2carbon = 0.4
     nitrogen2carbon = 0.2
 
-    assert (
-        get_organic_density_estimate(molar_mass, oxygen2carbon, nitrogen2carbon)
-        > 0.0
+    np.testing.assert_allclose(
+        get_organic_density_estimate(
+            molar_mass, oxygen2carbon, nitrogen2carbon=nitrogen2carbon
+        ),
+        1236.3075833333332,
+        rtol=1e-12,
     )
 
     # Test case 3: No nitrogen2carbon
