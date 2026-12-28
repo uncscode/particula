@@ -79,6 +79,7 @@ try {
   async function verifyConfigured() {
     const share = page.getByRole('button', { name: 'Share this page' });
     async function shareBothWays() {
+      await page.evaluate(() => { navigator.share = undefined; });
       await share.click();
       const copied = await page.evaluate(() => window.copiedURL);
       await page.evaluate(() => { navigator.share = async ({ url }) => { window.sharedURL = url; }; });
@@ -172,6 +173,24 @@ try {
     for (const [name, value] of Object.entries(filters)) await field(name).selectOption(value);
     const copied = await shareBothWays();
     assert.deepEqual([...new URL(copied).searchParams].sort(), Object.entries(filters).sort());
+    // Denials offer the same sanitized link for manual copying. Cancellation stays silent.
+    const prompts = [];
+    const dismiss = dialog => {
+      prompts.push([dialog.type(), dialog.defaultValue()]);
+      return dialog.dismiss();
+    };
+    page.on('dialog', dismiss);
+    await page.evaluate(() => {
+      navigator.share = navigator.clipboard.writeText = async () => { throw new DOMException('', 'NotAllowedError'); };
+    });
+    await share.click();
+    await page.evaluate(() => { navigator.share = undefined; });
+    await share.click();
+    assert.deepEqual(prompts, [['prompt', copied], ['prompt', copied]]);
+    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('', 'AbortError'); }; });
+    await share.click();
+    page.off('dialog', dismiss);
+    assert.equal(prompts.length, 2);
     const shares = await actions();
     assert.equal(shares.length, 2);
     for (const [name, data] of shares) {
