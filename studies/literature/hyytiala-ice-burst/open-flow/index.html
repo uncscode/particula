@@ -81,6 +81,32 @@
 <p>The primary patch fit required a peak inflow of 124,400 visible crystals per square metre of the upstream face per second. Dividing this horizontal number flux by the wind normal to the face at each height implied a mean concentration of 7.32 crystals L⁻¹ across 100–700 m, ranging from 5.44 to 10.24 crystals L⁻¹ with height. The pulse spent about 61 minutes above half its peak flux. A time series of upstream ice number concentration could test both the amplitude and the duration.</p>
 <p><img src="/images/hyytiala-ice-burst/open-flow.svg" alt="Measured and predicted crystal flux through the burst, with quiet-period detail on a partly logarithmic scale. The mean late flux was 5.54 measured, 6.74 from the local yield pulse, and 77.1 from the incoming patch."></p>
 <p><em>Figure 1. Both panels show the initial 12 km calculation with eight settling speeds and measured parent supply. Left, observed and modeled five-minute downward number flux. The line at 16:40 UTC separates the fit from its later predictions (shaded). Right, the same late observations and predictions on a scale that is logarithmic above 1 crystal m⁻² s⁻¹. The shading here marks the 17:10–17:55 quiet period.</em> <a href="/study-data/hyytiala-ice-burst/open-flow-plot.zip">Data behind both panels</a></p>
+<p>The local mean of 6.74 hides a change in the sign of the error. In <code dir="auto">open-flow-flux.csv</code> from the <a href="/study-data/hyytiala-ice-burst/open-flow-plot.zip">figure download</a>, separate the row starting at 17:10 (<code dir="auto">start_utc_min</code> = 1030) from the remaining eight five-minute bins. Average each column over those eight rows.</p>
+<table>
+<thead>
+<tr>
+<th>Initial grid, crystals m⁻² s⁻¹</th>
+<th align="right">Camera</th>
+<th align="right">Local pulse</th>
+<th align="right">Incoming patch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17:10–17:15</td>
+<td align="right">16.57</td>
+<td align="right">44.55</td>
+<td align="right">273.84</td>
+</tr>
+<tr>
+<td>17:15–17:55</td>
+<td align="right">4.16</td>
+<td align="right">2.02</td>
+<td align="right">52.45</td>
+</tr>
+</tbody>
+</table>
+<p>The local pulse delivered too much ice in the first five minutes and too little on average over the next forty. The incoming patch overpredicted both intervals. These curves use eight settling speeds. The <a href="#which-source-predicts-the-quiet-period-with-only-earlier-parent-observations">finest calculation</a> uses sixteen.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="where-did-the-modeled-ice-go">Where did the modeled ice go?</h2><a class="sl-anchor-link" href="#where-did-the-modeled-ice-go"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Where did the modeled ice go?”</span></a></div>
 <p>Open boundaries allow ice to fall outside the modeled camera area or travel through the edge of the domain while still airborne. The first calculation accounted for the number assigned to each source. The patch deposited a larger fraction on the modeled ground, yet it still sent too much ice into the camera area after 17:10. These percentages describe the chosen inlet, domain and sampling area. Changing the domain changes which particles reach the model boundary before landing.</p>
 <table>
