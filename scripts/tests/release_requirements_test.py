@@ -5,15 +5,12 @@ import json
 import pytest
 from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
-from scripts import audit_chemistry_catalog as audit
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Rebuild and install catalog 1.0.0 entirely offline."""
-    work = tmp_path_factory.mktemp("catalog")
-    catalog = ChemistryCatalog(work / "db")
-    snapshots = audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    catalog, snapshots = offline_catalog()
     return catalog, {k: s["id"] + "/" for k, s in snapshots.items()}
 
 

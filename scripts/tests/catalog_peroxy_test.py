@@ -19,16 +19,13 @@ from particula.dynamics.chemistry.catalog.closed_box import (
 )
 from particula.dynamics.chemistry.process import ChemistrySolver, GasChemistry
 from particula.dynamics.chemistry.tests.budget_cases import budget_report
-from scripts import audit_chemistry_catalog as audit
 from scripts.tests._catalog_sweep import run_sweep
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install both configurations via the verified offline release."""
-    work = tmp_path_factory.mktemp("release")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 def _molecular_rate(row, temperature):

@@ -279,7 +279,7 @@ class MolarKinetics:
 
     def extent_rates(self, state):
         """Return mol/m³/s per reaction for concentrations in mol/m³."""
-        return self.coefficients * np.prod(state**self.orders, axis=1)
+        return self.coefficients * (state**self.orders).prod(axis=1)
 
     def rate(self, time, state):
         """Evaluate all reaction extents before summing species tendencies."""

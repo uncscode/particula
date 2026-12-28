@@ -9,7 +9,6 @@ from unittest import mock
 import numpy as np
 import pytest
 from particula._cpu_batch import arrays
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.cli import main
 from particula.dynamics.chemistry.catalog.closed_box import (
     BoxInputError,
@@ -24,7 +23,6 @@ from particula.execution.cpu_restart import (
     save_cpu_checkpoint,
 )
 from particula.execution.cpu_simulation import CPUSimulation
-from scripts import audit_chemistry_catalog as audit
 from scripts.catalog_rate_families import inventory
 from scripts.tests._photolysis_checks import _check_amount, _check_balance
 
@@ -32,11 +30,9 @@ _FALLOFF_SOLVER = ChemistrySolver(rtol=1e-10, atol=1e-24)
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install the actual catalog and use its selection and lock checks."""
-    work = tmp_path_factory.mktemp("catalog")
-    catalog = ChemistryCatalog(work / "db")
-    return catalog, audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    return offline_catalog()
 
 
 @pytest.fixture

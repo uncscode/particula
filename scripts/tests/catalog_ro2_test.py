@@ -4,7 +4,6 @@ import json
 from decimal import Decimal
 
 import pytest
-from particula.dynamics.chemistry.catalog import ChemistryCatalog
 from particula.dynamics.chemistry.catalog.closed_box import (
     IncompatibleBoxInputError,
     bind_closed_box,
@@ -15,17 +14,14 @@ from particula.dynamics.chemistry.catalog.ro2 import (
     diagnose_c66o2,
 )
 from particula.dynamics.chemistry.catalog.store import _fingerprint
-from scripts import audit_chemistry_catalog as audit
 
 UNITS = "molecule/cm^3"
 
 
 @pytest.fixture(scope="module")
-def release(tmp_path_factory):
-    """Install the checked-in data without accessing York or GitHub."""
-    work = tmp_path_factory.mktemp("ro2")
-    catalog = ChemistryCatalog(work / "db")
-    snapshots = audit._install(catalog, work / "assets")
+def release(offline_catalog):
+    """Use a private copy of the verified offline release."""
+    catalog, snapshots = offline_catalog()
     return catalog, snapshots["mcm-full"], snapshots["mcm"]
 
 
