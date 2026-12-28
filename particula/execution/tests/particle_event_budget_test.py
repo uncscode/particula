@@ -1,0 +1,386 @@
+"""Exact event budgets for synthetic resolved particles on Warp.
+
+All material volumes are integer multiples of 2**-88 m³. Power-of-two
+densities in kg/m³ keep every mass and threshold exactly representable.
+Tracer fields use fg per particle. Their count weights, sums and means
+are also dyadic, so exact equality is appropriate even on the device.
+"""
+
+import numpy as np
+import pytest
+from numpy.testing import assert_array_equal
+
+from particula.execution.crossings import CrossingObservation
+
+wp = pytest.importorskip("warp")
+pytestmark = pytest.mark.warp
+
+_VOLUME = 2.0**-88
+_DENSITY = np.array([1024.0, 2048.0, 4096.0])
+
+
+@pytest.fixture(params=["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)])
+def device(request):
+    """Run the supported resident kernels on Warp CPU and available CUDA."""
+    if request.param != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    return request.param
+
+
+def _array(values, dtype=wp.float64, device="cpu"):
+    return wp.array(np.asarray(values), dtype=dtype, device=device)
+
+
+def _mass(volumes, device="cpu"):
+    return _array(np.asarray(volumes) * _VOLUME * _DENSITY, device=device)
+
+
+def _launch(kernel, dim, *inputs, device="cpu"):
+    """Require a successful event before reading any scientific output."""
+    failure = _array([0], wp.int32, device)
+    wp.launch(kernel, dim, inputs=[*inputs, failure], device=device)
+    assert_array_equal(failure.numpy(), [0])
+
+
+def test_initial_markers(device):
+    """Count seed-bearing particles once, irrespective of marker mass.
+
+    Particula (2026), Original seed lineages
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L525-L533
+    Synthetic unit counts. Lane 2 marks seeds, lane 0 background. A mixed
+    particle belongs to both sets, while pure lane 1 belongs to neither.
+    """
+    from particula.gpu.kernels.cohort import initialize_cohort
+
+    masses = _mass(
+        [[[1, 0, 2], [0, 4, 1], [0, 1, 0]], [[0, 0, 0], [3, 0, 0], [0, 0, 4]]],
+        device,
+    )
+    counts = _array([[1, 1, 1], [0, 1, 1]], device=device)
+    pending = wp.zeros((2, 3), dtype=wp.int64, device=device)
+    background = wp.zeros((2, 3), dtype=wp.int32, device=device)
+    stats = wp.zeros((2, 4), dtype=wp.int64, device=device)
+    wp.launch(
+        initialize_cohort,
+        2,
+        inputs=[masses, counts, 2, 0, pending, background, stats],
+        device=device,
+    )
+    assert_array_equal(pending.numpy(), [[1, 1, 0], [0, 0, 1]])
+    assert_array_equal(background.numpy(), [[1, 0, 0], [0, 1, 0]])
+    assert_array_equal(stats.numpy(), [[2, 0, 0, 0], [1, 0, 0, 0]])
+
+
+def test_applied_lineage_mergers(device):
+    """Conserve unresolved seeds and carry either parent's background flag.
+
+    Particula (2026), Original seed lineages
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L534-L546
+    Synthetic aggregates carrying two and three seeds yield one carrier of
+    five. The two boxes reverse the background parent's role. The unused
+    pair in box 1 must leave its two carriers separate.
+    """
+    from particula.gpu.kernels.cohort import merge_cohort
+
+    pending = _array([[2, 1, 3, 0], [0, 2, 1, 3]], wp.int64, device)
+    background = _array([[0, 0, 0, 1], [1, 0, 0, 0]], wp.int32, device)
+    pairs = _array([[[2, 0], [1, 3]], [[0, 2], [1, 3]]], wp.int32, device)
+    _launch(
+        merge_cohort,
+        2,
+        pairs,
+        _array([2, 1], wp.int32, device),
+        pending,
+        background,
+        device=device,
+    )
+    assert_array_equal(pending.numpy(), [[0, 1, 5, 0], [1, 2, 0, 3]])
+    assert_array_equal(background.numpy(), [[0, 1, 0, 0], [1, 0, 0, 0]])
+
+
+def test_original_seed_fates(device):
+    """Partition lineages at a volume cut, counting each outcome once.
+
+    Particula (2026), Original seed lineages
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L534-L548
+    Synthetic products occupy 8, 9 and 7 volume units. At a cut of 8,
+    two seeds reach equality, three meet background despite exceeding
+    the cut, and four remain unresolved. Retain prior successes and captures.
+    """
+    from particula.gpu.kernels.cohort import observe_cohort
+
+    masses = _mass([[[0, 5, 3], [4, 2, 3], [0, 1, 6]]], device)
+    pending = _array([[2, 3, 4]], wp.int64, device)
+    background = _array([[0, 1, 0]], wp.int32, device)
+    stats = _array([[12, 1, 2, 9]], wp.int64, device)
+    for _ in range(2):
+        _launch(
+            observe_cohort,
+            1,
+            masses,
+            _array([[1, 1, 1]], device=device),
+            _array(_DENSITY, device=device),
+            wp.float64(8 * _VOLUME),
+            pending,
+            background,
+            stats,
+            device=device,
+        )
+        assert_array_equal(stats.numpy(), [[12, 3, 5, 4]])
+        assert_array_equal(pending.numpy(), [[0, 0, 4]])
+        assert_array_equal(background.numpy(), [[0, 1, 0]])
+
+
+def test_parent_volumes():
+    """Recover separate material volumes even for equal total masses.
+
+    Particula (2026), Count products reaching a diameter
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L488-L495
+    The synthetic parents each have mass 8 × 2**-78 kg (density ratios
+    1:2:4). Filling them with different materials gives 8, 4, 2 or
+    2+1+1 volume units. Free slots have no volume. The snapshot is in m³.
+    """
+    from particula.gpu.kernels.crossings import save_volumes
+
+    masses = _mass(
+        [[[8, 0, 0], [0, 4, 0], [0, 0, 2]], [[2, 1, 1], [0, 0, 0], [0, 0, 0]]]
+    )
+    previous = _array(np.full((2, 3), -1.0))
+    wp.launch(
+        save_volumes,
+        previous.shape,
+        inputs=[masses, _array(_DENSITY), previous],
+        device="cpu",
+    )
+    assert_array_equal(
+        previous.numpy(), np.array([[8, 4, 2], [4, 0, 0]]) * _VOLUME
+    )
+
+
+def test_growth_substeps():
+    """Advance the reference volume after each accepted growth substep.
+
+    Particula (2026), Count products reaching a diameter
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L488-L519
+    Synthetic unit-count paths 6→8→9 and 5→7→8 each cross 8 once.
+    A third particle starts at 8. It contributes nothing even as it grows.
+    No merger occurred, so its cumulative channel stays fixed.
+    """
+    from particula.gpu.kernels.crossings import observe_growth
+
+    previous = _array(np.array([[6, 5, 8]]) * _VOLUME)
+    counts = _array([[4, 7]], wp.int64)
+    for volumes, events in [([8, 7, 9], 5), ([9, 8, 10], 6)]:
+        masses = _mass([[[2, v - 3, 1] for v in volumes]])
+        _launch(
+            observe_growth,
+            (1, 3),
+            masses,
+            _array(_DENSITY),
+            previous,
+            wp.float64(8 * _VOLUME),
+            counts,
+        )
+        assert_array_equal(counts.numpy(), [[events, 7]])
+        assert_array_equal(previous.numpy(), np.array([volumes]) * _VOLUME)
+
+
+def test_mergers_across_boxes():
+    """Count one product only when both parents started below the cut.
+
+    Particula (2026), Count products reaching a diameter
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L488-L519
+    At 8 volume units, synthetic pairs (3,5) and (4,5) qualify. Pairs
+    (1,8) and (8,2) each have a parent at the cut and (3,4) falls
+    short. Only box 1 applied its third pair. Box 0 has a stale duplicate.
+    """
+    from particula.gpu.kernels.crossings import observe_mergers
+
+    previous = _array(
+        np.array([[5, 3, 1, 8, 0, 0], [8, 2, 3, 4, 4, 5]]) * _VOLUME
+    )
+    masses = _mass(
+        [
+            [[0, 0, 0], [3, 0, 5], [1, 8, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+            [[8, 0, 2], [0, 0, 0], [0, 3, 4], [0, 0, 0], [0, 0, 0], [0, 4, 5]],
+        ]
+    )
+    pairs = _array(
+        [[[1, 0], [2, 3], [1, 0]], [[0, 1], [2, 3], [5, 4]]], wp.int32
+    )
+    counts = _array([[7, 2], [1, 4]], wp.int64)
+    failure = _array([0], wp.int32)
+    wp.launch(
+        observe_mergers,
+        (2, 3),
+        inputs=[
+            masses,
+            _array(_DENSITY),
+            previous,
+            wp.float64(8 * _VOLUME),
+            counts,
+            failure,
+            pairs,
+            _array([2, 3], wp.int32),
+        ],
+        device="cpu",
+    )
+    assert_array_equal(failure.numpy(), [0])
+    assert_array_equal(counts.numpy(), [[7, 3], [1, 5]])
+
+
+def test_interval_rates_from_cumulative_counts():
+    """Use both volume-time exposures after subtracting the earlier reading.
+
+    Particula (2026), Count products reaching a diameter
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L497-L519
+    Over 4 synthetic seconds, 0.25 and 1.75 m³ give exposures of 1 and
+    7 m³ s. Growth and merger totals of 15 and 23 give pooled rates
+    of 15/8 and 23/8 m⁻³ s⁻¹, independent of events before t=9 s.
+    """
+    args = (("small", "large"), np.array([0.25, 1.75]))
+    start = CrossingObservation(9.0, *args, np.array([[9, 6], [5, 7]]), b"run")
+    end = CrossingObservation(
+        13.0, *args, np.array([[10, 8], [19, 28]]), b"run"
+    )
+    interval = end.interval_since(start)
+    assert_array_equal(interval.counts, [[1, 2], [14, 21]])
+    assert_array_equal(interval.rates, [[1, 2], [2, 3]])
+    assert_array_equal(interval.pooled_rates, [15 / 8, 23 / 8])
+
+
+def test_tracer_products(device):
+    """Move both tracers to the actual recipient of each applied merger.
+
+    Particula (2026), Registered particle fields
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L611-L625
+    Synthetic unit-count parents carry (1,8) and (4,2) fg, making one
+    (5,10) fg product. The other pair merges only in box 0. All 15 and
+    27 fg must remain in each box, including the untouched parents.
+    """
+    from particula.execution.particle_field_kernels import merge_fields
+
+    values = _array([[[1, 8], [3, 12], [4, 2], [7, 5]]] * 2, device=device)
+    pairs = _array([[[2, 0], [1, 3]], [[0, 2], [3, 1]]], wp.int32, device)
+    _launch(
+        merge_fields,
+        (2, 2),
+        values,
+        pairs,
+        _array([2, 1], wp.int32, device),
+        device=device,
+    )
+    assert_array_equal(
+        values.numpy(),
+        [
+            [[0, 0], [10, 17], [5, 10], [0, 0]],
+            [[5, 10], [3, 12], [0, 0], [7, 5]],
+        ],
+    )
+    assert_array_equal(values.numpy().sum(axis=1), [[15, 27], [15, 27]])
+
+
+def test_tracer_removals(device):
+    """Keep tracer per survivor fixed and account for successive losses.
+
+    Particula (2026), Registered particle fields
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L618-L625
+    Halving synthetic counts (3,1) removes half of (20,26) fg.
+    Retiring the second slot then removes its remaining (4,1) fg.
+    The surviving 1.5 particles still carry (4,8) fg apiece.
+    """
+    from particula.execution.particle_field_kernels import retire_fields
+
+    values = _array([[[4, 8], [8, 2]]], device=device)
+    removed = _array([[0, 0]], device=device)
+    before = _array([[3, 1]], device=device)
+    for count, loss in [(0.5, [10, 13]), (0, [14, 14])]:
+        after = _array([[1.5, count]], device=device)
+        _launch(
+            retire_fields,
+            (1, 2),
+            values,
+            wp.float64(0),
+            before,
+            after,
+            removed,
+            1,
+            device=device,
+        )
+        assert_array_equal(removed.numpy(), [loss])
+        assert_array_equal(
+            values.numpy(), [[[4, 8], [8, 2] if count else [0, 0]]]
+        )
+        before = after
+
+
+def test_tracer_births(device):
+    """Credit only activated slots, retaining the prior source inventory.
+
+    Particula (2026), Registered particle fields
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L618-L625
+    Synthetic boxes acquire two and one unit-count newborns respectively.
+    Each adds 0.5 fg per channel. Existing particles, including a weighted
+    survivor, contribute no new tracer.
+    """
+    from particula.execution.particle_field_kernels import birth_fields
+
+    values = _array(
+        [[[0, 0], [2, 4], [0, 0]], [[7, 1], [0, 0], [0, 0]]], device=device
+    )
+    source = _array([[2, 2], [3, 3]], device=device)
+    _launch(
+        birth_fields,
+        (2, 2),
+        values,
+        wp.float64(0.5),
+        _array([[1, 1.5, 1], [1, 1, 0]], device=device),
+        _array([[2, 0], [1, 0]], wp.int32, device),
+        _array([2, 1], wp.int32, device),
+        source,
+        1,
+        device=device,
+    )
+    assert_array_equal(source.numpy(), [[3, 3], [3.5, 3.5]])
+    assert_array_equal(
+        values.numpy(),
+        [
+            [[0.5, 0.5], [2, 4], [0.5, 0.5]],
+            [[7, 1], [0.5, 0.5], [0, 0]],
+        ],
+    )
+
+
+def test_tracer_redistribution(device):
+    """Split a donor across two equal-count replacements in nonadjacent slots.
+
+    Particula (2026), Registered particle fields
+    https://github.com/uncscode/particula/blob/a3be922da0c8582585ad243d647c4b39197aa6ce/docs/guide/gpu/prepared.md#L618-L625
+    In size order the synthetic particles occupy slots 4, 1 and 3 with
+    counts 1, 5 and 2. Listing each particle separately gives ABBB and
+    BBCC. Their mean tracers are (5,10) and (7,9) fg per particle.
+    Total inventories are 8+5×4+2×10 and 4+5×12+2×6 fg.
+    """
+    from particula.execution.particle_field_kernels import remap_fields
+
+    original = _array(
+        [[[0, 0], [4, 12], [0, 0], [10, 6], [8, 4]]], device=device
+    )
+    values = wp.clone(original)
+    _launch(
+        remap_fields,
+        (1, 2),
+        values,
+        original,
+        _array([4], wp.int32, device),
+        _array([[0, 0, 1, 1]], wp.int32, device),
+        _array([[4, 1, 1, 3]], wp.int32, device),
+        _array([[1, 3, 2, 2]], device=device),
+        _array([[1, 3]], wp.int32, device),
+        _array([[4, 4]], device=device),
+        device=device,
+    )
+    assert_array_equal(
+        values.numpy(), [[[0, 0], [5, 10], [0, 0], [7, 9], [0, 0]]]
+    )
+    assert_array_equal(4 * values.numpy().sum(axis=1), [[48, 76]])
