@@ -24,7 +24,7 @@ RTOL = 32 * np.finfo(float).eps
 GRID = FlowGrid(
     (2, 1, 2),
     ((0, 6), (0, 2), (0, 10)),
-    ("closed", "open", "closed", "closed", "deposit", "closed"),
+    ("open", "open", "closed", "closed", "deposit", "closed"),
     bed=(0, 4, 4),
 )
 LAYOUT = InventoryLayout(
@@ -394,8 +394,11 @@ def test_terrain_jump_fractions_use_half_cells_at_absorbers():
     https://github.com/uncscode/particula/blob/bda6d7de31df9a12675672de8ebcb9ee669cae34/docs/theory/dynamics/prescribed-transport.md#well-mixed-concentration-over-terrain
     Synthetic 2 s frame. Shared 3 m³ moves 1/8 and 1/6 of cells
     holding 24 and 18 m³. For an absorbing face the gradient to zero
-    spans half a cell. Divide K A Δt / (width/2) by A width, using
-    projected area A. Widths are 4 and 3 m vertically, 3 m eastward.
+    spans half a cell. Divide K A Δt / (width/2) by cell volume.
+    Projected area A times width equals volume at the bed (depths
+    4 and 3 m) and east end (3 m wide). At the west end A is
+    2 × 5 = 10 m² over the low edge of the slope. There K = 0.1
+    m²/s gives 0.1 × 10 × 2 / (1.5 × 24) = 1/18 in the lower cell.
     """
     frame = _still(2, 4)
     frame.mixing[0, 1] = frame.mixing[2, 0] = 3.0
@@ -409,6 +412,7 @@ def test_terrain_jump_fractions_use_half_cells_at_absorbers():
     expected = np.zeros((4, 6))
     expected[0, 1], expected[2, 0] = 1 / 8, 1 / 6
     expected[0, 4], expected[2, 4] = 0.1, 0.15
+    expected[:2, 0] = [1 / 18, 1 / 9]
     expected[2:, 1] = [0.2, 0.4]
     assert_array_equal(constant, 0)
     assert_allclose(jumps, expected, rtol=RTOL, atol=0)
