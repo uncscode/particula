@@ -136,7 +136,10 @@ change without droplet exchange. Supply this **blank** history and the
 current water mass of each class. Particula integrates growth and
 evaporation with vapor depletion and latent heating throughout the
 interval. The chamber retains fixed volume and dry air mass. There is
-no expansion or pressure work.
+no expansion or pressure work. For temperature feedback, the carrier
+uses its prescribed constant-pressure heat capacity `cp` per kg of dry
+air. The example uses 1004.5 J/(kg K). This convention differs from a
+sealed chamber energy balance based on constant-volume heat capacity.
 
 This example starts with wet particles in a 0.25 m³ chamber holding
 0.25 kg of dry air. The air cools and warms while a vapor source raises
@@ -225,6 +228,10 @@ A class is active strictly above its local κ-Köhler critical wet radius.
 `trial.activation` records the initial and accepted endpoint diagnostics.
 `trial.events` gives interpolated crossings numbered per class across both
 directions. An equality can need the next strict sample to resolve it.
+Crossing times must establish an order within each cell. Two classes
+with the same crossing time, even identical droplets with different
+IDs, cause `IntervalFailure` for the whole batch. The input state stays
+unchanged.
 
 ### Set up a batch and choose a step
 

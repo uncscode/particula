@@ -34,7 +34,9 @@ class WaterParcel(_WaterParcel):
     dry_lane and liquid_lane, full ordered gas_names and the index
     vapor_lane of partitioning 'water'. Carrier gas constants rd, rv and
     dry heat capacity cp use J/(kg K) on their respective mass bases.
-    The particle law retains its own water vapor constant.
+    The carrier uses constant-pressure cp for latent temperature feedback
+    even at fixed dry density. The particle law retains its own water
+    vapor constant.
     """
 
     cp: float
