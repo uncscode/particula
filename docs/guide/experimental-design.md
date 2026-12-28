@@ -133,12 +133,17 @@ as zero. It then estimates precision separately for each reading.
    nominal scales of the solver's two-point finite differences.
 2. Divide each row by the largest of the reading's marginal standard
    deviation, the sum of its absolute observation and a residual bound,
-   and the largest absolute product of an unscaled derivative and its
-   fitted parameter. The standard deviation sets a floor so a blank
+   the largest absolute product of an unscaled derivative and its
+   fitted parameter, and a rounding scale for reversing the whitening.
+   The standard deviation sets a floor so a blank
    reading cannot amplify roundoff by dividing by a near-zero signal.
    For the bound, multiply the absolute entries of the Cholesky factor
    by the absolute whitened residuals. This keeps correlated components
    from cancelling out of the precision estimate.
+   For the rounding scale, take the largest estimated matrix product
+   error after column scaling and divide it by the square root of
+   float64 epsilon. This keeps cancellation from a high-gain channel
+   within the rank tolerance even when a smaller signal remains.
 3. Rescale columns with a peak absolute entry above one to a peak of one.
    To break exact ties, orient each nonzero row so its first nonzero
    entry is positive and sort the rows by their scaled entries.
@@ -156,7 +161,7 @@ difference. A weak signal can fall below this cutoff even when its effect
 is mathematically distinct. Increasing the assumed measurement errors can
 also move a weak response below the cutoff. For correlated readings,
 reordering channels changes the Cholesky factor and can change the residual
-bound. Parameter order can also affect how ties are broken. A weak
+and rounding bounds. Parameter order can also affect how ties are broken. A weak
 direction near the cutoff can therefore change classification.
 
 Undoing the whitening can itself lose precision when channels have very
