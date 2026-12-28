@@ -20,6 +20,11 @@
       status.textContent = '';
       const url = new URL(location.href);
       url.search = '';
+      // Only the catalog's public options can enter the shared query.
+      for (const name of ['device', 'category', 'topic']) {
+        const filter = document.querySelector<HTMLSelectElement>(`study-catalog select[name="${name}"]`);
+        if (filter?.value) url.searchParams.set(name, filter.value);
+      }
       const nativeShare = typeof navigator.share === 'function';
       try {
         if (nativeShare) {

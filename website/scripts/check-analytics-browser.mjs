@@ -78,6 +78,14 @@ try {
 
   async function verifyConfigured() {
     const share = page.getByRole('button', { name: 'Share this page' });
+    async function shareBothWays() {
+      await share.click();
+      const copied = await page.evaluate(() => window.copiedURL);
+      await page.evaluate(() => { navigator.share = async ({ url }) => { window.sharedURL = url; }; });
+      await share.click();
+      assert.equal(await page.evaluate(() => window.sharedURL), copied);
+      return copied;
+    }
     const toggle = page.getByRole('switch', { name: 'Visit analytics' });
     const frame = page.locator('iframe[title="Documentation analytics"]');
     const actions = () => page.evaluate(() => (document.querySelector('iframe[hidden]')?.contentWindow.dataLayer || [])
@@ -87,16 +95,13 @@ try {
     assert.equal(await frame.count(), 0);
     assert.equal(await toggle.isVisible(), false);
     assert.equal(tags.length, 0);
-    await page.goto(site + base + study + '?q=PRIVATE#python-source');
+    await page.goto(site + base + study + '?device=cuda&q=PRIVATE#python-source');
     assert.equal(await page.getByRole('region', { name: 'Analytics preferences' }).count(), 0);
     assert.equal(await toggle.isVisible(), false);
     await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer?.some(v => v[0] === 'config'));
     // Jumping to #python-source can hide the header on downward scroll.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await share.click();
-    assert.equal(await page.evaluate(() => window.copiedURL), site + base + study + '#python-source');
-    await page.evaluate(() => { navigator.share = async () => {}; });
-    await share.click();
+    assert.equal(await shareBothWays(), site + base + study + '#python-source');
     await page.evaluate(() => { navigator.share = async () => { throw new DOMException('', 'AbortError'); }; });
     await share.click();
     await page.evaluate(() => {
@@ -159,6 +164,30 @@ try {
         h.get('dl') === site + base + catalog).length, 1);
       assert.ok(hits.every(h => [...h.values()].every(v => !v.includes('PRIVATE'))));
     }
+    // Share the current public selections, even when the address contains private data.
+    const catalogURL = site + base + catalog;
+    const filters = { device: 'cuda', category: 'examples', topic: 'gpu-prepared' };
+    const field = name => page.locator(`study-catalog select[name="${name}"]`);
+    await page.goto(catalogURL + '?utm_source=PRIVATE&q=PRIVATE_CATALOG');
+    for (const [name, value] of Object.entries(filters)) await field(name).selectOption(value);
+    const copied = await shareBothWays();
+    assert.deepEqual([...new URL(copied).searchParams].sort(), Object.entries(filters).sort());
+    const shares = await actions();
+    assert.equal(shares.length, 2);
+    for (const [name, data] of shares) {
+      assert.equal(name, 'share');
+      assert.equal(data.page_location, catalogURL);
+      assert.equal(data.item_id, '/studies/scripts/');
+    }
+    await page.goto(copied);
+    await page.locator('study-catalog form').waitFor();
+    for (const [name, value] of Object.entries(filters)) assert.equal(await field(name).inputValue(), value);
+    assert.equal(await page.getByRole('searchbox', { name: 'Find a script' }).inputValue(), '');
+    assert.ok(await page.locator('[data-execution="gpu-prepared-lifecycle"]').isVisible());
+    await page.goto(catalogURL + '?device=cpu&device=PRIVATE&category=PRIVATE&topic=PRIVATE&q=PRIVATE&utm_source=PRIVATE');
+    assert.equal(await shareBothWays(), catalogURL + '?device=cpu');
+    await page.goto(catalogURL + '?device=PRIVATE&topic=gpu-prepared');
+    assert.equal(await shareBothWays(), catalogURL + '?topic=gpu-prepared');
     // The explorer swaps topic content in the same document, including on Back/Forward.
     const topics = site + base + 'guide/topics/';
     await page.goto(topics + '?q=PRIVATE#topic');
