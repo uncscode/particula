@@ -1,0 +1,186 @@
+"""Modal quotas and conditional probabilities for lognormal size samples."""
+
+import numpy as np
+import pytest
+from particula.particles import get_lognormal_sample_distribution
+from scipy.integrate import quad
+from scipy.stats import lognorm
+
+
+@pytest.fixture(autouse=True)
+def _restore_random_state():
+    state = np.random.get_state()
+    try:
+        yield
+    finally:
+        np.random.set_state(state)
+
+
+@pytest.mark.parametrize("seed", [1, 17, 42])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "lower, upper, cut, weights",
+    [
+        (100, np.inf, 300, [9, 1]),
+        (0, 400, 200, [1, 9]),
+        (80, 450, 150, [3, 2]),
+    ],
+)
+def test_bounded_modal_cdf(seed, reverse, lower, upper, cut, weights):
+    """Both orders must match the same conditional laws and exact quotas."""
+    order = [1, 0] if reverse else [0, 1]
+    scales = np.array([60.0, 600.0])[order]
+    gsd = np.array([1.5, 1.5])[order]
+    counts = np.array(weights, dtype=float)[order]
+    quotas = counts.astype(int) * (40_000 // sum(weights))
+    np.random.seed(seed)
+    sizes = get_lognormal_sample_distribution(
+        scales, gsd, counts, 40_000, lower_bound=lower, upper_bound=upper
+    )
+    assert sizes.shape == (40_000,)
+    assert np.all((lower < sizes) & (sizes <= upper))
+
+    modes = lognorm(s=np.log(gsd), scale=scales)
+    baseline = modes.cdf(lower)
+    probability = (modes.cdf(cut) - baseline) / (modes.cdf(upper) - baseline)
+    observed = np.array(
+        [
+            np.count_nonzero(block <= cut)
+            for block in np.split(sizes, quotas[:1])
+        ]
+    )
+    # Independent binomial counts within fixed modal blocks.
+    expected = quotas * probability
+    variance = expected * (1 - probability)
+    assert np.all(abs(observed - expected) <= 6 * np.sqrt(variance) + 1)
+    assert (
+        abs(observed.sum() - expected.sum()) <= 6 * np.sqrt(variance.sum()) + 1
+    )
+
+
+def test_unbounded_samples_and_rng_match_original_draw_order():
+    """Preserve the full draw matrix, largest remainders and RNG continuation."""
+    scales = np.array([2.0, 5.0, 10.0])
+    gsd = np.array([1.2, 1.5, 2.0])
+    np.random.seed(123)
+    draws = lognorm.rvs(s=np.log(gsd), scale=scales, size=(11, 3))
+    following = np.random.random()
+    np.random.seed(123)
+    actual = get_lognormal_sample_distribution(
+        scales, gsd, np.array([56.0, 15.0, 29.0]), 11
+    )
+    np.testing.assert_array_equal(
+        actual, np.concatenate([draws[:6, 0], draws[:2, 1], draws[:3, 2]])
+    )
+    assert np.random.random() == following
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_extreme_tail(sign):
+    """Conditional draws still vary where ordinary tail probabilities vanish."""
+    np.random.seed(7)
+    lower, upper = sorted(np.exp(sign * np.array([40.0, 41.0])))
+    sizes = get_lognormal_sample_distribution(
+        np.ones(1),
+        np.array([np.e]),
+        np.ones(1),
+        10_000,
+        lower_bound=lower,
+        upper_bound=upper,
+    )
+    assert np.all((lower < sizes) & (sizes <= upper))
+    # Integrate the standard normal density relative to its value at 40.
+
+    def density(z):
+        return np.exp((40**2 - z**2) / 2)
+
+    expected = quad(density, 40, 40.02)[0] / quad(density, 40, 41)[0]
+    assert abs(np.mean(sign * np.log(sizes) <= 40.02) - expected) < 0.03
+
+
+def test_only_representable_size_is_upper_bound():
+    """An open lower endpoint excludes the adjacent float below the upper."""
+    lower = 1e-7
+    upper = np.nextafter(lower, np.inf)
+    sizes = get_lognormal_sample_distribution(
+        np.array([lower]),
+        np.array([1.5]),
+        np.ones(1),
+        3,
+        lower_bound=lower,
+        upper_bound=upper,
+    )
+    np.testing.assert_array_equal(sizes, np.full(3, upper))
+
+
+@pytest.mark.parametrize(
+    "lower, upper",
+    [
+        (1, 1),
+        (2, 1),
+        (-2, 0),
+        (np.nan, 1),
+        (0, np.nan),
+        (np.finfo(float).max, np.inf),
+    ],
+)
+def test_empty_interval_rejected_before_sampling(lower, upper):
+    """Bounds must intersect positive support before drawing any values."""
+    np.random.seed(93)
+    with pytest.raises(ValueError, match="lower_bound.*upper_bound"):
+        get_lognormal_sample_distribution(
+            np.ones(1),
+            np.array([1.5]),
+            np.ones(1),
+            10,
+            lower_bound=lower,
+            upper_bound=upper,
+        )
+    assert np.random.random() == np.random.RandomState(93).random()
+
+
+def test_bounded_fractional_quotas():
+    """The first mode wins a tied remainder and a zero quota draws nothing."""
+    np.random.seed(31)
+    sizes = get_lognormal_sample_distribution(
+        np.array([1.0, 10.0, 100.0]),
+        np.array([1.01]),
+        np.array([7.0, 7.0, 1.0]),
+        3,
+        lower_bound=0.5,
+    )
+    np.testing.assert_array_equal(np.digitize(sizes, [3, 30]), [0, 0, 1])
+
+
+def test_unresolvable_log_interval():
+    """Distinct floats can map to the same log size."""
+    lower = 1e-7
+    upper = np.nextafter(np.nextafter(lower, np.inf), np.inf)
+    with pytest.raises(ValueError, match="standardized log space"):
+        get_lognormal_sample_distribution(
+            np.array([lower]),
+            np.array([1.5]),
+            np.ones(1),
+            3,
+            lower_bound=lower,
+            upper_bound=upper,
+        )
+
+
+@pytest.mark.parametrize(
+    "gsd, weights, message",
+    [
+        (1.0, [1, 1], "exceed one"),
+        (1.5, [1e308, 1e308], "total particle count"),
+    ],
+)
+def test_invalid_bounded_parameters(gsd, weights, message):
+    """Invalid widths and unallocatable quotas reject before drawing."""
+    with pytest.raises(ValueError, match=message):
+        get_lognormal_sample_distribution(
+            np.ones(2),
+            np.full(2, gsd),
+            np.array(weights),
+            10,
+            upper_bound=5.0,
+        )
