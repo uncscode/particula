@@ -393,7 +393,7 @@ class SphericalWallLossStrategy(WallLossStrategy):
     ) -> Union[float, NDArray[np.float64]]:
         """Return the spherical wall loss coefficient for the given state.
 
-        The neutral strategy uses the spherical Debye approximation.
+        The neutral strategy evaluates the first Debye function.
         The coupled strategy also reads the current particle charges and
         integrates the resultant drift over the sphere.
 
