@@ -19,6 +19,7 @@ def candidate(monkeypatch, tmp_path):
     path.write_text("numpy==2.5.5\n")
     monkeypatch.setenv("GITHUB_SHA", BASE)
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_run")
     monkeypatch.setenv("TESTS", "success")
     monkeypatch.setenv("MYPY", "success")
     monkeypatch.setenv("PINS", "numpy==2.6.0\n")
@@ -111,6 +112,7 @@ def test_reject_non_pin_data(candidate, line, monkeypatch):
 def reviewed(monkeypatch):
     """Build successful, current check and review evidence."""
     monkeypatch.setenv("BOT", "github-actions")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_run")
     monkeypatch.setenv("BRANCH", UPDATE)
     contexts = [
         {
@@ -135,6 +137,7 @@ def reviewed(monkeypatch):
         "isDraft": False,
         "isCrossRepository": False,
         "isInMergeQueue": False,
+        "removals": {"totalCount": 0},
         "isMergeQueueEnabled": True,
         "mergeable": "MERGEABLE",
         "author": {"__typename": "Bot", "login": "github-actions"},
@@ -170,6 +173,41 @@ def test_queue_matches_reviewed_commit(reviewed):
     }
 
 
+def test_scheduled_recheck_after_last_thread_closes(reviewed, monkeypatch):
+    """Resolution after approval and checks needs no further PR event."""
+    pr, run, files, api = reviewed
+    thread = {"isResolved": False}
+    pr["reviewThreads"]["nodes"].append(thread)
+    assert "Waiting" in pins.queue()
+    assert api.call_count == 1
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.delenv("BRANCH")
+    update = {"head": {"ref": UPDATE, "repo": {"full_name": pins.REPO}}}
+    response = {"data": {"repository": {"pullRequests": {"nodes": [pr]}}}}
+    api.side_effect = [[update], response, [update], response, run, files, {}]
+    assert "Waiting" in pins.queue()
+    thread["isResolved"] = True
+    assert "Queued" in pins.queue()
+    assert api.call_args.kwargs["variables"]["input"]["expectedHeadOid"] == HEAD
+
+
+def test_scheduled_recheck_ignores_forks_and_fix_branches(
+    reviewed, monkeypatch
+):
+    """Do not queue a draft fix or a same-named fork branch."""
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    fork = {"head": {"ref": UPDATE, "repo": {"full_name": "fork/particula"}}}
+    fix = {
+        "head": {"ref": pins.PREFIX + "fix-1", "repo": {"full_name": pins.REPO}}
+    }
+    api = reviewed[-1]
+    api.side_effect = [[fork], [fix]]
+    assert "No open" in pins.queue()
+    assert "Only untouched" in pins.queue()
+    assert api.call_count == 2
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -177,6 +215,7 @@ def test_queue_matches_reviewed_commit(reviewed):
         ("isDraft", True),
         ("isCrossRepository", True),
         ("isInMergeQueue", True),
+        ("removals", {"totalCount": 1}),
         ("isMergeQueueEnabled", False),
         ("reviewDecision", "REVIEW_REQUIRED"),
         ("mergeable", "CONFLICTING"),

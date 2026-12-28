@@ -1,6 +1,9 @@
 name: Queue reviewed CI dependency updates
 
 on:
+  # Resolving a review thread alone does not trigger a review submission.
+  schedule:
+    - cron: "23 * * * *"
   workflow_run:
     workflows: [Python CI and releases, Documentation, Linting, Agent skill discovery, CI dependency review]
     types: [completed]
@@ -13,9 +16,11 @@ jobs:
   queue:
     if: >-
       github.repository == 'uncscode/particula' &&
-      (github.event.workflow_run.event == 'pull_request' ||
-       github.event.workflow_run.event == 'pull_request_review') &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' &&
+        (github.event.workflow_run.event == 'pull_request' ||
+         github.event.workflow_run.event == 'pull_request_review') &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency: queue-ci-pins
@@ -31,6 +36,8 @@ jobs:
         with:
           ref: refs/heads/main
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/ci_pins.py
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         if: vars.CI_PINS_APP_CLIENT_ID != ''
         id: app

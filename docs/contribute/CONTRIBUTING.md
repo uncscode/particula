@@ -172,7 +172,10 @@ only `.github/ci-constraints.txt` and leaves existing update PRs alone.
   all five required checks, the combined status and review threads.
   It submits only the unchanged update to the rebase queue. Further
   commits, including fixes, require manual queueing. If PR checks fail,
-  keep the same PR for investigation.
+  keep the same PR for investigation. An hourly Actions run rechecks
+  eligibility if the last review thread closes after approval and CI.
+  If a PR leaves the queue without merging, investigate before manually
+  requeuing it. The workflow respects earlier removals.
 
 By default the workflows use the repository token. GitHub may require
 a writer to approve CI on an Actions-created PR. To start PR checks
