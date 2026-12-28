@@ -573,7 +573,7 @@ def aerodynamic_mobility_wp(
         dynamic_viscosity: Dynamic viscosity [Pa·s].
 
     Returns:
-        Aerodynamic mobility [m²/s].
+        Aerodynamic mobility [s/kg].
     """
     pi_value = _PI
     return slip_correction_factor / (
