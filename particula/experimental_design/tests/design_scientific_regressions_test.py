@@ -475,6 +475,24 @@ def test_small_reading_and_residual_retain_their_combined_scale():
     )
 
 
+def test_small_relative_step_preserves_independent_channel():
+    """A large first parameter must not erase the second rounding scale."""
+    observed = ed.Signals([0], ("a", "b"), ("1", "1"), [[0, 0]])
+    blocks = _GaussianBlocks(observed, np.diag([1.0, 1e-236]), None)
+    fit = SimpleNamespace(
+        x=np.array([1e206, 0.0]),
+        jac=np.diag([1.0, 1e12]),
+        fun=np.zeros(2),
+        active_mask=np.zeros(2),
+    )
+    assert_allclose(
+        _local_covariance(fit, *blocks.rank_inputs(fit, observed.values)),
+        np.diag([1.0, 1e-24]),
+        rtol=1e-14,
+        atol=0,
+    )
+
+
 def test_large_reading_and_residual_preserve_representable_variance():
     """The magnitudes overflow when added before scaling the reading."""
     start = 2.0**500

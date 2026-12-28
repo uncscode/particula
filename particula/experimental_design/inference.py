@@ -132,8 +132,10 @@ class _GaussianBlocks:
             # Even a nonzero derivative can lose significant digits when
             # a high-gain channel cancels. Convert its rounding bound to
             # the signal scale used by the sqrt(eps) rank tolerance.
-            mixing_scale = np.max(error * step_scale, axis=1) / np.sqrt(
-                np.finfo(float).eps
+            # Apply the precision margin before tiny relative steps to
+            # avoid rounding a representable scale down to zero.
+            mixing_scale = np.max(
+                (error / np.sqrt(np.finfo(float).eps)) * step_scale, axis=1
             )
             # Use the marginal standard deviation as a floor so a blank
             # or stationary reading cannot normalize its own roundoff.
