@@ -5,7 +5,7 @@ on:
     inputs:
       edition:
         description: 'Handbook version (vMAJOR.MINOR.PATCH)'
-        default: 'v0.1.0'
+        default: 'v0.1.1'
         required: true
         type: string
       publish:
@@ -97,5 +97,5 @@ jobs:
           fi
           gh release create "$tag" "${flags[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "The Particula Handbook of Aerosol Science · $EDITION" --latest=false \
-            --notes "Complete offline edition from $GITHUB_SHA. Use a MathML-capable EPUB reader." \
+            --notes "Complete offline edition from $GITHUB_SHA. The EPUB includes embedded equation images, structured MathML and offline figures." \
             particula-handbook.epub particula-handbook.pdf cover.png SHA256SUMS

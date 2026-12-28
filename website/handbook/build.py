@@ -1,6 +1,7 @@
 """Make offline editions from the verified public site. Run at repo root."""
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -9,12 +10,14 @@ import subprocess
 from collections import Counter
 from datetime import datetime, timezone
 from html import escape
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from front import FRONT, TITLE, front_pages, render_cover
 from lxml import etree, html
+from PIL import Image
 from playwright.sync_api import sync_playwright
 from print_book import print_book
 
@@ -316,28 +319,92 @@ def media(path):
     return data
 
 
-def _native_math(root, math):
-    """Replace the site SVG formulas with accessible, reflowable MathML."""
-    nodes = list(root.iter("mjx-container"))
-    for node in nodes:
-        formula = etree.fromstring(math[math_key(node)].encode())
-        for el in formula.iter():
-            for attr in list(el.attrib):
-                if attr.startswith("data-"):
-                    del el.attrib[attr]
-        wrapper = etree.Element("span")
-        wrapper.set(
-            "class",
-            "display-formula" if math_key(node)[1] else "formula",
+def reader_images(articles, images):
+    """Prepare EPUB-only PNGs, retaining figure descriptions and MathML."""
+    math = compile_math(articles)
+    raster = (HERE / "raster.js").read_text()
+    assets = {}
+    rendered = {}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_EXECUTABLE")
         )
-        wrapper.append(formula)
-        replace(node, wrapper)
-    return bool(nodes)
+        page = browser.new_page(offline=True)
+
+        def render(name, source, formula=False):
+            data, width, depth = page.evaluate(
+                raster, {"source": source, "formula": formula}
+            )
+            # Indexed PNGs keep thousands of antialiased glyphs portable.
+            with Image.open(BytesIO(base64.b64decode(data))) as image:
+                require(image.getbbox(), f"Empty rendering: {name}")
+                indexed = image.quantize(
+                    colors=32 if formula else 256,
+                    method=Image.Quantize.FASTOCTREE,
+                )
+                buf = BytesIO()
+                indexed.save(buf, format="PNG")
+                assets[name] = buf.getvalue()
+            return name, width, depth
+
+        for name, data in images.items():
+            if name.endswith(".svg"):
+                render(name[:-4] + ".png", data.decode())
+            else:
+                assets[name] = data
+        for root in articles.values():
+            for img in root.iter("img"):
+                src = img.get("src")
+                if src.endswith(".svg"):
+                    img.set("src", src[:-4] + ".png")
+            for node in list(root.iter("mjx-container")):
+                key = math_key(node)
+                if key not in rendered:
+                    # The HTML parser lowercases SVG attribute names.
+                    source = etree.tostring(
+                        node.find("svg"), encoding="unicode", with_tail=False
+                    ).replace("viewbox=", "viewBox=")
+                    rendered[key] = render(
+                        f"eq{len(rendered)}.png", source, True
+                    )
+                replace(node, equation(key, math[key], rendered[key]))
+        browser.close()
+    return assets
+
+
+def equation(key, xml, bitmap):
+    """Align the bitmap to the baseline and expose one semantic copy."""
+    tex, display = key
+    name, width, depth = bitmap
+    wrapper = etree.Element("span")
+    wrapper.set("class", "display-formula" if display else "formula")
+    style = f"width:{width:g}em"
+    if not display:
+        style += f";vertical-align:{-depth:g}em"
+    etree.SubElement(
+        wrapper,
+        "img",
+        {
+            "src": name,
+            "class": "equation",
+            "alt": tex,
+            "aria-hidden": "true",
+            "style": style,
+        },
+    )
+    formula = etree.fromstring(xml.encode())
+    for el in formula.iter():
+        for attr in list(el.attrib):
+            if attr.startswith("data-"):
+                del el.attrib[attr]
+    source = etree.SubElement(wrapper, "span", {"class": "math-source"})
+    source.append(formula)
+    return wrapper
 
 
 def epub(out, edition, nav, ids, articles, images):
     """Write a reflowable EPUB 3 archive with semantic math."""
-    math = compile_math(articles)
+    images = reader_images(articles, images)
     manifest = []
     spine = []
     with ZipFile(out, "w", compression=ZIP_DEFLATED) as z:
@@ -361,12 +428,16 @@ def epub(out, edition, nav, ids, articles, images):
                 spine.append(f'<itemref idref="{key}"/>')
             z.writestr(name, data)
 
-        add("book.css", (HERE / "book.css").read_bytes(), "text/css")
+        add(
+            "book.css",
+            (HERE / "book.css").read_bytes() + (HERE / "epub.css").read_bytes(),
+            "text/css",
+        )
         for name, data in images.items():
             add(
                 name,
                 data,
-                "image/svg+xml" if name.endswith("svg") else "image/png",
+                "image/png",
                 "cover-image" if name == "cover.png" else "",
             )
         toc = (
@@ -376,7 +447,7 @@ def epub(out, edition, nav, ids, articles, images):
             if key in FRONT:
                 role = "copyright-page" if key == "copyright" else key
                 root.set("{http://www.idpf.org/2007/ops}type", role)
-            has_math = _native_math(root, math)
+            has_math = root.find(".//{*}math") is not None
             add(
                 key + ".xhtml",
                 xhtml(
@@ -411,7 +482,7 @@ def epub(out, edition, nav, ids, articles, images):
 <meta property="schema:accessibilityFeature">tableOfContents</meta>
 <meta property="schema:accessibilityHazard">none</meta>
 <meta property="schema:accessibilitySummary">
-Figures include text alternatives. Use a MathML reader for equations.
+Figures include text alternatives. Equations include images and MathML.
 Wide tables may require landscape view.</meta>
 </metadata><manifest>{"".join(manifest)}</manifest><spine>{"".join(spine)}</spine></package>""",
         )

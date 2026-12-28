@@ -49,7 +49,7 @@ def verify_pdf(file):
 
 
 def verify_epub(file):
-    """Render every spine document in a narrow, offline MathML browser."""
+    """Render offline at phone width with SVG and visual MathML disabled."""
     _, ids = outline()
     with TemporaryDirectory() as temp, sync_playwright() as pw:
         folder = Path(temp)
@@ -74,13 +74,13 @@ def verify_epub(file):
             links = {a.get("href") for a in title.iter("{*}a")}
             require(PROJECT_LINKS <= links, "Missing EPUB project links")
             require(
-                book.read("particula.svg")
-                == etree.tostring(
-                    etree.parse("brand/logos/horizontal-light.svg")
-                ),
-                "Missing or altered Particula wordmark",
+                title.find(".//{*}img").get("src") == "particula.png"
+                and book.read("particula.png").startswith(b"\x89PNG"),
+                "Missing Particula wordmark",
             )
             book.extractall(folder)
+        with (folder / "book.css").open("a") as css:
+            css.write("\nmath, svg { display: none !important; }")
         browser = pw.chromium.launch(
             executable_path=os.environ.get("CHROMIUM_EXECUTABLE")
         )
@@ -91,6 +91,7 @@ def verify_epub(file):
             "**/*",
             lambda r: r.continue_()
             if r.request.url.startswith(folder.as_uri() + "/")
+            and not r.request.url.endswith(".svg")
             else r.abort(),
         )
         page.goto((folder / "nav.xhtml").as_uri())
@@ -111,8 +112,13 @@ def verify_epub(file):
                 badMarkup: all('parsererror,merror,script,details').length,
                 diagrams: all('pre.mermaid').length,
                 missing: all('img').filter(i=>!i.naturalWidth||!i.alt).length,
-                invisible: all('math').filter(
-                  m=>!m.getBoundingClientRect().height).length,
+                missingMath: all('math').filter(m =>
+                  !m.closest('.math-source')?.previousElementSibling
+                    ?.matches('img.equation[aria-hidden="true"]')).length,
+                unpaired: all('img.equation').filter(i =>
+                  !i.nextElementSibling?.querySelector('math')).length,
+                invisible: all('img').filter(i =>
+                  !i.getBoundingClientRect().height).length,
                 overflow: document.documentElement.scrollWidth-innerWidth
               };
             }""")
