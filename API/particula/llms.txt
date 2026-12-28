@@ -58043,7 +58043,7 @@ def _active_slots(radius: NDArray[np.float64], count: NDArray[np.float64]) -> ND
 
 Exclude inactive slots before counting possible pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L439-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L437-L446)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_particles
 
@@ -58080,7 +58080,7 @@ n_in_bins, bin_idx = _bin_particles(rad, bin_edges)
 # bin_idx -> [0, 0, 0, 2]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L372-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L370-L405)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_to_particle_indices
 
@@ -58121,7 +58121,7 @@ s_idx, l_idx = _bin_to_particle_indices(lw_rel, up_rel, 1, 2, bins)
 # l_idx -> [22, 23]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L246-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L244-L292)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._coagulation_events
 
@@ -58133,7 +58133,7 @@ def _coagulation_events(small_index: NDArray[np.int64], large_index: NDArray[np.
 
 Keep both indices of each accepted Bernoulli trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L355-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L353-L367)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._event_pairs
 
@@ -58145,7 +58145,7 @@ def _event_pairs(lower_bin: int, upper_bin: int, number_in_bins: NDArray[np.int6
 
 Count distinct unordered slot pairs before random matching.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L106-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L104-L113)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._filter_valid_indices
 
@@ -58189,7 +58189,7 @@ s_valid, l_valid = _filter_valid_indices(
 # Indices with r>0 remain in s_valid, l_valid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L297-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L295-L350)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._get_bin_pairs
 
@@ -58222,7 +58222,7 @@ pairs = _get_bin_pairs(bins)
 # pairs -> [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L410-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L408-L434)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._pair_probabilities
 
@@ -58239,7 +58239,7 @@ The kernel includes the larger multiplicity (m³/s). Use the original
 trial count even if some slots already collided in another bin pair.
 See Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L118-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L116-L133)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._select_random_indices
 
@@ -58284,7 +58284,7 @@ i_lw, i_up = _select_random_indices(
 # i_up -> random indices in [0..6]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L196-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L194-L241)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._super_droplet_update_step
 
@@ -58329,7 +58329,7 @@ out_r, out_c, out_ev = _super_droplet_update_step(
 # Slot 0 retains 25 parents. Slot 2 holds 75 products.
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L101)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.get_super_droplet_coagulation_step
 
@@ -58393,7 +58393,7 @@ r_new, c_new = get_super_droplet_coagulation_step(
 > Shima et al. (2009), Eqs. (12)–(20) and §5.1.3,
 > https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L452-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L450-L574)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.random_choice_indices
 
@@ -58436,7 +58436,7 @@ lw_bin, up_bin = random_choice_indices(0, 1, 2, radius, bins, rng)
 # up_bin -> array of valid picks from bin 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L139-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L137-L191)
 
 ---
 
@@ -58797,7 +58797,7 @@ class _FullPairProposal
 
 Upper-triangle event table for one fixed physical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L881-L902)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L885-L906)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.amount
 
@@ -58807,7 +58807,7 @@ Upper-triangle event table for one fixed physical population.
 amount: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L887-L887)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L891-L891)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.first
 
@@ -58817,7 +58817,7 @@ amount: np.ndarray
 first: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L885-L885)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L889-L889)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.pair_prefix
 
@@ -58827,7 +58827,7 @@ first: np.ndarray
 pair_prefix: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L888-L888)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L892-L892)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.second
 
@@ -58837,7 +58837,7 @@ pair_prefix: np.ndarray
 second: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L886-L886)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L890-L890)
 
 ### particula.dynamics.coagulation.statistical_coagulation._FullPairProposal.__init__
 
@@ -58867,7 +58867,7 @@ Select an unordered physical pair by its cumulative event rate.
 
 - Both cohort indices and physical daughter multiplicity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L890-L902)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L894-L906)
 
 ## particula.dynamics.coagulation.statistical_coagulation._IncrementalPairCache
 
@@ -59082,7 +59082,7 @@ Advance a detached physical box with ordered exponential waiting times.
 - Updated statistical box and RNG continuation after a complete substep.
 - A budget failure leaves the source population untouched.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L966-L1089)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L970-L1093)
 
 ## particula.dynamics.coagulation.statistical_coagulation._build_proposal
 
@@ -59109,7 +59109,7 @@ Choose the exact full table or the Brownian size envelope for a race.
 
 - A fixed-state proposal carrying cumulative rates in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L905-L963)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L909-L967)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts
 
@@ -59138,7 +59138,7 @@ Replace selected parent measures with a conservative point daughter.
 - Updated wet masses, counts, charges, subgroup labels and origins in
 - stable order, with the new daughter appended after surviving parents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L848-L878)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L852-L882)
 
 ## particula.dynamics.coagulation.statistical_coagulation._collide_cohorts_with_delta
 
@@ -59150,7 +59150,7 @@ def _collide_cohorts_with_delta(mass, count, charge, subgroup, origin, left, rig
 
 Replace selected parent measures with a conservative point daughter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L800-L845)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L800-L849)
 
 ## particula.dynamics.coagulation.statistical_coagulation._daughter_rows
 
@@ -59254,7 +59254,7 @@ Bound refinement by linear scratch storage before creating new flanks.
 - Cohort limit based on a 256 MiB per-box allowance for geometry and
 - transient arrays (12 wet component vectors and 32 scalars per cohort).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1149-L1159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1153-L1163)
 
 ## particula.dynamics.coagulation.statistical_coagulation._pair_kernel_from_matrix
 
@@ -59299,7 +59299,7 @@ Check the statistical kernel, physical forcing and numerical work limits.
 - `process` — Configured native coagulation runnable.
 - `aerosol` — Statistical aerosol supplying all box volumes and environments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1092-L1146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1096-L1150)
 
 ## particula.dynamics.coagulation.statistical_coagulation.execute_statistical_coagulation
 
@@ -59324,7 +59324,7 @@ Advance all statistical boxes atomically per completed CPU substep.
 
 - The original aerosol with updated statistical box state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1162-L1216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1166-L1220)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_max_statistical_cohorts
 
@@ -59365,7 +59365,7 @@ Return expected net physical number change (m⁻³ s⁻¹), one value per box.
 
 - Negative physical collision frequency per unit air volume for each box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1219-L1277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_coagulation.py#L1223-L1281)
 
 ## particula.dynamics.coagulation.statistical_coagulation.get_statistical_ticket
 
@@ -66165,7 +66165,7 @@ def execute_mass_condensation_cpu(process: Any, aerosol: Aerosol, time_step: flo
 
 Execute fixed-step CPU condensation with hoisted validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1551-L1884)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_optimized_cpu.py#L1551-L1887)
 
 ## particula.dynamics.condensation._optimized_cpu.execute_staggered_box_cpu
 
@@ -226448,7 +226448,7 @@ def _build_box_remap(source: _CachedBoxState, required_release_count: int, densi
 
 Build a stable, linear-sweep equal-weight remap from cached state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L822-L974)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L822-L972)
 
 ## particula.particles.exhaustion._cache_particle_state
 
@@ -226546,7 +226546,7 @@ def _validate_p4_non_aliasing(particles: ParticleData, sidecars: tuple[NDArray[A
 Reject volume scaling sidecar and writable particle-storage overlap
 before writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1247-L1264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1245-L1262)
 
 ## particula.particles.exhaustion._validate_p4_sidecar
 
@@ -226558,7 +226558,7 @@ def _validate_p4_sidecar(name: str, values: object, dtype: np.dtype[np.generic],
 
 Validate one writable contiguous volume scaling per-box sidecar.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1225-L1244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1223-L1242)
 
 ## particula.particles.exhaustion._validate_particle_schema
 
@@ -226607,7 +226607,7 @@ def _validate_resampling_plan(plan: object, particles: ParticleData) -> _Resampl
 
 Validate detached remaps before the apply boundary writes anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1048-L1142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1046-L1140)
 
 ## particula.particles.exhaustion._validate_sidecar_schema
 
@@ -226687,7 +226687,7 @@ dtype.
 - `ValueError` — If schemas, physical values, factor bounds, or selected
 scaled-volume bounds are invalid. Rejection is atomic.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1267-L1400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1265-L1398)
 
 ## particula.particles.exhaustion.apply_resampling
 
@@ -226720,7 +226720,7 @@ type or dtype.
 - `ValueError` — If the target state or plan is invalid, or the plan no
 longer exactly covers the active slots in a resampling box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1145-L1222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L1143-L1220)
 
 ## particula.particles.exhaustion.get_weighted_inventory
 
@@ -226792,7 +226792,7 @@ an unsupported type or dtype.
 are invalid,
 resampling is infeasible, or a diagnostic exceeds its bound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L977-L1045)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/exhaustion.py#L975-L1043)
 
 ## particula.particles.exhaustion.resolve_exhaustion
 

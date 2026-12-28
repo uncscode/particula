@@ -19,7 +19,7 @@ def _active_slots(radius: NDArray[np.float64], count: NDArray[np.float64]) -> ND
 
 Exclude inactive slots before counting possible pairs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L439-L448)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L437-L446)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_particles
 
@@ -56,7 +56,7 @@ n_in_bins, bin_idx = _bin_particles(rad, bin_edges)
 # bin_idx -> [0, 0, 0, 2]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L372-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L370-L405)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._bin_to_particle_indices
 
@@ -97,7 +97,7 @@ s_idx, l_idx = _bin_to_particle_indices(lw_rel, up_rel, 1, 2, bins)
 # l_idx -> [22, 23]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L246-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L244-L292)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._coagulation_events
 
@@ -109,7 +109,7 @@ def _coagulation_events(small_index: NDArray[np.int64], large_index: NDArray[np.
 
 Keep both indices of each accepted Bernoulli trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L355-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L353-L367)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._event_pairs
 
@@ -121,7 +121,7 @@ def _event_pairs(lower_bin: int, upper_bin: int, number_in_bins: NDArray[np.int6
 
 Count distinct unordered slot pairs before random matching.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L106-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L104-L113)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._filter_valid_indices
 
@@ -165,7 +165,7 @@ s_valid, l_valid = _filter_valid_indices(
 # Indices with r>0 remain in s_valid, l_valid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L297-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L295-L350)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._get_bin_pairs
 
@@ -198,7 +198,7 @@ pairs = _get_bin_pairs(bins)
 # pairs -> [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L410-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L408-L434)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._pair_probabilities
 
@@ -215,7 +215,7 @@ The kernel includes the larger multiplicity (m³/s). Use the original
 trial count even if some slots already collided in another bin pair.
 See Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L118-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L116-L133)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._select_random_indices
 
@@ -260,7 +260,7 @@ i_lw, i_up = _select_random_indices(
 # i_up -> random indices in [0..6]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L196-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L194-L241)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method._super_droplet_update_step
 
@@ -305,7 +305,7 @@ out_r, out_c, out_ev = _super_droplet_update_step(
 # Slot 0 retains 25 parents. Slot 2 holds 75 products.
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L15-L101)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.get_super_droplet_coagulation_step
 
@@ -369,7 +369,7 @@ r_new, c_new = get_super_droplet_coagulation_step(
 > Shima et al. (2009), Eqs. (12)–(20) and §5.1.3,
 > https://doi.org/10.1002/qj.441.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L452-L576)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L450-L574)
 
 ## particula.dynamics.coagulation.particle_resolved_step.super_droplet_method.random_choice_indices
 
@@ -412,4 +412,4 @@ lw_bin, up_bin = random_choice_indices(0, 1, 2, radius, bins, rng)
 # up_bin -> array of valid picks from bin 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L139-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/super_droplet_method.py#L137-L191)
