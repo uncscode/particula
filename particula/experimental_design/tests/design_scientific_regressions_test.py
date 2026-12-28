@@ -194,7 +194,7 @@ def test_repeating_a_rounded_jacobian_does_not_create_information():
     # Duplicating rows adds no new directions to the measurement.
     jacobian = np.tile([[1.0, 1.01], [1.01, 1.0]], (10000, 1))
     fit = SimpleNamespace(jac=jacobian, x=np.ones(2), active_mask=np.zeros(2))
-    assert _local_covariance(fit, signal_scale=1e6) is None
+    assert _local_covariance(fit, relative_signal=1e6) is None
 
 
 @pytest.mark.parametrize(
@@ -430,6 +430,25 @@ def test_resolved_but_unrepresentable_covariance_is_unavailable():
         active_mask=np.zeros(2),
     )
     assert _local_covariance(fit) is None
+
+
+def test_large_step_and_sensitivity_preserve_representable_variance():
+    """The variance is finite even when the unscaled rounding floor is not."""
+
+    def readings(parameters):
+        value = 2e165 * (parameters[0] - 1e150)
+        return ed.Signals(
+            [0], tuple("abcdefghij"), ("1",) * 10, np.full((1, 10), value)
+        )
+
+    fit = ed.fit_observations(
+        readings([1e150]),
+        {"model": readings},
+        covariance=1e308 * np.eye(10),
+        starts=[[1e150]],
+    )["model"]
+    # Ten independent readings with whitened sensitivity 2e11 each.
+    assert_allclose(fit.parameter_covariance, [[2.5e-24]], rtol=1e-12, atol=0)
 
 
 def test_unrepresentable_whitened_column_norm_withholds_covariance():
