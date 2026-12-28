@@ -1,4 +1,4 @@
-"""Forward peroxynitric acid formation in E3SM v3.0.0 EAM only.
+"""Selected gas rates in E3SM v3.0.0 EAM only.
 
 The pp_chemuci_linozv3_mam5_vbs generator assigns HO2NO2f to reaction 54.
 See mo_setrxt.F90:128-148, mozart/mo_jpl.F90:33-37 and mo_adjrxt.F90:50,97
@@ -7,7 +7,7 @@ and share/util/shr_const_mod.F90:24 in the same release.
 """
 
 from dataclasses import dataclass
-from math import log10
+from math import exp, log10
 
 import numpy as np
 
@@ -42,7 +42,7 @@ class HO2NO2Rate:
 _Scalar = float | np.floating | np.integer
 
 
-def _condition(value: _Scalar, name: str, low: int, high: int) -> float:
+def _condition(value: _Scalar, name: str, low: float, high: float) -> float:
     """Check real scalar bounds before narrowing to the solver precision."""
     if isinstance(value, np.generic) and value.dtype.kind in "iuf":
         value = value.item()
@@ -71,7 +71,7 @@ def ho2no2_rate(*, temperature_k: _Scalar, pressure_pa: _Scalar) -> HO2NO2Rate:
     """
     temperature_k = _condition(temperature_k, "temperature_k", 220, 320)
     pressure_pa = _condition(pressure_pa, "pressure_pa", 100, 10_000_000)
-    air = pressure_pa * 1e-6 / (_HOST_BOLTZMANN * temperature_k)
+    air = _air_density(temperature_k, pressure_pa)
     ratio = 300 / temperature_k
     low = 1.90e-31 * ratio**3.4
     high = 4.00e-12 * ratio**0.3
@@ -79,3 +79,58 @@ def ho2no2_rate(*, temperature_k: _Scalar, pressure_pa: _Scalar) -> HO2NO2Rate:
     broadening = 0.6 ** (1 / (1 + log10(reduced) ** 2))
     effective = high * reduced / (1 + reduced) * broadening
     return HO2NO2Rate(air, low, high, reduced, broadening, effective)
+
+
+# Exact catalog 1.0.0 selections. Pair order follows the canonical lock.
+HO2_SELF_LOCKS = {
+    "eccbb32211f0b1a25a4daf108edc2edd858d5d9507f6bf948ca54c6c8264aa88": (
+        "uci4",
+    ),
+    "4d3e79e21ed517919beeba26994ffbaeae2f055721a4485ca28923c3c8faf955": (
+        "uci5",
+    ),
+    "a32f902792bcda6dd8e3a556bc78a720a310cf7071bd436924d8f8ca6b1d4ed9": (
+        "uci4",
+        "uci5",
+    ),
+}
+
+
+def _air_density(temperature_k, pressure_pa):
+    """Total EAM air molecules per cm³ at the current T and P."""
+    return pressure_pa * 1e-6 / (_HOST_BOLTZMANN * temperature_k)
+
+
+def ho2_self_rates(
+    *,
+    temperature_k: _Scalar,
+    pressure_pa: _Scalar,
+    water_molecules_cm3: _Scalar,
+) -> dict[str, float]:
+    """Evaluate EAM HO₂ self-reaction terms in cm³ molecule⁻¹ s⁻¹.
+
+    E3SM v3.0.0 mo_setrxt.F90:87–89, llnl_O1D_to_2OH_adj.F90:166–173
+    and mo_prod_loss.F90:163,175. The air collider is included once.
+    Each event consumes two HO₂ molecules. The bounds match the EAM
+    box comparison domain and do not establish atmospheric validity.
+
+    Args:
+        temperature_k: Absolute temperature in K, 220 to 320.
+        pressure_pa: Total air pressure in Pa, 100 to 10⁷.
+        water_molecules_cm3: Prescribed water vapor in molecules/cm³.
+
+    Returns:
+        Effective coefficients keyed by uci4 and uci5, before summing.
+
+    Raises:
+        ValueError: Invalid conditions or water exceeding total air.
+    """
+    t = _condition(temperature_k, "temperature_k", 220, 320)
+    p = _condition(pressure_pa, "pressure_pa", 100, 10_000_000)
+    air = _air_density(t, p)
+    water = _condition(water_molecules_cm3, "water_molecules_cm3", 0, air)
+    factor = 1 + 1.4e-21 * water * exp(2200 / t)
+    return {
+        "uci4": factor * 2.1e-33 * exp(920 / t) * air,
+        "uci5": factor * 3e-13 * exp(460 / t),
+    }

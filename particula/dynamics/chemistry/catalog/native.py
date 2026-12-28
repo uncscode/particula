@@ -266,6 +266,27 @@ def _reservoir_mechanism(record, term):
     return _assemble(species, [reaction])
 
 
+def _ho2_self_mechanism(labels):
+    """Cancel fixed M and explicitly account for evolving oxygen."""
+    from particula.dynamics.chemistry.catalog.evidence import E3SM_SNAPSHOT
+
+    reactions = []
+    for label in labels:
+        reaction, species, order = _stoichiometry(
+            dict(
+                id=E3SM_SNAPSHOT + "/" + label,
+                equation="2 HO2 -> H2O2 + O2",
+                reactants={"HO2": 2},
+                products={"H2O2": 1, "O2": 1},
+                metadata={},
+            ),
+            False,
+        )
+        reaction["rate"] = dict(type="e3sm_ho2_self", units=_units(order))
+        reactions.append(reaction)
+    return _assemble(species, reactions)
+
+
 def _falloff_mechanism():
     """Isolate reaction 54 using the generated tendencies and species masses.
 
@@ -324,6 +345,8 @@ def selected_channel(record, *, close_oxygen=False):
     mechanism = record["mechanism"]
     (reaction,) = mechanism["reactions"]
     rate = reaction.get("rate")
+    if isinstance(rate, dict) and rate.get("type") == "e3sm_ho2_self":
+        raise ValueError("HO2 self-reaction requires the original E3SM lock")
     if isinstance(rate, dict) and rate.get("type") == "e3sm_ho2no2":
         raise ValueError("falloff requires the original isolated HO2NO2f lock")
     # The released law must still describe the selected source equation.

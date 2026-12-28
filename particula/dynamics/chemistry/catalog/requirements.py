@@ -9,7 +9,10 @@ from sys import float_info
 
 from particula.dynamics.chemistry.catalog import corrections
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
-from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK
+from particula.dynamics.chemistry.catalog.e3sm import (
+    HO2_SELF_LOCKS,
+    HO2NO2_LOCK,
+)
 from particula.dynamics.chemistry.catalog.evidence import (
     E3SM_MECHANISM,
     FAMILY_INPUTS,
@@ -20,6 +23,7 @@ from particula.dynamics.chemistry.catalog.inputs import (
     Input,
     channel_inputs,
     falloff_inputs,
+    ho2_self_inputs,
     photolysis_inputs,
 )
 from particula.dynamics.chemistry.catalog.native import (
@@ -27,6 +31,7 @@ from particula.dynamics.chemistry.catalog.native import (
     FORMULAS,
     _elements,
     _falloff_mechanism,
+    _ho2_self_mechanism,
     _is_titration,
     _local_identity_conflicts,
     _native_rate,
@@ -961,7 +966,7 @@ def report(lock):
             quantities = channel_inputs(row, consumed)
         for item in dict.fromkeys(quantities):
             inputs[item].append(rid)
-    return dict(
+    result = dict(
         format=FORMAT,
         selection_sha256=lock["sha256"],
         close_oxygen=oxygen,
@@ -987,3 +992,19 @@ def report(lock):
         source_conflicts=list(_source_conflicts(channels, snapshots)),
         network_issue=issue,
     )
+
+    if labels := HO2_SELF_LOCKS.get(lock["sha256"]):
+        result["guidance"]["ho2_self"] = (
+            "CPU bind only. Set inputs.ho2_self.oxygen=evolving and "
+            "inputs.ho2_self.water_molecules_cm3 explicitly. Use 220–320 K "
+            "and total pressure 100–1e7 Pa. Only uci4 includes air density. "
+            "Select both terms for the EAM sum."
+        )
+        # Keep the generic source requirements and denials intact.
+        result["ho2_self_inputs"] = [
+            dict(**asdict(item), channels=list(channels))
+            for item in ho2_self_inputs(
+                _ho2_self_mechanism(labels).reactions[0]
+            )
+        ]
+    return result

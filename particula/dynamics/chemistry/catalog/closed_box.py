@@ -15,10 +15,17 @@ import numpy as np
 
 from particula.dynamics.chemistry.binding import BoundMechanism
 from particula.dynamics.chemistry.catalog.camx import NO2_PHOTOLYSIS_LOCK
-from particula.dynamics.chemistry.catalog.e3sm import HO2NO2_LOCK, ho2no2_rate
+from particula.dynamics.chemistry.catalog.e3sm import (
+    HO2_SELF_LOCKS,
+    HO2NO2_LOCK,
+    _air_density,
+    ho2_self_rates,
+    ho2no2_rate,
+)
 from particula.dynamics.chemistry.catalog.native import (
     ALIASES,
     _falloff_mechanism,
+    _ho2_self_mechanism,
     _photolysis_mechanism,
     locked_mechanism,
 )
@@ -140,7 +147,7 @@ def _number(value, field, *, positive=False):
     raise IncompatibleBoxInputError(field, f"expected a finite {domain} number")
 
 
-def _conditions(data, *, falloff=False, excess_oxygen=False):
+def _conditions(data, *, falloff=False, excess_oxygen=False, ho2_self=False):
     if not isinstance(data, dict) or data.get("format") != INPUT_FORMAT:
         raise IncompatibleBoxInputError("format", f"expected {INPUT_FORMAT}")
     fields = [
@@ -157,6 +164,8 @@ def _conditions(data, *, falloff=False, excess_oxygen=False):
         fields.append("air_basis")
         if data.get("air_basis") == "dry":
             fields.append("water_pressure_Pa")
+    if ho2_self:
+        fields.append("ho2_self")
     if falloff:
         fields.append("falloff")
     if excess_oxygen:
@@ -165,7 +174,9 @@ def _conditions(data, *, falloff=False, excess_oxygen=False):
         data,
         "inputs",
         fields,
-        optional=() if falloff or excess_oxygen else ("photolysis",),
+        optional=()
+        if falloff or excess_oxygen or ho2_self
+        else ("photolysis",),
     )
     if excess_oxygen and data["accept_excess_oxygen"] is not True:
         raise IncompatibleBoxInputError(
@@ -418,6 +429,95 @@ def _box_record(
     return _json(dict(**record, sha256=_fingerprint(record)))
 
 
+def _check_air_inventory(gas, temperature, pressure, option, box=0):
+    """Water and the three evolving species share the total air bath."""
+    # Input mixing ratios use SI R. Allow the host kB rounding difference.
+    air = max(
+        _air_density(temperature, pressure),
+        pressure / (GAS_CONSTANT * temperature) * AVOGADRO_NUMBER * 1e-6,
+    )
+    tracked = math.fsum(gas.concentration[box] / gas.molar_mass)
+    total = tracked * AVOGADRO_NUMBER * 1e-6 + option["water_molecules_cm3"]
+    if total > air * (1 + 1e-14):
+        raise IncompatibleBoxInputError("columns", "gases and water exceed air")
+
+
+def _validate_eam_bath(bound, gas, environment):
+    """Check every current air bath before advancing any gas inventories."""
+    option = None
+    if not bound.requires_falloff:
+        option = _binding_record(bound.catalog_record)["inputs"]["ho2_self"]
+    baths = zip(environment.temperature, environment.pressure, strict=True)
+    for box, (t, p) in enumerate(baths):
+        conditions = dict(temperature_k=float(t), pressure_pa=float(p))
+        try:
+            if option is None:
+                ho2no2_rate(**conditions)
+            else:
+                ho2_self_rates(
+                    **conditions,
+                    water_molecules_cm3=option["water_molecules_cm3"],
+                )
+                _check_air_inventory(gas, float(t), float(p), option, box)
+        except ValueError as exc:
+            field = "falloff" if option is None else "ho2_self"
+            raise IncompatibleBoxInputError(field, str(exc)) from exc
+
+
+def _ho2_self_box(selection, data, replay=None):
+    """Rebuild only a pinned EAM single term or the exact two-term sum."""
+    from particula.dynamics.chemistry.catalog.inputs import ho2_self_inputs
+
+    temperature, pressure, duration = _conditions(data, ho2_self=True)
+    option = data["ho2_self"]
+    _fields(option, "inputs.ho2_self", ("oxygen", "water_molecules_cm3"))
+    if option["oxygen"] != "evolving":
+        raise IncompatibleBoxInputError("ho2_self.oxygen", "set evolving")
+    if data.get("air_basis") == "dry":
+        raise IncompatibleBoxInputError("air_basis", "use total-air ratios")
+    ho2_self_rates(
+        temperature_k=temperature,
+        pressure_pa=pressure,
+        water_molecules_cm3=option["water_molecules_cm3"],
+    )
+    mechanism = _ho2_self_mechanism(HO2_SELF_LOCKS[selection])
+    channels = tuple(r.name for r in mechanism.reactions)
+    gas, saturation = _box_gas(data, temperature, pressure)
+    specs = [
+        dict(**asdict(item), channels=list(channels))
+        for item in ho2_self_inputs(mechanism.reactions[0])
+    ]
+    mapping = _species_map(mechanism, {"inputs": specs}, gas)
+    if len(gas.name) != len(mapping):
+        raise IncompatibleBoxInputError("columns", "use HO2, H2O2, O2 only")
+    _check_air_inventory(gas, temperature, pressure, option)
+    saved = _box_record(selection, False, mechanism, data, mapping, gas)
+    if replay is not None and _json(replay) != saved:
+        raise IncompatibleBoxInputError("record", "HO2 self replay differs")
+    bound = replace(
+        BoundMechanism._from_gas(mechanism, gas, None),
+        catalog_record=saved,
+        catalog_channels=channels,
+        evolving_oxygen=True,
+    )
+    environment = EnvironmentData([temperature], [pressure], [saturation])
+    return ClosedGasBox(gas, environment, bound, duration, saved)
+
+
+def _check_ho2_self_binding(bound):
+    """Verify the channel list, water prescription and compiled arrays."""
+    record = _binding_record(bound.catalog_record)
+    selection = record.get("selection_sha256")
+    if not isinstance(selection, str) or selection not in HO2_SELF_LOCKS:
+        raise ValueError("expected a pinned HO2 self-reaction lock")
+    expected = _ho2_self_box(selection, record["inputs"], record).bound
+    if (
+        _compiled_fingerprint(bound) != _compiled_fingerprint(expected)
+        or bound != expected
+    ):
+        raise ValueError("HO2 self binding differs from the locked box")
+
+
 def _falloff_box(data, replay=None):
     """Rebuild this isolated box from the reviewed source interpretation."""
     from particula.dynamics.chemistry.catalog.inputs import falloff_inputs
@@ -577,10 +677,16 @@ def _check_locked_binding(bound):
 
 def _resolve_selection(lock, report, inputs):
     """Check joint requirements before dispatching isolated input routes."""
+    if lock["sha256"] in HO2_SELF_LOCKS:
+        data, replay = _read_inputs(inputs, lock["sha256"])
+        if replay is not None or "ho2_self" in data:
+            return _ho2_self_box(lock["sha256"], data, replay)
+        # Without the explicit policy, preserve the source diagnostics.
+        return data, replay, _network(lock, report)
     mechanism = _network(lock, report) if len(lock["reactions"]) > 1 else None
     data, replay = _read_inputs(inputs, lock["sha256"])
     if lock["sha256"] == HO2NO2_LOCK:
-        return data, replay, None
+        return _falloff_box(data, replay)
     supplied = isinstance(data, dict) and "photolysis" in data
     if (
         lock["sha256"] == NO2_PHOTOLYSIS_LOCK
@@ -616,6 +722,8 @@ def bind_closed_box(
             particula.photolysis/1 series in photolysis (branch J in 1/s).
             For the isolated E3SM v3.0.0 HO2NO2f selection in that release,
             set falloff to e3sm_ho2no2 and supply total pressure in Pa.
+            For E3SM uci4, uci5 or both, provide ho2_self with oxygen
+            set to evolving and water_molecules_cm3 in molecules/cm³.
             For isolated excess O2 channels set accept_excess_oxygen to True
             and supply more O2 than the maximum net demand in mol/m³.
             All other species must evolve freely.
@@ -693,9 +801,10 @@ def _attach_catalog_record(bound, saved, report):
 def _bind_selection(lock, report, inputs):
     """Apply the same checks to a file selection and an embedded CPU lock."""
     try:
-        data, replay, mechanism = _resolve_selection(lock, report, inputs)
-        if mechanism is None:
-            return _falloff_box(data, replay)
+        resolved = _resolve_selection(lock, report, inputs)
+        if isinstance(resolved, ClosedGasBox):
+            return resolved
+        data, replay, mechanism = resolved
         supplied = isinstance(data, dict) and "photolysis" in data
         excess = oxygen_uptake(lock)
         temperature, pressure, duration = _conditions(
