@@ -123,9 +123,15 @@ the prediction was fixed, a bound was active, the training data did not
 resolve all directions numerically or the covariance could not be represented
 with finite entries and positive variances.
 
-The rank check uses the whitened training Jacobian. It scales each column
-by `max(1, abs(parameter))`, matching the nominal scales of the solver's
-two-point finite differences. For `p` parameters it withholds covariance
+The rank check uses the whitened training Jacobian. First it scales each
+column by `max(1, abs(parameter))`, matching the nominal scales of the
+solver's two-point finite differences. A small parameter can have a large
+derivative simply because of its units. To keep that column from dominating,
+the check divides each scaled column by the larger of its peak magnitude
+and the largest absolute product of an original Jacobian entry and its
+fitted parameter.
+
+For `p` parameters the check withholds covariance
 when the smallest singular value is at most `sqrt(p * np.finfo(float).eps)`
 times the largest. This allows for rounding in the differences, but a weak
 signal can fall below the cutoff even when its effect is mathematically
