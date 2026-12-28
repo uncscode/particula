@@ -1,6 +1,7 @@
 """Exercise the generated editions without network access or publication."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,10 @@ def verify_pdf(file):
         require(PROJECT_LINKS <= links, "Missing PDF project links")
     text = subprocess.check_output(  # noqa: S603 - local PDF, no shell
         [shutil.which("pdftotext"), "-layout", file, "-"], text=True
+    )
+    require(
+        not re.search(r"(?m)^\s*flowchart\s+(TD|LR|TB|RL|BT)\b", text),
+        "Unrendered PDF flowchart",
     )
     pages = text.rstrip("\f").split("\f")
     require(TITLE in " ".join(pages[1].split()), "Missing title page")
@@ -104,6 +109,7 @@ def verify_epub(file):
               const all = s => Array.from(document.querySelectorAll(s));
               return {
                 badMarkup: all('parsererror,merror,script,details').length,
+                diagrams: all('pre.mermaid').length,
                 missing: all('img').filter(i=>!i.naturalWidth||!i.alt).length,
                 invisible: all('math').filter(
                   m=>!m.getBoundingClientRect().height).length,

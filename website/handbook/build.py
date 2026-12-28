@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from front import FRONT, TITLE, front_pages, render_cover
 from lxml import etree, html
+from playwright.sync_api import sync_playwright
 from print_book import print_book
 
 HERE = Path(__file__).resolve().parent
@@ -144,6 +146,57 @@ def article(route, ids, assets, counts):
         route,
     )
     return root
+
+
+def render_diagrams(articles, images):
+    """Rasterize local Mermaid diagrams once for both script-free editions."""
+    blocks = [
+        block
+        for root in articles.values()
+        for block in root.find_class("mermaid")
+    ]
+    if not blocks:
+        return
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_EXECUTABLE")
+        )
+        page = browser.new_page(device_scale_factor=3, offline=True)
+        page.add_script_tag(
+            path="website/node_modules/mermaid/dist/mermaid.min.js"
+        )
+        page.evaluate("""mermaid.initialize({
+          startOnLoad: false, theme: 'neutral', securityLevel: 'strict',
+          flowchart: {useMaxWidth: false, nodeSpacing: 24, rankSpacing: 24,
+                      padding: 6, wrappingWidth: 300}
+        })""")
+        for index, block in enumerate(blocks):
+            # Stack long horizontal chains to fit portrait pages.
+            source = re.sub(
+                r"^flowchart LR\b", "flowchart TD", block.text_content()
+            )
+            page.evaluate(
+                """async source => {
+              document.body.replaceChildren();
+              const {svg} = await mermaid.render('diagram', source);
+              document.body.innerHTML = svg;
+              await document.fonts.ready;
+            }""",
+                source,
+            )
+            svg = page.locator("body > svg")
+            alt = svg.locator("desc").all_text_contents()
+            require(alt and alt[0].strip(), "Mermaid diagram needs accDescr")
+            name = f"diagram{index}.png"
+            images[name] = svg.screenshot()
+            replace(
+                block,
+                etree.Element(
+                    "img",
+                    {"class": "diagram", "src": name, "alt": alt[0].strip()},
+                ),
+            )
+        browser.close()
 
 
 def math_key(node):
@@ -385,6 +438,7 @@ def main():
     )
     require(all(str(path) in tracked for path in assets), "Untracked image")
     images = {name: media(path) for path, name in assets.items()}
+    render_diagrams(articles, images)
     cover = args.output / "cover.png"
     render_cover(args.edition, cover)
     images["cover.png"] = cover.read_bytes()

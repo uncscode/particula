@@ -39,16 +39,18 @@ where required. Run in a fresh checkout or rebuild the site after any edit.
 ```bash
 python -m pip install -r website/handbook/requirements.txt
 npm --prefix website ci
+export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 node --test website/scripts/handbook.test.mjs
 python -m unittest discover -s website/handbook
 npm --prefix website run build
-export CHROMIUM_EXECUTABLE="$(command -v chromium || command -v google-chrome)"
 python website/handbook/build.py v0.1.0 --output .artifacts/editions
 python website/handbook/verify.py .artifacts/editions
 java -Xmx3g -jar epubcheck-5.3.0/epubcheck.jar .artifacts/editions/particula-handbook.epub --failonwarnings
 ```
 
-Both editions expand derivations. Citations and links outside the book still
+Both editions expand derivations and embed Mermaid diagrams as static PNGs.
+Include an `accDescr` in each diagram for its text alternative.
+Citations and links outside the book still
 need Internet access. EPUB uses native MathML. Check a narrow reader and a
 larger screen, including long expressions and tables. In the tagged A4 PDF,
 try the outline, an index entry linking into a derivation, a figure and the

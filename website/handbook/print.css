@@ -10,6 +10,7 @@ h1, h2, h3, h4, .summary, a { color: #125d56; }
 h1 { border-top: 3pt solid; padding-top: 10pt; margin-top: 0; }
 .sl-heading-wrapper, p:has(+ mjx-container), p:has(> a[id]:only-child:empty) { break-after: avoid; }
 img { max-height: 155mm; max-width: 100%; object-fit: contain; }
+img.diagram { max-height: 220mm; }
 pre { background: #f3f6f5; padding: .65em; font: 8.4pt/1.35 "Liberation Mono", monospace; }
 table { width: 100%; font: 8.8pt/1.32 sans-serif; }
 th { background: #edf4f2; }
