@@ -79,19 +79,28 @@ def get_sedimentation_kernel_sp2016(
     Args:
         particle_radius: Array of particle radii [m].
         settling_velocities: Array of particle settling velocities [m/s].
-        calculate_collision_efficiency: Whether to calculate collision
-            efficiency or use 1. Defaults to True.
+        calculate_collision_efficiency: Set to False to assume unit collision
+            efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
+    Raises:
+        NotImplementedError: The default (True) requests a collision
+            efficiency calculation that is not yet implemented.
+
     Examples:
         ```py title="Example"
         import numpy as np
+        from particula.dynamics.coagulation.sedimentation_kernel import (
+            get_sedimentation_kernel_sp2016,
+        )
 
         rads = np.array([1e-7, 2e-7])
         vels = np.array([5e-3, 1e-2])
-        kernel = get_sedimentation_kernel_sp2016(rads, vels)
+        kernel = get_sedimentation_kernel_sp2016(
+            rads, vels, calculate_collision_efficiency=False
+        )
         print(kernel)
         ```
 
@@ -141,22 +150,31 @@ def get_sedimentation_kernel_sp2016_via_system_state(
         particle_density: Array of particle densities [kg/m³].
         temperature: Temperature [K].
         pressure: Pressure [Pa].
-        calculate_collision_efficiency: Whether to calculate collision
-            efficiency or use 1. Defaults to True.
+        calculate_collision_efficiency: Set to False to assume unit collision
+            efficiency (Eᵢⱼ = 1) for every pair. Defaults to True.
 
     Returns:
         Sedimentation kernel matrix [m³/s], shape (n, n).
 
+    Raises:
+        NotImplementedError: The default (True) requests a collision
+            efficiency calculation that is not yet implemented.
+
     Examples:
         ```py title="Example"
         import numpy as np
+        from particula.dynamics.coagulation.sedimentation_kernel import (
+            get_sedimentation_kernel_sp2016_via_system_state,
+        )
+
         rads = np.array([1e-7, 2e-7])
         dens = np.array([1000, 1200])
         kernel = get_sedimentation_kernel_sp2016_via_system_state(
             particle_radius=rads,
             particle_density=dens,
             temperature=298,
-            pressure=101325
+            pressure=101325,
+            calculate_collision_efficiency=False,
         )
         print(kernel)
         ```

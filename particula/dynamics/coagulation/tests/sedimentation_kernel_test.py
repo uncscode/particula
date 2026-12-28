@@ -2,7 +2,10 @@
 
 # pylint: disable=duplicate-code
 
+from textwrap import dedent
+
 import numpy as np
+import pytest
 from particula.dynamics.coagulation.sedimentation_kernel import (
     get_sedimentation_kernel_sp2016,
     get_sedimentation_kernel_sp2016_via_system_state,
@@ -12,6 +15,29 @@ from particula.util.constants import (
     REF_VISCOSITY_AIR_STP,
     STANDARD_GRAVITY,
 )
+
+
+@pytest.mark.parametrize(
+    ("function", "speed_difference"),
+    [
+        (get_sedimentation_kernel_sp2016, 5e-3),
+        # Slip-corrected Stokes speeds at 298 K and 101325 Pa [m/s].
+        (
+            get_sedimentation_kernel_sp2016_via_system_state,
+            8.10207567e-6 - 2.23791014e-6,
+        ),
+    ],
+)
+def test_sedimentation_kernel_example(function, speed_difference):
+    """Run each standalone example and check its geometric kernel [m³/s]."""
+    block = function.__doc__.split("```")[1]
+    code = dedent(block.split("\n", 1)[1])
+    namespace = {}
+    exec(code, namespace)  # noqa: S102 - trusted package docstring
+
+    swept_volume = np.pi * (1e-7 + 2e-7) ** 2 * speed_difference
+    expected = np.array([[0.0, swept_volume], [swept_volume, 0.0]])
+    np.testing.assert_allclose(namespace["kernel"], expected, rtol=1e-8, atol=0)
 
 
 def test_sedimentation_kernel_matches_pair_swept_volume():
