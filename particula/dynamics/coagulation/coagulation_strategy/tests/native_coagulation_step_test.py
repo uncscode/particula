@@ -655,8 +655,9 @@ def test_brownian_balance_near_minimum_radius(kind, upper, volume):
             tolerance = 1e-8  # Subtraction of nearly equal inventories.
         else:
             assert gross_mass[escaped].sum() < 1e-16 * gross_mass.sum()
-            # Fixture-specific error bounds shrink with refinement. The
-            # forward PMF widths retain a first-order discretization error.
+            # These bounds are specific to this grid and distribution.
+            # PDF number error need not decrease at every refinement.
+            # Forward PMF widths retain a first-order discretization error.
             tolerance = (
                 0.085 * (64 / count)
                 if kind == "discrete"
