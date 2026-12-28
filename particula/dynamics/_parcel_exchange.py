@@ -204,6 +204,8 @@ class _Step:
 
     def check_donors(self, water):
         """Require remaining donors in kg and in the carrier mixing ratio."""
+        if np.any(water < 0) or not np.isfinite(water).all():
+            raise TrialDomainError("invalid per-particle water inventory")
         c = self.classes
         delta = c.counts * (water - self.start.water_kg)
         gross = c.totals(np.maximum(delta, 0))

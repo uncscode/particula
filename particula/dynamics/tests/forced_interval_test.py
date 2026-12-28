@@ -477,14 +477,17 @@ def test_decimal_steps_land_on_knots(method, per_segment):
     assert trial.steps[-1].end_s == 0.02
 
 
-def test_rounded_step_size():
+@pytest.mark.parametrize("origin", [0.0, -60.0])
+def test_rounded_step_size(origin):
     """Even the exact sum of 50,000 rounded steps can miss the last knot."""
-    target = 60.0
-    size = target / 50_000
+    target = origin + 60.0
+    size = 60.0 / 50_000
     controls = IntervalControls(end_s=target, max_step_s=size, method="rk23")
-    time = carry = 0.0
+    time, carry = origin, 0.0
     for _ in range(50_000):
-        _, time, carry = _duration(time, target, size, controls, True, carry)
+        _, time, carry = _duration(
+            time, target, size, controls, True, carry, origin
+        )
     assert time == target
 
 
@@ -754,3 +757,86 @@ def test_unresolved_liquid_depletion(monkeypatch):
     with pytest.raises(IntervalFailure, match="donor depletion"):
         _advance(batch, forcing, "fixed_relaxed")
     assert _snapshot(batch, forcing) == old
+
+
+def _one_class(times, temperature, q, dry, wet, count):
+    """Set one active class in a cubic meter, alongside two empty cells."""
+    batch, forcing = _chamber((1.0, 1.0, 4.0))
+    particles = batch.state.particles
+    particles.population[:] = 0
+    particles.population[0, 0] = count
+    batch.occupied[:] = particles.population > 0
+    particles.masses[0, 0, 1] = 4 * np.pi / 3 * _PROCESS.dry_density * dry**3
+    particles.masses[0, 0, 0] = 4 * np.pi / 3 * 1000 * (wet**3 - dry**3)
+    forcing.dry_mass[0] = 1.0
+    n = len(times)
+    forcing = replace(
+        forcing,
+        time_s=np.array(times),
+        temperature=forcing.temperature[:n],
+        q=forcing.q[:n],
+        density=forcing.density[:n],
+        pressure=forcing.pressure[:n],
+    )
+    forcing.density[:, 0] = 1.0
+    forcing.temperature[:, 0] = temperature
+    forcing.q[:, 0] = q
+    forcing.pressure[:] = _pressure(
+        forcing.temperature, forcing.q, forcing.density
+    )
+    return replace(
+        batch,
+        state=_native(
+            particles, forcing.temperature[0], forcing.q[0], forcing.density[0]
+        ),
+    ), forcing
+
+
+@pytest.mark.parametrize(
+    ("method", "end", "extra"),
+    [
+        ("fixed_relaxed", 0.065433125, ()),
+        ("fixed_relaxed", 0.06538, (0.06538 - 1e-8,)),
+        ("rk23", 0.0640625, ()),
+    ],
+)
+def test_near_cancelling_exchange(method, end, extra, monkeypatch):
+    """Both gross transfers contribute to roundoff even at a dry endpoint."""
+    from particula.dynamics import forced_parcel as api
+
+    publish = api._published
+
+    def check_publication(step, state, vapor, heat, gross_heat):
+        # Preserve the net sign but introduce a deficit well above roundoff.
+        bad = vapor - 1e-9 * gross_heat / _LATENT
+        with pytest.raises(ValueError, match="inconsistent integrated"):
+            publish(step, state, bad, heat, gross_heat)
+        return publish(step, state, vapor, heat, gross_heat)
+
+    monkeypatch.setattr(api, "_published", check_publication)
+    batch, forcing = _one_class(
+        [0.0, 0.02, end],
+        [288, 282, 298],
+        [0.014, 0.020, 0.0],
+        0.2e-6,
+        2e-6,
+        5e8,
+    )
+    trial = advance_forced_interval(
+        batch,
+        forcing,
+        process=replace(_PROCESS, kappa=0.5),
+        device="cpu",
+        controls=IntervalControls(
+            end_s=end, max_step_s=0.0005, method=method, output_s=extra
+        ),
+    )
+    uptake = math.fsum(s.gross_kg[0] for s in trial.steps)
+    release = math.fsum(s.release_kg[0] for s in trial.steps)
+    vapor = trial.samples[-1].q[0] * forcing.dry_mass[0]
+    assert 0 < vapor < 0.01 * min(uptake, release)
+    assert vapor == trial.vapor_kg[0]
+    assert abs(vapor - (release - uptake)) <= np.finfo(float).eps * (
+        release + uptake
+    )
+    assert trial.heat_pos_J[0] > 0 > trial.heat_neg_J[0]

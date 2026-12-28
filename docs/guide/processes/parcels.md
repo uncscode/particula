@@ -263,7 +263,10 @@ directions. An equality can need the next strict sample to resolve it.
   `trial.attempts` for accepted and rejected rate evaluations. Each
   evaluation includes the raw squared-radius tendency in m²/s and
   `liquid_mixing_rate` in kg of water per kg dry air per second.
-  Rejected attempts contribute nothing to the transfers.
+  Rejected attempts contribute nothing to the transfers. The final
+  consistency check includes rounding from both gross heat transfers
+  because condensation and evaporation can nearly cancel. Each step
+  is checked locally before applying this interval-wide check.
 
 ### Choose a CPU backend
 
