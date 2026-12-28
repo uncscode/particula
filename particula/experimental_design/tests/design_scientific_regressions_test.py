@@ -120,13 +120,17 @@ def test_fit_observations_uses_known_variances_on_training_rows():
 
 
 @pytest.mark.parametrize("start", [[30, 30, 30], [20, 60, 20]])
-def test_redundant_total_leaves_three_bins_unresolved(start):
+@pytest.mark.parametrize("background", [0.0, 500.0])
+def test_redundant_total_leaves_three_bins_unresolved(start, background):
     """Shifting bins by (1, -2, 1) leaves both counters and the total fixed."""
     response = np.array([[0.8, 0.5, 0.2], [0.2, 0.5, 0.8], [1.0, 1.0, 1.0]])
 
     def counters(bins):
         return ed.Signals(
-            [0], ("a", "b", "total"), ("cm^-3",) * 3, [response @ bins]
+            [0],
+            ("a", "b", "total"),
+            ("cm^-3",) * 3,
+            [background + response @ bins],
         )
 
     fit = ed.fit_observations(
@@ -135,7 +139,9 @@ def test_redundant_total_leaves_three_bins_unresolved(start):
         covariance=4 * np.eye(3),
         starts=[start],
     )["bins"]
-    assert_allclose(fit.predicted.values, [[50, 50, 100]], rtol=1e-7, atol=0)
+    assert_allclose(
+        fit.predicted.values - background, [[50, 50, 100]], rtol=1e-7, atol=0
+    )
     assert fit.parameter_covariance is None
 
 
