@@ -91,6 +91,23 @@ def test_steep_beta_boundary_preserves_unordered_targets():
     np.testing.assert_allclose(beta[0], targets, rtol=0, atol=1e-7)
 
 
+def test_steep_beta_boundary_uses_closer_adjacent_composition():
+    """A rounded midpoint can fail the tolerance while its neighbor passes."""
+    _, beta, q = get_bat_phases_at_water_activity(
+        0.15, 18.015 / 60, 0.0, 1600.0
+    )
+    assert beta is not None and q == 0
+    np.testing.assert_allclose(beta[0], 0.15, rtol=0, atol=2e-9)
+
+
+def test_unresolved_beta_boundary_rejects_whole_sweep():
+    """Neither adjacent float recovers 0.15 on this extremely steep curve."""
+    with pytest.raises(ValueError, match="Cannot resolve"):
+        get_bat_phases_at_water_activity(
+            np.array([0.0, 0.15, 1.0]), 18.015 / 60, 0.0, 1800.0
+        )
+
+
 @pytest.mark.parametrize("target", [-0.01, 1.01, np.nan])
 def test_bat_rejects_invalid_activity_in_a_sweep(target):
     """An invalid target cannot be replaced by a pure endpoint."""

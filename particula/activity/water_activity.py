@@ -130,25 +130,35 @@ def _resolve_beta_boundary(
     hydrophobic species even the first wet grid sample can exceed unit
     activity, making linear interpolation across this cell inaccurate.
     """
+
+    def residual(composition: NDArray[np.float64]) -> NDArray[np.float64]:
+        water = np.asarray(
+            get_bat_activity_coefficients(
+                molar_mass_ratio, composition, oxygen2carbon, density
+            )[0]
+        )
+        return water - targets
+
     left = np.full_like(targets, lower)
     right = np.full_like(targets, upper)
     # Halve one grid cell down to float64 composition resolution.
     for _ in range(np.finfo(np.float64).nmant):
         mid = (left + right) / 2
-        water = np.asarray(
-            get_bat_activity_coefficients(
-                molar_mass_ratio, mid, oxygen2carbon, density
-            )[0]
-        )
-        error = np.abs(water - targets)
-        # On steep curves, adjacent float64 compositions can differ in
-        # activity by several 1e-8. Accept at most 1e-7 at that limit.
-        stalled = (mid == left) | (mid == right)
-        done = (error <= 1e-10) | (stalled & (error <= 1e-7))
+        error = residual(mid)
+        done = np.abs(error) <= 1e-10
         if np.all(done):
             return mid
-        left = np.where(done | (water > targets), mid, left)
-        right = np.where(done | (water < targets), mid, right)
+        stalled = (mid == left) | (mid == right)
+        left = np.where(done | (error > 0), mid, left)
+        right = np.where(done | (error < 0), mid, right)
+        if np.all(done | stalled):
+            # Midpoint rounding can pick the worse of two adjacent floats.
+            # On steep curves accept at most 1e-7 at that resolution.
+            left_error = np.abs(residual(left))
+            right_error = np.abs(residual(right))
+            if np.all(np.minimum(left_error, right_error) <= 1e-7):
+                return np.where(left_error <= right_error, left, right)
+            break
     raise ValueError("Cannot resolve water activity at the BAT beta boundary")
 
 
