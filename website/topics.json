@@ -11424,6 +11424,81 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/graciosa-tfa/index.md",
+      "title": "At the estimated spray loading, matching 202 ppt of TFA from unenriched outlet spray alone would require at least 37 mg/L in seawater",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "graciosa-tfa",
+        "runs": [
+          "graciosa-tfa-budget"
+        ],
+        "companions": [
+          "docs/studies/literature/graciosa-tfa/methods.md",
+          "docs/studies/literature/graciosa-tfa/timing.md",
+          "docs/studies/literature/graciosa-tfa/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/activity/kappa.md",
+            "fragment": "compare-two-water-contents-at-the-same-salt-loading",
+            "label": "How hygroscopicity relates salt to water content"
+          }
+        ]
+      },
+      "tocFigure": "graciosa-tfa/toc.svg",
+      "tocSource": "studies/graciosa-tfa/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/graciosa-tfa/methods.md",
+      "title": "How salt loading and droplet contact time limit TFA transfer",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/graciosa-tfa/timing.md",
+      "title": "The short Graciosa records cannot distinguish continuing input from slow release",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/graciosa-tfa/data.md",
+      "title": "Reproduce the Graciosa TFA comparison",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/graciosa-tfa/budget.py",
+      "title": "How much TFA would unenriched outlet spray need to carry?",
+      "topic": "atmosphere",
+      "also": [
+        "composition",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wave-pool/index.md",
       "title": "Settling can lower sea spray’s magnesium share by 3% over 10 km if faster-falling drops carry more magnesium",
       "topic": "atmosphere",

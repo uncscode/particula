@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.1810636289883405,
+  "package_source_sha256": "dae20fe426499acb4cb5a3932bbd2550e3e39960d262e895cc0219bac6d1c670",
+  "scientific_source_sha256": "19955c1b2f8266e6a8ad0d28b71f40646364c90284da88c9b04ea27b3a19fceb",
+  "input_sha256": {
+    "website/public/study-data/graciosa-tfa/source-data.zip": "7359185551dd142eabb2f8734ef40d291a33a3d0f4bdee5ec40fcdb0959bf746"
+  },
+  "example": "graciosa-tfa-budget",
+  "fingerprint": "f998a65b7398263af6b74e51779665c3fd48dcec2342ef7b6746ec617fe28ffc",
+  "source": "docs/studies/literature/graciosa-tfa/budget.py",
+  "revision": "b4f5420da155837965083e2ed409dd3f8899fb8b",
+  "package_dirty": false,
+  "executed_at": "2026-12-28T13:24:08.891074+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [
+      {
+        "text": "202.01 ppt in the mixed flow requires 5.649 ng/min.\n"
+      }
+    ],
+    [
+      {
+        "text": "888.0 \u00b5g/m\u00b3 of salt represents 0.1522 \u00b5L/min.\n"
+      }
+    ],
+    [
+      {
+        "text": "Complete release requires 37.1 mg/L.\nAt pH 5 the gas fraction is 44.50%, requiring 83.4 mg/L.\nAt 306 ng/L, complete release supplies 0.00167 ppt.\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "684901c8a2fec7555648d73eb4c8cc0fbd4eb80aa3c065f2debdce3888daf079"
+  }
+}
