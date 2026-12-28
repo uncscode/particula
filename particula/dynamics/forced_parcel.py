@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, overload
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.aerosol import Aerosol
 from particula.dynamics._parcel_events import (
     ActivationEvent,
     ActivationSample,
@@ -324,9 +325,12 @@ def _duration(start, target, proposed, controls, occupied, carry):
     # Repeated decimal steps can drift many spacings from a knot.
     # Snap only within a tiny fraction of one step and integrate the
     # represented duration, including the correction, on every backend.
+    # The rounded step size itself can leave a final spacing even
+    # after compensated addition. Preserve the clock resolution limit.
+    slack = min(2 * math.ulp(target), nominal * 1e-9)
     end = (
         target
-        if math.isclose(remaining, nominal, rel_tol=1e-12)
+        if math.isclose(remaining, nominal, rel_tol=1e-12, abs_tol=slack)
         else min(target, math.fsum((start, nominal, carry)))
     )
     h = end - start
@@ -508,7 +512,12 @@ def to_cuda_batch(
     The byte limit covers the upload and one interval's cumulative device
     allocations. Keep the mirrors unchanged for the duration of the call.
     """
-    if not isinstance(batch, ParcelBatch) or device != "cuda:0":
+    if (
+        not isinstance(batch, ParcelBatch)
+        or not isinstance(batch.state, Aerosol)
+        or not isinstance(device, str)
+        or device != "cuda:0"
+    ):
         raise ValueError("expected a native ParcelBatch and device='cuda:0'")
     try:
         from particula.dynamics._parcel_cuda import upload

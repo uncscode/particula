@@ -13,7 +13,9 @@ from particula.dynamics.forced_parcel import (
     IntervalForcing,
     ParcelBatch,
     WaterParcel,
+    _duration,
     advance_forced_interval,
+    to_cuda_batch,
 )
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
@@ -475,6 +477,24 @@ def test_decimal_steps_land_on_knots(method, per_segment):
     assert trial.steps[-1].end_s == 0.02
 
 
+def test_rounded_step_size():
+    """Even the exact sum of 50,000 rounded steps can miss the last knot."""
+    target = 60.0
+    size = target / 50_000
+    controls = IntervalControls(end_s=target, max_step_s=size, method="rk23")
+    time = carry = 0.0
+    for _ in range(50_000):
+        _, time, carry = _duration(time, target, size, controls, True, carry)
+    assert time == target
+
+
+def test_bad_upload():
+    """Invalid native inputs fail before loading Warp or allocating memory."""
+    batch, _ = _chamber()
+    with pytest.raises(ValueError, match="native"):
+        to_cuda_batch(replace(batch, state=None))
+
+
 @pytest.mark.parametrize("method", ["fixed_relaxed", "rk23"])
 def test_unresolved_clock(method):
     """A rounded advance must never integrate only part of the elapsed time."""
@@ -621,6 +641,32 @@ def test_capacity_rejection():
     with pytest.raises(IntervalFailure, match="max_records"):
         _advance(batch, forcing, "rk23", max_records=4)
     assert _snapshot(batch, forcing) == original
+
+
+def test_zero_starting_vapor():
+    """RK stages cannot borrow from a rising blank at a dry step start."""
+    batch, forcing = _chamber()
+    particles = batch.state.particles
+    particles.population[0, 2] = 0
+    batch.occupied[0, 2] = False
+    forcing.q[0, 0] = 0
+    forcing.pressure[:] = _pressure(
+        forcing.temperature, forcing.q, forcing.density
+    )
+    batch = replace(
+        batch,
+        state=_native(
+            particles, forcing.temperature[0], forcing.q[0], forcing.density[0]
+        ),
+    )
+    before = _snapshot(batch, forcing)
+    with pytest.raises(IntervalFailure, match="max_trials") as exc:
+        _advance(batch, forcing, "rk23", max_trials=3)
+    assert len(exc.value.attempts) == 3
+    for attempt in exc.value.attempts:
+        assert not attempt.accepted
+        assert attempt.reason == "gross demand exceeds starting vapor"
+    assert _snapshot(batch, forcing) == before
 
 
 def test_domain_retry_has_no_ledger_effect(monkeypatch):
