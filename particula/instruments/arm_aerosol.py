@@ -228,18 +228,25 @@ def _read_channel(
     return field, columns
 
 
+def _flag_metadata(variable):
+    """Keep the source codes paired with their instrument-specific meanings."""
+    metadata = {}
+    if hasattr(variable, "flag_meanings"):
+        metadata["flag_meanings"] = _text(variable.flag_meanings)
+    if hasattr(variable, "flag_values"):
+        metadata["flag_values"] = np.atleast_1d(variable.flag_values).tolist()
+    return metadata
+
+
 def _channel_metadata(variable, channel):
     """Preserve wavelength selectors and the meanings of instrument states."""
-    metadata = {}
+    metadata = _flag_metadata(variable)
     if channel.quantity == "aerosol_optical_depth":
         band = channel.variable.removeprefix("aod_")
         metadata["nominal_wavelength_nm"] = int(band)
         metadata["wavelength_variable"] = f"wavelength_{band}"
-    for key in ("measured_wavelength", "flag_meanings"):
-        if hasattr(variable, key):
-            metadata[key] = _text(getattr(variable, key))
-    if hasattr(variable, "flag_values"):
-        metadata["flag_values"] = np.atleast_1d(variable.flag_values).tolist()
+    if hasattr(variable, "measured_wavelength"):
+        metadata["measured_wavelength"] = _text(variable.measured_wavelength)
     return metadata
 
 
@@ -298,8 +305,10 @@ def read_arm_aerosol(
             else:
                 profile["fields"].append(field)
         context = {}
+        parser_version = "arm-aerosol-2"
         for key in (
             "impactor_state",
+            "impactor_setting",
             "stack_purge_state",
             "cloud_flag",
             "data_flag",
@@ -322,13 +331,19 @@ def read_arm_aerosol(
                     "long_name": _text(getattr(v, "long_name", key)),
                     "qc_variable": next(iter(flags), None),
                 }
+                if key in ("impactor_state", "impactor_setting"):
+                    # Context is outside the profile hash used for product IDs.
+                    parser_version = "arm-aerosol-3"
+                    if hasattr(v, "units"):
+                        context[key]["source_unit"] = _text(v.units)
+                    context[key].update(_flag_metadata(v))
         manifest = {
             "context_variables": context,
             "source_format": "netcdf",
             "source_name": path.name,
             "source_sha256": checksum,
             "profile_sha256": digest(profile),
-            "parser_version": "arm-aerosol-2",
+            "parser_version": parser_version,
             "profile": profile,
             "datastream": name,
             "dod_version": dod_version,

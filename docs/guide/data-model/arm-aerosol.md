@@ -151,6 +151,11 @@ be7d0f07a785c599a4f51825f9216f8e49e13e8d66acb318f5b134923fc82147  enaaaffimsF1.b
 - **Single-wavelength CAPS.** Use `Bext_R` (m⁻¹) with `impactor_state`.
   Its field metadata retains the measured wavelength when ARM supplies it.
   The verified Eastern North Atlantic file reports 630 nm.
+- **CLAP.** When `impactor_setting` is present, group absorption by the
+  1 µm and 10 µm aerodynamic size cuts before averaging. Exclude rows
+  coded `0` from both groups because the inlet was switching cuts.
+  The reader keeps the source codes beside each scan and saves the supplied
+  unit, flag values and meanings in `manifest["context_variables"]`.
 - **Airborne FIMS.** Read `number_concentration` as a fixed-width array
   of the archive's reported channels in m⁻³. Its grid contains
   `geometric_diameter` midpoints and bounds converted to metres.

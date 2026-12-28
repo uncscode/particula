@@ -263,6 +263,54 @@ def test_htdma_growth_factor_and_kappa_keep_independent_qc(tmp_path):
     assert frame["kappa_calculated"].to_list() == [0.2, None]
 
 
+def test_clap_size_cut_survives_snapshot(tmp_path):
+    """Keep each cut and the transition beside the measured absorption."""
+    path = tmp_path / "clap.nc"
+    with netcdf_file(path, "w") as ds:
+        ds.datastream = "sgpaosclap3wE13.c1"
+        ds.dod_version = "aosclap3w-c1-1.3"
+        ds.createDimension("time", 3)
+        time = ds.createVariable("time", "d", ("time",))
+        time.units = "seconds since 2024-01-01 00:00:00 0:00"
+        time[:] = [0, 60, 120]
+        for color in "BGR":
+            name = f"Ba_{color}_CLAP3W_1"
+            absorption = ds.createVariable(name, "f", ("time",))
+            absorption.units = "1/Mm"
+            absorption[:] = [2, 5, 3]
+            ds.createVariable("qc_" + name, "i", ("time",))[:] = 0
+
+    original = read_arm_aerosol(path)
+    assert "impactor_setting" not in original.frame.columns
+    assert "impactor_setting" not in original.manifest["context_variables"]
+    with netcdf_file(path, "a") as ds:
+        cut = ds.createVariable("impactor_setting", "f", ("time",))
+        cut.units = "um"
+        cut.flag_values = np.array([0, 1, 10], dtype=np.int32)
+        cut.flag_meanings = "transition_between_particle_size 1um 10um"
+        cut[:] = [1, 10, 0]
+
+    clap = read_arm_aerosol(path)
+    assert (
+        clap.manifest["parser_version"] != original.manifest["parser_version"]
+    )
+    for product in (clap, save_measurement(clap, tmp_path / "saved")):
+        frame = product.frame
+        assert frame["impactor_setting"].to_list() == [1, 10, 0]
+        for color in "BGR":
+            name = f"Ba_{color}_CLAP3W_1"
+            np.testing.assert_allclose(frame[name], [2e-6, 5e-6, 3e-6])
+            assert frame[name].equals(original.frame[name])
+        assert "qc_impactor_setting" not in frame.columns
+        context = product.manifest["context_variables"]["impactor_setting"]
+        assert context["source_unit"] == "um"
+        assert context["flag_values"] == [0, 1, 10]
+        assert context["flag_meanings"] == (
+            "transition_between_particle_size 1um 10um"
+        )
+        assert context["qc_variable"] is None
+
+
 @pytest.mark.parametrize("bad_code", [4, -9999])
 def test_context_quality_survives_snapshot(tmp_path, bad_code):
     """A usable science value can have an unusable inlet selection."""
@@ -270,12 +318,19 @@ def test_context_quality_survives_snapshot(tmp_path, bad_code):
     _write(path, "aospsap3w.b1")
     with netcdf_file(path, "a") as ds:
         ds.variables["qc_transmittance_blue"][:] = 0
-        ds.createVariable("impactor_state", "i", ("time",))[:] = [1, 10]
+        state = ds.createVariable("impactor_state", "i", ("time",))
+        state.units = "1"
+        state.flag_values = np.array([1, 10], dtype=np.int32)
+        state.flag_meanings = "1um 10um"
+        state[:] = [1, 10]
         qc = ds.createVariable("qc_impactor_state", "i", ("time",))
         qc.missing_value = -9999
         qc[:] = [0, bad_code]
     product = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
     context = product.manifest["context_variables"]["impactor_state"]
+    assert context["source_unit"] == "1"
+    assert context["flag_values"] == [1, 10]
+    assert context["flag_meanings"] == "1um 10um"
     assert product.frame["impactor_state"].to_list() == [1, None]
     assert product.frame[context["qc_variable"]].to_list() == [
         0,
