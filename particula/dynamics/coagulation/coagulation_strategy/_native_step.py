@@ -148,20 +148,35 @@ def binned_kernel_data(
     return result
 
 
+def _has_charged_kernel(strategy: Any) -> bool:
+    """Include charged laws nested in a validated strategy combination."""
+    from .charged_coagulation_strategy import ChargedCoagulationStrategy
+
+    return isinstance(strategy, ChargedCoagulationStrategy) or any(
+        _has_charged_kernel(child)
+        for child in getattr(strategy, "strategies", ())
+    )
+
+
 def _cover_active_radii(
     radii: NDArray[np.float64],
     kernel: NDArray[np.float64],
     active_radii: NDArray[np.float64],
     edges: NDArray[np.float64],
+    charge: NDArray[np.float64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Extend each contiguous run of occupied bins to its active extrema."""
+    """Hold rates to the active extrema at gaps and charge boundaries."""
     # A bin mean can exclude the very particles used to schedule trials.
     # Treat empty bins as gaps so separated modes (e.g. ions and oppositely
     # charged aerosol) do not interpolate each other's rates at their ends.
     occupied, membership = np.unique(
         np.digitize(active_radii, edges), return_inverse=True
     )
-    gaps = np.flatnonzero(np.diff(occupied) > 1)
+    breaks = np.diff(occupied) > 1
+    if charge is not None:
+        # Even adjacent bins can separate attraction from repulsion.
+        breaks |= np.diff(np.sign(charge)) != 0
+    gaps = np.flatnonzero(breaks)
     first = np.r_[0, gaps + 1]
     last = np.r_[gaps, radii.size - 1]
     lower, upper = radii.copy(), radii.copy()
@@ -598,7 +613,13 @@ def step_native(  # noqa: C901
         return particle
     active_radii = material.radii[0]
     if direct is None:
-        radii, kernel = _cover_active_radii(radii, kernel, active_radii, edges)
+        radii, kernel = _cover_active_radii(
+            radii,
+            kernel,
+            active_radii,
+            edges,
+            binned.charge[0, order] if _has_charged_kernel(strategy) else None,
+        )
     point_kernel: Any = None
     if radii.size == 1 and direct is None:
         # The linear interpolator has no finite 2D single-point value. Define
