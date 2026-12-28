@@ -9,6 +9,7 @@ from build import (
     link,
     media,
     outline,
+    reader_images,
     render_diagrams,
     valid_edition,
     validate_links,
@@ -20,6 +21,35 @@ from print_book import print_section
 
 class EditionTests(unittest.TestCase):
     """Check public inputs, reader navigation and failure cases."""
+
+    def test_reader_images(self):
+        """Support viewBox-only graphs and both equation layouts offline."""
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -700 2000 900" '
+            'aria-label="x_{19}=40"><circle r="50"/></svg>'
+        )
+        inline = f"<mjx-container>{svg}</mjx-container>"
+        root = html.fromstring(
+            f"<div><p>{inline} on day 2, {inline}.</p>"
+            f'<mjx-container display="true">{svg}</mjx-container>'
+            '<a href="#graph"><img src="graph.svg" alt="Trace"/></a></div>'
+        )
+        images = {"graph.svg": svg.encode()}
+        assets = reader_images({"example": root}, images)
+        self.assertEqual(set(assets), {"graph.png", "eq0.png", "eq1.png"})
+        self.assertTrue(all(b.startswith(b"\x89PNG") for b in assets.values()))
+        self.assertIn("graph.svg", images)
+        self.assertEqual(root.find("a").get("href"), "#graph")
+        self.assertEqual(root.find("a/img").get("alt"), "Trace")
+        self.assertEqual(root.find("a/img").get("src"), "graph.png")
+        self.assertEqual(root.find("p/span").tail, " on day 2, ")
+        self.assertEqual(
+            root.find("p/span/img").get("style"),
+            "width:2em;vertical-align:-0.2em",
+        )
+        self.assertEqual(root.find("span").get("class"), "display-formula")
+        self.assertEqual(len(root.findall(".//{*}msub")), 3)
+        self.assertEqual(len(root.xpath('.//img[@aria-hidden="true"]')), 3)
 
     def test_offline_diagram(self):
         """Use a static image and retain its description for both readers."""

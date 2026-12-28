@@ -1,3 +1,4 @@
 lxml==6.2.1
 pikepdf==10.19.0
+pillow==13.0.0
 playwright==1.66.1

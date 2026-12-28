@@ -1,0 +1,19 @@
+/* Keep semantic MathML in the accessibility tree, out of reader layout. */
+.math-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+}
+span.formula { display: inline; }
+span.display-formula { text-align: center; margin: .75em auto; }
+img.equation {
+  display: inline;
+  margin: 0;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  background: white;
+}
